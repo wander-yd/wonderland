@@ -1,0 +1,50 @@
+// Third-person camera that comes closer when something is behind you.
+// Zoomed all the way in, it becomes first person.
+import { roofY, SIZE } from './layout.js';
+
+const PAD = 0.14;
+export const EYE = 1.5;
+
+// How far along from -> to (0..1) the way is clear.
+export function clearShare(world, a, b) {
+  let best = 1;
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  for (const o of world.camBlocks) {
+    const lo = [o.x0 - PAD, o.y0 - PAD, o.z0 - PAD], hi = [o.x1 + PAD, o.y1 + PAD, o.z1 + PAD];
+    let t0 = 0, t1 = best;
+    for (let i = 0; i < 3 && t0 <= t1; i++) {
+      if (Math.abs(d[i]) < 1e-9) { if (a[i] < lo[i] || a[i] > hi[i]) t0 = 2; continue; }
+      const p = (lo[i] - a[i]) / d[i], q = (hi[i] - a[i]) / d[i];
+      t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q));
+    }
+    if (t0 <= t1) best = t0;
+  }
+  const inHouse = a[0] > 0 && a[0] < SIZE.w && a[2] > 0 && a[2] < SIZE.d;
+  if (inHouse) for (let i = 1; i <= 24; i++) {
+    const t = best * i / 24;
+    if (a[1] + d[1] * t > roofY(a[0] + d[0] * t) - 0.3) { best = best * (i - 1) / 24; break; }
+  }
+  return best;
+}
+
+export function createCamera(cam, world) {
+  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0 };
+  c.look = (dx, dy) => { c.yaw -= dx; c.pitch = Math.max(-0.9, Math.min(1.25, c.pitch + dy)); };
+  c.zoomBy = d => { c.zoom = Math.max(0, Math.min(8, c.zoom + d)); if (c.zoom < 0.7) c.zoom = d > 0 ? 0.8 : 0; };
+  c.update = (dt, p) => {
+    c.y = Math.abs(p.y - c.y) > 1.5 ? p.y : c.y + (p.y - c.y) * (1 - Math.exp(-dt * 14));   // smooth the stairs
+    const head = [p.x, c.y + EYE, p.z], cp = Math.cos(c.pitch);
+    const back = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp];
+    let want = 0;
+    if (c.zoom) {
+      const to = head.map((v, i) => v + back[i] * c.zoom);
+      if (to[1] < 0.15) to[1] = 0.15;
+      want = c.zoom * clearShare(world, head, to);
+    }
+    c.dist = want < c.dist ? want : c.dist + (want - c.dist) * (1 - Math.exp(-dt * 5));      // in at once, out slowly
+    if (c.dist < 0.01) c.dist = 0;
+    cam.position.set(head[0] + back[0] * c.dist, Math.max(0.1, head[1] + back[1] * c.dist), head[2] + back[2] * c.dist);
+    cam.lookAt(cam.position.x - back[0], cam.position.y - back[1], cam.position.z - back[2]);
+  };
+  return c;
+}

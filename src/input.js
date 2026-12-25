@@ -1,0 +1,49 @@
+// Keyboard and mouse, plus two thumbs on a touch screen.
+export function createInput(el, camera, stick) {
+  const down = new Set(), pointers = new Map();
+  const input = { stick: [0, 0], used: false };
+  const typing = e => e.ctrlKey || e.metaKey || e.altKey;
+  addEventListener('keydown', e => {
+    if (typing(e)) return;
+    down.add(e.code); input.used = true;
+    if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  });
+  addEventListener('keyup', e => down.delete(e.code));
+  addEventListener('blur', () => down.clear());
+
+  el.addEventListener('pointerdown', e => {
+    el.focus({ preventScroll: true });
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    const walk = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, walk });
+    if (walk) { stick.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; input.used = true; }
+  });
+  el.addEventListener('pointermove', e => {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    if (p.walk) {
+      const dx = e.clientX - p.ox, dy = e.clientY - p.oy, d = Math.hypot(dx, dy) || 1, s = Math.min(1, d / 50);
+      input.stick = [dx / d * s, dy / d * s];
+      stick.firstElementChild.style.transform = `translate(${dx / d * s * 34}px,${dy / d * s * 34}px)`;
+    } else camera.look((e.clientX - p.x) * 0.005, (e.clientY - p.y) * 0.004);
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  const end = e => {
+    if (pointers.get(e.pointerId)?.walk) { input.stick = [0, 0]; stick.style.opacity = 0; stick.firstElementChild.style.transform = ''; }
+    pointers.delete(e.pointerId);
+  };
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);
+  el.addEventListener('wheel', e => { e.preventDefault(); camera.zoomBy(Math.sign(e.deltaY) * 0.4); }, { passive: false });
+
+  // Direction to walk in, turned to match the camera.
+  input.read = dt => {
+    const on = (...k) => k.some(c => down.has(c)) ? 1 : 0;
+    camera.look((on('KeyE') - on('KeyQ')) * dt * 2, 0);
+    let x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + input.stick[0];
+    let z = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + input.stick[1];
+    const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(camera.yaw), c = Math.cos(camera.yaw);
+    x /= n; z /= n;
+    return { x: x * c + z * s, z: z * c - x * s, run: !!on('ShiftLeft', 'ShiftRight') || Math.hypot(...input.stick) > 0.97 };
+  };
+  return input;
+}

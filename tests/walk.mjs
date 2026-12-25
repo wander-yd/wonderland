@@ -1,0 +1,91 @@
+// node tests/walk.mjs
+// 1. Explores every spot a walker can reach and checks each room is among them.
+// 2. Walks a real route through every room, up, down and into the forest.
+// 3. Turns the camera at thousands of spots and checks it is never inside a wall.
+// 4. Pushes a walker around at random and checks it never gets through a wall.
+import assert from 'node:assert/strict';
+import { buildWorld, roomAt } from '../src/world.js';
+import { createPlayer } from '../src/player.js';
+import { clearShare, EYE } from '../src/camera.js';
+import { rooms, outdoors, SIZE } from '../src/layout.js';
+
+const world = buildWorld(), G = 0.1;
+const probe = createPlayer(world);
+const key = (i, j, y) => `${i},${j},${Math.round(y * 5)}`;
+
+// Reachable spots, remembering how each was reached.
+const start = { i: Math.round(outdoors.start.x / G), j: Math.round(outdoors.start.z / G), y: 0 };
+const seen = new Map([[key(start.i, start.j, 0), { ...start, from: null }]]), queue = [seen.values().next().value];
+for (let q = 0; q < queue.length; q++) {
+  const c = queue[q];
+  for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const i = c.i + a, j = c.j + b, x = i * G, z = j * G;
+    if (x < -8 || x > 26 || z < -8 || z > 24 || probe.blocked(x, z, c.y)) continue;
+    const y = probe.floorAt(x, z, c.y), k = key(i, j, y);
+    assert(c.y - y < 0.45, `a walker can fall ${(c.y - y).toFixed(1)} m at x ${x.toFixed(1)}, z ${z.toFixed(1)}`);
+    if (seen.has(k)) continue;
+    const n = { i, j, y, from: c }; seen.set(k, n); queue.push(n);
+  }
+}
+const byRoom = {};
+for (const n of queue) (byRoom[roomAt(n.i * G, n.y, n.j * G).id] ??= []).push(n);
+const want = [...rooms.map(r => r.id), 'pets', 'forest'];
+const missing = want.filter(id => !byRoom[id]);
+assert.deepEqual(missing, [], 'rooms that cannot be reached');
+console.log(`reachable: all ${want.length} places, ${queue.length} spots`);
+
+// A real walk to the middle of every room and back to the start.
+const mid = id => {
+  const s = byRoom[id], mx = s.reduce((t, n) => t + n.i, 0) / s.length, mz = s.reduce((t, n) => t + n.j, 0) / s.length;
+  return s.reduce((b, n) => Math.hypot(n.i - mx, n.j - mz) < Math.hypot(b.i - mx, b.j - mz) ? n : b);
+};
+const route = n => { const r = []; for (; n; n = n.from) r.push(n); return r.reverse(); };
+const p = createPlayer(world); let time = 0;
+const visited = new Set();
+const follow = pts => {
+  for (const n of pts) {
+    let t = 0;
+    while (Math.hypot(n.i * G - p.x, n.j * G - p.z) > 0.06) {
+      const dx = n.i * G - p.x, dz = n.j * G - p.z, d = Math.hypot(dx, dz), v = Math.min(1, d * 6);
+      p.update(1 / 60, dx / d * v, dz / d * v, false); t += 1 / 60;
+      assert(t < 4, `stuck at x ${p.x.toFixed(2)}, y ${p.y.toFixed(2)}, z ${p.z.toFixed(2)}`);
+    }
+    time += t; visited.add(roomAt(p.x, p.y, p.z).id);
+  }
+};
+for (const id of want) { const r = route(mid(id)); follow(r); follow([...r].reverse()); }
+assert.equal(visited.size, want.length);
+console.log(`walked: every place and back, ${Math.round(time / 60)} minutes of walking`);
+
+// The camera, from spots all over the house.
+let looks = 0;
+for (let i = 0; i < queue.length; i += 37) {
+  const n = queue[i], a = [n.i * G, n.y + EYE, n.j * G];
+  for (let k = 0; k < 16; k++, looks++) {
+    const yaw = k * Math.PI / 8, pitch = [-0.3, 0.18, 0.7][k % 3], d = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+    const to = a.map((v, j) => v + d[j] * 3.4); if (to[1] < 0.15) to[1] = 0.15;
+    const t = clearShare(world, a, to), c = a.map((v, j) => v + (to[j] - v) * t);
+    assert(!world.camBlocks.some(b => c[0] > b.x0 && c[0] < b.x1 && c[1] > b.y0 && c[1] < Math.min(b.yA, b.yB) && c[2] > b.z0 && c[2] < b.z1), `camera in a wall at ${c}`);
+  }
+}
+console.log(`camera: ${looks} views, none inside a wall`);
+
+// Random pushing, at uneven frame rates.
+let s = 7; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+let steps = 0;
+for (let run = 0; run < 60; run++) {
+  const q = createPlayer(world), from = queue[Math.floor(rnd() * queue.length)];
+  q.x = from.i * G; q.z = from.j * G; q.y = from.y;
+  let a = 0;
+  for (let i = 0; i < 1500; i++, steps++) {
+    if (i % 40 === 0) a = rnd() * 6.283;
+    const oy = q.y;
+    q.update(rnd() < 0.05 ? 0.1 : 1 / 60, Math.sin(a), Math.cos(a), rnd() < 0.7);
+    assert(!q.blocked(q.x, q.z, q.y), `inside a wall at ${q.x}, ${q.y}, ${q.z}`);
+    assert(oy - q.y < 0.45, `fell at ${q.x}, ${q.z}`);
+    const [x0, z0, x1, z1] = outdoors.bounds;
+    assert(q.x >= x0 && q.x <= x1 && q.z >= z0 && q.z <= z1, 'left the forest');
+    if (q.y > 0.5) assert(q.x > 0 && q.x < SIZE.w && q.z > 0 && q.z < SIZE.d, 'upstairs but outside');
+  }
+}
+console.log(`random pushing: ${steps} steps, no wall passed`);
