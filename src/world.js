@@ -4,7 +4,7 @@ import * as L from './layout.js';
 // A block: x0..x1, z0..z1, y0..top. "top" may differ between its two ends
 // (yA at the low-x or low-z end, yB at the other) so walls can meet the roof.
 export function buildWorld() {
-  const blocks = [], surfaces = [], ramps = [];
+  const blocks = [], surfaces = [], ramps = [], doors = [];
   const add = (kind, x0, z0, x1, z1, y0, yA, yB = yA, o = {}) =>
     blocks.push({ kind, x0, z0, x1, z1, y0, y1: Math.max(yA, yB), yA, yB,
       solid: o.solid ?? true, cam: o.cam ?? true, k: o.k, alongX: o.alongX ?? (x1 - x0 >= z1 - z0) });
@@ -24,7 +24,7 @@ export function buildWorld() {
       }
     };
     const holes = [
-      ...(w.doors ?? []).map(([c, s]) => ({ p: c - s / 2, q: c + s / 2, lo: 0, hi: L.DOOR_H })),
+      ...(w.doors ?? []).map(([c, s, open]) => ({ p: c - s / 2, q: c + s / 2, lo: 0, hi: L.DOOR_H, leaf: !open })),
       ...(w.wins ?? []).map(([c, s, lo, hi]) => ({ p: c - s / 2, q: c + s / 2, lo, hi, glass: true })),
     ].sort((m, n) => m.p - n.p);
     // Outside walls overlap at the corners so no gap shows.
@@ -35,6 +35,7 @@ export function buildWorld() {
       if (o.lo) piece('wall', o.p, o.q, base, base + o.lo);
       if (o.glass) piece('glass', o.p, o.q, base + o.lo, base + o.hi);
       piece('wall', o.p, o.q, base + o.hi);
+      if (o.leaf) doors.push({ alongX, fix, p: o.p, q: o.q, y: base, h: L.DOOR_H, out, from, to });
       at = o.q;
     }
     piece('wall', at, end, base);
@@ -78,11 +79,13 @@ export function buildWorld() {
   const [hx, hz, hw, hd] = L.chimney.hearth;
   add('stone', hx, hz, hx + hw, hz + hd, 0, 0.35, 0.35, { cam: false });
 
+  for (const [x, z] of L.posts) add('post', x - 0.11, z - 0.11, x + 0.11, z + 0.11, 0, 2.8, 2.8, { cam: false });
+
   for (const p of L.furniture) {
     const [x, z, w, d] = p.r, y = L.FLOOR_Y[p.f] + (p.y ?? 0), flat = p.h < 0.3;
     add('item', x, z, x + w, z + d, y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k });
     if (flat) surfaces.push({ x0: x, z0: z, x1: x + w, z1: z + d, y: y + p.h });
-    if (p.back) {
+    if (p.back && !p.low) {
       const t = p.k === 'bed' ? 0.1 : 0.22, h = p.k === 'bed' ? 1 : 0.85;
       const b = { n: [x, z, x + w, z + t], s: [x, z + d - t, x + w, z + d],
                   w: [x, z, x + t, z + d], e: [x + w - t, z, x + w, z + d] }[p.back];
@@ -102,9 +105,9 @@ export function buildWorld() {
   add('hidden', sx - 0.5, sz - 0.5, sx + 0.5, sz + 0.5, -0.12, 1.9, 1.9, { cam: false });
 
   const trees = plantTrees();
-  for (const t of trees) add('hidden', t.x - 0.28, t.z - 0.28, t.x + 0.28, t.z + 0.28, -0.12, 4, 4, { cam: false });
+  for (const t of trees) { const r = t.h * 0.13; add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, -0.12, 4, 4, { cam: false }); }
 
-  return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, ramps, trees };
+  return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, ramps, trees, doors };
 }
 
 export const GROUND_Y = -0.12;

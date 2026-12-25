@@ -24,6 +24,12 @@ export function clearShare(world, a, b) {
     const t = best * i / 24;
     if (a[1] + d[1] * t > roofY(a[0] + d[0] * t) - 0.3) { best = best * (i - 1) / 24; break; }
   }
+  else for (const t of world.trees) {                       // stay out of the branches
+    if (Math.abs(t.x - a[0]) > 12 || Math.abs(t.z - a[2]) > 12) continue;
+    const near = s => { const y = a[1] + d[1] * s; return y > 0.1 * t.h && Math.hypot(a[0] + d[0] * s - t.x, a[2] + d[2] * s - t.z) < 0.25 * t.h * Math.min(1, 1.12 - y / t.h / 1.1) + 0.25; };
+    if (near(0)) continue;
+    for (let i = 1; i <= 24; i++) if (near(best * i / 24)) { best = best * (i - 1) / 24; break; }
+  }
   return best;
 }
 

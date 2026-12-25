@@ -1,1 +1,10 @@
-{"name":"wonderland","private":true,"type":"module","scripts":{"test":"node tests/walk.mjs","start":"python3 -m http.server 8080"}}
+{
+  "name": "wonderland",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/walk.mjs",
+    "bake": "node tools/bake.mjs",
+    "start": "python3 -m http.server 8080"
+  }
+}

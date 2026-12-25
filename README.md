@@ -1,12 +1,11 @@
 # Wonderland
 
-A small walkable 3D house in a snowy forest, built with three.js. No build step, no server code.
+A small walkable 3D house in a snowy forest at dusk, built with three.js. No build step, no server code, no image files.
 
-This is the first stop of V0: a grey model for checking the layout, the sense of space and the camera. Materials, lighting and falling snow come next.
-
-- `src/layout.js` describes the house once, in metres. Walls, collision, camera blocking and the map all come from it.
+- `src/layout.js` describes the house once, in metres. Walls, collision, camera blocking, furniture, lamps and the map all come from it.
 - `src/world.js` turns the layout into plain blocks. `src/player.js` and `src/camera.js` use them for walking and looking.
-- `src/house.js`, `src/forest.js` and `src/map.js` draw.
+- `src/house.js` draws the house from simple shapes (`src/shapes.js`). `src/materials.js` paints the wood, stone and fabric. `src/forest.js` makes the sky, pines and falling snow.
+- `src/light-data.js` holds the light of every lamp, the fire and the sky, worked out ahead of time so the page stays quick. **Run `npm run bake` (about a minute) after changing the layout, furniture or lamps.** `npm test` fails if it is out of date.
 
 three.js 0.187.0 (MIT) is included in `vendor/three`, so nothing loads from outside.
 

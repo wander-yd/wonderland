@@ -3,6 +3,7 @@
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.
 // 4. Pushes a walker around at random and checks it never gets through a wall.
+// 5. Checks that the baked light belongs to this layout.
 import assert from 'node:assert/strict';
 import { buildWorld, roomAt } from '../src/world.js';
 import { createPlayer } from '../src/player.js';
@@ -89,3 +90,7 @@ for (let run = 0; run < 60; run++) {
   }
 }
 console.log(`random pushing: ${steps} steps, no wall passed`);
+
+const { buildHouse } = await import('../src/house.js'), { fingerprint } = await import('../tools/bake.mjs'), { stamp } = await import('../src/light-data.js');
+assert.equal(stamp, fingerprint(buildHouse(world).groups), 'the light is out of date: run "npm run bake"');
+console.log('light: up to date');

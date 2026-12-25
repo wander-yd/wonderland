@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { buildWorld, roomAt } from './world.js';
-import { drawHouse } from './house.js';
-import { drawForest } from './forest.js';
+import { buildHouse } from './house.js';
+import { drawHouse, drawGlows, drawFire } from './draw.js';
+import { drawForest, DUSK } from './forest.js';
+import { clock } from './materials.js';
+import { createTracer, sources, flame, LAMP, FIRE } from './light.js';
+import { fire } from './layout.js';
 import { createPlayer } from './player.js';
 import { createCamera } from './camera.js';
 import { createInput } from './input.js';
@@ -11,24 +15,20 @@ const $ = id => document.getElementById(id), view = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' });
 let ratio = Math.min(devicePixelRatio || 1, 1.5);
 
-const scene = new THREE.Scene(), sky = 0xcfdae3;
-scene.background = new THREE.Color(sky);
-scene.fog = new THREE.Fog(sky, 22, 62);
-scene.add(new THREE.HemisphereLight(0xffffff, 0xcfc6ba, 2.9));
-const sun = new THREE.DirectionalLight(0xfff4e4, 1.5);
-sun.position.set(-14, 26, 30); sun.target.position.set(9, 0, 6);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
-Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 });
-scene.add(sun, sun.target);
-renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 
-const world = buildWorld();
-scene.add(drawHouse(world), drawForest(world));
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(DUSK, 16, 62);
+const world = buildWorld(), house = buildHouse(world), tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.at);
+scene.add(drawHouse(house, Math.min(8, renderer.capabilities.getMaxAnisotropy())), drawGlows(house), flames.group, forest.group);
+// The house carries its own baked light. These two only light the figure.
+const around = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), key = new THREE.DirectionalLight(0xffffff, 1);
+scene.add(around, key, key.target);
 
 // A plain figure stands in for you. Characters will use the same x, y, z and facing.
 const figure = new THREE.Group();
 {
-  const cloth = new THREE.MeshLambertMaterial({ color: 0xc2410c }), skin = new THREE.MeshLambertMaterial({ color: 0xe8ded2 });
+  const cloth = new THREE.MeshLambertMaterial({ color: 0xb5573a }), skin = new THREE.MeshLambertMaterial({ color: 0xe8ded2 });
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.85, 6, 14), cloth); body.position.y = 0.66;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), skin); head.position.y = 1.5;
   const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), cloth); nose.position.set(0, 1.49, 0.16);
@@ -52,7 +52,23 @@ $('home').addEventListener('click', () => { Object.assign(player, createPlayerSt
 addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') $('map').hidden = !$('map').hidden; } });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
-let last = 0, walked = 0, place = '', slow = 0, frames = 0;
+// What light falls on the walker: every lamp that can see them.
+const feel = { sum: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0) }, still = location.search.includes('still');
+let wait = 0;
+function feelLight(dt) {
+  if ((wait -= dt) > 0 && !still) return; wait = 0.12;
+  const p = [player.x, player.y + 1.1, player.z], sum = new THREE.Color(0.05, 0.05, 0.06), dir = new THREE.Vector3(0, 0.05, 0), out = roomAt(...p).id === 'forest' || roomAt(...p).id === 'petyard';
+  if (out) sum.setRGB(0.22, 0.3, 0.46);
+  for (const [l, c] of [...sources.map(l => [l, LAMP]), [flame, FIRE]]) {
+    const e = tracer.lamp(p, null, l); if (!e) continue;
+    sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; dir.add(new THREE.Vector3(l.x - p[0], l.y - p[1], l.z - p[2]).normalize().multiplyScalar(e));
+  }
+  const k = still ? 1 : 0.35; feel.sum.lerp(sum, k); feel.dir.lerp(dir.normalize(), k);
+  around.color.copy(feel.sum); around.groundColor.copy(feel.sum).multiplyScalar(0.45); around.intensity = 2.4;
+  key.color.copy(feel.sum); key.intensity = 2.2; key.target.position.set(...p); key.position.copy(feel.dir).multiplyScalar(4).add(key.target.position);
+}
+
+let time = 0, last = 0, walked = 0, place = '', slow = 0, frames = 0;
 function step(dt) {
   const go = input.read(dt);
   player.update(dt, go.x, go.z, go.run);
@@ -67,6 +83,9 @@ function step(dt) {
     place = r.id; $('zh').textContent = r.zh; $('en').textContent = r.en;
     $('floor').textContent = r.id === 'forest' || r.id === 'petyard' ? '戶外' : player.y > 1.9 ? '二樓' : '一樓';
   }
+  time += dt; feelLight(dt);
+  clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
+  flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * ratio; forest.sky.position.copy(lens.position);
   if (input.used) $('help').classList.add('gone');
   drawMap(player);
 }
@@ -82,6 +101,6 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames.
 window.wonderland = { player, camera, step, draw: () => renderer.render(scene, lens), info: renderer.info };
-if (!location.search.includes('still')) requestAnimationFrame(t => { last = t; frame(t); });
+if (!still) requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();
