@@ -34,12 +34,12 @@ export function clearShare(world, a, b) {
 }
 
 export function createCamera(cam, world) {
-  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0 };
+  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE };
   c.look = (dx, dy) => { c.yaw -= dx; c.pitch = Math.max(-0.9, Math.min(1.25, c.pitch + dy)); };
   c.zoomBy = d => { c.zoom = Math.max(0, Math.min(8, c.zoom + d)); if (c.zoom < 0.7) c.zoom = d > 0 ? 0.8 : 0; };
   c.update = (dt, p) => {
     c.y = Math.abs(p.y - c.y) > 1.5 ? p.y : c.y + (p.y - c.y) * (1 - Math.exp(-dt * 14));   // smooth the stairs
-    const head = [p.x, c.y + EYE, p.z], cp = Math.cos(c.pitch);
+    const head = [p.x, c.y + c.eye, p.z], cp = Math.cos(c.pitch);
     const back = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp];
     let want = 0;
     if (c.zoom) {

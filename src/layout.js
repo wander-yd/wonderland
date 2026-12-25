@@ -17,8 +17,9 @@ export const roofY = x => EAVE + (SIZE.w / 2 - Math.abs(x - SIZE.w / 2)) * PITCH
 // living room around them. "open" ones have no floor of their own.
 export const rooms = [
   { id: 'entry',    f: 0, zh: '玄關',     en: 'Entry',          r: [5.1, 10, 2.3, 2],    tint: 0xc9b384 },
-  { id: 'toilet',   f: 0, zh: '廁所',     en: 'Toilet',         r: [5.1, 0, 1.6, 3],     tint: 0xb3c4c9 },
-  { id: 'storage',  f: 0, zh: '儲物間',   en: 'Storage',        r: [6.7, 0, 1.8, 3],     tint: 0xb9c0bf },
+  { id: 'toilet',   f: 0, zh: '廁所',     en: 'Toilet',         r: [6.7, 1.1, 1.8, 1.9], tint: 0xb3c4c9 },
+  { id: 'storage',  f: 0, zh: '儲物間',   en: 'Storage',        r: [5.1, 0, 1.6, 3],     tint: 0xb9c0bf },
+  { id: 'storage',  f: 0, zh: '儲物間',   en: 'Storage',        r: [6.7, 0, 1.8, 1.1],   tint: 0xb9c0bf },   // the way to the space under the stairs
   { id: 'closet',   f: 0, zh: '樓梯下收納', en: 'Under the stairs', r: [8.5, 0, 3.5, 1.1], tint: 0xbcc4c6 },
   { id: 'stairs',   f: 0, zh: '樓梯',     en: 'Stairs',         r: [8.5, 1.1, 3.5, 1.9], tint: 0xc2bdb4 },
   { id: 'kitchen',  f: 0, zh: '廚房',     en: 'Kitchen',        r: [12, 0, 6, 5],        tint: 0xcdb6a6 },
@@ -59,9 +60,10 @@ export const walls = [
   { f: 0, a: [18, 0], b: [18, 12], t: OUT, wins: [[1.8, 1.6, 1.1, 2.2], [7, 2.6, 0.8, 2.2]] },
   // downstairs, inside
   { f: 0, a: [5.1, 0], b: [5.1, 3], t: IN, doors: [[2.2, 0.9]] },
-  { f: 0, a: [6.7, 0], b: [6.7, 3], t: IN },
+  { f: 0, a: [6.7, 1.1], b: [6.7, 3], t: IN },
   { f: 0, a: [8.5, 0], b: [8.5, 3], t: IN, doors: [[0.56, 0.86]] },
-  { f: 0, a: [5.1, 3], b: [8.5, 3], t: IN, doors: [[7.6, 0.9]] },
+  { f: 0, a: [5.1, 3], b: [8.5, 3], t: IN, doors: [[7.9, 0.8]] },
+  { f: 0, a: [6.7, 1.1], b: [8.5, 1.1], t: IN },
   { f: 0, a: [8.5, 1.1], b: [12, 1.1], t: IN },
   { f: 0, a: [12, 0], b: [12, 4.3], t: IN },
   { f: 0, a: [0, 5.3], b: [4, 5.3], t: IN },
@@ -144,9 +146,9 @@ export const furniture = [
     { f: 0, r: [x, 7.67, 0.45, 0.45], h: 0.45, k: 'chair', face: 'n' }]),
   { f: 0, r: [13.4, 11.28, 3.2, 0.6], h: 0.45, k: 'windowseat' },
   // toilet, storage and the space under the stairs
-  { f: 0, r: [5.68, 0.15, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
-  { f: 0, r: [6.23, 1.2, 0.4, 0.5], h: 0.85, k: 'basin' },
-  { f: 0, r: [7.95, 1.3, 0.45, 1.35], h: 2, k: 'crates' },
+  { f: 0, r: [7.96, 1.19, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
+  { f: 0, r: [6.79, 1.3, 0.4, 0.5], h: 0.85, k: 'basin' },
+  { f: 0, r: [6.16, 1.3, 0.45, 1.55], h: 2, k: 'crates' },
   { f: 0, r: [9.4, 0.12, 2.4, 0.3], h: 1.6, k: 'crates' },
   // Daisy
   { f: 1, r: [0.15, 0.15, 1.4, 2.05], h: 0.5, k: 'bed', back: 'n', tone: 'daisy' },
@@ -178,6 +180,21 @@ export const furniture = [
   { f: 1, r: [13.9, 9, 4, 2.2], h: 0.02, k: 'rug' },
 ];
 
+// Places to sit or lie down: at = [x, z] of your hips, or of your head when lying,
+// h = height of the cushion, facing = where your body points, look = what you see first.
+const S = 0, E = Math.PI / 2, N = Math.PI, W = -E, HEARTH = [7.3, 1.05, 7.7];
+export const seats = [
+  ...[6.95, 7.7, 8.45].map(z => ({ f: 0, at: [11.02, z], h: 0.47, facing: W, look: HEARTH, pose: 'sit', zh: '沙發' })),
+  ...[8.87, 9.53].map(x => ({ f: 0, at: [x, 6.14], h: 0.47, facing: S, look: HEARTH, pose: 'sit', zh: '沙發' })),
+  ...[8.87, 9.53].map(x => ({ f: 0, at: [x, 9.26], h: 0.47, facing: N, look: HEARTH, pose: 'sit', zh: '沙發' })),
+  { f: 0, at: [2.85, 9.72], h: 0.47, facing: S, look: [2.5, 1.35, 12], pose: 'sit', zh: '書房的沙發' },
+  { f: 0, at: [13.95, 11.52], h: 0.48, facing: E, look: [15.4, 1.15, 13.4], pose: 'sit', zh: '窗邊' },
+  { f: 0, at: [16.05, 11.52], h: 0.48, facing: W, look: [14.6, 1.15, 13.4], pose: 'sit', zh: '窗邊' },
+  { f: 1, at: [5.8, 11.55], h: 0.45, facing: N, look: [10.5, 3.9, 6.8], pose: 'sit', zh: '迴廊窗邊' },
+  ...[14.45, 15.55].map(x => ({ f: 1, at: [x, 3.98], h: 0.47, facing: N, look: [15, 4.3, 0], pose: 'sit', zh: '沙發' })),
+  ...[15.4, 16.4].map(x => ({ f: 1, at: [x, 7.95], h: 0.6, facing: S, look: [15.2, 4.55, 12], pose: 'lie', zh: '床' })),
+];
+
 // Timber posts under the balcony edges: [x, z].
 export const posts = [[6.5, 3], [12, 5.3]];
 
@@ -193,8 +210,8 @@ export const lamps = [
   { f: 0, at: [2.2, 2.1, 6.75], p: 2, k: 'pendant' },
   { f: 0, at: [3.72, 0.95, 9.62], p: 1.9, k: 'table' },
   { f: 0, at: [1.6, 2.2, 10.7], p: 1.6, k: 'pendant' },
-  { f: 0, at: [5.95, 2.25, 1.6], p: 1.4, k: 'pendant' },
-  { f: 0, at: [7.55, 2.25, 1.6], p: 1.2, k: 'pendant' },
+  { f: 0, at: [7.55, 2.25, 2.1], p: 1.4, k: 'pendant' },
+  { f: 0, at: [5.85, 2.25, 1.2], p: 1.2, k: 'pendant' },
   { f: 0, at: [10.2, 2.25, 0.62], p: 0.8, k: 'pendant' },
   { f: 0, at: [14.1, 1.85, 3.85], p: 2.4, k: 'pendant' },
   { f: 0, at: [15.9, 1.85, 3.85], p: 2.4, k: 'pendant' },

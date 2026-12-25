@@ -1,0 +1,98 @@
+// The fire, the wind and your footsteps. Everything follows where you are:
+// louder by the hearth, muffled behind a wall, windy outside.
+import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
+import { clearShare } from './camera.js';
+
+const KEY = 'wonderland:sound';
+export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6 };
+
+// How loud and how clear (the highest pitch let through, in Hz) things are at the ears.
+export function heard(world, [x, y, z]) {
+  const d = Math.hypot(x - fire.at[0], y - fire.at[1], z - fire.at[2]);
+  const inside = x > 0 && x < SIZE.w && z > 0 && z < SIZE.d, open = inside && clearShare(world, [x, y, z], [fire.at[0] + 0.1, 0.9, fire.at[2]]) === 1;
+  const edge = Math.min(x, z, SIZE.w - x, SIZE.d - z);               // to the nearest outside wall
+  return {
+    fire: (open ? 1 : inside ? 0.5 : 0.06) / (1 + (d / 2.6) ** 2), fireTone: open ? 12000 : inside ? 1100 : 400,
+    wind: inside ? 0.14 + 0.16 * Math.exp(-edge / 0.9) : 1, windTone: inside ? 420 + 500 * Math.exp(-edge / 0.9) : 9000,
+  };
+}
+export function underfoot(x, y, z) {
+  if (y < -0.05) return 'snow';
+  const f = y > 1.9 ? 1 : 0;
+  return furniture.some(({ k, f: g, r: [a, b, w, d] }) => (k === 'rug' || k === 'tatami') && g === f && Math.abs(y - FLOOR_Y[f]) < 0.2 && x > a && x < a + w && z > b && z < b + d) ? 'soft' : 'wood';
+}
+
+export function createSound(world) {
+  const set = { ...usual };
+  try { const s = JSON.parse(localStorage.getItem(KEY)); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = k === 'on' ? s[k] : Math.min(1, Math.max(0, s[k])); } catch { /* nothing kept, or storage is off */ }
+  let ctx = null, main, beds = {}, clips = {}, last = 0, foot = 0, wait = 0;
+  const s = { set, failed: false };
+
+  const load = async name => { const r = await fetch(new URL(`../sounds/${name}.mp3`, import.meta.url)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return ctx.decodeAudioData(await r.arrayBuffer()); };
+  // The loops have 0.3 s to spare at both ends, because MP3 adds a little silence there.
+  function bed(name, part, long) {
+    const gain = ctx.createGain(), tone = ctx.createBiquadFilter(), side = ctx.createStereoPanner?.() ?? null;
+    gain.gain.value = 0; tone.type = 'lowpass'; tone.Q.value = 0.3; tone.connect(gain);
+    side ? gain.connect(side).connect(main) : gain.connect(main);
+    beds[part] = { gain, tone, side };
+    return load(name).then(buffer => { const q = ctx.createBufferSource(); Object.assign(q, { buffer, loop: true, loopStart: 0.3, loopEnd: 0.3 + long }); q.connect(tone); q.start(0, 0.3); });
+  }
+  function snow() {                                                  // three crunches to pick from: noise that breaks up into grains
+    const rate = ctx.sampleRate;
+    return [0, 1, 2].map(() => {
+      const b = ctx.createBuffer(1, rate * 0.3, rate), a = b.getChannelData(0); let low = 0, slow = 0, grain = 0;
+      for (let i = 0; i < a.length; i++) {
+        const t = i / rate; if (i % 90 === 0) grain = Math.random() ** 2.5;
+        low += (Math.random() * 2 - 1 - low) * 0.32; slow += (low - slow) * 0.04;
+        a[i] = (low - slow) * (0.25 + grain) * Math.min(1, t / 0.02) * Math.exp(-t * 15) * 0.9;
+      }
+      return b;
+    });
+  }
+  function begin() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* only on iPhone */ }
+    ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)();
+    main = ctx.createGain(); main.gain.value = 0; main.connect(ctx.destination);
+    clips.snow = snow();
+    const miss = e => { s.failed = true; console.warn('A sound did not load.', e); };
+    bed('fire-soft', 'fire', 56).catch(miss); bed('breeze-soft', 'wind', 22).catch(miss);
+    load('steps-soft').then(b => { clips.steps = b; }).catch(miss); load('sit-chair').then(b => { clips.sit = b; }).catch(miss);
+  }
+  // Browsers stay silent until the first tap or key.
+  s.wake = () => { if (!set.on || document.hidden) return; try { if (!ctx) begin(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) { s.failed = true; console.warn(e); } };
+  s.change = (k, v) => { set[k] = v; try { localStorage.setItem(KEY, JSON.stringify(set)); } catch { /* storage is off */ } wait = 0; s.wake(); };
+  for (const n of ['pointerup', 'keydown']) addEventListener(n, s.wake, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend().catch(() => {}); else if (ctx) s.wake(); });
+
+  function clip(buffer, level, { at = 0, long, rate = 1, tone = 20000 } = {}) {
+    if (!buffer || !set.on || ctx.state !== 'running') return;
+    const q = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    q.buffer = buffer; q.playbackRate.value = rate; g.gain.value = level; f.type = 'lowpass'; f.frequency.value = Math.min(tone, ctx.sampleRate / 2.1);
+    q.connect(f).connect(g).connect(main); q.start(ctx.currentTime, at, long);
+  }
+  s.sit = () => ctx && clip(clips.sit, 3.2 * set.steps);
+
+  // walked: metres so far. run: whether the steps are long.
+  s.update = (dt, { x, y, z, eye, yaw, walked, speed }) => {
+    if (!ctx) { last = walked; return; }
+    const stride = speed > 3 ? 1.05 : 0.68;
+    if (speed < 0.3) last = walked - stride * 0.6;                   // the first step comes soon after setting off
+    else if (walked - last > stride) {
+      last = walked; foot++;
+      const on = underfoot(x, y, z), rate = 0.92 + Math.random() * 0.16, hard = speed > 3 ? 1.35 : 1;
+      if (on === 'snow') clip(clips.snow[foot % 3], 0.5 * hard * set.steps, { rate });
+      else clip(clips.steps, (on === 'soft' ? 1.6 : 3) * hard * set.steps, { at: 0.03 + foot % 6 * 0.35, long: 0.3, rate, tone: on === 'soft' ? 700 : 5000 });
+    }
+    if ((wait -= dt) > 0) return; wait = 0.1;
+    const h = heard(world, [x, eye, z]), now = ctx.currentTime, ease = (p, v) => p.setTargetAtTime(v, now, 0.35);
+    main.gain.setTargetAtTime(set.on ? 1 : 0, now, 0.15);
+    ease(beds.fire.gain.gain, Math.min(1.6, h.fire * set.fire * 2.2)); ease(beds.fire.tone.frequency, h.fireTone);
+    ease(beds.wind.gain.gain, h.wind * set.wind); ease(beds.wind.tone.frequency, h.windTone);
+    if (beds.fire.side) {                                            // the fire crackles from its own side
+      const dx = fire.at[0] - x, dz = fire.at[2] - z, d = Math.hypot(dx, dz) || 1;
+      ease(beds.fire.side.pan, 0.6 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d * Math.min(1, d / 1.5));
+    }
+  };
+  s.state = () => ({ on: set.on, running: ctx?.state ?? 'waiting', fire: beds.fire?.gain.gain.value, wind: beds.wind?.gain.gain.value, steps: foot, failed: s.failed });
+  return s;
+}
