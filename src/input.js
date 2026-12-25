@@ -1,7 +1,7 @@
 // Keyboard and mouse, plus two thumbs on a touch screen.
 export function createInput(el, camera, stick) {
   const down = new Set(), pointers = new Map();
-  const input = { stick: [0, 0], used: false };
+  const input = { stick: [0, 0], run: false, used: false };
   const typing = e => e.ctrlKey || e.metaKey || e.altKey;
   addEventListener('keydown', e => {
     if (typing(e)) return;
@@ -9,12 +9,16 @@ export function createInput(el, camera, stick) {
     if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
   });
   addEventListener('keyup', e => down.delete(e.code));
-  addEventListener('blur', () => down.clear());
+  const release = () => { down.clear(); for (const id of [...pointers.keys()]) end({ pointerId: id }); };
+  addEventListener('blur', release);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
 
+  const looking = () => [...pointers.values()].filter(p => !p.walk);
   el.addEventListener('pointerdown', e => {
     el.focus({ preventScroll: true });
     try { el.setPointerCapture(e.pointerId); } catch {}
-    const walk = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45;
+    // The first finger on the left walks. Any other finger looks, and two of those pinch.
+    const walk = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...pointers.values()].some(p => p.walk);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, walk });
     if (walk) { stick.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; input.used = true; }
   });
@@ -23,13 +27,16 @@ export function createInput(el, camera, stick) {
     if (!p) return;
     if (p.walk) {
       const dx = e.clientX - p.ox, dy = e.clientY - p.oy, d = Math.hypot(dx, dy) || 1, s = Math.min(1, d / 50);
-      input.stick = [dx / d * s, dy / d * s];
+      input.stick = [dx / d * s, dy / d * s]; input.run = d > 85; stick.classList.toggle('run', input.run);
       stick.firstElementChild.style.transform = `translate(${dx / d * s * 34}px,${dy / d * s * 34}px)`;
+    } else if (looking().length > 1) {
+      const [a, b] = looking(), gap = () => Math.hypot(a.x - b.x, a.y - b.y), was = gap();
+      p.x = e.clientX; p.y = e.clientY; camera.zoomBy((was - gap()) * 0.02);
     } else camera.look((e.clientX - p.x) * 0.005, (e.clientY - p.y) * 0.004);
     p.x = e.clientX; p.y = e.clientY;
   });
   const end = e => {
-    if (pointers.get(e.pointerId)?.walk) { input.stick = [0, 0]; stick.style.opacity = 0; stick.firstElementChild.style.transform = ''; }
+    if (pointers.get(e.pointerId)?.walk) { input.stick = [0, 0]; input.run = false; stick.classList.remove('run'); stick.style.opacity = 0; stick.firstElementChild.style.transform = ''; }
     pointers.delete(e.pointerId);
   };
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);
@@ -43,7 +50,7 @@ export function createInput(el, camera, stick) {
     let z = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + input.stick[1];
     const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(camera.yaw), c = Math.cos(camera.yaw);
     x /= n; z /= n;
-    return { x: x * c + z * s, z: z * c - x * s, run: !!on('ShiftLeft', 'ShiftRight') || Math.hypot(...input.stick) > 0.97 };
+    return { x: x * c + z * s, z: z * c - x * s, run: !!on('ShiftLeft', 'ShiftRight') || input.run };
   };
   return input;
 }

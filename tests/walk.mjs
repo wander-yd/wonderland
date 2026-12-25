@@ -3,6 +3,7 @@
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.
 // 4. Pushes a walker around at random and checks it never gets through a wall.
+// 6. Saves and restores a spot, and refuses one that no longer fits.
 // 5. Checks that the baked light belongs to this layout.
 import assert from 'node:assert/strict';
 import { buildWorld, roomAt } from '../src/world.js';
@@ -94,3 +95,10 @@ console.log(`random pushing: ${steps} steps, no wall passed`);
 const { buildHouse } = await import('../src/house.js'), { fingerprint } = await import('../tools/bake.mjs'), { stamp } = await import('../src/light-data.js');
 assert.equal(stamp, fingerprint(buildHouse(world).groups), 'the light is out of date: run "npm run bake"');
 console.log('light: up to date');
+
+const { load, save } = await import('../src/save.js'), box = {}, store = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
+const spot = { x: 15, y: 3, z: 10.5, facing: 1, yaw: 2, pitch: 0.2, zoom: 3 }, who = createPlayer(world);
+save(spot, store); assert.deepEqual(load(who, store), spot);
+for (const bad of [{ ...spot, x: 12 }, { ...spot, y: 7 }, { ...spot, x: 900 }, { ...spot, zoom: null }, { x: 1 }, 'x']) { save(bad, store); assert.equal(load(who, store), null, JSON.stringify(bad)); }
+assert.equal(load(who, { getItem() { throw new Error('off'); } }), null);
+console.log('saved spot: restored, and bad ones refused');

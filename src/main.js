@@ -3,13 +3,14 @@ import { buildWorld, roomAt } from './world.js';
 import { buildHouse } from './house.js';
 import { drawHouse, drawGlows, drawFire } from './draw.js';
 import { drawForest, DUSK } from './forest.js';
-import { clock } from './materials.js';
+import { clock, paintNext } from './materials.js';
 import { createTracer, sources, flame, LAMP, FIRE } from './light.js';
 import { fire } from './layout.js';
 import { createPlayer } from './player.js';
 import { createCamera } from './camera.js';
 import { createInput } from './input.js';
 import { createMap } from './map.js';
+import { load, save } from './save.js';
 
 const $ = id => document.getElementById(id), view = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' });
@@ -41,19 +42,38 @@ const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150);
 const player = createPlayer(world), camera = createCamera(lens, world);
 camera.yaw = player.facing + Math.PI;
 camera.y = player.y;
+const still = location.search.includes('still'), saved = still ? null : loadSpot();
+function loadSpot() {
+  let store; try { store = localStorage; } catch { return null; }      // some browsers refuse even to look
+  const s = load(player, store); if (!s) return null;
+  for (const k of ['x', 'y', 'z', 'facing']) player[k] = s[k];
+  Object.assign(camera, { yaw: s.yaw, pitch: s.pitch, zoom: s.zoom, dist: s.zoom, y: s.y });
+  if (s.map === false) $('map').hidden = true;
+  return s;
+}
+let kept = '';
+function keepSpot() {
+  const r = v => Math.round(v * 1000) / 1000, s = { x: r(player.x), y: r(player.y), z: r(player.z), facing: r(player.facing), yaw: r(camera.yaw), pitch: r(camera.pitch), zoom: r(camera.zoom), map: !$('map').hidden }, t = JSON.stringify(s);
+  if (still || t === kept) return; kept = t;
+  try { save(s, localStorage); } catch { /* storage is switched off */ }
+}
+setInterval(keepSpot, 2000); addEventListener('pagehide', keepSpot);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepSpot(); });
 const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'));
 
-const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); lens.aspect = innerWidth / innerHeight; lens.updateProjectionMatrix(); };
+const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); lens.aspect = innerWidth / innerHeight; lens.fov = lens.aspect < 1 ? 76 : 62; lens.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
 
 const setZoom = () => { camera.zoom = camera.zoom ? 0 : 3.4; };
 $('see').addEventListener('click', () => { setZoom(); view.focus(); });
-$('home').addEventListener('click', () => { Object.assign(player, createPlayerStart()); view.focus(); });
-addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') $('map').hidden = !$('map').hidden; } });
+const setMap = () => { $('map').hidden = !$('map').hidden; };
+$('plan').addEventListener('click', () => { setMap(); view.focus(); });
+$('home').addEventListener('click', () => { Object.assign(player, createPlayerStart()); camera.yaw = player.facing + Math.PI; camera.pitch = 0.18; view.focus(); });
+addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') setMap(); } });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
 // What light falls on the walker: every lamp that can see them.
-const feel = { sum: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0) }, still = location.search.includes('still');
+const feel = { sum: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0) };
 let wait = 0;
 function feelLight(dt) {
   if ((wait -= dt) > 0 && !still) return; wait = 0.12;
@@ -98,9 +118,10 @@ function frame(now) {
     if (slow > 1 / 32 && ratio > 0.7) { ratio = Math.max(0.7, ratio - 0.25); slow = 0; frames = 0; resize(); }
   }
   step(dt); renderer.render(scene, lens);
+  if (paintNext()) frames = 0;                                      // do not judge the speed while painting
 }
 // ?still lets a test place the walker and draw single frames.
 window.wonderland = { player, camera, step, draw: () => renderer.render(scene, lens), info: renderer.info };
-if (!still) requestAnimationFrame(t => { last = t; frame(t); });
+if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();

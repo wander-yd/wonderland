@@ -370,10 +370,12 @@ export function snowY(x, z) {
 function ground(s) {
   const line = (a, b, f0, f1) => { const o = []; for (let v = a; v < f0; v += 6) o.push(v); for (let v = f0; v < f1; v += 0.55) o.push(v); for (let v = f1; v <= b; v += 6) o.push(v); return o; };
   const X = line(-110, 130, -14, 28), Z = line(-110, 130, -13, 22), g = s.group('snow'), base = g.pos.length / 3;
-  for (const z of Z) for (const x of X) {
-    const e = 0.2, y = snowY(x, z), n = [snowY(x - e, z) - snowY(x + e, z), 2 * e, snowY(x, z - e) - snowY(x, z + e)], l = Math.hypot(...n), path = Math.min(1, Math.max(0, (distToPath(x, z) - 0.6) / 0.5));
-    g.pos.push(x, y, z); g.nor.push(...n.map(v => v / l)); g.uv.push(x, z); g.mid.push(x, y + 0.05, z); g.col.push(...[0.74, 0.79, 0.86].map(v => v * (0.62 + 0.38 * path)));
-  }
+  const far = (x, z) => x < -14 || x > 28 || z < -13 || z > 22, H = Z.map(z => X.map(x => far(x, z) ? GROUND_Y + 0.05 : snowY(x, z)));
+  Z.forEach((z, j) => X.forEach((x, i) => {
+    const l = Math.max(0, i - 1), r = Math.min(X.length - 1, i + 1), u = Math.max(0, j - 1), d = Math.min(Z.length - 1, j + 1), y = H[j][i];
+    const n = [-(H[j][r] - H[j][l]) / (X[r] - X[l]), 1, -(H[d][i] - H[u][i]) / (Z[d] - Z[u])], k = Math.hypot(...n), path = far(x, z) ? 1 : Math.min(1, Math.max(0, (distToPath(x, z) - 0.6) / 0.5));
+    g.pos.push(x, y, z); g.nor.push(...n.map(v => v / k)); g.uv.push(x, z); g.mid.push(x, y + 0.05, z); g.col.push(...[0.74, 0.79, 0.86].map(v => v * (0.62 + 0.38 * path)));
+  }));
   const w = X.length;
   for (let j = 0; j + 1 < Z.length; j++) for (let i = 0; i + 1 < w; i++) { const a = base + j * w + i, b = a + w; g.idx.push(a, b, b + 1, a, b + 1, a + 1); }
 }

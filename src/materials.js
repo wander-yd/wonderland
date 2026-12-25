@@ -33,7 +33,7 @@ function boards(rows, joint, tone) {
 function stones(u, v) {
   const n = 9; let a = 9, b = 9, id = 0, dx = 0, dy = 0;
   const wu = u + 0.05 * (noise(u, v, 13, 13, 3) - 0.5), wv = v + 0.05 * (noise(u, v, 13, 13, 6) - 0.5), i = Math.floor(wu * n), j = Math.floor(wv * n);
-  for (let p = -2; p <= 2; p++) for (let q = -2; q <= 2; q++) {
+  for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) {
     const h = ((i + p + n) % n) * 13 + ((j + q + n) % n) * 97, x = i + p + 0.15 + 0.7 * noiseGrid[h] - wu * n, y = (j + q + 0.15 + 0.7 * noiseGrid[h + 500] - wv * n) * 1.35, d = Math.hypot(x, y);
     if (d < a) { b = a; a = d; id = h; dx = x; dy = y; } else if (d < b) b = d;
   }
@@ -74,7 +74,7 @@ function rug() {
 }
 const PAINT = {                                       // [metres per repeat, painter, width, height]
   plaster: [1.6, (u, v) => 0.93 + 0.07 * fine(u, v, 12, 12, 1)], siding: [1.6, boards(8, 9, 0.16), 512, 512], timber: [1.6, (u, v) => grain(u, v, 2) * (0.88 + 0.12 * noise(u, v, 3, 5, 8)), 256, 512],
-  oak: [1.6, (u, v) => grain(u, v, 6), 256, 512], floor: [2, boards(12, 14, 0.24), 1024, 1024], ceiling: [2, boards(12, 10, 0.14), 512, 512], stone: [1.9, stones, 512, 512],
+  oak: [1.6, (u, v) => grain(u, v, 6), 256, 512], floor: [2, boards(12, 14, 0.24), 512, 512], ceiling: [2, boards(12, 10, 0.14), 512, 512], stone: [1.9, stones, 512, 512],
   tile: [1.2, (u, v) => { const a = (u * 4) % 1, b = (v * 4) % 1, e = Math.min(a, 1 - a, b, 1 - b); return (e < 0.018 ? 0.55 : 0.84) + 0.16 * (fine(u, v, 10, 10, 3) - 0.3) + (noiseGrid[(Math.floor(u * 4) * 5 + Math.floor(v * 4) * 11) & 4095] - 0.5) * 0.08; }],
   wool: [0.4, (u, v) => 0.78 + 0.16 * fine(u, v, 30, 30, 1) + 0.06 * Math.sin(u * 201) * Math.sin(v * 201)], linen: [0.4, (u, v) => 0.84 + 0.16 * noise(u, v, 64, 64, 3)],
   plaid: [0.42, plaid], felt: [0.5, (u, v) => 0.86 + 0.14 * fine(u, v, 40, 40, 5)], marble: [1.4, (u, v) => 0.95 - 0.16 * Math.max(0, 1 - 14 * Math.abs(fine(u, v, 4, 4, 7) - 0.5))],
@@ -83,6 +83,9 @@ const PAINT = {                                       // [metres per repeat, pai
 };
 const OWN = new Set(['books', 'picture', 'rug']);
 
+// The page opens with rough textures and paints the fine ones one per frame.
+const waiting = [];
+export const paintNext = () => { waiting.shift()?.(); return waiting.length; };
 export const clock = { flicker: { value: 1 } };
 // Reads the baked light: three parts lamp and sky colour, one part fire.
 export function lit(material, range) {
@@ -102,7 +105,8 @@ export function createMaterial(name, range, sharp) {
   if (name === 'metal') m.side = THREE.DoubleSide;
   const p = PAINT[name];
   if (p) {
-    const c = OWN.has(name) ? p[1]() : pixels(p[2] ?? N, p[3] ?? N, p[1]), t = new THREE.CanvasTexture(c);
+    const own = OWN.has(name), t = new THREE.CanvasTexture(own ? p[1]() : pixels(16, 16, p[1]));
+    if (!own) waiting.push(() => { t.dispose(); t.image = pixels(p[2] ?? N, p[3] ?? N, p[1]); t.needsUpdate = true; });
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.setScalar(1 / p[0]); t.anisotropy = sharp; m.map = t;
   }
   return lit(m, range);
