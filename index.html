@@ -37,7 +37,7 @@ button:hover{background:#fff}button:focus-visible{outline:3px solid #c2410c}
 <div id="stick"><i></i></div>
 <div id="loading">載入中…</div>
 <script>addEventListener('error',e=>{const l=document.getElementById('loading');if(l)l.textContent='模型載入失敗：'+(e.message||'無法取得 3D 程式庫')},true)</script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
