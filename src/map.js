@@ -8,7 +8,7 @@ export function createMap(canvas) {
   for (const f of [0, 1]) {
     const o = document.createElement('canvas'); o.width = canvas.width; o.height = canvas.height;
     const g = o.getContext('2d'); g.scale(k, k); g.translate(PAD, PAD);
-    for (const r of [...L.rooms].reverse()) if (r.f === f) {
+    for (const r of [...L.rooms].reverse()) if (r.f === f && !r.open) {
       g.fillStyle = '#' + r.tint.toString(16).padStart(6, '0'); const [x, z, w, d] = r.r; g.fillRect(x * S, z * S, w * S, d * S);
     }
     g.strokeStyle = '#3c3833'; g.lineCap = 'square';

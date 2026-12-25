@@ -20,7 +20,7 @@ for (let q = 0; q < queue.length; q++) {
   const c = queue[q];
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const i = c.i + a, j = c.j + b, x = i * G, z = j * G;
-    if (x < -8 || x > 26 || z < -8 || z > 24 || probe.blocked(x, z, c.y)) continue;
+    if (x < -9 || x > 26 || z < -8 || z > 24 || probe.blocked(x, z, c.y)) continue;
     const y = probe.floorAt(x, z, c.y), k = key(i, j, y);
     assert(c.y - y < 0.45, `a walker can fall ${(c.y - y).toFixed(1)} m at x ${x.toFixed(1)}, z ${z.toFixed(1)}`);
     if (seen.has(k)) continue;
@@ -29,7 +29,7 @@ for (let q = 0; q < queue.length; q++) {
 }
 const byRoom = {};
 for (const n of queue) (byRoom[roomAt(n.i * G, n.y, n.j * G).id] ??= []).push(n);
-const want = [...rooms.map(r => r.id), 'pets', 'forest'];
+const want = [...rooms.map(r => r.id), 'petyard', 'forest'];
 const missing = want.filter(id => !byRoom[id]);
 assert.deepEqual(missing, [], 'rooms that cannot be reached');
 console.log(`reachable: all ${want.length} places, ${queue.length} spots`);

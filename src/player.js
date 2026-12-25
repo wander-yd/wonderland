@@ -13,7 +13,7 @@ export function createPlayer(world, at = outdoors.start) {
     let y = GROUND_Y;
     for (const s of world.surfaces) if (s.y > y && s.y <= feet + BODY.step && inside(s, x, z)) y = s.y;
     for (const r of world.ramps) if (inside(r, x, z)) {
-      const h = r.yA + (r.yB - r.yA) * (x - r.x0) / (r.x1 - r.x0);
+      const h = r.yA + (r.yB - r.yA) * (r.axis === 'x' ? (x - r.x0) / (r.x1 - r.x0) : (z - r.z0) / (r.z1 - r.z0));
       if (h > y && h <= feet + BODY.step) y = h;
     }
     return y;

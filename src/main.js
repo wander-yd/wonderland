@@ -65,7 +65,7 @@ function step(dt) {
   const r = roomAt(player.x, player.y, player.z);
   if (r.id !== place) {
     place = r.id; $('zh').textContent = r.zh; $('en').textContent = r.en;
-    $('floor').textContent = r.id === 'forest' || r.id === 'pets' ? '戶外' : player.y > 1.9 ? '二樓' : '一樓';
+    $('floor').textContent = r.id === 'forest' || r.id === 'petyard' ? '戶外' : player.y > 1.9 ? '二樓' : '一樓';
   }
   if (input.used) $('help').classList.add('gone');
   drawMap(player);

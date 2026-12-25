@@ -53,24 +53,25 @@ export function buildWorld() {
                       : rail(r.a[0] - 0.07, r.a[1], r.a[0] + 0.07, r.b[1], y);
   }
 
-  const { landing, flights } = L.stairs, [lx, lz, lw, ld] = landing.r;
-  add('step', lx, lz, lx + lw, lz + ld, 0, landing.y, landing.y, { solid: false, cam: false });
+  for (const c of L.ceilings) { const [x, z, a, d] = c.r; add('slab', x, z, x + a, z + d, c.y0, c.y1); }
+
+  const { landing, flights, banisters } = L.stairs, [lx, lz, lw, ld] = landing.r;
+  const step = (x0, z0, x1, z1, y) => add('step', x0, z0, x1, z1, 0, y, y, { solid: false, cam: false });
+  step(lx, lz, lx + lw, lz + ld, landing.y);
   surfaces.push({ x0: lx, z0: lz, x1: lx + lw, z1: lz + ld, y: landing.y });
-  for (const f of flights) {
-    const [x, z, w, d] = f.r;
-    ramps.push({ x0: x, z0: z, x1: x + w, z1: z + d, yA: f.yWest, yB: f.yEast });
-    for (let i = 0; i < f.steps; i++) {
-      const up = f.yEast > f.yWest, n = up ? i + 1 : f.steps - i;
-      const lo = Math.min(f.yWest, f.yEast), hi = Math.max(f.yWest, f.yEast);
-      const y = lo + (hi - lo) * n / f.steps;
-      add('step', x + w * i / f.steps, z, x + w * (i + 1) / f.steps, z + d, Math.max(0, y - (up ? 0.5 : 9)), y, y, { solid: false, cam: false });
+  for (const { r: [x, z, w, d], axis, yA, yB, steps: n } of flights) {
+    ramps.push({ x0: x, z0: z, x1: x + w, z1: z + d, axis, yA, yB });
+    for (let i = 0; i < n; i++) {
+      const y = yA + (yB - yA) * (i + 1) / (n + 1);
+      axis === 'x' ? step(x + w * i / n, z, x + w * (i + 1) / n, z + d, y)
+                   : step(x, z + d * i / n, x + w, z + d * (i + 1) / n, y);
     }
   }
-  // Banisters: the open south side of the first flight, and between the flights.
-  const banister = (x0, x1, z, yA, yB) => add('banister', x0, z - 0.04, x1, z + 0.04, 0, yA, yB, { cam: false, alongX: true });
-  banister(8.5, 9.4, 3, 2.1, 2.1);
-  banister(9.4, 11.1, 3, 2.1, 0.9);
-  banister(9.4, 12, 1.95, 2.1, 3.9);
+  for (const { a, b, yA, yB } of banisters) {
+    const alongX = a[1] === b[1], h = 0.04;
+    alongX ? add('banister', a[0], a[1] - h, b[0], a[1] + h, 0, yA, yB, { cam: false, alongX })
+           : add('banister', a[0] - h, a[1], a[0] + h, b[1], 0, yA, yB, { cam: false, alongX });
+  }
 
   const [cx, cz, cw, cd] = L.chimney.r;
   add('stone', cx, cz, cx + cw, cz + cd, 0, 9.6, 9.6);
@@ -92,11 +93,11 @@ export function buildWorld() {
   // Outdoors: fence, snowman and trees.
   const { r: [px, pz, pw, pd], gate } = L.outdoors.pets;
   const fence = (x0, z0, x1, z1) => add('fence', x0, z0, x1, z1, -0.12, 0.85, 0.85, { cam: false });
+  const south = pz + pd;
   fence(px, pz, px + pw, pz + 0.08);
-  fence(px, pz + pd - 0.08, px + pw, pz + pd);
-  fence(px, pz, px + 0.08, pz + pd);
-  fence(px + pw - 0.08, pz, px + pw, pz + gate[0]);
-  fence(px + pw - 0.08, pz + gate[0] + gate[1], px + pw, pz + pd);
+  fence(px, pz, px + 0.08, south);
+  fence(px, south - 0.08, px + gate[0], south);
+  fence(px + gate[0] + gate[1], south - 0.08, px + pw, south);
   const [sx, sz] = L.outdoors.snowman;
   add('hidden', sx - 0.5, sz - 0.5, sx + 0.5, sz + 0.5, -0.12, 1.9, 1.9, { cam: false });
 
@@ -126,7 +127,7 @@ function plantTrees() {
   for (let i = 0; i < 4000 && out.length < 420; i++) {
     const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0);
     const h = 4.5 + rnd() * 5, turn = rnd() * 6.28;
-    if (x > -5 && x < 23 && z > -5 && z < 19) continue;
+    if (x > -8.5 && x < 23 && z > -5 && z < 19) continue;
     if (distToPath(x, z) < 2.6 || Math.hypot(x - sx, z - sz) < 5) continue;
     if (out.some(t => Math.hypot(t.x - x, t.z - z) < 2.1)) continue;
     out.push({ x, z, h, turn });
@@ -139,6 +140,6 @@ export function roomAt(x, y, z) {
   const hit = L.rooms.find(({ f: g, r: [a, b, w, d] }) => g === f && x >= a && x <= a + w && z >= b && z <= b + d);
   if (hit) return hit;
   const { r: [px, pz, pw, pd] } = L.outdoors.pets;
-  if (x > px && x < px + pw && z > pz && z < pz + pd) return { id: 'pets', f: 0, zh: '戶外寵物區', en: 'Outdoor pet area' };
+  if (x > px && x < px + pw && z > pz && z < pz + pd) return { id: 'petyard', f: 0, zh: '戶外寵物區', en: 'Outdoor pet area' };
   return { id: 'forest', f: 0, zh: '雪林', en: 'Snowy forest' };
 }

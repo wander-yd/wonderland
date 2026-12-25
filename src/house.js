@@ -54,12 +54,11 @@ export function drawHouse(world) {
 
   // Ground slab and one tinted floor per room.
   boxes.add({ x0: -0.12, x1: 18.12, z0: -0.12, z1: 12.12, y0: -0.3, yA: 0, yB: 0, alongX: true }, COLOR.slab);
-  boxes.add({ x0: 4.8, x1: 6.8, z0: 12.12, z1: 13, y0: -0.3, yA: -0.02, yB: -0.02, alongX: true }, COLOR.slab);
+  for (const [x, z, w, d] of L.outdoors.porches) boxes.add({ x0: x, x1: x + w, z0: z, z1: z + d, y0: -0.3, yA: -0.02, yB: -0.02, alongX: true }, COLOR.slab);
   for (const r of L.rooms) {
-    if (r.id === 'stairs') continue;
-    const y = L.FLOOR_Y[r.f] + 0.006 + (r.id === 'living' ? -0.003 : 0);
-    const parts = r.id === 'landing' ? [[5.1, 0, 3.4, 3], [8.5, 0, 3.5, 0.9]] : [r.r];
-    for (const [x, z, w, d] of parts) quiet.add({ x0: x, x1: x + w, z0: z, z1: z + d, y0: y - 0.004, yA: y, yB: y, alongX: true }, r.tint);
+    if (r.open) continue;
+    const y = L.FLOOR_Y[r.f] + 0.006, [x, z, w, d] = r.r;
+    quiet.add({ x0: x, x1: x + w, z0: z, z1: z + d, y0: y - 0.004, yA: y, yB: y, alongX: true }, r.tint);
   }
 
   // Roof: two sloping sheets with an overhang, resting on the walls.
@@ -99,13 +98,15 @@ function drawRail(out, b) {
   for (let i = 0; i <= n; i++) { const c = from + (to - from) * i / n; bar(c - r, c + r, b.y0, b.y1 - 0.07, r); }
 }
 
-function drawBanister(out, b) {
-  const n = Math.max(1, Math.round((b.x1 - b.x0) / 0.35)), at = x => b.yA + (b.yB - b.yA) * (x - b.x0) / (b.x1 - b.x0);
-  out.add({ ...b, y0: Math.min(b.yA, b.yB) - 0.07 < 0 ? 0 : Math.min(b.yA, b.yB) - 0.07, x0: b.x0, x1: b.x0 + 0.001 }, COLOR.rail);
-  for (let i = 0; i < n; i++) {              // the handrail in short pieces, then posts
-    const p = b.x0 + (b.x1 - b.x0) * i / n, q = b.x0 + (b.x1 - b.x0) * (i + 1) / n, z = (b.z0 + b.z1) / 2;
-    const y = (at(p) + at(q)) / 2;
-    out.add({ x0: p, x1: q, z0: z - 0.045, z1: z + 0.045, y0: Math.min(at(p), at(q)) - 0.05, yA: at(p), yB: at(q), alongX: true }, COLOR.rail);
-    out.add({ x0: p, x1: p + 0.05, z0: z - 0.025, z1: z + 0.025, y0: Math.max(0, y - 1), yA: y - 0.05, yB: y - 0.05, alongX: true }, COLOR.rail);
+function drawBanister(out, b) {               // a sloping handrail in short pieces, with posts
+  const X = b.alongX, from = X ? b.x0 : b.z0, to = X ? b.x1 : b.z1, mid = X ? (b.z0 + b.z1) / 2 : (b.x0 + b.x1) / 2;
+  const n = Math.max(1, Math.round((to - from) / 0.28)), at = c => b.yA + (b.yB - b.yA) * (c - from) / (to - from);
+  const bar = (p, q, w, y0, yA, yB) => out.add(X
+    ? { x0: p, x1: q, z0: mid - w, z1: mid + w, y0, yA, yB, alongX: true }
+    : { x0: mid - w, x1: mid + w, z0: p, z1: q, y0, yA, yB, alongX: false }, COLOR.rail);
+  for (let i = 0; i < n; i++) {
+    const p = from + (to - from) * i / n, q = from + (to - from) * (i + 1) / n, y = (at(p) + at(q)) / 2;
+    bar(p, q, 0.045, Math.min(at(p), at(q)) - 0.05, at(p), at(q));
+    bar(p, p + 0.05, 0.025, Math.max(0, y - 1), y - 0.05, y - 0.05);
   }
 }
