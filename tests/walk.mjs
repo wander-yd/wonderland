@@ -3,6 +3,8 @@
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.
 // 4. Pushes a walker around at random and checks it never gets through a wall.
+// 7. Sits on every seat, looks around and gets up again.
+// 8. Checks that the fire and the wind follow where you are.
 // 6. Saves and restores a spot, and refuses one that no longer fits.
 // 5. Checks that the baked light belongs to this layout.
 import assert from 'node:assert/strict';
@@ -31,7 +33,7 @@ for (let q = 0; q < queue.length; q++) {
 }
 const byRoom = {};
 for (const n of queue) (byRoom[roomAt(n.i * G, n.y, n.j * G).id] ??= []).push(n);
-const want = [...rooms.map(r => r.id), 'petyard', 'forest'];
+const want = [...new Set(rooms.map(r => r.id)), 'petyard', 'forest'];
 const missing = want.filter(id => !byRoom[id]);
 assert.deepEqual(missing, [], 'rooms that cannot be reached');
 console.log(`reachable: all ${want.length} places, ${queue.length} spots`);
@@ -102,3 +104,29 @@ save(spot, store); assert.deepEqual(load(who, store), spot);
 for (const bad of [{ ...spot, x: 12 }, { ...spot, y: 7 }, { ...spot, x: 900 }, { ...spot, zoom: null }, { x: 1 }, 'x']) { save(bad, store); assert.equal(load(who, store), null, JSON.stringify(bad)); }
 assert.equal(load(who, { getItem() { throw new Error('off'); } }), null);
 console.log('saved spot: restored, and bad ones refused');
+
+// Every seat: offered from a spot you can walk to, a clear view, and back to the same spot.
+const { seats, FLOOR_Y } = await import('../src/layout.js'), { createRest, seatNear, eyeOf } = await import('../src/rest.js'), { createCamera } = await import('../src/camera.js');
+const lens = { position: { set(x, y, z) { Object.assign(this, { x, y, z }); } }, lookAt() {} };
+for (const s of seats) {
+  const name = `${s.zh} at ${s.at}`, n = queue.find(n => Math.abs(n.y - FLOOR_Y[s.f]) < 0.1 && seatNear(world, { x: n.i * G, y: n.y, z: n.j * G }) === s);
+  assert(n, `cannot get to ${name}`);
+  const q = createPlayer(world), cam = createCamera(lens, world), was = { x: n.i * G, y: n.y, z: n.j * G }; Object.assign(q, was);
+  const rest = createRest(world, q, cam), run = (t, moving) => { for (let i = 0; i < t * 60; i++) { if (!rest.update(1 / 60, moving)) q.update(1 / 60, 0, 0, false); cam.update(1 / 60, q); } };
+  run(0.1, true); assert(rest.sit()); run(1.5, true);
+  assert.equal(rest.share, 1, name); assert.deepEqual([q.x, q.z], s.at);
+  const e = eyeOf(s), d = [-Math.sin(cam.yaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), -Math.cos(cam.yaw) * Math.cos(cam.pitch)], l = s.look.map((v, i) => v - e[i]), m = Math.hypot(...l);
+  assert(d.every((v, i) => Math.abs(v - l[i] / m) < 0.01), `looks the wrong way from ${name}`);
+  assert(!world.blocks.some(b => b.kind !== 'hidden' && e[0] > b.x0 && e[0] < b.x1 && e[1] > b.y0 && e[1] < b.y1 && e[2] > b.z0 && e[2] < b.z1), `eyes inside something at ${name}`);
+  assert.equal(rest.spot().x, was.x); assert(rest.spot().zoom > 3);
+  run(0.2, false); run(1, true);
+  assert.equal(rest.seat, null, `cannot get up from ${name}`); assert(Math.hypot(q.x - was.x, q.z - was.z) < 0.01 && !q.blocked(q.x, q.z, q.y)); assert.equal(cam.eye, EYE); assert(cam.zoom > 3);
+}
+console.log(`seats: all ${seats.length} work`);
+
+const { heard, underfoot } = await import('../src/sound.js');
+const sofa = heard(world, [11, 1.2, 7.7]), hearth = heard(world, [8.3, 1.5, 7.7]), bed = heard(world, [15.4, 4, 7.95]), outside = heard(world, [6.2, 1.4, 18]), window = heard(world, [14, 1.2, 11.5]), middle = heard(world, [9, 1.5, 6]);
+assert(hearth.fire > sofa.fire && sofa.fire > bed.fire * 3 && bed.fire > outside.fire && sofa.fireTone > bed.fireTone);
+assert(outside.wind > window.wind * 2 && window.wind > middle.wind);
+assert.deepEqual([underfoot(6.2, -0.12, 15), underfoot(9, 0.02, 7), underfoot(15, 0, 9)], ['snow', 'soft', 'wood']);
+console.log('sound: follows where you are');

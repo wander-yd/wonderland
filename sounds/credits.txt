@@ -1,0 +1,13 @@
+Where Wonderland's sounds come from. The files are copied unchanged from Nearo
+(https://github.com/wander-yd/nearo).
+
+fire-soft     "20110503_fireplace00" by dobroide
+              https://freesound.org/people/dobroide/sounds/120644/
+              CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+              Changed for Nearo: cut into a loop, softened, volume adjusted
+breeze-soft   by florianreichelt, https://freesound.org/s/459977/, CC0 1.0
+              Cut into a loop for Nearo
+steps-soft,   made for Nearo by program, without anyone's recordings
+sit-chair
+
+Footsteps in snow are made by src/sound.js while you walk.
