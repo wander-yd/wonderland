@@ -1,5 +1,6 @@
 // A place someone has in the house while you are not them: nobody else sits there, and nobody walks through them.
-import { seats, FLOOR_Y } from './layout.js';
+import { seats, furniture, FLOOR_Y } from './layout.js';
+import { basinOf } from './bath/tub.js';
 
 // P: { x, z, facing } of a seat downstairs. keep() holds the place, free() gives it back. Hold every place before Lumo is made: he learns once what is in his way.
 export function createPlace(world, P, k) {
@@ -28,7 +29,7 @@ export function createSeating(world) {
     if (!benches.has(s)) { const x = s.at[0] + Math.sin(s.facing) * 0.6, z = s.at[1] + Math.cos(s.facing) * 0.6, top = FLOOR_Y[s.f] + s.h; benches.set(s, s.pose === 'sit' && s.h >= 0.35 && world.blocks.some(b => b.kind === 'item' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && Math.abs(b.y1 - top) < 0.12)); }
     return benches.get(s);
   };
-  return rest => rest?.seat ? { ...rest.seat, along: bench(rest.seat), x: rest.seat.at[0], z: rest.seat.at[1], y: FLOOR_Y[rest.seat.f], share: rest.share, up: rest.up, from: rest.from } : null;
+  return rest => rest?.seat ? { ...rest.seat, along: rest.seat.pose === 'lounge' ? !rest.seat.floor : rest.seat.along || bench(rest.seat), basin: rest.seat.tub ? basinOf(furniture.find(f => f.id === rest.seat.tub)) : null, x: rest.seat.at[0], z: rest.seat.at[1], y: FLOOR_Y[rest.seat.f], share: rest.share, up: rest.up, from: rest.from } : null;
 }
 // The seat a resident has in this look of her room, for when you are her.
 export const ownSeat = ({ at, y = 0, h, facing }) => ({ f: 1, at, h: y + h, facing, look: [at[0] + Math.sin(facing) * 2, FLOOR_Y[1] + 1.1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh: '自己的位子' });

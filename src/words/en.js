@@ -19,20 +19,26 @@ export default {
   '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
 
   // Rooms and who is in them
-  'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room',
+  'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room', 'Wander 的臥室': 'Wander’s room',
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
+  '浴缸': 'bathtub', '放水': 'Run a bath', '把水放掉': 'Let the water out', '浴缸放水': 'Run a bath', '在浴缸旁邊按 E': 'Press E beside the tub', '在浴缸旁邊點「放水」': 'Tap “Run a bath” beside the tub', '坐進去後也可以': 'Also while you sit in it',
   '開關燈': 'Lights on and off', '走近燈或牆上的開關按 E': 'Press E beside a lamp or a switch on the wall', '走近燈或牆上的開關，點「關燈」或「開燈」': 'Go to a lamp or a switch on the wall and tap “Light off” or “Light on”', '選單「佈置」可以全部打開': 'Turn all on in Menu, “Rooms”',
   '開燈・{lamp}': 'Light on · {lamp}', '關燈・{lamp}': 'Light off · {lamp}', '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
-  '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '床頭燈': 'bedside lamp', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
+  '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
-  '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room',
+  '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
+  '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '半躺・{seat}': 'Lounge · {seat}', '去遊戲室玩': 'Play in the game room',
+  '頭頂銀幕': 'Screen overhead', '地板沙發': 'floor sofa', '在地板沙發上滾來滾去': 'Roll about on the floor sofa', '躺下後按 W A S D 或方向鍵，按 F 起身': 'Lie down, then press W A S D or the arrow keys. F gets you up', '躺下後左手拖曳，點「起身」起來': 'Lie down, then drag with your left hand. “Get up” gets you up', '按 WASD 或方向鍵滾來滾去': 'WASD or the arrow keys roll you about', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
+  '電視': 'Television', '電視・{what}': 'TV · {what}', '關': 'Off', '遊戲': 'Game', '電影': 'Film', '我的影片': 'My video', '選一個影片檔': 'Choose a video file', '播放': 'Play', '影片音量': 'Video volume',
+  '正在打開影片…': 'Opening the video…', '這個影片在這裡放不出來。MP4 或 WebM 通常可以。': 'This video can’t be played here. MP4 or WebM usually works.', '影片只在這個瀏覽器裡播放，不會傳到網上。重新開啟後要再選一次。': 'The video only plays in this browser and is never uploaded. After reopening the page, choose it again.',
   '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
 
   // Making a character
   '誰': 'Who', '變成這個角色': 'Become this character', '看哪裏': 'Look at', '改哪裏': 'Change', '身材': 'Body', '頭髮': 'Hair', '衣服': 'Clothes', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
   '身高': 'Height', '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
+  '齊劉海長髮': 'Long with bangs', '雙馬尾': 'Twin tails', '貓耳雙馬尾': 'Cat-ear twin tails', '俐落短髮': 'Neat short', '雙色短髮': 'Two-tone short', '爆炸捲': 'Big curls', '飛機頭': 'Quiff', '外翻長髮': 'Flipped long', '琥珀': 'Amber', '珊瑚紅': 'Coral', '圓亮': 'Round', '下垂': 'Droopy', '銳利': 'Sharp', '愛心': 'Hearts', '豆豆': 'Dots', '微笑': 'Smile', '難過': 'Sad', '張嘴': 'Open', '露齒笑': 'Grin',
   '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '第二個髮色（挑染、內層、髮尾）': 'Second hair colour (streaks, underside, ends)', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
   '誰要換衣服': 'Who gets changed',   '臉寬': 'Face width', '下顎寬': 'Jaw width', '下巴長度': 'Chin length', '下巴尖圓': 'Chin, pointed to round', '眼睛大小': 'Eye size', '眼睛高度': 'Eye height', '眼睛上下': 'Eyes up or down', '兩眼距離': 'Eye spacing', '眼尾角度': 'Eye slant', '嘴巴大小': 'Mouth size', '嘴巴上下': 'Mouth up or down', '五官大小和位置回到原本': 'Reset face sliders',
   '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '轉向': 'Turn', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
@@ -63,7 +69,7 @@ export default {
 
   // What everyone does, and what you do with them
   '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
-  '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat',
+  '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat', '牽手': 'Hold hands', '牽小手': 'Take paw', '放手': 'Let go', '抱起來': 'Pick up', '放下': 'Put down',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
   '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
   '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',

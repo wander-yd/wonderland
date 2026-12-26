@@ -35,19 +35,22 @@ export function createSkirt({ bones, at, group }, waist, { across = 1, along = 1
   // k: 0 standing, 1 sitting. sway: how lively the cloth is, 0 for still. floor: height of the seat in the world, or null.
   // lap: which way the thighs run, 0 straight ahead, positive when the knees are lower than the hips.
   // walk: how far into a stride she is, 0 standing still or sitting. 1 also when she is posed, so that the cloth follows any leg.
-  function update(dt, k, sway = 1, lap = 0, walk = 0) {
-    turned.setFromAxisAngle(ACROSS, lap);
+  // legs: { w, L: { k, lap }, R: { k, lap } } when one thigh is up and the other isn't, as in a jump or a crouching step: each side of the front goes with its own leg, the back with the lower one. w: how much of this counts.
+  function update(dt, k, sway = 1, lap = 0, walk = 0, legs = null) {
+    turned.setFromAxisAngle(ACROSS, lap); const low = legs && (legs.L.k < legs.R.k ? legs.L : legs.R), all = k, held = legs ? Math.max(legs.L.k, legs.R.k) * legs.w : k;
     time += dt; bones.hips.updateWorldMatrix(true, false); here.setFromMatrixPosition(bones.hips.matrixWorld);
     if (fresh || here.distanceTo(was) > 0.5) { was.copy(here); lag.set(0, 0, 0); speed.set(0, 0, 0); fresh = false; }
     if (dt > 0) { const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; lag.sub(V().subVectors(here, was).multiplyScalar(0.7)); was.copy(here); for (let i = 0; i < n; i++) { speed.addScaledVector(lag, -70 * h).multiplyScalar(Math.exp(-7 * h)); lag.addScaledVector(speed, h); } if (lag.length() > 0.035) lag.setLength(0.035); }
     q.setFromRotationMatrix(m.extractRotation(bones.hips.matrixWorld)).invert(); const push = lag.clone().applyQuaternion(q);
-    for (let c = 0; c < N; c++) for (let i = 1; i < 4; i++) {
+    for (let c = 0; c < N; c++) { let k = all; if (legs) {
+      const o = c / N * Math.PI * 2, front = clamp((Math.cos(o) + 0.25) / 0.5, 0, 1), left = clamp(0.5 + Math.sin(o) * 1.2, 0, 1), own = n => mix(low[n], mix(legs.R[n], legs.L[n], left), front); k = mix(all, own('k'), legs.w); turned.setFromAxisAngle(ACROSS, mix(lap, own('lap'), legs.w));
+    } for (let i = 1; i < 4; i++) {
       const a = dir0.copy(rest[c][i]).sub(top[c]), b = dir1.copy(sit[c][i]).sub(joint).applyQuaternion(turned).add(joint).sub(top[c]), la = a.length(), lb = b.length(); a.divideScalar(la); b.divideScalar(lb);
       const w = Math.acos(clamp(a.dot(b), -1, 1)), s = Math.sin(w), p = now[c][i]; if (s < 1e-4) p.copy(a); else p.copy(a).multiplyScalar(Math.sin((1 - k) * w) / s).addScaledVector(b, Math.sin(k * w) / s);
       p.multiplyScalar(mix(la, lb, k)).add(top[c]);
       const free = sway * (i / 3) ** 1.5 * (1 - 0.92 * k), breeze = 0.0035 * Math.sin(time * 1.1 - c * 0.52 - i * 0.5) * free, out = c / N * Math.PI * 2; p.addScaledVector(push, free); p.x += Math.sin(out) * breeze; p.z += Math.cos(out) * breeze;
-    }
-    if (k > 0.02) hold(); stride(walk);
+    } }
+    if (Math.max(all, held) > 0.02) hold(); stride(walk, legs ? 1 : walk);
     for (let c = 0; c < N; c++) for (let i = 1; i < 4; i++) { const b = bones[`skirt${c}_${i}`]; b.position.copy(now[c][i]); b.quaternion.copy(basis(now, c, i)).multiply(flat[c][i]); }
   }
   return { update, reset() { fresh = true; }, now, sit, rest };

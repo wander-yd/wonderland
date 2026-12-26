@@ -55,6 +55,7 @@ export function settle(THREE, G, lamps, fill, F = 3) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
   };
   const plain = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  for (const q of G.children.filter(q => q.userData.live)) out.add(q);      // what changes by itself, like a television, stays as it was made
   G.updateMatrixWorld(true);
   G.traverse(q => {
     if (!q.isMesh || q.parent.userData.move) return;

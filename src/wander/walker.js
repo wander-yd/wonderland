@@ -1,4 +1,5 @@
 // Wander: puts his figure where the player is, or where he is at home (home.js), in the light of the room he stands in.
+import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { GROUND_Y } from '../world.js';
 import { FLOOR_Y } from '../layout.js';
@@ -33,9 +34,12 @@ export const groundOf = world => {
 };
 const hair = names => names.map(n => ({ names: [n], stiff: 9, drag: 0.22, fall: 0, sway: 0.35, limit: 0.3, hair: true }));
 
+// Clothes one can sit in anyhow, with a knee up. In anything else, like a skirt from the closet, the knees stay together.
+const EASY = new Set(['jacket', 'coat', 'knit', 'pyjamas', 'apron']), easy = w => typeof w === 'string' ? EASY.has(w) : ['bottom', 'top', 'outer'].every(s => !w?.[s] || EASY.has(w[s]));
+
 export async function createWander(world, calm = 1, shape = null) {
-  const base = new URL('./', import.meta.url).href, res = await fetch(base + 'wander.json'); if (!res.ok) throw new Error('wander.json ' + res.status);
-  const data = await res.json(), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit);
+  const base = new URL('./', import.meta.url).href;
+  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit);
   let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.
   const keep = side => (p, i) => {
@@ -92,10 +96,10 @@ export async function createWander(world, calm = 1, shape = null) {
   let next = 2.5, blink = 0, lying = 0, x0 = null, z0 = null;
   // who: the eyes he may look at, or null.
   function update(dt, player, rest, felt, eye, who = null) {
-    me = player; seat = seating(rest); if (seat) seat.drape = drape(rest.seat);
+    me = player; if (rest?.seat && rest.seat !== seat?.on) motion.manner.casual = easy(closet.wears); seat = seating(rest); if (seat) seat.on = rest.seat; if (seat) seat.drape = drape(rest.seat);
     if (x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9) springs.reset(); x0 = player.x; z0 = player.z;
-    motion.update(dt, player, seat, calm); look(dt, who); knees.update(); closet.update(dt, Math.min(1, (seat?.share ?? 0) * 1.5), calm); group.updateMatrixWorld(true); springs.update(dt); feel(dt, felt, eye);
-    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt; lying = seat?.pose === 'lie' && seat.share === 1 ? lying + dt : 0;
+    motion.update(dt, player, seat, calm); look(dt, who); knees.update(); closet.update(dt, Math.min(1, (seat?.share ?? 0) * 1.5), calm); group.updateMatrixWorld(true); springs.update(dt, seat); feel(dt, felt, eye);
+    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt; lying = seat?.pose === 'lie' && !seat.tv && seat.share === 1 ? lying + dt : 0;
     fig.shut(blink > 0 || lying > 2.5 || !!motion.act?.shut);
   }
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
