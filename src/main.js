@@ -42,6 +42,7 @@ import { addGuests } from './guest/upload.js';
 import { createLife } from './life/life.js';
 import { createHabits } from './life/habits.js';
 import { addLife } from './life/page.js';
+import { addFaces } from './face/page.js';
 import { addPosing } from './pose/page.js';
 import { t, say, language, roomName, LANGUAGES } from './words.js';
 
@@ -261,6 +262,7 @@ const wardrobe = addCloset({ menu, tab: 'maker', who: () => cast.who, chosen: ma
 const residents = [{ id: 'wander', zh: 'Wander', home: () => wanderHome, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => home }, { id: 'daisy', zh: 'Daisy', home: () => daisyHome, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => metachanHome }];
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
 const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') ? lumo : null, habits, lens, motions, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still;
+addFaces({ menu, face: () => cast.now?.here?.him?.face ?? null, posing: () => !!posing?.on });
 const lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
