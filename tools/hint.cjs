@@ -8,7 +8,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   await p.goto(`http://localhost:${s.address().port}/index.html?still&lang=zh-Hant`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 });
   // Walks everywhere and notes what it finds: [what, whether the light is its own, how much of the box it fills on its two longer sides, milliseconds].
   const walk = () => p.evaluate(() => {
-    const { point, hint, player, rest } = wonderland, seen = (window.seen ??= new Map()), news = [], scene = wonderland.blob.parent; scene.updateMatrixWorld(true); if (rest.seat) rest.leave();
+    const { point, hint, player, rest } = wonderland, seen = (window.seen ??= new Map()), news = [], scene = hint.group.parent; scene.updateMatrixWorld(true); if (rest.seat) rest.leave();
     for (const y of [0, 3]) for (let x = 0.3; x < 18; x += 0.45) for (let z = 0.3; z < 12; z += 0.45) {
       if (player.blocked(x, z, y)) continue; Object.assign(player, { x, y, z }); point.gather();
       for (const o of point.things) {

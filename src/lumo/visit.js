@@ -1,5 +1,5 @@
 // Lumo at home: his mind (mind.js) says where he is and what he does, move.js moves his body, and this file lights and draws him.
-import { feel as feelSky } from '../sky/sky.js';
+import { createFelt, measure, tone, lean } from '../around.js';
 import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { turn } from '../turns.js';
@@ -12,32 +12,25 @@ import { thin } from '../detail.js';
 import { dressLumo } from '../wardrobe/lumo.js';
 import { createFinish } from '../finish/finish.js';
 import { createFur } from './fur.js';
-import { FIRE, sources, flame } from '../light.js';
 
 const LONG = 0.68 / 0.585;                         // 68 cm from nose to tail, from the 58.5 cm he was modeled at
 
 // also: places that are someone's, even while they are out.
 export async function createVisit(scene, lens, tracer, world, also = []) {
   const base = new URL('./', import.meta.url).href;
-  const lumo = await buildLumo(await readModel(base + 'lumo.json'), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
+  const lumo = await buildLumo(await readModel(base + 'lumo.json'), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), felt = createFelt(), PINK = new THREE.Color(1, 0.91, 0.91), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
   g.scale.setScalar(LONG); g.visible = false; scene.add(g); let wait = 0, first = true;
-  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo), fur = createFur(lumo, lumo.skin, finish);
+  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo), fur = createFur(lumo);
   await turn();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm, also }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
   move.settle(mind.me); await turn();
 
   function feel(dt, x, y, z) {                    // the lamps and the fire that reach him
     if ((wait -= dt) <= 0 || first) {
-      wait = 0.15; sum.setRGB(0.10, 0.10, 0.12); dir.set(0, 0.35, 0);
-      for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) {
-        const e = tracer.lamp([x, y, z], null, s); if (!e) continue;
-        sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; way.set(s.x - x, s.y - y, s.z - z).normalize(); dir.addScaledVector(way, e);
-      }
-      feelSky(tracer, [x, y, z], sum, dir);
-      const grey = sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11, bright = Math.min(0.62, 0.22 + 0.36 * grey);     // warm, but still his own pink
-      sum.multiplyScalar(1 / grey).lerp(new THREE.Color(1, 0.91, 0.91), 0.62).multiplyScalar(bright); dir.normalize();
+      wait = 0.15; const p = [x, y, z]; measure(tracer, p, felt, { base: [0.10, 0.10, 0.12], up: 0.35 });
+      tone(felt.sum, PINK, 0.35, 0.20, 0.38, 0.64, sum);     // warm, but still his own pink
     }
-    const k = first ? 1 : 1 - Math.exp(-dt * 3); light.lerp(sum, k); lumo.sun.value.lerp(dir, k).normalize(); lumo.setLight(light); first = false;
+    const k = first ? 1 : 1 - Math.exp(-dt * 3); light.lerp(sum, k); lumo.sun.value.lerp(felt.dir, k).normalize(); lean(lumo.sun, felt, k); lumo.setLight(light); first = false;
   }
 
   // 'medium' draws his thin outline only from close by, 'low' leaves it out and has a lighter body too.
@@ -48,9 +41,9 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full);
   }
 
-  // Soft gills and fur have no drawn edge: there the shape itself frays.
   const fluff = far => Math.max(0, Math.min(1, (furry - far) / 0.6));      // it grows in as you come closer
-  function draw(line, near) { for (const o of outlines) o.visible = line && !(finish.step && o.name.startsWith('gill')) && !(near > 0.5 && o.name === 'bodyLine'); fur.show(near); }
+  // With a finish, his gills draw their own edge.
+  function draw(line, near) { for (const o of outlines) o.visible = line && !(finish.step && o.name.startsWith('gill')); fur.show(near); }
 
   function update(dt, player, camera, seated) {
     lens.updateMatrixWorld(); lens.getWorldDirection(way);

@@ -18,7 +18,7 @@ import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
 import { breathe, gently, holdSoak, pace, crawling } from './turns.js';
-import { createTracer, sources, flame, FIRE } from './light.js';
+import { createTracer, sources } from './light.js';
 import { fire, lamps as hanging, FLOOR_Y } from './layout.js';
 import { createPlayer } from './player.js';
 import { createCamera } from './camera.js';
@@ -73,7 +73,9 @@ import { createVeil } from './veil.js';
 import { veil as thin } from './layers.js';
 import { createBaths } from './bath/water.js';
 import { spoutOf } from './bath/tub.js';
-import { createSky, feel as feelSky } from './sky/sky.js';
+import { createSky } from './sky/sky.js';
+import { createFelt, measure } from './around.js';
+import { createGrounded } from './grounded.js';
 import { TIMES, WEATHERS } from './sky/times.js';
 import { getReady, bringIn } from './ready.js';
 import { news } from './news.js';
@@ -136,8 +138,7 @@ const figure = new THREE.Group();
   };
   figure.pose('stand'); figure.visible = false;
 }
-const blob = new THREE.Mesh(new THREE.CircleGeometry(0.27, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.2, depthWrite: false }));
-blob.rotation.x = -Math.PI / 2; scene.add(blob);
+const grounded = createGrounded(world); scene.add(grounded.mesh);
 
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150);
 const player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world);
@@ -299,18 +300,12 @@ const settings = addSettings({ menu, quality, sound, size: () => [view.width, vi
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
 // What light falls on the walker: every lamp that can see them.
-const feel = { sum: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0) };
+const feel = createFelt(), fresh = createFelt();
 let wait = 0;
 function feelLight(dt) {
   if ((wait -= dt) > 0 && !still) return; wait = 0.12;
-  const p = [player.x, player.y + 1.1, player.z], sum = new THREE.Color(0.05, 0.05, 0.06), dir = new THREE.Vector3(0, 0.05, 0), out = roomAt(...p).id === 'forest' || roomAt(...p).id === 'petyard';
-  if (out) sum.setRGB(0.22, 0.3, 0.46);
-  for (const [l, c] of [...sources.map(l => [l, l.c]), [flame, FIRE]]) {
-    const e = tracer.lamp(p, null, l); if (!e) continue;
-    sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; dir.add(new THREE.Vector3(l.x - p[0], l.y - p[1], l.z - p[2]).normalize().multiplyScalar(e));
-  }
-  feelSky(tracer, p, sum, dir);
-  const k = still ? 1 : 0.35; feel.sum.lerp(sum, k); feel.dir.lerp(dir.normalize(), k);
+  const p = [player.x, player.y + 1.1, player.z]; measure(tracer, p, fresh);
+  const k = still ? 1 : 0.35; feel.sum.lerp(fresh.sum, k); feel.dir.lerp(fresh.dir, k); feel.side.forEach((s, i) => s.lerp(fresh.side[i], k));
   around.color.copy(feel.sum); around.groundColor.copy(feel.sum).multiplyScalar(0.45); around.intensity = 2.4;
   key.color.copy(feel.sum); key.intensity = 2.2; key.target.position.set(...p); key.position.copy(feel.dir).multiplyScalar(4).add(key.target.position);
 }
@@ -378,7 +373,7 @@ const here = () => cast.list().flatMap(p => {
 // Pointing at things (point.js). What is in reach is listed here with what a click does; anything new joins with point.add().
 const tapOf = b => { const { at: [x, z] } = spoutOf(b.f); return [x, b.y + b.f.h + 0.08, z]; };
 // What can be lit up: everything in the scene but the people and what is outdoors.
-const hint = createHint({ scene, roots: () => { const not = new Set([figure, blob, forest.group, ...cast.list().map(p => p.body)]); return scene.children.filter(o => !not.has(o)); } });
+const hint = createHint({ scene, roots: () => { const not = new Set([figure, grounded.mesh, forest.group, ...cast.list().map(p => p.body)]); return scene.children.filter(o => !not.has(o)); } });
 const point = createPoint({ view, lens, world, label: $('aim'), hint, free: () => !turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden });
 const onFeet = () => !rest.seat && !player.moves.air && !player.moves.prone;
 point.add(() => onFeet() ? seatsNear(world, player).map(s => ({ id: s, zh: lying(s) ? '躺下' : s.pose === 'lounge' ? '半躺' : '坐下', box: seatBox(s), seat: s, ...s.pad && { top: FLOOR_Y[s.f] + s.h, spot: (x, z) => lieOn(s, { x, z }) }, use: sitOrStand })) : []);
@@ -397,6 +392,7 @@ const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posin
 menu.add({ place: 'stage', on: (page, part) => SHOWS[part] && page !== 'pose', kind: 'pick', zh: '看哪裏', options: [['front', '正面'], ['back', '背面'], ['face', '臉']], get: () => stage.on ? stage.what : null, set: what => stage.open(true, what, menu.part === 'moves') });
 
 const veiled = createVeil(thin.value);
+const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
@@ -413,7 +409,6 @@ function step(dt) {
   if (pose === 'lie') { figure.position.y += rest.seat.h + 0.22; figure.position.x += Math.sin(player.facing) * 1.5; figure.position.z += Math.cos(player.facing) * 1.5; }   // the head stays on the pillow
   figure.rotation.y = player.facing;
   const seen = camera.dist > (stage.focus ? 0.3 : 0.75), shown = seen || glass.on; figure.visible = !!cast.now.lost && seen;
-  blob.position.set(player.x, (player.flight ? player.flight.under : player.moves.air ? player.floorAt(player.x, player.z, player.y) : player.y) + 0.03, player.z); blob.scale.set(1 + 0.2 * player.moves.prone, 1 + 1.9 * player.moves.prone, 1); blob.rotation.z = player.facing; blob.visible = seen && !seated; flat = !seated;
   const r = roomAt(player.x, player.y, player.z);
   if (r.id + language.now !== place) {
     place = r.id + language.now; $('zh').textContent = roomName(r); $('en').textContent = roomName(r) === r.en ? '' : r.en;
@@ -426,7 +421,8 @@ function step(dt) {
   if (npc('daisy')) daisyHome?.update(dt, player, eyes, life.watch('daisy')); if (npc('wander')) wanderHome?.update(dt, player, eyes, life.watch('wander'));
   cast.update(dt, { who: life.eyes, seen: shown, felt: feel, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
-  self = cast.now.lost ? figure : cast.now.body; own = seen; if (self && !seen) self.visible = false;
+  self = cast.now.lost ? figure : cast.now.body; own = seen;
+  grounded.update(shadowed()); if (self && !seen) self.visible = false;
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
@@ -434,14 +430,16 @@ function step(dt) {
   drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
-let self = null, own = true, flat = false;
-const gone = []; const empty = on => { if (on) { for (const o of [figure, blob, ...cast.list().map(p => p.body)]) if (o?.visible) { o.visible = false; gone.push(o); } } else for (const o of gone.splice(0)) o.visible = true; };
+let self = null, own = true;
+const gone = []; const empty = on => { if (on) { for (const o of [figure, grounded.mesh, ...cast.list().map(p => p.body)]) if (o?.visible) { o.visible = false; gone.push(o); } } else for (const o of gone.splice(0)) o.visible = true; };
 const unseen = createUnseen({ world, bodies: () => cast.list().map(p => p.body) });
 const picture = (lens, draw, behind) => { unseen.hide(lens, behind); try { draw(); } finally { unseen.back(); } };
+// Whoever is in the picture, or in a mirror, for the shadows at their feet.
+function* shadowed() { for (const id in bodies) { const b = bodies[id](); if (b?.group.visible) yield id === 'lumo' ? { group: b.group, small: true } : b; } if (self && !(cast.who in bodies) && self.visible) yield { group: self }; }
 function draw() {
   mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
-  if (glass.on) { if (self && !own) { self.visible = true; blob.visible = flat; } picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own) self.visible = blob.visible = false; }
+  if (glass.on) { if (self && !own) self.visible = true; picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own) self.visible = false; }
   hint.group.visible = true; picture(lens, () => renderer.render(scene, lens)); hint.group.visible = false; scene.matrixWorldAutoUpdate = true;
 }
 function frame(now) {
@@ -454,8 +452,7 @@ function frame(now) {
   painting = keepPainting(breathe);
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
-const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
+window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, grounded, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   everyone.forEach(([id, , ready], i) => { if (!soon(id)) bringIn({ renderer, scene, lens }, ready, wardrobe.dressed[i], bodies[id]).catch(e => console.warn(`${id} is late:`, e)).then(() => { hidden.delete(id); settled[id](); }); });

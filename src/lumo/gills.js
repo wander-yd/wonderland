@@ -17,15 +17,18 @@ export function createGills({ group, bones, meshes }, lines) {
     // breadth: from the middle of its ring to each point, so that a petal can be drawn broader and frayed (src/finish).
     const breadth = new Float32Array(n * 3), mid = new THREE.Vector3();
     for (let v = 0; v < n; v += RING) { mid.set(0, 0, 0); for (let k = 0; k < RING; k++) mid.add(p.fromBufferAttribute(P, v + k)); mid.divideScalar(RING); for (let k = 0; k < RING; k++) p.fromBufferAttribute(P, v + k).sub(mid).toArray(breadth, (v + k) * 3); }
-    g.setAttribute('petal', new THREE.BufferAttribute(petal, 4)); g.setAttribute('breadth', new THREE.BufferAttribute(breadth, 3));
+    // lift: which way the flat of the petal looks, the same on both its sides, so that a ripple moves it without making it thicker or turning it inside out.
+    const lift = new Float32Array(n * 3), along = new THREE.Vector3(), across = new THREE.Vector3(), middle = v => { const c = new THREE.Vector3(); for (let k = 0; k < RING; k++) c.add(p.fromBufferAttribute(P, v + k)); return c.divideScalar(RING); };
+    for (let v = 0; v < n; v += RING) { const last = v % PETAL === PETAL - RING, a = last ? v - RING : v; along.copy(middle(a + RING)).sub(middle(a)); across.fromBufferAttribute(P, a + (a % PETAL ? 0 : RING)).sub(p.fromBufferAttribute(P, a + (a % PETAL ? 0 : RING) + RING / 2)); along.cross(across).normalize(); for (let k = 0; k < RING; k++) along.toArray(lift, (v + k) * 3); }
+    g.setAttribute('lift', new THREE.BufferAttribute(lift, 3)); g.setAttribute('petal', new THREE.BufferAttribute(petal, 4)); g.setAttribute('breadth', new THREE.BufferAttribute(breadth, 3));
     const one = { bone: bones[name], tip: tip.sub(root), at: new THREE.Vector3(), speed: new THREE.Vector3(), bend: { value: new THREE.Vector3() }, fresh: true }; all.push(one);
     for (const m of [mesh.material, lines[name].material]) {
       const first = m.onBeforeCompile, key = m.customProgramCacheKey();
       m.onBeforeCompile = (s, r) => {
         first.call(m, s, r); s.uniforms.bend = one.bend; s.uniforms.clock = clock;
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 petal; uniform vec3 bend; uniform float clock;')
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 petal; attribute vec3 lift; uniform vec3 bend; uniform float clock;')
           .replace('#include <skinning_vertex>', `{ float far = petal.w, w = clock * 1.9 - far * 3.4 + petal.z * 0.9;
-  transformed += bend * far * sqrt(far) * (0.75 + 0.5 * fract(petal.z * 0.618)) + objectNormal * (0.0085 * far * sin(w) + 0.0035 * petal.x * petal.y * sin(w * 1.7 + 1.0)); }\n#include <skinning_vertex>`);
+  transformed += bend * far * sqrt(far) * (0.75 + 0.5 * fract(petal.z * 0.618)) + lift * (0.0085 * far * sin(w) + 0.0035 * petal.x * petal.y * sin(w * 1.7 + 1.0)); }\n#include <skinning_vertex>`);
       };
       m.customProgramCacheKey = () => key + ' soft';
     }

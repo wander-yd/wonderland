@@ -36,7 +36,7 @@ export function inside(roots, box, up = false) {
   const out = [], all = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)).subScalar(GROW), new THREE.Vector3(...box.slice(3)).addScalar(GROW)); all.min.y = Math.max(all.min.y, box[1] - 0.001);
   const look = o => {
     if (!o.visible || o.userData.noHint) return; for (const k of o.children) look(k);
-    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || NOT.has(o.name) || !o.geometry.attributes.position) return;
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || NOT.has(o.name) || o.material.transparent && !o.material.depthWrite || !o.geometry.attributes.position) return;      // no glow, no shadow
     const p = o.geometry.attributes.position, idx = o.geometry.index?.array;
     for (const [i, to, own] of bundles(o.geometry)) if (near.copy(own).applyMatrix4(o.matrixWorld).intersectsBox(all)) for (let j = i; j < to; j += 3) {
       [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, idx ? idx[j + k] : j + k).applyMatrix4(o.matrixWorld));
