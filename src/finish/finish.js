@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 // What each part is made of, by the name of the part on its own figure. A part that is not listed stays as it was.
-const PERSON = { face: 'face', ear: 'face', neck: 'skin', skin: 'skin', hair: 'hair' };
+const PERSON = { face: 'face', portrait: 'face', ear: 'face', neck: 'skin', skin: 'skin', hair: 'hair' };
 const MADE = {
   wander: { ...PERSON, slit: 'hair', flow: 'locks', shirt: 'cotton', hood: 'cotton', jacket: 'canvas', sleeve: 'canvas', leg: 'canvas', bag: 'canvas', shoe: 'plain', trim: 'plain' },
   lotus: { ...PERSON, inner: 'hair', jacket: 'wool', skirt: 'wool', shirt: 'cotton', bow: 'satin', sock: 'knit', shoe: 'leather', lining: 'plain', cloth: 'silk', longskirt: 'silk', drape: 'silk', yoke: 'plain', wine: 'silk', satin: 'plain' },
@@ -109,7 +109,9 @@ export function createFinish(fig, who) {
   function set(to) { if (to === step) return; step = to; if (step > 2) folds(); for (const { m } of mine) m.needsUpdate = true; }
   return { get step() { return step; }, set, detail: level => set(STEP[level] ?? 3),
     // Clothes from the closet. part: the piece as the outfit describes it, id: the outfit.
-    add(mesh, part, id) { put(mesh, part.made ?? (part.skin ? 'skin' : part.look ? part.look.alpha ? null : MADE[FROM[id]]?.[part.name] : CLOTH[id]), part.look ? part.look.edge ?? 0 : part.edge ?? -0.12); } };
+    add(mesh, part, id) { put(mesh, part.made ?? (part.skin ? 'skin' : part.look ? part.look.alpha ? null : MADE[FROM[id]]?.[part.name] : CLOTH[id]), part.look ? part.look.edge ?? 0 : part.edge ?? -0.12); },
+    // Lets go of a piece that is thrown away.
+    drop(mesh) { const i = mine.findIndex(one => one.mesh === mesh); if (i >= 0) mine.splice(i, 1); } };
 }
 const baked = new Map();
 function read(who) {

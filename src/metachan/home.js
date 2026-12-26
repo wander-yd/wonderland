@@ -9,17 +9,21 @@ import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
 import { createSeating, createOwnSeat } from '../place.js';
 import { createMetachan } from './metachan.js';
+import { renewer, dressed, discard, hairBox } from '../maker/renew.js';
 
 const SITS = 'wonderland:metachan-sits', WINGS = 'wonderland:metachan-wings', FLOOR = FLOOR_Y[1];
 const kept = (key, first) => { try { return (localStorage.getItem(key) ?? first) === 'yes'; } catch { return first === 'yes'; } }, keep = (key, on) => { try { localStorage.setItem(key, on ? 'yes' : 'no'); } catch { /* storage is off */ } };
 
-export async function createMetachanHome({ scene, lens, tracer, world, player, stepped = () => {}, calm = 1 }) {
+export async function createMetachanHome({ scene, lens, tracer, world, player, stepped = () => {}, calm = 1, look = null }) {
   let floor = FLOOR, place = null, sits = kept(SITS, 'yes'), wide = kept(WINGS, 'no'), wait = 0, lit = false, busy = 0, put = null, wanted = null, mine = false; if (wide) sits = false;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
   const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine ? real(x, z, y) : floor, { wall: (x, z, y) => mine && real.wall(x, z, y) });
   const hers = createOwnSeat();
-  const her = await createMetachan(ground, calm), { group } = her; scene.add(group); group.visible = false; her.motion.onStep(() => { if (mine) stepped(); });
-  const shining = []; group.traverse(o => { if (o.isSkinnedMesh && ['halo', 'glow'].includes(o.name)) shining.push(o.material); });
+  const make = look => createMetachan(ground, calm, look), shining = [], take = l => {
+    her = l; group = l.group; scene.add(group); group.visible = false; l.motion.onStep(() => { if (mine) stepped(); });
+    shining.length = 0; group.traverse(o => { if (o.isSkinnedMesh && ['halo', 'glow'].includes(o.name)) shining.push(o.material); });
+  };
+  let her, group; take(await make(look));
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(0.97, 0.98, 1), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.25);
 
   // What you bump into is where she is now. It waits until you have stepped out of it, so you never get stuck in her.
@@ -74,7 +78,8 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
     her.update(dt, spot.id === 'reserved' ? who.set(player.x, player.y + camera.eye, player.z) : null); if (group.visible) feel(dt);
   }
   // 'low' also has lighter hair and wings.
-  const shapes = new Map(); group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'wing', 'inner'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
-  function detail(level) { her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
-  return { settle, seat, wings, away, spot, play, update, detail, wear: her.wear, get wears() { return her.closet.wears; }, get seated() { return sits; }, get open() { return wide; }, her };
+  const shapes = new Map(), find = () => { shapes.clear(); group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'wing', 'inner'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); }); }; find(); let level = 'high';
+  function detail(to) { level = to; her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
+  const remake = renewer(async l => dressed(await make(l), () => her), next => { discard(group); take(next); find(); detail(level); lit = false; wait = 0; her.wings.set(wide, true); if (!mine) settle({ metachan: place }); });
+  return { remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), settle, seat, wings, away, spot, play, update, detail, wear: v => her.wear(v), get wears() { return her.closet.wears; }, get seated() { return sits; }, get open() { return wide; }, get her() { return her; } };
 }
