@@ -61,7 +61,7 @@ export default {
 
   // Picture and sound
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
-  '照現在的速度自動調整，變慢時才降低。': 'Adjusts to the current speed, and only lowers the quality when things slow down.', '每秒 30 格，省電、少發熱。': '30 frames a second. Saves power and stays cooler.',
+  '跟著速度自動調整。走動時不夠順就柔一點，站定後變回最清楚。': 'Adjusts to the speed. A little softer while you move if it does not keep up, and fully sharp when you stand still.', '每秒 30 格，省電、少發熱。': '30 frames a second. Saves power and stays cooler.',
   '每秒最多 60 格，清楚和順暢各半。': 'Up to 60 frames a second. A balance of sharp and smooth.', '最清楚，也最耗電。': 'The sharpest, and uses the most power.', '逐項調，馬上看到分別。': 'Set each item yourself and see the difference right away.',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
