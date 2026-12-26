@@ -51,8 +51,10 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
       const { position: p, skinIndex: j, skinWeight: w } = m.geometry.attributes, ok = i => { let b = 0; for (let c = 1; c < 4; c++) if (w.getComponent(i, c) > w.getComponent(i, b)) b = c; return t(skeleton.bones[j.getComponent(i, b)].name, p.getX(i) / k, p.getY(i) / k, p.getZ(i) / k); }, a = m.geometry.index.array, out = []; for (let i = 0; i < a.length; i += 3) if (ok(a[i]) && ok(a[i + 1]) && ok(a[i + 2])) out.push(a[i], a[i + 1], a[i + 2]);
       stays.set(m, new THREE.BufferAttribute(new Uint32Array(out), 1)); }
     for (const { m, from } of lined) { const i = stays.get(m); if (i) for (const v of (i === true ? whole.get(m) : i).array) list.push(v + from); } bare = new THREE.BufferAttribute(new Uint32Array(list), 1);
+    grips = new Map(stays); if (!size?.repaint) return;
+    hands.push(...glove(skin, 0)); for (const { s, from } of hands) { const gone = new Set(), i = stays.get(from), a = (i === true ? whole.get(from) : i).array, h = s.geometry.index.array, out = []; for (let t = 0; t < h.length; t += 3) gone.add(h[t] + '/' + h[t + 1] + '/' + h[t + 2]); for (let t = 0; t < a.length; t += 3) if (!gone.has(a[t] + '/' + a[t + 1] + '/' + a[t + 2])) out.push(a[t], a[t + 1], a[t + 2]); stays.set(from, new THREE.BufferAttribute(new Uint32Array(out), 1)); }
   }
-  const before = new Map();
+  const before = new Map(), hands = []; let grips;      // hands: drawn again in plain skin, for a figure whose own have a glove or a shadow painted on (repaint)
   function dress(g, all) {
     const from = [...new Set(all.idx)], to = new Map(from.map((v, i) => [v, i])), take = l => from.map(i => l[i]), c = { pos: take(all.pos), nor: take(all.nor), uv: take(all.uv), bone: take(all.bone), idx: Array.from(all.idx, i => to.get(i)), col: all.col && Float32Array.from({ length: from.length * 3 }, (_, i) => all.col[from[Math.floor(i / 3)] * 3 + i % 3]) };      // only the corners that are used
     const n = c.pos.length, P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), J = new Uint8Array(n * 4), W = new Float32Array(n * 4);
@@ -86,24 +88,25 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
     if (outfits[id]?.gloves) list.push(...glove(outfits[id].gloves).filter(o => !only || o.slot === only)); return list;
   }
   // Gloves: the hands that stay on, once more and a little larger.
-  function glove(color) {
+  function glove(color, puff = 0.0022) {
     if (!bare) strip(); const list = [];
-    for (const side of 'LR') for (const m of first) { const i = stays.get(m); if (!i) continue; const g = m.geometry, j = g.attributes.skinIndex, w = g.attributes.skinWeight, ok = v => { for (let c = 0, most = 0, at = 0; c < 4; c++) { if (w.getComponent(v, c) > most) { most = w.getComponent(v, c); at = c; } if (c === 3) { const n = skeleton.bones[j.getComponent(v, at)].name; return /^(hand|finger|thumb|lowerArm)/.test(n) && (g.attributes.position.getX(v) > 0) === (side === 'L'); } } }, a = (i === true ? whole.get(m) : i).array, idx = []; for (let t = 0; t < a.length; t += 3) if (ok(a[t]) && ok(a[t + 1]) && ok(a[t + 2])) idx.push(a[t], a[t + 1], a[t + 2]); if (!idx.length) continue;
+    for (const side of 'LR') for (const m of first) { const i = grips.get(m); if (!i) continue; const g = m.geometry, j = g.attributes.skinIndex, w = g.attributes.skinWeight, ok = v => { for (let c = 0, most = 0, at = 0; c < 4; c++) { if (w.getComponent(v, c) > most) { most = w.getComponent(v, c); at = c; } if (c === 3) { const n = skeleton.bones[j.getComponent(v, at)].name; return /^(hand|finger|thumb|lowerArm)/.test(n) && (g.attributes.position.getX(v) > 0) === (side === 'L'); } } }, a = (i === true ? whole.get(m) : i).array, idx = []; for (let t = 0; t < a.length; t += 3) if (ok(a[t]) && ok(a[t + 1]) && ok(a[t + 2])) idx.push(a[t], a[t + 1], a[t + 2]); if (!idx.length) continue;
       const h = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight']) h.setAttribute(n, g.attributes[n]); h.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
-      const cloth = stuff({ color, puff: 0.0022 * k }, null, sun, { value: 0 }); cloth.polygonOffset = true; cloth.polygonOffsetFactor = -1; cloth.polygonOffsetUnits = -40; list.push({ s: hang(h, cloth, 'cloth'), own: cloth.color.clone(), m: cloth, slot: 'hand' + side }); }
+      const cloth = stuff({ color, puff: puff * k, ...(!puff && { shade: [0.90, 0.76, 0.72], edge: -0.15 }) }, null, sun, { value: 0 }); if (puff) { cloth.polygonOffset = true; cloth.polygonOffsetFactor = -1; cloth.polygonOffsetUnits = -40; } list.push({ s: hang(h, cloth, puff ? 'cloth' : 'hand'), own: cloth.color.clone(), m: cloth, slot: 'hand' + side, from: m }); }
     return list;
   }
   // worn: null for a whole outfit, or which outfit each slot comes from.
   // What is worn over a piece of another outfit lies in front of it, however thick either is.
-  const ABOVE = { top: ['outer'], bottom: ['top', 'outer', 'shoes'], legs: ['legL', 'legR', 'bottom', 'top', 'outer', 'shoes'] }, DEEP = { top: 0.024, bottom: 0.018, legs: 0.024, skin: 0.005, leg: 0.044, cloth: 0.060, coat: 0.022 };
+  const ABOVE = { top: ['outer'], bottom: ['top', 'outer', 'shoes'], legs: ['legL', 'legR', 'bottom', 'top', 'outer', 'shoes'] }, DEEP = { top: 0.024, bottom: 0.018, legs: 0.024, skin: 0.005, arm: 0.03, leg: 0.044, cloth: 0.060, coat: 0.022 };
   function show() {
     const over = new Set(); if (worn) for (const s in worn) for (const z of sets.get(worn[s]).covers[s] ?? []) over.add(z); const zones = worn && shown(over, !worn.bottom?.includes('@') && !outfits[worn.bottom]?.brought);
+    for (const { s } of hands) s.visible = now !== own;
     for (const [id, l] of sets) for (const { s, ink, slot, zone } of l) s.visible = (!ink || level !== 'low') && (worn ? zone ? zones.has(zone) : worn[slot] === id : id === now && now !== own);
     const coat = worn?.outer && sets.get(worn.outer).covers.outer?.has('hips') ? DEEP.coat : 0;      // a wide skirt under a coat
     for (const [key, d] of deeps) { const [id, slot] = key.split('/'); d.value = worn && slot === 'bare' ? (DEEP.leg + coat) * k : !worn || !ABOVE[slot] ? 0 : ABOVE[slot].some(s => worn[s] && worn[s] !== id && (slot !== 'top' || sets.get(worn[s]).covers[s]?.has('upperArm'))) ? (DEEP[slot] + (slot === 'top' ? 0 : coat)) * k : 0; }
-    if (worn) for (const { m, zone } of sets.get(UNDER)) if (zone) deepOf(UNDER, zone).value = (/^(chest|hips)$/.test(zone) ? DEEP.cloth : /^(lap|thigh|calf|ankle|foot)$/.test(zone) && (worn.bottom || worn.legs || worn.shoes) ? DEEP.leg + coat + (worn.legs?.includes('@') ? 0.03 : 0) : DEEP.skin) * k;
+    if (worn) for (const { m, zone } of sets.get(UNDER)) if (zone) deepOf(UNDER, zone).value = (/^(chest|hips)$/.test(zone) || (zone === 'thigh' && !worn.bottom) ? DEEP.cloth : /^(lap|thigh|knee|calf|ankle|foot)$/.test(zone) && (worn.bottom || worn.legs || worn.legL || worn.legR || worn.shoes) ? DEEP.leg + coat + (worn.legs?.includes('@') ? 0.03 : 0) : /Arm$/.test(zone) && (worn.handL || worn.handR) ? DEEP.arm : DEEP.skin) * k;
   }
-  const lists = () => worn ? [sets.get(UNDER), ...[...new Set(Object.values(worn))].map(id => sets.get(id))] : now !== own && sets.has(now) ? [sets.get(now)] : [];
+  const lists = () => now === own ? [] : [hands, ...worn ? [sets.get(UNDER), ...[...new Set(Object.values(worn))].map(id => sets.get(id))] : sets.has(now) ? [sets.get(now)] : []];
   // Puts an outfit on, or a choice of pieces { slot: outfit }. own is what was modelled with the figure.
   // The last wish counts when several are made quickly. Resolves to true once it is on.
   let wish = own; const making = new Map(), get = id => { if (sets.has(id)) return null; if (!making.has(id)) making.set(id, make(id).then(l => { sets.set(id, l); }).finally(() => making.delete(id))); return making.get(id); };
