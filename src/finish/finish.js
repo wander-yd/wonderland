@@ -5,6 +5,7 @@ import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { fray } from '../fray.js';
 import { bytes } from '../bytes.js';
+import { TUFT } from '../lumo/fur.js';
 
 // What each part is made of, by the name of the part on its own figure. A part that is not listed stays as it was.
 const PERSON = { face: 'face', portrait: 'face', ear: 'face', neck: 'skin', skin: 'skin', hair: 'hair' };
@@ -45,6 +46,8 @@ const folds = (r, g, b, lo = 0.25, hi = 0.8) => `\n  c *= mix(mix(vec3(${r}, ${g
 const CREASE = `
   { vec2 w = vec2(vRest.y + 0.45 * abs(vRest.x) + 0.25 * vRest.z, vRest.z - vRest.x * 0.8); float g = texture2D(grain, vec2(w.x / 0.70, w.y / 0.50), 2.5).r, k = 0.30 + 0.22 * vCrease;
     c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.87), smoothstep(0.02, 0.10, vCrease) * (1.0 - smoothstep(k - 0.05, k + 0.03, g))); c *= 1.0 + 0.16 * vCrease * smoothstep(0.60, 0.70, g); }`;
+// How far inside the ragged end of a gill's petal a point is, above 0 inside. u: along the petal, v: across it.
+const FRAY = (u, v) => `(barb * 1.35 + 0.18 + thin - smoothstep(mix(0.44, 0.10, end), mix(0.97, 0.72, end), ${v}) - 2.0 * smoothstep(mix(0.84, 0.50, end), mix(0.95, 0.70, end), ${v}) - 2.0 * smoothstep(0.955, 0.98, ${u}))`;
 const LOOK = {
   face: (e, s) => (s > 2 ? folds('0.80', '0.60', '0.60', 0.10, 0.95) : ''),
   skin: (e, s) => `
@@ -78,22 +81,25 @@ const LOOK = {
   velvet: (e, s) => `
   c *= mix(vec3(0.88, 0.70, 0.78), vec3(1.0), smoothstep(-0.75, 0.45, d));` + (s > 1 ? `
   { vec3 q = abs(vFlat); float along = vRest.z - 0.5 * vRest.y, side = q.y > q.x ? vRest.x : vRest.y + 0.5 * vRest.z; vec4 g = texture2D(grain, vec2(side / 0.17, along / 0.085)), h = texture2D(grain, vec2(side, along) / 0.33);
-    c *= 1.0 + 0.13 * (g.r - 0.5); c *= mix(vec3(0.985, 0.955, 0.965), vec3(1.01), smoothstep(0.25, 0.75, h.a)); }` : '') + `
+    c *= 1.0 + 0.07 * (g.r - 0.5); c *= mix(vec3(0.985, 0.955, 0.965), vec3(1.01), smoothstep(0.25, 0.75, h.a)); }` : '') + (s > 1 ? `
+  { ${TUFT('vRest')} c *= mix(1.0, 0.98 + 0.06 * smoothstep(0.35, 0.95, hair), 1.0 - smoothstep(0.6, 1.3, max(fwidth(q.x), max(fwidth(q.y), fwidth(q.z))))); }` : '') + `
   c += (c * 0.16 + lamp * vec3(0.03, 0.02, 0.025)) * away * away * smoothstep(-0.5, 0.5, d + 0.4 * N.y);`,
-  // The hairs over it (src/lumo/fur.js): the same without the grain, because they are drawn several times over.
-  pile: e => LOOK.velvet(e, 1),
   // Lumo's gills: a pale quill, fine barbs, and an edge that frays. vPetal: along the petal, across it, which one, and how far out on the gill.
   feather: (e, s) => `
   { float u = vPetal.x, v = abs(vPetal.y), barb = 0.5; c *= mix(vec3(0.80, 0.62, 0.74), vec3(1.0), smoothstep(0.0, 0.55, u));
     c = mix(c, c * vec3(1.03, 1.16, 1.36), 0.8 * smoothstep(0.45, 1.0, vPetal.w)); c *= mix(vec3(1.0), vec3(0.88, 0.70, 0.76), smoothstep(0.55, 1.0, v) * 0.65);` + (s > 1 ? `
     barb = texture2D(grain, vec2(u * 2.6 - v * 0.75 + vPetal.z * 0.137, v * 0.16 + vPetal.z * 0.31)).r; c *= 1.0 + 0.26 * (barb - 0.5);` : '') + `
-    c = mix(c, c * vec3(1.05, 1.20, 1.18), 0.55 * smoothstep(0.10, 0.0, v)); c *= mix(vec3(0.93, 0.80, 0.86), vec3(1.0), smoothstep(-0.5, 0.3, d));
-    float end = smoothstep(0.55, 0.97, u), keep = barb * 1.35 + 0.18 + 2.5 * smoothstep(0.12, 0.35, fwidth(v)) - smoothstep(mix(0.44, 0.10, end), mix(0.97, 0.72, end), v) - 2.0 * smoothstep(mix(0.84, 0.50, end), mix(0.95, 0.70, end), v) - 2.0 * smoothstep(0.955, 0.98, u); diffuseColor.a = smoothstep(-0.06, 0.16, keep); if (diffuseColor.a < 0.08) discard; }`,
+    c = mix(c, c * vec3(1.05, 1.20, 1.18), 0.55 * (1.0 - smoothstep(0.0, 0.10, v))); c *= mix(vec3(0.93, 0.80, 0.86), vec3(1.0), smoothstep(-0.5, 0.3, d));
+    float end = smoothstep(0.55, 0.97, u), thin = 2.5 * smoothstep(0.12, 0.35, fwidth(v)); diffuseColor.a = smoothstep(-0.06, 0.16, ${FRAY('u', 'v')}); if (diffuseColor.a < 0.08) discard;
+    c = mix(lamp * mix(vec3(0.45, 0.115, 0.205), vec3(0.43, 0.13, 0.33), smoothstep(0.45, 1.0, vPetal.w)), c, smoothstep(-0.10, 0.12, ${FRAY('(u + 0.018)', '(v + 0.075)')})); }`,
   // Paw pads: smooth and springy, with one soft highlight.
   pad: () => `
   { float h = dot(N, normalize(sun + E)); c *= mix(vec3(0.86, 0.78, 0.82), vec3(1.04), smoothstep(-0.4, 0.6, d)); c += (c * 0.25 + lamp * 0.04) * smoothstep(0.80, 0.97, h); }`,
   plain: (e, s) => s > 2 ? folds('0.68', '0.65', '0.70') : '',
 };
+
+// How much lighter than their own plum the drawn lines of Lumo get, so that they stay soft. (His gills draw theirs themselves, in `feather`.)
+const INK = { velvet: '2.31, 3.17, 2.27', pad: '2.31, 3.17, 2.27' };
 
 // How much each point of a jacket creases: at the elbows, under the arms and at the sides of the waist.
 function creases(pos, at) {
@@ -122,6 +128,12 @@ export function createFinish(fig, who) {
     m.customProgramCacheKey = () => step ? `${key} ${made} ${edge} ${at()} ${bend} ${!!mesh.userData.look}` : key;
     if (bend) g.setAttribute('crease', new THREE.BufferAttribute(creases(g.attributes.position, fig.at), 1));
   }
+  function ink(o, made) {
+    const m = o.material, first = m.onBeforeCompile, key = m.customProgramCacheKey(); mine.push({ m, mesh: o, open: false });
+    m.onBeforeCompile = (s, r) => { first.call(m, s, r); if (step) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb *= vec3(${INK[made]});`); };
+    m.customProgramCacheKey = () => step ? `${key} ${made}` : key;
+  }
+  for (const n in fig.lines) if (INK[own[n]]) ink(fig.lines[n], own[n]);
   fig.group.traverse(o => { const look = o.userData.look; if (o.isSkinnedMesh && look && !look.alpha) put(o, own[o.name], look.edge ?? 0, who === 'lotus' && o.name === 'jacket'); });
   // The folds arrive a little later, so nobody waits for them. A part whose points have changed since goes without.
   let asked = false, ready = null; const folds = () => { if (asked || who === 'lumo') return; asked = true; ready = read(who).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); };
