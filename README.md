@@ -249,6 +249,7 @@ Space jumps, higher while you hold it (0.63 m for a tap, up to 1.05 m; `JUMP` an
 選單 > 姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
 
 - `person.js` and `lumo.js` are the bodies: which parts can be dragged, how the rest follows, and how far each joint goes. `src/grips.js` draws the dots you drag, for mouse and touch.
+- `angles.js` keeps the angles the sliders were set to. Read back from a turn they can come out as others, and the body would jump.
 - `studio.js` holds who is posed, with undo, redo and reset. A pose passes on when a figure is rebuilt. `page.js` is the page in the menu and `drawing.js` the small stick figures.
 - `presets.js` has the ready poses and motions, written as directions ("the hand on the hip") and worked out on whoever takes them. The top of the file explains how to add one.
 - `library.js` saves in the browser: `wonderland:poses` and `wonderland:motions`, each `{ v: 1, list }`. A pose is the turn of each joint from rest and the height of the hips as a share, so it fits every body.
