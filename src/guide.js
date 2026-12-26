@@ -37,7 +37,7 @@ const GROUPS = [
     { what: '擁抱、摸摸', keys: '3', touch: '@heart', not: 'lumo' },
     { what: '摸摸', keys: '3', touch: '@heart', only: 'lumo' },
     { what: '跟我來', keys: '4', touch: '@steps', note: '再按一次就不用跟了' },
-    { what: '牽手、放手', keys: '5', touch: '@hand' },
+    { what: '牽手、放手', keys: 'G', touch: '@hand' },
     { what: '抱起 Lumo、放下', keys: '2', touch: '@carry', not: 'lumo' },
   ]],
   ['房間和家具', [
