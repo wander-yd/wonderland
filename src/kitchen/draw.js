@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { drawShapes } from '../draw.js';
 import { fridge, openLeaf } from './kitchen.js';
 import { relief } from './surface.js';
-import { bytes as unpack } from '../bytes.js';
+import { bytes as read } from '../bytes.js';
 import * as light from './light.js';
+import { createMix, mixInto } from '../lamps/mix.js';
 
 const REACH = 1.5, LEAVE = 2.6, SECONDS = 0.75, BODY = 0.26;
 
@@ -15,13 +16,14 @@ export function drawKitchen({ scene, world, house, sharp }) {
   group.add(fixed, small, cold, door); scene.add(group);
 
   // The door has its light worked out twice, shut and open. In between the two are mixed.
-  const shut = leaf.userData.lights.map(({ a }) => a.array.slice()), bytes = unpack(light.doorOpen.data);
+  const unpack = ({ data }) => read(data), shut = unpack(light.door), bytes = unpack(light.doorOpen), into = to => createMix(to.slice(), (v, ...c) => to.set(c, v * 4), () => set(share));
+  const mixes = { fixed: mixInto(fixed.userData.lights, unpack(light.fixed)), small: mixInto(small.userData.lights, unpack(light.small)), cold: mixInto(cold.userData.lights, unpack(light.cold)), door: into(shut), doorOpen: into(bytes) };
   const spill = glow(); group.add(spill);
   let share = 0, want = 0, block = null;
   const set = v => {
     share = v; const k = v * v * (3 - 2 * v);
     door.rotation.y = fridge.open * k; cold.visible = v > 0; spill.visible = v > 0; spill.material.opacity = 0.5 * k;
-    leaf.userData.lights.forEach(({ a, from }, i) => { for (let j = 0; j < a.array.length; j++) a.array[j] = shut[i][j] + (bytes[from * 4 + j] - shut[i][j]) * k; a.needsUpdate = true; });
+    leaf.userData.lights.forEach(({ a, from }) => { for (let j = 0; j < a.array.length; j++) a.array[j] = shut[from * 4 + j] + (bytes[from * 4 + j] - shut[from * 4 + j]) * k; a.needsUpdate = true; });
   };
   // The open door is something to bump into, but only once nobody stands in its way.
   const clear = p => p.x - BODY > openLeaf.x1 || p.x + BODY < openLeaf.x0 || p.z - BODY > openLeaf.z1 || p.z + BODY < openLeaf.z0;
@@ -31,7 +33,7 @@ export function drawKitchen({ scene, world, house, sharp }) {
   };
   const far = p => Math.abs(p.y) > 0.5 ? Infinity : Math.hypot(p.x - fridge.front[0], p.z - fridge.front[1]);
   return {
-    group,
+    group, mixes,
     detail: on => { small.visible = on; }, relief: on => { relief.value = on ? 1 : 0; },
     fridge: {
       set, get open() { return want === 1; },

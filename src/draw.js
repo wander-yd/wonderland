@@ -4,6 +4,7 @@ import { clock, createMaterial } from './materials.js';
 import { isSkin, skin } from './kitchen/surface.js';
 import { RANGE } from './light.js';
 import { bytes as unpack } from './bytes.js';
+import { mixInto } from './lamps/mix.js';
 import data, { count } from './light-data.js';
 
 const DARK = new Set(['glass', 'glow', 'contact']), made = new Map();
@@ -33,22 +34,16 @@ export function drawShapes({ groups }, sharp, { data, count }) {
   group.userData.lights = lights; return group;
 }
 
-// The house, and a way to change the light on the few parts that a room's lamps reach.
+// The house, and a way to change its light: relight for a room's look, mix.switch for the lamps.
 export function drawHouse(house, sharp) {
-  const group = drawShapes(house, sharp, { data, count }), { lights } = group.userData, rooms = new Map(), plain = new Map();   // plain: the light without any room
-  const at = v => { const l = lights.find(l => v < l.to); return [l.a, (v - l.from) * 4]; };
-  // rest: { index, data }, only the corners that differ from the house on its own.
-  // Where two rooms light the same spot, their light adds up.
-  const relight = (room, rest) => {
-    const hit = new Set(), index = new Uint32Array(unpack(rest.index).buffer), from = unpack(rest.data);
-    for (const [v, old] of plain) { const [a, k] = at(v); a.array.set(old, k); hit.add(a); } plain.clear(); rooms.set(room, { index, from });
-    for (const r of rooms.values()) r.index.forEach((v, i) => {
-      const [a, k] = at(v); if (!plain.has(v)) plain.set(v, a.array.slice(k, k + 4)); const old = plain.get(v); hit.add(a);
-      for (let j = 0; j < 4; j++) a.array[k + j] = Math.min(255, Math.round(Math.sqrt(Math.max(0, a.array[k + j] ** 2 + r.from[i * 4 + j] ** 2 - old[j] ** 2))));
-    });
-    for (const a of hit) a.needsUpdate = true;
-  };
-  return { group, relight };
+  const group = drawShapes(house, sharp, { data, count }), mix = mixInto(group.userData.lights, unpack(data));
+  return { group, mix, relight: mix.relight };
+}
+
+// The lamps themselves, lit or dark: bulbs and shades have no baked light, so their colour is turned down. marks: see lampShapes in src/house.js.
+const DIM = { glow: 0.01, shade: 0.022 };
+export function dimmer(group, groups, marks) {
+  return (s, on) => { for (const { s: mine, mat, from, to } of marks) if (mine === s) { const a = group.children.find(m => m.name === mat).geometry.attributes.color, k = on ? 1 : DIM[mat]; for (let i = from * 3; i < to * 3; i++) a.array[i] = groups[mat].col[i] * k; a.needsUpdate = true; } };
 }
 
 // Soft light around each lamp, and the tiny string lights.
@@ -57,13 +52,17 @@ export function drawGlows(house) {
   r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,255,255,.42)'); r.addColorStop(0.5, 'rgba(255,255,255,.1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
   const map = new THREE.CanvasTexture(c), group = new THREE.Group();
   const points = (list, size, k) => {
+    if (!list.length) return;
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap(p => p.slice(0, 3)), 3)); b.setAttribute('size', new THREE.Float32BufferAttribute(list.map(p => p[3] ?? size), 1));
     const m = new THREE.PointsMaterial({ map, size: 1, color: new THREE.Color(1 * k, 0.6 * k, 0.26 * k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
     m.onBeforeCompile = s => { s.uniforms.dots = clock.dots; s.vertexShader = s.vertexShader.replace('uniform float size;', 'attribute float size; uniform float dots;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz *= 1.0 - min(0.5, (0.12 + size * 0.2) / max(0.3, -mvPosition.z)); gl_Position = projectionMatrix * mvPosition;').replace('#include <logdepthbuf_vertex>', 'gl_PointSize *= dots;\n#include <logdepthbuf_vertex>'); };
     const p = new THREE.Points(b, m); p.renderOrder = 3; group.add(p);
   };
-  points(house.glows, 1, 1.5); points(house.strings, 0.17, 2.2);
+  // Each glow knows its lamp. One that is off waits far below.
+  points(house.glows, 1, 1.5); const lit = house.glows.length ? group.children[0].geometry.attributes.position : null;
+  group.userData.lamp = (s, on) => { house.glows.forEach((g, i) => { if (g[4] === s) lit.setY(i, on ? g[1] : -999); }); if (lit) lit.needsUpdate = true; };
+  points(house.strings, 0.17, 2.2);
   return group;
 }
 

@@ -20,8 +20,10 @@ export const isSkin = name => name in SKIN;
 export const relief = { value: 1 };
 
 const near = lamps.filter(l => l.f === 0 && l.at[0] > 12 && l.at[2] < 8).slice(0, 4);
-const spots = near.map(l => new THREE.Vector4(l.at[0], l.at[1] + FLOOR_Y[l.f], l.at[2], l.p));
+export const spots = near.map(l => new THREE.Vector4(l.at[0], l.at[1] + FLOOR_Y[l.f], l.at[2], l.p));
 
+// Nothing shines in a lamp that is off.
+export const glint = (s, on) => near.forEach((l, i) => { if (l.s === s) spots[i].w = on ? l.p : 0; });
 function texture(name, { px: [w, h], size }, sharp) {
   const t = new THREE.DataTexture(null, 16, 16); t.image = { data: fill(name, 16, 16), width: 16, height: 16 };
   later({ from: 'kitchen', name, w, h, put(data) { t.dispose(); t.image = { data, width: w, height: h }; t.needsUpdate = true; } });

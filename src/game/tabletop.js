@@ -15,7 +15,7 @@ export const seats = down([
 const W = [1, 0.7, 0.4], line = (a, b, n, sag) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [a[0] + (b[0] - a[0]) * t, a[1] - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; });
 export const strings = [...line([0.2, 2.58, 0.2], [0.2, 2.58, 2.6], 16, 0.12), ...line([0.2, 2.58, 2.6], [0.2, 2.58, 5.1], 16, 0.12)];
 export const lamps = down([
-  { at: [TABLE[0], 1.78, TABLE[1]], p: 3.4, c: W, k: 'pendant' }, { at: [0.45, 1.25, 4.75], p: 1.5, c: W, k: 'none' }, { at: [4.2, 2.35, 0.9], p: 0.8, c: W, k: 'none' }, { at: [4.2, 2.35, 2.2], p: 0.8, c: W, k: 'none' }, { at: [1.95, 1.2, 0.4], p: 0.7, c: W, k: 'none' }, { at: [4.5, 2.3, 4.1], p: 0.6, c: W, k: 'none' },
+  { at: [TABLE[0], 1.78, TABLE[1]], p: 3.4, c: W, k: 'pendant' }, { at: [0.45, 1.25, 4.75], p: 1.5, c: W, k: 'none' }, { at: [4.2, 2.35, 0.9], p: 0.8, c: W, k: 'none' }, { at: [4.2, 2.35, 2.2], p: 0.8, c: W, k: 'none' }, { at: [1.95, 1.2, 0.4], p: 0.7, c: W, k: 'none' }, { at: [4.5, 2.3, 4.1], p: 0.6, c: W, k: 'none', near: true },
 ]);
 export const fill = [0.24, 0.18, 0.12];
 const BOX = [0xa8443a, 0x2f5d6e, 0xc9973f, 0x4c7050, 0x6b4a78, 0xd9c7a0, 0x38445f, 0xb8683a];
