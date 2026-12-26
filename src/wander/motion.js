@@ -23,15 +23,15 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
 
   // Turns the two bones of a limb so that its end reaches `to`. Everything is measured in the frame of the upper bone's parent.
   // rest says how the limb lies unposed; bend is the side the knee or elbow points to, unposed and now.
-  const frame = (dir, bend, out) => { const y = dir.clone().normalize(), x = V().crossVectors(bend, y).normalize(), z = V().crossVectors(x, y); return out.setFromRotationMatrix(ma.makeBasis(x, y, z)); };
+  const frame = (dir, hinge, out) => { const y = dir.clone().normalize(), x = V().copy(hinge).addScaledVector(y, -hinge.dot(y)).normalize(), z = V().crossVectors(x, y); return out.setFromRotationMatrix(ma.makeBasis(x, y, z)); };
   const solve = (() => {
     const rest = new THREE.Quaternion(), now = new THREE.Quaternion();
     return (upper, lower, { u, l }, to, bend0, bend) => {
       const a = u.length(), b = l.length(), root = upper.position, line = to.clone().sub(root), d = clamp(line.length(), Math.abs(a - b) + 0.02, (a + b) * 0.9995); line.normalize();
       const pole = bend.clone().addScaledVector(line, -bend.dot(line)).normalize(), k = (a * a + d * d - b * b) / (2 * a * d), h = Math.sqrt(Math.max(0, 1 - k * k));
-      const knee = line.clone().multiplyScalar(a * k).addScaledVector(pole, a * h), foot = line.multiplyScalar(d);
-      frame(u, bend0, rest); frame(knee, bend, now); upper.quaternion.copy(now).multiply(rest.invert()); const world = upper.quaternion.clone();
-      frame(l, bend0, rest); frame(foot.sub(knee), bend, now); lower.quaternion.copy(world.invert()).multiply(now.multiply(rest.invert()));
+      const knee = line.clone().multiplyScalar(a * k).addScaledVector(pole, a * h), hinge = V().crossVectors(pole, line), foot = line.multiplyScalar(d);        // both bones turn about the one hinge, so a thigh that rises past the bend does not flip round
+      frame(u, V().crossVectors(bend0, u), rest); frame(knee, hinge, now); upper.quaternion.copy(now).multiply(rest.invert()); const world = upper.quaternion.clone();
+      frame(l, V().crossVectors(bend0, l), rest); frame(foot.sub(knee), hinge, now); lower.quaternion.copy(world.invert()).multiply(now.multiply(rest.invert()));
     };
   })();
 
@@ -175,7 +175,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     // Legs.
     bones.hips.updateMatrix(); const inv = bones.hips.matrix.clone().invert(), hipQ = bones.hips.quaternion.clone().invert();
     for (const [s, j] of SIDES) {
-      const { p, y, a } = ankles[s], fold = low * smooth(seat?.share ?? 0, 0.3, 1), bend = V(Math.sin(y * 0.5) + j * (0.05 + 1.5 * fold + (seat?.pose === 'kneel' ? 0 : M.kneeOut) * k), 0.25 * k + 0.9 * lie + 0.12 * fold, Math.cos(y * 0.5) * (1 - lie * 0.8) * (1 - fold * 0.6)).normalize();
+      const { p, y, a } = ankles[s], fold = low * smooth(seat?.share ?? 0, 0.3, 1), bend = V(Math.sin(y * 0.5) + j * (0.05 + 1.5 * fold + (seat?.pose === 'kneel' ? 0 : M.kneeOut) * k), (seat?.along ? 1 : 0.25) * k + 0.9 * lie + 0.12 * fold, Math.cos(y * 0.5) * (1 - lie * 0.8) * (1 - fold * 0.6)).normalize();
       solve(bones['upperLeg' + s], bones['lowerLeg' + s], legs[s], p.applyMatrix4(inv), V(0, 0, 1), bend.applyQuaternion(hipQ));
       qa.setFromAxisAngle(V(0, 1, 0), y).multiply(qb.setFromAxisAngle(X, a)); if (fold) qa.multiply(qb.setFromAxisAngle(V(0, 0, 1), -j * 0.75 * fold));      // the foot's own direction
       qc.copy(bones.hips.quaternion).multiply(bones['upperLeg' + s].quaternion).multiply(bones['lowerLeg' + s].quaternion); bones['foot' + s].quaternion.copy(qc.invert()).multiply(qa);
