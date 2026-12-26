@@ -55,7 +55,9 @@ export function bodyOf({ at, torso, arm, leg, foot, winged, skull, throat }) {
   const J = n => { const p = at[n]; return [p.x, p.y, p.z]; }, wide = table(torso), hip = J('hips')[1], thigh = J('upperLegL'), knee = J('lowerLegL')[1], waist = J('spine')[1], rib = J('chest')[1], neck = J('neck')[1];
   const trunk = p => { const a = ease(waist - 0.05, waist + 0.05, p[1]), b = ease(rib - 0.07, rib + 0.07, p[1]), c = ease(neck - 0.015, neck + 0.04, p[1]) * 0.7; return [['hips', 1 - a], ['spine', a * (1 - b)], ['chest', a * b * (1 - c)], ['neck', a * b * c]]; };
   // With a little of the shoulder and arm at the sides, so the cloth gives when the arm lifts.
-  const top = p => { const x = Math.abs(p[0]), s = J('upperArmL'), k = p[0] > 0 ? 'L' : 'R', near = ease(s[0] * 0.55, s[0] * 1.15, x) * ease(s[1] - 0.13, s[1] - 0.02, p[1]); return [...trunk(p).map(([b, v]) => [b, v * (1 - near * 0.6)]), ['shoulder' + k, near * 0.35], ['upperArm' + k, near * 0.25]]; };
+  const upper = p => { const x = Math.abs(p[0]), s = J('upperArmL'), k = p[0] > 0 ? 'L' : 'R', near = ease(s[0] * 0.55, s[0] * 1.15, x) * ease(s[1] - 0.13, s[1] - 0.02, p[1]); return [...trunk(p).map(([b, v]) => [b, v * (1 - near * 0.6)]), ['shoulder' + k, near * 0.35], ['upperArm' + k, near * 0.25]]; };
+  // In front, a hem goes along with the legs, so it does not hang through the lap of someone who sits.
+  const top = p => { const lap = 0.7 * (1 - ease(thigh[1] + 0.03, thigh[1] + 0.15, p[1])) * ease(0, 0.06, p[2]); if (p[1] < waist - 0.05 || lap > 0) { const l = ease(-0.10, 0.10, p[0]); return [...skirt(p).map(([b, v]) => [b, v * (1 - lap)]), ['upperLegL', lap * l], ['upperLegR', lap * (1 - l)]]; } return upper(p); };
   const legs = (p, k, bend = 0.05) => { const low = 1 - ease(knee - bend, knee + bend, p[1]), up = 1 - ease(thigh[1] - 0.09, thigh[1] + 0.05, p[1]); return [['hips', 1 - up], ['upperLeg' + k, up * (1 - low)], ['lowerLeg' + k, up * low]]; };
   // A skirt goes with both legs: each side with its own, the middle with both.
   const skirt = p => { const l = ease(-0.10, 0.10, p[0]), a = p[1] > waist - 0.05 ? trunk(p) : null; if (a) return a; return [...legs(p, 'L', 0.12).map(([b, v]) => [b, v * l]), ...legs(p, 'R', 0.12).map(([b, v]) => [b, v * (1 - l)])]; };
@@ -66,7 +68,7 @@ export function bodyOf({ at, torso, arm, leg, foot, winged, skull, throat }) {
   const footWeigh = side => p => { const k = side > 0 ? 'L' : 'R', a = J('footL'), t = J('toeL'), front = ease(t[2] - 0.035, t[2] + 0.02, p[2]), up = ease(a[1] + 0.01, a[1] + 0.09, p[1]); return [['toe' + k, front * (1 - up)], ['foot' + k, (1 - front) * (1 - up)], ['lowerLeg' + k, up]]; };
   // Heights by joint, the same for every body: -1 the floor, 0 ankle, 1 knee, 2 top of the leg, 3 waist, 4 ribs, 5 shoulder, 6 foot of the neck.
   const marks = [0, J('footL')[1], knee, thigh[1], waist, rib, J('upperArmL')[1], neck], h = t => { const i = clamp(Math.floor(t + 1), 0, 6); return mix(marks[i], marks[i + 1], t + 1 - i); }, un = y => { let i = 0; while (i < 6 && y > marks[i + 1]) i++; return i - 1 + (y - marks[i]) / (marks[i + 1] - marks[i]); };
-  return { J, wide, hip, thigh, knee, waist, rib, neck, marks, h, un, trunk, top, legs, skirt, armAt, armWeigh, footWeigh, armSize: table(arm), legSize: table(leg), foot, winged, skull, throat };
+  return { J, wide, hip, thigh, knee, waist, rib, neck, marks, h, un, trunk, upper, top, legs, skirt, armAt, armWeigh, footWeigh, armSize: table(arm), legSize: table(leg), foot, winged, skull, throat };
 }
 
 // The same, with heights given by joint.

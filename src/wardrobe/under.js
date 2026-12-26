@@ -9,12 +9,12 @@ export function under(B) {
   const cut = (c, test) => { const idx = []; for (let i = 0; i < c.idx.length; i += 3) if (test(c.pos[c.idx[i]])) idx.push(c.idx[i], c.idx[i + 1], c.idx[i + 2]); return { ...c, idx }; };
   const arms = sleeves(B, { to: 1.99, size: [[0, -0.004], [2, 0.0]] }), elbow = B.J('lowerArmL')[1], bare = mix(B.J('upperArmL')[1], elbow, 0.5), legs = trousers(B, { top: B.h(2.2), hem: a - 0.02, size: [[0, -0.002], [2, -0.002]], loose: -0.002 }), knee = B.knee, below = mix(knee, B.J('footL')[1], 0.2), short = B.h(1.5), sock = B.h(0.24);
   return [
-    { zone: 'chest', color: SHIRT, draw: plain, line: 0.0011, cut: shell(B, { top: B.neck - 0.004, hem: B.h(2.5), loose: [[2, 0.010, 0.008, -0.008], [4, 0.007, 0.005, -0.006], [6, 0.004, 0.004, -0.004]] }) },
+    { zone: 'chest', color: SHIRT, draw: plain, line: 0.0011, cut: shell(B, { top: B.neck - 0.004, hem: B.h(2.5), weigh: B.upper, loose: [[2, 0.010, 0.008, -0.008], [4, 0.007, 0.005, -0.006], [6, 0.004, 0.004, -0.004]] }) },
     { zone: 'sleeve', color: SHIRT, draw: plain, line: 0.0011, cut: sleeves(B, { to: 0.62, rows: 14, size: [[0, 0.006], [0.62, 0.012]] }) },
     { zone: 'chest', skin: true, line: 0, cut: shell(B, { top: B.neck + 0.012, hem: B.h(5.4), rows: 10, loose: [[5, -0.001, -0.001, 0.001], [6, 0, 0, 0]] }) },
     { zone: 'hips', color: SHORTS, draw: plain, line: 0.0011, cut: trousers(B, { top: B.h(3) + 0.01, hem: short, size: [[1, 0.020], [2, 0.008], [3, 0.003]], loose: 0.005 }) },
     { zone: 'upperArm', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(arms, p => p[1] >= elbow && p[1] < bare) }, { zone: 'shoulder', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(arms, p => p[1] >= bare) }, { zone: 'lowerArm', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(arms, p => p[1] < elbow) },
-    { zone: 'lap', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] >= short + 0.02 && p[1] < B.h(1.95)) },
+    { zone: 'lap', color: SHORTS, draw: plain, line: 0, cut: cut(legs, p => p[1] >= short + 0.02 && p[1] < B.h(1.95)) },
     { zone: 'thigh', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] >= knee && p[1] < short + 0.03) }, { zone: 'knee', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] < knee && p[1] >= below) }, { zone: 'calf', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] < below && p[1] >= sock) }, { zone: 'ankle', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] < sock) },
     { zone: 'foot', color: SOCK, draw: plain, line: 0.0011, cut: shoes(B, { to: B.h(0.3), shape: [[0, w * 0.86, f - 0.012, b - 0.008], [mix(0, a, 0.45), w * 0.86, f * 0.74, b - 0.004], [a, w * 0.76, f * 0.35, b * 0.84], [B.h(0.3), l[0] + 0.002, l[2] + 0.002, l[3] + 0.002]] }) },
   ];
