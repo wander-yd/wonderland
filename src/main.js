@@ -25,7 +25,7 @@ import { createCamera } from './camera.js';
 import { createStage } from './stage.js';
 import { createInput } from './input.js';
 import { createMap } from './map.js';
-import { createNames, NAMES } from './names.js';
+import { createNames, HEADS, SHOWN } from './names.js';
 import { load, save } from './save.js';
 import { createRest } from './rest.js';
 import { createSound } from './sound.js';
@@ -162,8 +162,8 @@ function keepSpot() {
 }
 setInterval(keepSpot, 2000); addEventListener('pagehide', keepSpot);
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepSpot(); });
-const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'), { label: $('whois'), people: () => alive && names.mode !== 'hidden' ? life.everyone() : [], named: () => names.mode === 'names' });
-// Names over the heads and faces on the plan: one key goes through the three steps.
+const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'), { label: $('whois'), people: () => alive && names.plan.now !== 'nobody' ? life.everyone() : [], named: () => names.plan.now === 'names' });
+// Names over the heads, and who is on the plan. N goes through the choices for the heads.
 const names = createNames({ box: $('names'), view, lens, world, player, people: () => life.everyone(), head: (id, v) => cast.list().find(p => p.id === id)?.body?.visible && beside.who !== id ? life.head(id, v) : null, off: () => photo.on || !!posing?.on || !!stage?.focus });
 
 const trees = createTrees(forest.group.children.filter(o => o.isInstancedMesh), scene.fog);
@@ -223,8 +223,8 @@ const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0
 menu.add({ tab: 'general', kind: 'pick', zh: '語言', options: Object.entries(LANGUAGES).map(([id, l]) => [id, l.name, true]), get: () => language.now, set: language.choose });
 menu.add({ tab: 'general', kind: 'pick', zh: '視角', options: [[false, '跟在後面'], [true, '第一人稱']], get: () => !camera.zoom, set: setZoom });
 menu.add({ tab: 'general', kind: 'switch', zh: '平面圖', get: () => !$('map').hidden, set: setMap });
-menu.add({ tab: 'general', kind: 'pick', zh: '角色名字', options: NAMES, get: () => names.mode, set: m => names.choose(m) });
-menu.add({ tab: 'general', kind: 'text', get: () => ({ names: '平面圖和頭上都有名字。', icons: '平面圖上是小圓臉，走近或滑鼠指到時頭上才出現名字。', hidden: '平面圖和頭上都不顯示。' })[names.mode] });
+menu.add({ tab: 'general', kind: 'pick', zh: '平面圖上的角色', options: SHOWN, get: () => names.plan.now, set: v => names.plan.choose(v) });
+menu.add({ tab: 'general', kind: 'pick', zh: '頭上的名字', options: HEADS, get: () => names.heads.now, set: v => names.heads.choose(v) });
 menu.add({ tab: 'general', kind: 'pick', zh: '畫面上的按鈕', options: WAYS, get: () => clear.mode, set: clear.choose });
 menu.add({ tab: 'general', kind: 'text', get: () => ({ auto: '走動或轉視角時藏起來，停下來或點一下畫面就回來。', always: '走動時也留在畫面上。', hidden: '點一下畫面才出現幾秒。坐下、開關燈這類按鈕還是會出現。' })[clear.mode] });
 menu.add({ tab: 'general', kind: 'button', zh: '回客廳', run: goHome });
@@ -360,7 +360,7 @@ const motions = () => window.wonderland?.motions ?? null, habits = createHabits(
 const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') && !hidden.has('lumo') ? lumo : null, habits, lens, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was) };
 addFaces({ menu, face: () => cast.now?.here?.him?.face ?? null, posing: () => !!posing?.on });
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
-function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('角色名字：{what}', { what: to }), t('角色名字：{what}', { what: to })); }
+function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
 lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
