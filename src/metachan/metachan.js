@@ -1,4 +1,5 @@
 // Metachan: stands, sits, walks, breathes, blinks, folds and opens her wings, and turns her head to whoever comes near. She walks when you are her.
+import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { buildFigure } from './figure.js';
 import { createMotion } from '../wander/motion.js';
@@ -10,14 +11,14 @@ import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
-const MANNER = { spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0, elbow: 7, swing: 0.6 };
+const MANNER = { casual: false, spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0, elbow: 7, swing: 0.6 };
 export const TALL = 1.76 / 1.6;                               // 175 cm and the soles of her shoes, from the 160 cm she was modeled at
 // What she can wear. Every piece is a file of its own on the same skeleton as base.json. The layer the dress hides stays with her model (characters/metatron/moving), so the house needn't fetch it.
 export const OUTFITS = { dress: { zh: '白裙與短披肩', pieces: ['dress'] } };
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.5;            // how close, how far round, and how many seconds sitting down takes
 
 export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
-  const base = new URL('./', import.meta.url).href, load = async n => { const r = await fetch(base + n + '.json'); if (!r.ok) throw new Error(n + '.json ' + r.status); return [n, await r.json()]; };
+  const base = new URL('./', import.meta.url).href, load = async n => [n, await readModel(base + n + '.json')];
   const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS.dress.pieces].map(load))), data = pieces.base, made = await make('metachan', Object.values(pieces), shape), K = TALL * made.k; for (const n in pieces) resize(pieces[n], K);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K)), skirt = createSkirt(fig, data.waist, data.rows, K * made.across), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });

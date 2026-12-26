@@ -1,4 +1,5 @@
 // Lotus: stands, sits, walks, breathes, blinks, and turns her head to whoever comes near. She walks when you are her, not yet on her own.
+import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { buildFigure } from '../wander/figure.js';
 import { createMotion } from '../wander/motion.js';
@@ -11,7 +12,7 @@ import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
-const MANNER = { spread: 0.0593, toesOut: 0.05, seatThick: 0.0796, crouch: 0.0015, step: 0.035, rest: 1, pace: 1.72, lift: 0.0045, heel: 0.045, seatOut: 0.0373, kneeOut: -0.16, lapOut: 0.0660, lapUp: 0.1390, lapOver: 0.012, lapAhead: 0.1387, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 2, reachOut: 0.0, level: 0, elbow: 7, swing: 0.8 };
+const MANNER = { casual: false, spread: 0.0593, toesOut: 0.05, seatThick: 0.0796, crouch: 0.0015, step: 0.035, rest: 1, pace: 1.72, lift: 0.0045, heel: 0.045, seatOut: 0.0373, kneeOut: -0.16, lapOut: 0.0660, lapUp: 0.1390, lapOver: 0.012, lapAhead: 0.1387, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 2, reachOut: 0.0, level: 0, elbow: 7, swing: 0.8 };
 export const TALL = 1.595 / 1.636;                            // 158 cm and the soles of her shoes, from the 162 cm she was modeled at
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.15;           // how close, how far round, and how many seconds sitting down takes
 
@@ -21,7 +22,7 @@ export const OUTFITS = [{ id: 'uniform', zh: '校服' }, { id: 'gown', zh: '燕�
 
 // build: the folder with her own file (her.json: skeleton, head, hair) and one file for each outfit.
 export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS[0].id, build = 'six', shape = null } = {}) {
-  const wear = OUTFITS.find(o => o.id === outfit) ?? OUTFITS[0], base = new URL('./', import.meta.url).href, load = async n => { const res = await fetch(`${base}${build}/${n}.json`); if (!res.ok) throw new Error(`${n}.json ${res.status}`); return res.json(); };
+  const wear = OUTFITS.find(o => o.id === outfit) ?? OUTFITS[0], base = new URL('./', import.meta.url).href, load = n => readModel(`${base}${build}/${n}.json`);
   const [her, set] = await Promise.all([load(wear.her ?? 'her'), load(wear.id)]), all = { ...set, size: her.size, bones: [...her.bones, ...(set.bones ?? [])], parts: [...her.parts, ...set.parts] }, made = await make('lotus', [all], shape), K = TALL * made.k, data = resize(all, K), across = data.size.across / made.across, along = data.size.along / made.along;
   let manner = { ...MANNER, seatThick: MANNER.seatThick * across, kneel: 0.2579 * across, lapUp: MANNER.lapUp * across + (along - 1) * 0.05, ...(along > K && { kneelUp: 0.0818 * across }), lapOut: MANNER.lapOut * across, lapAhead: MANNER.lapAhead * along }; for (const k in wear.manner) manner[k] = (manner[k] ?? 0) + wear.manner[k]; manner = made.manner(manner);
   const fig = await buildFigure(data, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, manner), floorLong = !!data.rows, skirt = floorLong ? createLongSkirt(fig, data.waist, data.rows, data.size) : data.waist ? createSkirt(fig, data.waist, data.size) : { update() {}, reset() {} }, wings = bones.wingL && createWings(fig);

@@ -218,6 +218,6 @@ public class HouseActivity extends Activity {
         if (end.equals("svg")) return "image/svg+xml";
         if (end.equals("mp3")) return "audio/mpeg";
         if (end.equals("txt")) return "text/plain";
-        return "application/octet-stream";
+        return "application/octet-stream";      // .bin too
     }
 }
