@@ -60,7 +60,6 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
     const tools = [button('復原', () => act(change(studio.undo))), button('重做', () => act(change(studio.redo))), button('重設', () => act(change(studio.reset))), button('左右翻轉', () => act(change(now => { studio.note(now); now.body.flip(); }))), button('貼地', () => act(change(now => { studio.note(now); now.body.ground?.(); })))];
     return [make('div', { className: 'row' }, ...tools), () => { const now = h(); tools[0].disabled = !now?.back.length; tools[1].disabled = !now?.ahead.length; tools[4].hidden = !now?.body.ground || seated(); }];
   }, yes, { place: 'head' });
-  menu.add({ tab: 'pose', kind: 'switch', zh: '左右同動', when: yes, get: () => both, set: v => { both = v; } });
 
   // Cards of poses. Each one is drawn from the pose itself.
   let model = null;
@@ -117,6 +116,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
 
   // The part in hand, with sliders for what dragging can't do exactly.
   menu.add({ tab: 'pose', kind: 'pick', strip: true, zh: '部位', when: () => yes() && !!body(), options: () => (body()?.parts ?? []).map(([p, zh]) => [p, zh]), get: () => part, set(v) { part = v; grips.pick(v); } });
+  menu.add({ tab: 'pose', kind: 'switch', zh: '左右同動', when: yes, get: () => both, set: v => { both = v; } });
   row(act => {
     const box = make('div', { style: 'display:grid;gap:10px' }); let shape = '', lines = [];
     return [box, () => {

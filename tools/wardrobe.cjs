@@ -18,7 +18,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     await tap(who + ' 的衣服', '校服'); await tap(who + ' 的衣服', '冬日大衣'); await tap(who + ' 的衣服', '蝶紋浴衣'); await p.waitForTimeout(3000); assert.equal(await wears(who), 'yukata', who + ' after quick changes');
   }
   // Piece by piece, one glove only.
-  await tap('誰', 'Daisy'); await tap('Daisy 的衣服', '居家毛衣'); await p.waitForFunction(() => wonderland.daisy().wears === 'knit'); for (const [part, zh] of [['下身', '百褶裙'], ['左手套', '黑色長手套'], ['右腿飾', '綁帶、護膝與網襪']]) { await tap('單件自由配搭', part); await tap(part, zh); await p.waitForFunction(k => JSON.stringify(wonderland.daisy().wears).includes(k), { 下身: '"bottom":"uniform"', 左手套: '"handL":"gown"', 右腿飾: '"legR":"hoodie"' }[part], { timeout: 60000 }); }
+  await tap('誰', 'Daisy'); await tap('Daisy 的衣服', '居家毛衣'); await p.waitForFunction(() => wonderland.daisy().wears === 'knit'); await tap('怎麼穿', '單件'); for (const [part, zh] of [['下身', '百褶裙'], ['左手套', '黑色長手套'], ['右腿飾', '綁帶、護膝與網襪']]) { await tap('單件自由配搭', part); await tap(part, zh); await p.waitForFunction(k => JSON.stringify(wonderland.daisy().wears).includes(k), { 下身: '"bottom":"uniform"', 左手套: '"handL":"gown"', 右腿飾: '"legR":"hoodie"' }[part], { timeout: 60000 }); }
   const mixed = await wears('Daisy'); assert.deepEqual(mixed, { top: 'knit', bottom: 'uniform', legR: 'hoodie', shoes: 'knit', handL: 'gown' });
   await tap('誰', 'Lotus'); await tap('單件自由配搭', '頭飾'); await tap('頭飾', '觸角細髮箍'); await p.waitForFunction(() => wonderland.home().wears.head === 'butterfly', null, { timeout: 60000 }); await p.evaluate(() => { wonderland.step(0.016); wonderland.draw(); }); console.log('single pieces too');
   // Somebody's own clothes: brought in, worn, kept, and thrown out by the one who has them on.
