@@ -218,7 +218,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     // Legs.
     bones.hips.updateMatrix(); const inv = bones.hips.matrix.clone().invert(), hipQ = bones.hips.quaternion.clone().invert();
     for (const [s, j] of SIDES) {
-      const { p, y, a } = ankles[s], fold = low * smooth(seat?.share ?? 0, 0.3, 1), bend = V(Math.sin(y * 0.5) + j * (0.05 + 1.5 * fold + (seat?.pose === 'kneel' ? 0 : M.kneeOut) * k), (seat?.along ? 1 : 0.25) * k + 0.9 * lie + 0.12 * fold, Math.cos(y * 0.5) * (1 - lie * 0.8) * (1 - fold * 0.6)); if (cr) bend.x += j * 0.16 * cr; if (flat) { bend.lerp(V(0, -1, 0.35).lerp(V(j, 0, 0.25), flat.sink), flat.back); } bend.normalize();
+      const { p, y, a } = ankles[s], fold = low * smooth(seat?.share ?? 0, 0.3, 1), bend = V(Math.sin(y * 0.5) + j * (0.05 + 1.5 * fold + (seat?.pose === 'kneel' ? 0 : M.kneeOut) * k), (seat?.along ? 1 : 0.25) * k + 0.9 * lie + 0.12 * fold, Math.cos(y * 0.5) * (1 - lie * 0.8) * (1 - fold * 0.6)); if (cr) bend.x -= j * 0.13 * cr; if (flat) { bend.lerp(V(0, -1, 0.35).lerp(V(j, 0, 0.25), flat.sink), flat.back); } bend.normalize();
       solve(bones['upperLeg' + s], bones['lowerLeg' + s], legs[s], p.applyMatrix4(inv), V(0, 0, 1), bend.applyQuaternion(hipQ));
       qa.setFromAxisAngle(V(0, 1, 0), y).multiply(qb.setFromAxisAngle(X, a)); if (fold) qa.multiply(qb.setFromAxisAngle(V(0, 0, 1), -j * 0.75 * fold));      // the foot's own direction
       qc.copy(bones.hips.quaternion).multiply(bones['upperLeg' + s].quaternion).multiply(bones['lowerLeg' + s].quaternion); bones['foot' + s].quaternion.copy(qc.invert()).multiply(qa);
@@ -241,7 +241,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       if (easy > 0.01 || flat) {                             // hands on the knees, or on the floor ahead
         const o = [up, lo, hand].map(b => b.quaternion.clone()); let spot, bend;
         if (flat) { const q = flat.hand(j); spot = V(q.x, q.y, q.z + pel.z); bend = V(j * 0.75, -0.75, -0.45); }
-        else { spot = bones['lowerLeg' + s].position.clone().applyQuaternion(bones['upperLeg' + s].quaternion).add(bones['upperLeg' + s].position).applyMatrix4(bones.hips.matrix).add(V(-j * 0.015, 0.075, -0.01).multiplyScalar(size)); bend = V(j * 0.9, -0.25, -0.5); }
+        else { spot = bones['lowerLeg' + s].position.clone().applyQuaternion(bones['upperLeg' + s].quaternion).add(bones['upperLeg' + s].position).applyMatrix4(bones.hips.matrix).add(V(j * 0.02, 0.075, -0.01).multiplyScalar(size)); bend = V(j * 0.9, -0.25, -0.5); }
         sh.updateMatrix(); spot.applyMatrix4(toChest).applyMatrix4(sh.matrix.clone().invert()); solve(up, lo, arms[s], spot, V(0, 0, -1), bend.normalize().applyQuaternion(chestQ));
         hand.rotation.set((flat ? 4 : 30) * D, -j * M.palm * D, 0, 'ZXY'); const w3 = flat ? flat.plant : easy; [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, w3)); });
       }
