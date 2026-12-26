@@ -25,6 +25,7 @@ export function createPlayer(world, at = outdoors.start) {
   // dx, dz: wanted direction in world space, length 0 to 1.
   p.update = (dt, dx, dz, run) => {
     const top = run ? RUN : WALK, ease = 1 - Math.exp(-dt * 12);
+    p.wx = dx * top; p.wz = dz * top;                             // where you want to go: the feet need to know before the body gets there
     p.vx += (dx * top - p.vx) * ease;
     p.vz += (dz * top - p.vz) * ease;
     // Small moves, one axis at a time, so walls are slid along and never skipped.

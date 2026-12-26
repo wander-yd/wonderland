@@ -1,0 +1,68 @@
+// Lotus at home: puts her at her place in each look of her room, in the light of that room.
+// She looks at you when you come near. She does nothing else on her own: habits are Andrew's to choose.
+import * as THREE from 'three';
+import { FLOOR_Y } from '../layout.js';
+import { roomAt } from '../world.js';
+import { thin } from '../detail.js';
+import { FIRE, sources, flame } from '../light.js';
+import { createLotus, OUTFITS } from './lotus.js';
+
+const KEY = 'wonderland:lotus-sits', WEARS = 'wonderland:lotus-wears', FLOOR = FLOOR_Y[1];
+const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
+const worn = () => { try { const id = localStorage.getItem(WEARS); return OUTFITS.some(o => o.id === id) ? id : OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
+
+export async function createHome({ scene, lens, tracer, calm = 1 }) {
+  let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn();
+  // Each outfit is a figure of its own, made the first time she wears it. All share one place, one look and one way of moving.
+  const shapes = new Map(), closet = new Map(), figure = id => closet.get(id) ?? closet.set(id, make(id).catch(e => { closet.delete(id); throw e; })).get(id);
+  async function make(outfit) {
+    const l = await createLotus(() => floor, calm, { outfit }); l.group.visible = false; scene.add(l.group);
+    l.group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'jacket', 'shoe', 'bow'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
+    return l;
+  }
+  const put = l => { her = l; group = l.group; detail(level); };
+  const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.95);
+
+  // Her place in this look of the room, at once: used when the look changes.
+  function settle(look) {
+    place = look.lotus; group.visible = false; lit = false; wait = 0; if (!place) return;
+    her.keepFolded(place.tight); floor = FLOOR + place.y; const { at: [x, z], facing, h, pose, back } = place, d = pose === 'kneel' ? -0.17 : place.step;
+    her.place(x + Math.sin(facing) * d, floor, z + Math.cos(facing) * d, facing);
+    if (sits) { her.sit({ x, y: floor, z, facing, h, pose, back, step: d }); for (let i = 0; i < 90; i++) her.update(1 / 60); }
+  }
+  // Changes her clothes. She is drawn again at the same place, sitting or standing as she was.
+  let asked = 0;
+  async function wear(id) {
+    const turn = ++asked; if (id === wears || !OUTFITS.some(o => o.id === id)) return; const next = await figure(id); if (turn !== asked) return;
+    group.visible = false; wears = id; try { localStorage.setItem(WEARS, id); } catch { /* storage is off */ }
+    put(next); if (place) settle({ lotus: place });
+  }
+  function seat(on) {
+    if (on === sits) return; sits = on; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ }
+    if (!place) return; busy = 2; if (!on) return her.stand();
+    const { at: [x, z], facing, h, pose, back } = place; her.sit({ x, y: floor, z, facing, h, pose, back, step: pose === 'kneel' ? -0.17 : place.step }) || her.again();
+  }
+  // The lamps that reach her. Her colours skip the house's film look, like Wander's.
+  function feel(dt) {
+    if ((wait -= dt) <= 0) {
+      wait = 0.5; const p = [group.position.x, floor + (her.seated ? 0.8 : 1.15), group.position.z]; sum.setRGB(0.05, 0.05, 0.06); dir.set(0, 0.05, 0);
+      for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) { const e = tracer.lamp(p, null, s); if (!e) continue; sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; dir.addScaledVector(way.set(s.x - p[0], s.y - p[1], s.z - p[2]).normalize(), e); }
+      const grey = Math.max(0.02, sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11); sum.multiplyScalar(1 / grey).lerp(own, 0.72).multiplyScalar(Math.min(1, 0.56 + 0.5 * grey)); dir.normalize();
+    }
+    const k = lit ? 1 - Math.exp(-dt * 4) : 1; light.lerp(sum, k); her.setLight(light); lit = true;
+    to.copy(lens.position).sub(group.position).setY(0).normalize().multiplyScalar(0.5).add(dir); to.y = Math.max(to.y, 0.35); her.sun.value.lerp(to.normalize(), k).normalize();
+  }
+  function update(dt, player, camera) {
+    if (!place) return; busy -= dt;
+    // Drawn only when she could be seen: through the windows, or from upstairs close by.
+    const spot = roomAt(player.x, player.y + 0.5, player.z), out = spot.id === 'forest' || spot.id === 'petyard';
+    ball.center.set(group.position.x, floor + 0.75, group.position.z); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
+    group.visible = (out || player.y > 1.9 && Math.hypot(player.x - group.position.x, player.z - group.position.z) < 10) && view.intersectsSphere(ball);
+    if (!group.visible && busy < 0) return;
+    her.update(dt, spot.id === 'lotus' ? who.set(player.x, player.y + camera.eye, player.z) : null); if (group.visible) feel(dt);
+  }
+  // 'low' also has a lighter body where that does not show.
+  function detail(to) { level = to; her.detail(to); for (const [s, k] of shapes) s.setIndex(to === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
+  put(await figure(wears).catch(e => { if (wears === OUTFITS[0].id) throw e; wears = OUTFITS[0].id; return figure(wears); }));
+  return { settle, seat, wear, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
+}

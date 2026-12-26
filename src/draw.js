@@ -1,29 +1,54 @@
 // Turns the shapes into meshes and gives them their baked light.
 import * as THREE from 'three';
 import { createMaterial } from './materials.js';
+import { isSkin, skin } from './kitchen/surface.js';
 import { RANGE } from './light.js';
 import data, { count } from './light-data.js';
 
-const DARK = new Set(['glass', 'glow']);
-export function drawHouse(house, sharp) {
-  const group = new THREE.Group(), text = atob(data), bytes = Uint8Array.from(text, c => c.charCodeAt(0));
-  const total = Object.entries(house.groups).reduce((n, [k, g]) => n + (DARK.has(k) ? 0 : g.pos.length / 3), 0), fits = total === count;
+const DARK = new Set(['glass', 'glow', 'contact']), made = new Map();
+const material = (name, sharp) => isSkin(name) ? skin(name, sharp) : made.get(name) ?? made.set(name, createMaterial(name, RANGE, sharp)).get(name);   // one of each, shared
+const unpack = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+
+// light: { data, count }, four bytes for each vertex.
+export function drawShapes({ groups }, sharp, { data, count }) {
+  const group = new THREE.Group(), bytes = unpack(data), lights = [];
+  const total = Object.entries(groups).reduce((n, [k, g]) => n + (DARK.has(k) ? 0 : g.pos.length / 3), 0), fits = total === count;
   if (!fits) console.warn('The light is out of date. Run "npm run bake".');
   let at = 0;
-  for (const [name, g] of Object.entries(house.groups)) {
+  for (const [name, g] of Object.entries(groups)) {
     const n = g.pos.length / 3, b = new THREE.BufferGeometry();
     b.setAttribute('position', new THREE.Float32BufferAttribute(g.pos, 3));
     b.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2));
     b.setAttribute('color', new THREE.Float32BufferAttribute(g.col, 3));
+    if (isSkin(name)) b.setAttribute('normal', new THREE.Float32BufferAttribute(g.nor, 3));
     if (!DARK.has(name)) {
-      b.setAttribute('light', new THREE.BufferAttribute(fits ? bytes.slice(at, at + n * 4) : new Uint8Array(n * 4).fill(90), 4, true)); at += n * 4;
+      const a = new THREE.BufferAttribute(fits ? bytes.slice(at * 4, (at + n) * 4) : new Uint8Array(n * 4).fill(90), 4, true);
+      b.setAttribute('light', a); lights.push({ a, from: at, to: at + n }); at += n;
     }
     b.setIndex(g.idx);
-    const m = new THREE.Mesh(b, createMaterial(name, RANGE, sharp)); m.name = name;
+    const m = new THREE.Mesh(b, material(name, sharp)); m.name = name; m.userData.shared = true;
     if (name === 'glass') m.renderOrder = 2;
     group.add(m);
   }
-  return group;
+  group.userData.lights = lights; return group;
+}
+
+// The house, and a way to change the light on the few parts that a room's lamps reach.
+export function drawHouse(house, sharp) {
+  const group = drawShapes(house, sharp, { data, count }), { lights } = group.userData, rooms = new Map(), plain = new Map();   // plain: the light without any room
+  const at = v => { const l = lights.find(l => v < l.to); return [l.a, (v - l.from) * 4]; };
+  // rest: { index, data }, only the corners that differ from the house on its own.
+  // Where two rooms light the same spot, their light adds up.
+  const relight = (room, rest) => {
+    const hit = new Set(), index = new Uint32Array(unpack(rest.index).buffer), from = unpack(rest.data);
+    for (const [v, old] of plain) { const [a, k] = at(v); a.array.set(old, k); hit.add(a); } plain.clear(); rooms.set(room, { index, from });
+    for (const r of rooms.values()) r.index.forEach((v, i) => {
+      const [a, k] = at(v); if (!plain.has(v)) plain.set(v, a.array.slice(k, k + 4)); const old = plain.get(v); hit.add(a);
+      for (let j = 0; j < 4; j++) a.array[k + j] = Math.min(255, Math.round(Math.sqrt(Math.max(0, a.array[k + j] ** 2 + r.from[i * 4 + j] ** 2 - old[j] ** 2))));
+    });
+    for (const a of hit) a.needsUpdate = true;
+  };
+  return { group, relight };
 }
 
 // Soft light around each lamp, and the tiny string lights.

@@ -6,10 +6,10 @@ const PAD = 0.14;
 export const EYE = 1.5;
 
 // How far along from -> to (0..1) the way is clear.
-export function clearShare(world, a, b) {
+export function clearShare(world, a, b, blocks = world.camBlocks) {
   let best = 1;
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-  for (const o of world.camBlocks) {
+  for (const o of blocks) {
     const lo = [o.x0 - PAD, o.y0 - PAD, o.z0 - PAD], hi = [o.x1 + PAD, o.y1 + PAD, o.z1 + PAD];
     let t0 = 0, t1 = best;
     for (let i = 0; i < 3 && t0 <= t1; i++) {
@@ -34,12 +34,12 @@ export function clearShare(world, a, b) {
 }
 
 export function createCamera(cam, world) {
-  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE };
+  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE, aside: [0, 0] };   // aside: how far from you the middle of the picture is
   c.look = (dx, dy) => { c.yaw -= dx; c.pitch = Math.max(-0.9, Math.min(1.25, c.pitch + dy)); };
   c.zoomBy = d => { c.zoom = Math.max(0, Math.min(8, c.zoom + d)); if (c.zoom < 0.7) c.zoom = d > 0 ? 0.8 : 0; };
   c.update = (dt, p) => {
     c.y = Math.abs(p.y - c.y) > 1.5 ? p.y : c.y + (p.y - c.y) * (1 - Math.exp(-dt * 14));   // smooth the stairs
-    const head = [p.x, c.y + c.eye, p.z], cp = Math.cos(c.pitch);
+    const head = [p.x + c.aside[0], c.y + c.eye, p.z + c.aside[1]], cp = Math.cos(c.pitch);
     const back = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp];
     let want = 0;
     if (c.zoom) {

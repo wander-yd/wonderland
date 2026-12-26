@@ -6,12 +6,14 @@ let seed = 5;
 const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const N = 256, noiseGrid = Float32Array.from({ length: 4096 }, rnd);
 // Repeating noise from 0 to 1. a and b say how many cells fit in one repeat.
-function noise(u, v, a, b, k = 0) {
+export function noise(u, v, a, b, k = 0) {
   const x = u * a, y = v * b, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, s = f * f * (3 - 2 * f), t = g * g * (3 - 2 * g);
   const at = (m, n) => noiseGrid[(((m % a + a) % a) * 57 + ((n % b + b) % b) * 131 + k * 709) & 4095];
   return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t;
 }
-const fine = (u, v, a, b, k) => noise(u, v, a, b, k) * 0.55 + noise(u, v, a * 2, b * 2, k + 1) * 0.3 + noise(u, v, a * 4, b * 4, k + 2) * 0.15;
+export const fine = (u, v, a, b, k) => noise(u, v, a, b, k) * 0.55 + noise(u, v, a * 2, b * 2, k + 1) * 0.3 + noise(u, v, a * 4, b * 4, k + 2) * 0.15;
+
+export const cell = i => noiseGrid[i & 4095];
 
 function pixels(w, h, f) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -85,6 +87,7 @@ const OWN = new Set(['books', 'picture', 'rug']);
 
 // The page opens with rough textures and paints the fine ones one per frame.
 const waiting = [];
+export const later = paint => waiting.push(paint);
 export const paintNext = () => { waiting.shift()?.(); return waiting.length; };
 export const clock = { flicker: { value: 1 } };
 // Reads the baked light: three parts lamp and sky colour, one part fire.
@@ -99,6 +102,11 @@ export function lit(material, range) {
 }
 export function createMaterial(name, range, sharp) {
   if (name === 'glass') return new THREE.MeshBasicMaterial({ color: 0x9fc3e6, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
+  if (name === 'contact') {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (const [at, a] of [[0, 0.62], [0.5, 0.5], [0.72, 0.22], [1, 0]]) r.addColorStop(at, `rgba(30,16,8,${a})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  }
   if (name === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(4, 3.4, 2.6) });
   const m = new THREE.MeshBasicMaterial({ vertexColors: true });
   if (name === 'shade') { m.color.setRGB(2.1, 1.6, 1.1); m.side = THREE.DoubleSide; return m; }

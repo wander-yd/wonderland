@@ -3,7 +3,9 @@
 import * as L from './layout.js';
 
 export const LAMP = [1, 0.68, 0.4], FIRE = [1, 0.45, 0.17], RANGE = 8;
-export const sources = L.lamps.map(l => ({ x: l.at[0], y: l.at[1] + L.FLOOR_Y[l.f], z: l.at[2], p: l.p }));
+// c is the colour, when a lamp has its own.
+export const asSource = l => ({ x: l.at[0], y: l.at[1] + L.FLOOR_Y[l.f], z: l.at[2], p: l.p, c: l.c ?? LAMP });
+export const sources = L.lamps.map(asSource);
 export const flame = { x: L.fire.at[0], y: L.fire.at[1], z: L.fire.at[2], p: L.fire.p };
 
 // The dusk outside: a little brighter towards the horizon, and snow below.
@@ -11,10 +13,11 @@ export const sky = (dx, dy) => dy < 0 ? [0.12, 0.17, 0.27] : [0.17, 0.26, 0.46].
 
 export function createTracer(occluders) {
   const X = -3, Z = -3, W = 24, D = 18, cells = Array.from({ length: W * D }, () => []);
-  for (const o of occluders) {
+  const refill = list => { for (const c of cells) c.length = 0; for (const o of list) {
     const c = (v, m) => Math.max(0, Math.min(m - 1, Math.floor(v)));
     for (let i = c(o.lo[0] - X, W); i <= c(o.hi[0] - X, W); i++) for (let j = c(o.lo[2] - Z, D); j <= c(o.hi[2] - Z, D); j++) cells[j * W + i].push(o);
-  }
+  } };
+  refill(occluders);
   const roof = (p, d, max) => {                            // the two sloping sheets
     let best = max;
     for (const s of [-1, 1]) {
@@ -60,5 +63,5 @@ export function createTracer(occluders) {
     if (e < 0.004) return 0;
     return cast(p, u, r - 0.06, true).t < r - 0.06 ? 0 : e;
   };
-  return { cast, inside, lamp };
+  return { cast, inside, lamp, refill };
 }

@@ -1,35 +1,50 @@
 // Works out how much light reaches every vertex and writes src/light-data.js.
 // Run "npm run bake" after changing the layout, the furniture or the lamps.
+// "node tools/bake.mjs kitchen" or "daisy/den" does just that part, once the house itself is up to date.
 import { writeFileSync } from 'fs';
 import { createHash } from 'crypto';
 import { buildWorld } from '../src/world.js';
 import { buildHouse } from '../src/house.js';
-import { createTracer, sources, flame, sky, LAMP, FIRE, RANGE } from '../src/light.js';
+import { createTracer, sources, asSource, flame, sky, LAMP, RANGE } from '../src/light.js';
+import { spawn } from 'child_process';
+import { cpus } from 'os';
+import { fridge, swingPoint, swingWay } from '../src/kitchen/kitchen.js';
+import { styles as lotus } from '../src/room/styles.js';
+import { styles as daisy } from '../src/daisy/styles.js';
+import { styles as metachan } from '../src/meta/styles.js';
+import { shapesOf } from '../src/room/shapes-of.js';
 
-export const NO_LIGHT = new Set(['glass', 'glow']);
-export function fingerprint(groups) {
+// Every room that can change: the folder under src, and its looks.
+export const SETS = { room: lotus, daisy, meta: metachan };
+export const NO_LIGHT = new Set(['glass', 'glow', 'contact']);
+const pack = a => Buffer.from(a.buffer ?? a, a.byteOffset ?? 0, a.byteLength ?? a.length).toString('base64');
+export function fingerprint(groups, lamps = []) {
   const h = createHash('sha1');
   for (const [k, g] of Object.entries(groups)) h.update(k + JSON.stringify(g.pos.map(v => Math.round(v * 100))));
-  return h.update(JSON.stringify([sources, flame])).digest('hex').slice(0, 12);
+  return h.update(JSON.stringify([lamps, flame])).digest('hex').slice(0, 12);
 }
 
-if (process.argv[1].endsWith('bake.mjs')) {
-  const house = buildHouse(buildWorld()), T = createTracer(house.occluders), t0 = Date.now(), out = [];
-  const RAYS = 40, dirs = [...Array(RAYS)].map((_, i) => { const u = (i + 0.5) / RAYS, a = i * 2.39996, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
-  const JIT = [[0, 0, 0], [0.1, 0.05, 0.1], [-0.1, 0.05, -0.1], [0.1, -0.05, -0.1]];
+// The house's own light also depends on what the kitchen puts in its way.
+export const houseStamp = (house, lamps) => fingerprint(house.groups, [...lamps, house.occluders.map(o => [...o.lo, ...o.hi].map(v => Math.round(v * 100)))]);
+export const kitchenStamp = ({ kitchen: k }, lamps) => fingerprint(Object.fromEntries(['fixed', 'small', 'cold', 'door'].flatMap(n => Object.entries(k[n].groups).map(([m, g]) => [n + m, g]))), lamps);
+
+const RAYS = 40, dirs = [...Array(RAYS)].map((_, i) => { const u = (i + 0.5) / RAYS, a = i * 2.39996, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
+const JIT = [[0, 0, 0], [0.1, 0.05, 0.1], [-0.1, 0.05, -0.1], [0.1, -0.05, -0.1]];
+// Four bytes for every vertex.
+function bake(groups, occluders, lamps) {
+  const T = createTracer(occluders), out = [];
   const lit = (p, n, soft) => {                    // [lamps, fire]
-    let a = 0; for (const s of sources) a += soft ? JIT.reduce((v, j) => v + T.lamp(p, n, { x: s.x + j[0], y: s.y + j[1], z: s.z + j[2], p: s.p / 4 }), 0) : T.lamp(p, n, s);
+    const a = [0, 0, 0]; for (const s of lamps) { const v = soft ? JIT.reduce((v, j) => v + T.lamp(p, n, { x: s.x + j[0], y: s.y + j[1], z: s.z + j[2], p: s.p / 4 }), 0) : T.lamp(p, n, s); if (v) for (let k = 0; k < 3; k++) a[k] += v * s.c[k]; }
     return [a, T.lamp(p, n, flame)];
   };
-  let count = 0;
-  for (const [mat, g] of Object.entries(house.groups)) {
+  for (const [mat, g] of Object.entries(groups)) {
     if (NO_LIGHT.has(mat)) continue;
     for (let i = 0; i < g.pos.length; i += 3) {
       const n = [g.nor[i], g.nor[i + 1], g.nor[i + 2]], p0 = [0, 1, 2].map(k => g.pos[i + k] + n[k] * 0.02), to = [0, 1, 2].map(k => g.mid[i + k] - g.pos[i + k]), l = Math.hypot(...to) || 1;
       let p = p0;
       for (let k = 0; k < 14 && k * 0.03 <= l; k++) { p = p0.map((v, q) => v + to[q] / l * (k * 0.03 + Math.min(0.015, l / 3))); if (!T.inside(p)) break; }
       const far = mat === 'snow' && (p[0] < -16 || p[0] > 34 || p[2] < -16 || p[2] > 30);
-      const direct = far ? [0, 0] : lit(p, n, true), e = LAMP.map(c => c * direct[0]); let fire = direct[1];
+      const direct = far ? [[0, 0, 0], 0] : lit(p, n, true), e = [...direct[0]]; let fire = direct[1];
       // what bounces off everything else, and the sky
       const u = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], a = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]], al = Math.hypot(...a), ta = a.map(v => v / al), b = [n[1] * ta[2] - n[2] * ta[1], n[2] * ta[0] - n[0] * ta[2], n[0] * ta[1] - n[1] * ta[0]];
       for (const d of far ? [] : dirs) {
@@ -41,15 +56,39 @@ if (process.argv[1].endsWith('bake.mjs')) {
         }
         const q = p.map((v, k) => v + w[k] * h.t * 0.995), m = h.what === 'roof' ? [0, -1, 0] : [0, 0, 0]; if (h.what !== 'roof') m[h.axis] = -Math.sign(w[h.axis]);
         const col = h.what === 'roof' ? [0.45, 0.28, 0.14] : h.what.col, r = lit(q, m, false);
-        for (let k = 0; k < 3; k++) e[k] += W * col[k] * (r[0] * LAMP[k] + 0.05 * LAMP[k]);     // 0.05 stands in for later bounces
+        for (let k = 0; k < 3; k++) e[k] += W * col[k] * (r[0][k] + 0.05 * LAMP[k]);     // 0.05 stands in for later bounces
         fire += W * 0.35 * r[1];
       }
       if (far) sky(0, 0.6).forEach((v, k) => { e[k] += v; });
       for (const v of [...e, fire]) out.push(Math.round(255 * Math.min(1, Math.sqrt(Math.max(0, v) / RANGE))));
-      count++;
     }
-    console.log(mat, g.pos.length / 3, ((Date.now() - t0) / 1000).toFixed(1) + 's');
   }
-  writeFileSync(new URL('../src/light-data.js', import.meta.url), `// Made by tools/bake.mjs. Do not edit.\nexport const stamp = '${fingerprint(house.groups)}', count = ${count};\nexport default '${Buffer.from(out).toString('base64')}';\n`);
-  console.log(count, 'vertices,', house.occluders.length, 'boxes');
+  return Uint8Array.from(out);
+}
+
+if (process.argv[1].endsWith('bake.mjs')) {
+  const house = buildHouse(buildWorld()), write = (name, text) => writeFileSync(new URL('../src/' + name, import.meta.url), '// Made by tools/bake.mjs. Do not edit.\n' + text);
+  const stamp = houseStamp(house, sources), kept = await import('../src/light-data.js').catch(() => ({})), fresh = kept.stamp === stamp, t0 = Date.now(), took = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
+  const old = (await import('../src/kitchen/light.js').catch(() => ({}))).stamp, one = process.argv[2]?.match(/\/|kitchen/) && fresh ? process.argv[2] : null;
+  if (one === 'kitchen') {
+    // The kitchen, with the fridge shut; and the door and the inside once more with it open and its lamp on.
+    const { kitchen } = house, shut = [...house.apart, ...kitchen.occluders], open = [...house.apart, ...kitchen.opened], cool = [...sources, asSource(fridge.lamp)];
+    const turned = Object.fromEntries(Object.entries(kitchen.door.groups).map(([m, g]) => { const each = (list, f) => { const o = []; for (let i = 0; i < list.length; i += 3) o.push(...f([list[i], list[i + 1], list[i + 2]])); return o; }; return [m, { ...g, pos: each(g.pos, swingPoint), mid: each(g.mid, swingPoint), nor: each(g.nor, swingWay) }]; }));
+    const parts = { fixed: bake(kitchen.fixed.groups, shut, sources), small: bake(kitchen.small.groups, shut, sources), cold: bake(kitchen.cold.groups, open, cool), door: bake(kitchen.door.groups, shut, sources), doorOpen: bake(turned, open, cool) };
+    write('kitchen/light.js', `export const stamp = '${kitchenStamp(house, sources)}';\n` + Object.entries(parts).map(([n, a]) => `export const ${n} = { count: ${a.length / 4}, data: '${pack(a)}' };\n`).join(''));
+    console.log('kitchen', Object.entries(parts).map(([n, a]) => n + ' ' + a.length / 4).join(', '), took());
+  } else if (one) {                                                         // node tools/bake.mjs daisy/den: just that look
+    const [at, id] = one.split('/'), base = new Uint8Array(Buffer.from(kept.default, 'base64'));
+    const look = await import(`../src/${at}/${id}.js`), own = shapesOf(look), lamps = [...sources, ...look.lamps.map(l => asSource({ f: 1, ...l }))], all = [...house.occluders, ...own.occluders];
+    const now = bake(house.groups, all, lamps), index = [], data = [];
+    for (let i = 0; i < now.length; i += 4) if ([0, 1, 2, 3].some(k => Math.abs(now[i + k] - base[i + k]) > 1)) { index.push(i / 4); data.push(...now.slice(i, i + 4)); }
+    const mine = bake(own.groups, all, lamps);
+    write(`${at}/${id}-light.js`, `export const stamp = '${fingerprint(own.groups, look.lamps)}';\nexport const own = { count: ${mine.length / 4}, data: '${pack(mine)}' };\nexport const rest = { index: '${pack(Uint32Array.from(index))}', data: '${pack(Uint8Array.from(data))}' };\n`);
+    console.log(one, mine.length / 4, 'own vertices,', index.length, 'of the house relit', took());
+  } else {                                                           // the house, then every look, several at a time
+    if (!fresh) { const base = bake(house.groups, house.occluders, sources); write('light-data.js', `export const stamp = '${stamp}', count = ${base.length / 4};\nexport default '${pack(base)}';\n`); console.log('house', base.length / 4, 'vertices', took()); }
+    const todo = Object.entries(SETS).flatMap(([at, list]) => list.map(s => `${at}/${s.id}`)); if (old !== kitchenStamp(house, sources)) todo.unshift('kitchen');
+    const run = async () => { for (let job; job = todo.shift();) await new Promise((ok, no) => spawn(process.execPath, [process.argv[1], job], { stdio: 'inherit' }).on('exit', c => c ? no(new Error(job + ' failed')) : ok())); };
+    await Promise.all(Array.from({ length: Math.max(1, Math.min(4, cpus().length)) }, run));
+  }
 }

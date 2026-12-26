@@ -1,0 +1,68 @@
+// Metachan at home: puts her at her place in each look of her room, in the light of that room.
+// She looks at you when you come near. She does nothing else on her own: habits are Andrew's to choose.
+import * as THREE from 'three';
+import { FLOOR_Y } from '../layout.js';
+import { roomAt, furnish } from '../world.js';
+import { upstairs } from '../room/shapes-of.js';
+import { thin } from '../detail.js';
+import { FIRE, sources, flame } from '../light.js';
+import { createMetachan } from './metachan.js';
+
+const SITS = 'wonderland:metachan-sits', WINGS = 'wonderland:metachan-wings', FLOOR = FLOOR_Y[1];
+const kept = (key, first) => { try { return (localStorage.getItem(key) ?? first) === 'yes'; } catch { return first === 'yes'; } }, keep = (key, on) => { try { localStorage.setItem(key, on ? 'yes' : 'no'); } catch { /* storage is off */ } };
+
+export async function createMetachanHome({ scene, lens, tracer, world, player, calm = 1 }) {
+  let floor = FLOOR, place = null, sits = kept(SITS, 'yes'), wide = kept(WINGS, 'no'), wait = 0, lit = false, busy = 0, put = null, wanted = null; if (wide) sits = false;
+  const her = await createMetachan(() => floor, calm), { group } = her; scene.add(group); group.visible = false;
+  const shining = []; group.traverse(o => { if (o.isSkinnedMesh && ['halo', 'glow'].includes(o.name)) shining.push(o.material); });
+  const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(0.97, 0.98, 1), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.25);
+
+  // What you bump into is where she is now. It waits until you have stepped out of it, so you never get stuck in her.
+  function stop(r) { if (put) for (const k in put) for (const v of put[k]) world[k].splice(world[k].indexOf(v), 1); put = null; wanted = r && { r, h: 1.4, k: 'metachan' }; }
+  function bump() { if (!wanted) return; const [x, z, w, d] = wanted.r, g = 0.3; if (player.y > 1.9 && player.x > x - g && player.x < x + w + g && player.z > z - g && player.z < z + d + g) return; put = furnish(upstairs([wanted])); for (const k in put) world[k].push(...put[k]); wanted = null; }
+
+  const seatOf = () => ({ ...place, x: place.at[0], y: floor, z: place.at[1] });
+  // Where she stands: a step in front of her seat, or a place of its own where a table is in the way of getting up.
+  function stands() {
+    if (!place.stand) { const { at: [x, z], facing, step } = place; return her.place(x + Math.sin(facing) * step, floor, z + Math.cos(facing) * step, facing); }
+    const near = player.y > 1.9 && Math.hypot(player.x - place.stand.at[0], player.z - place.stand.at[1]) < 0.8, [x, z] = near ? place.stand.other : place.stand.at; her.place(x, floor, z, place.stand.facing); stop([x - 0.3, z - 0.3, 0.6, 0.6]);
+  }
+  const rest = n => { for (let i = 0; i < n * 60; i++) her.update(1 / 60); };
+  // Her place in this look of the room, at once: used when the look changes.
+  function settle(look) {
+    place = look.metachan; group.visible = false; lit = false; wait = 0; stop(null); if (!place) return;
+    floor = FLOOR + place.y; her.wings.set(wide, true); stop(place.block); stands(); if (sits) { stop(place.block); her.place(place.at[0] + Math.sin(place.facing) * (place.step ?? 0), floor, place.at[1] + Math.cos(place.facing) * (place.step ?? 0), place.facing); her.sit(seatOf()); } rest(2);
+  }
+  function seat(on) {
+    if (on === sits) return; sits = on; keep(SITS, on); if (on && wide) { wide = false; keep(WINGS, false); her.wings.set(false); } if (!place) return; busy = 4;
+    if (on) return;                                     // update() sits her down once her wings are in
+    if (place.stand) { stands(); rest(1); } else her.stand();
+  }
+  // Open wings need room, so she gets up first.
+  function wings(on) { if (on === wide) return; if (on) seat(false); wide = on; keep(WINGS, on); busy = 4; if (!on) her.wings.set(false); }
+  // The lamps that reach her. Her colours skip the house's film look, like Wander's.
+  function feel(dt) {
+    if ((wait -= dt) <= 0) {
+      wait = 0.5; const p = [group.position.x, floor + (her.seated ? 0.8 : 1.15), group.position.z]; sum.setRGB(0.05, 0.05, 0.06); dir.set(0, 0.05, 0);
+      for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) { const e = tracer.lamp(p, null, s); if (!e) continue; sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; dir.addScaledVector(way.set(s.x - p[0], s.y - p[1], s.z - p[2]).normalize(), e); }
+      const grey = Math.max(0.02, sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11); sum.multiplyScalar(1 / grey).lerp(own, 0.72).multiplyScalar(Math.min(1, 0.56 + 0.5 * grey)); dir.normalize();
+    }
+    const k = lit ? 1 - Math.exp(-dt * 4) : 1; light.lerp(sum, k); her.setLight(light); for (const s of shining) s.color.setScalar(1); lit = true;
+    to.copy(lens.position).sub(group.position).setY(0).normalize().multiplyScalar(0.5).add(dir); to.y = Math.max(to.y, 0.35); her.sun.value.lerp(to.normalize(), k).normalize();
+  }
+  function update(dt, camera) {
+    if (!place) return; busy -= dt; bump();
+    if (sits && her.wings.open < 0.05 && (!her.seated || her.leaving)) { if (place.stand) { stop(place.block); her.place(place.at[0], floor, place.at[1], place.facing); her.sit(seatOf()); rest(2); } else her.sit(seatOf()) || her.again(); }
+    if (wide && !her.seated) her.wings.set(true);
+    // Drawn only when she could be seen: through the windows, or from upstairs close by.
+    const spot = roomAt(player.x, player.y + 0.5, player.z), out = spot.id === 'forest' || spot.id === 'petyard';
+    ball.center.set(group.position.x, floor + 0.85, group.position.z); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
+    group.visible = (out || player.y > 1.9 && Math.hypot(player.x - group.position.x, player.z - group.position.z) < 10) && view.intersectsSphere(ball);
+    if (!group.visible && busy < 0) return;
+    her.update(dt, spot.id === 'reserved' ? who.set(player.x, player.y + camera.eye, player.z) : null); if (group.visible) feel(dt);
+  }
+  // 'low' also has lighter hair and wings.
+  const shapes = new Map(); group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'wing', 'inner'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
+  function detail(level) { her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
+  return { settle, seat, wings, update, detail, get seated() { return sits; }, get open() { return wide; }, her };
+}

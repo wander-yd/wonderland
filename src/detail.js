@@ -1,0 +1,42 @@
+// Draws less where it hardly shows: trees out of sight, and lighter shapes for characters.
+import * as THREE from 'three';
+
+export const FOG = { far: [16, 62], middle: [16, 50], near: [14, 38] };
+
+// Trees outside the picture are never sent to be drawn. With a shorter view, far ones shrink away inside the haze.
+export function createTrees(meshes, fog) {
+  const all = meshes.map(mesh => {
+    mesh.geometry.computeBoundingSphere(); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const m = new THREE.Matrix4(), ball = mesh.geometry.boundingSphere;
+    return { mesh, list: Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m); return { m: m.clone(), x: m.elements[12], z: m.elements[14], ball: ball.clone().applyMatrix4(m) }; }) };
+  });
+  const view = new THREE.Frustum(), m = new THREE.Matrix4(), was = new THREE.Matrix4(), size = new THREE.Vector3(); let far = Infinity, fresh = true;
+  return {
+    reach(name) { [fog.near, fog.far] = FOG[name]; far = name === 'far' ? Infinity : fog.far; fresh = true; },
+    update(lens) {
+      lens.updateMatrixWorld(); m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse);
+      if (!fresh && m.equals(was)) return; was.copy(m); fresh = false; view.setFromProjectionMatrix(m);
+      for (const { mesh, list } of all) {
+        let n = 0;
+        for (const t of list) {
+          const k = far === Infinity ? 1 : Math.min(1, (far - Math.hypot(t.x - lens.position.x, t.z - lens.position.z)) / 6);
+          if (k <= 0.02 || !view.intersectsSphere(t.ball)) continue;
+          mesh.setMatrixAt(n++, k === 1 ? t.m : m.copy(t.m).scale(size.setScalar(k)));
+        }
+        mesh.count = n; mesh.instanceMatrix.needsUpdate = true;
+      }
+    },
+  };
+}
+
+// A lighter triangle list for the same points: points within one `cell` (metres) become one.
+// Bones, colours and pictures stay as they are, so geometry.setIndex() can switch back and forth.
+export function thin(geometry, cell) {
+  const p = geometry.attributes.position, nor = geometry.attributes.normal, idx = geometry.index, seen = new Map(), to = new Uint32Array(p.count), out = [];
+  for (let i = 0; i < p.count; i++) {
+    const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v / cell)).join() + (nor ? [nor.getX(i), nor.getY(i), nor.getZ(i)].map(v => Math.round(v)).join() : '');   // the two sides of a thin fin stay apart
+    if (!seen.has(k)) seen.set(k, i); to[i] = seen.get(k);
+  }
+  for (let i = 0; i < idx.count; i += 3) { const a = to[idx.getX(i)], b = to[idx.getX(i + 1)], c = to[idx.getX(i + 2)]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+  return new THREE.BufferAttribute(new Uint32Array(out), 1);
+}

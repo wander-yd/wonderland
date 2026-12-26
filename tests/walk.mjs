@@ -1,4 +1,4 @@
-// node tests/walk.mjs
+// node tests/walk.mjs [number]: the house with every changing room in its first, second or third look
 // 1. Explores every spot a walker can reach and checks each room is among them.
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.
@@ -8,12 +8,20 @@
 // 6. Saves and restores a spot, and refuses one that no longer fits.
 // 5. Checks that the baked light belongs to this layout.
 import assert from 'node:assert/strict';
-import { buildWorld, roomAt } from '../src/world.js';
+import { buildWorld, furnish, roomAt } from '../src/world.js';
 import { createPlayer } from '../src/player.js';
 import { clearShare, EYE } from '../src/camera.js';
-import { rooms, outdoors, SIZE } from '../src/layout.js';
+import { rooms, outdoors, SIZE, furniture, seats } from '../src/layout.js';
+import { buildHouse } from '../src/house.js';
+import { SETS } from '../tools/bake.mjs';
+import { shapesOf, upstairs } from '../src/room/shapes-of.js';
 
-const world = buildWorld(), G = 0.1;
+const turn = +(process.argv[2] ?? 0), sets = await Promise.all(Object.entries(SETS).map(async ([at, list]) => ({ at, ...await import(`../src/${at}/styles.js`), looks: await Promise.all(list.map(s => import(`../src/${at}/${s.id}.js`))) })));
+const dress = looks => { const w = buildWorld(); for (const l of looks) { const f = furnish(upstairs(l.blocks)); for (const k in f) w[k].push(...f[k]); } return w; };
+const now = sets.map(s => s.looks[turn % s.looks.length]), other = sets.map((s, i) => s.looks.map(l => dress(now.map((n, j) => j === i ? l : n)))), house = buildHouse(buildWorld());       // before the rooms' things join the lists
+const world = dress(now); for (const l of now) { furniture.push(...upstairs(l.blocks)); seats.push(...upstairs(l.seats)); }
+console.log(now.map(l => l.id).join(', '));
+const G = 0.1;
 const probe = createPlayer(world);
 const key = (i, j, y) => `${i},${j},${Math.round(y * 5)}`;
 
@@ -94,8 +102,21 @@ for (let run = 0; run < 60; run++) {
 }
 console.log(`random pushing: ${steps} steps, no wall passed`);
 
-const { buildHouse } = await import('../src/house.js'), { fingerprint } = await import('../tools/bake.mjs'), { stamp } = await import('../src/light-data.js');
-assert.equal(stamp, fingerprint(buildHouse(world).groups), 'the light is out of date: run "npm run bake"');
+// Each room can be changed from here, and its doorway spot is free in every look.
+sets.forEach((s, i) => {
+  const hands = queue.filter(n => s.inReach({ x: n.i * G, y: n.y, z: n.j * G })); assert(hands.length > 20, `nothing to change ${s.at} with in reach`);
+  for (const n of hands) assert.equal(sets.filter(o => o.inReach({ x: n.i * G, y: n.y, z: n.j * G })).length, 1);
+  for (const w of other[i]) assert(!createPlayer(w).blocked(s.DOORWAY.at[0], s.DOORWAY.at[2], 3), `the doorway of ${s.at} is not free`);
+  const kept = {}, shelf = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }, first = s.styles[0].id;
+  assert.equal(s.chosen(shelf), first); for (const o of s.styles) { s.choose(o.id, shelf); assert.equal(s.chosen(shelf), o.id); } for (const k in kept) kept[k] = 'gone'; assert.equal(s.chosen(shelf), first); assert.equal(s.after(s.styles.at(-1).id).id, first);
+  console.log(`${s.at}: changes from ${hands.length} spots, and the choice is kept`);
+});
+
+const { fingerprint, houseStamp, kitchenStamp } = await import('../tools/bake.mjs'), { stamp } = await import('../src/light-data.js');
+const { sources } = await import('../src/light.js'), old = 'the light is out of date: run "npm run bake"';
+assert.equal(stamp, houseStamp(house, sources), old);
+assert.equal((await import('../src/kitchen/light.js')).stamp, kitchenStamp(house, sources), old);
+for (const s of sets) for (const l of s.looks) assert.equal((await import(`../src/${s.at}/${l.id}-light.js`)).stamp, fingerprint(shapesOf(l).groups, l.lamps), old);
 console.log('light: up to date');
 
 const { load, save } = await import('../src/save.js'), box = {}, store = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
@@ -105,22 +126,26 @@ for (const bad of [{ ...spot, x: 12 }, { ...spot, y: 7 }, { ...spot, x: 900 }, {
 assert.equal(load(who, { getItem() { throw new Error('off'); } }), null);
 console.log('saved spot: restored, and bad ones refused');
 
-// Every seat: offered from a spot you can walk to, a clear view, and back to the same spot.
-const { seats, FLOOR_Y } = await import('../src/layout.js'), { createRest, seatNear, eyeOf } = await import('../src/rest.js'), { createCamera } = await import('../src/camera.js');
+// Every seat: offered from a spot you can walk to, yourself in full view from outside, a clear view through your own eyes, and back to the same spot. The kind of view is never changed for you.
+const { FLOOR_Y } = await import('../src/layout.js'), { createRest, seatNear, eyeOf, outsideOf } = await import('../src/rest.js'), { createCamera } = await import('../src/camera.js');
 const lens = { position: { set(x, y, z) { Object.assign(this, { x, y, z }); } }, lookAt() {} };
 for (const s of seats) {
-  const name = `${s.zh} at ${s.at}`, n = queue.find(n => Math.abs(n.y - FLOOR_Y[s.f]) < 0.1 && seatNear(world, { x: n.i * G, y: n.y, z: n.j * G }) === s);
+  const name = `${s.zh} at ${s.at}`, n = queue.find(n => Math.abs(n.y - FLOOR_Y[s.f]) < 0.3 && seatNear(world, { x: n.i * G, y: n.y, z: n.j * G }) === s);
   assert(n, `cannot get to ${name}`);
   const q = createPlayer(world), cam = createCamera(lens, world), was = { x: n.i * G, y: n.y, z: n.j * G }; Object.assign(q, was);
   const rest = createRest(world, q, cam), run = (t, moving) => { for (let i = 0; i < t * 60; i++) { if (!rest.update(1 / 60, moving)) q.update(1 / 60, 0, 0, false); cam.update(1 / 60, q); } };
   run(0.1, true); assert(rest.sit()); run(1.5, true);
-  assert.equal(rest.share, 1, name); assert.deepEqual([q.x, q.z], s.at);
+  assert.equal(rest.share, 1, name); assert(Math.hypot(q.x - s.at[0], q.z - s.at[1]) < 1e-9, name);
+  const o = outsideOf(world, s, 3.4, 0); assert.equal(o.hidden, 0, `something hides you at ${name}`); assert(!o.buried, `the camera is in the furniture at ${name}`);
+  assert.equal(cam.zoom, 3.4); assert(cam.dist > 1.6, `too close to see yourself at ${name}: ${cam.dist}`);
+  cam.zoom = 0; run(1.5, true);                                      // the switch, while seated
   const e = eyeOf(s), d = [-Math.sin(cam.yaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), -Math.cos(cam.yaw) * Math.cos(cam.pitch)], l = s.look.map((v, i) => v - e[i]), m = Math.hypot(...l);
   assert(d.every((v, i) => Math.abs(v - l[i] / m) < 0.01), `looks the wrong way from ${name}`);
   assert(!world.blocks.some(b => b.kind !== 'hidden' && e[0] > b.x0 && e[0] < b.x1 && e[1] > b.y0 && e[1] < b.y1 && e[2] > b.z0 && e[2] < b.z1), `eyes inside something at ${name}`);
-  assert.equal(rest.spot().x, was.x); assert(rest.spot().zoom > 3);
+  assert.equal(rest.spot().x, was.x); assert.equal(rest.spot().zoom, 0);
   run(0.2, false); run(1, true);
-  assert.equal(rest.seat, null, `cannot get up from ${name}`); assert(Math.hypot(q.x - was.x, q.z - was.z) < 0.01 && !q.blocked(q.x, q.z, q.y)); assert.equal(cam.eye, EYE); assert(cam.zoom > 3);
+  assert.equal(rest.seat, null, `cannot get up from ${name}`); assert(Math.hypot(q.x - was.x, q.z - was.z) < 0.01 && !q.blocked(q.x, q.z, q.y)); assert.equal(cam.eye, EYE); assert.deepEqual(cam.aside, [0, 0]); assert.equal(cam.zoom, 0);
+  assert(rest.sit(s)); run(1.5, false); assert.equal(cam.dist, 0, 'the next seat keeps the view'); rest.leave(); assert.equal(cam.zoom, 0);
 }
 console.log(`seats: all ${seats.length} work`);
 

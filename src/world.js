@@ -5,9 +5,7 @@ import * as L from './layout.js';
 // (yA at the low-x or low-z end, yB at the other) so walls can meet the roof.
 export function buildWorld() {
   const blocks = [], surfaces = [], ramps = [], doors = [];
-  const add = (kind, x0, z0, x1, z1, y0, yA, yB = yA, o = {}) =>
-    blocks.push({ kind, x0, z0, x1, z1, y0, y1: Math.max(yA, yB), yA, yB,
-      solid: o.solid ?? true, cam: o.cam ?? true, k: o.k, alongX: o.alongX ?? (x1 - x0 >= z1 - z0) });
+  const add = (...a) => blocks.push(block(...a));
 
   for (const w of L.walls) {
     const base = L.FLOOR_Y[w.f], alongX = w.a[1] === w.b[1], out = w.t > 0.2;
@@ -81,17 +79,7 @@ export function buildWorld() {
 
   for (const [x, z] of L.posts) add('post', x - 0.11, z - 0.11, x + 0.11, z + 0.11, 0, 2.8, 2.8, { cam: false });
 
-  for (const p of L.furniture) {
-    const [x, z, w, d] = p.r, y = L.FLOOR_Y[p.f] + (p.y ?? 0), flat = p.h < 0.3;
-    add('item', x, z, x + w, z + d, y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k });
-    if (flat) surfaces.push({ x0: x, z0: z, x1: x + w, z1: z + d, y: y + p.h });
-    if (p.back && !p.low) {
-      const t = p.k === 'bed' ? 0.1 : 0.22, h = p.k === 'bed' ? 1 : 0.85;
-      const b = { n: [x, z, x + w, z + t], s: [x, z + d - t, x + w, z + d],
-                  w: [x, z, x + t, z + d], e: [x + w - t, z, x + w, z + d] }[p.back];
-      add('item', ...b, y, y + h, y + h, { cam: false, k: p.k });
-    }
-  }
+  { const f = furnish(L.furniture); blocks.push(...f.blocks); surfaces.push(...f.surfaces); }
 
   // Outdoors: fence, snowman and trees.
   const { r: [px, pz, pw, pd], gate } = L.outdoors.pets;
@@ -108,6 +96,28 @@ export function buildWorld() {
   for (const t of trees) { const r = t.h * 0.13; add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, -0.12, 4, 4, { cam: false }); }
 
   return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, ramps, trees, doors };
+}
+
+function block(kind, x0, z0, x1, z1, y0, yA, yB = yA, o = {}) {
+  return { kind, x0, z0, x1, z1, y0, y1: Math.max(yA, yB), yA, yB,
+    solid: o.solid ?? true, cam: o.cam ?? true, k: o.k, alongX: o.alongX ?? (x1 - x0 >= z1 - z0) };
+}
+
+// The blocks and floors that furniture adds.
+export function furnish(list) {
+  const blocks = [], surfaces = [], add = (...a) => blocks.push(block(...a));
+  for (const p of list) {
+    const [x, z, w, d] = p.r, y = L.FLOOR_Y[p.f] + (p.y ?? 0), flat = p.h < 0.3;
+    add('item', x, z, x + w, z + d, y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k });
+    if (flat) surfaces.push({ x0: x, z0: z, x1: x + w, z1: z + d, y: y + p.h });
+    if (p.back && !p.low) {
+      const t = p.k === 'bed' ? 0.1 : 0.22, h = p.k === 'bed' ? 1 : 0.85;
+      const b = { n: [x, z, x + w, z + t], s: [x, z + d - t, x + w, z + d],
+                  w: [x, z, x + t, z + d], e: [x + w - t, z, x + w, z + d] }[p.back];
+      add('item', ...b, y, y + h, y + h, { cam: false, k: p.k });
+    }
+  }
+  return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces };
 }
 
 export const GROUND_Y = -0.12;

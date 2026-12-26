@@ -1,0 +1,10 @@
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+(async () => { const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
+const s = http.createServer((q, a) => fs.readFile(path.join(process.cwd(), q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }); p.on('pageerror', e => console.log('ERR', e.message)); p.on('response', r => r.status() >= 400 && console.log(r.status(), r.url()));
+const U = `http://localhost:${s.address().port}/index.html?still`, go = async () => { await p.goto(U); await p.waitForFunction('window.wonderland', null, { timeout: 60000 }); await p.evaluate(() => wonderland.homeReady); };
+await go(); const q = () => p.evaluate(() => { const l = [...document.querySelectorAll('fieldset')].find(f => f.querySelector('legend')?.textContent === 'Lotus 的衣服'); return { wears: wonderland.home().wears, checked: [...l.querySelectorAll('label')].filter(x => x.querySelector('input').checked).map(x => x.textContent), shown: wonderland.scene ? 1 : 0 }; });
+console.log(await q()); const pick = t => p.evaluate(t => [...document.querySelectorAll('fieldset label')].find(l => l.textContent === t).querySelector('input').click(), t);
+await pick('燕尾蝶禮服'); await p.waitForFunction(() => wonderland.home().wears === 'gown', null, { timeout: 60000 }); await p.waitForTimeout(300); console.log(await q());
+await go(); console.log('after reload', await q()); await pick('校服'); await pick('燕尾蝶禮服'); await pick('校服'); await p.waitForTimeout(4000); console.log('quick changes', await q());
+await b.close(); s.close(); })();
