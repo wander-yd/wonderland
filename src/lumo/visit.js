@@ -1,4 +1,5 @@
 // Lumo at home: his mind (mind.js) says where he is and what he does, move.js moves his body, and this file lights and draws him.
+import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { turn } from '../turns.js';
 import { glass } from '../mirror.js';
@@ -16,8 +17,8 @@ const HOVER = 1.05;                               // how high he flies while you
 
 // also: places that are someone's, even while they are out.
 export async function createVisit(scene, lens, tracer, world, also = []) {
-  const base = new URL('./', import.meta.url).href, res = await fetch(base + 'lumo.json'); if (!res.ok) throw new Error('lumo.json ' + res.status);
-  const lumo = await buildLumo(await res.json(), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
+  const base = new URL('./', import.meta.url).href;
+  const lumo = await buildLumo(await readModel(base + 'lumo.json'), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
   g.scale.setScalar(LONG); g.visible = false; scene.add(g); let wait = 0, first = true;
   const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo);
   await turn();

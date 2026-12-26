@@ -1,4 +1,5 @@
 // Metachan: stands, sits, walks, breathes, blinks, folds and opens her wings, and turns her head to whoever comes near. She walks when you are her.
+import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { buildFigure } from './figure.js';
 import { createMotion } from '../wander/motion.js';
@@ -17,7 +18,7 @@ export const OUTFITS = { dress: { zh: '白裙與短披肩', pieces: ['dress'] } 
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.5;            // how close, how far round, and how many seconds sitting down takes
 
 export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
-  const base = new URL('./', import.meta.url).href, load = async n => { const r = await fetch(base + n + '.json'); if (!r.ok) throw new Error(n + '.json ' + r.status); return [n, await r.json()]; };
+  const base = new URL('./', import.meta.url).href, load = async n => [n, await readModel(base + n + '.json')];
   const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS.dress.pieces].map(load))), data = pieces.base, made = await make('metachan', Object.values(pieces), shape), K = TALL * made.k; for (const n in pieces) resize(pieces[n], K);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K)), skirt = createSkirt(fig, data.waist, data.rows, K * made.across), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
