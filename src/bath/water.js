@@ -52,6 +52,12 @@ const steamPixel = `varying vec3 colour; varying float a; void main(){ float d =
     #include <colorspace_fragment>
   }`;
 
+// The tub within reach of p, or the one p sits in.
+export function nearTub(list, p, seat) {
+  if (seat) return list.find(b => b.id === seat.tub) ?? null; let best = REACH, hit = null;
+  for (const b of list) { const { r: [x, z, w, d] } = b.f, far = Math.hypot(Math.max(x - p.x, 0, p.x - x - w), Math.max(z - p.z, 0, p.z - z - d)); if (Math.abs(p.y - b.y) < 0.5 && far < best) { best = far; hit = b; } } return hit;
+}
+
 export function createBaths({ scene, renderer, jet: jetColour = 0x9fd0d6 }) {
   const kept = recall(), tall = { value: 800 }, time = { value: 0 }, eye = new THREE.CubeCamera(0.03, 30, null), side = new THREE.PerspectiveCamera(90, 1, 0.03, 30); let queue = null, level = 'high';
   const list = furniture.filter(f => f.k === 'tub').map(f => {
@@ -79,10 +85,7 @@ export function createBaths({ scene, renderer, jet: jetColour = 0x9fd0d6 }) {
     list, get busy() { return list.some(b => b.level !== b.want); },
     detail(to) { level = to; list.forEach(lay); },
     forget() { for (const b of list) b.face = 0; },
-    near(p, seat) {
-      if (seat) return list.find(b => b.id === seat.tub) ?? null; let best = REACH, hit = null;
-      for (const b of list) { const { r: [x, z, w, d] } = b.f, far = Math.hypot(Math.max(x - p.x, 0, p.x - x - w), Math.max(z - p.z, 0, p.z - z - d)); if (Math.abs(p.y - b.y) < 0.5 && far < best) { best = far; hit = b; } } return hit;
-    },
+    near: (p, seat) => nearTub(list, p, seat),
     toggle(b) { b.want = 1 - b.want; kept[b.id] = !!b.want; write('baths', kept); },
     // rest: whether somebody (you) sits in one. Returns how loud running water is where you are, 0 to 1.
     update(dt, p, rest, high) {

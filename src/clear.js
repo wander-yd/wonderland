@@ -1,6 +1,6 @@
 // 走路或轉視角時，讓按鈕、小地圖和房間名字暫時淡出。
 // Clears the picture while you walk or look round: the buttons at the top, the floor plan, the name of the room and what you can do with someone near.
-// They come back when you stand still, for a tap or click on the picture, or when the mouse goes to their corner. Buttons you need on the way (#rest, #swap, #moves) always stay, small (prompts.js).
+// They come back when you stand still, for a tap or click on the picture, or when the mouse goes to their corner. Buttons you need on the way (#use, #moves) always stay, small (prompts.js).
 import { choice } from './kept.js';
 
 const AFTER = 0.3, BACK = 0.9, HOLD = 4;      // seconds: moving before they go, still before they come back, how long a tap keeps them

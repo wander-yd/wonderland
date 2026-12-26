@@ -73,3 +73,12 @@ by('daisy').rest.seat; homes.daisy.spot(); cast.who = 'daisy'; daisysPlace.free(
   far.fov = 100; far.far = 60; far.position.set(13, 5, 9); far.lookAt(17, 3.4, 10.8); far.updateProjectionMatrix(); far.updateMatrixWorld(true); assert(run(1200, bed, 1 / 20)); run(2.5); assert(actsOf(homes.wander.motion).shut, 'does not close their eyes'); homes.wander.motion.rig.group.updateMatrixWorld(true); const hip = homes.wander.motion.rig.bones.hips.getWorldPosition(new THREE.Vector3()), head = homes.wander.motion.rig.bones.head.getWorldPosition(new THREE.Vector3()); assert(Math.abs(head.y - hip.y) < 0.35 && hip.y > 3.4, `not lying: ${hip.y.toFixed(2)}, ${head.y.toFixed(2)}`);
   const bedOf = w.rest.seat; seats.splice(seats.indexOf(bedOf), 1); life.changed(); assert(run(6, () => !w.rest.seat), 'stays on a bed that is gone'); assert(run(90, () => !w.abroad), 'does not come home from it'); assert(!homes.wander.up || run(5, () => !homes.wander.up)); console.log(`Wander's room: ${[...used].map(([s, a]) => s.zh + ' ' + [...a].join(' ')).join(', ')}`);
 }
+// Whoever is on their way stops while you have their small menu open, turns to you, and then goes on. Not for ever.
+{
+  const r = by('lotus'), walks = () => r.abroad && !r.rest.seat && r.state === 'walk' && r.body.speed > 0.3, faced = () => Math.abs(Math.atan2(Math.sin(Math.atan2(player.x - r.body.x, player.z - r.body.z) - r.body.facing), Math.cos(Math.atan2(player.x - r.body.x, player.z - r.body.z) - r.body.facing))); habits.choose('lotus', 'busy');
+  for (const long of [10, 30]) {
+    assert(run(400, walks), 'Lotus goes nowhere'); run(0.5); life.wait('lotus'); run(2); const { x, z } = r.body; assert(r.body.speed < 0.05, 'does not stop'); assert(faced() < 0.4, `looks ${faced().toFixed(2)} away from you`); run(5); assert(Math.hypot(r.body.x - x, r.body.z - z) < 0.05, 'does not wait');
+    if (long === 10) life.wait(null); assert(run(long === 10 ? 4 : 25, () => Math.hypot(r.body.x - x, r.body.z - z) > 0.3), 'does not go on'); life.wait(null);
+  }
+  console.log('and somebody on their way waits for you, and goes on');
+}
