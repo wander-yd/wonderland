@@ -38,7 +38,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   // Each foot is a spot on the floor (under the ankle), a heading and a pitch: heel up is positive.
   const feet = {}; for (const [s, k] of SIDES) feet[s] = { k, p: V(), yaw: 0, pitch: 0, air: false, from: V(), fromYaw: 0, fromPitch: 0, t: 1, long: 0.3, lift: 0.05 };
   const st = { phase: 0, moving: false, x: 0, y: 0, z: 0, facing: 0, vx: 0, vz: 0, v: 0, hip: 0, lean: 0, turnV: 0, time: 0, fresh: true, onStep: null, wait: 0, amp: 0, run: 0, up: 0, steer: 0, hurry: 0, trail: 0, still: 1 };
-  const home = (s, x, z, f, out = 0) => { const k = feet[s].k * (M.spread + out); return V(x + Math.cos(f) * k, 0, z - Math.sin(f) * k); };
+  const home = (s, x, z, f, out = 0) => { const k = feet[s].k * (out ? M.spread + out : M.stand ?? M.spread), a = out ? 0 : M.ahead ?? 0; return V(x + Math.cos(f) * k + Math.sin(f) * a, 0, z - Math.sin(f) * k + Math.cos(f) * a); };      // stand, ahead: how far apart and how far forward the feet are while standing
   const floor = (x, z, y, f) => { const c = Math.cos(f), s = Math.sin(f); return Math.max(ground(x, z, y), ground(x + s * ball * 0.8, z + c * ball * 0.8, y)); };       // never through the edge of a stair
   // Feels its way from under the body to where a foot wants to go, so a foot never lands in a wall or over an edge.
   function find(to, b) {
@@ -150,7 +150,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       const F = feet[s], a = F.pitch, y = turn(F.yaw - b.facing), { h } = roll(a), p = local(F.p); let { dz } = roll(a); const f = lie ? 0 : 1; if (seat?.along && a < 0) dz *= 1 - k; p.x += Math.sin(y) * dz * f; p.z += Math.cos(y) * dz * f; if (seat?.pose === 'kneel') p.y += Math.max(h, 0.048); else p.y += lie || seat?.along && a < 0 ? mix(h, 0.08, Math.max(lie, k)) : h; ankles[s] = { p, y, a };
     }
     const sway = Math.min(1, st.v / 1.4), free = hipH - M.crouch, gaitY = i => -dip[i] - bob[i] * Math.cos(2 * w - 4 * Math.PI * [WALK, RUN][i].low); let high = free + mix(gaitY(0) * sway ** 2, gaitY(1), st.run) * st.amp;
-    const cap = (p, j) => { const hx = p.x - wh * 0.020 - j * legTop.x, hz = p.z - legTop.z, r = reach * 0.996; return p.y + Math.sqrt(Math.max(0.05, r * r - hx * hx - hz * hz)) - legTop.y; };
+    const cap = (p, j) => { const hx = p.x - wh * 0.020 - j * legTop.x, hz = p.z - legTop.z, r = reach * mix(M.straight ?? 0.996, 0.996, Math.min(1, st.amp * 4)); return p.y + Math.sqrt(Math.max(0.05, r * r - hx * hx - hz * hz)) - legTop.y; };
     for (const [s, j] of SIDES) if (!feet[s].air && !seat) high = Math.min(high, feet[s].cap = cap(ankles[s].p, j));      // cap: how high the hips may be before this foot has to let go
     for (const [s, j] of SIDES) { const F = feet[s]; if (F.air && F.sure && !seat && F.to.y < st.y - 0.05) { const at = local(F.to); at.y += ankleH; high = Math.min(high, mix(high, cap(at, j), smooth(F.s, 0.3, 0.92))); } }      // he sinks towards the next stair before he reaches it
     const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); st.hip += clamp(hip - st.hip, -3 * dt, 2.2 * dt); st.hip = Math.max(st.hip, -0.4);
