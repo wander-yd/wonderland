@@ -74,7 +74,8 @@ export async function createDaisy(ground = () => 0, calm = 1) {
   // How much work she is: high moves everything, medium keeps the ribbons and the braid, low stops the sway, the ink line and wide turns of the head.
   // Without the hoodie its hood and ribbons need no work, whatever the level.
   const moves = () => springs.only(c => (outfit === 'hoodie' || c.part !== 'hood' && c.part !== 'ribbon') && (level === 'high' || c.part === 'ribbon' || level === 'medium' && c.part === 'braid'));
-  async function wear(name) { if (!CLOSET[name] || !await closet.wear(name)) return false; outfit = name; moves(); return true; }
+  // Her arms hang close and her hands lie low, as the short hoodie allows. Everything else is thicker there.
+  async function wear(name) { if (!CLOSET[name] || !await closet.wear(name)) return false; outfit = name; const bare = name === 'hoodie'; Object.assign(motion.manner, { hang: MANNER.hang + (bare ? 0 : 8), lapUp: MANNER.lapUp + (bare ? 0 : 0.036) }); moves(); return true; }
   moves();
   function detail(l) { level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
   return { ...fig, closet, motion, springs, hem, knees, gaze, body, update, sit, stand, again, place, detail, wear, get outfit() { return outfit; }, get seated() { return !!seat; }, get share() { return share; } };

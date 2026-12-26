@@ -23,6 +23,14 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `src/metachan/` is Metachan. `home.js` puts her at her place in each look of her room (the `metachan` export of `src/meta/<look>.js`: seat, and a standing place of its own where a table is in the way), sits her down, stands her up and opens her wings, which makes her stand first. What you bump into follows her. `base.json` is she herself, `dress.json` the outfit, both on one skeleton; `wings.js` folds the wings, `skirt.js` hangs the long skirt over her legs. `node tests/metachan.mjs` checks every place.
 - `src/daisy-home/` is Daisy herself (`src/daisy/` is her room). `home.js` gives her the right-hand place on the sofa north of the fire (`PLACE`), takes that seat off your list and keeps the spot free of you and Lumo (`keepPlace`, called before Lumo is made), sits her down and stands her up, lights her and follows the detail level. `hem.js` always runs. `node tests/daisy.mjs` checks her place.
 
-## Lotus's clothes
+## Clothes
 
-`src/lotus/lotus.js` lists the outfits (OUTFITS); 選單 > 佈置 > Lotus 的衣服 switches them and the choice is kept. Files: `src/lotus/six/` (six heads tall), `longskirt.js` (floor-length skirt), `wings.js`. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room. Tests: `node tests/lotus.mjs`, `node tools/wardrobe.cjs` (menu, in a browser).
+One closet for everyone (`src/wardrobe/`): every character can wear every outfit. 選單 > 衣櫃, or the wardrobe in the dressing room upstairs, changes them; each choice is kept.
+
+- `outfits.js` is the list, in the order of the menu. Six outfits are cut in code (`tailor.js` makes the cloth from the wearer's own bones and measures, `paint.js` its pictures). The five that were modeled on one character are altered to the others as they are put on (`refit.js`).
+- `bodies.js` has everyone's measures, `wearers.js` which parts of a model stay on under other clothes. After changing a body, measure it again there. `closet.js` puts clothes on and gives the character's own back untouched.
+- `lumo.js` is Lumo's: a small set in the colours of each outfit. `page.js` is the page in the menu.
+- To add an outfit: add it to `OUTFITS` in `outfits.js` and a set for Lumo in `lumo.js`, look at it with `node tools/closet.cjs <folder> lotus:<id> wander:<id> ...` (standing, walking, sitting), then run `tools/closet-cards.sh` for the pictures in the menu.
+- Tests: `node tests/closet.mjs`, and `node tools/wardrobe.cjs` in a browser.
+
+The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/lotus.js`, files in `src/lotus/six/`, `longskirt.js` for the floor-length skirt, `wings.js`); everything else goes over the first. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room.

@@ -22,6 +22,7 @@ function drawn(o, map, sun, skin) {
 const push = d => `\nvec4 far = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${d.toFixed(4)} / length(mvPosition.xyz)), 1.0); gl_Position.z = far.z / far.w * gl_Position.w;`;
 function stuff(o, map, sun) {                                       // flat tones and one shade, like the figures
   const m = new THREE.MeshBasicMaterial({ map, color: map ? 0xffffff : o.color, side: THREE.DoubleSide, toneMapped: false }), tint = new THREE.Vector3(...(o.shade ?? [0.76, 0.72, 0.78])), inner = new THREE.Color(o.inner ?? o.color).multiplyScalar(o.inner ? 1 : 0.42), edge = o.edge ?? -0.12;
+  if (!map) { const c = new THREE.Color(o.color); inner.setRGB(inner.r / Math.max(c.r, 0.002), inner.g / Math.max(c.g, 0.002), inner.b / Math.max(c.b, 0.002)); }      // the light arrives multiplied with the cloth's own colour
   m.onBeforeCompile = s => {
     s.uniforms.sun = sun; s.uniforms.tint = { value: tint }; s.uniforms.inner = { value: inner };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;').replace('#include <project_vertex>', VARY + (o.under ? push(o.under) : '')); if (o.puff) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${o.puff.toFixed(5)};`);
