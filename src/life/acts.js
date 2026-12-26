@@ -9,7 +9,7 @@
 //           elbow: which way it points. twist: turns the palm, 90 makes a raised palm face forward, -90 makes a palm in front face up.
 //   The third argument is the figure's own manner; raise says how high its clothes let the arms go in a stretch, 1 is all the way up.
 //           then: { on, to, k } goes a share k of the way to a second spot.
-//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book' or 'cup'.
+//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup' or 'pad'.
 import * as THREE from 'three';
 const D = Math.PI / 180, SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (v, a = 0, b = 1) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -43,6 +43,10 @@ export const ACTS = {
   gaze: { long: 14, pose: t => ({ L: { on: 'chest', to: [0.012, -0.235, 0.165], elbow: OUT, twist: 20 }, R: { on: 'chest', to: [0.02, -0.215, 0.185], elbow: OUT, twist: 20 }, head: [-3 + 2 * osc(t, 0.1), 10 * osc(t, 0.07), 3] }) },
   browse: { long: 9, pose: t => { const y = 0.12 + 0.22 * osc(t, 0.14); return { R: { on: 'arm', to: [-0.12 - 0.22 * osc(t, 0.21), y, 0.74], elbow: OUT, twist: 45 }, head: [-6 - 10 * osc(t, 0.14), 12 * osc(t, 0.21), 5] }; } },
   brew: { long: 9, pose: t => ({ R: { on: 'arm', to: [-0.2 + 0.05 * osc(t, 0.9), -0.5, 0.58 + 0.05 * osc(t, 0.9, 0.25)], elbow: OUT, twist: 20 }, L: { on: 'arm', to: [-0.05, -0.55, 0.52], elbow: OUT, twist: 0 }, head: [17, 0, 2], chest: [4, 0, 0] }) },
+  // On the seats before the television (src/game/lounge.js): a controller in both hands, popcorn, and joy over a good round.
+  play: { long: 24, still: true, pose: t => { const lean = 5 * osc(t, 0.13) * Math.max(0, osc(t, 0.05)), jog = 0.006 * osc(t, 2.3) * Math.max(0, osc(t, 0.31)), hand = s => ({ on: 'chest', to: [0.094, -0.135 + s * jog, 0.215], elbow: [0.7, -0.75, -0.1], twist: -48, wrist: [-8 + 5 * osc(t, 1.9, s * 0.2) * Math.max(0, osc(t, 0.23, s * 0.1)), 0, 6] }); return { L: hand(1), R: hand(-1), head: [1.5 * osc(t, 0.17), 0, lean], chest: [1, 0, lean * 0.4], holds: 'pad' }; } },
+  snack: { long: 7, still: true, pose: t => { const k = bump(t % 3.5, 0.9, 1.6, 2.1, 2.9); return { R: { on: 'chest', to: [0.05, -0.16, 0.2], then: { on: 'face', to: [0.02, -0.13, 0.135], k }, elbow: OUT, twist: -10, wrist: [-10, 0, 14 * k] }, head: [3 * k, 0, 0] }; } },
+  cheer: { long: 2.4, still: true, pose: t => { const k = bump(t, 0.1, 0.5, 1.7, 2.2), arm = { on: 'arm', to: [0.12, 0.25 + 0.25 * k + 0.05 * osc(t, 2.4), 0.5], elbow: [0.9, -0.4, 0], twist: 40 }; return { L: arm, R: arm, head: [-6 * k, 0, 0] }; } },
   // The other's back, or the head to stroke, comes in as real points: o.with() gives { L, R } for a hug and { at } for a pat.
   hug: { long: 4.2, still: true, ease: 4.5, pose: (t, o) => { const p = o.with(), pat = 0.012 * osc(t, 1.1) * bump(t, 1.4, 1.8, 2.8, 3.2); return { R: { on: 'world', to: p.R, up: pat, elbow: [1, 0.05, 0.25], twist: -80, wrist: [0, 0, -50] }, L: { on: 'world', to: p.L, elbow: [1, -0.25, 0.1], twist: -70, wrist: [0, 0, -50] }, chest: [5, 0, -3], head: [7, 10, -11], shut: t > 1 && t < 3.3 }; } },
   pat: { long: 3.4, ease: 6, pose: (t, o) => ({ R: { on: 'world', to: o.with().at, side: 0.045 * osc(t, 0.9), up: 0.015 * Math.abs(osc(t, 0.9)), elbow: OUT, twist: 45, wrist: [8, 0, 0] }, head: [8, 0, 4], chest: [3, 0, 0] }) },
@@ -104,6 +108,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner }) {
     g.visible = hand.R.w > 0.55; if (!g.visible) { if (!name) prop = null; return; }
     const spot = s => { const o = bones['hand' + s], w = V(0, -0.075 * size, 0.012 * size); for (let b = o; b && b !== group; b = b.parent) { b.updateMatrix(); w.applyMatrix4(b.matrix); } return w; }, R = spot('R');
     if (prop === 'book') { const L = spot('L'); g.position.copy(L).add(R).multiplyScalar(0.5); if (hand.L.to.x - hand.R.to.x < 0.2 * size) g.position.x = L.x - 0.1 * size; g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
+    else if (prop === 'pad') { g.position.copy(R).add(spot('L')).multiplyScalar(0.5); g.rotation.set(bones.hips.rotation.x + bones.spine.rotation.x + bones.chest.rotation.x + 0.5, 0, 0); }
     else { g.position.copy(R); g.position.x += 0.035 * size; g.position.z += 0.01 * size; g.rotation.set(-0.5 * smooth(-head[0], 0, 7), 0, 0); }
   }
   return acts;
@@ -112,6 +117,11 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner }) {
 // What can be held, at Wander's size. Flat colours, like the figures.
 const flat = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 const PROPS = {
+  pad() {
+    const g = new THREE.Group(), body = flat(0x2c2d35), dark = flat(0x15151a), put = (geo, m, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); g.add(q); };
+    put(new THREE.CapsuleGeometry(0.024, 0.08, 6, 12), body, 0, 0, 0, 0, Math.PI / 2); for (const e of [-1, 1]) { put(new THREE.CapsuleGeometry(0.018, 0.045, 6, 10), body, e * 0.056, -0.006, -0.028, Math.PI / 2 + 0.2, e * 0.25); put(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 10), dark, e * 0.026, 0.026, -0.006); }
+    for (const [x, z, c] of [[0.05, 0.012, 0xe2564a], [0.062, 0, 0xf0b94a], [0.05, -0.012, 0x58b98a], [0.038, 0, 0x5a9be0]]) put(new THREE.CylinderGeometry(0.0045, 0.0045, 0.006, 8), flat(c), -x, 0.025, z); put(new THREE.BoxGeometry(0.022, 0.003, 0.006), flat(0x7fdcff), 0, 0.0245, 0.012); return g;
+  },
   book() {
     const g = new THREE.Group(), cover = flat(0x5b2f3a), page = flat(0xd9cdb8), line = flat(0x9c8f7d);
     for (const j of [1, -1]) {
