@@ -5,6 +5,7 @@ import { writeFileSync } from 'fs';
 import { buildWorld } from '../src/world.js';
 import { buildHouse } from '../src/house.js';
 import { shapesOf } from '../src/room/shapes-of.js';
+import { everydayShapes } from '../src/festive/everyday-shapes.js';
 import { STEP } from '../src/layers.js';
 import { SETS } from './bake.mjs';
 
@@ -100,6 +101,10 @@ export async function everywhere(kept) {
   const pack = (list, groups) => { const o = {}; for (const mat of new Set(list.map(p => p.mat))) { const mine = list.filter(p => p.mat === mat), who = owners(mine, groups[mat]), of = new Map([...who].filter(([, w]) => w.p.layer).map(([v, w]) => [v, w.p.layer])), rich = new Set([...who.values()].map(w => w.p)); for (const p of mine) if (p.layer && !rich.has(p)) for (const v of p.verts) if (!of.has(v)) of.set(v, p.layer); const r = []; let end = 0; for (const [v, layer] of [...of].sort((a, b) => a[0] - b[0])) { const n = r.length; if (n && end === v && r[n - 1] === layer) r[n - 2]++; else r.push(v - end, 1, layer); end = v + 1; } if (r.length) o[mat] = r; } return o; };
   const meet = finder(), base = Object.entries(parts).flatMap(([n, g]) => { const l = pieces(g, n); wear(n, l, g); return l; }), all = {};
   const pairs = meet(base), data = {}; all.house = { pairs, left: kept ? pairs.filter(p => apart(p) < 0.99) : settle(pairs) }; for (const n of Object.keys(parts)) data[n] = pack(base.filter(p => p.where === n), parts[n]);
+  { // Every day other things stand in the shared rooms, and some of the house is gone.
+    const name = 'festive/everyday', { groups } = everydayShapes(house), away = house.swaps.flatMap(q => q.parts), stays = base.filter(p => p.where !== 'house' || !away.some(q => q.mat === p.mat && [...p.verts].some(v => v >= q.points[0] && v < q.points[1])));
+    const own = pieces(groups, name), daily = finder(); daily(stays); wear(name, own, groups); const pairs = daily(own, false); all[name] = { pairs, left: kept ? pairs.filter(p => apart(p) < 0.99) : settle(pairs, p => p.where !== name) }; data[name] = pack(own, groups);
+  }
   for (const [at, looks] of Object.entries(SETS)) for (const { id } of looks) {
     const name = `${at}/${id}`, { groups } = shapesOf(await import(`../src/${name}.js`)), own = pieces(groups, name); wear(name, own, groups); const pairs = meet(own, false);
     all[name] = { pairs, left: kept ? pairs.filter(p => apart(p) < 0.99) : settle(pairs, p => p.where !== name) }; data[name] = pack(own, groups);
