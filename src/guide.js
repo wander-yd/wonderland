@@ -57,8 +57,8 @@ const GROUPS = [
 ];
 // What is only a page of the menu: a button that goes there. [name, page, drawing]
 const PAGES = [
-  ['換角色', 'walk', 'person'], ['捏角色', 'maker', 'pencil'], ['上傳你的模型', 'walk', 'person'], ['動作和日常', 'acts', 'dance'],
-  ['擺姿勢', 'pose', 'joints'], ['換房間佈置', 'rooms', 'house'], ['調整亮度', 'picture', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
+  ['換角色', 'walk', 'person'], ['上傳你的模型', 'walk', 'person'], ['大家的日常', 'home', 'people'], ['動作和姿勢', 'acts', 'dance'], ['換衣服', 'clothes', 'hanger'],
+  ['改外形', 'body', 'pencil'], ['換房間佈置', 'rooms', 'house'], ['調整亮度', 'picture', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
 ];
 const SEEN = 'wonderland:hint';
 
