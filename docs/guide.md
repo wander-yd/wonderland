@@ -46,7 +46,7 @@
 3. 改成 `JUMP = 6`，存檔。
 4. 回到瀏覽器，按 Ctrl+F5 重新整理，按空白鍵。
 
-`JUMP` 是離地那一刻往上的速度。玩夠了就改回 3.9。
+`JUMP` 是離地那一刻往上的速度。輕按和按住都會變高，按住會更高。玩夠了就改回 3.9。
 
 ## 從打開網頁到看見畫面
 
@@ -140,6 +140,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
+- `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就框起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
+- `src/beside.js` 是點角色後，出現在旁邊的小選單。`src/prompts.js` 讓右下角的提示過幾秒就縮小。
 - `src/save.js` 記住你上次站的地方。
 - `src/cast.js` 管你現在是誰。沒被選中的角色就待在家裏。
 
@@ -158,7 +160,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 **動作沒有錄製檔，全是算出來的。** `src/wander/motion.js` 是四位人形角色共用的走路和坐下，`src/wander/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
 
-Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。
+Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，只在高畫質、走近時才畫；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
 
 `src/around.js` 讓角色接到房間的光：算出站的地方有多亮、是甚麼顏色、從哪一邊來，所以靠壁爐的一邊會變暖，靠窗的一邊偏冷，背光時邊緣有一圈光。最上面三個數字可以自己調：`SIDES` 是兩側差多少，`AWAY` 是暗的一邊有多暗，`RIM` 是邊緣光多亮。改完重新整理就看得到，不用烘焙。`src/grounded.js` 畫腳下和坐着的地方的影子。
 
@@ -225,7 +227,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 想改 | 開這個檔 | 找這個 | 烘焙 |
 |---|---|---|---|
 | 走路、跑步速度 | `src/moves.js` | `SPEED` | |
-| 跳多高 | `src/moves.js` | `JUMP`，往上的速度；`FALL`，往下拉的力 | |
+| 跳多高 | `src/moves.js` | `JUMP`，往上的速度；`FALL`，往下拉的力；`HOLD`，按住時往下拉的力，越小跳得越高 | |
 | 天空和霧的顏色 | `src/forest.js` | `DUSK` | |
 | 整體曝光 | `src/main.js` | `toneMappingExposure` | |
 | 家具位置、大小 | `src/layout.js` | `furniture`，座位在 `seats` | 要 |
@@ -252,6 +254,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | `src/life/habits.js` | `HABITS` | |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
+| Lumo 的毛多長、多粗、幾層 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LAYERS` | |
+| Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
@@ -261,7 +265,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 選單的分頁 | `src/menu.js` | `TABS` | |
 | 按鈕和文字的英文 | `src/words/en.js` | | |
-| 操作說明 | `src/guide.js` | | |
+| 操作說明 | `src/guide.js` | `FIRST`、`GROUPS`、`PAGES` | |
+| 多遠可以點到東西 | `src/reach.js` | `REACH` | |
+| 提示的字留多久 | `src/prompts.js` | `NAMED` | |
 | 按鈕顏色、字型、版面 | `index.html` | 開頭的 `:root` 和 `<style>` | |
 | 第一次來的音量 | `src/sound.js` | `usual` | |
 | 換模型、貼圖、聲音 | [素材說明](assets.md) | | |

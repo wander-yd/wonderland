@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { bathe } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { turn } from '../turns.js';
+import { createGills } from './gills.js';
 
 // Turns are in degrees [x, y, z]: x tips the nose down, y turns to his left, z rolls. `up` lifts the hips, in metres.
 export const POSES = {
@@ -27,13 +28,10 @@ export async function buildLumo(data, base = './') {
   const bones = {}, list = data.bones.map(b => { const o = bones[b.name] = new THREE.Bone(); o.name = b.name; return o; }), at = Object.fromEntries(data.bones.map(b => [b.name, b.at]));
   for (const b of data.bones) { const o = bones[b.name], p = b.parent ? at[b.parent] : [0, 0, 0]; o.position.set(b.at[0] - p[0], b.at[1] - p[1], b.at[2] - p[2]); (b.parent ? bones[b.parent] : group).add(o); }
   group.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(list), meshes = {}, home = bones.hips.position.y;
+  const skeleton = new THREE.Skeleton(list), meshes = {}, home = bones.hips.position.y, lines = {};
   const attach = (g, m, name, order) => { const s = new THREE.SkinnedMesh(g, m); s.name = name; s.renderOrder = order; s.frustumCulled = false; s.bind(skeleton, new THREE.Matrix4()); group.add(s); return s; };
-  for (const p of data.parts) {
-    await turn();
-    const g = new THREE.BufferGeometry(), f = (k, n) => new THREE.BufferAttribute(new Float32Array(raw(p[k])), n), k = p.look;
-    g.setAttribute('position', f('pos', 3)); g.setAttribute('normal', f('nor', 3)); g.setAttribute('uv', f('uv', 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw(p.col)), 3, true));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw(p.joint)), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));
+  // The material of one part. k: its `look` in lumo.json.
+  function skin(k) {
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: k.map ? maps[k.map] : null, transparent: !!k.alpha, depthWrite: !k.alpha, side: k.alpha ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true });
     if (k.alpha) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
     else {
@@ -48,11 +46,19 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
       };
       m.customProgramCacheKey = () => JSON.stringify(k);
     }
+    return m;
+  }
+  for (const p of data.parts) {
+    await turn();
+    const g = new THREE.BufferGeometry(), f = (k, n) => new THREE.BufferAttribute(new Float32Array(raw(p[k])), n), k = p.look;
+    g.setAttribute('position', f('pos', 3)); g.setAttribute('normal', f('nor', 3)); g.setAttribute('uv', f('uv', 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw(p.col)), 3, true));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw(p.joint)), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));
+    const m = skin(k);
     meshes[p.name] = attach(g, m, p.name, k.alpha ? 2 : 0); meshes[p.name].userData.look = k;
     if (k.line) {
       const o = new THREE.MeshBasicMaterial({ color: '#7a4256', side: THREE.BackSide });
       o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${(k.line / 1000).toFixed(5)};`); };
-      o.customProgramCacheKey = () => 'line' + k.line; attach(g, o, p.name + 'Line', 0);
+      o.customProgramCacheKey = () => 'line' + k.line; lines[p.name] = attach(g, o, p.name + 'Line', 0);
     }
   }
   // Sets a pose. `t` in seconds adds the air-swimming sway; leave it out for a still.
@@ -73,9 +79,10 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
     }
     for (const s of 'LR') { meshes['eye' + s].visible = !shut; meshes['lid' + s].visible = shut; }
   }
+  const gills = createGills({ group, bones, meshes }, lines);
   // Tints everything by the light around him. White shows his own colours.
   const tints = new Map(); group.traverse(o => { if (o.material) tints.set(o.material, o.material.color.clone()); });
   const setLight = c => { for (const [m, own] of tints) m.color.copy(own).multiply(c); };
   pose('stand');
-  return { group, sun, bones, meshes, pose, setLight };
+  return { group, sun, bones, meshes, lines, gills, skin, pose, setLight };
 }

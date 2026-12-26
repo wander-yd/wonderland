@@ -17,12 +17,23 @@ ws.onmessage = m => {
   if (d.method === 'Runtime.exceptionThrown') bad.push('error: ' + (d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text));
   if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/favicon\.ico$/.test(d.params.entry.url ?? '')) bad.push('log: ' + d.params.entry.text + ' ' + (d.params.entry.url ?? ''));
 };
+const picture1 = async () => writeFileSync(picture.replace('.png', '-news.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
 const send = (method, params = {}) => new Promise(ok => { open.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); });
 const ask = async code => { const { result: r } = await send('Runtime.evaluate', { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
 await send('Runtime.enable'); await send('Log.enable');
 const t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed() + ' s'; while (!(await ask('return !!window.wonderland'))) { if (Date.now() - t0 > 240e3) throw new Error('the house did not start: ' + (await ask('return document.getElementById("loading")?.textContent')) + ' ' + bad.join('\n')); await wait(1000); }
 const here = await ask('const w=wonderland;await Promise.all([w.daisyReady,w.homeReady,w.metachanReady,w.wanderReady,w.lumoReady]);return {daisy:!!w.daisy(),lotus:!!w.home(),metachan:!!w.metachan(),wander:!!w.wander(),lumo:!!w.lumo(),secure:isSecureContext,at:location.origin,browser:navigator.userAgent}');
 console.log('started after', sec(), JSON.stringify(here)); for (const k of ['daisy', 'lotus', 'metachan', 'wander', 'lumo', 'secure']) if (!here[k]) bad.push('missing: ' + k);
+// A newer version: the app was told to look at another project's releases, whose newest is far above ours.
+if (process.env.RELEASES) {
+  const real = (await fetch(process.env.RELEASES, { method: 'HEAD', redirect: 'manual' })).headers.get('location')?.match(/\/tag\/v(\d+\.\d+\.\d+)$/)?.[1];
+  let v = {}; for (let i = 0; i < 80 && !v.latest; i++) { v = await ask('return (await fetch("/app/version.json")).json()'); if (!v.latest) await wait(1000); }
+  console.log('versions', JSON.stringify(v), 'newest there', real); if (!real || v.latest !== real || !/^\d+\.\d+\.\d+$/.test(v.now)) bad.push('the newest version was not found');
+  if (turn === 'first') {
+    let seen; for (let i = 0; i < 90 && !seen; i++) { seen = await ask('return document.querySelector("#news")?.innerText'); if (!seen) await wait(1000); }
+    console.log('notice:', JSON.stringify(seen)); if (!seen?.includes(real)) bad.push('no notice of the newer version'); else { await wait(1000); await picture1(); await ask('document.querySelector("#news button").click()'); }
+  } else { await wait(12000); if (await ask('return !!document.querySelector("#news")')) bad.push('"later" was forgotten'); else console.log('it does not ask twice'); }
+}
 if (turn === 'again') { if (await ask('return localStorage.getItem("test:kept")') !== 'yes') bad.push('the choices were lost'); else console.log('choices kept'); }
 else {
   await ask('localStorage.setItem("test:kept","yes")');

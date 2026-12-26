@@ -67,9 +67,13 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/shadows.js` draws the soft shadows where things stand: furniture, posts and lamps from `src/layout.js`, the looks of the bedrooms, the trees and the snowman. New furniture gets one by itself. It is one flat mesh for the house and one for each look.
 - `src/festive/` is what hangs in the shared rooms (選單 > 佈置 > 裝飾): every day, or Christmas with the garland and the string lights. `?decor=plain` or `?decor=christmas` picks one. Decorations have baked light of their own and give none, so the house looks the same without them. Another season is a line in `styles.js` and something to hang in `hang.js`.
 - `src/sound.js` plays the fire, the wind and your steps, depending on where you are. Sources and licences are in `sounds/credits.txt`.
-- `src/menu.js` is the one menu for everything that can be switched. Add a row from anywhere with `menu.add({ tab, kind, zh, get, set })`; the kinds are listed at the top of the file. `TABS` there is the list of tabs, with an icon from `src/icons.js`; a tab may hold several pages. A row goes in the page, or stays at its top (`place: 'head'`), on the picture (`'stage'`) or beside the title (`'status'`). On a phone held upright the menu is a sheet that can be dragged to three heights; everything else on the picture must stay clear of it (`node tools/menu.cjs [folder]` checks that on four screens, and takes pictures). `src/settings.js` adds the picture and sound pages, `src/guide.js` the guide to the controls. Update the guide when a control changes.
+- `src/menu.js` is the one menu for everything that can be switched. Add a row from anywhere with `menu.add({ tab, kind, zh, get, set })`; the kinds are listed at the top of the file. `TABS` there is the list of tabs, with an icon from `src/icons.js`; a tab may hold several pages. A row goes in the page, or stays at its top (`place: 'head'`), on the picture (`'stage'`) or beside the title (`'status'`). On a phone held upright the menu is a sheet that can be dragged to three heights; everything else on the picture must stay clear of it (`node tools/menu.cjs [folder]` checks that on four screens, and takes pictures). `src/settings.js` adds the picture and sound pages. Update `src/guide.js` when a control changes.
 - `src/words.js` puts everything people read in the language they chose (選單 > 設定 > 一般). The code is written in Traditional Chinese, and the Chinese sentence is the key: `t('坐下')`, or `t('{name}：{cm} 公分', { name, cm })` with values. Menu rows are translated by the menu itself. English is in `src/words/en.js`; for another language add a file like it and a line in `LANGUAGES`. A first visit follows the browser's language, `?lang=en` or `?lang=zh-Hant` picks one, and `?still` stays Chinese for the tests. `node tests/words.mjs` lists every sentence that has no translation yet.
 - `src/clear.js` fades the buttons, the floor plan and the name of the room while you walk or look round, and brings them back when you stop or tap (選單 > 設定 > 一般: 自動, 一直顯示, 隱藏). Something new on the picture that is not needed on the way joins that rule at the end of the styles in `index.html`.
+- `src/point.js` is using things with the mouse or a finger: what the pointer is on gets a soft frame and a word, a click or a short tap uses it, a drag still turns the view. `src/reach.js` says what is in reach and how far that is (`REACH`). For something new, add in `src/main.js`: `point.add(() => near ? [{ id: 'tap', zh: '開水', box: [x0, y0, z0, x1, y1, z1], use: () => {} }] : [])`, in metres in the house. The signs by the doors work by themselves: `hang...()` returns `tiles`, one for each look.
+- `src/beside.js` is the small menu beside somebody (click them, or T); its buttons are `#meet` in `index.html`, filled in by `src/life/page.js`.
+- `src/prompts.js` keeps the buttons in the corner small (`#acts`): one or two words for a few seconds (`NAMED`), then only the key, or on touch the picture. Give a new one a short word and an icon.
+- `src/guide.js` is the guide: one line for each control, with the keys and the touch drawing. The same lines show over the picture with `?`.
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while the character creator is open: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.
@@ -104,7 +108,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 
 ## Wander's bedroom
 
-選單 > 佈置, or the brass compass on the wall inside the door (E), changes Wander's bedroom: `maps` (the default: a map he never finishes, in his own colours) and `cabin` (the plain bedroom it was before, drawn with the furniture of the house).
+選單 > 佈置, or a click on a sign of the brass compass on the wall inside the door, changes Wander's bedroom: `maps` (the default: a map he never finishes, in his own colours) and `cabin` (the plain bedroom it was before, drawn with the furniture of the house).
 
 - `src/bedroom/` works like the other rooms: `styles.js` is the list, each look is one file with its light in `<look>-light.js` and `<look>-off.js`. After changing `build()` or the lamps of a look run `node tools/bake.mjs bedroom/maps` (about a minute); `props()` needs no bake.
 - `drawing.js` draws the map on a clear canvas over the sheets and the wall. The height lines come from the list `HILLS`; `known` says how far to the right he is sure of it.
@@ -114,7 +118,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 
 ## The game room
 
-選單 > 佈置, or the plaque with five tiles (E), changes the game room: `billiards` (the pool table), `arcade`, `esports`, `lounge` (a television, a floor sofa to roll about on, and bean bags) and `tabletop`. It works like the bedrooms (`src/room/room.js` puts a look on), with these differences:
+選單 > 佈置, or a click on a tile of the plaque on the wall, changes the game room: `billiards` (the pool table), `arcade`, `esports`, `lounge` (a television, a floor sofa to roll about on, and bean bags) and `tabletop`. It works like the bedrooms (`src/room/room.js` puts a look on), with these differences:
 
 - `src/game/styles.js` is the list. Each look is one file next to it, with its light in `<look>-light.js` (`node tools/bake.mjs game/arcade` makes one again) and its picture for the menu in `pictures/`. `kit.js` has the walls, the floor, `stand()` for things against a wall, glowing bars and screens.
 - The room is downstairs, so a look exports `floor` and wraps its lists in `down()`.
@@ -138,6 +142,7 @@ E near the television, or from a seat that faces it, goes round: game, film, off
 
 `src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
 
+- Lumo is furry and soft, never shiny (Andrew's rule and the design sheet). `src/lumo/gills.js` lets the tip of each gill trail behind its bone and bends the gill in the vertex shader; the `feather` look frays its edge (`src/fray.js`). `src/lumo/fur.js` draws the lighter body three times more, each a little further out, on 'high' and within 2.4 m only. `gills.update` must run right after `move.update`.
 - `finish.js`: `MADE` says what each part is made of, `LOOK` how each material is drawn. The fine grain is painted once when first needed, so there is no picture to load. 'high' uses all of it, 'medium' only the light, 'low' none.
 - `<who>.json`: one byte for each point, how open it is to the light. **Run `tools/folds.sh <who>` after the points of a model change** (needs Python with numpy, trimesh and embreex). A part whose count no longer fits is drawn without folds. Clothes from the closet have no baked folds.
 ## Character creator
@@ -226,7 +231,7 @@ A tablet or phone is the camera, and you move whoever you are: head, arms, and w
 
 ## Jumping, crouching, lying down and stairs
 
-Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
+Space jumps, higher while you hold it (0.63 m for a tap, up to 1.05 m; `JUMP` and `HOLD` in `src/moves.js`), X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
 
 - `src/moves.js` holds the rules: how high a jump goes, how fast each way of moving is, how much room it needs. Under something low nobody can stand up, and nobody lies down where there is no floor for it. `src/player.js` uses it for walls, falling and landing on furniture.
 - `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo moves in another way, see below.
@@ -259,8 +264,9 @@ The website, the APK and the EXE share one version number: `version` in `package
 3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
 4. Only when Andrew says so: deploy the website, and publish the two files.
 
-- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). No internet permission. The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
+- Both apps ask GitHub at the start (up to three times if there is no network yet) for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself still can't reach the internet, and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
+- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
 - `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
 - The website, the APK and the EXE each keep their own looks, clothes and models.
 - New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.
-- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes. It publishes nothing.
+- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes, and any commit by hand (its `commit` field). It publishes nothing.
