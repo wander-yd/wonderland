@@ -4,16 +4,17 @@ import { GLTFLoader } from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import { findBones, settle } from './bones.js';
 
 export const LARGEST = 200e6, WIDEST = 2048;                          // bytes in a file, pixels across a picture
-export class Refused extends Error {}
+// says: the sentence and its values, for t() in words.js.
+export class Refused extends Error { constructor(zh, values) { super(zh); this.says = [zh, values]; } }
 const libs = '../../vendor/three/addons/';
 
 // What a file is, from its first bytes. Throws a message for the person when it can't be used.
 export function check(name, size, head) {
   const magic = String.fromCharCode(...head.slice(0, 4));
-  if (size > LARGEST) throw new Refused(`檔案太大，最多 ${LARGEST / 1e6} MB`);
+  if (size > LARGEST) throw new Refused('檔案太大，最多 {mb} MB', { mb: LARGEST / 1e6 });
   if (magic === 'glTF') { if (head[4] !== 2) throw new Refused('這個 GLB 版本太舊，請重新匯出成 glTF 2.0'); return; }
   if (/^Kaydara|^; FBX/i.test(String.fromCharCode(...head))) throw new Refused('暫時不支援 FBX，請用 Blender 匯出成 GLB');
-  throw new Refused(/\.(unitypackage|vrca|blend|fbx|pmx|obj|zip|gltf)$/i.test(name) ? `不支援 ${name.split('.').pop()} 檔，請用 .vrm 或 .glb` : '這不是 .vrm 或 .glb 模型檔');
+  throw new Refused(/\.(unitypackage|vrca|blend|fbx|pmx|obj|zip|gltf)$/i.test(name) ? '不支援 {kind} 檔，請用 .vrm 或 .glb' : '這不是 .vrm 或 .glb 模型檔', { kind: name.split('.').pop() });
 }
 
 const VRM_NAMES = { hips: 'hips', spine: 'spine', chest: 'chest', neck: 'neck', head: 'head', shoulder: 'Shoulder', upperArm: 'UpperArm', lowerArm: 'LowerArm', hand: 'Hand', upperLeg: 'UpperLeg', lowerLeg: 'LowerLeg', foot: 'Foot', toe: 'Toes' };
