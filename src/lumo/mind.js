@@ -20,7 +20,7 @@ export const SPOTS = [
 const TIME = { sleep: [45, 80], lie: [18, 32], sit: [14, 26], hover: [8, 15] };
 
 export function createMind(world, { random = Math.random, calm = 1, also = [] } = {}) {
-  const air = createAir(world, also), between = ([a, b]) => a + (b - a) * random();
+  let air = createAir(world, also); const between = ([a, b]) => a + (b - a) * random();
   const me = { x: 9.3, y: 1.3, z: 7.6, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2, turn: 0, speed: 0, doing: 'hover', where: 'table', pose: 'hover', look: null, asleep: false, curious: false, down: 0, eyes: 1 };
   let path = [], left = 5, energy = 0.75, wonder = 0.8, spot = SPOTS[6], nest = spot, way = 'hover', goal = null, replan = 0, been = 0, bothered = 0, still = 0, pause = 0, top = CRUISE, fresh = [], home = true, after0 = ['hover', 0];
   const here = () => [me.x, me.y, me.z];
@@ -153,5 +153,10 @@ export function createMind(world, { random = Math.random, calm = 1, also = [] } 
     me.eyes = mix(me.eyes, me.asleep && !peek ? 0 : peek ? 0.75 : 1, 1 - Math.exp(-dt * 2.2));
     return me;
   }
-  return { me, update, air, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } };
+  // After a room he visits has changed: he learns the new way round, and gets out of anything that now stands where he was.
+  function learn() {
+    air = createAir(world, also); path = []; goal = null; replan = 0;
+    if (me.down === 0 && !air.free(me.x, me.y, me.z, TIGHT)) { Object.assign(me, { x: 9.3, y: 1.3, z: 7.6, vx: 0, vy: 0, vz: 0 }); start('hover'); left = 3; }
+  }
+  return { me, update, learn, get air() { return air; }, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } };
 }
