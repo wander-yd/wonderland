@@ -40,7 +40,7 @@ export const rooms = [
   { id: 'private',  f: 1, zh: '你的客廳', en: 'Your living room', r: [12, 0, 6, 5.4],    tint: 0xb9c2a8 },
   { id: 'dressing', f: 1, zh: '衣帽間',   en: 'Dressing room',  r: [12, 5.4, 2.4, 2],    tint: 0xc9bfae },
   { id: 'ensuite',  f: 1, zh: '你的浴室', en: 'Your bathroom',  r: [14.4, 5.4, 3.6, 2],  tint: 0xb3c4c9 },
-  { id: 'bedroom',  f: 1, zh: '你的臥室', en: 'Your bedroom',   r: [12, 7.4, 6, 4.6],    tint: 0xc3b8cb },
+  { id: 'bedroom',  f: 1, zh: 'Wander 的臥室', en: "Wander's bedroom", r: [12, 7.4, 6, 4.6],    tint: 0xc3b8cb },
 ];
 
 // Upstairs floor. Whatever is not covered here is open to below.
@@ -171,8 +171,7 @@ export const furniture = [
   { f: 1, r: [15.9, 6.53, 1.95, 0.78], h: 0.6, k: 'tub', tap: 'e', id: 'ensuite' },
   { f: 1, r: [15.4, 5.48, 1.2, 0.45], h: 0.85, k: 'basin' },
   { f: 1, r: [17.2, 5.48, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
-  { f: 1, r: [14.9, 7.5, 2, 2], h: 0.5, k: 'bed', back: 'n' },
-  { f: 1, r: [13.9, 9, 4, 2.2], h: 0.02, k: 'rug' },
+  // Wander's bedroom: see src/bedroom, which has two looks
 ];
 
 // Places to sit or lie down: at = [x, z] of your hips, or of your head when lying,
@@ -190,7 +189,6 @@ export const seats = [
   // in the bathtubs, with your back against the end away from the tap; along: your legs lie along the seat. tub: the id of the bathtub
   { f: 1, at: [0.55, 4.93], h: 0.1, facing: N, look: [0, 4.4, 3.9], pose: 'sit', along: true, tub: 'bath', zh: '浴缸' },
   { f: 1, at: [16.33, 6.92], h: 0.1, facing: E, look: [18.6, 4.35, 6.6], pose: 'sit', along: true, tub: 'ensuite', zh: '浴缸' },
-  ...[15.4, 16.4].map(x => ({ f: 1, at: [x, 7.95], h: 0.6, facing: S, look: [15.2, 4.55, 12], pose: 'lie', zh: '床' })),
 ];
 
 // Timber posts under the balcony edges: [x, z].
@@ -225,8 +223,6 @@ export const lamps = [
   { f: 1, at: [15, 2.5, 2.4], p: 2.4, k: 'pendant', s: 'private' },
   { f: 1, at: [13.4, 2.2, 6.4], p: 1.3, k: 'pendant', s: 'dressing' },
   { f: 1, at: [16.2, 2.2, 6.3], p: 1.8, k: 'pendant', s: 'ensuite' },
-  { f: 1, at: [14.55, 0.95, 7.75], p: 1.3, k: 'table', stand: true, s: 'bed-west' },
-  { f: 1, at: [17.25, 0.95, 7.75], p: 1.3, k: 'table', stand: true, s: 'bed-east' },
   { f: 0, at: [5.35, 1.95, 12.26], p: 1.6, k: 'sconce', wall: 'n', out: true, s: 'porch' },
   { f: 0, at: [-0.26, 1.95, 5.5], p: 1.4, k: 'sconce', wall: 'e', out: true, s: 'yard' },
   { f: 0, at: [10.7, 0.12, 15.6], p: 0.9, k: 'lantern', out: true, s: 'lanterns' },
@@ -240,7 +236,7 @@ export const switches = [
   { s: 'toilet', zh: '廁所燈' }, { s: 'lobby', zh: '小前室的燈' }, { s: 'storage', zh: '儲物間的燈' }, { s: 'closet', zh: '樓梯下的燈' },
   { s: 'kitchen', zh: '廚房燈' }, { s: 'dining', zh: '餐桌吊燈' }, { s: 'dining-floor', zh: '立燈' },
   { s: 'landing', zh: '走廊燈' }, { s: 'balcony', zh: '迴廊壁燈' }, { s: 'bath', zh: '浴室燈' },
-  { s: 'private', zh: '吊燈' }, { s: 'private-floor', zh: '立燈' }, { s: 'dressing', zh: '衣帽間的燈' }, { s: 'ensuite', zh: '浴室燈' }, { s: 'bed-west', zh: '床頭燈' }, { s: 'bed-east', zh: '床頭燈' },
+  { s: 'private', zh: '吊燈' }, { s: 'private-floor', zh: '立燈' }, { s: 'dressing', zh: '衣帽間的燈' }, { s: 'ensuite', zh: '浴室燈' },
   { s: 'porch', zh: '門口的燈' }, { s: 'yard', zh: '門口的燈' }, { s: 'lanterns', zh: '雪地提燈' },
 ];
 export const fire = { at: [7.55, 0.42, 7.7], p: 7 };
