@@ -10,14 +10,18 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const tap = (box, text) => p.evaluate(([box, text]) => { const f = [...document.querySelectorAll('#page-closet fieldset')].find(f => !f.hidden && f.querySelector('legend').textContent === box); const l = [...f.querySelectorAll('label')].find(l => l.textContent === text); l.querySelector('input').click(); }, [box, text]);
   await go(); await p.evaluate(() => { Object.assign(wonderland.player, { x: 13.1, y: 3, z: 6.4 }); wonderland.step(0.016); });
   assert.equal(await p.evaluate(() => document.querySelector('#swap').hidden ? '' : document.querySelector('#swap').firstElementChild.textContent), '打開衣櫃'); await p.evaluate(() => wonderland.useThing()); assert(await p.evaluate(() => !document.querySelector('#page-closet').hidden && wonderland.menu.isOpen));
-  const { OUTFITS } = { OUTFITS: await p.evaluate(async () => Object.entries((await import('./src/wardrobe/outfits.js')).OUTFITS).map(([id, o]) => [id, o.zh])) };
+  const { OUTFITS } = { OUTFITS: await p.evaluate(async () => Object.entries((await import('./src/wardrobe/outfits.js')).OUTFITS).filter(([, o]) => !o.single).map(([id, o]) => [id, o.zh])) };
   for (const who in home) {
     await tap('誰要換衣服', who);
     for (const [id, zh] of OUTFITS) { await tap(who + ' 的衣服', zh); await p.waitForFunction(([k, id]) => wonderland[k]().wears === id, [home[who], id], { timeout: 60000 }); await p.evaluate(() => { wonderland.step(0.016); wonderland.draw(); }); }
     console.log(who, 'wore', OUTFITS.length, 'outfits');
     await tap(who + ' 的衣服', '校服'); await tap(who + ' 的衣服', '冬日大衣'); await tap(who + ' 的衣服', '蝶紋浴衣'); await p.waitForTimeout(3000); assert.equal(await wears(who), 'yukata', who + ' after quick changes');
   }
+  // Piece by piece, one glove only.
+  await tap('誰要換衣服', 'Daisy'); await tap('Daisy 的衣服', '居家毛衣'); await p.waitForFunction(() => wonderland.daisy().wears === 'knit'); for (const [part, zh] of [['下身', '百褶裙'], ['左手套', '黑色長手套'], ['右腿飾', '綁帶、護膝與網襪']]) { await tap('單件自由配搭', part); await tap(part, zh); await p.waitForFunction(k => JSON.stringify(wonderland.daisy().wears).includes(k), { 下身: '"bottom":"uniform"', 左手套: '"handL":"gown"', 右腿飾: '"legR":"hoodie"' }[part], { timeout: 60000 }); }
+  const mixed = await wears('Daisy'); assert.deepEqual(mixed, { top: 'knit', bottom: 'uniform', legR: 'hoodie', shoes: 'knit', handL: 'gown' });
+  await tap('誰要換衣服', 'Lotus'); await tap('單件自由配搭', '頭飾'); await tap('頭飾', '觸角細髮箍'); await p.waitForFunction(() => wonderland.home().wears.head === 'butterfly', null, { timeout: 60000 }); await p.evaluate(() => { wonderland.step(0.016); wonderland.draw(); }); console.log('single pieces too');
   if (out) { fs.mkdirSync(out, { recursive: true }); await tap('誰要換衣服', 'Lotus'); await p.waitForTimeout(1500); await p.evaluate(() => wonderland.draw()); await p.screenshot({ path: path.join(out, 'phone.png') }); }
-  await go(); await p.waitForTimeout(3000); for (const who in home) assert.equal(await wears(who), 'yukata', who + ' after a reload'); console.log('kept after a reload');
+  await go(); await p.waitForTimeout(3000); for (const who in home) assert.deepEqual(await wears(who), who === 'Daisy' ? mixed : who === 'Lotus' ? { top: 'yukata', shoes: 'yukata', head: 'butterfly' } : 'yukata', who + ' after a reload'); console.log('kept after a reload');
   assert.deepEqual(bad, []); console.log('no errors'); await b.close(); s.close();
 })().catch(e => { console.error(e); process.exit(1); });

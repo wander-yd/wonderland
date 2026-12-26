@@ -34,6 +34,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `look.js` says what can be chosen and how far each slider goes, and keeps it: one record per character, `wonderland:look:<id>`, with only what differs from their own. General build only, and nobody is ever shown without at least a base layer.
 - `make.js` is the one door. It changes a character's files before the figure is built: `heads.js` swaps, transforms and colours hair and face, `body.js` moves the joints and every point with them. So clothes, skirts, wings and hair keep moving, and the closet cuts to the new measures.
 - A home builds a new figure while the house runs with `remake(look)`. Always read `home.him` or `home.her` again; don't hold on to a figure.
+- Clothes are chosen and sized piece by piece in `src/wardrobe/page.js`, on the same page.
 - `page.js` is the page, `frame.js` the frame that transforms a thing on the picture. `src/bases/` holds the three base bodies.
 - After painting a face again: `python3 tools/face-layers.py <id>` cuts it into blank, eyes and mouth, `node tools/maker-cards.cjs` draws the small pictures. Skin parts keep their names, and a skin part's flat colour is the skin colour.
 - Test: `node tests/maker.mjs`.

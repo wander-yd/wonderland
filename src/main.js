@@ -248,7 +248,7 @@ const everyone = [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeRead
 // Turns the picture to where the change shows.
 const lookAtMe = what => { camera.yaw = player.facing + (what === 'back' ? Math.PI : 0); camera.pitch = what === 'face' ? 0.02 : 0.1; camera.zoom = what === 'face' ? 0.95 : 2.6; };
 const maker = addMaker({ menu, cast, people: everyone, view: lookAtMe, frame: pull });
-const wardrobe = addCloset({ menu, tab: 'maker', chosen: maker.wearing, people: everyone });
+const wardrobe = addCloset({ menu, tab: 'maker', who: () => cast.who, chosen: maker.wearing, people: everyone, frame: pull });
 
 let time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
