@@ -22,7 +22,7 @@ export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
   const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS.dress.pieces].map(load))), data = pieces.base, made = await make('metachan', Object.values(pieces), shape), K = TALL * made.k; for (const n in pieces) resize(pieces[n], K);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K)), skirt = createSkirt(fig, data.waist, data.rows, K * made.across), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
-  const closet = dressUp(fig, 'metachan', 'dress', made.fit), body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', time = 0;
+  const closet = dressUp(fig, 'metachan', 'dress', made.fit, motion), body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', time = 0;
 
   // Hair stays outside her cape and dress, whose measures the chest carries.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };

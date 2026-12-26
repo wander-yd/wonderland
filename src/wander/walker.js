@@ -40,7 +40,7 @@ const EASY = new Set(['jacket', 'coat', 'knit', 'pyjamas', 'apron']), easy = w =
 
 export async function createWander(world, calm = 1, shape = null) {
   const base = new URL('./', import.meta.url).href;
-  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit);
+  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit, motion);
   // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
   const face = made.blink ? null : await createFace(fig, 'wander').catch(e => { console.warn('no moving face:', e); return null; });
   let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
