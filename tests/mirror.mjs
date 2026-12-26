@@ -1,7 +1,6 @@
 // node tests/mirror.mjs : where the mirrors hang, and that the camera behind the glass shows what a mirror would.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three'), { mirrors, FLOOR_Y } = await import('../src/layout.js'), { buildWorld, roomAt } = await import('../src/world.js'), { plan, clip, hides, behind, LEVELS } = await import('../src/mirror.js'), { createPlayer } = await import('../src/player.js');
 
 const world = buildWorld(), player = createPlayer(world), near = (a, b, why) => assert(Math.abs(a - b) < 1e-4, `${why}: ${a}, not ${b}`), v = new THREE.Vector3();

@@ -2,9 +2,8 @@
 // Checks that each piece is whole and hangs on bones the wearer has, that it stays near the body when they sit, that nothing reaches through the floor,
 // that the last wish wins, and that taking everything off gives back exactly what was there.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(u))) });
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();

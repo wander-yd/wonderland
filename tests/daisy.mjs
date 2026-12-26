@@ -2,9 +2,8 @@
 // Checks that her place is free of furniture, your seats and Lumo's spots, that you can still walk round and reach every
 // other seat there, that nothing jumps when she sits and gets up, and that she looks at you only from close by.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();

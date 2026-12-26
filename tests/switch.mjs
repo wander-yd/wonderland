@@ -1,13 +1,7 @@
 // node tests/switch.mjs [seed] : changing over from one to another, without drawing. Whoever you leave stays where they are, sitting or standing, and goes on from there;
 // whoever you become is where they were. Nobody moves at that moment.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
-const THREE = await import('three'), kept = new Map();
-globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
-THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+import { THREE } from './setup/plain.mjs';
 const { buildWorld, furnish } = await import('../src/world.js'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js'), { createCamera } = await import('../src/camera.js'), { createRest } = await import('../src/rest.js'), { seats, FLOOR_Y } = await import('../src/layout.js');
 const { createLife, SPOTS } = await import('../src/life/life.js'), { createHabits, HABITS, MODES } = await import('../src/life/habits.js'), { ACTS, actsOf } = await import('../src/life/acts.js');
 const { PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js');

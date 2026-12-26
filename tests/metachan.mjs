@@ -2,9 +2,8 @@
 // Checks that she sits, stands and opens her wings without going through walls, furniture or your seats, that nothing jumps,
 // that her skirt covers her legs, that she looks at you, and that you can still reach your seats around her.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();

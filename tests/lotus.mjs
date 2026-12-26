@@ -2,9 +2,8 @@
 // Checks that she and her knees keep clear of the furniture and of your seats, that her skirt covers her thighs
 // all the way down and up, at every detail level, and that nothing jumps.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
  THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();

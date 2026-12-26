@@ -1,7 +1,6 @@
 // node tests/house.mjs : decorations that come and go, soft shadows, and no light coming up through a floor.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const { buildWorld } = await import('../src/world.js'), { buildHouse, snowTop, snowY } = await import('../src/house.js'), { houseShadows, drawShadows } = await import('../src/shadows.js'), { NO_LIGHT } = await import('../tools/bake.mjs');
 
 // The choice is kept, and what is hung up is not part of the house itself.

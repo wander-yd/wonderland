@@ -1,8 +1,7 @@
 // node tests/guest.mjs : models that players bring, without drawing. Finds the bones under the names other tools give them,
 // and walks and sits a stick figure of another size, pose and direction: head up, soles on the floor, limbs as long as before.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three'), { findBones, NEEDED } = await import('../src/guest/bones.js'), { createFigure, heightFor } = await import('../src/guest/figure.js'), { check } = await import('../src/guest/load.js');
 const { buildWorld } = await import('../src/world.js'), { createPlayer } = await import('../src/player.js'), { createRest } = await import('../src/rest.js'), { createCamera } = await import('../src/camera.js'), { seats, FLOOR_Y } = await import('../src/layout.js');
 

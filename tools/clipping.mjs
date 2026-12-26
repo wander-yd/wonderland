@@ -4,11 +4,10 @@
 //   arm    a forearm inside the trunk, a leg or a skirt                    skin   skin, or the plain clothes worn beneath pieces, that has come out through what covers it
 // What lies underneath is not told by names: it is whatever is covered in the pose the figure was modelled in. So new clothes need no list here.
 //   --save   writes the results to tests/clipping.json, which node tests/clipping.mjs compares with.      --top=30   how many of the worst to print
-import { registerHooks } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import '../tests/setup/bare.mjs';
 console.warn = () => {};                                                      // no pictures here, so no moving face
 const THREE = await import('three'), { OUTFITS } = await import('../src/wardrobe/wearers.js'), { ACTS, actsOf } = await import('../src/life/acts.js'), { POSES: READY, MOTIONS, solve } = await import('../src/pose/presets.js'), { createStudio } = await import('../src/pose/studio.js');
 if (!globalThis.fetch?.disk) { globalThis.fetch = Object.assign(async u => { const b = readFileSync(new URL(u)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }, { disk: true }); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture(); }

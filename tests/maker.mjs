@@ -2,9 +2,8 @@
 // Checks what is kept of a look, that everyone can be built with every body, head, colour and with each slider at its ends, that they are as tall as asked,
 // and that the closet still fits them.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three'), kept = new Map();
 globalThis.fetch = async u => { assert(existsSync(new URL(u)), `there is no ${u}`); return { ok: true, json: async () => JSON.parse(readFileSync(new URL(u))), blob: async () => new Blob() }; };
 globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) };

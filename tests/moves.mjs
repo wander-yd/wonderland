@@ -5,9 +5,8 @@
 // 4. On the stairs every foot lands in the middle of a tread, the feet take turns, and no foot sinks in or slides.
 // 5. Every pose keeps the limbs' lengths and the hands, knees and feet over the floor, and nothing jumps.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three'), { createMotion } = await import('../src/people/motion.js'), { groundOf } = await import('../src/people/ground.js');
 const { buildWorld } = await import('../src/world.js'), { createPlayer } = await import('../src/player.js'), { furniture, outdoors, FLOOR_Y } = await import('../src/layout.js');
 const world = buildWorld(), dt = 1 / 60;

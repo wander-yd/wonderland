@@ -1,8 +1,7 @@
 // node tests/brought.mjs : clothes that players bring, without drawing. Opens a garment made for somebody else, finds out what each part is, and fits it to everyone.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three'); globalThis.self ??= globalThis; const web = globalThis.fetch; globalThis.fetch = async u => String(u).startsWith('file:') ? { ok: true, json: async () => JSON.parse(readFileSync(new URL(u))) } : web(u); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 const { garment, NAMES } = await import('./garment.mjs'), { openClothes, unpack, bundle } = await import('../src/wardrobe/open.js'), { sort, bring, remove, ready, mine } = await import('../src/wardrobe/brought.js'), { sizes, apart, change, recall, note } = await import('../src/wardrobe/pieces.js'), { OUTFITS } = await import('../src/wardrobe/outfits.js'), { zipSync, gzipSync, strToU8 } = await import('../vendor/three/addons/libs/fflate.module.js');
 const file = (b, name = 'Red_Dress.glb') => new File([b], name), refused = (b, name, why) => assert.rejects(openClothes(file(b, name)), e => { assert(e.says && why.test(e.says[0]), e.stack); return true; });

@@ -2,13 +2,7 @@
 // Everyone walks, climbs the real stairs and uses every seat as Wander does. Wander's own place is free for him, and
 // changing over puts the right one at home, leaves you standing somewhere sensible, and is remembered.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
-const THREE = await import('three'), kept = new Map();
-globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
-THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+import { THREE, kept } from './setup/plain.mjs';
 const { buildWorld } = await import('../src/world.js'), { createPlayer } = await import('../src/player.js'), { seats, FLOOR_Y } = await import('../src/layout.js'), { createRest, seatNear } = await import('../src/rest.js'), { createCamera } = await import('../src/camera.js');
 const { groundOf } = await import('../src/people/ground.js'), { createSeating, createPlace } = await import('../src/place.js'), { createCast } = await import('../src/cast.js'), { createLotus } = await import('../src/lotus/lotus.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { createMetachan } = await import('../src/metachan/metachan.js');
 const { default: wander } = await import('../src/wander/person.js'), P = wander.place, { SPOTS } = await import('../src/lumo/mind.js'), { createAir } = await import('../src/lumo/air.js');

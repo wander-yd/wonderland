@@ -1,12 +1,6 @@
 // node tests/unseen.mjs : somebody sits on a sofa, gets up while nobody looks, and goes home. There they sit in their own place, not on that sofa, and they are not hidden while you look at them.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
-const THREE = await import('three'), kept = new Map();
-globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
-THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+import { THREE } from './setup/plain.mjs';
 const { buildWorld, furnish } = await import('../src/world.js'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js'), { seats } = await import('../src/layout.js');
 const { PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js'), study = await import('../src/room/study.js'), halo = await import('../src/meta/halo.js');
 const world = buildWorld(); for (const l of [study, halo]) { const put = furnish(upstairs(l.blocks)); for (const k in put) world[k].push(...put[k]); }

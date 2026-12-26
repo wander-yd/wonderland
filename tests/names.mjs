@@ -1,7 +1,6 @@
 // node tests/names.mjs : the names over the heads. When each step shows them, that no wall lets one through, that they fade, and that two never lie on each other.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const kept = new Map(), listen = {}, tags = []; globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
 globalThis.document = { createElement: () => ({ style: {}, textContent: '' }), documentElement: {}, querySelectorAll: () => [] };
 const THREE = await import('three'), { buildWorld } = await import('../src/world.js'), { createNames, HEADS } = await import('../src/names.js');

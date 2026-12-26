@@ -2,9 +2,8 @@
 // Counts how many edges of a hand cut through cloth while its owner stands, sits, crouches and waves in every outfit. Cloth on the same arm only counts for
 // Daisy's own jacket, whose wide cuffs once let the hand out through their side; other sleeves end at the wrist, where hand and cloth meet anyway.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(u))) });
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
