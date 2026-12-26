@@ -17,9 +17,8 @@ export function texturesOf(scene) {
   return found;
 }
 // Sends the pictures of all this to the card, one at a time, the closed eyes too.
-async function upload(renderer, thing, faces, between) {
-  const shut = on => { for (const f of faces) f?.shut?.(on); }, all = texturesOf(thing); shut(true); for (const t of texturesOf(thing)) all.add(t); shut(false);
-  for (const t of all) { renderer.initTexture(t); await between(); }
+async function upload(renderer, thing, between) {
+  for (const t of texturesOf(thing)) { renderer.initTexture(t); await between(); }
 }
 
 // Asks each program once what it wants to be told. three.js does that at the first drawing, for all of them in a row.
@@ -37,8 +36,8 @@ export function drawAll(renderer, scene, lens) {
 }
 
 // people: promises of those who should be there from the start. One who fails to come does not hold up the rest.
-// faces: gives the figures that have a second face for blinking, once they are there. progress: hears a share from 0 to 1.
-export async function getReady({ renderer, scene, lens, people = [], faces = () => [], progress = () => {} }) {
+// progress: hears a share from 0 to 1.
+export async function getReady({ renderer, scene, lens, people = [], progress = () => {} }) {
   let done = 0, steps = people.length + 3; const step = () => progress(Math.min(1, ++done / steps));
   // Asking the card for its messages about every program takes long, and there is only something to read while working on one: ?check shows them.
   renderer.debug.checkShaderErrors = location.search.includes('check');
@@ -46,7 +45,7 @@ export async function getReady({ renderer, scene, lens, people = [], faces = () 
   const house = renderer.compileAsync(scene, lens), arrived = Promise.allSettled(people.map(p => Promise.resolve(p).finally(step)));
   await Promise.all([paintAll(breathe).then(step), atMost(PEOPLE, arrived)]);
   await atMost(PROGRAMS, Promise.all([house, renderer.compileAsync(scene, lens)])); step();
-  await upload(renderer, scene, faces(), breathe);
+  await upload(renderer, scene, breathe);
   drawAll(renderer, scene, lens); step();
 }
 
@@ -58,6 +57,6 @@ export async function bringIn({ renderer, scene, lens }, person, dressed, figure
   const hide = () => { const g = figure().group; if (g.parent !== wings) wings.add(g); return g; }; hide();
   try {
     await dressed; await soaked(); const g = hide(); await figure().finish?.ready;
-    await atMost(PROGRAMS, renderer.compileAsync(g, lens, scene)); await upload(renderer, g, [figure()], nextPicture); await meet(renderer, g);
+    await atMost(PROGRAMS, renderer.compileAsync(g, lens, scene)); await upload(renderer, g, nextPicture); await meet(renderer, g);
   } finally { for (const g of [...wings.children]) scene.add(g); scene.remove(wings); }
 }

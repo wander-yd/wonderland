@@ -1,4 +1,5 @@
 // Lotus: stands, sits, walks, breathes, blinks, and turns her head to whoever comes near. She walks when you are her, not yet on her own.
+import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { buildFigure } from '../wander/figure.js';
 import { createMotion } from '../wander/motion.js';
@@ -21,7 +22,7 @@ export const OUTFITS = [{ id: 'uniform', zh: '校服' }, { id: 'gown', zh: '燕�
 
 // build: the folder with her own file (her.json: skeleton, head, hair) and one file for each outfit.
 export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS[0].id, build = 'six', shape = null } = {}) {
-  const wear = OUTFITS.find(o => o.id === outfit) ?? OUTFITS[0], base = new URL('./', import.meta.url).href, load = async n => { const res = await fetch(`${base}${build}/${n}.json`); if (!res.ok) throw new Error(`${n}.json ${res.status}`); return res.json(); };
+  const wear = OUTFITS.find(o => o.id === outfit) ?? OUTFITS[0], base = new URL('./', import.meta.url).href, load = n => readModel(`${base}${build}/${n}.json`);
   const [her, set] = await Promise.all([load(wear.her ?? 'her'), load(wear.id)]), all = { ...set, size: her.size, bones: [...her.bones, ...(set.bones ?? [])], parts: [...her.parts, ...set.parts] }, made = await make('lotus', [all], shape), K = TALL * made.k, data = resize(all, K), across = data.size.across / made.across, along = data.size.along / made.along;
   let manner = { ...MANNER, seatThick: MANNER.seatThick * across, kneel: 0.2579 * across, lapUp: MANNER.lapUp * across + (along - 1) * 0.05, ...(along > K && { kneelUp: 0.0818 * across }), lapOut: MANNER.lapOut * across, lapAhead: MANNER.lapAhead * along }; for (const k in wear.manner) manner[k] = (manner[k] ?? 0) + wear.manner[k]; manner = made.manner(manner);
   const fig = await buildFigure(data, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, manner), floorLong = !!data.rows, skirt = floorLong ? createLongSkirt(fig, data.waist, data.rows, data.size) : data.waist ? createSkirt(fig, data.waist, data.size) : { update() {}, reset() {} }, wings = bones.wingL && createWings(fig);
