@@ -132,7 +132,7 @@ flowchart LR
 - `src/moves.js` 是規則：走多快、跳多高、蹲下和趴下要多少空間。
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
-- `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式。
+- `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
 - `src/save.js` 記住你上次站的地方。
 - `src/cast.js` 管你現在是誰。沒被選中的角色就待在家裏。
 

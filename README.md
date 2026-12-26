@@ -168,6 +168,8 @@ Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch
 
 Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
 
+The website, the APK and the EXE share one version number: `version` in `package.json`. A new feature raises the middle number, a small fix the last. [CHANGELOG.md](CHANGELOG.md) says what is new in each.
+
 ## Android and Windows apps
 
 `apps/` packs the same house into an APK and an EXE. Both work without the internet; `apps/check.mjs` compares every file in them with the ones the website serves. A release is the website, the APK and the EXE from one commit:
