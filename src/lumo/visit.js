@@ -62,20 +62,25 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     if (g.visible) { const far = eye.distanceTo(ball.center); draw(far < inked, fluff(far)); feel(dt, me.x, me.y + 0.05, me.z); }
   }
   // While you are him: he flies where you go, walks once he is on the floor (fly.js), settles on seats, and curls up on a bed.
-  const own = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, turn: 0, speed: 0, slope: 0, pose: 'hover', look: null, asleep: false, curious: false, eyes: 1 }; let begun = false;
+  // shift: from where he was to where you stand, on the first moments as him.
+  const own = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, turn: 0, speed: 0, slope: 0, pose: 'hover', look: null, asleep: false, curious: false, eyes: 1 }, shift = { x: 0, z: 0, t: 0 }; let begun = false;
   function play(dt, { player, rest, seen }) {
+    if (!begun) { const { me } = mind, x = shift.x - player.x, z = shift.z - player.z; if (Math.hypot(x, z) < 1.5 && Math.abs(own.y - player.y) < 9) { begun = true; Object.assign(shift, { x, z, t: 1.5 }); Object.assign(own, { x: player.x, z: player.z, facing: me.facing, turn: 0, vy: 0 }); } else shift.x = shift.z = 0; }
+    const ease = Math.exp(-dt * 3); shift.x *= ease; shift.z *= ease;
     const s = rest.seat, k = s ? rest.share * rest.share * (3 - 2 * rest.share) : 0, seatY = s ? FLOOR_Y[s.f] + s.h + MID : 0, f = player.flight, up = f.alt + MID, y = up + (seatY - up) * k, walks = !s && f.walking, far = !begun || Math.hypot(player.x - own.x, player.z - own.z) > 0.9 || Math.abs(y - own.y) > 1.5, was = own.y, turned = Math.atan2(Math.sin(player.facing - own.facing), Math.cos(player.facing - own.facing));
-    own.y = far ? y : own.y + (y - own.y) * (1 - Math.exp(-dt * (walks ? 16 : 7))); own.x = player.x; own.z = player.z; own.facing = player.facing; begun = true;
+    { const by = (y - own.y) * (1 - Math.exp(-dt * (walks ? 16 : 7))), top = (shift.t -= dt) > 0 ? 2.4 * dt : Infinity; own.y = far ? y : own.y + Math.max(-top, Math.min(top, by)); } own.x = player.x; own.z = player.z; own.facing = player.facing; begun = true;
     const e = 1 - Math.exp(-dt * 8); own.vx = s ? 0 : player.vx; own.vz = s ? 0 : player.vz; own.vy += ((far || !dt ? 0 : (own.y - was) / dt) - own.vy) * e; own.turn += ((far || !dt ? 0 : Math.max(-2.6, Math.min(2.6, turned / dt))) - own.turn) * e; own.speed = s ? 0 : player.speed;
     own.pose = k > 0.35 ? (s.pose === 'lie' ? 'curl' : 'sit') : walks ? (f.lying ? 'lie' : 'walk') : own.speed > 0.4 ? 'glide' : 'hover'; own.slope = walks ? f.slope : 0; own.asleep = s?.pose === 'lie' && rest.share === 1; own.eyes += ((own.asleep ? 0 : 1) - own.eyes) * (1 - Math.exp(-dt * 2.2));
-    move.update(dt, own); lumo.gills.update(dt, calm); g.visible = seen; if (seen) { const far = lens.getWorldPosition(eye).distanceTo(g.position); draw(inked > 0, fluff(far)); feel(dt, own.x, own.y + 0.05, own.z); }
+    own.x += shift.x; own.z += shift.z; move.update(dt, own); own.x = player.x; own.z = player.z; lumo.gills.update(dt, calm); g.visible = seen; if (seen) { const far = lens.getWorldPosition(eye).distanceTo(g.position); draw(inked > 0, fluff(far)); feel(dt, own.x, own.y + 0.05, own.z); }
   }
   // You become him, or he goes back to doing as he likes, from where you left him if that is somewhere he goes.
-  function away(on) {
-    g.visible = false; begun = false; first = true; if (on) return; const { me, air } = mind;
+  // stay: you leave him where he is, and life.js shows him the way if he does not fly there by himself.
+  function away(on, stay = false) {
+    const { me, air } = mind; if (on) { shift.x = me.x; shift.z = me.z; own.y = me.y; } g.visible = false; begun = false; first = true; if (on) return;
+    if (stay) { Object.assign(me, { x: own.x, y: own.y, z: own.z, facing: own.facing, turn: 0, vx: 0, vy: 0, vz: 0, down: 0 }); mind.start('hover'); return; }
     if (own.x || own.z) { const at = air.free(own.x, own.y, own.z) ? own : { x: 9.3, y: 1.3, z: 7.6 }; Object.assign(me, { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, down: 0 }); mind.start('hover'); }
     move.settle(me);
   }
-  const spot = () => ({ x: mind.me.x, y: 0, z: mind.me.z, facing: mind.me.facing });
+  const spot = () => ({ x: mind.me.x, y: 0, z: mind.me.z, facing: mind.me.facing });      // the floor below him; alt, from life.js, is how high he is himself
   return { wear: closet.wear, get wears() { return closet.wears; }, update, detail, away, spot, play, group: g, mind, move, fur };
 }

@@ -3,7 +3,7 @@
 import { feel as feelSky } from '../sky/sky.js';
 import * as THREE from 'three';
 import { glass } from '../mirror.js';
-import { roomAt } from '../world.js';
+import { inSight } from '../unseen.js';
 import { soak } from '../turns.js';
 import { FIRE, sources, flame } from '../light.js';
 import { createPlace } from '../place.js';
@@ -11,7 +11,7 @@ import { createWander } from './walker.js';
 import { renewer, dressed, discard, hairBox } from '../maker/renew.js';
 
 export const PLACE = { x: 9.53, y: 0, z: 9.26, facing: Math.PI }, STEP = 0.55;
-const KEY = 'wonderland:wander-sits', SIT = 1.1, SHUT = new Set(['toilet', 'storage', 'closet', 'bath', 'ensuite', 'dressing']);      // rooms he can't be seen from
+const KEY = 'wonderland:wander-sits', SIT = 1.1;
 const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
 export const keepPlace = world => createPlace(world, PLACE, 'wander');
 
@@ -42,6 +42,8 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
   function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (!on) { Object.assign(rest, { seat: null, share: 0, up: false }); body.speed = 0; rise(false); } return { x: body.x, y: body.y, z: body.z, facing: body.facing }; }
   function drive(dt, { player, rest: its, seen, who = null }) { Object.assign(body, { x: player.x, y: player.y, z: player.z, facing: player.facing }); group.visible = seen; if (!seen) return; wait = Math.min(wait, 0.12); light(dt); him.update(dt, player, its, felt, lens.position, who); }
   return {
+    // You leave him where he is, sitting or standing, and he goes on by himself (src/life). From here on drive() says where he is.
+    stay() { mine = false; risen = abroad = true; },
     rise, roam, drive, get up() { return !rest.seat; }, get door() { return { ...front }; }, get motion() { return motion; },
     get him() { return him; }, remake, get tall() { return him.tall; }, hairBox: () => hairBox(him), detail(to) { level = to; him.detail(to); }, wear: v => him.wear(v), get wears() { return him.closet.wears; }, get seated() { return sits; }, get share() { return rest.share; },
     seat(on) { if (on === sits) return; sits = on; busy = 2.5; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ } },
@@ -50,9 +52,9 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
     play(dt, { player, rest, seen, felt, eye, who = null }) { him.update(dt, player, rest, felt, eye, who); group.visible = seen; },
     // eyes: how high yours are above your feet.
     update(dt, player, eyes, watch) {
-      if (abroad) return; busy -= dt; const room = roomAt(player.x, player.y + 0.5, player.z).id;
+      if (abroad) return; busy -= dt;
       lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-      group.visible = !SHUT.has(room) && (view.intersectsSphere(ball) || glass.sees(ball)); if (!group.visible && busy < 0) return;
+      group.visible = inSight(world, lens, view, glass, ball); if (!group.visible && busy < 0) return;
       light(dt); move(dt, watch !== undefined ? watch : player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null);
     },
   };

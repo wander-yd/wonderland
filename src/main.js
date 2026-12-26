@@ -25,6 +25,7 @@ import { createCamera } from './camera.js';
 import { createStage } from './stage.js';
 import { createInput } from './input.js';
 import { createMap } from './map.js';
+import { createNames, NAMES } from './names.js';
 import { load, save } from './save.js';
 import { createRest } from './rest.js';
 import { createSound } from './sound.js';
@@ -157,7 +158,9 @@ function keepSpot() {
 }
 setInterval(keepSpot, 2000); addEventListener('pagehide', keepSpot);
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepSpot(); });
-const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'));
+const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'), { label: $('whois'), people: () => alive && names.mode !== 'hidden' ? life.everyone() : [], named: () => names.mode === 'names' });
+// Names over the heads and faces on the plan: one key goes through the three steps.
+const names = createNames({ box: $('names'), view, lens, world, player, people: () => life.everyone(), head: (id, v) => cast.list().find(p => p.id === id)?.body?.visible && beside.who !== id ? life.head(id, v) : null, off: () => photo.on || !!posing?.on || !!stage?.focus });
 
 const trees = createTrees(forest.group.children.filter(o => o.isInstancedMesh), scene.fog);
 const resize = () => { renderer.setDrawingBufferSize(innerWidth, innerHeight, quality.now.res); lens.aspect = innerWidth / innerHeight; lens.fov = lens.aspect < 1 ? 76 : 62; 
@@ -206,11 +209,13 @@ const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0
 menu.add({ tab: 'general', kind: 'pick', zh: '語言', options: Object.entries(LANGUAGES).map(([id, l]) => [id, l.name, true]), get: () => language.now, set: language.choose });
 menu.add({ tab: 'general', kind: 'pick', zh: '視角', options: [[false, '跟在後面'], [true, '第一人稱']], get: () => !camera.zoom, set: setZoom });
 menu.add({ tab: 'general', kind: 'switch', zh: '平面圖', get: () => !$('map').hidden, set: setMap });
+menu.add({ tab: 'general', kind: 'pick', zh: '角色名字', options: NAMES, get: () => names.mode, set: m => names.choose(m) });
+menu.add({ tab: 'general', kind: 'text', get: () => ({ names: '平面圖和頭上都有名字。', icons: '平面圖上是小圓臉，走近或滑鼠指到時頭上才出現名字。', hidden: '平面圖和頭上都不顯示。' })[names.mode] });
 menu.add({ tab: 'general', kind: 'pick', zh: '畫面上的按鈕', options: WAYS, get: () => clear.mode, set: clear.choose });
 menu.add({ tab: 'general', kind: 'text', get: () => ({ auto: '走動或轉視角時藏起來，停下來或點一下畫面就回來。', always: '走動時也留在畫面上。', hidden: '點一下畫面才出現幾秒。坐下、開關燈這類按鈕還是會出現。' })[clear.mode] });
 menu.add({ tab: 'general', kind: 'button', zh: '回客廳', run: goHome });
 const guide = addGuide({ menu, hint: $('help'), sheet: $('keys'), who: () => cast.who, free: () => !menu.isOpen && !photo.on });
-addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.target.type === 'text') return; if (e.code === 'KeyH') return photo.toggle(); if (photo.on && /^Key[PC]$/.test(e.code)) photo.set(false); if (e.code === 'KeyP') pickPose(); if (e.code === 'KeyC') pickWho(); if (posing.on) return; if (MOVES[e.code] && !(e.code === 'Space' && e.target.closest?.('button,input'))) move(MOVES[e.code]); if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') setMap(); if (e.code === 'KeyF') sitOrStand(); if (e.code === 'KeyE') useThing(); } });
+addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.target.type === 'text') return; if (e.code === 'KeyH') return photo.toggle(); if (photo.on && /^Key[PC]$/.test(e.code)) photo.set(false); if (e.code === 'KeyP') pickPose(); if (e.code === 'KeyC') pickWho(); if (posing.on) return; if (MOVES[e.code] && !(e.code === 'Space' && e.target.closest?.('button,input'))) move(MOVES[e.code]); if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') setMap(); if (e.code === 'KeyN') nextNames(); if (e.code === 'KeyF') sitOrStand(); if (e.code === 'KeyE') useThing(); } });
 
 // Jumping, crouching and lying down, by key or by the round buttons on a touch screen. From a seat they all get you up.
 const MOVES = { Space: 'jump', KeyX: 'crouch', KeyZ: 'prone' }, moveButtons = Object.fromEntries(Object.values(MOVES).map(n => [n, $(n)]));
@@ -343,9 +348,10 @@ const wardrobe = addCloset({ menu, tab: 'maker', who: () => cast.who, chosen: ma
 // Whoever is still out of sight has no home yet for the others.
 const residents = [{ id: 'wander', zh: 'Wander', home: () => wanderHome, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => home }, { id: 'daisy', zh: 'Daisy', home: () => daisyHome, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => metachanHome }].map(r => ({ ...r, home: () => hidden.has(r.id) ? null : r.home() }));
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
-const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') && !hidden.has('lumo') ? lumo : null, habits, lens, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still;
+const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') && !hidden.has('lumo') ? lumo : null, habits, lens, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was) };
 addFaces({ menu, face: () => cast.now?.here?.him?.face ?? null, posing: () => !!posing?.on });
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
+function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('角色名字：{what}', { what: to }), t('角色名字：{what}', { what: to })); }
 const lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
@@ -407,7 +413,7 @@ function step(dt) {
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
   clear.step(dt); offer(); lifePage.update(); beside.step(!menu.isOpen && !photo.on && !posing.on); offerSwap(); prompts.step(dt); for (const n of ['crouch', 'prone']) moveButtons[n].setAttribute('aria-pressed', player.flight ? n === 'prone' && player.flight.lying : player.moves.stance === n); nameMoves(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.water(baths.update(dt, player, rest, renderer.domElement.height)); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
-  drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); point.step(dt); pull.update(); posing.draw();
+  drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
 let self = null, own = true, flat = false;
@@ -430,7 +436,7 @@ function frame(now) {
   painting = keepPainting(breathe);
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { sky, capture, unseen, baths, point, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { sky, capture, unseen, baths, point, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 if (still) while (paintNext());
 else {

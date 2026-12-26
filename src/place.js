@@ -32,6 +32,6 @@ export function createSeating(world) {
   return rest => rest?.seat ? { ...rest.seat, along: rest.seat.pose === 'lounge' ? !rest.seat.floor : rest.seat.along || bench(rest.seat), basin: rest.seat.tub ? basinOf(furniture.find(f => f.id === rest.seat.tub)) : null, x: rest.seat.at[0], z: rest.seat.at[1], y: FLOOR_Y[rest.seat.f], share: rest.share, up: rest.up, from: rest.from } : null;
 }
 // The seat a resident has in this look of her room, for when you are her.
-export const ownSeat = ({ at, y = 0, h, facing }) => ({ f: 1, at, h: y + h, facing, look: [at[0] + Math.sin(facing) * 2, FLOOR_Y[1] + 1.1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh: '自己的位子' });
+export const ownSeat = ({ at, y = 0, h, facing }) => ({ f: 1, at, h: y + h, facing, look: [at[0] + Math.sin(facing) * 2, FLOOR_Y[1] + 1.1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh: '自己的位子', own: true });
 // Puts one seat in the list, or takes it out again.
 export function createOwnSeat() { let on = null; return p => { if (on) seats.splice(seats.indexOf(on), 1); on = p ? ownSeat(p) : null; if (on) seats.push(on); }; }

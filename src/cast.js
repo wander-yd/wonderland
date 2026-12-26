@@ -3,22 +3,25 @@
 //   cast.add({ id, zh, eye, home, place })         someone who lives here. home: a promise of { away(on), spot(), play(dt, now) }
 //   cast.add({ id, zh, load: async () => figure })  a guest, only here while played. figure: { group, motion, update(dt, player, rest, felt, eye), detail(level), eye }
 //   await cast.play(id), cast.remove(id), cast.who
+//   cast.house = { take(id), stay(id, was) }        who lives here by themselves (src/life): then nobody moves when you change over
 //
 // flies: gets about like Lumo, through the air and on the floor (src/lumo/fly.js).
 // eye: how high the eyes are, standing. up: how high they are over a seat, 1 for a person of Wander's size.
 import { EYE, clearShare } from './camera.js';
+import { seats } from './layout.js';
 import { createFlight } from './lumo/fly.js';
 
 const KEY = 'wonderland:who', FIRST = 'wander';
 export function createCast({ world, player, camera, rest, scene, quality, wish = null, fade = async f => f(), stepped = () => {}, changed = () => {} }) {
-  const people = new Map(); let who = FIRST, asked = wish, busy = false;
+  const people = new Map(); let who = FIRST, asked = wish, busy = false, aside = null;
   try { asked ??= localStorage.getItem(KEY); } catch { /* storage is off */ }
   const keep = id => { try { localStorage.setItem(KEY, id); } catch { /* storage is off */ } };
 
   function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; if (!p.flies) player.flight = null; else player.flight ??= createFlight(player, world); }
   // The nearest spot to this one where you can stand, with no wall in between.
-  function roomFor({ x, y, z, facing }) {
-    for (let r = 0; r < 2.5; r += 0.1) for (let i = 0; i < (r ? 24 : 1); i++) {
+  // least: how far from it at least, when somebody stands there.
+  function roomFor({ x, y, z, facing }, least = 0) {
+    for (let r = least; r < 2.5; r += 0.1) for (let i = 0; i < (r ? 24 : 1); i++) {
       const a = facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12, p = { x: x + Math.sin(a) * r, y, z: z + Math.cos(a) * r, facing }, floor = player.floorAt(p.x, p.z, y + 0.05);
       if (!player.blocked(p.x, p.z, floor) && Math.abs(floor - y) < 0.3 && clearShare(world, [x, y + 1.2, z], [p.x, y + 1.2, p.z]) === 1) return { ...p, y: floor };
     }
@@ -45,15 +48,24 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
       changed(); return p;
     },
     async remove(id) { const p = people.get(id); if (!p || !p.load) return; if (who === id) await cast.play(FIRST); people.delete(id); p.here?.gone?.(); changed(); },
-    // Become someone else, where they are now. The one you were goes home.
+    house: null,
+    // Become someone else, where they are now, sitting or lying if they are. The one you were stays where you leave them, and goes on by themselves.
     async play(id) {
       const p = people.get(id); if (!p || busy || id === who) return false; busy = true;
       try {
         await arrive(p).catch(e => { if (p.load) p.ready = null; throw e; });
         await fade(() => {
-          rest.leave(); const was = people.get(who), spot = p.here.spot(); who = id; leave(p);
-          if (was) back(was);
-          const at = roomFor(spot ?? player); if (at) { put(at); if (spot) { camera.yaw = at.facing + Math.PI; camera.pitch = 0.12; } }
+          // How you leave the one you were: in a seat, or on their feet. In their own seat they are at home.
+          const was = people.get(who), { house } = cast, { seat, share, from } = rest, up = rest.up, { stance, crouch, prone } = player.moves, left = { x: player.x, y: player.y, z: player.z, facing: player.facing, stance, crouch, prone, rest: seat && { seat, share, from: { ...from }, up } };
+          const home = !!seat && !up && (seat === was?.place?.seat || !!seat.own), now = house?.take(id) ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
+          who = id; leave(p); const stays = !!was && !home && !was.load && !!was.here && !!house?.stay(was.id, left); if (was) { if (stays) { was.place?.keep(); was.place?.empty(true); } else back(was); }
+          // And where the new one is.
+          const seated = now?.rest ?? (now?.own ? { seat: p.place?.seat ?? seats.find(s => s.own), ...now.own, from: roomFor(spot) ?? spot } : null);
+          if (seated?.seat) { stand(p); rest.take(seated.seat, seated.from, seated.share, seated.up); keep(id); return; }
+          // Lumo stays in the air just where he is, over a table too.
+          if (now?.alt !== undefined && p.flies) { stand(p); put({ x: now.x, y: now.y, z: now.z, facing: now.facing }); if (player.flight.start(now.alt)) { camera.yaw = now.facing + Math.PI; camera.pitch = 0.12; keep(id); return; } }
+          const at = roomFor(spot ?? start, stays && !spot ? 0.7 : 0) ?? roomFor(spot ?? start); if (at) { put(at); if (now && id !== 'lumo' && Math.hypot(at.x - now.x, at.z - now.z) > 0.02) { aside = { x: at.x, z: at.z }; Object.assign(player, { x: now.x, z: now.z }); }      // too close to a table for you: they step aside
+            if (now?.stance === 'crouch') Object.assign(player.moves, { stance: 'crouch', crouch: now.crouch }); if (spot) { camera.yaw = at.facing + Math.PI; camera.pitch = 0.12; } }
           stand(p); keep(id);
         });
         return true;
@@ -64,7 +76,10 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
     // Once everyone is in: nobody starts inside somebody else.
     settle() { if (player.blocked(player.x, player.z, player.y)) { const at = roomFor(player); if (at) put(at); } },
     // now: { seen, felt, eye }: whether you see yourself, the light on you, and where the camera is.
-    update(dt, now) { cast.now?.here?.play(dt, { player, rest, ...now }); },
+    update(dt, now) {
+      if (aside) { const dx = aside.x - player.x, dz = aside.z - player.z, d = Math.hypot(dx, dz), v = Math.min(d, 1.2 * dt); if (d < 0.01 || rest.seat || d > 2.6) aside = null; else { player.x += dx / d * v; player.z += dz / d * v; } }
+      cast.now?.here?.play(dt, { player, rest, ...now });
+    },
   };
   return cast;
 }
