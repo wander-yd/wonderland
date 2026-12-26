@@ -56,7 +56,7 @@ namespace Wonderland {
     const string Host = "wonderland.example";      // no real site can have this name. The choices are stored under it: never change it.
     static readonly Dictionary<string, string> Types = new Dictionary<string, string> {
       ["html"] = "text/html; charset=utf-8", ["js"] = "text/javascript; charset=utf-8", ["css"] = "text/css; charset=utf-8", ["json"] = "application/json",
-      ["wasm"] = "application/wasm", ["webp"] = "image/webp", ["png"] = "image/png", ["jpg"] = "image/jpeg", ["svg"] = "image/svg+xml", ["mp3"] = "audio/mpeg", ["txt"] = "text/plain; charset=utf-8" };
+      ["wasm"] = "application/wasm", ["bin"] = "application/octet-stream", ["webp"] = "image/webp", ["png"] = "image/png", ["jpg"] = "image/jpeg", ["svg"] = "image/svg+xml", ["mp3"] = "audio/mpeg", ["txt"] = "text/plain; charset=utf-8" };
     readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x1d, 0x27, 0x36) };
     readonly ZipArchive files = new ZipArchive(Program.Inside("house.zip"));
     FormWindowState before; bool full;
