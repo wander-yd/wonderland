@@ -82,5 +82,5 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
   const tints = new Map(); group.traverse(o => { if (o.material) tints.set(o.material, o.material.color.clone()); });
   const setLight = c => { for (const [m, own] of tints) m.color.copy(own).multiply(c); };
   pose('stand');
-  return { group, sun, bones, meshes, lines, gills, skin, pose, setLight };
+  return { group, sun, bones, meshes, lines, gills, pose, setLight };
 }
