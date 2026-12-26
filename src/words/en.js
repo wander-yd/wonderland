@@ -4,8 +4,8 @@ export default {
   // On the screen
   'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
   '換角色': 'Change character', '角色': 'Character', '視角': 'View', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
-  '第一人稱': 'First person', '起身': 'Get up', '坐下・{seat}': 'Sit · {seat}', '躺下・{seat}': 'Lie down · {seat}',
-  '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '換佈置・{look}': 'Change to · {look}', '沒換成，請再試一次': 'That didn’t work. Please try again',
+  '第一人稱': 'First person', '起身': 'Get up', 
+  '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
@@ -23,14 +23,14 @@ export default {
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
   '開關燈': 'Lights on and off', '走近燈或牆上的開關按 E': 'Press E beside a lamp or a switch on the wall', '走近燈或牆上的開關，點「關燈」或「開燈」': 'Go to a lamp or a switch on the wall and tap “Light off” or “Light on”', '選單「佈置」可以全部打開': 'Turn all on in Menu, “Rooms”',
-  '開燈・{lamp}': 'Light on · {lamp}', '關燈・{lamp}': 'Light off · {lamp}', '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
+  '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
   '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '床頭燈': 'bedside lamp', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room',
-  '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '半躺・{seat}': 'Lounge · {seat}', '去遊戲室玩': 'Play in the game room',
+  '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '去遊戲室玩': 'Play in the game room',
   '頭頂銀幕': 'Screen overhead', '地板沙發': 'floor sofa', '在地板沙發上滾來滾去': 'Roll about on the floor sofa', '躺下後按 W A S D 或方向鍵，按 F 起身': 'Lie down, then press W A S D or the arrow keys. F gets you up', '躺下後左手拖曳，點「起身」起來': 'Lie down, then drag with your left hand. “Get up” gets you up', '按 WASD 或方向鍵滾來滾去': 'WASD or the arrow keys roll you about', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
-  '電視': 'Television', '電視・{what}': 'TV · {what}', '關': 'Off', '遊戲': 'Game', '電影': 'Film', '我的影片': 'My video', '選一個影片檔': 'Choose a video file', '播放': 'Play', '影片音量': 'Video volume',
+  '電視': 'Television', '關': 'Off', '遊戲': 'Game', '電影': 'Film', '我的影片': 'My video', '選一個影片檔': 'Choose a video file', '播放': 'Play', '影片音量': 'Video volume',
   '正在打開影片…': 'Opening the video…', '這個影片在這裡放不出來。MP4 或 WebM 通常可以。': 'This video can’t be played here. MP4 or WebM usually works.', '影片只在這個瀏覽器裡播放，不會傳到網上。重新開啟後要再選一次。': 'The video only plays in this browser and is never uploaded. After reopening the page, choose it again.',
   '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
 
@@ -68,7 +68,7 @@ export default {
 
   // What everyone does, and what you do with them
   '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
-  '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat',
+  '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
   '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
   '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
@@ -88,7 +88,8 @@ export default {
   // The guide
   '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around', '選單「角色」': '“Character” in the menu', '右上角的眼睛': 'The eye at the top right', '右上角的相機': 'The camera at the top right', '選單「角色」的「上傳你的模型」': '“Upload your model” under “Character” in the menu', '右上角的平面圖': 'The floor plan at the top right', '右上角的平面圖，點一下打開或收起': 'The floor plan at the top right: tap to open or fold it',
   '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
-  '畫面上的按鈕': 'Buttons on the picture', '一直顯示': 'Always', '隱藏': 'Hidden', '走動或轉視角時藏起來，停下來或點一下畫面就回來。': 'They hide while you walk or look around, and come back when you stop or tap the picture.', '走動時也留在畫面上。': 'They stay while you walk.', '點一下畫面才出現幾秒。坐下、換佈置這類按鈕還是會出現。': 'A tap on the picture shows them for a few seconds. Buttons such as Sit still appear.',
+  '畫面上的按鈕': 'Buttons on the picture', '一直顯示': 'Always', '隱藏': 'Hidden', '走動或轉視角時藏起來，停下來或點一下畫面就回來。': 'They hide while you walk or look around, and come back when you stop or tap the picture.', '走動時也留在畫面上。': 'They stay while you walk.', '點一下畫面才出現幾秒。坐下、開關燈這類按鈕還是會出現。': 'A tap on the picture shows them for a few seconds. Buttons such as Sit still appear.',
+  '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '聊天': 'Chat',
   '走動時藏起的按鈕': 'Buttons hidden while walking', '停下來': 'Stand still', '點一下畫面': 'Tap or click the picture', '選單「設定」可以改成一直顯示': '“Settings” in the menu can keep them on',
   '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右上角的三條線': 'The three lines at the top right', 
   '用自己的模型': 'Use your own model', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
@@ -97,7 +98,7 @@ export default {
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', 'Q、E': 'Q, E', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel', '右邊用兩指縮放': 'Pinch on the right',
   '第一人稱、跟在後面': 'First person or from behind', '滾輪拉到最近': 'Zoom all the way in', '兩指拉到最近': 'Pinch all the way in', 
   '坐下、躺下': 'Sit or lie down', '走近後按 F': 'Walk up to the seat and press F', '走近後點「坐下」或「躺下」': 'Walk up to the seat and tap “Sit” or “Lie down”', '直接走開': 'Just walk away', '點「起身」': 'Tap “Get up”',
-  '換房間佈置': 'Change a room’s look', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前按 E': 'Press E at the butterfly picture, red ribbons or three rings by the door', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前點「換佈置」': 'Tap “Change to” at the butterfly picture, red ribbons or three rings by the door',
+  '換房間佈置': 'Change a room’s look', 
   '在廚房冰箱前按 E': 'Press E at the kitchen fridge', '在冰箱前點「打開冰箱」': 'Tap “Open the fridge” in front of it', '換衣服': 'Change clothes', '在二樓衣帽間的衣櫃前按 E': 'Press E at the closet in the dressing room upstairs', '在二樓衣帽間的衣櫃前點「打開衣櫃」': 'Tap “Open the closet” in the dressing room upstairs',
   '打開、關閉選單': 'Open and close the menu', '打開選單': 'Open the menu',
 

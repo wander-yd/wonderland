@@ -10,7 +10,7 @@ import * as metachan from './meta/styles.js';
 import { hangRings } from './meta/rings.js';
 import * as game from './game/styles.js';
 import { hangPlaque } from './game/plaque.js';
-import { tv, MODES as TV_MODES, nameOf } from './game/tv.js';
+import { tv, MODES as TV_MODES } from './game/tv.js';
 import { addTv } from './game/tv-page.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
@@ -36,6 +36,7 @@ import { icon } from './icons.js';
 import { createPhoto } from './photo.js';
 import { createBright } from './bright.js';
 import { createClear, WAYS } from './clear.js';
+import { createPrompts } from './prompts.js';
 import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
 import { createVisit } from './lumo/visit.js';
@@ -151,7 +152,7 @@ function makeRoom() { const [w, h] = free(); if (w < innerWidth || h < innerHeig
 const photo = createPhoto({ view, tip: $('tip'), changed: () => { makeRoom(); stage?.fit(); } });
 let posing = null, stage = null;
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
-const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) guide.done(); if (!on || tab !== 'maker') { pull.off(); stage?.open(false); } if (on && (tab === 'pose' || tab === 'maker') && player.moves.stance !== 'stand') player.moves.take('stand'); posing?.open(on && tab === 'pose'); resize(); if (on && tab === 'maker') stage?.open(true); if (!on) view.focus({ preventScroll: true }); }, moved: () => { makeRoom(); stage?.fit(); } });
+const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) guide.done(); if (!on || tab !== 'maker') { pull.off(); stage?.open(false); } if (on && (tab === 'pose' || tab === 'maker') && player.moves.stance !== 'stand') player.moves.take('stand'); posing?.open(on && tab === 'pose'); resize(); if (on && tab === 'maker') stage?.open(true); if (on && tab === 'rooms') showRoom(); if (!on) view.focus({ preventScroll: true }); }, moved: () => { makeRoom(); stage?.fit(); } });
 addEventListener('resize', () => { quality.moved(); resize(); });
 let drawnAt = 0;
 const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches, trees: (...a) => trees.update(...a) });
@@ -182,7 +183,7 @@ menu.add({ tab: 'general', kind: 'pick', zh: '語言', options: Object.entries(L
 menu.add({ tab: 'general', kind: 'pick', zh: '視角', options: [[false, '跟在後面'], [true, '第一人稱']], get: () => !camera.zoom, set: setZoom });
 menu.add({ tab: 'general', kind: 'switch', zh: '平面圖', get: () => !$('map').hidden, set: setMap });
 menu.add({ tab: 'general', kind: 'pick', zh: '畫面上的按鈕', options: WAYS, get: () => clear.mode, set: clear.choose });
-menu.add({ tab: 'general', kind: 'text', get: () => ({ auto: '走動或轉視角時藏起來，停下來或點一下畫面就回來。', always: '走動時也留在畫面上。', hidden: '點一下畫面才出現幾秒。坐下、換佈置這類按鈕還是會出現。' })[clear.mode] });
+menu.add({ tab: 'general', kind: 'text', get: () => ({ auto: '走動或轉視角時藏起來，停下來或點一下畫面就回來。', always: '走動時也留在畫面上。', hidden: '點一下畫面才出現幾秒。坐下、開關燈這類按鈕還是會出現。' })[clear.mode] });
 menu.add({ tab: 'general', kind: 'button', zh: '回客廳', run: goHome });
 const guide = addGuide({ menu, hint: $('help') });
 addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.target.type === 'text') return; if (e.code === 'KeyH') return photo.toggle(); if (photo.on && /^Key[PC]$/.test(e.code)) photo.set(false); if (e.code === 'KeyP') pickPose(); if (e.code === 'KeyC') pickWho(); if (posing.on) return; if (MOVES[e.code] && !(e.code === 'Space' && e.target.closest?.('button,input'))) move(MOVES[e.code]); if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') setMap(); if (e.code === 'KeyF') sitOrStand(); if (e.code === 'KeyE') useThing(); } });
@@ -197,16 +198,21 @@ const sitButton = $('rest');
 let rolled = false;
 function sitOrStand() { if (rest.seat ? rest.stand() : rest.sit()) sound.sit(); if (rest.seat?.pad && !rest.up && !rolled) { rolled = true; guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去'); } }
 sitButton.addEventListener('click', () => { sitOrStand(); view.focus(); });
-let offered = '';
+let offered = ''; const lying = s => s.pose === 'lie' || s.lean > 55;
 function offer() {
-  const s = rest.seat ?? rest.near, text = !s ? '' : rest.seat ? (rest.share === 1 ? t('起身') : '') : t(s.pose === 'lie' || s.lean > 55 ? '躺下・{seat}' : s.pose === 'lounge' ? '半躺・{seat}' : '坐下・{seat}', { seat: t(s.zh) });
-  if (text === offered) return; offered = text; sitButton.hidden = !text; sitButton.classList.toggle('quiet', !!rest.seat); if (text) sitButton.firstElementChild.textContent = text;
+  const s = rest.seat ?? rest.near, text = !s ? '' : rest.seat ? (rest.share === 1 ? t('起身') : '') : t(lying(s) ? '躺下' : s.pose === 'lounge' ? '半躺' : '坐下');
+  if (text === offered) return; offered = text; sitButton.hidden = !text; if (text) { sitButton.firstElementChild.textContent = text; prompts.pic('rest', rest.seat ? 'jump' : lying(s) ? 'prone' : 'seat'); }
 }
 
-// A room changes at the thing inside its door (three butterflies, ribbons or rings), or from the menu. Both keep the same choice.
+// A room changes from the menu.
 const swapButton = $('swap'); let turning = false, swapText = '';
+// The seat has to be in front of you, or right beside you, before its button says more than its key.
+const ahead = s => { const dx = s.at[0] - player.x, dz = s.at[1] - player.z, d = Math.hypot(dx, dz); return d < 0.5 || (dx * Math.sin(player.facing) + dz * Math.cos(player.facing)) / d > 0; };
+const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'rest' || !!rest.seat || !rest.near || !!rest.near.pad || ahead(rest.near) });
 const inside = r => roomAt(player.x, player.y + 0.5, player.z).id === r.id;
 function goTo(r) { const { at: [x, y, z], facing } = r.set.DOORWAY; rest.leave(); player.moves.reset(); Object.assign(player, { x, y, z, facing, vx: 0, vz: 0, vy: 0 }); camera.yaw = facing + Math.PI; camera.pitch = 0.12; }
+// The page of rooms opens at the room you are in.
+function showRoom() { const r = rooms.find(inside), row = r && [...document.querySelectorAll('#page-rooms fieldset')].find(e => e.querySelector('legend').textContent === t(r.zh)); row?.scrollIntoView({ block: 'nearest' }); }
 async function changeRoom(r, id) {
   if (turning || id === r.room.look.id) return; turning = true;
   try {
@@ -216,23 +222,18 @@ async function changeRoom(r, id) {
     r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); if (r.id === 'game') lumo?.mind.learn(); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
   } finally { veil.classList.remove('on'); turning = false; swapText = ''; menu.refresh(); }
 }
-const near = () => rest.seat ? undefined : rooms.find(r => r.set.inReach(player));
-async function changeNear() {
-  const r = near(); if (turning || !r) return;
-  try { await changeRoom(r, r.set.after(r.room.look.id).id); } catch (e) { console.warn(e); turning = true; swapButton.firstElementChild.textContent = t('沒換成，請再試一次'); setTimeout(() => { turning = false; }, 2500); }
-}
-// One key and one button for whatever is within reach: the fridge, or the thing that changes a room.
+// One key and one button for whatever is within reach: the fridge, the closet, the television or a lamp.
 const byFridge = () => !rest.seat && fridge.inReach(player);
 const byLamp = () => rest.seat || Math.abs(player.vy) > 0.5 ? null : lamps.near(player);
 const byClothes = () => !rest.seat && byCloset(player);
 // The television of the lounge, from the seats before it or standing at it.
 const tvLook = () => { const { look } = rooms.find(r => r.id === 'game').room; return look?.TV ? look : null; };
 const byTv = () => !!tvLook() && (rest.seat ? !!rest.seat.tv && !rest.up : player.y < 0.5 && player.x > 3.9 && player.x < 5 && player.z < 3.4);
-function useThing() { if (byTv()) { tv.next(); menu.refresh(); } else if (byFridge()) fridge.toggle(); else if (byClothes()) { maker.clothes(); wardrobe.open(); } else if (near()) changeNear(); else { const l = byLamp(); if (l) lamps.set(l.s, !lamps.on(l.s)); } }
+function useThing() { if (byTv()) { tv.next(); menu.refresh(); } else if (byFridge()) fridge.toggle(); else if (byClothes()) { maker.clothes(); wardrobe.open(); } else { const l = byLamp(); if (l) lamps.set(l.s, !lamps.on(l.s)); } }
 swapButton.addEventListener('click', () => { useThing(); view.focus(); });
 function offerSwap() {
-  if (turning) return; const r = near(), text = byTv() ? t('電視・{what}', { what: t(nameOf(tv.after())) }) : byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : byClothes() ? t('打開衣櫃') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : (l => l ? lamps.words(l) : '')(byLamp());
-  if (text === swapText) return; swapText = text; swapButton.hidden = !text; if (text) swapButton.firstElementChild.textContent = text;
+  if (turning) return; const l = byLamp(), [text, pic] = byTv() ? [t('換節目'), 'tv'] : byFridge() ? [t(fridge.open ? '關上冰箱' : '打開冰箱'), 'fridge'] : byClothes() ? [t('打開衣櫃'), 'hanger'] : l ? [t(lamps.on(l.s) ? '關燈' : '開燈'), 'lamp'] : [''];
+  if (text === swapText) return; swapText = text; swapButton.hidden = !text; if (text) { swapButton.firstElementChild.textContent = text; prompts.pic('swap', pic); }
 }
 menu.add({ tab: 'rooms', kind: 'pick', zh: '裝飾', options: decors.map(d => [d.id, d.zh]), get: () => festive.now, set: id => { festive.set(id); mirrors.forget(); } });
 for (const r of rooms) menu.add({ tab: 'rooms', kind: 'pictures', zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => changeRoom(r, id), go: () => goTo(r) });
@@ -348,7 +349,7 @@ function step(dt) {
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  clear.step(dt); offer(); lifePage.update(); offerSwap(); for (const n of ['crouch', 'prone']) moveButtons[n].setAttribute('aria-pressed', player.moves.stance === n); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  clear.step(dt); offer(); lifePage.update(); offerSwap(); prompts.step(dt); for (const n of ['crouch', 'prone']) moveButtons[n].setAttribute('aria-pressed', player.moves.stance === n); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
@@ -369,7 +370,7 @@ function frame(now) {
   painting = keepPainting(breathe);
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 if (still) while (paintNext());
 else {
