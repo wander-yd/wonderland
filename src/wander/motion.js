@@ -134,7 +134,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     st.up += ((st.v > 0.2 && dt > 0 ? clamp((st.y - was) / dt / st.v, -1, 1) : 0) - st.up) * ease(10);
     st.run += (smooth(st.v, 2.5, 3.6) - st.run) * ease(8); st.amp += ((st.v > 0.15 && !seat ? clamp(st.v / 1.2, 0.3, 1) : 0) - st.amp) * ease(9);
     { const a = b.wx === undefined || Math.hypot(b.wx, b.wz) < 0.1 ? 0 : Math.abs(turn(Math.atan2(b.wx, b.wz) - b.facing)), want = Math.min(1, Math.max(Math.abs(st.turnV) / 4.5, a / 1.2)); st.steer += (want - st.steer) * ease(want > st.steer ? 25 : 7); }      // how hard he is turning, 0..1
-    if (seat) { if (seat.up && !st.rising) st.rising = true; settle(b, seat); } else { st.seated = st.rising = false; st.still = st.v > 0.18 ? 0 : st.still + dt; if (st.v > 0.18 || st.moving && st.still < 0.12) walk(dt, b); else idle(dt, b); }      // passing through zero in an about-face is not a stop
+    if (seat) { if (seat.up && !st.rising) { st.rising = true; for (const [s] of SIDES) { const { x, y, z, facing } = seat.from; feet[s].keep = home(s, x, z, facing); feet[s].keep.y = floor(feet[s].keep.x, feet[s].keep.z, y, facing); } } settle(b, seat); } else { st.seated = st.rising = false; st.still = st.v > 0.18 ? 0 : st.still + dt; if (st.v > 0.18 || st.moving && st.still < 0.12) walk(dt, b); else idle(dt, b); }      // passing through zero in an about-face is not a stop
 
     // At rest the weight goes over to one leg, for an uneven few seconds at a time: hips first, then the chest, then the head.
     if (M.rest) {
@@ -204,8 +204,11 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   function advance(dt, b, seat, calm) {
     const n = seat || st.fresh || Math.hypot(b.x - st.x, b.z - st.z) > 0.9 ? 1 : Math.min(6, Math.ceil(dt * 60 - 0.2)), from = { x: st.x, y: seen.y, z: st.z, facing: st.facing };
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
-    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y;
+    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; api.act?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
   }
   const seen = { y: 0 };
-  return { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; } };
+  // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, and after it hold, a pose set by hand (src/pose/). Each is null or
+  // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free).
+  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, solve, size, act: null, hold: null, get free() { return !!(api.act?.legs || api.hold?.legs); } };
+  return api;
 }

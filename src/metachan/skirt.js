@@ -36,7 +36,7 @@ export function createSkirt({ bones, at }, waist, ROWS, size = 1) {
         if (seat) { const over = p.y - seat.y, ahead = p.z - seat.z; if (over < 0 && ahead < 0 && Math.abs(p.x) < seat.wide) { if (-over < -ahead || s < thigh * 0.75) p.y = seat.y; else p.z = seat.z; } }
       }
     }
-    if (k < 0.02) stride(walk);
+    stride(walk);
     for (let c = 0; c < C; c++) for (let i = 1; i <= ROWS; i++) { const b = bones[`skirt${c}_${i}`]; b.position.copy(now[c][i]); b.quaternion.copy(basis(now, c, i)).multiply(flat[c][i]); }
   }
   return { update, reset() { fresh = true; }, now, thigh, shin };

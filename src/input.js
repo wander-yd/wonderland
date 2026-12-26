@@ -1,7 +1,7 @@
 // Keyboard and mouse, plus two thumbs on a touch screen.
 export function createInput(el, camera, stick) {
   const down = new Set(), pointers = new Map();
-  const input = { stick: [0, 0], run: false, used: false };
+  const input = { stick: [0, 0], run: false, used: false, still: false, calm: false };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk
   const typing = e => e.ctrlKey || e.metaKey || e.altKey;
   addEventListener('keydown', e => {
     if (typing(e)) return;
@@ -18,7 +18,7 @@ export function createInput(el, camera, stick) {
     el.focus({ preventScroll: true });
     try { el.setPointerCapture(e.pointerId); } catch {}
     // The first finger on the left walks. Any other finger looks, and two of those pinch.
-    const walk = e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...pointers.values()].some(p => p.walk);
+    const walk = !input.still && !input.calm && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...pointers.values()].some(p => p.walk);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, walk });
     if (walk) { stick.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; input.used = true; }
   });
@@ -48,6 +48,7 @@ export function createInput(el, camera, stick) {
     camera.look((on('KeyE') - on('KeyQ')) * dt * 2, 0);
     let x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + input.stick[0];
     let z = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + input.stick[1];
+    if (input.still) x = z = 0;
     const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(camera.yaw), c = Math.cos(camera.yaw);
     x /= n; z /= n;
     return { x: x * c + z * s, z: z * c - x * s, run: !!on('ShiftLeft', 'ShiftRight') || input.run };
