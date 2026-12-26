@@ -1,0 +1,35 @@
+<!DOCTYPE html><meta charset="utf-8"><title>turnaround</title><style>body{margin:0}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
+<canvas id="c"></canvas>
+<script type="module">
+// Draws the files of one model as they were modelled, without perspective: from the front, the side and the back. Used by turnaround.cjs.
+import * as THREE from 'three';
+import { buildFigure } from '../src/people/figure.js';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.autoClear = false;
+let fig, scene;
+window.load = async (files, arm, legs) => {
+  const pieces = {}; files.forEach((_, i) => { pieces[i] = null; }); await Promise.all(files.map(async (f, i) => { const a = await fetch(f); if (!a.ok) throw new Error('not found: ' + f); pieces[i] = await a.json(); }));
+  fig = await buildFigure(pieces, new URL(files[0], location.href).href); scene = new THREE.Scene(); scene.add(fig.group); fig.group.visible = true; fig.setLight(new THREE.Color(1, 1, 1));
+  // The limbs turn to the angle they have on the sheet; the feet stay flat.
+  for (const [s, k] of [['L', 1], ['R', -1]]) { fig.bones['upperArm' + s].rotation.z += k * arm; fig.bones['upperLeg' + s].rotation.z += k * legs; fig.bones['foot' + s].rotation.z -= k * legs; }
+  fig.group.updateMatrixWorld(true);
+};
+// kind: flat (black on white), look (as it is drawn) or clay (grey, one light from the upper left, the true form without paint or ink).
+const PAINT = { flat: new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }), clay: new THREE.MeshLambertMaterial({ color: 0xc4c4c4, side: THREE.DoubleSide, flatShading: true }) }, lamp = new THREE.DirectionalLight(0xffffff, 2.6), all = new THREE.AmbientLight(0xffffff, 0.7);
+window.shot = ({ hide, kind, yaws, w, h, tall, low }) => {
+  const plain = PAINT[kind]; scene.add(lamp, lamp.target, all);
+  const names = new Set(), kept = []; fig.group.traverse(o => { if (!o.isMesh) return; names.add(o.name); kept.push([o, o.visible, o.material]); if (hide.includes(o.name) || o.name === 'ink' && (plain || hide.length)) o.visible = false; if (plain) o.material = plain; });
+  r.setPixelRatio(1); r.setSize(yaws.length * w, h); r.setClearColor(kind === 'flat' ? 0xffffff : 0xd4d4d4); r.setScissorTest(false); r.clear(); r.setScissorTest(true);
+  yaws.forEach((yaw, i) => {
+    const a = yaw * Math.PI / 180, m = tall / h, cam = new THREE.OrthographicCamera(-w * m / 2, w * m / 2, low + tall * 0.97, low - tall * 0.03, 0.1, 20);
+    lamp.position.set(Math.sin(a - 0.8) * 3, 3, Math.cos(a - 0.8) * 3); fig.sun.value.set(Math.sin(a + 0.4) * 0.7, 0.6, Math.cos(a + 0.4) * 0.7).normalize(); cam.position.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); cam.lookAt(0, 0, 0); r.setViewport(i * w, 0, w, h); r.setScissor(i * w, 0, w, h); r.clear(); r.render(scene, cam);
+  });
+  const url = document.getElementById('c').toDataURL('image/png'); for (const [o, v, mat] of kept) { o.visible = v; o.material = mat; } return { url, names: [...names] };
+};
+// The highest and lowest row of every part in the picture: where the chin, a hem or the top of a sock is.
+window.rows = (h, tall, low) => {
+  const out = {}, v = new THREE.Vector3(); fig.group.traverse(o => { if (!o.isSkinnedMesh || o.name === 'ink') return; const n = o.geometry.attributes.position.count, r = out[o.name] ??= [1e9, -1e9]; for (let i = 0; i < n; i++) { o.getVertexPosition(i, v); const y = h * (0.97 - (v.y - low) / tall); r[0] = Math.min(r[0], y); r[1] = Math.max(r[1], y); } });
+  return Object.entries(out).map(([n, [a, b]]) => `${n} ${a.toFixed(0)}-${b.toFixed(0)}`);
+};
+window.ready = true;
+</script>

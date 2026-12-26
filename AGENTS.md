@@ -13,6 +13,12 @@ A walkable 3D house in plain JavaScript modules and three.js. No build step, no 
 - Small sums come from `src/maths.js`.
 - `src/main.js` joins things and holds nothing else.
 
+## A new character, or a new body for an old one
+- Order: bare body in a plain base layer, bald head and face, hair, clothes one by one, finished still, movement, into the house. The owner looks four times: at the bare body, at the bald head, at the hair, at the finished still. Don't start the next part before the yes.
+- Before each look: `node tools/turnaround.cjs`, then the proportion check against the sheet, as in `docs/guide.md` (加一位角色). For the head also the profile check and `clay.png` (plain grey, no paint): a face that fits from the front can be flat. Always look from the side too. Show the sheet, the last version, this version and both outlines on each other, and name the three worst places.
+- Don't put a difference down to pose: turn the limbs (`--arm`, `--legs`) and measure again. Correct every difference over 5 %, or let the owner decide it. Passing is not approval.
+- Sheets stay out of this repository.
+
 ## Files
 - The first line of every file in `src` says in Traditional Chinese what it does; notes in English below. Above a number that is safe to change: `// 可以改：…`, saying what it does. Keep both when code moves. Use `//` for Chinese, not `/* */`.
 - `*-light.js`, `*-off.js` and `*.bin` are generated. Never edit them: `npm run bake`, `npm run pack`.
