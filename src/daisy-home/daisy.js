@@ -41,6 +41,7 @@ export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
     { names: ['hood'], part: 'hood', stiff: 9, drag: 0.24, fall: 0.6, sway: 0.10 * calm, limit: 0.12 },
     ...['La', 'Ra', 'Lb', 'Rb'].map((r, i) => ({ names: chain('ribbon' + r, 4), part: 'ribbon', along: 0.5, stiff: 0.35, drag: 0.12, fall: 2.2, sway: (r[1] === 'a' ? 0.20 : 0.28) * calm, limit: 2, keep: onto })),
   ]);
+  springs.guard = motion.guard;
 
   // Looking: the head follows within what a neck can do; when that isn't enough the chest helps a little, later than the head.
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, allow: true }, eye = new THREE.Vector3();

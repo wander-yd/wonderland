@@ -53,6 +53,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
     ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', along: 0.65, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.12 * calm, limit: 0.7, keep: lock })),
     ...['L', 'R'].map(s => ({ names: chain('wisp' + s, 3), part: 'wisp', along: 0.6, stiff: 2.2, drag: 0.12, fall: 0.8, sway: 0.34 * calm, limit: 0.8, keep: back('wisp' + s, 3) })),
   ]);
+  springs.guard = motion.guard;
 
   // Looking: the head follows within what a neck can do, the eyes are painted, so the head does all of it.
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, on: false, allow: true }, eye = new THREE.Vector3(), q = new THREE.Quaternion();

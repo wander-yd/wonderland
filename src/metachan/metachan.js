@@ -50,6 +50,7 @@ export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
     ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', along: 0.7, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.08 * calm, limit: 0.7, keep: clear(0.006) }))]),
     ...['L', 'R'].map(s => ({ names: chain('cuff' + s, 2), part: 'cuff', along: 0.6, stiff: 0.5, drag: 0.2, fall: 3.2, sway: 0.06 * calm, limit: way => 1.9 - 1.5 * smooth(clamp((way.y + 0.1) / 0.6, 0, 1)), keep: cuff(s === 'L' ? 1 : -1) })),
   ]);
+  springs.guard = motion.guard;
 
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, on: false, allow: true }, eye = new THREE.Vector3(), v = new THREE.Vector3();
   function look(dt, who) {

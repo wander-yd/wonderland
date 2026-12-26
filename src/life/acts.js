@@ -89,6 +89,8 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
     stop() { now = null; letGo(); },
     // What a hand holds on to while the rest goes on: { L, R }, each as in a pose. A gesture made with one hand changes over to the other (src/life/hands.js).
     link: null,
+    // Puts what they hold back into the hands, after something else has moved these (src/wander/guard.js).
+    follow() { if (prop) hold(holds); },
     // Everything back at once.
     drop() { now = own = null; leaving = []; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },
     // tied: only what the hands hold on to, in a jump.
@@ -111,10 +113,11 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
         ha.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(e.set(h.wrist[0] * D, h.wrist[1] * j * D, h.wrist[2] * j * D)));
         three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, smooth(h.w))); });
       }
-      hold(p.holds);
+      hold(p.holds); holds = p.holds;
       for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) own = null; }
     },
   };
+  let holds = null;
   // A thing in the hands: it stays between them until they have come down again.
   function hold(name) {
     if (name || now) prop = name ?? null; const g = prop && thing(prop); for (const o of things.values()) if (o !== g) o.visible = false; if (!g) return;

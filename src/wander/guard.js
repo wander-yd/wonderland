@@ -1,0 +1,101 @@
+// Keeps hands and forearms out of whatever somebody wears, in any gesture, pose or stance.
+//
+// The body with its clothes on is described by simple shapes: round every bone of the trunk and the legs a tube that is as wide, in each direction and at each
+// height, as the cloth there. They are measured from what is worn, once at every change of clothes, so new and brought clothes need no numbers of their own.
+// Each frame a few points of each arm are looked up in those tubes, and the arm gives way as far as they lie inside. Where nothing touches, nothing changes.
+import * as THREE from 'three';
+const SLICES = 9, WAYS = 16, LOW = -0.2, HIGH = 1.2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const TUBES = [['hips', 'spine'], ['spine', 'chest'], ['chest', 'neck'], ['upperLegL', 'lowerLegL'], ['lowerLegL', 'footL'], ['upperLegR', 'lowerLegR'], ['lowerLegR', 'footR']], ARM = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff)/, FREE = /^(neck|head|wing|tail|ext|hair|back|lock|wisp|bob|braid|ribbon|foot|toe)/;
+const LINES = /^(ink|hem|underhem|halo|glow|wing)$/;                               // outlines and wings are not something to lean on
+
+// skins: the meshes that are worn now, modelled in a frame where joint n stands at at[n].
+export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
+  const tubes = TUBES.filter(([a, b]) => at[a] && at[b]).map(([name, next]) => { const axis = at[next].clone().sub(at[name]), long = axis.length(); return { name, bone: bones[name], axis: axis.normalize(), long, wide: new Float32Array((SLICES + 1) * WAYS), bent: name.startsWith('upperLeg') ? new Float32Array((SLICES + 1) * WAYS) : null, m: new THREE.Matrix4(), inv: new THREE.Matrix4() }; });
+  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }; let ready = false;
+  const parent = { spine: of.hips, chest: of.spine, upperLegL: of.hips, upperLegR: of.hips, lowerLegL: of.upperLegL, lowerLegR: of.upperLegR };
+
+  // A wide skirt lies lower on a lap than it stands round a leg. So the thighs have a second shape, measured with every corner where it goes when both legs bend to sit.
+  const BEND = -1.4, X = V(1), moved = V(), knee = {}; for (const l of 'LR') knee[l] = of['upperLeg' + l].axis.clone().multiplyScalar(of['upperLeg' + l].long).applyAxisAngle(X, BEND).add(at['upperLeg' + l]);
+  const seated = (name, p, into) => { if (name.startsWith('skirt')) name = (p.y > at.lowerLegL.y ? 'upperLeg' : 'lowerLeg') + (p.x > 0 ? 'L' : 'R'); const l = name.at(-1); if (/^upperLeg[LR]$/.test(name)) return into.copy(p).sub(at[name]).applyAxisAngle(X, BEND).add(at[name]); if (/^(lowerLeg|foot|toe)[LR]$/.test(name)) return into.copy(p).sub(at['lowerLeg' + l]).add(knee[l]); if (/^knee[LR]$/.test(name)) return into.copy(p).sub(at['lowerLeg' + l]).applyAxisAngle(X, BEND / 2).add(knee[l]); return into.copy(p); };
+  // Notes a corner at v, seen from the joint, in the table of a tube.
+  function note(t, W, v) { const k = v.dot(t.axis); v.addScaledVector(t.axis, -k); const row = ((k / t.long - LOW) / (HIGH - LOW)) * SLICES; if (row < 0 || row > SLICES) return; const way = Math.round((Math.atan2(v.x, v.z) / TAU + 1) * WAYS) % WAYS, r = v.length(); for (const n of [Math.floor(row), Math.ceil(row)]) { const q = n * WAYS + way; if (r > W[q]) W[q] = r; } }
+
+  function measure(skins) {
+    for (const t of tubes) { t.wide.fill(0); t.bent?.fill(0); } const arms = { L: [], R: [] }, uppers = { L: [], R: [] }; let skirt = 0;
+    for (const mesh of skins) {
+      if (!mesh.isSkinnedMesh || LINES.test(mesh.name) || mesh.material.side === THREE.BackSide || mesh.material.transparent) continue; const g = mesh.geometry, { position: p, skinIndex: j, skinWeight: s } = g.attributes, seen = new Uint8Array(p.count), names = mesh.skeleton.bones.map(b => b.name), home = mesh.skeleton.bones.map(b => {
+        for (let o = b; o?.isBone; o = o.parent) { if (ARM.test(o.name)) return /^(lowerArm|upperArm)[LR]$/.test(o.name) ? 'arm ' + o.name : null; if (FREE.test(o.name)) return null; if (of[o.name]) return o.name; } return null; });
+      for (const i of g.index.array) {
+        if (seen[i]) continue; seen[i] = 1; let b = 0; for (let c = 1; c < 4; c++) if (s.getComponent(i, c) > s.getComponent(i, b)) b = c; let name = home[j.getComponent(i, b)]; if (!name) continue; v.fromBufferAttribute(p, i);
+        if (name.startsWith('arm')) { const l = name.at(-1), low = name[4] === 'l', a = at[name.slice(4)], e = w.copy(at[(low ? 'hand' : 'lowerArm') + l]).sub(a), long = e.length(), k = v.sub(a).dot(e.divideScalar(long)); if (k > 0 && k < long) (low ? arms : uppers)[l].push(v.addScaledVector(e, -k).length()); continue; }
+        if (/^(hips|spine)$/.test(name) && v.y < at.upperLegL.y - 0.08 * size) name = 'upperLeg' + (v.x > 0 ? 'L' : 'R');      // a skirt goes with the legs
+        if (name.startsWith('upperLeg') && v.y < at['lowerLeg' + name.at(-1)].y) name = 'lowerLeg' + name.at(-1);
+        // Where it would be on a lap, for the thigh of its side.
+        const l = v.x > 0 ? 'L' : 'R', thigh = of['upperLeg' + l]; if (v.y < at.spine.y) { moved.set(0, 0, 0); for (let c = 0; c < 4; c++) { const g = s.getComponent(i, c); if (g) moved.addScaledVector(seated(names[j.getComponent(i, c)], v, w), g); } if (/^skirt/.test(names[j.getComponent(i, b)])) skirt = 0.045 * size; else if (moved.sub(at[thigh.name]).applyAxisAngle(X, -BEND).z > -0.01) note(thigh, thigh.bent, moved); }      // only its upper half: nothing rests under a thigh
+        note(of[name], of[name].wide, v.sub(at[name]));
+      }
+    }
+    // Where no corner lies in a direction, its neighbours tell.
+    for (const t of tubes) for (const W of [t.wide, t.bent]) if (W) for (let n = 0; n <= SLICES; n++) { const row = W.subarray(n * WAYS, (n + 1) * WAYS), was = row.slice(); for (let i = 0; i < WAYS; i++) if (!was[i]) row[i] = Math.min(was[(i + 1) % WAYS] || was[(i + 2) % WAYS], was[(i + WAYS - 1) % WAYS] || was[(i + WAYS - 2) % WAYS]); }
+    // A skirt with bones of its own lies flat over both thighs, close to them (src/lotus/longskirt.js, src/lotus/skirt.js).
+    if (skirt) for (const l of 'LR') { const W = of['upperLeg' + l].bent; for (let n = 0; n <= SLICES; n++) { const high = W[n * WAYS]; if (high) for (let i = -4; i <= 4; i++) W[n * WAYS + (i + WAYS) % WAYS] = Math.min((high + skirt) / Math.max(0.01, Math.cos(i / WAYS * TAU)), 0.2 * size); } }
+    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); }
+    ready = true;
+  }
+  // How wide a tube is at a height (in rows) and a direction (in ways round).
+  function widthAt(W, row, a) { const n = Math.floor(row), fn = row - n, i = Math.floor(a), fi = a - i, at = (n, i) => W[n * WAYS + i % WAYS]; return (at(n, i) * (1 - fi) + at(n, i + 1) * fi) * (1 - fn) + (at(n + 1, i) * (1 - fi) + at(n + 1, i + 1) * fi) * fn; }
+  const round = (x, z) => (Math.atan2(x, z) / TAU + 1) * WAYS;
+  // How far a ball at p has to move to be out of one tube. Into: the way, in the figure's frame. It is the shortest way, or up from a lap when lift is on and that is not much further.
+  let lift = true;
+  function push(t, p, thick, into) {
+    v.copy(p).applyMatrix4(t.inv); const k = v.dot(t.axis), row = ((k / t.long - LOW) / (HIGH - LOW)) * SLICES; if (row <= 0 || row >= SLICES || parent[t.name]?.lies > 0.5 && (k < 0 || v.z < 0 || parent[t.name].hit)) return 0;      // over a lap only the thigh counts
+    v.addScaledVector(t.axis, -k); const r = v.length(), W = t.lies > 0.5 ? t.bent : t.wide, wide = widthAt(W, row, round(v.x, v.z)); if (!wide) return 0; const d = wide + thick - r; if (d <= 0) return 0;
+    if (lift && t.lies > 0.5) { const { x, z } = v; let front = widthAt(W, row, round(x, Math.max(z, Math.abs(x)))); for (let n = 0; n < 2; n++) front = widthAt(W, row, round(x, Math.sqrt(Math.max(1e-4, front * front - x * x)))); const up = Math.sqrt(Math.max(0, (front + thick) ** 2 - x * x)) - z; if (up > 0 && (up < 3 * d || up < 0.14 * size)) { into.set(0, 0, 1).addScaledVector(t.axis, -t.axis.z).normalize().transformDirection(t.m); return up; } }
+    into.copy(v).divideScalar(r || 1).transformDirection(t.m); return d;
+  }
+  // The two bones of an arm as lengths: puts the elbow back on its circle after either end was moved.
+  const line = V(), pole = V();
+  function joint(S, E, H, l1, l2) {
+    line.copy(H).sub(S); const far = clamp(line.length(), Math.abs(l1 - l2) + 0.01, (l1 + l2) * 0.9995); line.normalize(); H.copy(S).addScaledVector(line, far);
+    pole.copy(E).sub(S); pole.addScaledVector(line, -pole.dot(line)); if (pole.lengthSq() < 1e-10) pole.set(0, 0, -1); pole.normalize(); const k = (l1 * l1 + far * far - l2 * l2) / (2 * l1 * far); E.copy(S).addScaledVector(line, l1 * k).addScaledVector(pole, l1 * Math.sqrt(Math.max(0, 1 - k * k)));
+  }
+  // The points looked at: a share of the way from elbow to wrist, or beyond it along the hand.
+  const POINTS = [[0.05, 0], [0.3, 0], [0.55, 0], [0.8, 0], [1, 0.02], [1, 0.08], [1, 0.15]], ROUNDS = 7;
+  const arm = () => ({ hand: V(), elbow: V(), toHand: V(), toElbow: V(), lift: true }), state = { L: arm(), R: arm() }, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), hq = new THREE.Quaternion(), sm = new THREE.Matrix4(), um = new THREE.Matrix4(), lm = new THREE.Matrix4(), hm = new THREE.Matrix4(), S = V(), E = V(), H = V(), one = V(), E2 = V(), H2 = V(), p = V(), way = V(), best = V(), s3 = V();
+  const turn = (bone, above, from, to) => { above.decompose(s3, q, w); q2.setFromUnitVectors(from.normalize(), to.normalize()).multiply(q).premultiply(q.invert()); bone.quaternion.premultiply(q2); bone.updateMatrix(); };
+  // Once a frame, when everything else has had its say. Returns whether an arm was moved.
+  // seated: hands lie on the lap, so up is the only way there. on: whether the arms may be moved. Hair wants to know where they are in any case (hair).
+  function apply(dt, on = true, seated = false) {
+    if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
+    const ease = 1 - Math.exp(-dt * 16); let any = false;
+    for (const s of 'LR') {
+      const sh = bones['shoulder' + s], up = bones['upperArm' + s], lo = bones['lowerArm' + s], ha = bones['hand' + s], now = state[s]; if (!sh || !ha) continue; for (const b of [sh, up, lo, ha]) b.updateMatrix();
+      sm.multiplyMatrices(of.chest.m, sh.matrix); um.multiplyMatrices(sm, up.matrix); lm.multiplyMatrices(um, lo.matrix); hm.multiplyMatrices(lm, ha.matrix); S.setFromMatrixPosition(um); E.setFromMatrixPosition(lm); H.setFromMatrixPosition(hm); one.copy(at['hand' + s]).sub(at['lowerArm' + s]).normalize().transformDirection(hm);
+      const line3 = limbs[s]; line3[0].copy(S); line3[1].copy(E); line3[2].copy(H); if (!on) continue;
+      // Two tries when something is touched: up from the lap, and the shortest way out. The one that changes the pose less counts, and the last choice is kept unless the other is clearly better.
+      const l1 = S.distanceTo(E), l2 = E.distanceTo(H); let least = Infinity, chosen = now.lift; now.toHand.set(0, 0, 0); now.toElbow.set(0, 0, 0);
+      for (const up of seated ? [true] : [now.lift, !now.lift]) {
+        lift = up; E2.copy(E); H2.copy(H); let moved = false, left = 0;
+        for (let r = 0; r <= ROUNDS; r++) {
+          let most = 0.001, u = 0; for (const [k, on] of POINTS) for (const t of tubes) { p.copy(E2).lerp(H2, k).addScaledVector(one, on * size); const d = push(t, p, k < 1 ? sleeve[s] : 0.013 * size, way); t.hit = d > 0; if (d > most) { most = d; u = k; best.copy(way); } } left = most; if (most <= 0.001 || r === ROUNDS) break; moved = true;
+          const g = most / (u * u + (1 - u) * (1 - u)); E2.addScaledVector(best, g * (1 - u)); H2.addScaledVector(best, g * u); joint(S, E2, H2, l1, l2);
+        }
+        if (!moved) break; E2.sub(E).clampLength(0, 0.25 * size); H2.sub(H).clampLength(0, 0.25 * size); const cost = E2.length() + H2.length() + 8 * left + (up === now.lift ? 0 : 0.05 * size); if (cost < least) { least = cost; chosen = up; now.toHand.copy(H2); now.toElbow.copy(E2); }
+      }
+      now.lift = chosen; lift = true; H2.copy(now.toHand); E2.copy(now.toElbow);
+      now.hand.lerp(H2, ease); now.elbow.lerp(E2, ease); if (now.hand.lengthSq() + now.elbow.lengthSq() < 1e-7) continue; any = true;
+      E2.copy(E).add(now.elbow); H2.copy(H).add(now.hand); joint(S, E2, H2, l1, l2); line3[1].copy(E2); line3[2].copy(H2); hm.decompose(s3, hq, w);      // the hand itself keeps the way it points
+      turn(up, sm, v.copy(E).sub(S), out.copy(E2).sub(S)); um.multiplyMatrices(sm, up.matrix); lm.multiplyMatrices(um, lo.matrix); hm.multiplyMatrices(lm, ha.matrix); H.setFromMatrixPosition(hm); turn(lo, um, v.copy(H).sub(E2), out.copy(H2).sub(E2)); lm.multiplyMatrices(um, lo.matrix); lm.decompose(s3, q, w); ha.quaternion.copy(q.invert().multiply(hq));
+    }
+    return any;
+  }
+  // For what swings (src/wander/springs.js): moves a point of the room out of the arms and the legs. Long hair falls beside an arm or over a lap then, not through it.
+  const limbs = { L: [V(), V(), V()], R: [V(), V(), V()] }, home = new THREE.Matrix4(), back = new THREE.Matrix4(), h = V(), f = V(), legs = tubes.filter(t => /Leg|hips/.test(t.name)); let stale = true;
+  function hair(point) {
+    if (!ready) return; if (stale) { stale = false; home.copy(group.matrixWorld); back.copy(home).invert(); } h.copy(point).applyMatrix4(back); let hit = false;
+    for (const s of 'LR') { const [a, b, c] = limbs[s]; for (const [p, q, r] of [[a, b, upper[s]], [b, c, sleeve[s]]]) { const x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, k = clamp(((h.x - p.x) * x + (h.y - p.y) * y + (h.z - p.z) * z) / (x * x + y * y + z * z), 0, 1); f.set(h.x - p.x - x * k, h.y - p.y - y * k, h.z - p.z - z * k); const d = f.length(); if (d < r + 0.012 * size && d > 1e-6) { h.addScaledVector(f, (r + 0.012 * size) / d - 1); hit = true; } } }
+    for (const t of legs) { const d = push(t, h, 0.01 * size, f); t.hit = d > 0; if (d > 0) { h.addScaledVector(f, d); hit = true; } }
+    if (hit) point.copy(h).applyMatrix4(home);
+  }
+  return { measure, apply, hair, tubes, sleeve };
+}

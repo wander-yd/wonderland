@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { FLOOR_Y } from '../layout.js';
 import { createMotion } from '../wander/motion.js';
+import { createGuard } from '../wander/guard.js';
 import { groundOf } from '../wander/walker.js';
 import { materialsOf, dispose } from './load.js';
 
@@ -66,6 +67,16 @@ export function createFigure(model, world, { height, turn = 0, calm = 1 } = {}) 
   return model.bones ? person(model, world, height, calm) : thing(model, height, turn);
 }
 
+// Their arms keep out of their own body and clothes: the model is looked at once, in the pose the hidden skeleton rests in (src/wander/guard.js).
+function guardOf(scene, body, rig, at, owner, pass) {
+  pass(); body.updateMatrixWorld(true); const names = Object.keys(rig), into = body.matrixWorld.clone().invert(), pos = [], idx = [], p = V(); for (const n of names) rig[n].name = n;
+  const home = new Map(), of = b => { if (!home.has(b)) { let o = b; while (o && !owner.has(o)) o = o.parent; home.set(b, o ? names.indexOf(owner.get(o)) : -1); } return home.get(b); };
+  scene.traverse(o => { if (!o.isSkinnedMesh || !o.visible || !o.geometry.attributes.skinIndex) return; const { position, skinIndex: j, skinWeight: w } = o.geometry.attributes, step = Math.ceil(position.count / 20000);
+    for (let i = 0; i < position.count; i += step) { let b = 0; for (let c = 1; c < 4; c++) if (w.getComponent(i, c) > w.getComponent(i, b)) b = c; const n = of(o.skeleton.bones[j.getComponent(i, b)]); if (n < 0) continue; o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld).applyMatrix4(into); if (Number.isFinite(p.x + p.y + p.z)) { pos.push(p.x, p.y, p.z); idx.push(n, 0, 0, 0); } } });
+  const g = new THREE.BufferGeometry(), guard = createGuard({ group: body, bones: rig, at }); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(idx.map((_, i) => i % 4 ? 0 : 1), 4)); g.setIndex(pos.length ? [...Array(pos.length / 3).keys()] : []);
+  guard.measure([{ isSkinnedMesh: true, name: '', geometry: g, material: {}, skeleton: { bones: names.map(n => rig[n]) } }]); return guard;
+}
+
 function person(model, world, height, calm) {
   const { scene, vrm, bones: its } = model, group = new THREE.Group(), body = new THREE.Group(), holder = new THREE.Group();   // group: the size. body: where you are. holder: upright, facing front.
   holder.add(scene); straighten(holder, its); body.add(holder); group.add(body);
@@ -104,6 +115,7 @@ function person(model, world, height, calm) {
   const ground = (x, z, y) => real(x * k, z * k, y * k) / k; ground.wall = (x, z, y) => real.wall(x * k, z * k, y * k); ground.soft = (x, z, y) => real.soft(x * k, z * k, y * k) / k;
   const scaled = t => t && { ...t, y: t.y / k, mid: t.mid / k, deep: t.deep / k, next: by => scaled(t.next(by)) }; ground.tread = (x, z, y) => scaled(real.tread(x * k, z * k, y * k));
   const motion = createMotion({ group: body, bones: rig, at }, ground, { spread: Math.min(0.2, Math.max(0.06, at.upperLegL.x + 0.01)) });
+  motion.guard = guardOf(scene, body, rig, at, owner, pass);
   const own = { eye: 1.5, height: 0, natural, resize(h) { own.height = h; k = h / natural * leg / LEG; group.scale.setScalar(k); own.eye = Math.max(0.2, (head.y - low + Math.min(top - head.y, 0.13 * tall) * 0.5) * h / natural); motion.state.fresh = true; } };
   own.resize(height ?? heightFor(natural));
   const small = p => p && { ...p, x: p.x / k, y: p.y / k, z: p.z / k };
