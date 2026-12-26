@@ -82,17 +82,15 @@ const LOOK = {
   velvet: (e, s) => `
   c *= mix(vec3(0.88, 0.70, 0.78), vec3(1.0), smoothstep(-0.75, 0.45, d));` + (s > 1 ? `
   { vec3 q = abs(vFlat); float along = vRest.z - 0.5 * vRest.y, side = q.y > q.x ? vRest.x : vRest.y + 0.5 * vRest.z; vec4 g = texture2D(grain, vec2(side / 0.17, along / 0.085)), h = texture2D(grain, vec2(side, along) / 0.33);
-    c *= 1.0 + 0.13 * (g.r - 0.5); c *= mix(vec3(0.985, 0.955, 0.965), vec3(1.01), smoothstep(0.25, 0.75, h.a)); }` : '') + (s > 2 ? `
-  { ${TUFT('vRest')} c *= mix(1.0, 0.92 + 0.14 * smoothstep(0.15, 1.0, hair), smoothstep(1.0, 0.35, max(fwidth(q.x), max(fwidth(q.y), fwidth(q.z))))); }` : '') + `
+    c *= 1.0 + 0.13 * (g.r - 0.5); c *= mix(vec3(0.985, 0.955, 0.965), vec3(1.01), smoothstep(0.25, 0.75, h.a)); }` : '') + (s > 1 ? `
+  { ${TUFT('vRest')} c *= mix(1.0, 0.985 + 0.05 * smoothstep(0.35, 0.95, hair), 1.0 - smoothstep(0.6, 1.3, max(fwidth(q.x), max(fwidth(q.y), fwidth(q.z))))); }` : '') + `
   c += (c * 0.16 + lamp * vec3(0.03, 0.02, 0.025)) * away * away * smoothstep(-0.5, 0.5, d + 0.4 * N.y);`,
-  // The hairs over it (src/lumo/fur.js): the same without the grain, because they are drawn several times over.
-  pile: e => LOOK.velvet(e, 1),
   // Lumo's gills: a pale quill, fine barbs, and an edge that frays. vPetal: along the petal, across it, which one, and how far out on the gill.
   feather: (e, s) => `
   { float u = vPetal.x, v = abs(vPetal.y), barb = 0.5; c *= mix(vec3(0.80, 0.62, 0.74), vec3(1.0), smoothstep(0.0, 0.55, u));
     c = mix(c, c * vec3(1.03, 1.16, 1.36), 0.8 * smoothstep(0.45, 1.0, vPetal.w)); c *= mix(vec3(1.0), vec3(0.88, 0.70, 0.76), smoothstep(0.55, 1.0, v) * 0.65);` + (s > 1 ? `
     barb = ${BARB}; c *= 1.0 + 0.26 * (barb - 0.5);` : '') + `
-    c = mix(c, c * vec3(1.05, 1.20, 1.18), 0.55 * smoothstep(0.10, 0.0, v)); c *= mix(vec3(0.93, 0.80, 0.86), vec3(1.0), smoothstep(-0.5, 0.3, d));
+    c = mix(c, c * vec3(1.05, 1.20, 1.18), 0.55 * (1.0 - smoothstep(0.0, 0.10, v))); c *= mix(vec3(0.93, 0.80, 0.86), vec3(1.0), smoothstep(-0.5, 0.3, d));
     ${FRAY('barb')} if (diffuseColor.a < 0.08) discard; }`,
   // Paw pads: smooth and springy, with one soft highlight.
   pad: () => `

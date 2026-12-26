@@ -21,7 +21,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   const base = new URL('./', import.meta.url).href;
   const lumo = await buildLumo(await readModel(base + 'lumo.json'), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
   g.scale.setScalar(LONG); g.visible = false; scene.add(g); let wait = 0, first = true;
-  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo), fur = createFur(lumo, lumo.skin, finish);
+  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo), fur = createFur(lumo);
   await turn();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm, also }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
   move.settle(mind.me); await turn();
