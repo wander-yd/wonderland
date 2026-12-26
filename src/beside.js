@@ -1,5 +1,6 @@
 // What you can do with someone near (wave, chat, hug, come along): one button in the corner, or a click on them, opens a small menu beside their head.
 // The buttons themselves are #meet, filled in by src/life/page.js, with their keys; those work without opening it. When there is only one thing to do, the corner button does that at once.
+// While you hold a hand or carry Lumo, only what ends or changes that is offered, and near() is the one you hold.
 import * as THREE from 'three';
 import { t } from './words.js';
 
@@ -23,7 +24,7 @@ export function createBeside({ box, row, button, lens, near, head, pic, focus })
     open, get who() { return who; },
     step(free) {
       const n = near(), can = row.hidden || !free ? [] : all(); if (who && (!can.length || n?.id !== who)) open(null); if (who) place();
-      const text = !n || !can.length ? '' : can.length === 1 ? can[0].querySelector('span').textContent : t('互動'); if (text === said) return; said = text; button.hidden = !text; if (text) { word.textContent = text; pic(can.length === 1 ? 'hand' : 'people'); }
+      const text = !n || !can.length ? '' : can.length === 1 ? can[0].querySelector('span').textContent : t('互動'); if (text === said) return; said = text; button.hidden = !text; if (text) { word.textContent = text; pic(can.length > 1 ? 'people' : can[0].dataset.icon); }
     },
   };
 }

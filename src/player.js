@@ -23,8 +23,9 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   };
   p.solid = (x, z, feet, step = BODY.step, tall = BODY.tall, half = BODY.half) => world.solids.some(b => p.over(b, x, z, half) && b.y1 > feet + step && b.y0 < feet + tall);
   // Someone else is only in the way of coming closer, so that two who ended up together can always part.
+  // mate: the one whose hand you hold is not in your way either.
   // through: walks through people for now, for whoever is stuck between them. met: who was in the way of the last move.
-  const met = (x, z, feet) => !p.through && world.people?.some(q => q.on && q.id !== me && Math.abs(q.y - feet) < 1.2 && Math.hypot(x - q.x, z - q.z) < Math.min(q.r, Math.hypot(p.x - q.x, p.z - q.z) - 1e-4) && !!(p.met = q));
+  const met = (x, z, feet) => !p.through && world.people?.some(q => q.on && q.id !== me && q.id !== p.mate && Math.abs(q.y - feet) < 1.2 && Math.hypot(x - q.x, z - q.z) < Math.min(q.r, Math.hypot(p.x - q.x, p.z - q.z) - 1e-4) && !!(p.met = q));
   p.blocked = (x, z, feet, step, tall) => met(x, z, feet) || p.solid(x, z, feet, step, tall);
 
   // dx, dz: wanted direction in world space, length 0 to 1. pace: metres per second at full length, for whoever walks at their own.
@@ -42,8 +43,8 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     p.vx += (p.wx - p.vx) * ease;
     p.vz += (p.wz - p.vz) * ease;
     // Small moves, one axis at a time, so walls are slid along and never skipped.
-    const n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / 0.08)), tall = moves.tall(), step = moves.air ? 0.08 : crawl ? 0.12 : BODY.step;
-    const [x0, z0, x1, z1] = outdoors.bounds, ox = p.x, oz = p.z, free = (x, z) => !p.blocked(x, z, p.y, step, tall) && (!crawl || moves.prone < 1 || moves.lies(x, z, p.y, p.facing));
+    const n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / 0.08)), tall = moves.tall();
+    const [x0, z0, x1, z1] = outdoors.bounds, ox = p.x, oz = p.z, step = () => moves.air ? 0.08 : crawl ? 0.12 : BODY.step, free = (x, z) => !p.blocked(x, z, p.y, step(), tall) && (!crawl || moves.prone < 1 || moves.lies(x, z, p.y, p.facing));
     for (let i = 0; i < n; i++) {
       const nx = Math.min(x1, Math.max(x0, p.x + p.vx * dt / n));
       if (free(nx, p.z)) p.x = nx; else p.vx = 0;
@@ -53,7 +54,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
       const y = p.floorAt(p.x, p.z, p.y);
       if (y >= p.y) { p.y = y; p.vy = 0; }                       // stairs and steps up
       else if (p.y - y < 0.3) p.y = y;                           // stay on stairs going down
-      else { moves.air = true; p.vy = 0; }                       // over an edge
+      else { moves.air = true; p.vy = 0; }                       // over an edge: from here on the rest of this move is in the air too
     }
     if (moves.air) {
       const was = p.y, lid = p.vy > 0 ? moves.ceiling() : Infinity; p.y += p.vy * dt - FALL * dt * dt / 2; p.vy -= FALL * dt; if (p.y > lid) { p.y = Math.max(was, lid); p.vy = Math.min(0, p.vy); }

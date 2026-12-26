@@ -37,7 +37,7 @@ export function createPoint({ view, lens, world, frame, free }) {
       x0 = Math.max(6, x0 - 5); y0 = Math.max(6, y0 - 5); x1 = Math.min(innerWidth - 6, x1 + 5); y1 = Math.min(innerHeight - 40, y1 + 5);
       frame.style.cssText = `left:${x0}px;top:${y0}px;width:${Math.max(20, x1 - x0)}px;height:${Math.max(20, y1 - y0)}px`; const text = t(aim.zh); if (word.textContent !== text) word.textContent = text;
     }
-    frame.classList.toggle('on', on); frame.classList.toggle('word', on && !!aim.word);
+    frame.classList.toggle('on', on); frame.classList.toggle('big', on && frame.offsetWidth * frame.offsetHeight > innerWidth * innerHeight * 0.4); frame.classList.toggle('word', on && !!aim.word);
   }
   view.addEventListener('pointermove', e => {
     if (down?.id === e.pointerId && Math.hypot(e.clientX - down.x, e.clientY - down.y) > (e.pointerType === 'mouse' ? TAP.far : TAP.finger)) down = null;

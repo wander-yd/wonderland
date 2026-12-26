@@ -32,11 +32,13 @@ const GROUPS = [
   ]],
   ['和別人', [
     { what: '打開互動選單', keys: 'T @click', touch: '@tap', note: '走近後按 T，或點對方', tapNote: '走近後點對方' },
-    { what: '揮手', keys: '1', touch: '@hand' },
+    { what: '揮手', keys: '1', touch: '@wave' },
     { what: '聊天', keys: '2', touch: '@chat', not: 'lumo' },
     { what: '擁抱、摸摸', keys: '3', touch: '@heart', not: 'lumo' },
     { what: '摸摸', keys: '3', touch: '@heart', only: 'lumo' },
     { what: '跟我來', keys: '4', touch: '@steps', note: '再按一次就不用跟了' },
+    { what: '牽手、放手', keys: '5', touch: '@hand' },
+    { what: '抱起 Lumo、放下', keys: '2', touch: '@carry', not: 'lumo' },
   ]],
   ['房間和家具', [
     { what: '用滑鼠點', keys: '@click', touch: '@tap', note: '燈、開關、椅子、電視、冰箱', tapWhat: '直接點東西', tapNote: '燈、開關、椅子、電視、冰箱' },

@@ -73,7 +73,7 @@ fieldset>.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8p
 /* The menu beside someone (src/beside.js), and the frame round what the pointer is on (src/point.js) */
 #beside{position:fixed;padding:5px;border-radius:16px;background:var(--glass);box-shadow:0 2px 14px #0006}#beside[hidden],#meet[hidden]{display:none}#meet{display:grid;gap:2px}
 #meet button{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:11px;background:none;color:#fff;white-space:nowrap}#meet button[hidden]{display:none}#meet .icon{width:20px;height:20px}#meet kbd{margin-left:auto;background:#fff3}
-#aim{position:fixed;box-sizing:border-box;border:2px solid #fff;border-radius:12px;opacity:0;pointer-events:none;box-shadow:0 0 12px #ffdca5aa,inset 0 0 12px #ffdca566;transition:opacity .2s}#aim.on{opacity:.85}#aim span{position:absolute;left:50%;top:calc(100% + 6px);translate:-50% 0;padding:3px 10px;border-radius:12px;background:var(--glass);color:#fff;font-size:13px;white-space:nowrap}#aim.word{border-color:#0000;box-shadow:none}#aim.word span{top:auto;bottom:calc(100% + 2px)}
+#aim{position:fixed;box-sizing:border-box;border:2px solid #fff;border-radius:12px;opacity:0;pointer-events:none;box-shadow:0 0 12px #ffdca5aa,inset 0 0 12px #ffdca566;transition:opacity .2s}#aim.on{opacity:.85}#aim span{position:absolute;left:50%;top:calc(100% + 6px);translate:-50% 0;padding:3px 10px;border-radius:12px;background:var(--glass);color:#fff;font-size:13px;white-space:nowrap}#aim:is(.word,.big){border-color:#0000;box-shadow:none}#aim.word span{top:auto;bottom:calc(100% + 2px)}
 .pick input,.cards input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .pick span{display:grid;place-items:center;min-height:42px;border-radius:10px;white-space:nowrap}.pick:not(.many) span{white-space:normal;text-align:center;line-height:1.2;padding:0 4px}
 .pick.many{flex-wrap:wrap;gap:6px;padding:0;background:none}.pick.many label{flex:0 0 auto}.pick.many span{min-width:48px;padding:0 14px;border-radius:22px;background:var(--soft);font-size:15px}
@@ -152,7 +152,7 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 <div id="veil"></div>
 <div id="aim" aria-hidden="true"><span></span></div>
 <div id="acts"><button id="greet" hidden><span></span><kbd>T</kbd></button><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
-<div id="beside" hidden><div id="meet" hidden><button id="wave" data-icon="hand" hidden><span></span><kbd>1</kbd></button><button id="talk" data-icon="chat" hidden><span></span><kbd>2</kbd></button><button id="hug" data-icon="heart" hidden><span></span><kbd>3</kbd></button><button id="along" data-icon="steps" hidden><span></span><kbd>4</kbd></button></div></div>
+<div id="beside" hidden><div id="meet" hidden><button id="wave" data-icon="wave" hidden><span></span><kbd>1</kbd></button><button id="talk" data-icon="chat" hidden><span></span><kbd>2</kbd></button><button id="hug" data-icon="heart" hidden><span></span><kbd>3</kbd></button><button id="along" data-icon="steps" hidden><span></span><kbd>4</kbd></button><button id="hand" data-icon="hand" hidden><span></span><kbd>5</kbd></button></div></div>
 <div id="help" role="status"></div>
 <section id="keys" data-t-label="所有按鍵" hidden></section>
 <div id="tip" class="gone" role="status"></div>

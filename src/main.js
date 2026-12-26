@@ -12,10 +12,12 @@ import * as game from './game/styles.js';
 import { hangPlaque } from './game/plaque.js';
 import { tv, MODES as TV_MODES } from './game/tv.js';
 import { addTv } from './game/tv-page.js';
+import * as bedroom from './bedroom/styles.js';
+import { hangCompass } from './bedroom/compass.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
-import { breathe, gently, holdSoak } from './turns.js';
+import { breathe, gently, holdSoak, pace, crawling } from './turns.js';
 import { createTracer, sources, flame, FIRE } from './light.js';
 import { fire } from './layout.js';
 import { createPlayer } from './player.js';
@@ -88,6 +90,7 @@ const rooms = [
   { id: 'daisy', zh: 'Daisy 的臥室', set: daisy, sign: hangRibbons },
   { id: 'reserved', zh: 'Metachan 的臥室', set: metachan, sign: hangRings },
   { id: 'game', zh: '遊戲室', set: game, sign: hangPlaque },
+  { id: 'bedroom', zh: 'Wander 的臥室', set: bedroom, sign: hangCompass },
 ];
 const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.mix, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); }, changed: () => { mirrors.forget(); menu.refresh(); } });
 const loadLook = async (r, id) => { const look = await r.set.load(id); if (!lamps.on('look:' + r.id)) look.unlit = await look.dim().catch(() => null); return look; };
@@ -266,7 +269,7 @@ const daisysPlace = keepDaisysPlace(world), wandersPlace = keepWandersPlace(worl
 const npc = id => cast.who !== id;                                    // at home, because you are someone else
 // Who has to be there when the house opens: you, and those you could see from where you start. The others come one after the other once it is open, so you get in sooner.
 const first = { wander: player.y < 1.9, daisy: player.y < 1.9, lotus: player.y > 1.9, metachan: player.y > 1.9 }; let open, turnOf = new Promise(k => { open = k; }); const settled = {}, hidden = new Set();
-const me = lastWho === 'lumo' || lastWho in first ? lastWho : 'wander', soon = id => still || first[id] || id === me, coming = (id, come) => { if (soon(id)) return come(); hidden.add(id); const p = turnOf.then(() => { holdSoak(); return come(); }); turnOf = new Promise(k => { settled[id] = k; }); return p; };
+const me = lastWho === 'lumo' || lastWho in first ? lastWho : 'wander', soon = id => still || first[id] || id === me, coming = (id, come) => { if (soon(id)) return come(); hidden.add(id); const p = Promise.race([turnOf, crawling]).then(() => { holdSoak(); return come(); }); turnOf = new Promise(k => { settled[id] = k; }); return p; };
 let lumo = null;
 const lumoReady = coming('lumo', () => createVisit(scene, lens, tracer, world, [daisysPlace.block, wandersPlace.block])).then(l => { lumo = l; quality.follow(level => l.detail(level)); return l; });
 
@@ -329,7 +332,7 @@ point.add(() => { const s = tvLook()?.TV; return s && inside(rooms.find(r => r.i
 point.add(() => !rest.seat && fridge.inReach(player) ? [{ id: 'fridge', zh: fridge.open ? '關上冰箱' : '打開冰箱', box: fridge.box, use: () => fridge.toggle() }] : []);
 point.add(() => byClothes() ? [{ id: 'closet', zh: '打開衣櫃', box: [12.5, 3, 5.5, 12.68, 5.1, 7.25], use: useThing }] : []);
 point.add(() => life.around().map(q => ({ id: 'who:' + q.id, zh: '互動', word: true, box: q.box, use: () => { if (beside.who === q.id) beside.open(null); else if (life.pick(q.id)) { lifePage.update(); beside.open(q.id); } } })));
-const beside = createBeside({ box: $('beside'), row: $('meet'), button: $('greet'), lens, near: () => life.near, head: (id, v) => life.head(id, v), pic: name => prompts.pic('greet', name), focus: () => view.focus() });
+const beside = createBeside({ box: $('beside'), row: $('meet'), button: $('greet'), lens, near: () => life.holding ?? life.near, head: (id, v) => life.head(id, v), pic: name => prompts.pic('greet', name), focus: () => view.focus() });
 // A tap on nothing shuts the small menu, and lets go of who was picked.
 point.taps.push(it => { if (!String(it?.id).startsWith('who:')) { beside.open(null); life.pick(null); } });
 posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who });
@@ -338,7 +341,7 @@ let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
-  if (!seated) player.update(dt, go.x, go.z, go.run);
+  if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));
   // Through your own eyes and in front of a mirror, your body turns with your look, so that you face yourself.
   if (!seated && glass.on && !camera.dist && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;
   posing.step(dt); stage.step(dt); camera.update(dt, posing.focus ?? stage.focus ?? player); mirrors.aim(dt, lens);
@@ -361,6 +364,7 @@ function step(dt) {
   if (npc('lotus')) home?.update(dt, player, camera, life.watch('lotus')); if (npc('metachan')) metachanHome?.update(dt, camera, life.watch('metachan'));
   if (npc('daisy')) daisyHome?.update(dt, player, eyes, life.watch('daisy')); if (npc('wander')) wanderHome?.update(dt, player, eyes, life.watch('wander'));
   cast.update(dt, { who: life.eyes, seen: shown, felt: feel, eye: seen || !glass.on ? lens.position : glass.eye.position });
+  if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen; if (self && !seen) self.visible = false;
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
@@ -379,7 +383,7 @@ function draw() {
 function frame(now) {
   requestAnimationFrame(frame);
   if (!quality.due(now)) return;
-  const raw = (now - last) / 1000; last = now;
+  const raw = (now - last) / 1000; last = now; pace(raw * 1000);
   const dt = Math.min(0.1, Math.max(0, raw));
   quality.frame(raw, painting); settings.frame(raw);                // painting says nothing about the speed
   step(dt); draw();

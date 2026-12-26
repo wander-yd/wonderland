@@ -3,7 +3,7 @@
 import { icon } from './icons.js';
 
 const NAMED = 3.5;                                                       // seconds the name stays
-const PICS = { greet: 'people', swap: 'hand', rest: 'seat' };
+const PICS = { greet: 'people', swap: 'lamp', rest: 'seat' };
 
 // box: #acts. Its buttons are filled in elsewhere: a text in the first span, and hidden while there is nothing to do.
 // ways(): 'auto', 'always' (names stay) or 'hidden' (never a name). faces(id): whether you look towards it; from behind it shows no name yet.
