@@ -1,7 +1,7 @@
 // The page where everyone can be changed: which body they stand on, how tall and how broad, whose hair, face, eyes and mouth, and what they wear.
 // Every choice shows at once, is kept for each of them, and there is one button back to how they were made.
 import { t } from '../words.js';
-import { PEOPLE, CM, SHARES, HAIR_FIT, SKINS, DYES, tidy, plain, kept, keep } from './look.js';
+import { PEOPLE, CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, kept, keep } from './look.js';
 import { BASES } from './bases.js';
 import { HAIR, FACES, EYES, MOUTHS } from './heads.js';
 
@@ -53,16 +53,18 @@ export function addMaker({ menu, cast, people, view, frame }) {
   row({ kind: 'colours', zh: '第二個髮色（挑染、內層、髮尾）', options: DYES, get: () => look().dye2 ?? '', set: dye2 => change({ dye2 }) });
   let fine = false; const hair = { box: () => homes.get(now())?.hairBox?.(), get: k => look()['hair.' + k] ?? HAIR_FIT['hair.' + k].plain, set: o => { change(Object.fromEntries(Object.entries(o).map(([k, v]) => ['hair.' + k, v]))); menu.refresh(); }, limits: k => HAIR_FIT['hair.' + k] };
   if (frame) row({ kind: 'switch', zh: '用框直接拉頭髮', when: me, get: () => frame.on(hair), set: on => { if (on) { frame.show(hair); view('front'); } else frame.off(); } });
-  const unit = k => /all|long|wide/.test(k) ? percent : /crop/.test(k) ? v => Math.round(v * 100) + '%' : /tilt|nod|turn/.test(k) ? v => signed(v, '°') : v => t('{cm} 公分', { cm: signed(v, '') });
+  const unit = k => /all|long|wide|jaw|chin|tip|open/.test(k) ? percent : /crop/.test(k) ? v => Math.round(v * 100) + '%' : /tilt|nod|turn/.test(k) ? v => signed(v, '°') : v => t('{cm} 公分', { cm: signed(v, '') });
   for (const k of ['all', 'long', 'wide', 'crop']) slider('hair.' + k, HAIR_FIT['hair.' + k], unit(k));
   row({ kind: 'switch', zh: '移動和旋轉頭髮', get: () => fine, set: v => { fine = v; } });
   for (const k of ['up', 'side', 'front', 'tilt', 'nod', 'turn']) slider('hair.' + k, HAIR_FIT['hair.' + k], unit(k), { when: () => fine });
   row({ kind: 'button', zh: '頭髮大小和位置回到原本', when: () => Object.keys(look()).some(k => k.startsWith('hair.')), run: () => without(k => k.startsWith('hair.')) });
 
   of = 'face';
-  cards('face', '臉型', FACES, NAMES);
-  cards('eyes', '眼睛', EYES, NAMES, () => look().face ?? now());
-  cards('mouth', '嘴巴', MOUTHS, NAMES, () => look().face ?? now());
+  const fits = of => { for (const k in FACE_FIT) if (k.startsWith(of + '.')) slider(k, FACE_FIT[k], unit(k)); };
+  cards('face', '臉型', FACES, NAMES); fits('face');
+  cards('eyes', '眼睛', EYES, NAMES, () => look().face ?? now()); fits('eyes');
+  cards('mouth', '嘴巴', MOUTHS, NAMES, () => look().face ?? now()); fits('mouth');
+  row({ kind: 'button', zh: '五官大小和位置回到原本', when: () => Object.keys(look()).some(k => k in FACE_FIT), run: () => without(k => k in FACE_FIT) });
   add({ kind: 'button', zh: '全部回到原本的樣子', when: () => can() && at() !== 'clothes' && !plain(look()), run: () => { frame?.off(); without(() => true); } });
   // wearing: who the clothes rows are for, while they show. clothes(): opens the page there, for yourself.
   return { now, wearing: () => at() === 'clothes' ? now() : null, clothes() { part = 'clothes'; shown = null; menu.refresh(); }, look: id => looks.get(id), change, get busy() { return waiting > 0 || due.size > 0; } };

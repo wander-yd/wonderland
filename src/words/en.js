@@ -25,7 +25,8 @@ export default {
   '誰': 'Who', '變成這個角色': 'Become this character', '看哪裏': 'Look at', '改哪裏': 'Change', '身材': 'Body', '頭髮': 'Hair', '衣服': 'Clothes', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
   '身高': 'Height', '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
   '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '第二個髮色（挑染、內層、髮尾）': 'Second hair colour (streaks, underside, ends)', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
-  '誰要換衣服': 'Who gets changed',   '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '轉向': 'Turn', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
+  '誰要換衣服': 'Who gets changed',   '臉寬': 'Face width', '下顎寬': 'Jaw width', '下巴長度': 'Chin length', '下巴尖圓': 'Chin, pointed to round', '眼睛大小': 'Eye size', '眼睛高度': 'Eye height', '眼睛上下': 'Eyes up or down', '兩眼距離': 'Eye spacing', '眼尾角度': 'Eye slant', '嘴巴大小': 'Mouth size', '嘴巴上下': 'Mouth up or down', '五官大小和位置回到原本': 'Reset face sliders',
+  '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '轉向': 'Turn', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
   '臉型': 'Face shape', '眼睛': 'Eyes', '嘴巴': 'Mouth', '全部回到原本的樣子': 'Back to how they were',
 
   // Clothes
@@ -39,6 +40,9 @@ export default {
   '星月睡褲': 'Moon and star bottoms', '毛毛拖鞋': 'Fluffy slippers', '酒紅領結': 'Wine-red bow tie', '開襟衫': 'Cardigan', '白襯衫': 'White shirt', '格紋長裙': 'Long plaid skirt', '深色褲襪': 'Dark tights', '瑪莉珍鞋': 'Mary Janes', '亞麻圍裙': 'Linen apron', '格子襯衫': 'Checked shirt', '牛仔褲': 'Jeans', '室內鞋': 'House shoes',
   '蝴蝶配件': 'Butterfly accessories', '觸角細髮箍': 'Thin antenna headband', '黑色頸圈': 'Black choker', '綁帶蝴蝶高跟鞋': 'Laced butterfly heels',
   '用框直接拉這件衣服': 'Shape this piece with a frame', '移動和旋轉這件': 'Move and turn this piece', '這件的大小和位置回到原本': 'Reset this piece', '大小': 'Size', '高度': 'Tallness', '寬度': 'Width', '長度': 'Length', '袖長': 'Sleeve length', '鬆緊': 'Fit', '寬窄': 'Shoe width', '裁短': 'Crop', '上下移動': 'Move up or down', '左右移動': 'Move sideways', '前後移動': 'Move forward or back', '左右轉': 'Turn', '傾斜': 'Tilt', '前後傾': 'Lean',
+  '匯入衣服': 'Bring your own clothes', '這件衣服穿在': 'Wear this as', '移除這件衣服': 'Remove this piece', '我的衣服': 'My clothes', '可用 .fbx、.glb、.vrm、.zip 或 .unitypackage，貼圖可以一起選。衣服只存在這個瀏覽器，不會傳到網上。': 'Takes .fbx, .glb, .vrm, .zip or .unitypackage. You can pick its pictures along with it. The clothes stay in this browser and are not sent anywhere.',
+  '檔案裏沒有 .glb、.vrm 或 .fbx 模型': 'There is no .glb, .vrm or .fbx model in the file', '這個檔案沒有骨架，衣服要連着人形骨架匯出，才知道穿在哪裏': 'This file has no skeleton. Export the clothes together with a human skeleton, so that we know where they go', '認不出這件衣服的骨架，請用人形骨架匯出': 'The skeleton of these clothes was not recognised. Please export them with a human skeleton',
+  '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',

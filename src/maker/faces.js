@@ -1,10 +1,10 @@
 // Where the eyes and the mouth are in each face's pictures (src/maker/faces), in points, and how many points a metre of the face takes. Written by tools/face-layers.py.
 export const PAINTED = {
-  "wander": { "w": 1024, "h": 1223, "mid": 512.0, "eyes": 553.0, "mouth": 949.0, "across": 6926, "down": 6926 },
-  "lotus": { "w": 1536, "h": 1707, "mid": 767.9, "eyes": 878.0, "mouth": 1323.5, "across": 7464, "down": 7466 },
-  "daisy": { "w": 1536, "h": 1536, "mid": 780.0, "eyes": 1021.0, "mouth": 1332.0, "across": 8682, "down": 6162, "bare": true },
-  "metachan": { "w": 1280, "h": 1422, "mid": 640.0, "eyes": 789.2, "mouth": 1165.0, "across": 8363, "down": 8361 },
-  "a": { "w": 1024, "h": 1024, "mid": 512.0, "eyes": 577.8, "mouth": 843.5, "across": 4956, "down": 4973 },
-  "b": { "w": 1024, "h": 1024, "mid": 512.0, "eyes": 589.7, "mouth": 869.0, "across": 3975, "down": 3988 },
-  "c": { "w": 1024, "h": 1024, "mid": 512.0, "eyes": 559.9, "mouth": 812.0, "across": 4023, "down": 4043 }
+  "wander": { "w": 1024, "h": 1223, "mid": 512.0, "eyes": 553.0, "mouth": 949.0, "side": 236.2, "across": 6926, "down": 6926 },
+  "lotus": { "w": 1536, "h": 1707, "mid": 767.9, "eyes": 878.0, "mouth": 1323.5, "side": 373.4, "across": 7464, "down": 7466 },
+  "daisy": { "w": 1536, "h": 1536, "mid": 780.6, "eyes": 1021.0, "mouth": 1332.0, "side": 298.6, "across": 8718, "down": 6151, "bare": true },
+  "metachan": { "w": 1280, "h": 1422, "mid": 640.0, "eyes": 789.2, "mouth": 1165.0, "side": 300.0, "across": 8363, "down": 8361 },
+  "a": { "w": 1024, "h": 1024, "mid": 512.0, "eyes": 577.8, "mouth": 843.5, "side": 176.7, "across": 4956, "down": 4973 },
+  "b": { "w": 1024, "h": 1024, "mid": 512.0, "eyes": 589.7, "mouth": 869.0, "side": 182, "across": 3975, "down": 3988 },
+  "c": { "w": 1024, "h": 1024, "mid": 512.0, "eyes": 559.9, "mouth": 812.0, "side": 178.2, "across": 4023, "down": 4043 }
 };
