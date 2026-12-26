@@ -20,6 +20,7 @@ const LINES = {
   lamp: '<path d="M8.5 4h7l3 8h-13zM12 12v8M8.5 20h7"/>',
   fridge: '<path d="M6 3h12v18H6zM6 10h12M9 6v1.5M9 13v3"/>',
   hanger: '<path d="M10 6.5a2 2 0 1 1 2.6 1.9V10L21 16.5V18H3v-1.5L12 10"/>',
+  water: '<path d="M12 3.5s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.9 12 3.5 12 3.5z"/>',
   tv: '<path d="M3 6h18v11H3zM8 20.5h8"/>',
   hand: '<path d="M2.5 8.5L7 6l5 2.5L17 6l4.5 2.5M2.5 15.5L6 15l5 4.2a1.6 1.6 0 0 0 2.2 0L18 15l3.5.5M12 8.5l-2.6 3a1.5 1.5 0 0 0 2.2 2l2-1.8L18 15"/>',
   carry: '<circle cx="12" cy="7.5" r="4"/><path d="M3 11v3.5a5 5 0 0 0 5 5h8a5 5 0 0 0 5-5V11M7.5 15h9"/>',

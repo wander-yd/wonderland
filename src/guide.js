@@ -44,6 +44,7 @@ const GROUPS = [
     { what: '用滑鼠點', keys: '@click', touch: '@tap', note: '燈、開關、椅子、電視、冰箱', tapWhat: '直接點東西', tapNote: '燈、開關、椅子、電視、冰箱' },
     { what: '開關燈', keys: 'E', touch: '@lamp', note: '走近燈或牆上的開關' },
     { what: '打開冰箱', keys: 'E', touch: '@fridge', note: '在廚房' },
+    { what: '浴缸放水', keys: 'E', touch: '@water', note: '坐進去後也可以' },
     { what: '換衣服', keys: 'E', touch: '@hanger', note: '在二樓的衣帽間' },
     { what: '換這個房間的佈置', keys: '@click', touch: '@tap', note: '點門邊牆上的小圖示' },
     { what: '換電視節目', keys: 'E', touch: '@tv', note: '遊戲室擺成電視房時' },
