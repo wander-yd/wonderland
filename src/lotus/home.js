@@ -5,18 +5,23 @@ import { FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
+import { groundOf } from '../wander/walker.js';
+import { clearBlock, createSeating, createOwnSeat } from '../place.js';
 import { createLotus, OUTFITS } from './lotus.js';
 
 const KEY = 'wonderland:lotus-sits', WEARS = 'wonderland:lotus-wears', FLOOR = FLOOR_Y[1];
 const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
 const worn = () => { try { const id = localStorage.getItem(WEARS); return OUTFITS.some(o => o.id === id) ? id : OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
 
-export async function createHome({ scene, lens, tracer, calm = 1 }) {
-  let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn();
+export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1 }) {
+  let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn(), mine = false, folded = 0;
+  // At home she stands on the floor of her place. While you are her, she walks on the real one.
+  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine ? real(x, z, y) : floor, { wall: (x, z, y) => mine && real.wall(x, z, y) });
+  const hers = createOwnSeat();
   // Each outfit is a figure of its own, made the first time she wears it. All share one place, one look and one way of moving.
   const shapes = new Map(), closet = new Map(), figure = id => closet.get(id) ?? closet.set(id, make(id).catch(e => { closet.delete(id); throw e; })).get(id);
   async function make(outfit) {
-    const l = await createLotus(() => floor, calm, { outfit }); l.group.visible = false; scene.add(l.group);
+    const l = await createLotus(ground, calm, { outfit }); l.group.visible = false; scene.add(l.group); l.motion.onStep(() => { if (mine) stepped(); });
     l.group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'jacket', 'shoe', 'bow'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
     return l;
   }
@@ -25,7 +30,8 @@ export async function createHome({ scene, lens, tracer, calm = 1 }) {
 
   // Her place in this look of the room, at once: used when the look changes.
   function settle(look) {
-    place = look.lotus; group.visible = false; lit = false; wait = 0; if (!place) return;
+    place = look.lotus; if (world) { clearBlock(world, 'lotus', mine); hers(mine ? place : null); } if (mine) return;
+    group.visible = false; lit = false; wait = 0; if (!place) return;
     her.keepFolded(place.tight); floor = FLOOR + place.y; const { at: [x, z], facing, h, pose, back } = place, d = pose === 'kneel' ? -0.17 : place.step;
     her.place(x + Math.sin(facing) * d, floor, z + Math.cos(facing) * d, facing);
     if (sits) { her.sit({ x, y: floor, z, facing, h, pose, back, step: d }); for (let i = 0; i < 90; i++) her.update(1 / 60); }
@@ -39,7 +45,7 @@ export async function createHome({ scene, lens, tracer, calm = 1 }) {
   }
   function seat(on) {
     if (on === sits) return; sits = on; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ }
-    if (!place) return; busy = 2; if (!on) return her.stand();
+    if (!place || mine) return; busy = 2; if (!on) return her.stand();
     const { at: [x, z], facing, h, pose, back } = place; her.sit({ x, y: floor, z, facing, h, pose, back, step: pose === 'kneel' ? -0.17 : place.step }) || her.again();
   }
   // The lamps that reach her. Her colours skip the house's film look, like Wander's.
@@ -51,6 +57,14 @@ export async function createHome({ scene, lens, tracer, calm = 1 }) {
     }
     const k = lit ? 1 - Math.exp(-dt * 4) : 1; light.lerp(sum, k); her.setLight(light); lit = true;
     to.copy(lens.position).sub(group.position).setY(0).normalize().multiplyScalar(0.5).add(dir); to.y = Math.max(to.y, 0.35); her.sun.value.lerp(to.normalize(), k).normalize();
+  }
+  // You become her, or she goes back to her place.
+  function away(on) { mine = on; folded = 0; settle({ lotus: place }); if (on) { group.visible = false; lit = false; wait = 0; } }
+  // Where she is, a step in front of her seat.
+  const spot = () => { const { at: [x, z], facing } = place, d = place.step ?? 0.4; return { x: x + Math.sin(facing) * d, y: FLOOR, z: z + Math.cos(facing) * d, facing }; };
+  function play(dt, { player, rest, seen }) {
+    const out = ['forest', 'petyard'].includes(roomAt(player.x, player.y + 0.5, player.z).id); folded += ((out ? 0 : 0.7) - folded) * (1 - Math.exp(-dt * 3)); her.keepFolded(folded);      // indoors her wings stay half folded
+    floor = player.y; wait = Math.min(wait, 0.12); her.update(dt, null, { player, seating: seating(rest) }); group.visible = seen; if (seen) feel(dt);
   }
   function update(dt, player, camera) {
     if (!place) return; busy -= dt;
@@ -64,5 +78,5 @@ export async function createHome({ scene, lens, tracer, calm = 1 }) {
   // 'low' also has a lighter body where that does not show.
   function detail(to) { level = to; her.detail(to); for (const [s, k] of shapes) s.setIndex(to === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
   put(await figure(wears).catch(e => { if (wears === OUTFITS[0].id) throw e; wears = OUTFITS[0].id; return figure(wears); }));
-  return { settle, seat, wear, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
+  return { settle, seat, wear, away, spot, play, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
 }

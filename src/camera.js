@@ -34,7 +34,7 @@ export function clearShare(world, a, b, blocks = world.camBlocks) {
 }
 
 export function createCamera(cam, world) {
-  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE, aside: [0, 0] };   // aside: how far from you the middle of the picture is
+  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE, tall: EYE, up: 1, aside: [0, 0] };   // eye: how high it looks from now; tall: when you stand; up: over a seat, 1 for Wander. aside: how far from you the middle of the picture is
   c.look = (dx, dy) => { c.yaw -= dx; c.pitch = Math.max(-0.9, Math.min(1.25, c.pitch + dy)); };
   c.zoomBy = d => { c.zoom = Math.max(0, Math.min(8, c.zoom + d)); if (c.zoom < 0.7) c.zoom = d > 0 ? 0.8 : 0; };
   c.update = (dt, p) => {

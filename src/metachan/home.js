@@ -6,14 +6,19 @@ import { roomAt, furnish } from '../world.js';
 import { upstairs } from '../room/shapes-of.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
+import { groundOf } from '../wander/walker.js';
+import { createSeating, createOwnSeat } from '../place.js';
 import { createMetachan } from './metachan.js';
 
 const SITS = 'wonderland:metachan-sits', WINGS = 'wonderland:metachan-wings', FLOOR = FLOOR_Y[1];
 const kept = (key, first) => { try { return (localStorage.getItem(key) ?? first) === 'yes'; } catch { return first === 'yes'; } }, keep = (key, on) => { try { localStorage.setItem(key, on ? 'yes' : 'no'); } catch { /* storage is off */ } };
 
-export async function createMetachanHome({ scene, lens, tracer, world, player, calm = 1 }) {
-  let floor = FLOOR, place = null, sits = kept(SITS, 'yes'), wide = kept(WINGS, 'no'), wait = 0, lit = false, busy = 0, put = null, wanted = null; if (wide) sits = false;
-  const her = await createMetachan(() => floor, calm), { group } = her; scene.add(group); group.visible = false;
+export async function createMetachanHome({ scene, lens, tracer, world, player, stepped = () => {}, calm = 1 }) {
+  let floor = FLOOR, place = null, sits = kept(SITS, 'yes'), wide = kept(WINGS, 'no'), wait = 0, lit = false, busy = 0, put = null, wanted = null, mine = false; if (wide) sits = false;
+  // At home she stands on the floor of her place. While you are her, she walks on the real one.
+  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine ? real(x, z, y) : floor, { wall: (x, z, y) => mine && real.wall(x, z, y) });
+  const hers = createOwnSeat();
+  const her = await createMetachan(ground, calm), { group } = her; scene.add(group); group.visible = false; her.motion.onStep(() => { if (mine) stepped(); });
   const shining = []; group.traverse(o => { if (o.isSkinnedMesh && ['halo', 'glow'].includes(o.name)) shining.push(o.material); });
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(0.97, 0.98, 1), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.25);
 
@@ -30,16 +35,23 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, c
   const rest = n => { for (let i = 0; i < n * 60; i++) her.update(1 / 60); };
   // Her place in this look of the room, at once: used when the look changes.
   function settle(look) {
-    place = look.metachan; group.visible = false; lit = false; wait = 0; stop(null); if (!place) return;
+    place = look.metachan; hers(mine ? place : null); stop(null); if (mine) return;
+    group.visible = false; lit = false; wait = 0; if (!place) return;
     floor = FLOOR + place.y; her.wings.set(wide, true); stop(place.block); stands(); if (sits) { stop(place.block); her.place(place.at[0] + Math.sin(place.facing) * (place.step ?? 0), floor, place.at[1] + Math.cos(place.facing) * (place.step ?? 0), place.facing); her.sit(seatOf()); } rest(2);
   }
   function seat(on) {
-    if (on === sits) return; sits = on; keep(SITS, on); if (on && wide) { wide = false; keep(WINGS, false); her.wings.set(false); } if (!place) return; busy = 4;
+    if (on === sits) return; sits = on; keep(SITS, on); if (on && wide) { wide = false; keep(WINGS, false); her.wings.set(false); } if (!place || mine) return; busy = 4;
     if (on) return;                                     // update() sits her down once her wings are in
     if (place.stand) { stands(); rest(1); } else her.stand();
   }
   // Open wings need room, so she gets up first.
   function wings(on) { if (on === wide) return; if (on) seat(false); wide = on; keep(WINGS, on); busy = 4; if (!on) her.wings.set(false); }
+  // You become her, or she goes back to her place.
+  function away(on) { mine = on; settle({ metachan: place }); if (on) { group.visible = false; lit = false; wait = 0; } }
+  const spot = () => ({ x: group.position.x + (sits ? Math.sin(place.facing) * (place.step || 0.36) : 0), y: FLOOR, z: group.position.z + (sits ? Math.cos(place.facing) * (place.step || 0.36) : 0), facing: place.facing });
+  function play(dt, { player, rest, seen }) {
+    floor = player.y; wait = Math.min(wait, 0.12); her.wings.set(wide && !rest.seat); her.update(dt, null, { player, seating: seating(rest) }); group.visible = seen; if (seen) feel(dt);
+  }
   // The lamps that reach her. Her colours skip the house's film look, like Wander's.
   function feel(dt) {
     if ((wait -= dt) <= 0) {
@@ -64,5 +76,5 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, c
   // 'low' also has lighter hair and wings.
   const shapes = new Map(); group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'wing', 'inner'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
   function detail(level) { her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
-  return { settle, seat, wings, update, detail, get seated() { return sits; }, get open() { return wide; }, her };
+  return { settle, seat, wings, away, spot, play, update, detail, get seated() { return sits; }, get open() { return wide; }, her };
 }
