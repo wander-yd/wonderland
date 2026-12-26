@@ -64,7 +64,7 @@ export function createPerson(at) {
     if (l.arm) shrug(l, to);
     const root = P[l.a], line = V().subVectors(to, root).applyQuaternion(seat(l).invert()), far = clamp(line.length(), Math.sqrt(l.u ** 2 + l.l ** 2 + 2 * l.u * l.l * Math.cos(l.most * D)), (l.u + l.l) * 0.9995), aim = line.clone().setLength(far); line.normalize();
     const pole = easy(l, line).applyAxisAngle(line, turn), k = (l.u ** 2 + far ** 2 - l.l ** 2) / (2 * l.u * far), d = within(l, line.clone().multiplyScalar(k).addScaledVector(pole, Math.sqrt(Math.max(0, 1 - k * k)))), f = aim.addScaledVector(d, -l.u).normalize();
-    set(l, d, f, pole);
+    set(l, d, f, k < 0 ? line.clone().negate() : pole);              // folded so far that the knee lies behind the hip, seen along the line: there the pole would point the wrong way (a shin longer than the thigh)
   }
   function set(l, d, f, pole) {                                      // a joint never bends the wrong way, nor too far
     const side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), out = f.clone().addScaledVector(d, -f.dot(d)); let flex = Math.min(d.angleTo(f), l.most * D);
