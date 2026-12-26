@@ -2,26 +2,27 @@
 // The pages where you change how you look: which body they stand on, how tall and how broad, whose hair, face, eyes and mouth, and what they wear.
 // Every choice shows at once, is kept for each of them, and there is one button back to how they were made.
 import { t } from '../words.js';
-import { PEOPLE, CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, kept, keep } from './look.js';
+import { CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, kept, keep } from './look.js';
+import { PEOPLE, person } from '../people/all.js';
 import { BASES } from './bases.js';
 import { HAIR, FACES, EYES, MOUTHS } from './heads.js';
 
 const KNOWN = { bases: Object.keys(BASES), heads: { hair: HAIR, face: FACES, eyes: EYES, mouth: MOUTHS } };
 const picture = (kind, id) => new URL(`./pictures/${kind}-${id}.webp`, import.meta.url).href;
-const NAMES = { wander: 'Wander', lotus: 'Lotus', daisy: 'Daisy', metachan: 'Metachan', a: '素體一', b: '素體二', c: '素體三',
-  amber: '琥珀', coral: '珊瑚紅', blue: '藍', round: '圓亮', droopy: '下垂', fierce: '銳利', heart: '愛心', dot: '豆豆', smile: '微笑', sad: '難過', open: '張嘴', grin: '露齒笑' }, HAIRS = { wander: '蓬鬆短髮', lotus: '黑長直', daisy: '編髮', metachan: '及腰長髮',
+const named = f => Object.fromEntries(PEOPLE.map(p => [p.id, f(p)])), NAMES = { ...named(p => p.zh), a: '素體一', b: '素體二', c: '素體三',
+  amber: '琥珀', coral: '珊瑚紅', blue: '藍', round: '圓亮', droopy: '下垂', fierce: '銳利', heart: '愛心', dot: '豆豆', smile: '微笑', sad: '難過', open: '張嘴', grin: '露齒笑' }, HAIRS = { ...named(p => p.measures.hair.zh),
   shino: '齊劉海長髮', twin: '雙馬尾', cat: '貓耳雙馬尾', short: '俐落短髮', duo: '雙色短髮', curls: '爆炸捲', quiff: '飛機頭', waves: '外翻長髮' };
 const percent = v => Math.round(v * 100) + '%', signed = (v, unit) => (v > 0 ? '+' : '') + Math.round(v * 10) / 10 + unit;
 
 // The look someone was left with. Homes need it before the menu is there.
 export const lookOf = id => tidy(id, kept(id), KNOWN);
-export const tallOf = (id, look = lookOf(id)) => (look.cm ?? PEOPLE[id].cm) / PEOPLE[id].cm;
+export const tallOf = (id, look = lookOf(id)) => (look.cm ?? person(id).cm) / person(id).cm;
 
 // people: [id, name, a promise of their home { remake(look) }]; without a look of their own (Lumo) they only have clothes. stage: src/stage.js, shows you from the front, the back, or your face.
 export function addMaker({ menu, cast, people, stage, frame }) {
   const looks = new Map(), homes = new Map(); let late = 0, waiting = 0;
-  const known = id => people.some(p => p[0] === id), ours = () => known(cast.who), now = () => ours() ? cast.who : people[0][0], can = () => ours() && !!PEOPLE[now()], look = () => looks.get(now()) ?? {};
-  for (const [id, , ready] of people) if (PEOPLE[id]) { looks.set(id, lookOf(id)); cast.size(id, tallOf(id)); ready.then(h => homes.set(id, h), () => {}); }
+  const known = id => people.some(p => p[0] === id), ours = () => known(cast.who), now = () => ours() ? cast.who : people[0][0], can = () => ours() && !!person(now()), look = () => looks.get(now()) ?? {};
+  for (const [id, , ready] of people) if (person(id)) { looks.set(id, lookOf(id)); cast.size(id, tallOf(id)); ready.then(h => homes.set(id, h), () => {}); }
 
   // The new figure is made a moment after the last touch, so that a slider can be dragged.
   async function show(id) { const ready = people.find(p => p[0] === id)[2]; waiting++; menu.refresh(); try { const h = await ready; await h.remake(looks.get(id)); cast.size(id, tallOf(id, looks.get(id))); } catch (e) { console.warn(`${id} stays as they were:`, e); failed = true; } finally { waiting--; menu.refresh(); frame?.fit(); } }
@@ -41,7 +42,7 @@ export function addMaker({ menu, cast, people, stage, frame }) {
   const slider = (key, { zh, min, max, step, plain }, show, more = {}) => row({ kind: 'slider', zh, range: () => [min, max, step], get: () => look()[key] ?? plain, set: v => change({ [key]: v }), show: () => show(look()[key] ?? plain), ...more });
 
   of = 'body';
-  row({ kind: 'slider', zh: '身高', range: () => [...CM, 1], get: () => look().cm ?? PEOPLE[now()].cm, set: cm => change({ cm }), show: () => t('{cm} 公分', { cm: look().cm ?? PEOPLE[now()].cm }) });
+  row({ kind: 'slider', zh: '身高', range: () => [...CM, 1], get: () => look().cm ?? person(now()).cm, set: cm => change({ cm }), show: () => t('{cm} 公分', { cm: look().cm ?? person(now()).cm }) });
   for (const [k, s] of Object.entries(SHARES)) slider(k, { zh: s.zh, min: s.least, max: s.most, step: 0.01, plain: 1 }, percent);
   const without = test => change(Object.fromEntries(Object.keys(look()).filter(test).map(k => [k, undefined])));
   row({ kind: 'button', zh: '身材回到原本', when: () => Object.keys(look()).some(k => k in SHARES || k === 'cm'), run: () => without(k => k in SHARES || k === 'cm') });

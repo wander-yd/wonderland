@@ -13,10 +13,11 @@
 import * as THREE from 'three';
 import { REST } from '../face/face.js';
 import { createFingers, palmOf } from './fingers.js';
+import { clamp, D, glide } from '../maths.js';
 // Which share of the upper body's [turning, leaning] each bone does. A lean adds up to more than 1: you lean from the seat up, the figure bends further up its back, and its shoulders have to get as far over as yours.
 const BEND = { hips: [0, 0.4], spine: [0.5, 0.6], chest: [0.5, 0.35] }, LEANS = 1.35;
 const SKIN = 0.012;       // half the thickness of a hand; above the eyes there is hair too
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), LATE = 0.8, SIDES = [['L', 1], ['R', -1]];
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LATE = 0.8, SIDES = [['L', 1], ['R', -1]];
 const list = (a, n, most) => Array.isArray(a) && a.length === n && a.every(x => Number.isFinite(x) && Math.abs(x) <= most) ? a : null, share = v => Number.isFinite(v) ? clamp(v, 0, 1) : 0;
 
 // Only what is understood gets in; it came over the network.
@@ -59,14 +60,14 @@ export function createLive() {
   const near = (from, to, dt, still, quick, far) => from + (to - from) * (1 - Math.exp(-dt * (still + (quick - still) * Math.min(1, Math.abs(to - from) / far))));
   let shape = null, asked = false; const getShape = () => { if (!asked) { asked = true; import('./hand-shape.js').then(m => { shape = m.default; }, () => {}); } return shape; };
   // Between two results the numbers glide from one to the next, in about the time the camera needs for one. A slow tablet is then late, but doesn't jerk. The fingers come more seldom than the arms, so each kind has a pace of its own.
-  const glide = (a, b, k) => typeof b === 'number' ? typeof a === 'number' ? a + (b - a) * k : b : Array.isArray(b) ? b.map((v, i) => glide(a?.[i], v, k)) : b && typeof b === 'object' ? Object.fromEntries(Object.entries(b).map(([n, v]) => [n, glide(a?.[n], v, k)])) : b;
+  const between = (a, b, k) => typeof b === 'number' ? typeof a === 'number' ? a + (b - a) * k : b : Array.isArray(b) ? b.map((v, i) => between(a?.[i], v, k)) : b && typeof b === 'object' ? Object.fromEntries(Object.entries(b).map(([n, v]) => [n, between(a?.[n], v, k)])) : b;
   // What comes is already about a tenth of a second old, so a movement is carried on a little (AHEAD, a share of the last step), and taken back if nothing follows. Only for places and turns: a lid or a mouth must not overshoot.
   const AHEAD = 0.5, further = (a, b) => typeof b === 'number' ? b : Array.isArray(b) ? b.map((v, i) => typeof v !== 'number' ? further(a?.[i], v) : typeof a?.[i] === 'number' ? v + (v - a[i]) * AHEAD : v) : b && typeof b === 'object' ? Object.fromEntries(Object.entries(b).map(([n, v]) => [n, further(a?.[n], v)])) : b;
   const flow = () => {
     let from = null, to = null, real = null, seen = null, text = '', t = 0, every = 0.1;
     return {
       put(v) { const s = JSON.stringify(v); if (s === text) return; text = s; if (real) every += (clamp(t, 0.02, 0.35) - every) * (t < every ? 0.6 : 0.3); from = seen ?? v; to = t < 0.4 ? further(real, v) : v; real = v; t = 0; },
-      step(dt) { t += dt; const late = t / every - 1.3; if (late > 0 && to !== real) { from = seen; to = real; t = 0; } seen = to && from !== to ? glide(from, to, Math.min(1, t / (every * 0.85))) : to; },
+      step(dt) { t += dt; const late = t / every - 1.3; if (late > 0 && to !== real) { from = seen; to = real; t = 0; } seen = to && from !== to ? between(from, to, Math.min(1, t / (every * 0.85))) : to; },
       get now() { return seen ?? to; },
     };
   };
@@ -82,12 +83,12 @@ export function createLive() {
       const { bones, at } = motion.rig, size = motion.size; let fingers, head = null; const hands = { L: null, R: null }, bent = { L: 0, R: 0 }, soon = (rate, dt) => 1 - Math.exp(-dt * rate), long = handOf(motion.rig, size), rest = Object.fromEntries(SIDES.map(([s, j]) => { const k = KNUCKLES.map(a => V(a[0] * j, a[1], a[2]).multiplyScalar(long)); return [s, { palm: palmOf(V(), ...k, j), points: [V(), ...k, ...TIPS.map(a => V(a[0] * j, a[1], a[2]).multiplyScalar(long))] }]; }));
       const basis = (d, b, j, out) => { const y = V(...d).normalize(), x = V(...b); x.addScaledVector(y, -x.dot(y)); if (y.lengthSq() < 0.5 || x.lengthSq() < 0.01) return null; x.normalize(); return out.setFromRotationMatrix(m.makeBasis(x, y, V().crossVectors(x, y))); }, lies = Object.fromEntries(SIDES.map(([s, j]) => [s, basis(rest[s].palm[0].toArray(), rest[s].palm[1].toArray(), j, new THREE.Quaternion()).invert()]));
       // Where the hand has to be so that it touches the face where yours does. dir: how it is turned. All in the frame of the chest.
-      const toChest = new THREE.Matrix4(), toHead = new THREE.Matrix4(), depth = p => { const q = p.clone().applyMatrix4(toHead).sub(head.middle), r = head.round, more = (SKIN + 0.022 * smooth(clamp(q.y / r.y * 1.6, 0, 1))) * size; return Math.hypot(q.x / (r.x + more), q.y / (r.y + more), q.z / (r.z + more)); }, look = () => { head ??= skull(motion.rig, size); bones.neck.updateMatrix(); bones.head.updateMatrix(); toChest.multiplyMatrices(bones.neck.matrix, bones.head.matrix); toHead.copy(toChest).invert(); };
+      const toChest = new THREE.Matrix4(), toHead = new THREE.Matrix4(), depth = p => { const q = p.clone().applyMatrix4(toHead).sub(head.middle), r = head.round, more = (SKIN + 0.022 * glide(clamp(q.y / r.y * 1.6, 0, 1))) * size; return Math.hypot(q.x / (r.x + more), q.y / (r.y + more), q.z / (r.z + more)); }, look = () => { head ??= skull(motion.rig, size); bones.neck.updateMatrix(); bones.head.updateMatrix(); toChest.multiplyMatrices(bones.neck.matrix, bones.head.matrix); toHead.copy(toChest).invert(); };
       // Straight ahead out of the head, for a spot that is in it.
       const out = p => { if (depth(p) >= 1) return 0; let a = 0, b = 0.3 * size; for (let i = 0; i < 12; i++) { const c = (a + b) / 2; if (depth(V(p.x, p.y, p.z + c)) < 1) a = c; else b = c; } return b; };
       const atFace = (spots, points, dir) => {
         const middle = V(0, head.chin + head.high / 2, head.middle.z).applyMatrix4(toChest), sum = V(); let all = 0;
-        spots.forEach(([x, y], i) => { const far = Math.max(0, Math.hypot(x / 1.1, (y - 0.5) / 0.65) - 1), w = Math.exp(-far / 0.2) * (i ? 1 : 0.5) + 1e-4, t = V(middle.x + x * head.half, middle.y + (y - 0.5) * head.high, middle.z), chin = V(middle.x + clamp(x, -0.55, 0.55) * head.half, middle.y + (Math.max(y, 0.12) - 0.5) * head.high, middle.z); t.z += Math.max(out(t), out(chin) * smooth(clamp((0.2 - y) / 0.35, 0, 1)));       // below the chin as far ahead as the chin, not in the neck
+        spots.forEach(([x, y], i) => { const far = Math.max(0, Math.hypot(x / 1.1, (y - 0.5) / 0.65) - 1), w = Math.exp(-far / 0.2) * (i ? 1 : 0.5) + 1e-4, t = V(middle.x + x * head.half, middle.y + (y - 0.5) * head.high, middle.z), chin = V(middle.x + clamp(x, -0.55, 0.55) * head.half, middle.y + (Math.max(y, 0.12) - 0.5) * head.high, middle.z); t.z += Math.max(out(t), out(chin) * glide(clamp((0.2 - y) / 0.35, 0, 1)));       // below the chin as far ahead as the chin, not in the neck
           sum.addScaledVector(t.sub(points[i].clone().applyQuaternion(dir)), w); all += w; });
         return sum.divideScalar(all);
       };
@@ -99,21 +100,21 @@ export function createLive() {
       function curl(s, a, dt) {
         const on = !!a?.bend; if (on && fingers === undefined) { const s = getShape(); if (s) fingers = createFingers(motion.rig, s); } if (!fingers) return; if (s === 'L') fingers.fit();
         bent[s] = clamp(bent[s] + (on ? dt : -dt) / 0.35, 0, 1); if (on) { const p = pose[s] ??= { bend: a.bend.map(f => [...f]), thumb: [...a.thumb] }; a.bend.forEach((f, i) => f.forEach((v, c) => { p.bend[i][c] = near(p.bend[i][c], v, dt, 7, 24, 25); })); a.thumb.forEach((v, c) => { p.thumb[c] = near(p.thumb[c], v, dt, 7, 24, 0.4); }); }
-        fingers.bend(s, bent[s] ? pose[s] : null, smooth(bent[s])); if (!bent[s]) pose[s] = null;
+        fingers.bend(s, bent[s] ? pose[s] : null, glide(bent[s])); if (!bent[s]) pose[s] = null;
       }
       return {
         legs: false, get head() { return set.head && w.head > 0.02; },
-        // The upper body, before the arms and legs find their places (src/wander/motion.js calls it): so hands on the lap stay there. Not while lying, crawling or flying, and not while someone holds a hand.
+        // The upper body, before the arms and legs find their places (src/people/motion.js calls it): so hands on the lap stay there. Not while lying, crawling or flying, and not while someone holds a hand.
         body(dt, seated = false) {
           const st = motion.state, on = set.body && age.body < LATE && !motion.act?.link && !(st.prone > 0.02 || st.fly > 0.05 || st.lie > 0.3); w.body = clamp(w.body + (on ? dt : -dt) / 0.5, 0, 1); if (!w.body) return;
           if (on && now.body) for (let i = 0; i < 3; i++) lean[i] = near(lean[i], clamp(now.body[i], ...[[-45, 45], [seated ? -5 : -12, 30], [-22, 22]][i]), dt, 4, 16, 12);
-          const k = smooth(w.body) * D; for (const b in BEND) { const [turns, leans] = BEND[b]; bones[b].rotation.y += lean[0] * turns * k; bones[b].rotation.x += lean[1] * leans * k; bones[b].rotation.z += lean[2] * leans * k; }
+          const k = glide(w.body) * D; for (const b in BEND) { const [turns, leans] = BEND[b]; bones[b].rotation.y += lean[0] * turns * k; bones[b].rotation.x += lean[1] * leans * k; bones[b].rotation.z += lean[2] * leans * k; }
         },
         apply(rig, dt) {
           const heads = set.head && age.head < LATE; w.head = clamp(w.head + (heads ? dt : -dt) / 0.4, 0, 1);
           if (w.head > 0) {
             if (heads) for (let i = 0; i < 3; i++) turn[i] = near(turn[i], clamp(now.head[i], ...[[-65, 65], [-35, 38], [-32, 32]][i]), dt, 7, 22, 12);
-            const k = smooth(w.head) * D; for (const [b, part] of [['chest', 0.12], ['neck', 0.33], ['head', 0.55]]) { const own = i => (turn[i] - lean[i] * (i ? LEANS : 1) * smooth(w.body)) * part * k; bones[b].rotation.y += own(0); bones[b].rotation.x += own(1); bones[b].rotation.z += own(2); }       // where you look, less what the body already does
+            const k = glide(w.head) * D; for (const [b, part] of [['chest', 0.12], ['neck', 0.33], ['head', 0.55]]) { const own = i => (turn[i] - lean[i] * (i ? LEANS : 1) * glide(w.body)) * part * k; bones[b].rotation.y += own(0); bones[b].rotation.x += own(1); bones[b].rotation.z += own(2); }       // where you look, less what the body already does
           }
           const st = motion.state, busy = !!motion.act?.name || motion.act && !('name' in motion.act) || st.prone > 0.02 || st.crouch > 0.3 || st.fly > 0.05 || st.lie > 0.3;      // a gesture, a jump and lying down have their own arms, and so has a hand that someone holds (link)
           look();
@@ -124,21 +125,21 @@ export function createLive() {
               for (const [v, to] of [[t.up, a.up], [t.low, low]]) { const d = Math.min(1, Math.hypot(v.x - to[0], v.y - to[1], v.z - to[2])), f = 1 - Math.exp(-dt * (5 + 15 * Math.min(1, d / 0.35))); v.lerp(V(...to), f); if (v.lengthSq() < 0.01) v.set(...to); v.normalize(); }
             } if (!arm[s]) continue;
             const l = motion.arms[s], u = l.u.length(), f = l.l.length(), root = chestAt[s], up = arm[s].up.clone(), least = 0.1 - 0.25 * Math.max(0, up.z); if (up.x * j < least) up.setX(least * j).normalize();          // the elbow stays beside the ribs
-            const elbow = root.clone().addScaledVector(up, u), hand = elbow.clone().addScaledVector(arm[s].low, f), out = hand.x * j, front = 0.15 * size * smooth(clamp((0.2 * size - out) / (0.12 * size), 0, 1)) * smooth(clamp((0.33 * size - Math.abs(hand.y - 0.05 * size)) / (0.12 * size), 0, 1)); if (front) hand.z = Math.max(hand.z, front);      // and the hand in front of the chest, not in it
+            const elbow = root.clone().addScaledVector(up, u), hand = elbow.clone().addScaledVector(arm[s].low, f), out = hand.x * j, front = 0.15 * size * glide(clamp((0.2 * size - out) / (0.12 * size), 0, 1)) * glide(clamp((0.33 * size - Math.abs(hand.y - 0.05 * size)) / (0.12 * size), 0, 1)); if (front) hand.z = Math.max(hand.z, front);      // and the hand in front of the chest, not in it
             // How the hand lies: as yours, or straight on from the arm.
             const lower = new THREE.Quaternion().setFromUnitVectors(l.l.clone().normalize(), arm[s].low), h = hands[s] ??= { dir: lower.clone(), own: 0, touch: 0, at: null }, palm = a?.palm && (set.hands || a.near) ? basis(a.palm.slice(0, 3), a.palm.slice(3), j, new THREE.Quaternion())?.multiply(lies[s]) : null;
-            h.own = clamp(h.own + (palm ? dt : -dt) / 0.3, 0, 1); if (palm) h.dir.slerp(palm, soon(h.own < 0.3 ? 40 : 14, dt)); const dir = lower.clone().slerp(h.dir, smooth(h.own)), points = fingers ? fingers.points(s) : rest[s].points;
+            h.own = clamp(h.own + (palm ? dt : -dt) / 0.3, 0, 1); if (palm) h.dir.slerp(palm, soon(h.own < 0.3 ? 40 : 14, dt)); const dir = lower.clone().slerp(h.dir, glide(h.own)), points = fingers ? fingers.points(s) : rest[s].points;
             const near = a?.near; h.touch += ((near?.touch ?? 0) - h.touch) * soon(9, dt); if (near) { if (h.at?.length !== near.at.length) h.at = near.at.map(q => [...q]); else h.at.forEach((q, i) => { for (let c = 0; c < 2; c++) q[c] += (near.at[i][c] - q[c]) * soon(6 + 14 * Math.min(1, Math.abs(near.at[i][c] - q[c]) / 0.5), dt); }); }
             const spots = fingers && h.at?.length === 9 ? h.at : h.at?.slice(0, 4);       // without fingers that bend, only the palm can go where yours is
-            if (h.at && h.touch > 0.01) hand.lerp(atFace(spots, points, dir), smooth(h.touch)); clear(hand, points, dir);
-            const sh = bones['shoulder' + s], A = bones['upperArm' + s], B = bones['lowerArm' + s], H = bones['hand' + s], three = [A, B, H], k = smooth(w[s]); three.forEach((b, i) => was[i].copy(b.quaternion));
+            if (h.at && h.touch > 0.01) hand.lerp(atFace(spots, points, dir), glide(h.touch)); clear(hand, points, dir);
+            const sh = bones['shoulder' + s], A = bones['upperArm' + s], B = bones['lowerArm' + s], H = bones['hand' + s], three = [A, B, H], k = glide(w[s]); three.forEach((b, i) => was[i].copy(b.quaternion));
             sh.rotation.z += j * 12 * D * clamp(up.y + 0.1, 0, 1) * k; sh.updateMatrix(); m.copy(sh.matrix).invert(); const to = hand.applyMatrix4(m), line = to.clone().sub(A.position), pole = elbow.applyMatrix4(m).sub(A.position), straight = pole.clone().addScaledVector(line, -pole.dot(line) / Math.max(1e-6, line.lengthSq())).length() / u;
-            pole.addScaledVector(V(j * 0.35, -0.75, -0.55).transformDirection(m), 0.35 * u * (1 - smooth(clamp(straight / 0.22, 0, 1))));       // a straight arm doesn't say where its elbow points: down and back
+            pole.addScaledVector(V(j * 0.35, -0.75, -0.55).transformDirection(m), 0.35 * u * (1 - glide(clamp(straight / 0.22, 0, 1))));       // a straight arm doesn't say where its elbow points: down and back
             motion.solve(A, B, l, to, V(0, 0, -1), pole); H.quaternion.setFromEuler(e.set(-6 * D, 0, 0));
             if (h.own > 0 || h.touch > 0.01) {                      // half of a turn about the forearm is done by the forearm, as in a real arm; not under wide cuffs, which would swing into the face
               const world = sh.quaternion.clone().multiply(A.quaternion).multiply(B.quaternion).invert().multiply(dir), axis = l.l.clone().normalize(), along = axis.x * world.x + axis.y * world.y + axis.z * world.z; let turn = 2 * Math.atan2(along, world.w); turn = Math.atan2(Math.sin(turn), Math.cos(turn));
               const roll = new THREE.Quaternion().setFromAxisAngle(axis, turn), tip = world.multiply(roll.clone().invert()), far = 2 * Math.acos(clamp(Math.abs(tip.w), 0, 1)), most = 80 * D; if (far > most) tip.slerp(new THREE.Quaternion(), 1 - most / far);
-              const held = clamp(turn, -125 * D, 125 * D), k = smooth(Math.max(h.own, clamp(h.touch * 2, 0, 1))), half = new THREE.Quaternion().setFromAxisAngle(axis, held * turned); H.quaternion.slerp(half.clone().invert().multiply(tip).multiply(new THREE.Quaternion().setFromAxisAngle(axis, held)), k); B.quaternion.multiply(half.slerp(new THREE.Quaternion(), 1 - k));
+              const held = clamp(turn, -125 * D, 125 * D), k = glide(Math.max(h.own, clamp(h.touch * 2, 0, 1))), half = new THREE.Quaternion().setFromAxisAngle(axis, held * turned); H.quaternion.slerp(half.clone().invert().multiply(tip).multiply(new THREE.Quaternion().setFromAxisAngle(axis, held)), k); B.quaternion.multiply(half.slerp(new THREE.Quaternion(), 1 - k));
             } three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, k)); });
           }
         },

@@ -1,0 +1,17 @@
+// Lotus 原本的模型量出來的資料：身材、換衣服時留着的部分、布料、頭和頭髮。衣櫃和捏角色用。
+// What Lotus's own model measures, and what its parts are: for the closet, the finish and the character creator. What the fields mean is in src/people/usual.js.
+import { PERSON, ARM, HEAD, hand, wider } from '../people/usual.js';
+
+export default {
+  body: { head: 1.411, skull: [0.224, 0.106, 0.125], throat: [0.017, 0.015, -0.020], skin: '#f8e1d2', arm: wider(ARM, 0.946), leg: [[0, 0.028, 0.026, 0.028, 0.034], [0.4, 0.038, 0.027, 0.023, 0.049], [0.7, 0.045, 0.031, 0.028, 0.055], [1, 0.039, 0.036, 0.044, 0.042], [1.5, 0.052, 0.047, 0.072, 0.044], [2, 0.061, 0.057, 0.079, 0.059]], foot: { w: 0.036, f: 0.148, b: 0.050 }, grip: [-0.005, 0.003, 1.25],
+    torso: [[1.368, 0.028, 0.019, -0.041], [1.344, 0.054, 0.019, -0.050], [1.326, 0.097, 0.025, -0.056], [1.302, 0.126, 0.038, -0.059], [1.255, 0.116, 0.076, -0.059], [1.213, 0.104, 0.108, -0.053], [1.151, 0.086, 0.097, -0.044], [1.064, 0.080, 0.093, -0.034], [0.959, 0.120, 0.094, -0.061], [0.892, 0.123, 0.092, -0.061], [0.859, 0.122, 0.091, -0.059]] },
+  stands: { sole: 0.0156, top: 0.212 },
+  keep: m => HEAD.has(m.name) || ['flat', 'neck'].includes(m.name) || m.name === 'skin' && hand,
+  // 可以改：穿某套衣服時手放高一點或低一點，公分。手陷進布料就加大，浮在上面就減小。
+  reach: { jacket: [1, 10, 0], hoodie: [2, 8, 0, 0, 5], uniform: [2, 0, 0], gown: [5, 16, 0, 6], dress: [3, 12, 0, 0, 4], knit: [0, 10, 0], coat: [3, 12, 0], yukata: [1, 10, 0], pyjamas: [0, 10, 0], reading: [2, 12, 0], apron: [4, 10, 0] },
+  lies: { gown: { kneeUp: 0.16, hang: 6 } },      // her own gown, whose skirt has bones and lies flat on the lap
+  bends: 'jacket',      // the part that creases at the elbows, under the arms and at the waist by itself
+  finish: { ...PERSON, inner: 'hair', jacket: 'wool', skirt: 'wool', shirt: 'cotton', bow: 'satin', sock: 'knit', shoe: 'leather', lining: 'plain', cloth: 'silk', longskirt: 'silk', drape: 'silk', yoke: 'plain', wine: 'silk', satin: 'plain' },
+  head: { files: ['lotus/six/her'], art: 'lotus/', shut: 'shut.webp', chin: 1.3883, crown: 1.6227, half: 0.0751, back: -0.0952, front: 0.0872, skin: '#fbe9da' },
+  hair: { zh: '黑長直', tint: { main: '#30303c', ends: true }, chains: { back: [5, 3], lock: 2, wisp: 3 } },
+};

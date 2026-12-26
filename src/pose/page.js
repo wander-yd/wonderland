@@ -11,6 +11,7 @@ import { createLibrary, LIMITS, newId, lengthOf } from './library.js';
 import { drawPose } from './drawing.js';
 import { createPerson } from './person.js';
 import { POSES, MOTIONS, solve, solveMotion } from './presets.js';
+import { read } from '../kept.js';
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
 export function addPosing({ menu, view, lens, camera, input, world, people, who }) {
@@ -129,7 +130,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
   }, () => yes() && !!body());
 
   row(act => {
-    const grid = make('div', { className: 'stills' }), full = say(make('p', { className: 'sorry', hidden: true }), '瀏覽器存不下，關掉網頁後就會不見。'), box = make('fieldset', {}, say(make('legend'), '存好的姿勢'), make('div', { className: 'row', style: 'margin-bottom:8px' }, button('儲存現在的姿勢', () => act(() => { const now = h(); if (!now) return; poses.add(now.body.pose, { kind: kind(), sit: seated() }); try { full.hidden = !!localStorage.getItem('wonderland:poses')?.includes(poses.list().at(-1).id); } catch { full.hidden = false; } }))), full, sliding(grid)); let was = '';
+    const grid = make('div', { className: 'stills' }), full = say(make('p', { className: 'sorry', hidden: true }), '瀏覽器存不下，關掉網頁後就會不見。'), box = make('fieldset', {}, say(make('legend'), '存好的姿勢'), make('div', { className: 'row', style: 'margin-bottom:8px' }, button('儲存現在的姿勢', () => act(() => { const now = h(); if (!now) return; poses.add(now.body.pose, { kind: kind(), sit: seated() }); full.hidden = !!read('poses')?.includes(poses.list().at(-1).id); }))), full, sliding(grid)); let was = '';
     return [box, () => { const list = body() ? poses.list().filter(p => p.kind === kind()) : [], now = JSON.stringify([list.map(p => p.id), language.now, id]); if (now === was) return; was = now; grid.replaceChildren(...list.map(p => still(p, { run: () => act(change(now => studio.lay(now, p, seated()))), drop: () => act(() => poses.remove(p.id)) }))); }];
   }, () => posing() || chosen());
   row(act => { const b = make('button', { type: 'button', onclick: () => act(() => { if (sure !== motionId) { sure = motionId; setTimeout(() => { sure = null; menu.refresh(); }, 4000); return; } studio.stop(id); motions.remove(motionId); motionId = motions.all().find(m => m.kind === kind())?.id ?? null; sure = null; if (motionId) pick(0); }) }); return [make('div', { className: 'row' }, b), () => { b.textContent = t(sure === motionId ? '再按一次就刪除' : '刪除這個動作'); }]; }, chosen);

@@ -11,9 +11,10 @@ import * as THREE from 'three';
 import { furniture, rooms, roofY, FLOOR_Y } from '../layout.js';
 import { insetAt, outline, spoutOf, basinOf } from './tub.js';
 import { asScreen } from '../mirror.js';
+import { readData, write } from '../kept.js';
 
-const KEY = 'wonderland:baths', FILL = 9, DRAIN = 7, REACH = 0.75, BOTTOM = 0.092, SPACE = 0.13, RINGS = 6, SIDE = 128, NEAR = 7, STEAM = 18;
-export const recall = (store = globalThis.localStorage) => { try { const o = JSON.parse(store.getItem(KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+const FILL = 9, DRAIN = 7, REACH = 0.75, BOTTOM = 0.092, SPACE = 0.13, RINGS = 6, SIDE = 128, NEAR = 7, STEAM = 18;
+export const recall = store => { const o = readData('baths', store); return o && typeof o === 'object' ? o : {}; };
 
 const vertex = 'varying vec3 at; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); at = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }';
 // The picture is kept as the screen shows it, colours and brightness, so that no other shader has to be made for it.
@@ -82,7 +83,7 @@ export function createBaths({ scene, renderer, jet: jetColour = 0x9fd0d6 }) {
       if (seat) return list.find(b => b.id === seat.tub) ?? null; let best = REACH, hit = null;
       for (const b of list) { const { r: [x, z, w, d] } = b.f, far = Math.hypot(Math.max(x - p.x, 0, p.x - x - w), Math.max(z - p.z, 0, p.z - z - d)); if (Math.abs(p.y - b.y) < 0.5 && far < best) { best = far; hit = b; } } return hit;
     },
-    toggle(b) { b.want = 1 - b.want; kept[b.id] = !!b.want; try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* storage is off */ } },
+    toggle(b) { b.want = 1 - b.want; kept[b.id] = !!b.want; write('baths', kept); },
     // rest: whether somebody (you) sits in one. Returns how loud running water is where you are, 0 to 1.
     update(dt, p, rest, high) {
       time.value += dt; tall.value = high; let loud = 0;

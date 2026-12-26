@@ -3,8 +3,8 @@
 // louder by the hearth, muffled behind a wall, windy outside.
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { clearShare } from './camera.js';
+import { readData, write } from './kept.js';
 
-const KEY = 'wonderland:sound';
 // 可以改：第一次來時的音量，0 到 1。已經調過音量的人，瀏覽器記住的優先。
 export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6 };
 
@@ -26,7 +26,7 @@ export function underfoot(x, y, z) {
 
 export function createSound(world) {
   const set = { ...usual };
-  try { const s = JSON.parse(localStorage.getItem(KEY)); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = k === 'on' ? s[k] : Math.min(1, Math.max(0, s[k])); } catch { /* nothing kept, or storage is off */ }
+  { const s = readData('sound'); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = k === 'on' ? s[k] : Math.min(1, Math.max(0, s[k])); }
   let blow = 1, ctx = null, main, beds = {}, clips = {}, last = 0, foot = 0, wait = 0;
   const s = { set, failed: false, blow: v => { blow = v; } };      // blow: how hard the wind blows
 
@@ -62,7 +62,7 @@ export function createSound(world) {
   }
   // Browsers stay silent until the first tap or key.
   s.wake = () => { if (!set.on || document.hidden) return; try { if (!ctx) begin(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) { s.failed = true; console.warn(e); } };
-  s.change = (k, v) => { set[k] = v; try { localStorage.setItem(KEY, JSON.stringify(set)); } catch { /* storage is off */ } wait = 0; s.wake(); };
+  s.change = (k, v) => { set[k] = v; write('sound', set); wait = 0; s.wake(); };
   for (const n of ['pointerup', 'keydown']) addEventListener(n, s.wake, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend().catch(() => {}); else if (ctx) s.wake(); });
 

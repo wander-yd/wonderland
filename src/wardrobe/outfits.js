@@ -1,13 +1,14 @@
 // 全部服裝的清單，和六套用程式裁的衣服。
 // The new outfits. make(B) cuts one for any body (see bodyOf in tailor.js); heights are given by joint: -1 floor, 0 ankle, 1 knee, 2 top of the leg, 3 waist, 4 ribs, 5 shoulder, 6 neck.
 import { createWings } from '../lotus/wings.js';
-import { shell, sleeves, trousers, skirt, shoes, collar, sewn, tube, band, lump, join, ease, mix, add, sub, unit, range, X, Z, TAU } from './tailor.js';
+import { shell, sleeves, trousers, skirt, shoes, collar, sewn, tube, band, lump, join, add, sub, unit, range, TAU } from './tailor.js';
 import { shade, light } from './paint.js';
 import { refit } from './refit.js';
+import { smoothstep, mix } from '../maths.js';
 
 const chest = () => [['chest', 1]], neckline = p => [['chest', 0.6], ['neck', 0.4]];
 // Knit stands out in ribs; loose cloth hangs in a few soft waves.
-const ribs = (n, d) => u => d * (0.5 + 0.5 * Math.cos(u * TAU * n)), waves = (n, d, from = 0.4) => (u, v) => d * Math.sin(u * TAU * n + 1.3) * ease(from, 1, v);
+const ribs = (n, d) => u => d * (0.5 + 0.5 * Math.cos(u * TAU * n)), waves = (n, d, from = 0.4) => (u, v) => d * Math.sin(u * TAU * n + 1.3) * smoothstep(from, 1, v);
 
 // Which slot of the closet each part belongs to, so the parts of different outfits can be mixed (see SLOTS in pieces.js).
 const as = (slot, ...parts) => parts.flat().map(o => ({ ...o, slot }));
@@ -85,7 +86,7 @@ function scarf(B, color, stripe) {
 function yukata(B) {
   const base = '#2f3a63', ink = '#dfe3f3', plum = '#c58aa8', sash = '#c9a75f', y = top(B), hem = B.h(0.06), H = B.wide(B.h(2)), weigh = p => p[1] > B.waist + 0.01 ? B.top(p) : B.skirt(p);
   const to = (t, w, f, b) => { const q = B.wide(B.h(t)); return [t, w - q[0], f - q[1], -(b + q[2])]; };
-  const body = shell(B, { top: y, hem, rows: 52, n: 64, weigh, bump: waves(3, 0.003, 0.5), from: v => 0.5 + 0.175 * ease(B.h(4.75), B.h(6), mix(y, hem, v)) ** 0.75, to: v => 1.5 - 0.175 * ease(B.h(4.75), B.h(6), mix(y, hem, v)) ** 0.75, loose: [to(0, H[0] + 0.004, H[1] + 0.030, -H[2] + 0.020), to(1, H[0] + 0.010, H[1] + 0.022, -H[2] + 0.014), to(2, H[0] + 0.016, H[1] + 0.016, -H[2] + 0.014), [3, 0.020, 0.016, -0.020], [4, 0.014, 0.010, -0.012], [5, 0.012, 0.010, -0.012], [6, 0.006, 0.008, -0.010]] });
+  const body = shell(B, { top: y, hem, rows: 52, n: 64, weigh, bump: waves(3, 0.003, 0.5), from: v => 0.5 + 0.175 * smoothstep(B.h(4.75), B.h(6), mix(y, hem, v)) ** 0.75, to: v => 1.5 - 0.175 * smoothstep(B.h(4.75), B.h(6), mix(y, hem, v)) ** 0.75, loose: [to(0, H[0] + 0.004, H[1] + 0.030, -H[2] + 0.020), to(1, H[0] + 0.010, H[1] + 0.022, -H[2] + 0.014), to(2, H[0] + 0.016, H[1] + 0.016, -H[2] + 0.014), [3, 0.020, 0.016, -0.020], [4, 0.014, 0.010, -0.012], [5, 0.012, 0.010, -0.012], [6, 0.006, 0.008, -0.010]] });
   const long = y - hem, v = h => (y - B.h(h)) / long;
   const wing = (g, c, d) => { g.fillStyle = c; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(s * 0.012, -0.030, s * 0.044, -0.030, s * 0.036, -0.004); g.bezierCurveTo(s * 0.030, 0.006, s * 0.012, 0.004, 0, 0); g.fill(); g.beginPath(); g.moveTo(0, 0.001); g.bezierCurveTo(s * 0.030, 0.004, s * 0.028, 0.026, s * 0.016, 0.026); g.bezierCurveTo(s * 0.008, 0.022, s * 0.002, 0.012, 0, 0.001); g.fill(); g.fillStyle = d; g.beginPath(); g.ellipse(s * 0.026, -0.013, 0.005, 0.004, 0, 0, 7); g.fill(); g.fillStyle = c; } g.fillRect(-0.0012, -0.010, 0.0024, 0.026); };
   const flutter = (p, n, a, b) => p.scatter(n, a, b, (u, w, r, i) => p.stamp(u, w, g => wing(g, i % 3 ? ink : plum, base), (r() - 0.5) * 1.8, 0.75 + r() * 0.5));
@@ -93,7 +94,7 @@ function yukata(B) {
   const loop = s => lump({ c: [s * 0.075, oy + 0.022, back - 0.006], w: 0.082, h: 0.043, d: 0.020, weigh: tr, x: [Math.cos(0.18 * s), Math.sin(0.18 * s), 0] });
   const fall = s => band({ path: range(0, 1, 8).map(t => [[s * (0.018 + 0.034 * t), oy + 0.01 - 0.17 * t, back - 0.012 - 0.006 * Math.sin(t * 3)], [0, 0, -1]]), wide: 0.066, weigh: tr, lift: 0.003, thick: 0.003 });
   // The neck is open in a narrow V: the robe, the white collar under it, and the skin.
-  const open = (u, from, to) => h => u * ease(B.h(to), B.h(from), h) ** 0.75, vee = open(0.175, 6, 4.75), white = open(0.135, 6, 5.1);
+  const open = (u, from, to) => h => u * smoothstep(B.h(to), B.h(from), h) ** 0.75, vee = open(0.175, 6, 4.75), white = open(0.135, 6, 5.1);
   const eri = (side, lift) => sewn(B, body, { path: [[side > 0 ? 0 : 1, y - 0.001], ...[5.98, 5.8, 5.5, 5.2, 4.9, 4.75].map(t => [0.5 - side * (vee(B.h(t)) + 0.012), B.h(t)]), [0.5 + side * 0.055, B.h(3.6)]], wide: 0.040, lift, thick: 0.002, steps: 60 });
   const inner = { cut: shell(B, { top: y + 0.008, hem: B.h(4.6), rows: 16, from: v => 0.5 + white(mix(y, B.h(4.6), v)), to: v => 1.5 - white(mix(y, B.h(4.6), v)), loose: [[4, 0.007, 0.006, -0.008], [6, 0.005, 0.007, -0.008]] }), color: '#f6f2ec', inner: '#e4ddd6', line: 0.0009, under: 0.003 }, neck = { skin: true, cut: shell(B, { top: y - 0.004, hem: B.h(4.7), rows: 12, loose: [[4, 0.001, 0.001, -0.001]] }), line: 0, under: 0.008 };
   const a = B.h(0), lift = Math.max(0, a - 0.085), sole = 0.022 + lift, { w, f, b } = B.foot;
@@ -134,7 +135,7 @@ function reading(B) {
     ...as('top', { cut: shell(B, { top: y, hem: B.h(2.9), loose: [[2.9, 0.006, 0.006, -0.006], [4, 0.008, 0.007, -0.008], [6, 0.004, 0.006, -0.006]] }), color: blouse, shade: [0.80, 0.78, 0.84], under: 0.004, paper: { w: 512, h: 512 }, draw: p => { for (const u of [0.45, 0.47, 0.53, 0.55]) p.line([[u, 0.03], [u, 1]], 0.0014, shade(blouse, 0.25)); for (let i = 0; i < 6; i++) p.dot(0.5, 0.14 + i * 0.15, 0.0035, '#d8cfc4', '#8b7f78'); } },
     { ...lapel(B, { color: blouse, out: 0.030, drop: 0.036, gap: 0.03 }), shade: [0.80, 0.78, 0.84] }),
     ...as('neck', bow(B, { at: [0, y - 0.030, B.wide(y - 0.030)[1] + 0.022], size: 0.046, color: '#8e3b4c' })),
-    ...as('bottom', { cut: skirt(B, { top: up, hem, rows: 40, n: pleats * 6, flare: [[0.4, H[0] + 0.064, H[1] + 0.056, -H[2] + 0.070], [1.2, H[0] + 0.036, H[1] + 0.024, -H[2] + 0.036], [2, H[0] + 0.012, H[1] + 0.010, -H[2] + 0.010], [3, U[0] + 0.008, U[1] + 0.008, -U[2] + 0.008], [3.4, U[0] + 0.006, U[1] + 0.006, -U[2] + 0.006]], bump: (u, v) => { const k = (u * pleats) % 1; return (k < 0.78 ? k / 0.78 : (1 - k) / 0.22) * mix(0.002, 0.013, ease(0.05, 0.9, v)); } }), color: plaid, inner: '#2f2d38', paper: { w: 1024, h: 1024 },
+    ...as('bottom', { cut: skirt(B, { top: up, hem, rows: 40, n: pleats * 6, flare: [[0.4, H[0] + 0.064, H[1] + 0.056, -H[2] + 0.070], [1.2, H[0] + 0.036, H[1] + 0.024, -H[2] + 0.036], [2, H[0] + 0.012, H[1] + 0.010, -H[2] + 0.010], [3, U[0] + 0.008, U[1] + 0.008, -U[2] + 0.008], [3.4, U[0] + 0.006, U[1] + 0.006, -U[2] + 0.006]], bump: (u, v) => { const k = (u * pleats) % 1; return (k < 0.78 ? k / 0.78 : (1 - k) / 0.22) * mix(0.002, 0.013, smoothstep(0.05, 0.9, v)); } }), color: plaid, inner: '#2f2d38', paper: { w: 1024, h: 1024 },
       draw: p => { const s = p.w / pleats; p.g.fillStyle = '#6f3f4d'; for (let i = 0; i < pleats; i++) { p.g.globalAlpha = 0.75; p.g.fillRect((i + 0.30) * s, 0, s * 0.22, p.h); } for (let i = 0; i < 9; i++) p.g.fillRect(0, (i + 0.4) * p.h / 9, p.w, p.h * 0.024); p.g.globalAlpha = 1; p.g.fillStyle = '#cbb894'; for (let i = 0; i < pleats; i++) p.g.fillRect((i + 0.62) * s, 0, 2, p.h); for (let i = 0; i < 9; i++) p.g.fillRect(0, (i + 0.72) * p.h / 9, p.w, 3); for (let i = 0; i < pleats; i++) { p.g.fillStyle = shade(plaid, 0.6); p.g.fillRect((i + 0.80) * s, p.h * 0.06, s * 0.17, p.h); } p.strip(0, 0.045, shade(plaid, 0.4)); } }),
     ...as('outer', { cut: body, color: wool, inner: shade(wool, 0.35), paper: { w: 1024, h: 768 }, draw: p => { p.rib(0, 0.92, 0.012, shade(wool, 0.06)); p.strip(0.92, 1, shade(wool, 0.1)); p.rib(0.92, 1, 0.010); p.fold(0.30, 0.42, 0.09, -0.7, 0.009); p.fold(0.72, 0.45, 0.09, 0.7, 0.009); p.hang(0.6, 6, 0.12, 0.008); } },
     { cut: sleeves(B, { to: 1.90, size: [[0, 0.014, 0.004], [1, 0.016, 0.004], [1.6, 0.019, 0.004], [1.76, 0.012], [1.90, 0.010]] }), color: wool, paper: { w: 384, h: 768 }, draw: p => { p.rib(0, 0.90, 0.012, shade(wool, 0.06)); p.bunch(0.54, 5, 0.07, 0.010); p.bunch(0.82, 4, 0.05, 0.008); p.strip(0.91, 1, shade(wool, 0.1)); p.rib(0.91, 1, 0.009); } },
@@ -148,7 +149,7 @@ function reading(B) {
 function apron(B) {
   const shirt = '#d9e0dc', linen = '#8c6f52', y = top(B), hem = B.h(2.3), weigh = p => p[1] > B.waist ? B.top(p) : B.skirt(p), loose = [[1.3, 0.020, 0.040, -0.010], [2, 0.020, 0.030, -0.018], [3, 0.020, 0.020, -0.018], [4, 0.016, 0.014, -0.014], [5, 0.012, 0.011, -0.012], [6, 0.006, 0.009, -0.009]];
   const checks = p => { p.g.globalAlpha = 0.55; p.check([{ step: 0.032, wide: 0.012, tone: '#8fa9a4' }]); p.g.globalAlpha = 0.8; p.check([{ step: 0.032, wide: 0.0018, tone: '#b4705c', off: 0.02 }]); p.g.globalAlpha = 1; };
-  const body = shell(B, { top: y, hem, loose: loose.slice(1), bump: waves(6, 0.002, 0.7) }), bib = B.h(4.45), low = B.h(1.25), over = loose.map(([t, e, g, h]) => [t, e + 0.006, g + 0.007, h - 0.006]), wide = h => h > B.h(3.1) ? mix(0.18, 0.105, ease(B.h(3.1), bib, h)) : mix(0.18, 0.235, ease(B.h(3.1), B.h(2.6), h));
+  const body = shell(B, { top: y, hem, loose: loose.slice(1), bump: waves(6, 0.002, 0.7) }), bib = B.h(4.45), low = B.h(1.25), over = loose.map(([t, e, g, h]) => [t, e + 0.006, g + 0.007, h - 0.006]), wide = h => h > B.h(3.1) ? mix(0.18, 0.105, smoothstep(B.h(3.1), bib, h)) : mix(0.18, 0.235, smoothstep(B.h(3.1), B.h(2.6), h));
   const cloth = shell(B, { top: bib, hem: low, rows: 34, n: 48, loose: over, weigh, from: v => 0.5 - wide(mix(bib, low, v)), to: v => 0.5 + wide(mix(bib, low, v)) }), on = shell(B, { top: y, hem: low, rows: 4, loose: over }), v = h => (bib - B.h(h)) / (bib - low), back = B.wide(B.h(3))[2] - 0.034;
   return [
     ...as('top', { cut: body, color: shirt, shade: [0.78, 0.78, 0.84], paper: { w: 1024, h: 768 }, draw: p => { checks(p); p.fold(0.28, 0.42, 0.10, -0.7, 0.009); p.fold(0.74, 0.42, 0.10, 0.7, 0.009); p.hang(0.6, 6, 0.12, 0.008); p.line([[0.515, 0], [0.515, 1]], 0.002); } },

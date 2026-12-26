@@ -5,15 +5,16 @@
 //   tv.over, tv.above(on)       the second screen over the floor sofa, with the same picture, for lying on your back
 //   tv.pick(file)      plays a video from the player's device. It is only opened here, never sent or kept: after a reload it has to be chosen again.
 import { foxes, lastTrain } from './films.js';
+import { readData, write } from '../kept.js';
 
 export const MODES = [['off', '關'], ['game', '遊戲'], ['film', '電影'], ['own', '我的影片']];
 export const nameOf = mode => MODES.find(([m]) => m === mode)[1];
-const KEY = 'wonderland:tv', KEPT = ['off', 'game', 'film'], HEARD = 11;      // metres: further off than this a video waits
+const KEPT = ['off', 'game', 'film'], HEARD = 11;      // metres: further off than this a video waits
 
-export function createTv({ store = globalThis.localStorage, open = openVideo } = {}) {
-  let kept = {}; try { const v = JSON.parse(store.getItem(KEY)); if (v && typeof v === 'object') kept = v; } catch { /* nothing kept, or storage is off */ }
+export function createTv({ store, open = openVideo } = {}) {
+  const kept = readData('tv', store) ?? {};
   let mode = KEPT.includes(kept.mode) ? kept.mode : 'game', loud = typeof kept.loud === 'number' ? Math.min(1, Math.max(0, kept.loud)) : 0.7, over = kept.over !== false, own = null, paused = false, near = false, asked = 0; const follow = new Set();
-  const keep = () => { try { store.setItem(KEY, JSON.stringify({ mode: KEPT.includes(mode) ? mode : 'film', loud, over })); } catch { /* storage is off */ } };
+  const keep = () => write('tv', { mode: KEPT.includes(mode) ? mode : 'film', loud, over }, store);
   const run = () => { if (!own) return; const { video } = own, go = mode === 'own' && !paused && near; if (go && video.paused) video.play().catch(() => { paused = true; tell(); }); else if (!go && !video.paused) video.pause(); };
   const tell = () => { for (const f of follow) f(mode); };
   const tv = {

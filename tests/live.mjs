@@ -1,8 +1,7 @@
 // node tests/live.mjs : from what a camera sees to how someone in the house moves, without a camera.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
-const THREE = await import('three'), { faceOf, headOf, armsOf, fingersOf, limbsOf, sidesOf, aheadOf, placeOf, createCenter, createStill, straighten, spotOf, bodyOf, nearOf, pieceOf, adviceOf, WHOLE, HAND } = await import('../camera/track.js'), { createLive, read, mirrored } = await import('../src/live/live.js'), { createMotion } = await import('../src/wander/motion.js'), { REST } = await import('../src/face/face.js'), { readFileSync } = await import('node:fs');
+import './setup/bare.mjs';
+const THREE = await import('three'), { faceOf, headOf, armsOf, fingersOf, limbsOf, sidesOf, aheadOf, placeOf, createCenter, createStill, straighten, spotOf, bodyOf, nearOf, pieceOf, adviceOf, WHOLE, HAND } = await import('../camera/track.js'), { createLive, read, mirrored } = await import('../src/live/live.js'), { createMotion } = await import('../src/people/motion.js'), { REST } = await import('../src/face/face.js'), { readFileSync } = await import('node:fs');
 const D = Math.PI / 180, close = (a, b, e, what) => assert(Math.abs(a - b) < e, `${what}: ${a}, not ${b}`), V = (...a) => new THREE.Vector3(...a);
 
 // The head: turned left, down and to the right shoulder, also from a rest that is askew, as with a tablet that looks up at you.

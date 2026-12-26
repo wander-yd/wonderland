@@ -12,8 +12,10 @@ const top = () => adb('shell', 'dumpsys', 'activity', 'activities').match(/(?:to
 const listed = () => adb('shell', 'content', 'query', '--uri', 'content://media/external/file', '--projection', '_display_name:date_modified').split('\n').find(l => /mine\.vrm/.test(l)) ?? 'not listed';
 // The picker's "Recent" list goes by date: wait until Android has read the new file.
 for (let i = 0; i < 20 && !/date_modified=\d/.test(listed()); i++) await wait(1000);
+// On a slow emulator Android may ask what to do about another app, such as its own home screen, right over the picker: let that one wait. If it is ours, the check fails.
+const elsewhere = () => { const who = seen.match(/text="([^"]*) isn.t responding"/)?.[1], b = seen.match(/text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (!who || !b) return; if (/wonderland/i.test(who)) throw new Error('the app does not respond'); const [x1, y1, x2, y2] = b.slice(1).map(Number); console.log('not ours, left to wait:', who); adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1)); };
 await ask(); let at, seen = ''; for (let i = 0; i < 16 && !at; i++) {
-  await wait(3000); seen = screen(); at = seen.match(/text="mine\.vrm"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  await wait(3000); seen = screen(); elsewhere(); at = seen.match(/text="mine\.vrm"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
 }
 writeFileSync(out + '/android-picker.png', execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }));
 if (!at) {

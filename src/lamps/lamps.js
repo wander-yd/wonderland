@@ -4,10 +4,11 @@
 import { switches, lamps as fixtures, FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
 import { turn } from '../turns.js';
+import { readData, write } from '../kept.js';
 
-const KEY = 'wonderland:lamps-off', REACH = 1.15, known = new Set(switches.map(s => s.s)), LOOK = 'look:';
-export function recall(store = globalThis.localStorage) { try { const list = JSON.parse(store.getItem(KEY)); return new Set(Array.isArray(list) ? list.filter(s => known.has(s) || /^look:\w+$/.test(s)) : []); } catch { return new Set(); } }
-const keep = off => { try { localStorage.setItem(KEY, JSON.stringify([...off])); } catch { /* storage is off */ } };
+const REACH = 1.15, known = new Set(switches.map(s => s.s)), LOOK = 'look:';
+export function recall(store) { const list = readData('lamps-off', store); return new Set(Array.isArray(list) ? list.filter(s => known.has(s) || /^look:\w+$/.test(s)) : []); }
+const keep = off => write('lamps-off', [...off]);
 
 // Where each switch can be reached from: { s, zh, room, points: [[x, y, z]] }, y in the house.
 export function places() {

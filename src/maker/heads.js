@@ -5,13 +5,13 @@ import { readModel } from '../model.js';
 import { CORE, unpack, bytes, text, pack } from './body.js';
 import { PAINTED } from './faces.js';
 import { HAIR_FIT, FACE_FIT } from './look.js';
+import { PEOPLE } from '../people/all.js';
+import { smoothstep } from '../maths.js';
 
+const OWN = PEOPLE.map(p => p.id), theirs = f => Object.fromEntries(PEOPLE.map(p => [p.id, f(p.measures)]));
 // chin and crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture.
 const HEADS = {
-  wander: { files: ['wander/wander'], art: 'wander/', shut: 'shut.webp', chin: 1.4602, crown: 1.6766, half: 0.0604, back: -0.0714, front: 0.0879, skin: '#f1dccf' },
-  lotus: { files: ['lotus/six/her'], art: 'lotus/', shut: 'shut.webp', chin: 1.3883, crown: 1.6227, half: 0.0751, back: -0.0952, front: 0.0872, skin: '#fbe9da' },
-  daisy: { files: ['daisy-home/base'], art: 'daisy-home/', shut: 'shut.webp', chin: 1.4454, crown: 1.6298, half: 0.0699, back: -0.0737, front: 0.0860, skin: '#ab897b' },
-  metachan: { files: ['metachan/base'], art: 'metachan/', shut: 'shut.webp', chin: 1.4000, crown: 1.5898, half: 0.0620, back: -0.0765, front: 0.0765, skin: '#feeedd' },
+  ...theirs(m => m.head),
   a: { files: ['bases/a/base'], art: 'bases/a/', shut: 'face-shut.webp', chin: 1.4514, crown: 1.6500, half: 0.0725, back: -0.0782, front: 0.0908, skin: '#e6d5cd', drawn: true },
   b: { files: ['bases/b/base'], art: 'bases/b/', shut: 'face-shut.webp', chin: 1.4239, crown: 1.6700, half: 0.0901, back: -0.1001, front: 0.1055, skin: '#eed9cf', drawn: true },
   c: { files: ['bases/c/base'], art: 'bases/c/', shut: 'face-shut.webp', chin: 1.3933, crown: 1.6500, half: 0.0951, back: -0.1036, front: 0.1085, skin: '#ebd7cc', drawn: true },
@@ -25,20 +25,18 @@ const HEADS = {
   quiff: { files: ['maker/hair/quiff'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   waves: { files: ['maker/hair/waves'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
 };
-export const HAIR = ['wander', 'lotus', 'daisy', 'metachan', 'shino', 'twin', 'cat', 'short', 'duo', 'curls', 'quiff', 'waves'], FACES = ['wander', 'lotus', 'daisy', 'metachan', 'a', 'b', 'c'], EYES = [...FACES, 'amber', 'coral', 'blue', 'round', 'droopy', 'fierce', 'heart', 'dot'], MOUTHS = [...FACES, 'smile', 'sad', 'open', 'grin'];
+export const HAIR = [...OWN, 'shino', 'twin', 'cat', 'short', 'duo', 'curls', 'quiff', 'waves'], FACES = [...OWN, 'a', 'b', 'c'], EYES = [...FACES, 'amber', 'coral', 'blue', 'round', 'droopy', 'fierce', 'heart', 'dot'], MOUTHS = [...FACES, 'smile', 'sad', 'open', 'grin'];
 // The colours each head of hair has by itself. streak: how much a point has of the second one, by its colour (linear), or by how far down it is: 0 at the ears, 1 at the ends.
 const TINTS = {
-  wander: { second: '#a99bb5', gain: 1.5, streak: ([, g, b]) => smooth(0.08, 0.3, (b - g) / (b + 1e-4)) },
-  daisy: { second: '#a82f55', gain: 1.05, streak: ([r, g]) => smooth(0.1, 0.18, r) * smooth(0.7, 0.86, 1 - g / (r + 1e-4)) },
-  lotus: { main: '#30303c', ends: true }, metachan: { main: '#eef0f8', ends: true },
+  ...theirs(m => m.hair.tint),
   shino: { main: '#1e283b', ends: true }, twin: { main: '#25212b', ends: true }, short: { main: '#25202a', ends: true },
   curls: { main: '#b5522f', ends: true }, quiff: { main: '#2b2526', ends: true }, waves: { main: '#dcb878', ends: true },
-  cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smooth(0.2, 0.4, r) }, duo: { main: '#e1b8a0', second: '#7f3db2', gain: 1, streak: ([r, , b]) => smooth(0, 0.3, (b - r) / (b + 1e-4)) },
+  cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smoothstep(0.2, 0.4, r) }, duo: { main: '#e1b8a0', second: '#7f3db2', gain: 1, streak: ([r, , b]) => smoothstep(0, 0.3, (b - r) / (b + 1e-4)) },
 };
 const base = new URL('../', import.meta.url).href, files = new Map();
 const read = f => { if (!files.has(f)) files.set(f, readModel(base + f + '.json').catch(e => { files.delete(f); throw e; })); return files.get(f); };
 const lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, gam = v => v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055, hex = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255));
-const LIN = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255)), GAM = Uint8ClampedArray.from({ length: 4097 }, (_, i) => Math.round(gam(i / 4096) * 255)), smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const LIN = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255)), GAM = Uint8ClampedArray.from({ length: 4097 }, (_, i) => Math.round(gam(i / 4096) * 255));
 
 // Which part of a model is hair and which is face. Each says how much of a part it is: all, or the triangles whose corners pass.
 const pale = (c, i) => (c[i * 3] / 255) ** 2 > 0.5 && c[i * 3] > c[i * 3 + 2] * 1.12;          // skin among the flat bits
@@ -70,7 +68,7 @@ function repaint(url, key, change) {
 const put = (D, i, v) => { D[i] = GAM[Math.min(4096, Math.round(v * 4096))]; };
 // Only what looks like skin changes: eyes, brows and lines stay as they were painted.
 // all: for a face without its eyes, where everything light is skin.
-const reskin = (from, to, all) => D => { const k = to.map((v, a) => v / from[a]), sat0 = 1 - Math.min(...from) / Math.max(...from), v0 = Math.max(...from); for (let i = 0; i < D.length; i += 4) { const r = LIN[D[i]], g = LIN[D[i + 1]], b = LIN[D[i + 2]], v = Math.max(r, g, b); if (!all && (r < g || g < b * 0.9)) continue; const s = v ? 1 - Math.min(r, g, b) / v : 0, w = smooth(0.18, 0.5, v / v0) * (all ? 1 : (1 - smooth(sat0 + 0.22, sat0 + 0.42, s)) * smooth(0.02, sat0 * 0.6, s) * (1 - smooth(0.9, 1, (r - g) / (r - b + 1e-4))) * (1 - smooth(0.6, 0.8, (g - b) / (r - b + 1e-4)))); if (w <= 0) continue; put(D, i, r * (1 + (k[0] - 1) * w)); put(D, i + 1, g * (1 + (k[1] - 1) * w)); put(D, i + 2, b * (1 + (k[2] - 1) * w)); } };
+const reskin = (from, to, all) => D => { const k = to.map((v, a) => v / from[a]), sat0 = 1 - Math.min(...from) / Math.max(...from), v0 = Math.max(...from); for (let i = 0; i < D.length; i += 4) { const r = LIN[D[i]], g = LIN[D[i + 1]], b = LIN[D[i + 2]], v = Math.max(r, g, b); if (!all && (r < g || g < b * 0.9)) continue; const s = v ? 1 - Math.min(r, g, b) / v : 0, w = smoothstep(0.18, 0.5, v / v0) * (all ? 1 : (1 - smoothstep(sat0 + 0.22, sat0 + 0.42, s)) * smoothstep(0.02, sat0 * 0.6, s) * (1 - smoothstep(0.9, 1, (r - g) / (r - b + 1e-4))) * (1 - smoothstep(0.6, 0.8, (g - b) / (r - b + 1e-4)))); if (w <= 0) continue; put(D, i, r * (1 + (k[0] - 1) * w)); put(D, i + 1, g * (1 + (k[1] - 1) * w)); put(D, i + 2, b * (1 + (k[2] - 1) * w)); } };
 const luma = (r, g, b) => r * 0.2126 + g * 0.7152 + b * 0.0722;
 // Hair keeps its light and shadow and takes the new colour.
 const shadeOf = (l, mean, to) => { const k = Math.min(2.2, Math.max(0.25, l / mean)) ** 0.75, over = Math.max(0, k - 1) * 0.16; return to.map(v => Math.min(1, v * k + over * (0.25 + v))); };
@@ -101,7 +99,7 @@ function portrait(who, tone, face, eyes, mouth, other, look, shut) {
 const HEADY = new Set([...HAIRY, ...SKIN, 'flat', 'gold', 'silver']);
 function shapeFace(who, pieces, look) {
   const H = HEADS[who], tall = H.crown - H.chin, middle = (H.front + H.back) / 2, deep = (H.front - H.back) / 2, [wide, jaw, chin, tip] = ['wide', 'jaw', 'chin', 'tip'].map(k => (look['face.' + k] ?? 1) - 1), hump = (h, at, w) => Math.exp(-(((h - at) / w) ** 2));
-  const bend = ([x, y, z], jaw) => { const h = (y - H.chin) / tall, f = smooth(-0.1, 0.6, (z - middle) / deep); if (h < -0.4) return [x, y, z]; return [x * (1 + wide * hump(h, 0.42, 0.3) + jaw * hump(h, 0.17, 0.13) + tip * 0.6 * hump(h, 0, 0.08) * f), y - chin * 0.16 * tall * f * (h > 0 ? 1 - smooth(0, 0.36, h) : 1 - smooth(0, 0.16, -h)), z]; };
+  const bend = ([x, y, z], jaw) => { const h = (y - H.chin) / tall, f = smoothstep(-0.1, 0.6, (z - middle) / deep); if (h < -0.4) return [x, y, z]; return [x * (1 + wide * hump(h, 0.42, 0.3) + jaw * hump(h, 0.17, 0.13) + tip * 0.6 * hump(h, 0, 0.08) * f), y - chin * 0.16 * tall * f * (h > 0 ? 1 - smoothstep(0, 0.36, h) : 1 - smoothstep(0, 0.16, -h)), z]; };
   for (const d of pieces) for (const p of d.parts ?? []) if (HEADY.has(p.name)) { const P = unpack(p), side = HAIRY.has(p.name) ? jaw * 0.3 : jaw; for (let i = 0; i < P.length; i += 3) { const q = bend([P[i], P[i + 1], P[i + 2]], side); for (let a = 0; a < 3; a++) P[i + a] = q[a]; } pack(p, P); }
 }
 
@@ -109,7 +107,7 @@ function shapeFace(who, pieces, look) {
 function shapeHair(who, pieces, look) {
   const H = HEADS[who], { bones } = pieces[0], g = Object.fromEntries(Object.entries(HAIR_FIT).map(([k, r]) => [k.slice(5), look[k] ?? r.plain])), h = H.crown - H.chin, y0 = H.chin + h * 0.42, c = [0, H.chin + h * 0.55, (H.front + H.back) / 2], deep = (H.front - H.back) / 2, D = Math.PI / 180;
   const [ct, st, cn, sn, cy, sy] = [g.tilt, g.nod, g.turn].flatMap(a => [Math.cos(a * D), Math.sin(a * D)]), long = y => y0 - (y0 - y) * g.long; let low = y0; skull = headBones(bones);
-  const fringe = p => smooth(0.25, 0.6, (p[2] - c[2]) / deep) * (1 - smooth(0.6, 0.95, Math.abs(p[0]) / H.half)), hairs = [];
+  const fringe = p => smoothstep(0.25, 0.6, (p[2] - c[2]) / deep) * (1 - smoothstep(0.6, 0.95, Math.abs(p[0]) / H.half)), hairs = [];
   for (const d of pieces) for (const p of d.parts ?? []) { if (flat(p)) p.main = mains(p, bones); const t = isHair(p, who); if (!t) continue; const P = unpack(p), C = bytes(p.col); hairs.push({ p, P, on: i => t === true || t(i, P, C) }); }
   const grow = p => p[1] >= y0 ? p : [p[0], p[1] + (long(p[1]) - p[1]) * (1 - fringe(p)), p[2]];
   for (const o of hairs) for (let i = 0; i < o.P.length / 3; i++) if (o.on(i)) { const q = grow([o.P[i * 3], o.P[i * 3 + 1], o.P[i * 3 + 2]]); o.P[i * 3 + 1] = q[1]; low = Math.min(low, q[1]); }
@@ -139,7 +137,7 @@ async function tint(who, pieces, look) {
   for (const { p, P, C, t, strand } of hairs) {
     const n = P.length / 3, col = i => [C[i * 3], C[i * 3 + 1], C[i * 3 + 2]], D = bytes(p.col), set = (i, c) => { for (let a = 0; a < 3; a++) D[i * 3 + a] = Math.round(Math.sqrt(Math.min(1, Math.max(0, c[a]))) * 255); };
     if (t !== true) { for (let i = 0; i < n; i++) if (t(i, P, D)) set(i, main.map(v => v * 0.35)); p.col = text(D); continue; }
-    const share = i => { const c = col(i); return strand ? 1 : !T.ends ? T.streak(c) : !look.dye2 ? 0 : p.name === 'inner' ? 1 : smooth(0.35, 0.95, (ears - P[i * 3 + 1]) / (ears - low)); }, W = Float32Array.from({ length: n }, (_, i) => share(i));
+    const share = i => { const c = col(i); return strand ? 1 : !T.ends ? T.streak(c) : !look.dye2 ? 0 : p.name === 'inner' ? 1 : smoothstep(0.35, 0.95, (ears - P[i * 3 + 1]) / (ears - low)); }, W = Float32Array.from({ length: n }, (_, i) => share(i));
     const mean = [0, 0], all = [1e-6, 1e-6]; for (let i = 0; i < n; i++) { const l = luma(...col(i)), w = W[i]; mean[0] += l * (1 - w); all[0] += 1 - w; mean[1] += l * w; all[1] += w; } for (const g of [0, 1]) mean[g] = Math.max(0.004, mean[g] / all[g]);
     const deep = p.name === 'inner' && !look.dye2 ? 0.6 : 1;
     if (p.map && !keeps) {                         // the picture takes the lighter of both colours, the points bring it down to theirs
@@ -164,7 +162,7 @@ export async function dressHead(who, pieces, look) {
     const index = src.bones.map(b => { while (b) { const i = number.get('new:' + b.name) ?? (CORE.test(b.name) ? number.get(b.name) : undefined); if (i !== undefined) return i; b = by.get(b.parent); } return number.get('head'); });
     for (const p0 of src.parts) {
       const p = { ...p0, look: { ...p0.look }, name, under: undefined }; p0.main ??= flat(p0) ? mains(p0, src.bones) : null; p.main = p0.main; const want = is(p0, from, H); if (!want) continue; const P = unpack(p0); if (want !== true) { const I = cut(p0, want, P); if (!I.length) continue; p.idx = text(I); }
-      if (H.drawn && p0.name === 'skin') for (let i = 0; i < P.length; i += 3) { const k = 1 - 0.55 * smooth(0, 0.022, jaw(H, P[i + 2]) - P[i + 1]); P[i] *= k; P[i + 2] = (P[i + 2] + 0.012) * k - 0.012; }
+      if (H.drawn && p0.name === 'skin') for (let i = 0; i < P.length; i += 3) { const k = 1 - 0.55 * smoothstep(0, 0.022, jaw(H, P[i + 2]) - P[i + 1]); P[i] *= k; P[i + 2] = (P[i + 2] + 0.012) * k - 0.012; }
       for (let i = 0; i < P.length; i += 3) { const q = fit([P[i], P[i + 1], P[i + 2]]); P[i] = q[0]; P[i + 1] = q[1]; P[i + 2] = q[2]; } pack(p, P); p.joint = text(Uint8Array.from(bytes(p0.joint), j => index[j] ?? 0)); if (p.map) p.map = base + H.art + p.map; delete p.main; out.push({ p, p0 });
     }
     return { out, H };
@@ -193,9 +191,7 @@ export async function dressHead(who, pieces, look) {
 }
 
 // How the hair of someone else swings, wherever it is worn. room(y): half width, front and back of what the hair must stay outside of, in the chest's frame.
-const CHAINS = {
-  wander: { solo: ['hairF', 'hairB', 'hairL', 'hairR'], ahoge: 1 }, lotus: { back: [5, 3], lock: 2, wisp: 3 }, daisy: { bob: 6, braid: 3 }, metachan: { back: [5, 4], lock: 2 },
-};
+const CHAINS = theirs(m => m.hair.chains);
 export function hairChains(from, fig, { calm = 1, room, seat = () => null }) {
   const { bones, at, tips } = fig, C = CHAINS[from] ?? {}, list = [], inv = bones.chest.matrixWorld.clone(), run = (n, k) => Array.from({ length: k }, (_, i) => 'new:' + n + i);
   const clear = (names, gap, back) => (p, i) => {

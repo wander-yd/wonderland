@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { WALK, RUN, roller, swingOf } from './gait.js';
 import { airborne, lying } from './low.js';
 import { heightOf } from '../roll.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, smooth = (v, a = 0, b = 1) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), SIDES = [['L', 1], ['R', -1]];
+import { clamp, mix, turn, D, smooth } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const SIDES = [['L', 1], ['R', -1]];
 
 // How far each of these may differ between people. Wander's numbers are the default; the others keep theirs in MANNER in their own files.
 // kneeUp: how much higher the hands lie on the knees when crouching. chestOut: how much further from the chest a gesture keeps them. lapThick: how thick the cloth on the lap is; the hands lie flatter on it. Thick clothes need both (src/wardrobe/reach.js).

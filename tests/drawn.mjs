@@ -1,7 +1,6 @@
 // node tests/drawn.mjs : nobody who can be seen may be left out of the picture.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three'), { buildWorld } = await import('../src/world.js'), { covered, covers, createUnseen } = await import('../src/unseen.js'), { hides } = await import('../src/mirror.js');
 
 const world = buildWorld(), walls = covers(world.blocks), real = world.blocks.filter(b => ['wall', 'slab', 'stone'].includes(b.kind));

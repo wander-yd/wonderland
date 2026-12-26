@@ -5,7 +5,8 @@
 //   .up .side .front  moved, in cm      .turn .tilt .nod  turned, in degrees      .crop  the share of the length that is cut off below
 // An outfit says in shape what a piece is: hem, the height it ends at (see marks in tailor.js); arm: has sleeves; legs: two legs, not a skirt; sock: it stands on the foot, up to that height.
 // Clothes keep to limits, so that they stay on the body: a skirt or trousers never end higher than the shorts under them.
-import { mix, ease, sub, add } from './tailor.js';
+import { sub, add } from './tailor.js';
+import { mix, smoothstep } from '../maths.js';
 
 const HIGH = { top: 2.6, bottom: 1.4, outer: 3, legs: 1.3 }, LOW = 0.02, ALSO = 1.4, HEM = { skirt: 2.3, legs: 1.8, top: 3.6 };
 const typical = t => { const m = [0, 0.071, 0.505, 0.9, 1.01, 1.139, 1.302, 1.345], i = Math.min(6, Math.max(0, Math.floor(t + 1))); return mix(m[i], m[i + 1], t + 1 - i); };
@@ -38,28 +39,28 @@ export function resize(B, list, slot, size, o) {
   // Along the leg: to another height, and as much wider as the leg is there.
   const onLeg = ([x, y, z], to, w) => { const s = x < 0 ? -1 : 1, [ax, az] = leg(y), [bx, bz] = leg(to), dx = x * s - ax, dz = z - az, r = Math.hypot(dx, dz) || 1, g = Math.max(0.2, (r + girth(to, dx / r, dz / r) - girth(y, dx / r, dz / r)) / r) * w; return [Math.max(0.001, bx + dx * g) * s, to, bz + dz * g]; };
   // Along the arm, the same way. fixed: the share of the arm that stays where it is.
-  const onArm = (p, f, fixed, w) => { const side = p[0] < 0 ? -1 : 1, q = [p[0] * side, p[1], p[2]]; let s = share(q, joints[0], joints[1]); if (s > 1) s = 1 + Math.max(0, share(q, joints[1], joints[2])); const to = fixed ? (s < fixed ? fixed - (fixed - s) * f : s) : s > 0.15 ? 0.15 + (s - 0.15) * f : s; const a = B.armAt(s, side).c, b = B.armAt(to, side).c, d = sub(p, a), r = Math.hypot(...d) || 1, near = fixed ? w : mix(1, w, ease(0, 0.4, s)); return add(b, d, Math.max(0.2, (r + thick(to) - thick(s)) / r) * near); };
+  const onArm = (p, f, fixed, w) => { const side = p[0] < 0 ? -1 : 1, q = [p[0] * side, p[1], p[2]]; let s = share(q, joints[0], joints[1]); if (s > 1) s = 1 + Math.max(0, share(q, joints[1], joints[2])); const to = fixed ? (s < fixed ? fixed - (fixed - s) * f : s) : s > 0.15 ? 0.15 + (s - 0.15) * f : s; const a = B.armAt(s, side).c, b = B.armAt(to, side).c, d = sub(p, a), r = Math.hypot(...d) || 1, near = fixed ? w : mix(1, w, smoothstep(0, 0.4, s)); return add(b, d, Math.max(0.2, (r + thick(to) - thick(s)) / r) * near); };
   const flat = list.flatMap(l => { const seen = new Set(l.cut.idx), out = []; for (const i of seen) if (sum(l.cut.bone[i], ARM) < 0.5) out.push(l.cut.pos[i]); return out; }), low = flat.reduce((m, p) => Math.min(m, p[1]), 9), tall = flat.reduce((m, p) => Math.max(m, p[1]), -9);
   const free = slot === 'head' || slot === 'neck' || slot === 'back', angle = ['nod', 'turn', 'tilt'].map(n => get(n, 0) * Math.PI / 180), spin = ([x, y, z]) => { const [a, b, c] = angle; let s = Math.sin(c), q = Math.cos(c); [x, y] = [x * q - y * s, x * s + y * q]; s = Math.sin(a); q = Math.cos(a); [y, z] = [y * q - z * s, y * s + z * q]; s = Math.sin(b); q = Math.cos(b); return [x * q + z * s, y, z * q - x * s]; };
   const head = B.J('head'), middle = slot === 'head' ? [head[0], head[1] + (B.skull?.[0] ?? 0.2) * 0.42, head[2]] : slot === 'neck' ? [0, B.neck + 0.02, B.J('neck')[2]] : [0, B.h(4.6), B.J('chest')[2] - 0.08], a = B.h(from(slot, k)), end = a - (a - low) * long, mid = (low + tall) / 2;
   const move = free ? p => { const d = sub(p, middle); return add(add(middle, spin([d[0] * all * wide, d[1] * all * long, d[2] * all * (slot === 'back' ? 1 : wide)])), go); }
     : slot === 'shoes' ? p => { const s = p[0] < 0 ? -1 : 1, [ax, az] = leg(Math.max(ft[1], p[1])); return [(ax + (p[0] * s - ax) * all * wide) * s, p[1] * all, az + (p[2] - az) * all * mix(1, wide, 0.3)]; }
-    : /^hand/.test(slot) ? p => onArm(p, long, 1.95, 1) && onArm(p, long, 1.95, (q => mix(1, wide, 1 - ease(1.5, 1.95, q > 1 ? 1 + share([Math.abs(p[0]), p[1], p[2]], joints[1], joints[2]) : q)))(share([Math.abs(p[0]), p[1], p[2]], joints[0], joints[1])))
+    : /^hand/.test(slot) ? p => onArm(p, long, 1.95, 1) && onArm(p, long, 1.95, (q => mix(1, wide, 1 - smoothstep(1.5, 1.95, q > 1 ? 1 + share([Math.abs(p[0]), p[1], p[2]], joints[1], joints[2]) : q)))(share([Math.abs(p[0]), p[1], p[2]], joints[0], joints[1])))
     : /^leg[LR]/.test(slot) ? p => onLeg(p, Math.min(B.h(1.75), mid + (p[1] - mid) * long + go[1]), wide)
-    : k.sock ? p => p[1] < ft[1] ? p : onLeg(p, ft[1] + (p[1] - ft[1]) * long, mix(1, wide * (long > 1 ? 1.04 : 1), ease(ft[1], ft[1] + 0.06, p[1])))
+    : k.sock ? p => p[1] < ft[1] ? p : onLeg(p, ft[1] + (p[1] - ft[1]) * long, mix(1, wide * (long > 1 ? 1.04 : 1), smoothstep(ft[1], ft[1] + 0.06, p[1])))
     : (p, arms) => {
       const y = p[1] < a ? a - (a - p[1]) * long : p[1]; let q;
-      if (k.legs) { const on = onLeg(p, y, wide), t = ease(a - 0.03, a + 0.06, p[1]), w = mix(1, wide, 0.5 * (1 - ease(B.waist - 0.05, B.waist + 0.03, p[1]))); q = t ? on.map((v, i) => mix(v, [p[0] * w, p[1], p[2] * w][i], t)) : on; }
-      else { const skirt = slot === 'bottom' || slot === 'legs', w = skirt ? mix(1, wide, 1 - ease(B.h(1.6), B.h(2.8), p[1])) : mix(wide, 1, ease(B.h(4.2), B.h(5.2), p[1])); let [sx, sz] = [w, w];
+      if (k.legs) { const on = onLeg(p, y, wide), t = smoothstep(a - 0.03, a + 0.06, p[1]), w = mix(1, wide, 0.5 * (1 - smoothstep(B.waist - 0.05, B.waist + 0.03, p[1]))); q = t ? on.map((v, i) => mix(v, [p[0] * w, p[1], p[2] * w][i], t)) : on; }
+      else { const skirt = slot === 'bottom' || slot === 'legs', w = skirt ? mix(1, wide, 1 - smoothstep(B.h(1.6), B.h(2.8), p[1])) : mix(wide, 1, smoothstep(B.h(4.2), B.h(5.2), p[1])); let [sx, sz] = [w, w];
         // A shorter skirt also stands out less, but stays clear of the hips.
-        if (skirt && long < 1) { const A = B.wide(B.h(2)), r = Math.hypot(p[0] / A[0], p[2] / (p[2] > 0 ? A[1] : A[2])), s = Math.max(Math.min(1, 1.12 / r), mix(1, 0.4 + 0.6 * long, ease(a, low, p[1]) || 0)); sx *= s; sz *= s; } if (!skirt && y !== p[1]) { const A = B.wide(Math.max(B.h(1.9), p[1])), C = B.wide(Math.max(B.h(1.9), y)), e = p[2] > 0 ? 1 : 2; sx *= C[0] / A[0]; sz *= C[e] / A[e]; } q = [p[0] * sx, y, p[2] * sz]; }
+        if (skirt && long < 1) { const A = B.wide(B.h(2)), r = Math.hypot(p[0] / A[0], p[2] / (p[2] > 0 ? A[1] : A[2])), s = Math.max(Math.min(1, 1.12 / r), mix(1, 0.4 + 0.6 * long, smoothstep(a, low, p[1]) || 0)); sx *= s; sz *= s; } if (!skirt && y !== p[1]) { const A = B.wide(Math.max(B.h(1.9), p[1])), C = B.wide(Math.max(B.h(1.9), y)), e = p[2] > 0 ? 1 : 2; sx *= C[0] / A[0]; sz *= C[e] / A[e]; } q = [p[0] * sx, y, p[2] * sz]; }
       if (arms > 0) { const s = onArm(p, arm, 0, wide); q = q.map((v, i) => mix(v, s[i], arms)); } return add(q, go);
     };
   // What moved far goes with the bones of where it is now.
   const again = (old, p, q, arms) => { const side = q[0] < 0 ? -1 : 1, far = Math.min(1, Math.abs(q[1] - p[1] - go[1]) / 0.02); if (free || slot === 'shoes' || far < 0.05 || arms > 0 && arms < 0.95) return old; const now = arms ? B.armWeigh(side)(q) : k.legs || k.sock || /^leg/.test(slot) ? q[1] > B.waist - 0.05 ? B.trunk(q) : B.legs(q, side > 0 ? 'L' : 'R') : B.skirt(q); return [...old.map(([b, v]) => [b, v * (1 - far)]), ...now.map(([b, v]) => [b, v * far])]; };
   const line = crop ? Math.min(end + (a - end) * crop, B.h(high(slot, o))) + go[1] : -9;
   return list.map(l => {
-    const c = l.cut, n = c.pos.length, pos = [], nor = [], bone = [], used = new Set(c.idx), arms = c.bone.map(b => ease(0.25, 0.75, sum(b, ARM))), e = 0.0005;
+    const c = l.cut, n = c.pos.length, pos = [], nor = [], bone = [], used = new Set(c.idx), arms = c.bone.map(b => smoothstep(0.25, 0.75, sum(b, ARM))), e = 0.0005;
     for (let i = 0; i < n; i++) { const p = c.pos[i], m = c.nor[i]; if (!used.has(i)) { pos.push(p); nor.push(m); bone.push(c.bone[i]); continue; }
       const q = move(p, arms[i]), t = Math.abs(m[1]) < 0.8 ? [m[2], 0, -m[0]] : [0, -m[2], m[1]], u = [m[1] * t[2] - m[2] * t[1], m[2] * t[0] - m[0] * t[2], m[0] * t[1] - m[1] * t[0]], x = sub(move(add(p, t, e), arms[i]), q), y = sub(move(add(p, u, e), arms[i]), q), v = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], r = Math.hypot(...v);
       pos.push(q); nor.push(r > 1e-12 ? v.map(w => w / r) : m); bone.push(again(c.bone[i], p, q, arms[i])); }

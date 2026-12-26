@@ -1,8 +1,7 @@
 // node tests/sky.mjs : the time of day, the weather, and the daylight that was worked out for them.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { existsSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const { TIMES, WEATHERS, USUAL, atHour, mixed, between } = await import('../src/sky/times.js'), { SUNS, FULL, pack, unpack } = await import('../src/sky/sun.js');
 const near = (a, b, e = 1e-9) => [a].flat().every((v, i) => Math.abs(v - [b].flat()[i]) < e), numbers = o => Object.entries(o).filter(([, v]) => typeof v !== 'string');
 

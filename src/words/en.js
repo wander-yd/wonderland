@@ -39,11 +39,11 @@ export default {
 
   // Making a character
   '誰': 'Who', '看哪裏': 'Look at', '身材': 'Body', '頭髮': 'Hair', '衣服': 'Clothes', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
-  '身高': 'Height', '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
-  '齊劉海長髮': 'Long with bangs', '雙馬尾': 'Twin tails', '貓耳雙馬尾': 'Cat-ear twin tails', '俐落短髮': 'Neat short', '雙色短髮': 'Two-tone short', '爆炸捲': 'Big curls', '飛機頭': 'Quiff', '外翻長髮': 'Flipped long', '琥珀': 'Amber', '珊瑚紅': 'Coral', '圓亮': 'Round', '下垂': 'Droopy', '銳利': 'Sharp', '愛心': 'Hearts', '豆豆': 'Dots', '微笑': 'Smile', '難過': 'Sad', '張嘴': 'Open', '露齒笑': 'Grin',
+  '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
+  '齊劉海長髮': 'Long with bangs', '雙馬尾': 'Twin tails', '貓耳雙馬尾': 'Cat-ear twin tails', '俐落短髮': 'Neat short', '雙色短髮': 'Two-tone short', '爆炸捲': 'Big curls', '飛機頭': 'Quiff', '外翻長髮': 'Flipped long', '琥珀': 'Amber', '珊瑚紅': 'Coral', '圓亮': 'Round', '下垂': 'Droopy', '銳利': 'Sharp', '愛心': 'Hearts', '豆豆': 'Dots', '張嘴': 'Open', '露齒笑': 'Grin',
   '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
   '誰要換衣服': 'Who gets changed',   '臉寬': 'Face width', '下顎寬': 'Jaw width', '下巴長度': 'Chin length', '下巴尖圓': 'Chin, pointed to round', '眼睛大小': 'Eye size', '眼睛高度': 'Eye height', '眼睛上下': 'Eyes up or down', '兩眼距離': 'Eye spacing', '眼尾角度': 'Eye slant', '嘴巴大小': 'Mouth size', '嘴巴上下': 'Mouth up or down',
-  '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '轉向': 'Turn', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
+  '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
   '臉型': 'Face shape', '眼睛': 'Eyes', '嘴巴': 'Mouth', '全部回到原本的樣子': 'Back to how they were',
 
   // Clothes
@@ -70,7 +70,7 @@ export default {
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
-  '動作': 'Motions', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
+  '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
   '鏡頭動捕': 'Camera motion capture', '鏡頭': 'Camera', '面對面看': 'Face to face', '重新對正': 'Look straight and reset', '表情': 'Expression', '轉頭': 'Head', '身體': 'Body', '手臂': 'Arms', '手指': 'Fingers', '像照鏡子（你的左手是角色的右手）': 'Like a mirror (your left hand is the right one here)', '連上了，角色正在跟着你動。': 'Connected. The character moves with you.', '等待鏡頭連線……': 'Waiting for the camera…', '這台電腦沒有連上 Wi-Fi，平板找不到它。': 'This computer is not on Wi-Fi, so the tablet can’t find it.', '平板掃描用的圖': 'Code to scan with the tablet', '用平板或手機掃描這張圖。瀏覽器會說「不是私人連線」，因為憑證是這台電腦自己做的：按「進階」，再按「繼續前往」。然後打開鏡頭。': 'Scan this with a tablet or phone. The browser says “not private”, because this computer made the certificate itself: press “Advanced”, then “Proceed”. Then open the camera.', '你的表情': 'Your expression', '做表情': 'Make a face', '自然': 'Natural', '微笑': 'Smile', '驚訝': 'Surprise', '難過': 'Sad', '生氣': 'Angry',
   '平面圖上的角色': 'Others on the floor plan', '頭上的名字': 'Names over heads', '頭上的名字：{what}': 'Names over heads: {what}', '一直': 'Always', '走近時': 'When near', '不顯示': 'Never', '小圓臉和名字': 'Faces, names', '小圓臉': 'Faces', '名字': 'Names', '誰的名字和小圓臉要出現': 'Names and faces of others',
   '一直、走近時、不顯示': 'Always, when near, never', '指到小圓臉，看是誰、在做什麼': 'Point at a small face to see who it is and what they do', '點小圓臉，看是誰、在做什麼': 'Tap a small face to see who it is and what they do',

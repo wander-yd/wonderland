@@ -8,7 +8,7 @@
 
 | 素材 | 位置 | 由誰載入 |
 |---|---|---|
-| Wander | `src/wander/wander.json` 和同資料夾的 `.webp` | `src/wander/walker.js` |
+| Wander | `src/wander/wander.json` 和同資料夾的 `.webp` | `src/wander/wander.js` |
 | Lotus | `src/lotus/six/*.json`，貼圖在 `src/lotus/` | `src/lotus/lotus.js` |
 | Daisy | `src/daisy-home/*.json` 和 `.webp` | `src/daisy-home/daisy.js` |
 | Metachan | `src/metachan/*.json` 和 `.webp` | `src/metachan/metachan.js` |
@@ -23,7 +23,7 @@
 | 木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
 | 按鈕上的圖示 | 沒有檔案，寫在程式裏 | `src/icons.js` |
-| 動作 | 沒有動作檔，用程式算 | `src/wander/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
+| 動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
 | 字型 | 沒有字型檔，用電腦或手機裏的 | `index.html` 的 `font` |
 
 ## 怎麼換
@@ -58,7 +58,7 @@
 2. **換衣服**：選單 > 捏角色 > 衣服 > 匯入衣服，可用 `.fbx`、`.glb`、`.vrm`、`.zip`、`.unitypackage`。
 3. **換掉屋子裏的角色**：`wander.json` 這類檔案是這間屋子自己的格式，不能直接把 `.glb` 改名放進來。它有骨架 `bones` 和身體部位 `parts`，要用匯出程式產生，而且骨頭的名字、部位的名字都要一樣，走路、衣服和捏角色才認得。匯出程式不在這個專案裏。
 
-改了模型的形狀之後，還要跑 `tools/folds.sh wander` 重算摺痕，並在 `src/wardrobe/bodies.js` 重量身材，衣服才會合身。
+改了模型的形狀之後，還要跑 `tools/folds.sh wander` 重算摺痕，並在那位角色的 `measures.js` 重量身材，衣服才會合身。
 
 ### 動作
 

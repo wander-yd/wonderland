@@ -2,10 +2,9 @@
 // Walks, runs, climbs the real stairs and uses every seat, and checks that planted feet do not slide,
 // shoes stay out of the floor, limbs keep their length and nothing jumps.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
-const THREE = await import('three'), { createMotion } = await import('../src/wander/motion.js'), { groundOf } = await import('../src/wander/walker.js');
+import './setup/bare.mjs';
+const THREE = await import('three'), { createMotion } = await import('../src/people/motion.js'), { groundOf } = await import('../src/people/ground.js');
 const { buildWorld } = await import('../src/world.js'), { createPlayer } = await import('../src/player.js'), { seats, FLOOR_Y } = await import('../src/layout.js'), { createRest } = await import('../src/rest.js'), { createCamera } = await import('../src/camera.js');
 
 const data = JSON.parse(readFileSync(new URL('../src/wander/wander.json', import.meta.url))), group = new THREE.Group(), bones = {}, at = {};

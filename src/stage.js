@@ -6,10 +6,10 @@
 //
 // Dragging still turns round you. On closing, the camera goes back to where it was.
 import { clearShare } from './camera.js';
+import { turn } from './maths.js';
 
 // What to show: the middle of it and how far it reaches up and down, as a share of how high your eyes are.
 const PARTS = { front: [0.56, 0.64], back: [0.56, 0.64], hair: [0.84, 0.4], face: [0.99, 0.17] }, SIDE = 0.42;
-const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // free(): the width and height of the picture that the menu leaves. quick: no gliding.
 export function createStage({ world, player, camera, rest, lens, cast, input, free, quick = false, view }) {

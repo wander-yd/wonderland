@@ -4,14 +4,15 @@
 import { t } from '../words.js';
 import { SLOTS, slotsOf, pieces, sizes, change, tidy, whole, note, recall } from './pieces.js';
 import { addBrought, ready as brought } from './brought.js';
+import { read as stored, write } from '../kept.js';
+import { EVERYBODY, pictureOf } from '../people/all.js';
 
-const KEY = id => 'wonderland:wears:' + id, OWN = { wander: 'jacket', lotus: 'uniform', daisy: 'hoodie', metachan: 'dress', lumo: 'own' };
-const picture = (who, id) => new URL(`./pictures/${who}-${id}.webp`, import.meta.url).href, small = (slot, id) => new URL(`./pictures/pieces/${slot}-${id}.webp`, import.meta.url).href;
+const OWN = Object.fromEntries(EVERYBODY.map(p => [p.id, p.outfit]));
+const small = (slot, id) => new URL(`./pictures/pieces/${slot}-${id}.webp`, import.meta.url).href;
 const NOTHING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="#e9e1d6"/><circle cx="90" cy="90" r="34" fill="none" stroke="#a79c90" stroke-width="6"/><path d="M66 114l48-48" stroke="#a79c90" stroke-width="6"/></svg>');
-const kept = id => { try { return recall(localStorage.getItem(KEY(id))); } catch { return null; } }, keep = (id, v) => { try { localStorage.setItem(KEY(id), note(v)); } catch { /* storage is off */ } };
+const kept = id => recall(stored('wears:' + id)), keep = (id, v) => write('wears:' + id, note(v));
 
 // The front of the wardrobe in the dressing room (layout.js).
-export const byCloset = p => p.y > 2.9 && p.y < 3.4 && p.x > 12.6 && p.x < 13.75 && p.z > 5.4 && p.z < 7.4;
 
 // How a value reads: moved in cm, turned in degrees, all else a share.
 const PLACE = /\.(up|side|front|turn|tilt|nod)$/, signed = v => (v > 0 ? '+' : '') + v, read = (key, v) => /\.(up|side|front)$/.test(key) ? t('{cm} 公分', { cm: signed(v) }) : /\.(turn|tilt|nod)$/.test(key) ? signed(v) + '°' : Math.round(v * 100) + '%';
@@ -27,7 +28,7 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame })
   const both = () => !!now() && now() !== 'lumo', apart = () => both();
   for (const [id, zh] of people) menu.add({
     tab, kind: 'pictures', tall: true, zh: `${zh} 的衣服`, bare: true, when: () => now() === id,
-    options: () => [...(id === 'lumo' ? [{ id: 'own', zh: '不穿' }] : []), ...whole()].map(o => ({ ...o, pic: picture(id, o.id) })), get: () => wears(id), set: v => { drafts.delete(id); return put(id, v); },
+    options: () => [...(id === 'lumo' ? [{ id: 'own', zh: '不穿' }] : []), ...whole()].map(o => ({ ...o, pic: pictureOf(id, o.id) })), get: () => wears(id), set: v => { drafts.delete(id); return put(id, v); },
   });
   const at = () => slotsOf(now()).some(s => s.id === part) ? part : 'top';
   menu.add({ tab: 'pieces', kind: 'pick', strip: true, bare: true, zh: '單件自由配搭', when: apart, options: () => apart() ? slotsOf(now()).map(s => [s.id, s.zh]) : [], get: () => apart() ? at() : null, set: v => { part = v; frame?.off(); } });
@@ -46,7 +47,7 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame })
     if (late.has(id)) return;
     late.set(id, setTimeout(async () => { const what = drafts.get(id); try { if (what) await put(id, what); } catch (e) { console.warn(e); } late.delete(id); if (drafts.get(id) === what) drafts.delete(id); else follow(id); menu.refresh(); }, 150));
   }
-  const key = k => at() + (k === 'long' ? '' : '.' + k), one = k => able().find(s => s.key === key(k)), worn = () => homes.get(now())?.her ?? homes.get(now())?.him;
+  const key = k => at() + (k === 'long' ? '' : '.' + k), one = k => able().find(s => s.key === key(k)), worn = () => homes.get(now())?.her;
   const pull = {
     get: k => value(one(k)), set(o) { set(Object.fromEntries(Object.entries(o).map(([k, v]) => [key(k), v]))); menu.refresh(); }, limits: one,
     // Round the piece as it is drawn now, in the frame of the figure.
@@ -66,4 +67,4 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame })
   // dressed: everyone is here, in the clothes that were chosen last time.
   return { dressed, open() { menu.show(tab); menu.open(true); } };
 }
-const lumoKept = () => { try { const v = localStorage.getItem(KEY('lumo')); return v === 'own' ? null : recall(v); } catch { return null; } };
+const lumoKept = () => { const v = stored('wears:lumo'); return v === 'own' ? null : recall(v); };

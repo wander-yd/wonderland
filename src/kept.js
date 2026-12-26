@@ -1,0 +1,22 @@
+// 記在這個瀏覽器裏的東西：讀和寫都經過這裏。
+// What this browser remembers. Everything that is kept goes through here, so that a browser that refuses to keep things never stops the house,
+// and nobody uses a name that is taken: tests/kept.mjs checks that each name belongs to one file.
+//
+//   read(name)          the text, null when there is none, undefined when storage is off
+//   readData(name)      what was written as data, or null when it is missing or broken
+//   write(name, value)  text as it is, anything else as data; null takes it away. Says whether it was kept.
+//
+// The names below are what players' browsers already hold. Never rename one: what was kept under it would be lost.
+//   v1 where you were · who · quality · brightness · buttons · sound · sky · decor · lamps-off · baths · tv · hint · language · later (news) · life (habits) · live (capture) · poses · motions
+//   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · lotus-room, daisy-room, metachan-room, game-room, bedroom
+const FRONT = 'wonderland:', place = store => store ?? globalThis.localStorage;
+export const read = (name, store) => { try { return place(store).getItem(FRONT + name); } catch { return undefined; } };
+export const readData = (name, store) => { try { return JSON.parse(read(name, store) ?? null); } catch { return null; } };
+export function write(name, value, store) {
+  try { const s = place(store); if (value === null) s.removeItem(FRONT + name); else s.setItem(FRONT + name, typeof value === 'string' ? value : JSON.stringify(value)); return true; } catch { return false; }
+}
+// One of a list of choices, remembered. usual: what it is until something is chosen. old: a name it was kept under before.
+export function choice(name, ids, usual, store, old) {
+  const known = v => ids.includes(v), was = [read(name, store), old && read(old, store)].find(known); let now = was ?? usual;
+  return { get now() { return now; }, choose(id) { now = id; write(name, id, store); } };
+}

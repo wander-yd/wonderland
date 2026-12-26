@@ -1,8 +1,7 @@
 // node tests/gills.mjs : Lumo's gills trail behind while he flies, come to rest when he stops, and never bend too far or break when he is moved at once.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three');
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 const { buildLumo } = await import('../src/lumo/lumo.js'), { createMove } = await import('../src/lumo/move.js'), { createFinish } = await import('../src/finish/finish.js'), { createFur, LAYERS } = await import('../src/lumo/fur.js');

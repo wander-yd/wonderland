@@ -13,10 +13,11 @@ import { TIMES, WEATHERS, USUAL, atHour, mixed, between } from './times.js';
 import { SUNS, unpack } from './sun.js';
 import { daylight } from '../materials.js';
 import { turn } from '../turns.js';
+import { readData, write } from '../kept.js';
 
-const KEY = 'wonderland:sky', SECONDS = 1.6;
+const SECONDS = 1.6;
 const good = o => ({ time: o?.time === 'clock' || Object.hasOwn(TIMES, o?.time ?? '') ? o.time : USUAL.time, weather: Object.hasOwn(WEATHERS, o?.weather ?? '') ? o.weather : USUAL.weather });
-export function recall(store = globalThis.localStorage) { try { return good(JSON.parse(store.getItem(KEY))); } catch { return { ...USUAL }; } }
+export const recall = store => good(readData('sky', store));
 
 const DUSK = TIMES.dusk.light, WAYS = Array.from({ length: 20 }, (_, i) => { const y = (i + 0.5) / 20, a = i * 2.39996, r = Math.sqrt(1 - y * y); return [r * Math.cos(a), y, r * Math.sin(a)]; });
 let shown = mixed(TIMES[USUAL.time], WEATHERS[USUAL.weather]);
@@ -61,7 +62,7 @@ export function createSky({ scene, forest, trees, wish = {}, quick = false, chan
     now, go,
     async dress(group, name, part) { dressed.set(group, [name, part]); if (asked) await asked.catch(() => {}); if (lit) await wear(group, name, part).catch(e => console.warn(e)); },
     undress(group) { dressed.delete(group); },
-    async choose(o) { Object.assign(now, good({ ...now, ...o })); try { localStorage.setItem(KEY, JSON.stringify(now)); } catch { /* storage is off */ } await go(); },
+    async choose(o) { Object.assign(now, good({ ...now, ...o })); write('sky', now); await go(); },
     // outside: whether the camera is out in the open. Indoors the haze begins beyond the windows.
     update(dt, outside) {
       if (share < 1) { share = Math.min(1, share + dt / SECONDS); const k = share * share * (3 - 2 * share); shown = share === 1 ? to : between(from, to, k); show(); if (share === 1) changed(); }

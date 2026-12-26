@@ -2,13 +2,12 @@
 // Checks that she sits, stands and opens her wings without going through walls, furniture or your seats, that nothing jumps,
 // that her skirt covers her legs, that she looks at you, and that you can still reach your seats around her.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-const { createMetachanHome } = await import('../src/metachan/home.js'), { styles } = await import('../src/meta/styles.js'), { buildWorld, furnish } = await import('../src/world.js'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js');
+const { createHome: createMetachanHome } = await import('../src/metachan/home.js'), { styles } = await import('../src/meta/styles.js'), { buildWorld, furnish } = await import('../src/world.js'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js');
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), camera = { eye: 1.55 }, scene = new THREE.Scene(), tracer = { lamp: () => 0.1, cast: () => ({ t: 0 }) }, F = 3, wall = { z0: 5.57, z1: 8.13, x0: 0.12, x1: 5.03 };
 for (const { id } of styles) {
   const look = await import(`../src/meta/${id}.js`), world = buildWorld(), put = furnish(upstairs(look.blocks)); for (const k in put) world[k].push(...put[k]);
@@ -18,7 +17,7 @@ for (const { id } of styles) {
   for (const q of look.seats) assert(Math.hypot(q.at[0] - P.at[0], q.at[1] - P.at[1]) > 0.7, `${id}: she sits on your seat`);
   let deepest = 0; const clear = what => { her.group.updateMatrixWorld(true); for (let i = 0; i < n; i += 5) { wing.getVertexPosition(i, v); wing.localToWorld(v); const out = Math.max(wall.z0 - v.z, v.z - wall.z1, wall.x0 - v.x, v.x - wall.x1); deepest = Math.max(deepest, out); assert(out < 0.01, `${id} ${what}: a wing is ${(out * 100).toFixed(1)} cm in the wall`); for (const b of items) { const y0 = F + (b.y ?? 0); assert(!(v.x > b.r[0] + 0.01 && v.x < b.r[0] + b.r[2] - 0.01 && v.z > b.r[1] + 0.01 && v.z < b.r[1] + b.r[3] - 0.01 && v.y > y0 && v.y < y0 + b.h - 0.01), `${id} ${what}: a wing is in ${JSON.stringify(b.r)} at ${v.toArray().map(q => q.toFixed(2))}`); } } };
   let before = null, jump = 0, least = 9; const at = b => her.bones[b].getWorldPosition(new THREE.Vector3());
-  const run = (t, steady = true) => { for (let i = 0; i < t * 60; i++) { home.update(1 / 60, camera); her.group.visible = true; const now = ['head', 'hips', 'handL', 'handR', 'footL', 'footR'].map(at); if (before && steady) now.forEach((p, j) => { jump = Math.max(jump, p.distanceTo(before[j]) * 60); }); before = now;
+  const run = (t, steady = true) => { for (let i = 0; i < t * 60; i++) { home.update(1 / 60, player, camera.eye); her.group.visible = true; const now = ['head', 'hips', 'handL', 'handR', 'footL', 'footR'].map(at); if (before && steady) now.forEach((p, j) => { jump = Math.max(jump, p.distanceTo(before[j]) * 60); }); before = now;
     for (const [L, c] of [['L', 2], ['R', 14]]) { const hip = at('upperLeg' + L), thigh = at('lowerLeg' + L).sub(hip); least = Math.min(least, at(`skirt${c}_7`).sub(at('hips')).length()); assert(Number.isFinite(thigh.length())); } } };
   home.seat(true); home.settle(look); run(2); assert(her.seated); clear('seated'); assert(her.gaze.on && Math.abs(her.gaze.yaw) < 0.9, `${id}: she looks at you`);
   // from the door you reach every seat of yours, with her block in the way

@@ -2,8 +2,7 @@
 // It looks at the whole house and what is around it, the kitchen, the Christmas decorations and every look of every room, with its small things.
 // If it fails: `node tools/layers.mjs` works the layers out again. Small things made in props() have no layers: give them a gap of 1 mm or more, or let one sink into the other.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 // A browser that takes every brush stroke and draws nothing.
 const any = () => new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4 << 20) : k === 'width' ? 10 : any(), apply: any, set: () => true });
 const thing = () => ({ style: {}, getContext: any, addEventListener() {}, setAttribute() {}, play: async () => {} }); globalThis.document = { createElement: thing, createElementNS: thing };

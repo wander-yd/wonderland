@@ -11,9 +11,10 @@ import * as THREE from 'three';
 import { actsOf, offClothes } from './acts.js';
 import { SPEED } from '../moves.js';
 import { MID } from '../lumo/mind.js';
+import { clamp, glide } from '../maths.js';
 
 const PALM = 0.075, WIDE = 0.32, CLOSE = 0.52, RUN = 3.4, PAW = [0, -0.078, 0.006];      // metres: from the wrist to the middle of the palm; room between two shoulders; the closest two go; how fast a run is hand in hand; the paw from its joint
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const into = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c - z * s, x * s + z * c]; }, out = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c + z * s, z * c - x * s]; };      // world to body and back: x to the left, z ahead
 
 // player, rest, nav: as in life.js. mine: () => your figure's motion, or null. pet: () => Lumo at home, or null. you: () => you as Lumo, or null.
@@ -104,7 +105,7 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
     // In your arms he goes where your chest goes, breath and steps and all.
     after(dt) {
       const t = tie, motion = mine(), l = pet(); if (!t || t.kind !== 'carry' || !motion || !l) return; t.hold = clamp(t.hold + (t.on ? dt : -dt) / 0.5, 0, 1); if (!t.hold) return;
-      const { chest } = motion.rig.bones, g = l.group, k = smooth(t.hold), s = motion.size, [up, ahead] = offClothes(motion); chest.updateWorldMatrix(true, false); const at = V(-0.015 * s, -0.225 * s + up, 0.235 * s + ahead).applyMatrix4(chest.matrixWorld); q.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)).multiply(new THREE.Quaternion().setFromEuler(e.set(0, Math.PI / 2 - 0.18, 0, 'YXZ')));
+      const { chest } = motion.rig.bones, g = l.group, k = glide(t.hold), s = motion.size, [up, ahead] = offClothes(motion); chest.updateWorldMatrix(true, false); const at = V(-0.015 * s, -0.225 * s + up, 0.235 * s + ahead).applyMatrix4(chest.matrixWorld); q.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)).multiply(new THREE.Quaternion().setFromEuler(e.set(0, Math.PI / 2 - 0.18, 0, 'YXZ')));
       g.position.lerp(at, k); g.quaternion.slerp(q, k); if (t.hold === 1) { t.rel = [g.position.x - player.x, g.position.y + MID - player.y, g.position.z - player.z]; t.off = 0; }
     },
   };

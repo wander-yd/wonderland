@@ -4,7 +4,8 @@
 import { readModel } from '../model.js';
 import { raw } from '../bytes.js';
 import { BODIES } from './bodies.js';
-import { bodyOf, clamp, ease, mix } from './tailor.js';
+import { bodyOf } from './tailor.js';
+import { clamp, smoothstep, mix } from '../maths.js';
 
 const V = b => ({ x: b[0], y: b[1], z: b[2] });
 const CORE = /^(hips|spine|chest|neck|head|(shoulder|upperArm|lowerArm|hand|upperLeg|lowerLeg|foot|toe)[LR])$/, base = new URL('../', import.meta.url).href;
@@ -17,11 +18,11 @@ export function mover(S, T, slack) {
   const trunk = ([x, y, z]) => { const y1 = up(y), [w, f, b] = S.wide(y), [w1, f1, b1] = T.wide(y1), q = grow(x, z, w, z > 0 ? f : -b, w1, z > 0 ? f1 : -b1); return [q[0], y1, q[1]]; };
   const middle = (B, y) => { const [a, b, t] = y > B.knee ? ['lowerLegL', 'upperLegL', (y - B.knee) / (B.thigh[1] - B.knee)] : ['footL', 'lowerLegL', (y - B.h(0)) / (B.knee - B.h(0))], p = B.J(a), q = B.J(b), k = clamp(t); return [mix(p[0], q[0], k), mix(p[2], q[2], k)]; };
   const leg = ([x, y, z], s) => { const y1 = up(y), [cx, cz] = middle(S, y), [dx, dz] = middle(T, y1), a = S.legSize(clamp(S.un(y), 0, 2)), b = T.legSize(clamp(T.un(y1), 0, 2)), u = x * s - cx, v = z - cz, i = u > 0 ? 0 : 1, j = v > 0 ? 2 : 3, q = grow(u, v, a[i], a[j], b[i], b[j]); return [Math.max(0.002, dx + q[0]) * s, y1, dz + q[1]]; };
-  const foot = ([x, y, z], s) => { const a = S.J('footL'), b = T.J('footL'), d = aT - aS, y1 = y > aS ? up(y) : d > 0 ? y + d * ease(0.004, 0.03, y) : y * aT / aS; return [(b[0] + (x * s - a[0]) * T.foot.w / S.foot.w) * s, y1, b[2] + (z - a[2]) * (z > a[2] ? T.foot.f / S.foot.f : T.foot.b / S.foot.b)]; };
+  const foot = ([x, y, z], s) => { const a = S.J('footL'), b = T.J('footL'), d = aT - aS, y1 = y > aS ? up(y) : d > 0 ? y + d * smoothstep(0.004, 0.03, y) : y * aT / aS; return [(b[0] + (x * s - a[0]) * T.foot.w / S.foot.w) * s, y1, b[2] + (z - a[2]) * (z > a[2] ? T.foot.f / S.foot.f : T.foot.b / S.foot.b)]; };
   const joints = B => ['upperArmL', 'lowerArmL', 'handL'].map(B.J), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], JS = joints(S), JT = joints(T);
   const frame = (a, b) => { const d = sub(b, a), l = Math.hypot(...d), y = d.map(v => v / l), k = y[0], x = k > 0.75 ? [-y[1], k, 0] : [1 - k * y[0], -k * y[1], -k * y[2]]      /* an arm held out: its outer side is up */, n = Math.hypot(...x), X = x.map(v => v / n); return { a, l, y, x: X, z: [X[1] * y[2] - X[2] * y[1], X[2] * y[0] - X[0] * y[2], X[0] * y[1] - X[1] * y[0]].map(v => -v) }; };
   const FS = [frame(JS[0], JS[1]), frame(JS[1], JS[2])], FT = [frame(JT[0], JT[1]), frame(JT[1], JT[2])];
-  const arm = i => ([x, y, z], s) => { const f = FS[i], t = FT[i], p = sub([x * s, y, z], f.a), along = dot(p, f.y) / f.l, k = clamp(along) + i, a = S.armSize(k), b = T.armSize(k), [du, dv, gu, gv] = i && slack ? slack(along) : [0, 0, 0, 0], wide = i && slack ? 1 + (T.grip[2] - 1) * ease(0.75, 1.05, along) : 1, u = (dot(p, f.x) - du) * wide + gu, v = (dot(p, f.z) - dv) * wide + gv, q = grow(u, v, a[0], v > 0 ? a[1] : a[2], b[0], v > 0 ? b[1] : b[2]), l = along < 0 && i === 0 ? along * f.l : along * t.l; return [(t.a[0] + t.y[0] * l + t.x[0] * q[0] + t.z[0] * q[1]) * s, t.a[1] + t.y[1] * l + t.x[1] * q[0] + t.z[1] * q[1], t.a[2] + t.y[2] * l + t.x[2] * q[0] + t.z[2] * q[1]]; };
+  const arm = i => ([x, y, z], s) => { const f = FS[i], t = FT[i], p = sub([x * s, y, z], f.a), along = dot(p, f.y) / f.l, k = clamp(along) + i, a = S.armSize(k), b = T.armSize(k), [du, dv, gu, gv] = i && slack ? slack(along) : [0, 0, 0, 0], wide = i && slack ? 1 + (T.grip[2] - 1) * smoothstep(0.75, 1.05, along) : 1, u = (dot(p, f.x) - du) * wide + gu, v = (dot(p, f.z) - dv) * wide + gv, q = grow(u, v, a[0], v > 0 ? a[1] : a[2], b[0], v > 0 ? b[1] : b[2]), l = along < 0 && i === 0 ? along * f.l : along * t.l; return [(t.a[0] + t.y[0] * l + t.x[0] * q[0] + t.z[0] * q[1]) * s, t.a[1] + t.y[1] * l + t.x[1] * q[0] + t.z[1] * q[1], t.a[2] + t.y[2] * l + t.x[2] * q[0] + t.z[2] * q[1]]; };
   // Where a corner is beside the lower arm it was made on: how far along, and how far to the side and to the front.
   const beside = ([x, y, z]) => { const f = FS[1], p = sub([Math.abs(x), y, z], f.a); return [dot(p, f.y) / f.l, dot(p, f.x), dot(p, f.z)]; };
   const crown = ([x, y, z]) => { const a = S.J('head'), b = T.J('head'), up = T.skull[0] / S.skull[0], out = T.skull[1] / S.skull[1]; return [b[0] + (x - a[0]) * out, b[1] + (y - a[1]) * up, b[2] + (z - a[2]) * out]; };
@@ -34,7 +35,7 @@ export function mover(S, T, slack) {
 function hang(points, beside, grip) {
   const N = 12, far = 1.5, box = Array.from({ length: N }, () => [9, -9, 9, -9]); for (const p of points) { const [k, u, v] = beside(p), b = box[Math.floor(k / far * N)]; if (!b) continue; b[0] = Math.min(b[0], u); b[1] = Math.max(b[1], u); b[2] = Math.min(b[2], v); b[3] = Math.max(b[3], v); }
   let last = [0, 0], size = 0; const mid = box.map(b => { const d = b[1] - b[0] + b[3] - b[2]; if (d < size * 0.8) return last; size = d; return last = [(b[0] + b[1]) / 2, (b[2] + b[3]) / 2]; });      // where a slanted end leaves only a part of the ring, the middle before it counts
-  return k => { const t = clamp(k / far * N - 0.5, 0, N - 1.001), i = Math.floor(t), on = ease(-0.1, 0.45, k), end = ease(0.6, 1.15, k); return [0, 1].map(a => mix(mid[i][a], mid[i + 1][a], t - i) * on).concat(grip.slice(0, 2).map(v => v * end)); };
+  return k => { const t = clamp(k / far * N - 0.5, 0, N - 1.001), i = Math.floor(t), on = smoothstep(-0.1, 0.45, k), end = smoothstep(0.6, 1.15, k); return [0, 1].map(a => mix(mid[i][a], mid[i + 1][a], t - i) * on).concat(grip.slice(0, 2).map(v => v * end)); };
 }
 
 // The triangles of a mesh, sorted into the pieces that hang together. Corners at the same place count as one.
