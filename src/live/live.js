@@ -42,21 +42,31 @@ function skull({ group, bones, at }, size) {
   const high = (hi.y - lo.y) * 0.8; return { half: hi.x, chin: lo.y, high, middle: V(0, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2), round: hi.clone().sub(lo).divideScalar(2) };
 }
 
+// How large the hands are, next to KNUCKLES and TIPS, from the wrist to the furthest point: everybody's own, not Wander's for all.
+const LONG = 0.163, handOf = ({ group, bones, at }, size) => {
+  for (const names of [/^(skin|hands|body)$/, /^satin$/]) { let far = 0; for (const o of group.children) if (o.isSkinnedMesh && names.test(o.name)) { const { position, skinIndex, skinWeight } = o.geometry.attributes, me = o.skeleton.bones.indexOf(bones.handL); for (let i = 0; i < position.count; i++) if (skinIndex.getX(i) === me && skinWeight.getX(i) > 0.5) far = Math.max(far, at.handL.y - position.getY(i)); } if (far > 0.05) return far / LONG; }
+  return size;
+};
+
 export function createLive() {
-  const set = { face: true, head: true, arms: true, hands: true, mirror: true }; let now = { face: null, head: null, arms: null }, age = { face: 9, head: 9, arms: 9 };
+  const set = { face: true, head: true, arms: true, hands: true, mirror: true }; let age = { face: 9, head: 9, arms: 9 };
   const turn = [0, 0, 0], w = { head: 0, L: 0, R: 0 }, arm = { L: null, R: null }, was = [0, 0, 0].map(() => new THREE.Quaternion()), m = new THREE.Matrix4(), e = new THREE.Euler();
   // Small shaking is held back, quick movement is let through.
   const near = (from, to, dt, still, quick, far) => from + (to - from) * (1 - Math.exp(-dt * (still + (quick - still) * Math.min(1, Math.abs(to - from) / far))));
   let shape = null, asked = false; const getShape = () => { if (!asked) { asked = true; import('./hand-shape.js').then(m => { shape = m.default; }, () => {}); } return shape; };
+  // Between two results the numbers glide from one to the next, in about the time the camera needs for one. A slow tablet is then late, but doesn't jerk. The fingers come more seldom than the arms, so each kind has a pace of its own.
+  const glide = (a, b, k) => typeof b === 'number' ? typeof a === 'number' ? a + (b - a) * k : b : Array.isArray(b) ? b.map((v, i) => glide(a?.[i], v, k)) : b && typeof b === 'object' ? Object.fromEntries(Object.entries(b).map(([n, v]) => [n, glide(a?.[n], v, k)])) : b;
+  const flow = () => { let from = null, to = null, seen = null, text = '', t = 0, every = 0.1; return { put(v) { const s = JSON.stringify(v); if (s === text) return; text = s; if (to) every += (clamp(t, 0.02, 0.35) - every) * 0.3; from = seen ?? v; to = v; t = 0; }, step(dt) { t += dt; seen = to && from !== to ? glide(from, to, Math.min(1, t / (every * 0.85))) : to; }, get now() { return seen ?? to; } }; };
+  const HAND = ['bend', 'thumb'], flows = Object.fromEntries(['face', 'head', 'armL', 'armR', 'handL', 'handR'].map(n => [n, flow()])), now = { get face() { return flows.face.now; }, get head() { return flows.head.now; }, get arms() { const both = s => { const a = flows['arm' + s].now, h = flows['hand' + s].now; return a || h ? { up: null, sure: 0, hand: 0, ...a, ...h } : null; }; return { L: both('L'), R: both('R') }; } };
   const live = {
     set, get active() { return Math.min(age.face, age.head, age.arms) < LATE; }, get has() { return { face: age.face < LATE, head: age.head < LATE, arms: age.arms < LATE }; },
-    take(data) { let d = read(data); if (set.mirror) d = mirrored(d); for (const k of ['face', 'head', 'arms']) if (d[k]) { now[k] = d[k]; age[k] = 0; } },
+    take(data) { let d = read(data); if (set.mirror) d = mirrored(d); for (const k of ['face', 'head', 'arms']) if (d[k]) { age[k] = 0; if (k !== 'arms') flows[k].put(d[k]); else for (const s of 'LR') { const a = d.arms[s], own = a && Object.entries(a), part = f => { const e = own?.filter(f) ?? []; return e.length ? Object.fromEntries(e) : null; }; flows['arm' + s].put(part(([n]) => !HAND.includes(n))); flows['hand' + s].put(part(([n]) => HAND.includes(n))); } } },
     end() { age = { face: 9, head: 9, arms: 9 }; },
-    step(dt) { for (const k in age) age[k] += dt; },
+    step(dt) { for (const k in age) age[k] += dt; for (const k in flows) flows[k].step(dt); },
     // An expression chosen by key stays; then only the lids, the eyes and the opening of the mouth follow.
     face(feeling = null) { if (!set.face || age.face > LATE || !now.face) return null; if (!feeling) return now.face; const { shutL, shutR, lookX, lookY, open } = now.face; return { ...shutL > 0.3 && { shutL }, ...shutR > 0.3 && { shutR }, lookX, lookY, ...open > 0.1 && { open } }; },
     on(motion) {
-      const { bones, at } = motion.rig, size = motion.size; let fingers, head = null; const hands = { L: null, R: null }, bent = { L: 0, R: 0 }, soon = (rate, dt) => 1 - Math.exp(-dt * rate), rest = Object.fromEntries(SIDES.map(([s, j]) => { const k = KNUCKLES.map(a => V(a[0] * j, a[1], a[2]).multiplyScalar(size)); return [s, { palm: palmOf(V(), ...k, j), points: [V(), ...k, ...TIPS.map(a => V(a[0] * j, a[1], a[2]).multiplyScalar(size))] }]; }));
+      const { bones, at } = motion.rig, size = motion.size; let fingers, head = null; const hands = { L: null, R: null }, bent = { L: 0, R: 0 }, soon = (rate, dt) => 1 - Math.exp(-dt * rate), long = handOf(motion.rig, size), rest = Object.fromEntries(SIDES.map(([s, j]) => { const k = KNUCKLES.map(a => V(a[0] * j, a[1], a[2]).multiplyScalar(long)); return [s, { palm: palmOf(V(), ...k, j), points: [V(), ...k, ...TIPS.map(a => V(a[0] * j, a[1], a[2]).multiplyScalar(long))] }]; }));
       const basis = (d, b, j, out) => { const y = V(...d).normalize(), x = V(...b); x.addScaledVector(y, -x.dot(y)); if (y.lengthSq() < 0.5 || x.lengthSq() < 0.01) return null; x.normalize(); return out.setFromRotationMatrix(m.makeBasis(x, y, V().crossVectors(x, y))); }, lies = Object.fromEntries(SIDES.map(([s, j]) => [s, basis(rest[s].palm[0].toArray(), rest[s].palm[1].toArray(), j, new THREE.Quaternion()).invert()]));
       // Where the hand has to be so that it touches the face where yours does. dir: how it is turned. All in the frame of the chest.
       const toChest = new THREE.Matrix4(), toHead = new THREE.Matrix4(), depth = p => { const q = p.clone().applyMatrix4(toHead).sub(head.middle), r = head.round, more = (SKIN + 0.022 * smooth(clamp(q.y / r.y * 1.6, 0, 1))) * size; return Math.hypot(q.x / (r.x + more), q.y / (r.y + more), q.z / (r.z + more)); }, look = () => { head ??= skull(motion.rig, size); bones.neck.updateMatrix(); bones.head.updateMatrix(); toChest.multiplyMatrices(bones.neck.matrix, bones.head.matrix); toHead.copy(toChest).invert(); };
@@ -64,10 +74,12 @@ export function createLive() {
       const out = p => { if (depth(p) >= 1) return 0; let a = 0, b = 0.3 * size; for (let i = 0; i < 12; i++) { const c = (a + b) / 2; if (depth(V(p.x, p.y, p.z + c)) < 1) a = c; else b = c; } return b; };
       const atFace = (spots, points, dir) => {
         const middle = V(0, head.chin + head.high / 2, head.middle.z).applyMatrix4(toChest), sum = V(); let all = 0;
-        spots.forEach(([x, y], i) => { const far = Math.max(0, Math.hypot(x / 1.1, (y - 0.5) / 0.65) - 1), w = Math.exp(-far / 0.2) * (i ? 1 : 0.5) + 1e-4, t = V(middle.x + x * head.half, middle.y + (y - 0.5) * head.high, middle.z); t.z += out(t); sum.addScaledVector(t.sub(points[i].clone().applyQuaternion(dir)), w); all += w; });
+        spots.forEach(([x, y], i) => { const far = Math.max(0, Math.hypot(x / 1.1, (y - 0.5) / 0.65) - 1), w = Math.exp(-far / 0.2) * (i ? 1 : 0.5) + 1e-4, t = V(middle.x + x * head.half, middle.y + (y - 0.5) * head.high, middle.z), chin = V(middle.x + clamp(x, -0.55, 0.55) * head.half, middle.y + (Math.max(y, 0.12) - 0.5) * head.high, middle.z); t.z += Math.max(out(t), out(chin) * smooth(clamp((0.2 - y) / 0.35, 0, 1)));       // below the chin as far ahead as the chin, not in the neck
+          sum.addScaledVector(t.sub(points[i].clone().applyQuaternion(dir)), w); all += w; });
         return sum.divideScalar(all);
       };
       const clear = (hand, points, dir) => { let most = 0; for (const q of points) most = Math.max(most, out(q.clone().applyQuaternion(dir).add(hand))); hand.z += most; return hand; };
+      const turned = Object.keys(bones).some(n => /^cuff[LR]/.test(n)) ? 0 : 0.5;
       const chestAt = { L: at.upperArmL.clone().sub(at.chest), R: at.upperArmR.clone().sub(at.chest) };
       // The fingers: the bones are added when the first ones come, and new clothes and gloves are looked after.
       const pose = { L: null, R: null };
@@ -98,15 +110,16 @@ export function createLive() {
             const lower = new THREE.Quaternion().setFromUnitVectors(l.l.clone().normalize(), arm[s].low), h = hands[s] ??= { dir: lower.clone(), own: 0, touch: 0, at: null }, palm = a?.palm && (set.hands || a.near) ? basis(a.palm.slice(0, 3), a.palm.slice(3), j, new THREE.Quaternion())?.multiply(lies[s]) : null;
             h.own = clamp(h.own + (palm ? dt : -dt) / 0.3, 0, 1); if (palm) h.dir.slerp(palm, soon(h.own < 0.3 ? 40 : 14, dt)); const dir = lower.clone().slerp(h.dir, smooth(h.own)), points = fingers ? fingers.points(s) : rest[s].points;
             const near = a?.near; h.touch += ((near?.touch ?? 0) - h.touch) * soon(9, dt); if (near) { if (h.at?.length !== near.at.length) h.at = near.at.map(q => [...q]); else h.at.forEach((q, i) => { for (let c = 0; c < 2; c++) q[c] += (near.at[i][c] - q[c]) * soon(6 + 14 * Math.min(1, Math.abs(near.at[i][c] - q[c]) / 0.5), dt); }); }
-            if (h.at && h.touch > 0.01) hand.lerp(atFace(h.at, h.at.length === 9 ? points : [points[0], points[1], points[2], points[3]], dir), smooth(h.touch)); clear(hand, points, dir);
+            const spots = fingers && h.at?.length === 9 ? h.at : h.at?.slice(0, 4);       // without fingers that bend, only the palm can go where yours is
+            if (h.at && h.touch > 0.01) hand.lerp(atFace(spots, points, dir), smooth(h.touch)); clear(hand, points, dir);
             const sh = bones['shoulder' + s], A = bones['upperArm' + s], B = bones['lowerArm' + s], H = bones['hand' + s], three = [A, B, H], k = smooth(w[s]); three.forEach((b, i) => was[i].copy(b.quaternion));
             sh.rotation.z += j * 12 * D * clamp(up.y + 0.1, 0, 1) * k; sh.updateMatrix(); m.copy(sh.matrix).invert(); const to = hand.applyMatrix4(m), line = to.clone().sub(A.position), pole = elbow.applyMatrix4(m).sub(A.position), straight = pole.clone().addScaledVector(line, -pole.dot(line) / Math.max(1e-6, line.lengthSq())).length() / u;
             pole.addScaledVector(V(j * 0.35, -0.75, -0.55).transformDirection(m), 0.35 * u * (1 - smooth(clamp(straight / 0.22, 0, 1))));       // a straight arm doesn't say where its elbow points: down and back
             motion.solve(A, B, l, to, V(0, 0, -1), pole); H.quaternion.setFromEuler(e.set(-6 * D, 0, 0));
-            if (h.own > 0 || h.touch > 0.01) {                      // half of a turn about the forearm is done by the forearm, as in a real arm
+            if (h.own > 0 || h.touch > 0.01) {                      // half of a turn about the forearm is done by the forearm, as in a real arm; not under wide cuffs, which would swing into the face
               const world = sh.quaternion.clone().multiply(A.quaternion).multiply(B.quaternion).invert().multiply(dir), axis = l.l.clone().normalize(), along = axis.x * world.x + axis.y * world.y + axis.z * world.z; let turn = 2 * Math.atan2(along, world.w); turn = Math.atan2(Math.sin(turn), Math.cos(turn));
               const roll = new THREE.Quaternion().setFromAxisAngle(axis, turn), tip = world.multiply(roll.clone().invert()), far = 2 * Math.acos(clamp(Math.abs(tip.w), 0, 1)), most = 80 * D; if (far > most) tip.slerp(new THREE.Quaternion(), 1 - most / far);
-              const held = clamp(turn, -125 * D, 125 * D), k = smooth(Math.max(h.own, clamp(h.touch * 2, 0, 1))), half = new THREE.Quaternion().setFromAxisAngle(axis, held / 2); H.quaternion.slerp(half.clone().invert().multiply(tip).multiply(new THREE.Quaternion().setFromAxisAngle(axis, held)), k); B.quaternion.multiply(half.slerp(new THREE.Quaternion(), 1 - k));
+              const held = clamp(turn, -125 * D, 125 * D), k = smooth(Math.max(h.own, clamp(h.touch * 2, 0, 1))), half = new THREE.Quaternion().setFromAxisAngle(axis, held * turned); H.quaternion.slerp(half.clone().invert().multiply(tip).multiply(new THREE.Quaternion().setFromAxisAngle(axis, held)), k); B.quaternion.multiply(half.slerp(new THREE.Quaternion(), 1 - k));
             } three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, k)); });
           }
         },
