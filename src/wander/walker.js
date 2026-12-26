@@ -62,6 +62,7 @@ export async function createWander(world, calm = 1, shape = null) {
   const room = y => closet.body.wide(y / closet.scale).map((v, i) => v * closet.scale + (i === 2 ? -closet.room : closet.room));
   const springs = createSprings(fig, [...(made.hair ? hairChains(made.hair, fig, { calm, room, seat: () => seat }) : [...hair(['hairF', 'hairB', 'hairL', 'hairR']), { names: ['ahoge'], hair: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }]), { names: ['charm'], stiff: 0.6, drag: 0.06, fall: 9, limit: 0.9, sway: 0 },
     { names: [0, 1, 2, 3, 4].map(i => 'extA' + i), stiff: 1.6, drag: 0.15, fall: 1.7, limit: 0.95, sway: 0.7 * calm, keep: keep(1) }, { names: [0, 1, 2, 3].map(i => 'extB' + i), stiff: 1.9, drag: 0.17, fall: 1.6, limit: 0.95, sway: 0.9 * calm, keep: keep(1) }]);
+  springs.guard = motion.guard;
 
   const light = new THREE.Color(1, 1, 1), want = new THREE.Color(), own = new THREE.Color(1, 0.96, 0.92), to = new THREE.Vector3(); let lit = false;
   // His colours skip the house's film look, which would bleach his skin and the purple.
