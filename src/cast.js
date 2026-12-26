@@ -36,7 +36,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
   const cast = {
     get who() { return who; }, get now() { return people.get(who); }, list: () => [...people.values()],
     add(p) {
-      people.set(p.id, p = { ...p });
+      people.set(p.id, p = { ...p, get body() { const h = this.here; return h?.figure?.group ?? h?.group ?? (h?.him ?? h?.her)?.group ?? null; } });   // body: what is drawn of them
       if (p.id === asked && !p.load) { const was = people.get(who); who = p.id; asked = null; if (was && was !== p) back(was); stand(p); }
       if (p.id === who) p.place?.free();
       if (!p.load) arrive(p).catch(e => { console.warn(`${p.id} stayed away:`, e); p.lost = true; p.place?.free(); if (who === p.id && who !== FIRST) cast.play(FIRST); });

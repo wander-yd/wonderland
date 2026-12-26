@@ -89,7 +89,7 @@ const OWN = new Set(['books', 'picture', 'rug']);
 const waiting = [];
 export const later = paint => waiting.push(paint);
 export const paintNext = () => { waiting.shift()?.(); return waiting.length; };
-export const clock = { flicker: { value: 1 } };
+export const clock = { flicker: { value: 1 }, dots: { value: 1 } };     // dots: how large soft points are drawn, for a picture of another size than the screen
 // Reads the baked light: three parts lamp and sky colour, one part fire.
 export function lit(material, range) {
   material.onBeforeCompile = s => {
