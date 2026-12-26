@@ -66,7 +66,8 @@ export function rebuild(who, pieces, look) {
     pack(p, P);
   }
   const moved = bones.map((b, i) => ({ at: T0.at[b.name] ?? ways[i](b.at), tip: b.tip && ways[i](b.tip) })); bones.forEach((b, i) => { b.at = moved[i].at.map(round); if (b.tip) b.tip = moved[i].tip.map(round); });
-  const gap = B => B.hip - B.thigh[1], len = B => B.thigh[1] - B.h(0), wide = B => B.wide(B.thigh[1])[0], thick = B => B.legSize(1.8)[2], across = wide(T) / wide(S), along = len(T) / len(S), legX = T.thigh[0] / S.thigh[0], fat = thick(T) / thick(S), thigh = (T.thigh[1] - T.knee) / (S.thigh[1] - S.knee), low = gap(T) - gap(S);
+  // A skirt goes round the hips or, when someone sits or walks, round the thighs, whichever takes more room.
+  const gap = B => B.hip - B.thigh[1], len = B => B.thigh[1] - B.h(0), wide = B => B.wide(B.thigh[1])[0], thick = B => B.legSize(1.8)[2], side = B => B.thigh[0] + B.legSize(1.6)[0], fat = thick(T) / thick(S), across = Math.max(wide(T) / wide(S), side(T) / side(S), fat), along = len(T) / len(S), legX = T.thigh[0] / S.thigh[0], thigh = (T.thigh[1] - T.knee) / (S.thigh[1] - S.knee), low = gap(T) - gap(S);
   for (const d of pieces) {
     if (d.waist) d.waist = d.waist.map(p => move(p, 'chest'));
     if (Array.isArray(d.rows)) d.rows = d.rows.map(v => v * along); if (d.size?.across) d.size = { ...d.size, across: d.size.across * across, along: d.size.along * along };
