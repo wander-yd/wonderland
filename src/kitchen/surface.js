@@ -2,7 +2,7 @@
 // light; this adds the grain, joints and weave as real relief, and a soft shine that
 // mirrors the lamps and the two windows. No image files: every texture is painted here.
 import * as THREE from 'three';
-import { clock } from '../materials.js';
+import { clock, DAY } from '../materials.js';
 import { later } from '../painting.js';
 import { fill } from './paint.js';
 import { RANGE, LAMP } from '../light.js';
@@ -39,10 +39,11 @@ export function skin(name, sharp) {
   m.customProgramCacheKey = () => name;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { flicker: clock.flicker, relief, spots: { value: spots } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; varying vec4 vLight; varying vec3 vAt, vOut;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; vAt = (modelMatrix * vec4(position, 1.0)).xyz; vOut = mat3(modelMatrix) * normal;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; varying vec4 vLight; varying vec3 vAt, vOut; ' + DAY.vertex)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + DAY.read + ' vLight = light; vAt = (modelMatrix * vec4(position, 1.0)).xyz; vOut = mat3(modelMatrix) * normal;');
+    DAY.uniforms(s);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vLight; varying vec3 vAt, vOut; uniform float flicker, relief; uniform vec4 spots[${spots.length}];
+      ${DAY.fragment} varying vec4 vLight; varying vec3 vAt, vOut; uniform float flicker, relief; uniform vec4 spots[${spots.length}];
       float within(float a, float b, float v, float s) { return smoothstep(a - s, a + s, v) * (1.0 - smoothstep(b - s, b + s, v)); }
       // What a shiny surface at p sees in direction r: floor, walls, ceiling and the two windows.
       vec3 mirror(vec3 p, vec3 r, float soft) {
@@ -50,9 +51,9 @@ export function skin(name, sharp) {
         float w = 0.0;
         if (r.z < -0.02) { vec3 q = p + r * (p.z / -r.z); w = within(13.6, 16.0, q.x, soft) * within(1.1, 2.2, q.y, soft); }
         if (r.x > 0.02) { vec3 q = p + r * ((18.0 - p.x) / r.x); w += within(1.0, 2.6, q.z, soft) * within(1.1, 2.2, q.y, soft); }
-        return mix(c, vec3(0.55, 0.78, 1.2), min(w, 1.0));
+        return mix(c, vec3(0.55, 0.78, 1.2) * dayPane, min(w, 1.0));
       }`).replace('#include <color_fragment>', `#include <color_fragment>
-      vec4 e = vLight * vLight * ${RANGE.toFixed(1)}; vec3 lit = e.rgb + e.a * flicker * vec3(1.0, 0.45, 0.17);
+      vec4 e = vLight * vLight * ${RANGE.toFixed(1)}; ${DAY.add} vec3 lit = e.rgb + e.a * flicker * vec3(1.0, 0.45, 0.17);
       if (relief > 0.5) {
         vec3 flat_ = normalize(vOut) * (gl_FrontFacing ? 1.0 : -1.0), n = flat_, eye = normalize(cameraPosition - vAt);
         ${k.deep ? `{ vec2 du = dFdx(vMapUv), dv = dFdy(vMapUv); float h = sampledDiffuseColor.a, hx = texture2D(map, vMapUv + du).a - h, hy = texture2D(map, vMapUv + dv).a - h;
