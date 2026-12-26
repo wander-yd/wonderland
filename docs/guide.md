@@ -190,6 +190,28 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `under.js` 是打底的衣服，讓角色永遠不會沒穿。
 - `brought.js` 和 `open.js` 讓玩家匯入自己的衣服。
 
+### 穿模：怎麼穩定地減少
+
+衣服、手、頭髮互相穿過去，靠三件事壓住，不必看到一個修一個：
+
+1. **原因先處理掉。** 被蓋住的那一層，畫的時候會往後退一點（`under`），所以不會透出來；`tailor.js` 裁的布，骨骼權重直接照底下的身體算；`src/wander/guard.js` 沿着軀幹和雙腿量出「身體連衣服有多粗」，每一格畫面把手臂推到外面，長髮也避開手臂和大腿。每次換衣服會自動重新量，所以新衣服和上傳的模型都不必填數字。
+2. **自動檢查。** `node tools/clipping.mjs lotus yukata think` 量一位角色、一套衣服、一個動作，單位是公釐。不寫名字就是全部，大約十五分鐘。結果分四種：`hand` 手、`arm` 前臂、`hair` 頭髮，各自陷進身體或衣服多深；`skin` 是皮膚透出衣服多少。
+3. **不准變差。** 目前的數字記在 `tests/clipping.json`。`npm test` 挑幾個最容易穿的姿勢，每人每套衣服都量一次，比記錄深 8 公釐以上就算失敗。
+
+加新衣服時：
+
+- 盡量用 `tailor.js` 的 `shell`、`sleeve`、`trousers`、`skirt` 裁。它們按身材留空間，骨骼權重也算好了。自己畫的布，權重要跟底下的身體一樣，長裙左右兩邊各跟一條腿。
+- 兩層布疊在一起時，裏面那層加 `under: 0.004`（公尺），貼身的襪褲用 `0.012`。數字越大，越退到後面。
+- 站、坐、蹲、想事情（`think`）四種姿勢都看圖：`node tools/closet.cjs /tmp/看 lotus:新衣服 lotus:新衣服:sit lotus:新衣服:crouch lotus:新衣服:act=think,2,stand`。
+
+加新動作時：
+
+- 手的目標放在身體外面，不要放在身體裏再靠 `guard.js` 推出來。它最多推 25 公分，推得多，姿勢就不像原本的。
+- 手靠近臉、膝蓋、另一隻手臂時，用最厚的外套（`coat`）和最寬的裙子（`gown`）試。
+- 手要拿東西或牽手時，`guard.js` 不動手臂，所以要自己留空間。
+
+量過、圖也看過、覺得可以，才把新數字記下來：`node tools/clipping.mjs all 新衣服 all --save`。`--save` 會蓋掉舊記錄，不要用它來讓失敗的測試變綠。
+
 ## 姿勢、動作和日常
 
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
@@ -268,6 +290,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
 | 手陷進衣服，或浮在衣服上面 | `src/wardrobe/reach.js` | 那位角色、那套衣服的一行數字 | |
+| 手臂、長髮避開衣服的方式 | `src/wander/guard.js` | `ROUNDS`、`POINTS` | 先看「穿模」一節 |
 | 衣服的顏色和剪裁 | `src/wardrobe/outfits.js` | 那套衣服的函式，例如 `knit` | |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
@@ -389,6 +412,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
+| `clipping` | 手、手臂、頭髮、皮膚有沒有比上次穿得更深。失敗會寫是誰、哪套衣服、哪個動作 |
 | `pose` `life` | 姿勢、日常 |
 | `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
 | `guest` | 上傳的模型 |
