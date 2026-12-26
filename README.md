@@ -38,3 +38,5 @@ One closet for everyone (`src/wardrobe/`): every character can wear every outfit
 - Tests: `node tests/closet.mjs`, and `node tools/wardrobe.cjs` in a browser.
 
 The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/lotus.js`, files in `src/lotus/six/`, `longskirt.js` for the floor-length skirt, `wings.js`); everything else goes over the first. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room.
+
+Vercel deploys `main` only, and only when a release is merged. Branches are not deployed: the free plan allows 100 deployments a day.
