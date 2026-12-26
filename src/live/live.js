@@ -12,6 +12,8 @@
 import * as THREE from 'three';
 import { REST } from '../face/face.js';
 import { createFingers, palmOf } from './fingers.js';
+// Which share of the upper body's [turning, leaning] each bone does. A lean adds up to more than 1: you lean from the seat up, the figure bends further up its back, and its shoulders have to get as far over as yours.
+const BEND = { hips: [0, 0.4], spine: [0.5, 0.6], chest: [0.5, 0.35] }, LEANS = 1.35;
 const SKIN = 0.012;       // half the thickness of a hand; above the eyes there is hair too
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), LATE = 0.8, SIDES = [['L', 1], ['R', -1]];
 const list = (a, n, most) => Array.isArray(a) && a.length === n && a.every(x => Number.isFinite(x) && Math.abs(x) <= most) ? a : null, share = v => Number.isFinite(v) ? clamp(v, 0, 1) : 0;
@@ -103,14 +105,14 @@ export function createLive() {
         // The upper body, before the arms and legs find their places (src/wander/motion.js calls it): so hands on the lap stay there. Not while lying, crawling or flying, and not while someone holds a hand.
         body(dt, seated = false) {
           const st = motion.state, on = set.body && age.body < LATE && !motion.act?.link && !(st.prone > 0.02 || st.fly > 0.05 || st.lie > 0.3); w.body = clamp(w.body + (on ? dt : -dt) / 0.5, 0, 1); if (!w.body) return;
-          if (on && now.body) for (let i = 0; i < 3; i++) lean[i] = near(lean[i], clamp(now.body[i], ...[[-38, 38], [seated ? -5 : -12, 30], [-20, 20]][i]), dt, 4, 16, 12);
-          const k = smooth(w.body) * D; for (const [b, part] of [['spine', 0.5], ['chest', 0.5]]) { bones[b].rotation.y += lean[0] * part * k; bones[b].rotation.x += lean[1] * part * k; bones[b].rotation.z += lean[2] * part * k; }
+          if (on && now.body) for (let i = 0; i < 3; i++) lean[i] = near(lean[i], clamp(now.body[i], ...[[-45, 45], [seated ? -5 : -12, 30], [-22, 22]][i]), dt, 4, 16, 12);
+          const k = smooth(w.body) * D; for (const b in BEND) { const [turns, leans] = BEND[b]; bones[b].rotation.y += lean[0] * turns * k; bones[b].rotation.x += lean[1] * leans * k; bones[b].rotation.z += lean[2] * leans * k; }
         },
         apply(rig, dt) {
           const heads = set.head && age.head < LATE; w.head = clamp(w.head + (heads ? dt : -dt) / 0.4, 0, 1);
           if (w.head > 0) {
             if (heads) for (let i = 0; i < 3; i++) turn[i] = near(turn[i], clamp(now.head[i], ...[[-65, 65], [-35, 38], [-32, 32]][i]), dt, 7, 22, 12);
-            const k = smooth(w.head) * D; for (const [b, part] of [['chest', 0.12], ['neck', 0.33], ['head', 0.55]]) { const own = i => (turn[i] - lean[i] * smooth(w.body)) * part * k; bones[b].rotation.y += own(0); bones[b].rotation.x += own(1); bones[b].rotation.z += own(2); }       // where you look, less what the body already does
+            const k = smooth(w.head) * D; for (const [b, part] of [['chest', 0.12], ['neck', 0.33], ['head', 0.55]]) { const own = i => (turn[i] - lean[i] * (i ? LEANS : 1) * smooth(w.body)) * part * k; bones[b].rotation.y += own(0); bones[b].rotation.x += own(1); bones[b].rotation.z += own(2); }       // where you look, less what the body already does
           }
           const st = motion.state, busy = !!motion.act?.name || motion.act && !('name' in motion.act) || st.prone > 0.02 || st.crouch > 0.3 || st.fly > 0.05 || st.lie > 0.3;      // a gesture, a jump and lying down have their own arms, and so has a hand that someone holds (link)
           look();
