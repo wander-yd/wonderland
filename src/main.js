@@ -58,6 +58,7 @@ import { addGuests } from './guest/upload.js';
 import { createLife } from './life/life.js';
 import { createHabits } from './life/habits.js';
 import { addLife } from './life/page.js';
+import { addTalk } from './talk/page.js';
 import { addFaces } from './face/page.js';
 import { addLive } from './live/page.js';
 import { addPosing } from './pose/page.js';
@@ -120,12 +121,12 @@ const free = () => { if (!document.body.classList.contains('menu') || photo.on) 
 const SHOWS = { moves: true, wear: true, look: true };
 function makeRoom() { const [w, h] = free(); if (w < innerWidth || h < innerHeight) lens.setViewOffset(innerWidth, innerHeight, (innerWidth - w) / 2, (innerHeight - h) / 2, innerWidth, innerHeight); else lens.clearViewOffset(); lens.updateProjectionMatrix(); }
 const photo = createPhoto({ view, tip: $('tip'), changed: () => { if (photo.on) guide.close(); makeRoom(); stage?.fit(); } });
-let posing = null, stage = null, cast = null, lifePage = { about: null }, entered = '';
+let posing = null, stage = null, cast = null, lifePage = { about: null }, talking = null, entered = '';
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
 const menu = createMenu({
   panel: $('menu'), button: $('open'), gear: $('gear'), me: () => { const p = cast?.list().find(p => p.id === cast.who); return p && { name: p.zh, pic: portrait(p) }; }, moved: () => { makeRoom(); stage?.fit(); },
   changed(on, page, part) {
-    resize(); if (on) { guide.done(); guide.close(); } pull.off(); const pose = on && page === 'pose', show = on && SHOWS[part] && !pose; if (!show) stage?.open(false);
+    resize(); if (on) { talking?.box.open(false); guide.done(); guide.close(); } pull.off(); const pose = on && page === 'pose', show = on && SHOWS[part] && !pose; if (!show) stage?.open(false);
     if ((pose || show && part !== 'moves') && player.moves.stance !== 'stand') player.moves.take('stand'); posing?.open(pose); resize();
     // Your movements are for walking about too, so there the camera comes back to you as soon as you walk.
     if (show) stage?.open(true, { face: 'face', eyes: 'face', mouth: 'face', mood: 'face', hair: 'hair' }[page] ?? 'front', part === 'moves'); if (on && part === 'rooms' && entered !== part) showRoom(); entered = on ? part : ''; if (show) menu.refresh(); if (!on) view.focus({ preventScroll: true });
@@ -208,6 +209,8 @@ addFaces({ menu, face: () => cast.now?.here?.her?.face ?? null, posing: () => !!
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
 lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
+// What you let everybody say: Enter, or the button at the top. Tags in front of a line pick who says it.
+talking = addTalk({ find: $, menu, cast, life, lens, world, player, camera, portrait, own: () => own, off: () => photo.on || !!posing?.on || !!stage?.focus, opened: on => { if (on) { menu.open(false); guide.close(); guide.done(); } }, leave: () => view.focus({ preventScroll: true }) });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
 const here = () => cast.list().flatMap(p => {
@@ -259,7 +262,7 @@ function step(dt) {
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
   clear.step(dt); sitting.offer(prompts); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); things.offer(); prompts.step(dt); moving.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.water(baths.update(dt, player, rest, renderer.domElement.height)); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
-  drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); point.step(dt); pull.update(); posing.draw();
+  drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); talking.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
 let self = null, own = true;
@@ -285,7 +288,7 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, useThing: things.use, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, useThing: things.use, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });

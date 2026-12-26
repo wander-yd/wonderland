@@ -12,6 +12,8 @@ export default {
   face: { x: 90, y: 66, r: 27, ring: '#2f4fa3' },      // where the face is in that picture, half its width, and the colour of its ring on the small map
   // 可以改：習慣，0 是從不，100 是常常。每一項是什麼，看 src/life/habits.js。
   habits: { lively: 40, look: 30, think: 30, read: 75, drink: 45, stretch: 10, yawn: 10, hair: 55, sway: 20, stroll: 35, window: 65, fire: 20, social: 35, games: 25, room: 0, greet: 50, follow: 0 },
+  // 可以改：對話時一開始的前綴，打在一句話前面就是這位在說。玩家在選單改過的優先。
+  says: ['l:', 'lotus:'],
   measures,
   make: (ground, calm, o) => import('./lotus.js').then(m => m.createLotus(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),

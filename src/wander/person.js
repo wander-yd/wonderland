@@ -14,6 +14,8 @@ export default {
   den: 'bedroom',                       // the room that is theirs to go to, by its id in layout.js
   // 可以改：習慣，0 是從不，100 是常常。每一項是什麼，看 src/life/habits.js。
   habits: { lively: 45, look: 60, think: 75, read: 35, drink: 30, stretch: 20, yawn: 15, hair: 5, sway: 5, stroll: 75, window: 55, fire: 25, social: 15, games: 40, room: 60, greet: 40, follow: 10 },
+  // 可以改：對話時一開始的前綴，打在一句話前面就是這位在說。玩家在選單改過的優先。
+  says: ['w:', 'wander:'],
   measures,
   make: (ground, calm, o) => import('./wander.js').then(m => m.createWander(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),

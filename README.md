@@ -47,6 +47,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/maker/` `src/bases/` | 捏角色、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
+| `src/talk/` | 對話：前綴決定誰在說、頭上的泡泡、說過的話 |
 | `src/guest/` | 玩家上傳自己的模型 |
 | `src/finish/` | 頭髮、皮膚、布料的質感 |
 | `src/words.js` `src/words/` | 介面文字和翻譯 |
@@ -92,6 +93,7 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
 - `src/beside.js` is the small menu beside somebody (click them, or T); its buttons are `#meet` in `index.html`, filled in by `src/life/page.js`.
 - `src/prompts.js` keeps the buttons in the corner small (`#acts`): one or two words for a few seconds (`NAMED`), then only the key, or on touch the picture. Give a new one a short word and an icon.
 - `src/guide.js` is the guide: one line for each control, with the keys and the touch drawing. The same lines show over the picture with `?`.
+- `src/talk/` is the conversation (Enter, or the button at the top): you write every line, and a tag in front picks who says it, as in Tupperbox and PluralKit. Nobody ever says anything by themselves. `tags.js` reads the tags (text only, no page), `talk.js` keeps the tags, who speaks next and the last 1000 lines (`MOST`), in this browser only; `box.js` is where you write, `bubbles.js` what floats over the heads (the numbers for how long are at its top), `page.js` joins them to the house and has the page 角色 > 對話. The tags somebody starts with are `says` in their `person.js`. A line from code: `wonderland.talking.talk.say('w:你好')`. Checks: `node tests/talk.mjs` and `node tools/talk.cjs [folder]`.
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while you change your clothes or looks, or make a movement: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. In the automatic mode `createEase` there also makes the picture a little softer while you walk or look round, if single frames come late, and sharp again when you stand still; when that brings nothing (another program is busy) it gives the sharp picture back. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.

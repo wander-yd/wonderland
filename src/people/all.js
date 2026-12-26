@@ -7,6 +7,7 @@
 //   home          env => a promise of them at home in the house (src/people/home.js)
 //   outfit, face  their own clothes, and where the face is in the picture of them
 //   habits, den   what they feel like doing on their own, and the room they go to
+//   says          the tags that make a line theirs in the conversation, until the player chooses others (src/talk)
 //   measures      what their model measures and is made of (measures.js, explained in usual.js)
 //   place         the seat downstairs that is theirs, or room: the room upstairs whose look says where they are
 import wander from '../wander/person.js';
