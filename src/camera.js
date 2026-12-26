@@ -5,12 +5,12 @@ import { roofY, SIZE } from './layout.js';
 const PAD = 0.14;
 export const EYE = 1.5;
 
-// How far along from -> to (0..1) the way is clear.
-export function clearShare(world, a, b, blocks = world.camBlocks) {
+// How far along from -> to (0..1) the way is clear. pad: how much room it needs to every side.
+export function clearShare(world, a, b, blocks = world.camBlocks, pad = PAD) {
   let best = 1;
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   for (const o of blocks) {
-    const lo = [o.x0 - PAD, o.y0 - PAD, o.z0 - PAD], hi = [o.x1 + PAD, o.y1 + PAD, o.z1 + PAD];
+    const lo = [o.x0 - pad, o.y0 - pad, o.z0 - pad], hi = [o.x1 + pad, o.y1 + pad, o.z1 + pad];
     let t0 = 0, t1 = best;
     for (let i = 0; i < 3 && t0 <= t1; i++) {
       if (Math.abs(d[i]) < 1e-9) { if (a[i] < lo[i] || a[i] > hi[i]) t0 = 2; continue; }

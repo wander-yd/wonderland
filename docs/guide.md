@@ -115,7 +115,7 @@ flowchart LR
 
 `src/veil.js` 讓擋在你和鏡頭中間的吊燈收起來。
 
-如果只想讓整個畫面亮一點，不用改程式：選單 > 設定 > 畫面有亮度。
+如果只想讓整個畫面亮一點，不用改程式：右上角的設定按鈕 > 畫面有亮度。
 
 ## 可以換佈置的房間
 
@@ -145,7 +145,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
 - `src/map.js` 是右上角的小地圖，`FACES` 是每個角色的小圓臉和外圈顏色。`src/names.js` 是「角色名字」設定（名字、圖示、隱藏，N 鍵）和頭上的名字，最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
-- `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就框起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
+- `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
+- `src/hint.js` 是那個亮光，全屋共用一份。座位會亮出你身體會在的地方，從 `seats` 裏的位置、方向、高度和姿勢算出來；其他東西用自己的外形描邊。**加新家具不用另外寫提示。** 想改顏色或粗細，改檔案最上面的 `EDGE`、`FILL`、`PX`。`node tools/hint.cjs` 會走遍全屋，有哪個能點的東西沒有提示就不通過。
 - `src/beside.js` 是點角色後，出現在旁邊的小選單。`src/prompts.js` 讓右下角的提示過幾秒就縮小。
 - `src/save.js` 記住你上次站的地方。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
@@ -175,7 +176,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 捏角色（`src/maker/`）是一條流水線：
 
-1. `page.js` 是選單頁，你拉滑桿。
+1. `page.js` 是選單「外形」的頁，你拉滑桿。
 2. `look.js` 檢查數字有沒有超出範圍，然後記住。
 3. `make.js` 拿角色的模型檔來改：先 `heads.js` 換頭髮和五官，再 `body.js` 調身材。
 4. `renew.js` 用改好的資料換上新的身體。
@@ -202,7 +203,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 ## 選單和文字
 
-`src/menu.js` 是唯一的選單。最上面的 `TABS` 是分頁。任何檔案都可以加一行：
+`src/menu.js` 是唯一的選單。它是底部的一條：最下面是五個部分（角色、動作、衣服、外形、房間），上面是這個部分的頁。最上面的 `TABS` 是部分和頁的清單。任何檔案都可以加一行，`tab` 是頁的名字：
 
 ```js
 menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, set: v => { on = v; } });
@@ -270,7 +271,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 衣服的顏色和剪裁 | `src/wardrobe/outfits.js` | 那套衣服的函式，例如 `knit` | |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
-| 選單的分頁 | `src/menu.js` | `TABS` | |
+| 選單的部分和頁 | `src/menu.js` | `TABS` | |
+| 「動作」每一頁有哪些小人 | `src/pose/figures.js` | `PAGES` | |
 | 按鈕和文字的英文 | `src/words/en.js` | | |
 | 操作說明 | `src/guide.js` | `FIRST`、`GROUPS`、`PAGES` | |
 | 多遠可以點到東西 | `src/reach.js` | `REACH` | |
@@ -324,7 +326,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 | `404`、`Failed to load resource` | 檔案不見了，或檔名、大小寫不對 |
 | `wander stayed away` | 這位角色載入失敗，所以沒出現。看它上面那條 404 或錯誤 |
 | 沒有錯誤，但改了沒變化 | 瀏覽器用了舊檔，按 Ctrl+F5；或者改錯了 `house-…` 資料夾；或者瀏覽器記住了舊設定 |
-| 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 佈置 > 全部開燈 |
+| 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 房間 > 燈和裝飾 > 全部開燈 |
 | 光影怪怪的 | 忘了 `npm run bake` |
 | 有地方在閃 | 新加的東西和別的面貼在一起，跑 `node tools/layers.mjs` |
 | 改了模型的 `.json`，畫面卻沒變 | 忘了 `npm run pack` |

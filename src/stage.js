@@ -1,6 +1,7 @@
-// While the character creator is open, the camera stands in front of you and keeps what you are changing in the part of the screen that the menu leaves free.
+// While a page about yourself is open, the camera stands in front of you and keeps what you are changing in the part of the screen that the menu leaves free.
 //
-//   stage.open(true), stage.show('front' | 'back' | 'face' | 'hair'), stage.fit() when the free part changed
+//   stage.open(true, 'front' | 'back' | 'face' | 'hair'), stage.show('back'), stage.fit() when the free part changed
+//   stage.open(true, 'front', true): only until you walk, for pages that you can use while walking
 //
 // Dragging still turns round you. On closing, the camera goes back to where it was.
 import { clearShare } from './camera.js';
@@ -11,8 +12,9 @@ const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // free(): the width and height of the picture that the menu leaves. quick: no gliding.
 export function createStage({ world, player, camera, rest, lens, cast, input, free, quick = false, view }) {
-  let on = false, what = 'front', who = null, before = null, to = null, yaw = null;    // yaw: the side it looks from
-  const part = () => PARTS[what], flying = () => cast.who === 'lumo';
+  let on = false, loose = false, what = 'front', who = null, before = null, to = null, yaw = null;    // yaw: the side it looks from
+  // Where you can move about, there is room for raised arms.
+  const part = () => loose && what !== 'face' ? [PARTS[what][0] + 0.06, PARTS[what][1] * 1.25] : PARTS[what], flying = () => cast.who === 'lumo';
   const focus = () => { if (!on || rest.seat) return null; const [middle] = part(); return { x: player.x, y: player.y, z: player.z, eye: camera.tall * (flying() ? 1 : middle) }; };
   // How far away the camera has to be for that to fit.
   function far() {
@@ -22,7 +24,7 @@ export function createStage({ world, player, camera, rest, lens, cast, input, fr
   // The clearest side to look from, with no wall and no furniture between, as near as possible to where you face.
   function side(zoom) {
     const f = focus(), old = player.facing; if (!f) return old + (what === 'back' ? Math.PI : 0); let best = old, most = -Infinity;
-    const blocks = world.blocks.filter(b => b.kind !== 'hidden' && b.kind !== 'someone' && !(f.x > b.x0 - 0.2 && f.x < b.x1 + 0.2 && f.z > b.z0 - 0.2 && f.z < b.z1 + 0.2));
+    const blocks = world.blocks.filter(b => b.kind !== 'hidden' && !(f.x > b.x0 - 0.2 && f.x < b.x1 + 0.2 && f.z > b.z0 - 0.2 && f.z < b.z1 + 0.2));
     for (let i = -12; i < 12; i++) {
       const yaw = old + i * Math.PI / 12, x = f.x + Math.sin(yaw) * zoom, z = f.z + Math.cos(yaw) * zoom, y = f.y + f.eye + 0.2, clear = up => Math.min(clearShare(world, [f.x, f.y + up, f.z], [x, y, z]), clearShare(world, [f.x, f.y + up, f.z], [x, y, z], blocks));
       const good = clear(f.eye) * 2 + clear(0.15) + clear(0.7) - Math.abs(i) * 0.03; if (good > most + 1e-6) { most = good; best = yaw; }
@@ -38,19 +40,20 @@ export function createStage({ world, player, camera, rest, lens, cast, input, fr
   // Your own hand on the camera wins over the gliding.
   const stay = () => { if (to?.facing !== undefined) player.facing = to.facing; to = null; }; view.addEventListener('pointerdown', stay); view.addEventListener('wheel', stay, { passive: true });
 
-  return {
-    get focus() { return focus(); }, get what() { return what; }, show,
+  const api = {
+    get on() { return on; }, get focus() { return focus(); }, get what() { return what; }, show,
     fit() { if (on && !rest.seat) go({ yaw: camera.yaw, pitch: camera.pitch, ...to, zoom: far() }); },
-    open(now) {
-      if (now === on) return; on = input.calm = now; camera.least = now ? 0.5 : 0;
+    open(now, side0 = what, free = false) {
+      const other = now && (side0 !== what || free !== loose); if (now) { loose = free; input.calm = !free; } if (now === on) { if (other) show(side0); return; } on = now; if (!now) input.calm = false; else what = side0; camera.least = now ? 0.5 : 0;
       if (now) { before = { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, who: cast.who, facing: player.facing, x: player.x, z: player.z }; yaw = null; show(); }
       else { to = null; const { who, facing, x, z, ...was } = before, same = who === cast.who && x === player.x && z === player.z; Object.assign(camera, same ? was : { zoom: was.zoom }); if (same) player.facing = facing; }
     },
     step(dt) {
-      if (!on) return; if (who !== cast.who) show();                     // you became someone else
+      if (!on) return; if (loose && player.speed > 0.3) return api.open(false); if (who !== cast.who) show();                     // you became someone else
       if (!to) return; const k = 1 - Math.exp(-dt * 9), by = turn(to.yaw - camera.yaw); camera.yaw += by * k; camera.pitch += (to.pitch - camera.pitch) * k; camera.zoom += (to.zoom - camera.zoom) * k;
       let round = 0; if (to.facing !== undefined) { round = turn(to.facing - player.facing); player.facing += round * k; }
       if (Math.abs(by) + Math.abs(round) + Math.abs(to.zoom - camera.zoom) < 0.004) to = null;
     },
   };
+  return api;
 }

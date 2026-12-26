@@ -1,6 +1,7 @@
 // Lets someone in the house move as a person in front of a camera does. The camera page (camera/) sends numbers, this puts them on the figure:
 //
 //   const live = createLive(); live.take({ n, face, head, arms });       what came in
+//   live.take({ body: [to their left, forward, to their right side] })       degrees, how the upper body leans and turns
 //   motion.live = live.on(motion)                                         after the walking and the gestures, before a pose set by hand
 //   live.face(feeling)                                                    what goes to face.drive, or null
 //
@@ -23,13 +24,13 @@ export function read(m) {
     if (Array.isArray(at) && [4, 9].includes(at.length) && at.every(q => list(q, 2, 20))) out.near = { at, touch: share(a.near.touch) }; return out.up || out.bend ? out : null;
   };
   const face = m?.face && typeof m.face === 'object' ? Object.fromEntries(Object.keys(REST).filter(k => Number.isFinite(m.face[k])).map(k => [k, clamp(m.face[k], -1, 1.3)])) : null;
-  return { face, head: list(m?.head, 3, 180), arms: m?.arms && typeof m.arms === 'object' ? { L: arm(m.arms.L), R: arm(m.arms.R) } : null };
+  return { face, head: list(m?.head, 3, 180), body: list(m?.body, 3, 180), arms: m?.arms && typeof m.arms === 'object' ? { L: arm(m.arms.L), R: arm(m.arms.R) } : null };
 }
 // As in a mirror: their left is his right.
 const OTHER = { shutL: 'shutR', shutR: 'shutL', browL: 'browR', browR: 'browL' };
-export function mirrored({ face, head, arms }) {
+export function mirrored({ face, head, body, arms }) {
   const over = v => v && v.map((x, i) => i % 3 ? x : -x), arm = a => a && { ...a, up: over(a.up), low: over(a.low), ...a.palm && { palm: over(a.palm) }, ...a.near && { near: { ...a.near, at: a.near.at.map(([x, y]) => [-x, y]) } } };
-  return { face: face && Object.fromEntries(Object.entries(face).map(([k, v]) => [OTHER[k] ?? k, k === 'lookX' ? -v : v])), head: head && [-head[0], head[1], -head[2]], arms: arms && { L: arm(arms.R), R: arm(arms.L) } };
+  return { face: face && Object.fromEntries(Object.entries(face).map(([k, v]) => [OTHER[k] ?? k, k === 'lookX' ? -v : v])), head: head && [-head[0], head[1], -head[2]], body: body && [-body[0], body[1], -body[2]], arms: arms && { L: arm(arms.R), R: arm(arms.L) } };
 }
 
 // A hand as it hangs, the left one, in metres from the wrist: index, middle and little knuckle, then the tips from the thumb on. For figures without fingers of their own.
@@ -49,19 +50,28 @@ const LONG = 0.163, handOf = ({ group, bones, at }, size) => {
 };
 
 export function createLive() {
-  const set = { face: true, head: true, arms: true, hands: true, mirror: true }; let age = { face: 9, head: 9, arms: 9 };
-  const turn = [0, 0, 0], w = { head: 0, L: 0, R: 0 }, arm = { L: null, R: null }, was = [0, 0, 0].map(() => new THREE.Quaternion()), m = new THREE.Matrix4(), e = new THREE.Euler();
+  const set = { face: true, head: true, body: true, arms: true, hands: true, mirror: true }; let age = { face: 9, head: 9, body: 9, arms: 9 };
+  const turn = [0, 0, 0], lean = [0, 0, 0], w = { head: 0, body: 0, L: 0, R: 0 }, arm = { L: null, R: null }, was = [0, 0, 0].map(() => new THREE.Quaternion()), m = new THREE.Matrix4(), e = new THREE.Euler();
   // Small shaking is held back, quick movement is let through.
   const near = (from, to, dt, still, quick, far) => from + (to - from) * (1 - Math.exp(-dt * (still + (quick - still) * Math.min(1, Math.abs(to - from) / far))));
   let shape = null, asked = false; const getShape = () => { if (!asked) { asked = true; import('./hand-shape.js').then(m => { shape = m.default; }, () => {}); } return shape; };
   // Between two results the numbers glide from one to the next, in about the time the camera needs for one. A slow tablet is then late, but doesn't jerk. The fingers come more seldom than the arms, so each kind has a pace of its own.
   const glide = (a, b, k) => typeof b === 'number' ? typeof a === 'number' ? a + (b - a) * k : b : Array.isArray(b) ? b.map((v, i) => glide(a?.[i], v, k)) : b && typeof b === 'object' ? Object.fromEntries(Object.entries(b).map(([n, v]) => [n, glide(a?.[n], v, k)])) : b;
-  const flow = () => { let from = null, to = null, seen = null, text = '', t = 0, every = 0.1; return { put(v) { const s = JSON.stringify(v); if (s === text) return; text = s; if (to) every += (clamp(t, 0.02, 0.35) - every) * 0.3; from = seen ?? v; to = v; t = 0; }, step(dt) { t += dt; seen = to && from !== to ? glide(from, to, Math.min(1, t / (every * 0.85))) : to; }, get now() { return seen ?? to; } }; };
-  const HAND = ['bend', 'thumb'], flows = Object.fromEntries(['face', 'head', 'armL', 'armR', 'handL', 'handR'].map(n => [n, flow()])), now = { get face() { return flows.face.now; }, get head() { return flows.head.now; }, get arms() { const both = s => { const a = flows['arm' + s].now, h = flows['hand' + s].now; return a || h ? { up: null, sure: 0, hand: 0, ...a, ...h } : null; }; return { L: both('L'), R: both('R') }; } };
+  // What comes is already about a tenth of a second old, so a movement is carried on a little (AHEAD, a share of the last step), and taken back if nothing follows. Only for places and turns: a lid or a mouth must not overshoot.
+  const AHEAD = 0.5, further = (a, b) => typeof b === 'number' ? b : Array.isArray(b) ? b.map((v, i) => typeof v !== 'number' ? further(a?.[i], v) : typeof a?.[i] === 'number' ? v + (v - a[i]) * AHEAD : v) : b && typeof b === 'object' ? Object.fromEntries(Object.entries(b).map(([n, v]) => [n, further(a?.[n], v)])) : b;
+  const flow = () => {
+    let from = null, to = null, real = null, seen = null, text = '', t = 0, every = 0.1;
+    return {
+      put(v) { const s = JSON.stringify(v); if (s === text) return; text = s; if (real) every += (clamp(t, 0.02, 0.35) - every) * (t < every ? 0.6 : 0.3); from = seen ?? v; to = t < 0.4 ? further(real, v) : v; real = v; t = 0; },
+      step(dt) { t += dt; const late = t / every - 1.3; if (late > 0 && to !== real) { from = seen; to = real; t = 0; } seen = to && from !== to ? glide(from, to, Math.min(1, t / (every * 0.85))) : to; },
+      get now() { return seen ?? to; },
+    };
+  };
+  const HAND = ['bend', 'thumb'], flows = Object.fromEntries(['face', 'head', 'body', 'armL', 'armR', 'handL', 'handR'].map(n => [n, flow()])), now = { get face() { return flows.face.now; }, get head() { return flows.head.now; }, get body() { return flows.body.now; }, get arms() { const both = s => { const a = flows['arm' + s].now, h = flows['hand' + s].now; return a || h ? { up: null, sure: 0, hand: 0, ...a, ...h } : null; }; return { L: both('L'), R: both('R') }; } };
   const live = {
-    set, get active() { return Math.min(age.face, age.head, age.arms) < LATE; }, get has() { return { face: age.face < LATE, head: age.head < LATE, arms: age.arms < LATE }; },
-    take(data) { let d = read(data); if (set.mirror) d = mirrored(d); for (const k of ['face', 'head', 'arms']) if (d[k]) { age[k] = 0; if (k !== 'arms') flows[k].put(d[k]); else for (const s of 'LR') { const a = d.arms[s], own = a && Object.entries(a), part = f => { const e = own?.filter(f) ?? []; return e.length ? Object.fromEntries(e) : null; }; flows['arm' + s].put(part(([n]) => !HAND.includes(n))); flows['hand' + s].put(part(([n]) => HAND.includes(n))); } } },
-    end() { age = { face: 9, head: 9, arms: 9 }; },
+    set, get active() { return Math.min(...Object.values(age)) < LATE; }, get has() { return { face: age.face < LATE, head: age.head < LATE, body: age.body < LATE, arms: age.arms < LATE }; },
+    take(data) { let d = read(data); if (set.mirror) d = mirrored(d); for (const k of ['face', 'head', 'body', 'arms']) if (d[k]) { age[k] = 0; if (k !== 'arms') flows[k].put(d[k]); else for (const s of 'LR') { const a = d.arms[s], own = a && Object.entries(a), part = f => { const e = own?.filter(f) ?? []; return e.length ? Object.fromEntries(e) : null; }; flows['arm' + s].put(part(([n]) => !HAND.includes(n))); flows['hand' + s].put(part(([n]) => HAND.includes(n))); } } },
+    end() { age = { face: 9, head: 9, body: 9, arms: 9 }; },
     step(dt) { for (const k in age) age[k] += dt; for (const k in flows) flows[k].step(dt); },
     // An expression chosen by key stays; then only the lids, the eyes and the opening of the mouth follow.
     face(feeling = null) { if (!set.face || age.face > LATE || !now.face) return null; if (!feeling) return now.face; const { shutL, shutR, lookX, lookY, open } = now.face; return { ...shutL > 0.3 && { shutL }, ...shutR > 0.3 && { shutR }, lookX, lookY, ...open > 0.1 && { open } }; },
@@ -90,11 +100,17 @@ export function createLive() {
       }
       return {
         legs: false, get head() { return set.head && w.head > 0.02; },
+        // The upper body, before the arms and legs find their places (src/wander/motion.js calls it): so hands on the lap stay there. Not while lying, crawling or flying, and not while someone holds a hand.
+        body(dt, seated = false) {
+          const st = motion.state, on = set.body && age.body < LATE && !motion.act?.link && !(st.prone > 0.02 || st.fly > 0.05 || st.lie > 0.3); w.body = clamp(w.body + (on ? dt : -dt) / 0.5, 0, 1); if (!w.body) return;
+          if (on && now.body) for (let i = 0; i < 3; i++) lean[i] = near(lean[i], clamp(now.body[i], ...[[-38, 38], [seated ? -5 : -12, 30], [-20, 20]][i]), dt, 4, 16, 12);
+          const k = smooth(w.body) * D; for (const [b, part] of [['spine', 0.5], ['chest', 0.5]]) { bones[b].rotation.y += lean[0] * part * k; bones[b].rotation.x += lean[1] * part * k; bones[b].rotation.z += lean[2] * part * k; }
+        },
         apply(rig, dt) {
           const heads = set.head && age.head < LATE; w.head = clamp(w.head + (heads ? dt : -dt) / 0.4, 0, 1);
           if (w.head > 0) {
             if (heads) for (let i = 0; i < 3; i++) turn[i] = near(turn[i], clamp(now.head[i], ...[[-65, 65], [-35, 38], [-32, 32]][i]), dt, 7, 22, 12);
-            const k = smooth(w.head) * D; for (const [b, part] of [['chest', 0.12], ['neck', 0.33], ['head', 0.55]]) { bones[b].rotation.y += turn[0] * part * k; bones[b].rotation.x += turn[1] * part * k; bones[b].rotation.z += turn[2] * part * k; }
+            const k = smooth(w.head) * D; for (const [b, part] of [['chest', 0.12], ['neck', 0.33], ['head', 0.55]]) { const own = i => (turn[i] - lean[i] * smooth(w.body)) * part * k; bones[b].rotation.y += own(0); bones[b].rotation.x += own(1); bones[b].rotation.z += own(2); }       // where you look, less what the body already does
           }
           const st = motion.state, busy = !!motion.act?.name || motion.act && !('name' in motion.act) || st.prone > 0.02 || st.crouch > 0.3 || st.fly > 0.05 || st.lie > 0.3;      // a gesture, a jump and lying down have their own arms, and so has a hand that someone holds (link)
           look();
