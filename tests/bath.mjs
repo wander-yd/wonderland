@@ -4,6 +4,7 @@ import { furniture, seats, FLOOR_Y } from '../src/layout.js';
 import { buildHouse } from '../src/house.js';
 import { buildWorld } from '../src/world.js';
 import { Shapes } from '../src/shapes.js';
+import { createPlayer } from '../src/player.js';
 import { tubShapes, insetAt, outline, basinOf, spoutOf } from '../src/bath/tub.js';
 
 const tubs = furniture.filter(f => f.k === 'tub'), house = buildHouse(buildWorld()); assert.equal(tubs.length, 2); assert(house.groups.plain);
@@ -23,4 +24,15 @@ for (const f of tubs) {
   for (const a of [-0.2, 0, 0.8]) { const p = [seat.at[0] + way[0] * a, seat.at[1] + way[1] * a]; assert(p[0] > x + 0.1 && p[0] < x + w - 0.1 && p[1] > z + 0.1 && p[1] < z + d - 0.1, `${id}: ${a} m along you are outside the tub`); }
   assert((mouth[0] - seat.at[0]) * way[0] + (mouth[2] - seat.at[1]) * way[1] > 0.5, `${id}: your back is at the tap`);
 }
-console.log('bath: both tubs are hollow, the water fits, and so do you');
+// You jump in, stand on the bottom with your feet under water, wade about, and jump out again. Nobody stays on the rim.
+const world = buildWorld(), dt = 1 / 60; let ways = 0;
+for (const f of tubs) {
+  const b = world.solids.find(q => q.k === 'tub' && q.x0 === f.r[0]), mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2, floor = FLOOR_Y[f.f];
+  for (const [x, z, dx, dz] of [[b.x0 - 0.3, mz, 1, 0], [b.x1 + 0.3, mz, -1, 0], [mx, b.z0 - 0.3, 0, 1], [mx, b.z1 + 0.3, 0, -1]]) {
+    const p = createPlayer(world), run = (n, a, c) => { for (let i = 0; i < n; i++) p.update(dt, a, c, false); }, dry = () => p.y === floor; Object.assign(p, { x, z, y: floor }); if (p.blocked(x, z, floor)) continue; ways++;
+    run(60, dx, dz); assert(dry(), `${f.id}: you walk into the tub without a jump`); p.moves.jump(); run(40, dx, dz); run(90, 0, 0);
+    const wet = () => p.y === b.hollow.y && p.x > b.x0 + 0.15 && p.x < b.x1 - 0.15 && p.z > b.z0 + 0.15 && p.z < b.z1 - 0.15; assert(wet(), `${f.id}: after the jump you stand at ${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}`); assert(b.y1 - p.y > 0.4);
+    const at = [p.x, p.z]; for (const s of [1, -1]) { run(90, dz * s, dx * s); assert(wet()); } run(90, -dx, -dz); assert(wet(), 'you walk through the side'); assert(at.length); p.moves.jump(); run(60, -dx, -dz); run(30, 0, 0); assert(dry(), `${f.id}: you can't get out`);
+  }
+}
+assert(ways >= 3); console.log(`bath: both tubs are hollow, the water fits, and so do you, sitting or standing (${ways} ways in and out)`);

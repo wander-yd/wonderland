@@ -8,5 +8,5 @@ export function shapesOf(look) {
   const s = new Shapes(), glows = [];
   for (const b of upstairs(look.blocks)) if (b.k === 'tatami' || b.k === 'pool') furnitureShapes(s, b);
   look.build(s); lampShapes(s, glows, upstairs(look.lamps));
-  return { groups: s.groups, occluders: s.occluders, glows, strings: look.strings ?? [], marks: s.marks };
+  return { groups: s.groups, occluders: s.occluders, glows, strings: look.strings ?? [], marks: s.marks, hung: s.hung };
 }

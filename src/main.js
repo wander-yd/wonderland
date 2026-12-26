@@ -19,7 +19,7 @@ import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
 import { breathe, gently, holdSoak, pace, crawling } from './turns.js';
 import { createTracer, sources, flame, FIRE } from './light.js';
-import { fire } from './layout.js';
+import { fire, lamps as hanging } from './layout.js';
 import { createPlayer } from './player.js';
 import { createCamera } from './camera.js';
 import { createStage } from './stage.js';
@@ -66,6 +66,8 @@ import { hangFestive } from './festive/hang.js';
 import { styles as decors } from './festive/styles.js';
 import { drawShadows, houseShadows } from './shadows.js';
 import { createLamps } from './lamps/lamps.js';
+import { createVeil } from './veil.js';
+import { veil as thin } from './layers.js';
 import { createBaths } from './bath/water.js';
 import { spoutOf } from './bath/tub.js';
 import { createSky, feel as feelSky } from './sky/sky.js';
@@ -105,7 +107,7 @@ const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.mix, ...
 const loadLook = async (r, id) => { const look = await r.set.load(id); if (!lamps.on('look:' + r.id)) look.unlit = await look.dim().catch(() => null); return look; };
 await Promise.all(rooms.map(async r => {
   const look = await loadLook(r, wish.get(r.id) ?? r.set.chosen()).catch(() => loadLook(r, r.set.styles[0].id));
-  r.room = createRoom({ id: r.id, sign: r.sign, scene, world, house, drawn, tracer, sharp, dark: !lamps.on('look:' + r.id) }); r.room.wear(look);
+  r.room = createRoom({ id: r.id, at: r.at, sign: r.sign, scene, world, house, drawn, tracer, sharp, dark: !lamps.on('look:' + r.id) }); r.room.wear(look);
 }));
 await lamps.start();
 // The house carries its own baked light. These two only light the figure.
@@ -384,6 +386,7 @@ posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: 
 const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posing.library });
 menu.add({ place: 'stage', on: (page, part) => SHOWS[part] && page !== 'pose', kind: 'pick', zh: '看哪裏', options: [['front', '正面'], ['back', '背面'], ['face', '臉']], get: () => stage.on ? stage.what : null, set: what => stage.open(true, what, menu.part === 'moves') });
 
+const veiled = createVeil(thin.value);
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
@@ -392,7 +395,7 @@ function step(dt) {
   if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));
   // Through your own eyes and in front of a mirror, your body turns with your look, so that you face yourself.
   if (!seated && glass.on && !camera.dist && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;
-  posing.step(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? player); mirrors.aim(dt, lens);
+  posing.step(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? player); veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
   walked += player.speed * dt;
   figure.position.set(player.x, camera.y + Math.abs(Math.sin(walked * 3.2)) * 0.035 * Math.min(1, player.speed), player.z);
   const pose = seated && rest.share > 0.5 ? rest.seat.pose : 'stand'; figure.pose(pose);
