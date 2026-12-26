@@ -14,8 +14,8 @@ export function spread(list, you, r) {
   return list;
 }
 
-// label: the element for the name. people: () => [{ id, zh, x, y, z, doing }], everybody but you (life.everyone).
-export function createMap(canvas, { label = null, people = () => [] } = {}) {
+// label: the element for the name. people: () => [{ id, zh, x, y, z, doing }], everybody but you (life.everyone). named: whether their names are written beside the faces (names.js).
+export function createMap(canvas, { label = null, people = () => [], named = () => false } = {}) {
   const S = 10, PAD = 8, c = canvas.getContext('2d'), plans = [];
   const k = 2;
   canvas.width = (18 * S + PAD * 2) * k; canvas.height = (12 * S + PAD * 2) * k;
@@ -55,20 +55,31 @@ export function createMap(canvas, { label = null, people = () => [] } = {}) {
   function name(now) {
     if (now > until) tapped = null; const id = over ?? tapped, q = !canvas.hidden && shown.find(q => q.id === id); label.hidden = !q; if (!q) return null;
     const text = t('{name}・{what}', { name: t(q.zh), what: t(q.doing) }) + (q.far ? t(q.up ? '（在樓上）' : '（在樓下）') : ''); if (label.textContent !== text) label.textContent = text;
-    const b = canvas.getBoundingClientRect(); label.style.top = `${Math.round(b.bottom + 10)}px`; label.style.right = `${Math.round(Math.max(8, innerWidth - b.right - 6))}px`; return id;
+    const b = canvas.getBoundingClientRect(); label.style.top = `${Math.round(b.bottom + 10)}px`; label.style.right = `${Math.round(Math.max(8, innerWidth - canvas.parentElement.getBoundingClientRect().right))}px`; return id;
   }
   // Only when something moved, and at most twenty times a second.
   return p => {
     if (canvas.hidden) { if (label) label.hidden = true; was = ''; return; } const now = performance.now(); if (now - at < EVERY && was) return; at = now;
     const x = Math.max(-0.5, Math.min(18.5, p.x)), z = Math.max(-0.5, Math.min(12.5, p.z)), upstairs = p.y > UPSTAIRS; r = 9 * Math.max(1, Math.min(1.35, 196 / (canvas.clientWidth || 196)));
     shown = spread(people().map(q => ({ ...q, x: Math.max(-0.3, Math.min(18.3, q.x)) * S, z: Math.max(-0.3, Math.min(12.3, q.z)) * S, up: q.y > UPSTAIRS, far: q.y > UPSTAIRS !== upstairs })), { x: x * S, z: z * S }, r).sort((a, b) => b.far - a.far);
-    const picked = label && name(now), key = [x, z, p.facing, ...shown.flatMap(q => [q.id, q.x / S, q.z / S, q.far])].map(v => typeof v === 'number' ? Math.round(v * 40) : v).join() + upstairs + picked + r; if (key === was) return; was = key;
+    const picked = label && name(now), key = [x, z, p.facing, ...shown.flatMap(q => [q.id, q.x / S, q.z / S, q.far])].map(v => typeof v === 'number' ? Math.round(v * 40) : v).join() + upstairs + picked + r + (named() ? t('名字') : ''); if (key === was) return; was = key;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
     c.drawImage(plans[upstairs ? 1 : 0], 0, 0);
     for (const q of shown) {
       const o = face(q.id), R = q.far ? r * 0.85 : r; c.setTransform(k, 0, 0, k, (PAD + q.x) * k, (PAD + q.z) * k); c.globalAlpha = q.far && q.id !== picked ? 0.55 : 1;
       c.fillStyle = q.id === picked ? '#fff' : o.ring; c.beginPath(); c.arc(0, 0, R + (q.id === picked ? 1.2 : 0), 0, 7); c.fill(); if (q.id === picked) { c.fillStyle = o.ring; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); } c.drawImage(o, 1.4 - R, 1.4 - R, (R - 1.4) * 2, (R - 1.4) * 2); c.globalAlpha = 1;
       if (q.far) { const m = r * 0.42, j = q.up ? -1 : 1; c.translate(R * 0.8, j * R * 0.7); c.fillStyle = '#3c3833'; c.beginPath(); c.arc(0, 0, m, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, j * m * 0.65); c.lineTo(m * 0.6, -j * m * 0.4); c.lineTo(-m * 0.6, -j * m * 0.4); c.fill(); }
+    }
+    // The names come last, each on the first free side of its face: under, over, right, left. Where a crowd leaves no room, the face has to do.
+    if (named()) {
+      const big = r * 1.1, H = big * 0.95; c.setTransform(k, 0, 0, k, PAD * k, PAD * k); c.font = `700 ${big}px system-ui, sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3;
+      const full = [{ x: x * S, z: z * S, w: 6, h: 6 }, ...shown.map(q => ({ x: q.x, z: q.z, w: r * 0.85, h: r * 0.85 }))], meets = (a, b) => Math.abs(a.x - b.x) < a.w + b.w && Math.abs(a.z - b.z) < a.h + b.h;
+      for (const q of [...shown].reverse()) {
+        const text = t(q.zh), w = c.measureText(text).width / 2, fit = v => Math.max(w - PAD + 2, Math.min(18 * S + PAD - 2 - w, v)), side = r + w + 2;
+        const at = [[fit(q.x), q.z + r + H / 2 + 1], [fit(q.x), q.z - r - H / 2 - 1], [q.x + side, q.z], [q.x - side, q.z]].map(([x, z]) => ({ x, z, w, h: H / 2 })).find(a => a.x - w > -PAD && a.x + w < 18 * S + PAD && a.z - a.h > -PAD && a.z + a.h < 12 * S + PAD && !full.some(b => meets(a, b))); if (!at) continue;
+        full.push(at); c.globalAlpha = q.far ? 0.6 : 1; c.strokeStyle = '#fffdf8'; c.strokeText(text, at.x, at.z + big * 0.35); c.fillStyle = '#2b2622'; c.fillText(text, at.x, at.z + big * 0.35);
+      }
+      c.globalAlpha = 1;
     }
     c.setTransform(k, 0, 0, k, (PAD + x * S) * k, (PAD + z * S) * k); c.rotate(-p.facing);
     c.fillStyle = '#c2410c'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.lineJoin = 'round'; c.beginPath(); c.moveTo(0, 7); c.lineTo(4.5, -5); c.lineTo(-4.5, -5); c.closePath(); c.stroke(); c.fill();

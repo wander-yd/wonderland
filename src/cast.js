@@ -19,8 +19,9 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
 
   function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; if (!p.flies) player.flight = null; else player.flight ??= createFlight(player, world); }
   // The nearest spot to this one where you can stand, with no wall in between.
-  function roomFor({ x, y, z, facing }) {
-    for (let r = 0; r < 2.5; r += 0.1) for (let i = 0; i < (r ? 24 : 1); i++) {
+  // least: how far from it at least, when somebody stands there.
+  function roomFor({ x, y, z, facing }, least = 0) {
+    for (let r = least; r < 2.5; r += 0.1) for (let i = 0; i < (r ? 24 : 1); i++) {
       const a = facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12, p = { x: x + Math.sin(a) * r, y, z: z + Math.cos(a) * r, facing }, floor = player.floorAt(p.x, p.z, y + 0.05);
       if (!player.blocked(p.x, p.z, floor) && Math.abs(floor - y) < 0.3 && clearShare(world, [x, y + 1.2, z], [p.x, y + 1.2, p.z]) === 1) return { ...p, y: floor };
     }
@@ -57,13 +58,13 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
           // How you leave the one you were: in a seat, or on their feet. In their own seat they are at home.
           const was = people.get(who), { house } = cast, { seat, share, from } = rest, up = rest.up, { stance, crouch, prone } = player.moves, left = { x: player.x, y: player.y, z: player.z, facing: player.facing, stance, crouch, prone, rest: seat && { seat, share, from: { ...from }, up } };
           const home = !!seat && !up && (seat === was?.place?.seat || !!seat.own), now = house?.take(id) ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
-          who = id; leave(p); if (was) { if (!home && !was.load && was.here && house?.stay(was.id, left)) { was.place?.keep(); was.place?.empty(true); } else back(was); }
+          who = id; leave(p); const stays = !!was && !home && !was.load && !!was.here && !!house?.stay(was.id, left); if (was) { if (stays) { was.place?.keep(); was.place?.empty(true); } else back(was); }
           // And where the new one is.
           const seated = now?.rest ?? (now?.own ? { seat: p.place?.seat ?? seats.find(s => s.own), ...now.own, from: roomFor(spot) ?? spot } : null);
           if (seated?.seat) { stand(p); rest.take(seated.seat, seated.from, seated.share, seated.up); keep(id); return; }
           // Lumo stays in the air just where he is, over a table too.
           if (now?.alt !== undefined && p.flies) { stand(p); put({ x: now.x, y: now.y, z: now.z, facing: now.facing }); if (player.flight.start(now.alt)) { camera.yaw = now.facing + Math.PI; camera.pitch = 0.12; keep(id); return; } }
-          const at = roomFor(spot ?? start); if (at) { put(at); if (now && id !== 'lumo' && Math.hypot(at.x - now.x, at.z - now.z) > 0.02) { aside = { x: at.x, z: at.z }; Object.assign(player, { x: now.x, z: now.z }); }      // too close to a table for you: they step aside
+          const at = roomFor(spot ?? start, stays && !spot ? 0.7 : 0) ?? roomFor(spot ?? start); if (at) { put(at); if (now && id !== 'lumo' && Math.hypot(at.x - now.x, at.z - now.z) > 0.02) { aside = { x: at.x, z: at.z }; Object.assign(player, { x: now.x, z: now.z }); }      // too close to a table for you: they step aside
             if (now?.stance === 'crouch') Object.assign(player.moves, { stance: 'crouch', crouch: now.crouch }); if (spot) { camera.yaw = at.facing + Math.PI; camera.pitch = 0.12; } }
           stand(p); keep(id);
         });

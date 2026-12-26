@@ -399,6 +399,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     get doing() { return mine()?.busy ? yours : null; },
     // Shows one movement of someone's, for a slider that is being moved.
     show(id, name) { const r = byId(id); if (!r || !here(r)) return; const a = acts(r); if (a && !lies(r) && !['you', 'talk'].includes(r.state) && a.name !== name && ACTS[name] && !(name === 'sway' && seated(r))) a.play(name); },
+    head: (id, out) => { if (id === 'lumo') { const l = lumo(); return l ? out.copy(l.group.position) : null; } const r = byId(id); return r && headOf(r.home()?.motion, out); },
     // You are about to be this one (src/cast.js): where they are and how they sit, before anything changes. own: in their own seat, at home.
     take(id) {
       letGo(); endChat(); hugging = null; stroke = 0; yours = null; near = null; const r = byId(id), l = id === 'lumo' && lumo(); if (l) { const { me } = l.mind; l.mind.led = null; return { x: me.x, y: player.floorAt(me.x, me.z, me.y - MID, -99), z: me.z, facing: me.facing, alt: me.y - MID }; }
