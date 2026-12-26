@@ -1,0 +1,21 @@
+// The small drawings on buttons: lines in the colour of the text around them.
+const LINES = {
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.4-4.6 3.6-7 8-7s7.6 2.4 8 7"/>',
+  pencil: '<path d="M4 20l1.2-5L16 4.2a1.7 1.7 0 0 1 2.4 0l1.4 1.4a1.7 1.7 0 0 1 0 2.4L9 18.8z"/><path d="M13.5 6.7l3.8 3.8"/>',
+  joints: '<circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7M4.5 6.5L12 10l7.5-3.5M7.5 21.5L12 14l4.5 7.5"/>',
+  dance: '<circle cx="13.5" cy="4" r="2.2"/><path d="M12.5 7l-1 7M5 5.5l7 3 6.5 3.5M11.5 14l4.5 2.5-1 5M11.5 14L9 21.5"/>',
+  house: '<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
+  sliders: '<path d="M3 7h9.5M18.5 7H21M3 17h2.5M11.5 17H21"/><circle cx="15.5" cy="7" r="3"/><circle cx="8.5" cy="17" r="3"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  map: '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/>',
+  walk: '<path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/>',
+  look: '<path d="M3 12h18M6.5 8L3 12l3.5 4M17.5 8l3.5 4-3.5 4"/>',
+};
+export function icon(name) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('viewBox', '0 0 24 24'); e.setAttribute('class', 'icon'); e.setAttribute('aria-hidden', 'true');
+  e.innerHTML = LINES[name] ?? '<circle cx="12" cy="12" r="4"/>'; return e;
+}
+// Everything in index.html that has data-icon.
+icon.page = () => { for (const e of document.querySelectorAll('[data-icon]')) e.prepend(icon(e.dataset.icon)); };

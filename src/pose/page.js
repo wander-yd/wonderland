@@ -50,15 +50,15 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
   function play() { const m = motions.get(motionId), now = h(); if (!m || !now) return; if (now.player) studio.stop(id); else { if (!now.back.length) now.back.push(now.body.pose); studio.play(id, m); } }
 
   // --- the page ---
-  const row = (build, when) => menu.add({ tab: 'pose', kind: 'own', build, when }), yes = () => !sorry, posing = () => yes() && mode === 'pose', moving = () => yes() && mode === 'move';
+  const row = (build, when, more) => menu.add({ tab: 'pose', kind: 'own', build, when, ...more }), yes = () => !sorry, posing = () => yes() && mode === 'pose', moving = () => yes() && mode === 'move';
   const button = (zh, run, set = {}) => say(make('button', { type: 'button', onclick: run, ...set }), zh);
   menu.add({ tab: 'pose', kind: 'text', when: () => sorry, get: () => '這個模型沒有人的骨架，所以不能擺姿勢。' });
   menu.add({ tab: 'pose', kind: 'pick', zh: '做什麼', when: yes, options: [['pose', '擺姿勢'], ['move', '做動作']], get: () => mode, set(v) { mode = v; const now = h(); if (now) studio.stop(id); if (mode === 'move') { const mine = motions.all().filter(m => m.kind === kind()); if (!mine.some(m => m.id === motionId)) motionId = mine[0]?.id ?? null; if (motionId) pick(keyAt); } } });
-  menu.add({ tab: 'pose', kind: 'pick', zh: '擺誰', when: () => people().length > 1, options: () => people().map(p => [p.id, p.zh, true]), get: () => id, set: choose });
+  menu.add({ tab: 'pose', kind: 'pick', strip: true, zh: '擺誰', when: () => people().length > 1, options: () => people().map(p => [p.id, p.zh, true]), get: () => id, set: choose });
   row(act => {
     const tools = [button('復原', () => act(change(studio.undo))), button('重做', () => act(change(studio.redo))), button('重設', () => act(change(studio.reset))), button('左右翻轉', () => act(change(now => { studio.note(now); now.body.flip(); }))), button('貼地', () => act(change(now => { studio.note(now); now.body.ground?.(); })))];
     return [make('div', { className: 'row' }, ...tools), () => { const now = h(); tools[0].disabled = !now?.back.length; tools[1].disabled = !now?.ahead.length; tools[4].hidden = !now?.body.ground || seated(); }];
-  }, yes);
+  }, yes, { place: 'head' });
   menu.add({ tab: 'pose', kind: 'switch', zh: '左右同動', when: yes, get: () => both, set: v => { both = v; } });
 
   // Motions: which one, its pictures in a row, and the time each one takes.
@@ -87,7 +87,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
   const again = () => { if (h()?.player) studio.play(id, motions.get(motionId)); };
 
   // The part in hand, with sliders for what dragging can't do exactly.
-  menu.add({ tab: 'pose', kind: 'pick', zh: '部位', when: () => yes() && !!body(), options: () => (body()?.parts ?? []).map(([p, zh]) => [p, zh]), get: () => part, set(v) { part = v; grips.pick(v); } });
+  menu.add({ tab: 'pose', kind: 'pick', strip: true, zh: '部位', when: () => yes() && !!body(), options: () => (body()?.parts ?? []).map(([p, zh]) => [p, zh]), get: () => part, set(v) { part = v; grips.pick(v); } });
   row(act => {
     const box = make('div', { style: 'display:grid;gap:10px' }); let shape = '', lines = [];
     return [box, () => {
