@@ -8,7 +8,8 @@
 // 6. Saves and restores a spot, and refuses one that no longer fits.
 // 5. Checks that the baked light belongs to this layout.
 import assert from 'node:assert/strict';
-import { buildWorld, furnish, roomAt } from '../src/world.js';
+import { buildWorld, roomAt } from '../src/world.js';
+import { wholeWorld } from '../tools/world.mjs';
 import { createPlayer } from '../src/player.js';
 import { clearShare, EYE } from '../src/camera.js';
 import { rooms, outdoors, SIZE, furniture, seats } from '../src/layout.js';
@@ -17,9 +18,9 @@ import { SETS } from '../tools/bake.mjs';
 import { shapesOf, upstairs } from '../src/room/shapes-of.js';
 
 const turn = +(process.argv[2] ?? 0), sets = await Promise.all(Object.entries(SETS).map(async ([at, list]) => ({ at, ...await import(`../src/${at}/styles.js`), looks: await Promise.all(list.map(s => import(`../src/${at}/${s.id}.js`))) })));
-const dress = looks => { const w = buildWorld(); for (const l of looks) { const f = furnish(upstairs(l.blocks)); for (const k in f) w[k].push(...f[k]); } return w; };
 const now = sets.map(s => s.looks[turn % s.looks.length]), house = buildHouse(buildWorld());       // before the rooms' things join the lists
-if (process.argv[3] === 'everyday') for (const { line, gone, now: its } of house.swaps) if (gone === true) furniture.splice(furniture.indexOf(line), 1, ...its);
+const everyday = process.argv[3] === 'everyday', dress = looks => wholeWorld(looks, { house, everyday });
+if (everyday) for (const { line, gone, now: its } of house.swaps) if (gone === true) furniture.splice(furniture.indexOf(line), 1, ...its);
 const other = sets.map((s, i) => s.looks.map(l => dress(now.map((n, j) => j === i ? l : n))));
 const world = dress(now); for (const l of now) { furniture.push(...upstairs(l.blocks)); seats.push(...upstairs(l.seats)); }
 console.log(now.map(l => l.id).join(', '));
@@ -35,7 +36,7 @@ for (let q = 0; q < queue.length; q++) {
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const i = c.i + a, j = c.j + b, x = i * G, z = j * G;
     if (x < -9 || x > 26 || z < -8 || z > 24 || probe.blocked(x, z, c.y)) continue;
-    const y = probe.floorAt(x, z, c.y), k = key(i, j, y);
+    const y = probe.floorAt(x, z, c.y), k = key(i, j, y); if (probe.solid(x, z, y)) continue;
     assert(c.y - y < 0.45, `a walker can fall ${(c.y - y).toFixed(1)} m at x ${x.toFixed(1)}, z ${z.toFixed(1)}`);
     if (seen.has(k)) continue;
     const n = { i, j, y, from: c }; seen.set(k, n); queue.push(n);

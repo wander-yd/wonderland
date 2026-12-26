@@ -27,6 +27,8 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `npm test` | 跑全部測試：每個房間走一遍、每個座位坐一次、每個角色動一動 |
 | `node tests/words.mjs` | 只跑一個測試，這個是檢查文字有沒有漏翻譯 |
 | `node tools/same.cjs <改之前的資料夾>` | 比較改之前和改之後：同樣走一遍，骨頭、文字、畫面有沒有不同（要有 Playwright） |
+| `node tools/approve.mjs` | 看哪個角色的樣子還缺主人點頭；點頭之後也用它記下來 |
+| `node tools/turnaround.cjs <資料夾> <模型.json>` | 不帶透視畫出一個模型的正面、側面、背面，拿來和設計圖比身材比例（要有 Playwright），做法在[加一位角色](docs/guide.md#加一位角色) |
 | `npm run bake` | 重新計算燈光，約四分鐘。改了牆、家具位置或燈之後要跑 |
 
 測試失敗時怎麼讀，寫在[講解的這一節](docs/guide.md#怎麼看測試的錯誤)。
@@ -74,7 +76,7 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
 - `src/main.js` only joins these. The small sums are in `src/maths.js`; don't write another `clamp`.
 
 - `src/layout.js` describes the house once, in metres. Walls, collision, camera blocking, furniture, lamps and the map all come from it.
-- `src/world.js` turns the layout into plain blocks. `src/player.js` and `src/camera.js` use them for walking and looking.
+- `src/world.js` turns the layout into plain blocks. `src/bumps.js` adds what sticks out of them, taken from the drawn shapes of the house and of each look: lamp shades, the mantel, beanbags. Whatever you draw in `build(s)` is in the way, or gets stepped on when it is low; you don't have to add a block for it. What `props()` adds is not. `src/player.js` and `src/camera.js` use them for walking and looking.
 - `src/house.js` draws the house from simple shapes (`src/shapes.js`). `src/materials.js` paints the wood, stone and fabric. `src/forest.js` makes the sky, pines and falling snow.
 - `src/kitchen/` is the kitchen up close: `kitchen.js` the shapes, `kit.js` rounded boxes, turned pieces and rods, `surface.js` the painted grain, joints and weave with their relief and shine, `draw.js` the fridge door. It has its own baked light, so other rooms can reuse the same tools.
 - `src/rest.js` sits you down and gets you up. From outside, the camera goes to where all of you shows (`outsideOf`); in first person it looks at what the seat faces. The choice of view stays from seat to seat. The seats are listed in `src/layout.js`.

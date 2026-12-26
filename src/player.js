@@ -1,12 +1,15 @@
 // 你的身體：照輸入移動，撞牆會停，走樓梯會升高。
 // Walking: input direction in, position out. No drawing here either.
-import { outdoors } from './layout.js';
+import { outdoors, FLOOR_Y } from './layout.js';
 import { GROUND_Y } from './world.js';
 import { createMoves, SPEED, JUMP } from './moves.js';
 import { turn } from './maths.js';
 
 // 你的身體佔多大，公尺。half 是半寬，改大了會過不了窄的地方。step 是不用跳就能踏上去的高度。
 export const BODY = { half: 0.24, tall: 1.7, step: 0.35 };
+// How high something may be before it is in the way of feet at this height. As high as a step is in the way too, or one walks through a low table.
+// A mat or a cushion doesn't help you over it: what stops you on the floor beside it stops you there as well, so nobody steps from it into a table.
+export const reach = (feet, step = BODY.step) => ((step === BODY.step ? FLOOR_Y.find(y => feet > y && feet < y + BODY.step - 0.001) : null) ?? feet) + step - 0.04;
 
 // When something new stands where you are: to the nearest place that is free.
 export function stepAside(p) {
@@ -28,10 +31,10 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     for (const r of world.ramps) if (inside(r, x, z)) { const h = heightOf(r, x, z); if (h > y && h <= feet + BODY.step) y = h; }
     for (const b of world.solids) if (within(b, x, z, feet)) return b.hollow.y;                       // in a bathtub, or over it
     // On top of furniture, once a jump has brought you there. From the floor nothing changes: you walk round it.
-    if (feet > y + BODY.step - 0.05) { const base = y; for (const b of world.solids) if (b.y1 > base + BODY.step && b.y1 > y && b.y1 <= feet + onto && p.over(b, x, z)) y = b.y1; }
+    if (feet > y + BODY.step - 0.05) { const base = y; for (const b of world.solids) if (b.y1 > reach(base) && b.y1 > y && b.y1 <= feet + onto && p.over(b, x, z)) y = b.y1; }
     return y;
   };
-  p.solid = (x, z, feet, step = BODY.step, tall = BODY.tall, half = BODY.half) => world.solids.some(b => p.over(b, x, z, half) && b.y1 > feet + step && b.y0 < feet + tall && !within(b, x, z, feet));
+  p.solid = (x, z, feet, step = BODY.step, tall = BODY.tall, half = BODY.half) => { const low = reach(feet, step); return world.solids.some(b => p.over(b, x, z, half) && b.y1 > low && b.y0 < feet + tall && !within(b, x, z, feet)); };
   // Someone else is only in the way of coming closer, so that two who ended up together can always part.
   // mate: the one whose hand you hold is not in your way either.
   // through: walks through people for now, for whoever is stuck between them. met: who was in the way of the last move.
@@ -58,13 +61,14 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     const n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / 0.08)), tall = moves.tall();
     const [x0, z0, x1, z1] = outdoors.bounds, ox = p.x, oz = p.z, step = () => moves.air ? 0.08 : crawl ? 0.12 : BODY.step, free = (x, z) => !p.blocked(x, z, p.y, step(), tall) && (!crawl || moves.prone < 1 || moves.lies(x, z, p.y, p.facing));
     for (let i = 0; i < n; i++) {
-      const nx = Math.min(x1, Math.max(x0, p.x + p.vx * dt / n));
+      const bx = p.x, bz = p.z, nx = Math.min(x1, Math.max(x0, p.x + p.vx * dt / n));
       if (free(nx, p.z)) p.x = nx; else p.vx = 0;
       const nz = Math.min(z1, Math.max(z0, p.z + p.vz * dt / n));
       if (free(p.x, nz)) p.z = nz; else p.vz = 0;
       if (moves.air) continue;
       const y = p.floorAt(p.x, p.z, p.y);
-      if (y >= p.y) { p.y = y; p.vy = 0; }                       // stairs and steps up
+      if (y !== p.y && Math.abs(y - p.y) < 0.36 && p.solid(p.x, p.z, y, step(), tall)) { p.x = bx; p.z = bz; p.vx = p.vz = 0; }      // up on a mattress your head may not end up in the lamp above it
+      else if (y >= p.y) { p.y = y; p.vy = 0; }                       // stairs and steps up
       else if (p.y - y < 0.3) p.y = y;                           // stay on stairs going down
       else { moves.air = true; p.vy = 0; }                       // over an edge: from here on the rest of this move is in the air too
     }

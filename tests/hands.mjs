@@ -2,7 +2,7 @@
 // and the two palms stay together. Lumo flies along by his paw, is carried, and finds his way down again when he is let go upstairs.
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
-const { buildWorld, furnish } = await import('../src/world.js'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js'), { createCamera } = await import('../src/camera.js'), { createRest } = await import('../src/rest.js'), { seats, FLOOR_Y } = await import('../src/layout.js');
+const { wholeWorld } = await import('../tools/world.mjs'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js'), { createCamera } = await import('../src/camera.js'), { createRest } = await import('../src/rest.js'), { seats, FLOOR_Y } = await import('../src/layout.js');
 const { createLife, SPOTS } = await import('../src/life/life.js'), { createHabits, HABITS, MODES } = await import('../src/life/habits.js'), { ACTS, actsOf } = await import('../src/life/acts.js');
 const { PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js');
 let seed = +(process.argv[2] ?? 7); const random = () => { let t = (seed = (seed + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -10,7 +10,7 @@ let seed = +(process.argv[2] ?? 7); const random = () => { let t = (seed = (seed
 
 const which = 0, names = [['study', 'water', 'snow'], ['boxbed', 'den', 'window'], ['halo', 'orbit', 'maple'], ['billiards', 'lounge', 'arcade']].map(l => l[which]), looks = await Promise.all([import(`../src/room/${names[0]}.js`), import(`../src/daisy/${names[1]}.js`), import(`../src/meta/${names[2]}.js`), import(`../src/game/${names[3]}.js`)]), tv = looks[3].TV; let on = 'game'; seats.push(...upstairs(looks[3].seats));
 const { createFlight } = await import('../src/lumo/fly.js');
-const world = buildWorld(); for (const l of looks) { const put = furnish(upstairs(l.blocks)); for (const k in put) world[k].push(...put[k]); }
+const world = wholeWorld(looks);
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), scene = new THREE.Scene(), tracer = { lamp: () => 0.1, cast: () => ({ t: 0 }) }, player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world), rest = createRest(world, player, camera), common = { scene, lens, tracer, world };
 const places = Object.fromEntries(PEOPLE.filter(p => p.place).map(p => [p.id, createPlace(world, p.place, p.id)])), { wander: wandersPlace, daisy: daisysPlace } = places, homes = Object.fromEntries(await Promise.all(PEOPLE.map(async p => [p.id, await p.home({ ...common, player, place: places[p.id] })])));
 homes.lotus.settle(looks[0]); homes.metachan.settle(looks[2]); homes.wander.away(false); homes.daisy.away(false);
@@ -42,7 +42,7 @@ function along(spots, most = 25) {
   go = { x: 0, z: 0 };
 }
 function report(what) { const s = gaps.sort((p, q) => p - q), at = k => s[Math.floor((s.length - 1) * k)] * 100; const line = `${what}: held ${(held / time0 * 100).toFixed(0)}% of the time, palms ${at(0.5).toFixed(1)} cm apart, ${at(0.95).toFixed(1)} at most 95% of the time, worst ${at(1).toFixed(1)}`; console.log(line); const out = { share: held / time0, mid: at(0.5), high: at(0.95) }; gaps = []; held = time0 = 0; return out; }
-const UP = [[11.4, 5.2], [7.6, 1.7, false, 3]], DOWN = [[11.4, 5.4, false, 0]];
+const UP = [[11.4, 5.2], [7.6, 1.7, false, 3]], DOWN = [[11.4, 5.2, false, 0]];
 for (const id in HABITS) habits.choose(id, 'calm');
 const E = Math.PI / 2, people = ['wander', 'lotus', 'daisy', 'metachan'];
 const become = id => { if (cast.who === id) return; const was = cast.who; cast.who = id; player.flight = id === 'lumo' ? createFlight(player, world) : null; homes[id]?.away(true); if (id === 'lumo') lumo.away(true); homes[was]?.away(false); if (was === 'lumo') lumo.away(false); run(0.5); };

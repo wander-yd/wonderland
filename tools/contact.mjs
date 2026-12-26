@@ -11,19 +11,15 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gather, placed, grid } from './clipping.mjs';                      // first: it makes 'three' and the models load in Node
-const THREE = await import('three'), { FLOOR_Y, seats } = await import('../src/layout.js'), { buildWorld, furnish, roomAt } = await import('../src/world.js'), { createPlayer } = await import('../src/player.js'), { groundOf } = await import('../src/people/ground.js');
-const { shapesOf, upstairs } = await import('../src/room/shapes-of.js'), { createSeating } = await import('../src/place.js'), { PEOPLE } = await import('../src/people/all.js'), { actsOf } = await import('../src/life/acts.js'), { buildHouse } = await import('../src/house.js');
+const THREE = await import('three'), { FLOOR_Y, seats } = await import('../src/layout.js'), { roomAt } = await import('../src/world.js'), { createPlayer, reach } = await import('../src/player.js'), { groundOf } = await import('../src/people/ground.js');
+const { shapesOf, upstairs } = await import('../src/room/shapes-of.js'), { createSeating } = await import('../src/place.js'), { PEOPLE } = await import('../src/people/all.js'), { actsOf } = await import('../src/life/acts.js'), { wholeWorld, wear } = await import('./world.mjs');
 export { PEOPLE };
 export const FILE = new URL('../tests/contact.json', import.meta.url), CHECKS = ['stairs', 'stand', 'seats', 'hold'], known = () => { try { return JSON.parse(readFileSync(FILE)); } catch { return {}; } };
 
 // ---- the house as triangles
 // Every room that can change its look: the folder with its looks, and the room it is.
 const LOOKS = [['game', 'game'], ['room', 'lotus'], ['daisy', 'daisy'], ['meta', 'reserved'], ['bedroom', 'bedroom']];
-const world = buildWorld(), house = houseShapes(), AIR = /^(glow|flame|fire|glass)$/, GROUND = /^(floor|ground|snow)$/;
-function houseShapes() {                                                    // the kitchen paints one small picture while it is built
-  const any = () => new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : any(), set: () => true, apply: any }), had = globalThis.document; globalThis.document = { createElement: () => ({ style: {}, getContext: any }) };
-  try { const h = buildHouse(world); return [h.groups, h.kitchen.fixed.groups, h.kitchen.small.groups]; } finally { if (had) globalThis.document = had; else delete globalThis.document; }
-}
+const world = wholeWorld(), { house: H } = world, house = [H.groups, H.kitchen.fixed.groups, H.kitchen.small.groups], AIR = /^(glow|flame|fire|glass)$/, GROUND = /^(floor|ground|snow)$/;
 // Triangles no longer than 25 cm, as { at: nine numbers each, name: what they are made of }.
 function triangles(sets, skip) {
   const at = [], name = [], long = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), mid = (p, q) => p.map((v, i) => (v + q[i]) / 2);
@@ -40,7 +36,7 @@ function triangles(sets, skip) {
 async function* places() {
   yield { label: 'house', world, sets: house, own: house, seats };
   for (const [at, room] of LOOKS) for (const id of (await import(`../src/${at}/styles.js`)).styles.map(s => s.id)) {
-    const look = await import(`../src/${at}/${id}.js`), f = furnish(upstairs(look.blocks)), own = [shapesOf(look).groups], here = { ...world, blocks: [...world.blocks, ...f.blocks], solids: [...world.solids, ...f.solids], surfaces: [...world.surfaces, ...f.surfaces] };
+    const look = await import(`../src/${at}/${id}.js`), own = [shapesOf(look).groups], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces] }; wear(here, look);
     yield { label: `${at}/${id}`, room, world: here, own, sets: [...house, ...own], seats: upstairs(look.seats) };
   }
 }
@@ -89,14 +85,16 @@ async function stand(P, { step = 0.24 } = {}) {
   const body = points(her, 220).filter(p => { const k = [p.x, p.y, p.z].map(v => Math.round(v / 0.035)).join() + p.part; return p.y > 0.12 && !seen.has(k) && seen.add(k); });      // shoes on the floor are the other check's
   for await (const place of places()) {
     const inside = solidOf(triangles(place.own, GROUND)), player = createPlayer(place.world), found = { spots: 0, bad: 0, none: 0, wide: 0, low: 0 }, by = new Map();
-    const why = (x, y, z, feet) => { let c = 'none'; for (const b of place.world.solids) if (x > b.x0 - 0.05 && x < b.x1 + 0.05 && y > b.y0 - 0.05 && y < b.y1 + 0.05 && z > b.z0 - 0.05 && z < b.z1 + 0.05) { if (b.y1 > feet + 0.35) return 'wide'; c = 'low'; } return c; };
+    const why = (x, y, z, feet) => { let c = 'none'; for (const b of place.world.solids) if (x > b.x0 - 0.05 && x < b.x1 + 0.05 && y > b.y0 - 0.05 && y < b.y1 + 0.05 && z > b.z0 - 0.05 && z < b.z1 + 0.05) { if (b.y1 > reach(feet)) return 'wide'; c = 'low'; } return c; };
+    // What one steps on lifts the foot (src/people/ground.js), so a leg below its top is not in it.
+    const steps = [...place.world.surfaces, ...place.world.blocks.filter(b => b.kind === 'step').map(b => ({ ...b, y: b.yA }))], lifted = (x, y, z, feet) => steps.some(s => s.y > feet + 0.01 && s.y < feet + 0.36 && y < s.y + 0.03 && x > s.x0 - 0.05 && x < s.x1 + 0.05 && z > s.z0 - 0.05 && z < s.z1 + 0.05);
     // Everywhere one can walk to from the hall, or from the top of the stairs.
     const spots = new Map(), todo = (!place.room || place.room === 'game' ? [7.68, 0, 4.32] : [6.96, 3, 1.68]), queue = [[Math.round(todo[0] / 0.12), Math.round(todo[2] / 0.12), todo[1]]];
     while (queue.length) { const [i, j, y] = queue.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = (i + a) * 0.12, z = (j + b) * 0.12, mx = (i + a / 2) * 0.12, mz = (j + b / 2) * 0.12; if (x < 0.1 || x > 17.9 || z < 0.1 || z > 12.1) continue; const half = player.floorAt(mx, mz, y); if (half < y - 0.3 || player.blocked(mx, mz, half)) continue; const to = player.floorAt(x, z, half); if (to < half - 0.3 || player.blocked(x, z, to)) continue; const k = `${i + a},${j + b},${Math.round(to * 10)}`; if (spots.has(k)) continue; spots.set(k, [i + a, j + b, to]); queue.push([i + a, j + b, to]); } }
     const every = Math.round(step / 0.12); for (const [i, j, y] of spots.values()) {
       const x = i * 0.12, z = j * 0.12, room = roomAt(x, y + 0.5, z)?.id; if (i % every || j % every || place.room && room !== place.room) continue; const causes = new Set(); found.spots++;
       for (let f = 0; f < 4; f++) {
-        const c = [1, 0, -1, 0][f], s = [0, 1, 0, -1][f], hits = {}; for (const p of body) { const px = x + p.x * c + p.z * s, py = y + p.y, pz = z - p.x * s + p.z * c, r = inside(px, py, pz); if (r && r[0] > 0.015) (hits[`${p.part} in ${r[1]}, ${why(px, py, pz, y)}`] ??= []).push(r[0]); }
+        const c = [1, 0, -1, 0][f], s = [0, 1, 0, -1][f], hits = {}; for (const p of body) { const px = x + p.x * c + p.z * s, py = y + p.y, pz = z - p.x * s + p.z * c, r = inside(px, py, pz); if (r && r[0] > 0.015 && !lifted(px, py, pz, y)) (hits[`${p.part} in ${r[1]}, ${why(px, py, pz, y)}`] ??= []).push(r[0]); }
         for (const k in hits) if (hits[k].length >= 3) { const id = `${place.label === 'house' ? room : place.label}: ${k}`, o = by.get(id) ?? { n: 0, most: 0 }; causes.add(k.split(', ')[1]); o.n++; if (hits[k].length > o.most) { o.most = hits[k].length; o.at = `${[x, y, z].map(v => v.toFixed(2))} facing ${f * 90}°`; } by.set(id, o); }
       }
       if (causes.size) found.bad++; for (const c of causes) found[c]++;

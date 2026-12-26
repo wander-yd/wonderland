@@ -9,9 +9,9 @@ export const groundOf = world => {
   // The stairs one by one, in flights: n counts up along x or z.
   const flights = (world.ramps ?? []).map(r => { const list = steps.filter(b => b.x0 >= r.x0 - 1e-6 && b.x1 <= r.x1 + 1e-6 && b.z0 >= r.z0 - 1e-6 && b.z1 <= r.z1 + 1e-6), a = r.axis; list.sort((p, q) => p[a + '0'] - q[a + '0']); const all = list.map((b, n) => ({ ...b, axis: a, flight: r, n, y: b.yA, mid: (b[a + '0'] + b[a + '1']) / 2, deep: b[a + '1'] - b[a + '0'], next: by => all[n + by] })); return all; }).flat();
   const ground = (x, z, y) => {
-    let top = GROUND_Y; const see = (b, h) => { if (h > top && h <= y + 0.34 && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) top = h; };
+    let top = GROUND_Y; const see = (b, h) => { if (h > top && h <= y + 0.36 && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) top = h; };
     for (const s of world.surfaces) see(s, s.y); for (const s of steps) see(s, s.yA);
-    if (y > top + 0.3) for (const b of things) if (b.y1 > top + 0.35 && b.y1 <= y + 0.06 && x > b.x0 - 0.02 && x < b.x1 + 0.02 && z > b.z0 - 0.02 && z < b.z1 + 0.02) top = b.y1;      // on top of furniture
+    if (y > top + 0.3) for (const b of things) if (b.y1 > top + 0.31 && b.y1 <= y + 0.06 && x > b.x0 - 0.02 && x < b.x1 + 0.02 && z > b.z0 - 0.02 && z < b.z1 + 0.02) top = b.y1;      // on top of furniture
     return top;
   };
   ground.wall = (x, z, y) => world.solids.some(b => x > b.x0 - 0.05 && x < b.x1 + 0.05 && z > b.z0 - 0.05 && z < b.z1 + 0.05 && b.y1 > y + 0.36 && b.y0 < y + 1);

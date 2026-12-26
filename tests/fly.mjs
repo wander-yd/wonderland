@@ -3,12 +3,12 @@
 // 2. He walks up the stairs and down again with his paws on the floor, and can fly from the living room to the upper floor.
 // 3. Flying and walking about at random never ends inside anything, above the roof or outside the forest.
 import assert from 'node:assert/strict';
-import { buildWorld } from '../src/world.js';
+import { wholeWorld } from '../tools/world.mjs';
 import { createPlayer } from '../src/player.js';
 import { createFlight, TALL, HOVER, SKIM, PACE } from '../src/lumo/fly.js';
 import { outdoors, roofY } from '../src/layout.js';
 
-const world = buildWorld(), dt = 1 / 60, lumo = at => { const p = createPlayer(world); Object.assign(p, at); p.flight = createFlight(p, world); return p; };
+const world = wholeWorld(), dt = 1 / 60, lumo = at => { const p = createPlayer(world); Object.assign(p, at); p.flight = createFlight(p, world); return p; };
 const go = (p, s, rise = 0, x = 0, z = 0, run = false) => { for (let i = 0; i < s * 60; i++) { p.flight.rise = rise; p.update(dt, x, z, run); } return p.flight; };
 { const p = lumo({ x: 15, y: 0, z: 10.4 }), f = go(p, 0.5); assert(Math.abs(f.lift - HOVER) < 1e-6);
   go(p, 4, 1); const top = f.alt; assert(top + TALL < 2.81 && top > 1.9, `ceiling ${top}`); go(p, 2); assert(Math.abs(f.alt - top) < 0.02, 'does not stay'); assert.equal(p.y, 0);
