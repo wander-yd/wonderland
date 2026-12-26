@@ -31,6 +31,7 @@ import { createSound } from './sound.js';
 import { drawKitchen } from './kitchen/draw.js';
 import { glint } from './kitchen/surface.js';
 import { createQuality } from './quality.js';
+import { createUnseen } from './unseen.js';
 import { createTrees } from './detail.js';
 import { createMirrors, glass } from './mirror.js';
 import { createMenu } from './menu.js';
@@ -57,6 +58,8 @@ import { addGuests } from './guest/upload.js';
 import { createLife } from './life/life.js';
 import { createHabits } from './life/habits.js';
 import { addLife } from './life/page.js';
+import { addFaces } from './face/page.js';
+import { addLive } from './live/page.js';
 import { addPosing } from './pose/page.js';
 import { hangFestive } from './festive/hang.js';
 import { styles as decors } from './festive/styles.js';
@@ -64,6 +67,8 @@ import { drawShadows, houseShadows } from './shadows.js';
 import { createLamps } from './lamps/lamps.js';
 import { createBaths } from './bath/water.js';
 import { spoutOf } from './bath/tub.js';
+import { createSky, feel as feelSky } from './sky/sky.js';
+import { TIMES, WEATHERS } from './sky/times.js';
 import { getReady, bringIn } from './ready.js';
 import { reopen } from './picture.js';
 import { t, say, language, roomName, LANGUAGES } from './words.js';
@@ -85,14 +90,14 @@ const glows = drawGlows({ glows: house.glows, strings: [] }), bulb = dimmer(draw
 scene.add(drawn.group, glows, flames.group, forest.group, drawShadows(houseShadows(world.blocks), world.trees));
 const kitchen = drawKitchen({ scene, world, house, sharp }), { fridge } = kitchen;
 // The rooms that can change their look, the way they were left. Only the looks in use are loaded.
-// id is the room in layout.js, set its styles.js, and sign the thing inside the door that changes it.
+// id is the room in layout.js, set its styles.js, and sign the thing inside the door that changes it. at: its folder.
 const wish = new URLSearchParams(location.search), festive = hangFestive({ scene, house, sharp, wish: wish.get('decor') });
 const rooms = [
-  { id: 'lotus', zh: 'Lotus 的臥室', set: lotus, sign: hangPicture },
-  { id: 'daisy', zh: 'Daisy 的臥室', set: daisy, sign: hangRibbons },
-  { id: 'reserved', zh: 'Metachan 的臥室', set: metachan, sign: hangRings },
-  { id: 'game', zh: '遊戲室', set: game, sign: hangPlaque },
-  { id: 'bedroom', zh: 'Wander 的臥室', set: bedroom, sign: hangCompass },
+  { id: 'lotus', at: 'room', zh: 'Lotus 的臥室', set: lotus, sign: hangPicture },
+  { id: 'daisy', at: 'daisy', zh: 'Daisy 的臥室', set: daisy, sign: hangRibbons },
+  { id: 'reserved', at: 'meta', zh: 'Metachan 的臥室', set: metachan, sign: hangRings },
+  { id: 'game', at: 'game', zh: '遊戲室', set: game, sign: hangPlaque },
+  { id: 'bedroom', at: 'bedroom', zh: 'Wander 的臥室', set: bedroom, sign: hangCompass },
 ];
 const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.mix, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); }, changed: () => { repaint(); menu.refresh(); } });
 const loadLook = async (r, id) => { const look = await r.set.load(id); if (!lamps.on('look:' + r.id)) look.unlit = await look.dim().catch(() => null); return look; };
@@ -144,7 +149,7 @@ function loadSpot() {
 let kept = '';
 function keepSpot() {
   const r = v => Math.round(v * 1000) / 1000, at = rest.spot(), s = { x: r(at.x), y: r(at.y), z: r(at.z), facing: r(at.facing), yaw: r(camera.yaw), pitch: r(camera.pitch), zoom: r(at.zoom), map: !$('map').hidden }, t = JSON.stringify(s);
-  if (still || t === kept) return; kept = t;
+  if (still || t === kept || !rest.seat && player.blocked(player.x, player.z, player.y)) return; kept = t;      // not over a table, where nobody could stand when you come back
   try { save(s, localStorage); } catch { /* storage is switched off */ }
 }
 setInterval(keepSpot, 2000); addEventListener('pagehide', keepSpot);
@@ -162,11 +167,17 @@ let posing = null, stage = null;
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
 const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) { guide.done(); guide.close(); } if (!on || tab !== 'maker') { pull.off(); stage?.open(false); } if (on && (tab === 'pose' || tab === 'maker') && player.moves.stance !== 'stand') player.moves.take('stand'); posing?.open(on && tab === 'pose'); resize(); if (on && tab === 'maker') stage?.open(true); if (on && tab === 'rooms') showRoom(); if (!on) view.focus({ preventScroll: true }); }, moved: () => { makeRoom(); stage?.fit(); } });
 addEventListener('resize', () => { quality.moved(); resize(); });
-let drawnAt = 0;
+let drawnAt = 0, sound = null;
 const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches, trees: (...a) => trees.update(...a) });
 quality.follow(level => mirrors.detail(level));
 const baths = createBaths({ scene, renderer }); quality.follow(level => baths.detail(level));
 const repaint = () => { mirrors.forget(); baths.forget(); };           // the house looks different now
+const sky = createSky({ scene, forest, trees, wish: { time: wish.get('time'), weather: wish.get('weather') }, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, changed: repaint, loud: v => sound?.blow(v),
+  dim: k => { for (const r of rooms) r.room.daylight(k); const g = drawn.group.children.find(m => m.name === 'glass'); g.material.userData.full ??= g.material.color.clone(); g.material.color.copy(g.material.userData.full).multiplyScalar(k < 0.2 ? 0.3 : 1); } });
+sky.dress(drawn.group, 'house', 'house'); sky.dress(festive.group, 'festive', 'festive'); for (const [part, group] of Object.entries(kitchen.daylit)) sky.dress(group, 'kitchen', part);
+const dressRoom = r => { if (r.dressed) sky.undress(r.dressed); r.dressed = r.room.main; return sky.dress(r.dressed, `${r.at}-${r.room.look.id}`, 'own'); };
+for (const r of rooms) dressRoom(r);
+await sky.go(true);
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); });
 quality.watch(now => { trees.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
 
@@ -176,7 +187,7 @@ const PLAN = 'wonderland:plan'; try { const kept = localStorage.getItem(PLAN); $
 const setMap = () => { $('map').hidden = !$('map').hidden; try { localStorage.setItem(PLAN, $('map').hidden ? 'folded' : 'open'); } catch { /* storage is off */ } menu.refresh(); };
 const clear = createClear({ view, player, camera, busy: () => menu.isOpen || photo.on || !!posing?.on });
 const goHome = () => { rest.leave(); player.moves.reset(); Object.assign(player, createPlayerStart()); camera.yaw = player.facing + Math.PI; camera.pitch = 0.18; };
-const sound = createSound(world), stepped = () => sound.step({ ...player, run: player.speed > 2.5 });
+sound = createSound(world); sound.blow(sky.shown.wind); const stepped = () => sound.step({ ...player, run: player.speed > 2.5 });
 // Who you are. The others are at home. The change happens behind the same dark veil as a new look for a room.
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
@@ -200,8 +211,15 @@ addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { 
 
 // Jumping, crouching and lying down, by key or by the round buttons on a touch screen. From a seat they all get you up.
 const MOVES = { Space: 'jump', KeyX: 'crouch', KeyZ: 'prone' }, moveButtons = Object.fromEntries(Object.values(MOVES).map(n => [n, $(n)]));
-function move(what) { if (input.still) return; input.used = true; if (rest.seat) sitOrStand(); else if (what === 'jump') player.moves.jump(); else player.moves.take(what); }
+function move(what) { if (input.still) return; input.used = true; if (rest.seat) sitOrStand(); else if (player.flight) { if (what === 'prone') player.flight.lie(); } else if (what === 'jump') player.moves.jump(); else player.moves.take(what); }
 for (const n in moveButtons) moveButtons[n].addEventListener('click', () => { move(n); view.focus(); });
+// Lumo goes up and down for as long as the first two are held.
+for (const [n, way] of [['jump', 1], ['crouch', -1]]) { const b = moveButtons[n], off = () => { input.held = 0; }; b.addEventListener('pointerdown', e => { if (!player.flight || rest.seat) return; try { b.setPointerCapture(e.pointerId); } catch { /* gone already */ } input.held = way; }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, off); b.addEventListener('contextmenu', e => e.preventDefault()); }
+let flies = null;
+function nameMoves() {
+  if (flies === !!player.flight) return; flies = !!player.flight; if (flies && !still) guide.tip('按住空白鍵升高，按住 X 下降，到了地面就用走的', '按住右邊的向上、向下按鈕升降，到了地面就用走的');
+  for (const [n, zh, up, pic] of [['jump', '跳', '升高', 'jump'], ['crouch', '蹲下', '下降', 'sink']]) { say(moveButtons[n], player.flight ? up : zh, 'aria-label'); moveButtons[n].querySelector('svg')?.replaceWith(icon(player.flight ? pic : n)); }
+}
 
 // Sitting down and getting up, by key or by the button that appears near a seat.
 const sitButton = $('rest');
@@ -229,7 +247,7 @@ async function changeRoom(r, id) {
     if (inside(r)) veil.classList.add('on');
     const [look] = await Promise.all([loadLook(r, id), new Promise(k => setTimeout(k, quick ? 60 : veil.classList.contains('on') ? 380 : 0))]);
     if (inside(r)) rest.leave();                                     // the seat may be gone in the next look
-    r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); if (r.id === 'game') lumo?.mind.learn(); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
+    r.room.wear(look); r.room.daylight(sky.shown.dim); dressRoom(r); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); if (r.id === 'game') lumo?.mind.learn(); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
   } finally { veil.classList.remove('on'); turning = false; swapText = ''; menu.refresh(); }
 }
 // One key and one button for whatever is within reach: the fridge, the closet, the television or a lamp.
@@ -246,11 +264,14 @@ function offerSwap() {
   if (turning) return; const l = byLamp(), [text, pic] = byTv() ? [t('換節目'), 'tv'] : byFridge() ? [t(fridge.open ? '關上冰箱' : '打開冰箱'), 'fridge'] : byClothes() ? [t('打開衣櫃'), 'hanger'] : byBath() ? [t(byBath().want ? '把水放掉' : '放水'), 'water'] : l ? [t(lamps.on(l.s) ? '關燈' : '開燈'), 'lamp'] : [''];
   if (text === swapText) return; swapText = text; swapButton.hidden = !text; if (text) { swapButton.firstElementChild.textContent = text; prompts.pic('swap', pic); }
 }
+menu.add({ tab: 'rooms', kind: 'pick', zh: '時間', options: [...Object.entries(TIMES).map(([id, v]) => [id, v.zh]), ['clock', '跟著時鐘']], get: () => sky.now.time, set: time => sky.choose({ time }) });
+menu.add({ tab: 'rooms', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
+menu.add({ tab: 'rooms', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
+menu.add({ tab: 'rooms', kind: 'button', zh: '全部關燈', when: () => lamps.anyOn, run: () => lamps.all(false) });
 menu.add({ tab: 'rooms', kind: 'pick', zh: '裝飾', options: decors.map(d => [d.id, d.zh]), get: () => festive.now, set: id => { festive.set(id); mirrors.forget(); } });
 for (const r of rooms) menu.add({ tab: 'rooms', kind: 'pictures', zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => changeRoom(r, id), go: () => goTo(r) });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook() });
 
-menu.add({ tab: 'rooms', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
 const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height], bright: createBright(view) });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
@@ -265,6 +286,7 @@ function feelLight(dt) {
     const e = tracer.lamp(p, null, l); if (!e) continue;
     sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; dir.add(new THREE.Vector3(l.x - p[0], l.y - p[1], l.z - p[2]).normalize().multiplyScalar(e));
   }
+  feelSky(tracer, p, sum, dir);
   const k = still ? 1 : 0.35; feel.sum.lerp(sum, k); feel.dir.lerp(dir.normalize(), k);
   around.color.copy(feel.sum); around.groundColor.copy(feel.sum).multiplyScalar(0.45); around.intensity = 2.4;
   key.color.copy(feel.sum); key.intensity = 2.2; key.target.position.set(...p); key.position.copy(feel.dir).multiplyScalar(4).add(key.target.position);
@@ -304,7 +326,7 @@ cast.add({ id: 'wander', zh: 'Wander', eye: 1.5, home: wanderReady, place: wande
 cast.add({ id: 'lotus', zh: 'Lotus', eye: 1.44, home: homeReady });
 cast.add({ id: 'daisy', zh: 'Daisy', eye: 1.48, home: daisyReady, place: daisysPlace });
 cast.add({ id: 'metachan', zh: 'Metachan', eye: 1.6, home: metachanReady });
-cast.add({ id: 'lumo', zh: 'Lumo', eye: 1.2, up: 0.45, home: lumoReady });
+cast.add({ id: 'lumo', zh: 'Lumo', eye: 1.2, up: 0.45, flies: true, home: lumoReady });
 cast.settle();
 // One closet for everyone. Lotus's home remembers her clothes itself, because it needs them before she is there.
 const everyone = [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeReady, true], ['daisy', 'Daisy', daisyReady], ['metachan', 'Metachan', metachanReady], ['lumo', 'Lumo', lumoReady]];
@@ -318,13 +340,15 @@ const wardrobe = addCloset({ menu, tab: 'maker', who: () => cast.who, chosen: ma
 const residents = [{ id: 'wander', zh: 'Wander', home: () => wanderHome, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => home }, { id: 'daisy', zh: 'Daisy', home: () => daisyHome, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => metachanHome }].map(r => ({ ...r, home: () => hidden.has(r.id) ? null : r.home() }));
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
 const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') && !hidden.has('lumo') ? lumo : null, habits, lens, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still;
+addFaces({ menu, face: () => cast.now?.here?.him?.face ?? null, posing: () => !!posing?.on });
+const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 const lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
 const figures = { wander: () => wanderHome?.him.motion, lotus: () => home?.her.motion, daisy: () => daisyHome?.her.motion, metachan: () => metachanHome?.her.motion, lumo: () => lumo?.move }, homes = { wander: () => wanderHome, lotus: () => home, daisy: () => daisyHome, metachan: () => metachanHome };
 const here = () => cast.list().flatMap(p => {
   const you = p.id === cast.who, motion = figures[p.id] ? figures[p.id]() : you ? p.here?.figure?.motion : null; if (!motion) return [];
-  if (you) return [{ id: p.id, zh: p.zh, own: !!p.load, motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air ? 'walks' : player.moves.stance }];
+  if (you) return [{ id: p.id, zh: p.zh, own: !!p.load, motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air || Math.abs(player.vy) > 0.1 ? 'walks' : player.moves.stance }];
   const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!homes[p.id]?.()?.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
 });
 // Pointing at things (point.js). What is in reach is listed here with what a click does; anything new joins with point.add().
@@ -348,6 +372,7 @@ let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
+  if (player.flight) player.flight.rise = go.rise ?? 0;
   if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));
   // Through your own eyes and in front of a mirror, your body turns with your look, so that you face yourself.
   if (!seated && glass.on && !camera.dist && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;
@@ -359,33 +384,36 @@ function step(dt) {
   if (pose === 'lie') { figure.position.y += rest.seat.h + 0.22; figure.position.x += Math.sin(player.facing) * 1.5; figure.position.z += Math.cos(player.facing) * 1.5; }   // the head stays on the pillow
   figure.rotation.y = player.facing;
   const seen = camera.dist > (stage.focus ? 0.3 : 0.75), shown = seen || glass.on; figure.visible = !!cast.now.lost && seen;
-  blob.position.set(player.x, (player.moves.air ? player.floorAt(player.x, player.z, player.y) : player.y) + 0.03, player.z); blob.scale.set(1 + 0.2 * player.moves.prone, 1 + 1.9 * player.moves.prone, 1); blob.rotation.z = player.facing; blob.visible = seen && !seated; flat = !seated;
+  blob.position.set(player.x, (player.flight ? player.flight.under : player.moves.air ? player.floorAt(player.x, player.z, player.y) : player.y) + 0.03, player.z); blob.scale.set(1 + 0.2 * player.moves.prone, 1 + 1.9 * player.moves.prone, 1); blob.rotation.z = player.facing; blob.visible = seen && !seated; flat = !seated;
   const r = roomAt(player.x, player.y, player.z);
   if (r.id + language.now !== place) {
     place = r.id + language.now; $('zh').textContent = roomName(r); $('en').textContent = roomName(r) === r.en ? '' : r.en;
     $('floor').textContent = r.id === 'forest' || r.id === 'petyard' ? t('戶外') : t(player.y > 1.9 ? '二樓' : '一樓');
   }
-  time += dt; feelLight(dt); const eyes = rest.seat ? rest.seat.h + 0.72 * camera.up : camera.eye * (1 - camera.low);
+  time += dt; feelLight(dt); const eyes = rest.seat ? rest.seat.h + 0.72 * camera.up : camera.eye * (1 - camera.low) + (player.flight?.over ?? 0);
   if (npc('lumo')) lumo?.update(dt, player, camera, !!rest.seat);
-  if (alive) life.update(dt, { eyes });
+  if (alive) life.update(dt, { eyes }); capture.step(dt);
   if (npc('lotus')) home?.update(dt, player, camera, life.watch('lotus')); if (npc('metachan')) metachanHome?.update(dt, camera, life.watch('metachan'));
   if (npc('daisy')) daisyHome?.update(dt, player, eyes, life.watch('daisy')); if (npc('wander')) wanderHome?.update(dt, player, eyes, life.watch('wander'));
   cast.update(dt, { who: life.eyes, seen: shown, felt: feel, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen; if (self && !seen) self.visible = false;
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
-  flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
+  flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  clear.step(dt); offer(); lifePage.update(); beside.step(!menu.isOpen && !photo.on && !posing.on); offerSwap(); prompts.step(dt); for (const n of ['crouch', 'prone']) moveButtons[n].setAttribute('aria-pressed', player.moves.stance === n); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.water(baths.update(dt, player, rest, renderer.domElement.height)); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  clear.step(dt); offer(); lifePage.update(); beside.step(!menu.isOpen && !photo.on && !posing.on); offerSwap(); prompts.step(dt); for (const n of ['crouch', 'prone']) moveButtons[n].setAttribute('aria-pressed', player.flight ? n === 'prone' && player.flight.lying : player.moves.stance === n); nameMoves(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.water(baths.update(dt, player, rest, renderer.domElement.height)); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
 let self = null, own = true, flat = false;
 const gone = []; const empty = on => { if (on) { for (const o of [figure, blob, ...cast.list().map(p => p.body)]) if (o?.visible) { o.visible = false; gone.push(o); } } else for (const o of gone.splice(0)) o.visible = true; };
+const unseen = createUnseen({ world, bodies: () => cast.list().map(p => p.body) });
+const picture = (lens, draw, behind) => { unseen.hide(lens, behind); try { draw(); } finally { unseen.back(); } };
 function draw() {
   mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
-  if (glass.on) { if (self && !own) { self.visible = true; blob.visible = flat; } mirrors.draw(lens); if (self && !own) self.visible = blob.visible = false; }
-  renderer.render(scene, lens);
+  scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
+  if (glass.on) { if (self && !own) { self.visible = true; blob.visible = flat; } picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own) self.visible = blob.visible = false; }
+  picture(lens, () => renderer.render(scene, lens)); scene.matrixWorldAutoUpdate = true;
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -397,7 +425,7 @@ function frame(now) {
   painting = keepPainting(breathe);
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { baths, point, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { sky, capture, unseen, baths, point, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 if (still) while (paintNext());
 else {

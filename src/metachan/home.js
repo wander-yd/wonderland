@@ -1,5 +1,6 @@
 // Metachan at home: puts her at her place in each look of her room, in the light of that room.
 // She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
+import { feel as feelSky } from '../sky/sky.js';
 import * as THREE from 'three';
 import { glass } from '../mirror.js';
 import { FLOOR_Y } from '../layout.js';
@@ -57,7 +58,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
   // Getting up from her place and going about the house on her own (src/life). rise(): she stands up, or sits down again. roam(true): from here on drive() says where she is.
   function rise(on = true) { risen = on; busy = 4; if (on) { her.wings.set(false); her.stand(place.stand && sits ? door() : null); } else if (sits && place) her.sit(seatOf()) || her.again(); }
   function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (on) stop(null); else if (place) { floor = FLOOR + place.y; if (!place.stand || sits) stop(place.block); else stop([place.stand.at[0] - 0.3, place.stand.at[1] - 0.3, 0.6, 0.6]); rise(false); } return { ...her.body }; }
-  function drive(dt, now) { if (now.seen) { play(dt, { ...now, folded: true }); } else { Object.assign(her.body, { x: now.player.x, y: now.player.y, z: now.player.z, facing: now.player.facing }); group.visible = false; } }
+  function drive(dt, now) { if (now.seen) { play(dt, { ...now, folded: true }); } else { const { x, y, z, facing } = now.player; if (her.seated && !now.rest.seat) her.place(x, y, z, facing); Object.assign(her.body, { x, y, z, facing }); group.visible = false; } }      // up while nobody looks: they have to know, or they sit down on that seat again at home
   // You become her, or she goes back to her place.
   function away(on) { mine = on; risen = abroad = false; settle({ metachan: place }); if (on) { group.visible = false; lit = false; wait = 0; } }
   const spot = () => abroad ? { ...her.body } : ({ x: group.position.x + (sits ? Math.sin(place.facing) * (place.step || 0.36) : 0), y: FLOOR, z: group.position.z + (sits ? Math.cos(place.facing) * (place.step || 0.36) : 0), facing: place.facing });
@@ -69,6 +70,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
     if ((wait -= dt) <= 0) {
       wait = 0.5; const p = [group.position.x, floor + (her.seated ? 0.8 : 1.15), group.position.z]; sum.setRGB(0.05, 0.05, 0.06); dir.set(0, 0.05, 0);
       for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) { const e = tracer.lamp(p, null, s); if (!e) continue; sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; dir.addScaledVector(way.set(s.x - p[0], s.y - p[1], s.z - p[2]).normalize(), e); }
+      feelSky(tracer, p, sum, dir);
       const grey = Math.max(0.02, sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11); sum.multiplyScalar(1 / grey).lerp(own, 0.72).multiplyScalar(Math.min(1, 0.56 + 0.5 * grey)); dir.normalize();
     }
     const k = lit ? 1 - Math.exp(-dt * 4) : 1; light.lerp(sum, k); her.setLight(light); for (const s of shining) s.color.setScalar(1); lit = true;

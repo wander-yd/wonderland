@@ -14,7 +14,7 @@ export default {
   '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 
   // The menu
-  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '拍照、藏起所有按鈕': 'Take a picture, hide all buttons', '選單「設定」的「畫面」': '“Picture” under “Settings” in the menu', '調整亮度': 'Change the brightness',
+  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '調整亮度': 'Change the brightness',
   '設定': 'Settings', '一般': 'General', '選單高度': 'Menu height', '你現在不是 {name}，所以看不到改變。': 'You aren’t {name} right now, so you won’t see the changes.', '怎麼穿': 'Dress by', '整套': 'Outfit', '單件': 'Piece',
   '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
 
@@ -23,14 +23,16 @@ export default {
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
   '浴缸': 'bathtub', '放水': 'Run a bath', '把水放掉': 'Let the water out', '浴缸放水': 'Run a bath', '坐進去後也可以': 'Also while you sit in it',
-  '開關燈': 'Lights on and off', '走近燈或牆上的開關，點「關燈」或「開燈」': 'Go to a lamp or a switch on the wall and tap “Light off” or “Light on”', '選單「佈置」可以全部打開': 'Turn all on in Menu, “Rooms”',
+  '開關燈': 'Lights on and off', 
   '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
+  '全部關燈': 'All lights off',
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
   '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
+  '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '霧': 'Fog', '換時間和天氣': 'Change the time and weather',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
   '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '去遊戲室玩': 'Play in the game room', '回自己的房間': 'Spend time in their own room',
-  '頭頂銀幕': 'Screen overhead', '地板沙發': 'floor sofa', '在地板沙發上滾來滾去': 'Roll about on the floor sofa', '躺下後按 W A S D 或方向鍵，按 F 起身': 'Lie down, then press W A S D or the arrow keys. F gets you up', '躺下後左手拖曳，點「起身」起來': 'Lie down, then drag with your left hand. “Get up” gets you up', '按 WASD 或方向鍵滾來滾去': 'WASD or the arrow keys roll you about', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
+  '頭頂銀幕': 'Screen overhead', '地板沙發': 'floor sofa', '按 WASD 或方向鍵滾來滾去': 'WASD or the arrow keys roll you about', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
   '電視': 'Television', '關': 'Off', '遊戲': 'Game', '電影': 'Film', '我的影片': 'My video', '選一個影片檔': 'Choose a video file', '播放': 'Play', '影片音量': 'Video volume',
   '正在打開影片…': 'Opening the video…', '這個影片在這裡放不出來。MP4 或 WebM 通常可以。': 'This video can’t be played here. MP4 or WebM usually works.', '影片只在這個瀏覽器裡播放，不會傳到網上。重新開啟後要再選一次。': 'The video only plays in this browser and is never uploaded. After reopening the page, choose it again.',
   '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
@@ -68,6 +70,10 @@ export default {
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
+  '鏡頭動捕': 'Camera motion capture', '鏡頭': 'Camera', '面對面看': 'Face to face', '重新對正': 'Look straight and reset', '表情': 'Expression', '轉頭': 'Head', '手臂': 'Arms', '手指': 'Fingers', '像照鏡子（你的左手是角色的右手）': 'Like a mirror (your left hand is the right one here)',
+  '連上了，角色正在跟着你動。': 'Connected. The character moves with you.', '等待鏡頭連線……': 'Waiting for the camera…', '這台電腦沒有連上 Wi-Fi，平板找不到它。': 'This computer is not on Wi-Fi, so the tablet can’t find it.', '平板掃描用的圖': 'Code to scan with the tablet',
+  '用平板或手機掃描這張圖。瀏覽器會說「不是私人連線」，因為憑證是這台電腦自己做的：按「進階」，再按「繼續前往」。然後打開鏡頭。': 'Scan this with a tablet or phone. The browser says “not private”, because this computer made the certificate itself: press “Advanced”, then “Proceed”. Then open the camera.',
+  '你的表情': 'Your expression', '做表情': 'Make a face', '自然': 'Natural', '微笑': 'Smile', '驚訝': 'Surprise', '難過': 'Sad', '生氣': 'Angry',
   '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
   '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat', '牽手': 'Hold hands', '牽小手': 'Take paw', '放手': 'Let go', '抱起來': 'Pick up', '放下': 'Put down',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
@@ -121,4 +127,6 @@ export default {
   '擺姿勢、做動作': 'Pose, make motions', 
   // Jumping, crouching, lying down
   '跳': 'Jump', '趴下': 'Lie face down', '空白鍵': 'Space', 
+  '升高': 'Go up', '下降': 'Go down', '按住空白鍵升高，按住 X 下降': 'Hold Space to go up, hold X to go down', '按住空白鍵升高，按住 X 下降，到了地面就用走的': 'Hold Space to go up and X to go down; on the floor Lumo walks', '按住右邊的向上、向下按鈕升降，到了地面就用走的': 'Hold the up and down buttons at the right; on the floor Lumo walks', 
+  '飛高': 'Fly higher', '按住；在地上按一下就飛起來': 'Hold; on the ground, a press takes off', '飛低': 'Fly lower', '按住；到了地面就用走的': 'Hold; at the ground you walk', '微笑、驚訝、難過、生氣、自然': 'Smile, surprised, sad, angry, natural', '表情、動作和日常': 'Faces, moves and days',
 };

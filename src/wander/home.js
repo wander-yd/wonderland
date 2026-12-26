@@ -1,5 +1,6 @@
 // Wander at home, while you are someone else: his place on the sofa across from Daisy, in the light of the fire.
 // He looks at you when you come near. What else he does on his own, and when he gets up, comes from src/life.
+import { feel as feelSky } from '../sky/sky.js';
 import * as THREE from 'three';
 import { glass } from '../mirror.js';
 import { roomAt } from '../world.js';
@@ -32,9 +33,10 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
   function light(dt) {                                       // the lamps and the fire that reach him
     if ((wait -= dt) > 0) return; wait = 0.5; const p = [body.x, body.y + (rest.seat ? 0.85 : 1.2), body.z]; felt.sum.setRGB(0.05, 0.05, 0.06); felt.dir.set(0, 0.05, 0);
     for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) { const e = tracer.lamp(p, null, s); if (!e) continue; felt.sum.r += e * c[0]; felt.sum.g += e * c[1]; felt.sum.b += e * c[2]; felt.dir.addScaledVector(way.set(s.x - p[0], s.y - p[1], s.z - p[2]).normalize(), e); }
+    feelSky(tracer, p, felt.sum, felt.dir);
     felt.dir.normalize();
   }
-  const remake = renewer(async l => dressed(await createWander(world, calm, l), () => him), next => { discard(group); him = next; ({ group, motion } = him); scene.add(group); group.visible = false; listen(); him.detail(level); if (!mine && !abroad) settle(); });
+  const remake = renewer(async l => dressed(await createWander(world, calm, l), () => him), next => { if (him.face) { if (next.face) next.face.feel = him.face.feel; him.face.dispose(); } discard(group); him = next; ({ group, motion } = him); scene.add(group); group.visible = false; listen(); him.detail(level); if (!mine && !abroad) settle(); });
   // Getting up from his place and going about the house on his own (src/life). rise(): he stands up, or sits down again. roam(true): from here on drive() says where he is.
   function rise(on = true) { risen = on; busy = 4; }
   function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (!on) { Object.assign(rest, { seat: null, share: 0, up: false }); body.speed = 0; rise(false); } return { x: body.x, y: body.y, z: body.z, facing: body.facing }; }
@@ -43,7 +45,7 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
     rise, roam, drive, get up() { return !rest.seat; }, get door() { return { ...front }; }, get motion() { return motion; },
     get him() { return him; }, remake, get tall() { return him.tall; }, hairBox: () => hairBox(him), detail(to) { level = to; him.detail(to); }, wear: v => him.wear(v), get wears() { return him.closet.wears; }, get seated() { return sits; }, get share() { return rest.share; },
     seat(on) { if (on === sits) return; sits = on; busy = 2.5; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ } },
-    away(on) { mine = on; risen = abroad = false; group.visible = false; if (!on) settle(); },
+    away(on) { mine = on; if (!on && him.face) him.face.feel = null; risen = abroad = false; group.visible = false; if (!on) settle(); },
     spot: () => abroad ? { x: body.x, y: body.y, z: body.z, facing: body.facing } : { ...front },
     play(dt, { player, rest, seen, felt, eye, who = null }) { him.update(dt, player, rest, felt, eye, who); group.visible = seen; },
     // eyes: how high yours are above your feet.
