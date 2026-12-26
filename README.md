@@ -19,6 +19,7 @@ three.js 0.187.0 (MIT) is included in `vendor/three`, so nothing loads from outs
 Run it with `npm start` and open http://localhost:8080. Check it with `npm test`, which walks through every room.
 - `src/cast.js` is who you are. Everyone who lives here can be played (選單 > 走動 > 你是, or C); whoever you are not is at home. Each `home.js` therefore also has `away(on)`, `spot()` and `play(dt, now)`. The choice is remembered. A figure from elsewhere joins with `wonderland.cast.add({ id, zh, load })` and leaves with `cast.remove(id)`; the top of the file says what it must have. `?who=lotus` starts as someone. `node tests/cast.mjs` walks everyone through the house and onto every seat.
 - `src/wander/motion.js` is the one way of walking and sitting for everybody; what is personal is in the manner each figure passes to it. `src/shape.js` sets a figure's height (`TALL` in `walker.js`, `lotus.js` and `metachan.js`: barefoot 167, 158 and 175 cm; Daisy is modeled at 160, Lumo is 68 cm with his tail) and adds a bone in each knee so that it keeps its shape when bent (`fig.fitKnees(mesh)` does the same for clothes put on later). `src/stride.js` moves skirts out of the way of walking legs. `src/place.js` holds a seat for someone and says how you sit.
+- Wander stands on the shared male base (`humanoid-base-b`, 167 cm): its joints and its hands, with his own head, hair and clothes carried over. `wander.json` is at his real size, so `TALL` is 1. The bases, how to start a character from one and the script that moved him are kept outside this repository, in the project's `humanoid-base/` folder.
 - `src/wander/home.js` is Wander while you are someone else: he has the sofa across from Daisy (`PLACE`).
 - `src/lotus/` is Lotus. `home.js` puts her at her place in each look of her room (the `lotus` export of `src/room/<look>.js`; her block there has `k: 'lotus'`, so you can't walk through her), lights her and follows the detail level. `skirt.js` keeps her covered and always runs. `node tests/lotus.mjs` checks every place.
 - `src/metachan/` is Metachan. `home.js` puts her at her place in each look of her room (the `metachan` export of `src/meta/<look>.js`: seat, and a standing place of its own where a table is in the way), sits her down, stands her up and opens her wings, which makes her stand first. What you bump into follows her. `base.json` is she herself, `dress.json` the outfit, both on one skeleton; `wings.js` folds the wings, `skirt.js` hangs the long skirt over her legs. `node tests/metachan.mjs` checks every place.
@@ -26,14 +27,37 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `src/guest/` lets players bring their own model (.vrm or .glb) and play as it. `upload.js` adds the rows on the walking page of the menu and puts each model in the cast (`src/cast.js`), `load.js` opens the file, `bones.js` finds a person's bones by the names common tools use, `figure.js` moves the model with `src/wander/motion.js` through a hidden skeleton, `store.js` keeps the files in the player's own browser (IndexedDB). Nothing is sent to a server. A model without a person's skeleton follows as a whole and plays its own idle, walk and run clips. `node tests/guest.mjs` checks bone names and movement.
 - `vendor/three/addons` holds the loaders of the same three.js version, and `vendor/three-vrm` is three-vrm 3.7.0 by pixiv (MIT). Both are fetched only when needed, except the glTF loader.
 
+## Finish
+
+`src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
+
+- `finish.js`: `MADE` says what each part is made of, `LOOK` how each material is drawn. The fine grain is painted once when first needed, so there is no picture to load. 'high' uses all of it, 'medium' only the light, 'low' none.
+- `<who>.json`: one byte for each point, how open it is to the light. **Run `tools/folds.sh <who>` after the points of a model change** (needs Python with numpy, trimesh and embreex). A part whose count no longer fits is drawn without folds. Clothes from the closet have no baked folds.
+## Character creator
+
+選單 > 捏角色 (`src/maker/`) changes Wander, Lotus, Daisy and Metachan: base body, height and build, skin tone, hair with two colours, face, eyes, mouth, and clothes. Lumo and uploaded models are not built this way; Lumo has clothes only.
+
+- `look.js` says what can be chosen and how far each slider goes, and keeps it: one record per character, `wonderland:look:<id>`, with only what differs from their own. General build only, and nobody is ever shown without at least a base layer.
+- `make.js` is the one door. It changes a character's files before the figure is built: `heads.js` swaps, transforms and colours hair and face, `body.js` moves the joints and every point with them. So clothes, skirts, wings and hair keep moving, and the closet cuts to the new measures.
+- A home builds a new figure while the house runs with `remake(look)`. Always read `home.him` or `home.her` again; don't hold on to a figure.
+- Clothes are chosen and sized piece by piece in `src/wardrobe/page.js`, on the same page.
+- `page.js` is the page, `frame.js` the frame that transforms a thing on the picture. `src/bases/` holds the three base bodies.
+- After painting a face again: `python3 tools/face-layers.py <id>` cuts it into blank, eyes and mouth, `node tools/maker-cards.cjs` draws the small pictures. Skin parts keep their names, and a skin part's flat colour is the skin colour.
+- Test: `node tests/maker.mjs`.
+
 ## Clothes
 
-One closet for everyone (`src/wardrobe/`): every character can wear every outfit. 選單 > 衣櫃, or the wardrobe in the dressing room upstairs, changes them; each choice is kept.
+One closet for everyone (`src/wardrobe/`): every character can wear every outfit, whole or piece by piece. 選單 > 捏角色 > 衣服, or the wardrobe in the dressing room upstairs, changes them; each choice is kept.
 
 - `outfits.js` is the list, in the order of the menu. Six outfits are cut in code (`tailor.js` makes the cloth from the wearer's own bones and measures, `paint.js` its pictures). The five that were modeled on one character are altered to the others as they are put on (`refit.js`).
 - `bodies.js` has everyone's measures, `wearers.js` which parts of a model stay on under other clothes. After changing a body, measure it again there. `closet.js` puts clothes on and gives the character's own back untouched.
 - `lumo.js` is Lumo's: a small set in the colours of each outfit. `page.js` is the page in the menu.
+- Each part of an outfit is tagged with a slot (`as('top', ...)`), and `slots` names the pieces. A choice is `{ top: 'knit', bottom: 'uniform', handL: 'gown' }`; `pieces.js` keeps it sound. Where a slot is empty, the plain T-shirt, shorts and socks of `under.js` show, so nobody is ever undressed.
+- `resize.js` changes the size and place of a piece: `size: { bottom: 1.2, 'bottom.wide': 1.1, 'top.arm': 0.5, 'bottom.crop': 0.2, 'head.turn': 15 }`. `sizes(slot, id)` lists what can be changed and how far; `shape` in an outfit says where its hem is and whether it has sleeves or trouser legs.
+- 「匯入衣服」 opens a player's own clothes: `open.js` reads .fbx, .glb, .vrm, .zip and .unitypackage and finds the skeleton and the body the clothes were made on, `brought.js` sorts the parts into slots and fits them to whoever wears them. The file stays in the player's browser (IndexedDB, `wonderland-clothes`). See how a file turns out with `node tools/closet.cjs <folder> --bring=<file> lotus:mine wander:mine`.
 - To add an outfit: add it to `OUTFITS` in `outfits.js` and a set for Lumo in `lumo.js`, look at it with `node tools/closet.cjs <folder> lotus:<id> wander:<id> ...` (standing, walking, sitting), then run `tools/closet-cards.sh` for the pictures in the menu.
-- Tests: `node tests/closet.mjs`, and `node tools/wardrobe.cjs` in a browser.
+- Tests: `node tests/closet.mjs`, `node tests/brought.mjs`, and `node tools/wardrobe.cjs` in a browser.
 
 The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/lotus.js`, files in `src/lotus/six/`, `longskirt.js` for the floor-length skirt, `wings.js`); everything else goes over the first. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room.
+
+Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.

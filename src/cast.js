@@ -13,7 +13,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
   try { asked ??= localStorage.getItem(KEY); } catch { /* storage is off */ }
   const keep = id => { try { localStorage.setItem(KEY, id); } catch { /* storage is off */ } };
 
-  function stand(p) { const eye = p.eye ?? EYE; camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; }
+  function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; }
   // The nearest spot to this one where you can stand, with no wall in between.
   function roomFor({ x, y, z, facing }) {
     for (let r = 0; r < 2.5; r += 0.1) for (let i = 0; i < (r ? 24 : 1); i++) {
@@ -57,6 +57,8 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
         return true;
       } finally { busy = false; changed(); }
     },
+    // tall: how tall they are now, as a share of their own height.
+    size(id, tall) { const p = people.get(id); if (!p || p.tall === tall) return; p.tall = tall; if (id === who) stand(p); },
     // Once everyone is in: nobody starts inside somebody else.
     settle() { if (player.blocked(player.x, player.z, player.y)) { const at = roomFor(player); if (at) put(at); } },
     // now: { seen, felt, eye }: whether you see yourself, the light on you, and where the camera is.

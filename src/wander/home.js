@@ -5,16 +5,17 @@ import { roomAt } from '../world.js';
 import { FIRE, sources, flame } from '../light.js';
 import { createPlace } from '../place.js';
 import { createWander } from './walker.js';
+import { renewer, dressed, discard, hairBox } from '../maker/renew.js';
 
 export const PLACE = { x: 9.53, y: 0, z: 9.26, facing: Math.PI }, STEP = 0.55;
 const KEY = 'wonderland:wander-sits', SIT = 1.1, SHUT = new Set(['toilet', 'storage', 'closet', 'bath', 'ensuite', 'dressing']);      // rooms he can't be seen from
 const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
 export const keepPlace = world => createPlace(world, PLACE, 'wander');
 
-export async function createHome({ scene, lens, tracer, world, place, stepped = () => {}, calm = 1 }) {
-  const him = await createWander(world, calm), { group, motion } = him; scene.add(group); group.visible = false;
+export async function createHome({ scene, lens, tracer, world, place, stepped = () => {}, calm = 1, look = null }) {
+  let him = await createWander(world, calm, look), { group, motion } = him, level = 'high'; scene.add(group); group.visible = false;
   const front = { x: PLACE.x + Math.sin(PLACE.facing) * STEP, y: PLACE.y, z: PLACE.z + Math.cos(PLACE.facing) * STEP, facing: PLACE.facing }, body = { ...front, speed: 0 }, rest = { seat: null, share: 0, up: false, from: front };
-  let sits = kept(), mine = true, wait = 0, busy = 0; motion.onStep(() => { if (mine) stepped(); });
+  let sits = kept(), mine = true, wait = 0, busy = 0; const listen = () => motion.onStep(() => { if (mine) stepped(); }); listen();
   const felt = { sum: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0) }, way = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3((PLACE.x + front.x) / 2, 0.8, (PLACE.z + front.z) / 2), 1.1);
 
   function move(dt, eyes = null) {
@@ -31,8 +32,9 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
     for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) { const e = tracer.lamp(p, null, s); if (!e) continue; felt.sum.r += e * c[0]; felt.sum.g += e * c[1]; felt.sum.b += e * c[2]; felt.dir.addScaledVector(way.set(s.x - p[0], s.y - p[1], s.z - p[2]).normalize(), e); }
     felt.dir.normalize();
   }
+  const remake = renewer(async l => dressed(await createWander(world, calm, l), () => him), next => { discard(group); him = next; ({ group, motion } = him); scene.add(group); group.visible = false; listen(); him.detail(level); if (!mine) settle(); });
   return {
-    him, detail: him.detail, wear: him.wear, get wears() { return him.closet.wears; }, get seated() { return sits; }, get share() { return rest.share; },
+    get him() { return him; }, remake, get tall() { return him.tall; }, hairBox: () => hairBox(him), detail(to) { level = to; him.detail(to); }, wear: v => him.wear(v), get wears() { return him.closet.wears; }, get seated() { return sits; }, get share() { return rest.share; },
     seat(on) { if (on === sits) return; sits = on; busy = 2.5; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ } },
     away(on) { mine = on; group.visible = false; if (!on) settle(); },
     spot: () => ({ ...front }),
