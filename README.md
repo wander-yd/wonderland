@@ -1,6 +1,6 @@
 # Wonderland
 
-A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by the fire, at a window, or lie down. No build step, no server code, no image files.
+A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by the fire, at a window, or lie down.
 
 - `src/layout.js` describes the house once, in metres. Walls, collision, camera blocking, furniture, lamps and the map all come from it.
 - `src/world.js` turns the layout into plain blocks. `src/player.js` and `src/camera.js` use them for walking and looking.
