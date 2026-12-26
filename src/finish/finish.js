@@ -105,9 +105,9 @@ export function createFinish(fig, who) {
   }
   fig.group.traverse(o => { const look = o.userData.look; if (o.isSkinnedMesh && look && !look.alpha) put(o, own[o.name], look.edge ?? 0, who === 'lotus' && o.name === 'jacket'); });
   // The folds arrive a little later, so nobody waits for them. A part whose points have changed since goes without.
-  let asked = false; const folds = () => { if (asked || who === 'lumo') return; asked = true; read(who).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); };
+  let asked = false, ready = null; const folds = () => { if (asked || who === 'lumo') return; asked = true; ready = read(who).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); };
   function set(to) { if (to === step) return; step = to; if (step > 2) folds(); for (const { m } of mine) m.needsUpdate = true; }
-  return { get step() { return step; }, set, detail: level => set(STEP[level] ?? 3),
+  return { get step() { return step; }, get ready() { return ready; }, set, detail: level => set(STEP[level] ?? 3),
     // Clothes from the closet. part: the piece as the outfit describes it, id: the outfit.
     add(mesh, part, id) { put(mesh, part.made ?? (part.skin ? 'skin' : part.look ? part.look.alpha ? null : MADE[FROM[id]]?.[part.name] : CLOTH[id]), part.look ? part.look.edge ?? 0 : part.edge ?? -0.12); },
     // Lets go of a piece that is thrown away.
