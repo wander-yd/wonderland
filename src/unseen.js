@@ -31,6 +31,14 @@ export function covered(walls, eye, box) {
     return true;
   });
 }
+// For whoever moves the figures: may somebody in this ball (THREE.Sphere) be in the picture? view: the camera's frustum. glass: the mirrors.
+// Only the picture itself decides, never the room you are in: through an open door you see into the next one.
+const lists = new WeakMap(), round = new THREE.Box3(), from = new THREE.Vector3();
+export function inSight(world, lens, view, glass, ball) {
+  if (glass?.sees(ball)) return true; if (!view.intersectsSphere(ball)) return false;
+  let walls = lists.get(world); if (!walls) lists.set(world, walls = covers(world.blocks));
+  return !covered(walls, from.setFromMatrixPosition(lens.matrixWorld), ball.getBoundingBox(round));
+}
 // The space a body may take up, from its bones. False when it has none.
 const at = new THREE.Vector3();
 export function space(skeletons, box) {

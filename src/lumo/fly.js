@@ -40,6 +40,8 @@ export function createFlight(p, world) {
 
   // He starts in the air. Whoever moves the player elsewhere may do so after this, so the height is taken when he next moves.
   f.reset = () => { Object.assign(f, { alt: p.y + HOVER, lift: HOVER, vy: 0, land: false, lying: false, slope: 0, under: p.y }); f.on = null; goal = null; held = put = true; };
+  // At this height from now on, where the player already stands, if there is room for him. Says whether there is.
+  f.start = alt => { if (hits(p.x, p.z, alt, alt - p.y < STEP) || alt > lid(p.x, p.z) + 0.05) return false; Object.assign(f, { alt, lift: alt - p.y, vy: 0 }); put = false; last = [p.x, p.y, p.z]; return true; };
   // Down to the floor to lie there, and up on his paws again.
   f.lie = () => { f.lying = !f.lying; if (f.lying) { f.land = true; goal = null; } };
   // To a height above the floor by himself, as when somebody strokes him.
