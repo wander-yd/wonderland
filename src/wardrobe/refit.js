@@ -53,7 +53,7 @@ export async function refit({ who, art, bones, pieces, pick, sleeve, carry }, T)
       pos.push(q); bone.push(hung); ok.push(!test || test(main, ...at));
     }
     const idx = []; for (let i = 0; i < I.length; i += 3) if (ok[I[i]] && ok[I[i + 1]] && ok[I[i + 2]]) idx.push(I[i], I[i + 1], I[i + 2]); if (!idx.length) return;
-    out.push({ cut: { pos, bone, idx, nor: Array.from({ length: count }, (_, i) => [N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127]), uv: Array.from({ length: count }, (_, i) => [U[i * 2] / 65535, U[i * 2 + 1] / 65535]), col: skin ? null : Float32Array.from(C, v => (v / 255) ** 2) }, look: p.look, map: p.map && base + art + p.map, skin });
+    out.push({ cut: { pos, bone, idx, nor: Array.from({ length: count }, (_, i) => [N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127]), uv: Array.from({ length: count }, (_, i) => [U[i * 2] / 65535, U[i * 2 + 1] / 65535]), col: skin ? null : Float32Array.from(C, v => (v / 255) ** 2) }, look: p.look, name: p.name, map: p.map && base + art + p.map, skin });
   }));
   if (carry) out.bones = list.filter(b => carry.test(b.name)).map(b => ({ name: b.name, parent: b.parent, at: move(b.at, 'chest') }));
   return out;

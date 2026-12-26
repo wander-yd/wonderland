@@ -15,7 +15,7 @@ const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { 
 const worn = () => { try { const id = localStorage.getItem(WEARS); return CLOSET[id] ? id : OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
 
 export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1 }) {
-  let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn(), mine = false, folded = 0, finish = 0;
+  let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn(), mine = false, folded = 0;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
   const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine ? real(x, z, y) : floor, { wall: (x, z, y) => mine && real.wall(x, z, y) });
   const hers = createOwnSeat();
@@ -28,7 +28,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
     l.group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'jacket', 'shoe', 'bow'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
     return l;
   }
-  const put = l => { her = l; group = l.group; l.finish.set(finish); detail(level); };
+  const put = l => { her = l; group = l.group; detail(level); };
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.95);
 
   // Her place in this look of the room, at once: used when the look changes.
@@ -82,5 +82,5 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // 'low' also has a lighter body where that does not show.
   function detail(to) { level = to; her.detail(to); for (const [s, k] of shapes) s.setIndex(to === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
   put(await dressed(wears).catch(e => { if (wears === OUTFITS[0].id) throw e; wears = OUTFITS[0].id; return dressed(wears); }));
-  return { finish(to) { finish = to; her.finish.set(to); }, settle, seat, wear, away, spot, play, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
+  return { settle, seat, wear, away, spot, play, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
 }

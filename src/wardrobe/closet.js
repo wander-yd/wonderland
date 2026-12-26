@@ -25,8 +25,8 @@ function stuff(o, map, sun) {                                       // flat tone
   if (!map) { const c = new THREE.Color(o.color); inner.setRGB(inner.r / Math.max(c.r, 0.002), inner.g / Math.max(c.g, 0.002), inner.b / Math.max(c.b, 0.002)); }      // the light arrives multiplied with the cloth's own colour
   m.onBeforeCompile = s => {
     s.uniforms.sun = sun; s.uniforms.tint = { value: tint }; s.uniforms.inner = { value: inner };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;').replace('#include <project_vertex>', VARY + (o.under ? push(o.under) : '')); if (o.puff) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${o.puff.toFixed(5)};`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN; uniform vec3 sun, tint, inner;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE;').replace('#include <project_vertex>', VARY + ' vE = cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz;' + (o.under ? push(o.under) : '')); if (o.puff) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${o.puff.toFixed(5)};`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint, inner;')
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (gl_FrontFacing) diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (o.soft ?? 0.06)).toFixed(3)}, dot(N, sun))); else diffuseColor.rgb = diffuse * inner;`);
   };
   m.customProgramCacheKey = () => `cloth${edge}${o.soft ?? 0.06}${o.under ?? 0}/${o.puff ?? 0}`; return m;
@@ -69,7 +69,7 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
       if (o.skin && !o.look) Object.assign(o, { color: skin, shade: [0.90, 0.76, 0.72], edge: -0.15 });
       const map = o.look ? o.map ? await picture(o.map) : null : o.draw ? cloth({ color: o.color, round: o.cut.round, long: o.cut.long, ...o.paper, seed: o.seed ?? list.length + 1, draw: o.draw }) : null;
       const m = o.look ? drawn(o, map, sun, skin) : stuff(o, map, sun), s = hang(dress(new THREE.BufferGeometry(), o.cut), m, 'cloth'), line = o.look ? o.look.line ?? 0 : o.line ?? 0.0017, far = o.look ? o.look.push ?? o.look.sink ?? 0 : o.under ?? 0;
-      if (o.look?.alpha) s.renderOrder = 1; list.push({ s, own: m.color.clone(), m });
+      if (o.look?.alpha) s.renderOrder = 1; list.push({ s, own: m.color.clone(), m }); fig.finish?.add(s, o, id);
       if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)};`).replace('#include <project_vertex>', '#include <project_vertex>' + (far ? push(far) : '')); }; e.customProgramCacheKey = () => key; list.push({ s: hang(s.geometry, e, 'hem'), own: e.color.clone(), m: e, ink: true }); }
     }
     if (outfits[id].gloves) list.push(...glove(outfits[id].gloves)); return list;
@@ -97,5 +97,5 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
   const lit = fig.setLight; fig.setLight = c => { light.copy(c); lit(c); for (const { own, m } of sets.get(now) ?? []) m.color.copy(own).multiply(c); };
   // folded: 0 standing, 1 sitting. calm: 0 keeps still.
   const update = (dt, folded = 0, calm = 1) => { if (now !== own) sets.get(now)?.moves?.update(dt, 0.18 + 0.82 * folded, level === 'high' ? calm : 0); };
-  return { wear, update, detail(l) { level = l; show(); }, get wears() { return now; }, get room() { return now === own ? 0 : (outfits[now].room ?? 0) * k; }, get own() { return now === own; }, body: B, scale: k };
+  return { wear, update, detail(l) { level = l; show(); fig.finish?.detail(l); }, get wears() { return now; }, get room() { return now === own ? 0 : (outfits[now].room ?? 0) * k; }, get own() { return now === own; }, body: B, scale: k };
 }
