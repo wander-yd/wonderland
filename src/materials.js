@@ -41,7 +41,7 @@ export function lit(material, range) {
   return material;
 }
 export function createMaterial(name, range, sharp) {
-  if (name === 'glass') return new THREE.MeshBasicMaterial({ color: 0x9fc3e6, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
+  if (name === 'glass') return new THREE.MeshBasicMaterial({ color: 0x9fc3e6, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   if (name === 'contact') {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     for (const [at, a] of [[0, 0.62], [0.5, 0.5], [0.72, 0.22], [1, 0]]) r.addColorStop(at, `rgba(30,16,8,${a})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64);

@@ -8,6 +8,7 @@ import { createGills } from './gills.js';
 // Turns are in degrees [x, y, z]: x tips the nose down, y turns to his left, z rolls. `up` lifts the hips, in metres.
 export const POSES = {
   stand: { foreR: [-10], hindR: [-16] },
+  walk: { up: 0.002, chest: [2], neck: [-2], head: [2], tail1: [6], tail2: [3], tail3: [-3], tail4: [-5], tail5: [-6] },
   stretch: { tail1: [-4], tail2: [-6], tail3: [-6], tail4: [-6], tail5: [4], foreL: [50], foreR: [50], hindL: [60], hindR: [60] },
   fly: { slim: true, up: 0.02, hips: [-14, 6], chest: [-6, -4], neck: [2, -10], head: [0, -14], tail1: [8, -4], tail2: [6], tail3: [-6], tail4: [-14], tail5: [12], foreL: [2, 0, 8], foreR: [-12, 0, -6], hindL: [34, 0, 8], hindR: [20, 0, -6] },
   glide: { slim: true, up: 0.02, hips: [-4], chest: [-4], neck: [8], head: [6], tail1: [2], tail2: [6], tail3: [-12], tail4: [-22], tail5: [-12], foreL: [46, 0, 7], foreR: [32, 0, -7], hindL: [60, 0, 6], hindR: [48, 0, -6] },
@@ -30,7 +31,7 @@ export async function buildLumo(data, base = './') {
   const attach = (g, m, name, order) => { const s = new THREE.SkinnedMesh(g, m); s.name = name; s.renderOrder = order; s.frustumCulled = false; s.bind(skeleton, new THREE.Matrix4()); group.add(s); return s; };
   // The material of one part. k: its `look` in lumo.json.
   function skin(k) {
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: k.map ? maps[k.map] : null, transparent: !!k.alpha, depthWrite: !k.alpha, side: k.alpha ? THREE.DoubleSide : THREE.FrontSide });
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: k.map ? maps[k.map] : null, transparent: !!k.alpha, depthWrite: !k.alpha, side: k.alpha ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true });
     if (k.alpha) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
     else {
       m.onBeforeCompile = s => {

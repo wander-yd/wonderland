@@ -7,7 +7,7 @@
 //   hands.pace(run)        how fast you may go, so that nobody is dragged along; undefined as fast as you like
 //   hands.after(dt)        when all figures have moved: puts Lumo into your arms
 import * as THREE from 'three';
-import { actsOf } from './acts.js';
+import { actsOf, offClothes } from './acts.js';
 import { SPEED } from '../moves.js';
 import { MID } from '../lumo/mind.js';
 
@@ -103,7 +103,7 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
     // In your arms he goes where your chest goes, breath and steps and all.
     after(dt) {
       const t = tie, motion = mine(), l = pet(); if (!t || t.kind !== 'carry' || !motion || !l) return; t.hold = clamp(t.hold + (t.on ? dt : -dt) / 0.5, 0, 1); if (!t.hold) return;
-      const { chest } = motion.rig.bones, g = l.group, k = smooth(t.hold), s = motion.size; chest.updateWorldMatrix(true, false); const at = V(-0.015 * s, -0.225 * s, 0.235 * s).applyMatrix4(chest.matrixWorld); q.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)).multiply(new THREE.Quaternion().setFromEuler(e.set(0, Math.PI / 2 - 0.18, 0, 'YXZ')));
+      const { chest } = motion.rig.bones, g = l.group, k = smooth(t.hold), s = motion.size, [up, ahead] = offClothes(motion); chest.updateWorldMatrix(true, false); const at = V(-0.015 * s, -0.225 * s + up, 0.235 * s + ahead).applyMatrix4(chest.matrixWorld); q.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)).multiply(new THREE.Quaternion().setFromEuler(e.set(0, Math.PI / 2 - 0.18, 0, 'YXZ')));
       g.position.lerp(at, k); g.quaternion.slerp(q, k); if (t.hold === 1) { t.rel = [g.position.x - player.x, g.position.y + MID - player.y, g.position.z - player.z]; t.off = 0; }
     },
   };

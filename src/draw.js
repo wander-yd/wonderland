@@ -34,9 +34,11 @@ export function drawShapes({ groups }, sharp, { data, count }) {
   group.userData.lights = lights; return group;
 }
 
+const BIG = new Set(['plaster', 'ceiling', 'floor']);      // drawn first, because they cover the most
 // The house, and a way to change its light: relight for a room's look, mix.switch for the lamps.
 export function drawHouse(house, sharp) {
   const group = drawShapes(house, sharp, { data, count }), mix = mixInto(group.userData.lights, unpack(data));
+  for (const m of group.children) if (BIG.has(m.name)) m.renderOrder = -2;
   return { group, mix, relight: mix.relight };
 }
 
