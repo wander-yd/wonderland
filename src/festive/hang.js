@@ -1,0 +1,11 @@
+// Puts the decorations up and takes them down. They have baked light of their own,
+// so the house looks the same with and without them.
+import { drawShapes, drawGlows } from '../draw.js';
+import { chosen, choose, known } from './styles.js';
+import light from './light.js';
+
+export function hangFestive({ scene, house, sharp, wish }) {
+  const group = drawShapes(house.festive, sharp, light); group.add(drawGlows({ glows: [], strings: house.strings })); scene.add(group);
+  const f = { now: known(wish) ? wish : chosen(), set(id) { if (!known(id)) return; f.now = id; choose(id); show(); }, group }, show = () => { group.visible = f.now === 'christmas'; };
+  show(); return f;
+}

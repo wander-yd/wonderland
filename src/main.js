@@ -36,6 +36,9 @@ import { addMaker, lookOf } from './maker/page.js';
 import { createFrame } from './maker/frame.js';
 import { addGuests } from './guest/upload.js';
 import { addPosing } from './pose/page.js';
+import { hangFestive } from './festive/hang.js';
+import { styles as decors } from './festive/styles.js';
+import { drawShadows, houseShadows } from './shadows.js';
 import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
@@ -50,11 +53,11 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(DUSK, 16, 62);
 const world = buildWorld(), house = buildHouse(world), tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.at);
 const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy()), drawn = drawHouse(house, sharp);
-scene.add(drawn.group, drawGlows(house), flames.group, forest.group);
+scene.add(drawn.group, drawGlows({ glows: house.glows, strings: [] }), flames.group, forest.group, drawShadows(houseShadows(world.blocks), world.trees));
 const kitchen = drawKitchen({ scene, world, house, sharp }), { fridge } = kitchen;
 // The rooms that can change their look, the way they were left. Only the looks in use are loaded.
 // id is the room in layout.js, set its styles.js, and sign the thing inside the door that changes it.
-const wish = new URLSearchParams(location.search);
+const wish = new URLSearchParams(location.search), festive = hangFestive({ scene, house, sharp, wish: wish.get('decor') });
 const rooms = [
   { id: 'lotus', zh: 'Lotus 的臥室', set: lotus, sign: hangPicture },
   { id: 'daisy', zh: 'Daisy 的臥室', set: daisy, sign: hangRibbons },
@@ -192,6 +195,7 @@ function offerSwap() {
   if (turning) return; const r = near(), text = byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : byClothes() ? t('打開衣櫃') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : '';
   if (text === swapText) return; swapText = text; swapButton.hidden = !text; if (text) swapButton.firstElementChild.textContent = text;
 }
+menu.add({ tab: 'rooms', kind: 'pick', zh: '裝飾', options: decors.map(d => [d.id, d.zh]), get: () => festive.now, set: id => festive.set(id) });
 for (const r of rooms) menu.add({ tab: 'rooms', kind: 'pictures', zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => changeRoom(r, id), go: () => goTo(r) });
 
 const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height] });
@@ -302,7 +306,7 @@ function frame(now) {
   painting = paintNext() > 0;
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw: () => renderer.render(scene, lens), info: renderer.info };
+window.wonderland = { festive, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw: () => renderer.render(scene, lens), info: renderer.info };
 if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();

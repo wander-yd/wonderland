@@ -6,6 +6,7 @@ import { createHash } from 'crypto';
 import { buildWorld } from '../src/world.js';
 import { buildHouse } from '../src/house.js';
 import { createTracer, sources, asSource, flame, sky, LAMP, RANGE } from '../src/light.js';
+import { roofY } from '../src/layout.js';
 import { spawn } from 'child_process';
 import { cpus } from 'os';
 import { fridge, swingPoint, swingWay } from '../src/kitchen/kitchen.js';
@@ -18,10 +19,11 @@ import { shapesOf } from '../src/room/shapes-of.js';
 export const SETS = { room: lotus, daisy, meta: metachan };
 export const NO_LIGHT = new Set(['glass', 'glow', 'contact']);
 const pack = a => Buffer.from(a.buffer ?? a, a.byteOffset ?? 0, a.byteLength ?? a.length).toString('base64');
+const METHOD = 2;                                                     // raise it when the way of baking changes, so that everything counts as out of date
 export function fingerprint(groups, lamps = []) {
   const h = createHash('sha1');
   for (const [k, g] of Object.entries(groups)) h.update(k + JSON.stringify(g.pos.map(v => Math.round(v * 100))));
-  return h.update(JSON.stringify([lamps, flame])).digest('hex').slice(0, 12);
+  return h.update(JSON.stringify([METHOD, lamps, flame])).digest('hex').slice(0, 12);
 }
 
 // The house's own light also depends on what the kitchen puts in its way.
@@ -43,6 +45,9 @@ function bake(groups, occluders, lamps) {
       const n = [g.nor[i], g.nor[i + 1], g.nor[i + 2]], p0 = [0, 1, 2].map(k => g.pos[i + k] + n[k] * 0.02), to = [0, 1, 2].map(k => g.mid[i + k] - g.pos[i + k]), l = Math.hypot(...to) || 1;
       let p = p0;
       for (let k = 0; k < 14 && k * 0.03 <= l; k++) { p = p0.map((v, q) => v + to[q] / l * (k * 0.03 + Math.min(0.015, l / 3))); if (!T.inside(p)) break; }
+      // On a floor's edge light would come up through it from below.
+      if (p[0] > 0 && p[0] < 18 && p[2] > 0 && p[2] < 12) for (const y of [0, 3]) if (p[1] > y - (n[1] < 0 ? 0.12 : 0.001) && p[1] < y + 0.02) p[1] = y + 0.02;
+      if (mat === 'plaster' && p[1] > 3) p[1] = Math.min(p[1], roofY(p[0]) - 0.02);      // and the sky in through the top of a wall
       const far = mat === 'snow' && (p[0] < -16 || p[0] > 34 || p[2] < -16 || p[2] > 30);
       const direct = far ? [[0, 0, 0], 0] : lit(p, n, true), e = [...direct[0]]; let fire = direct[1];
       // what bounces off everything else, and the sky
@@ -77,6 +82,9 @@ if (process.argv[1].endsWith('bake.mjs')) {
     const parts = { fixed: bake(kitchen.fixed.groups, shut, sources), small: bake(kitchen.small.groups, shut, sources), cold: bake(kitchen.cold.groups, open, cool), door: bake(kitchen.door.groups, shut, sources), doorOpen: bake(turned, open, cool) };
     write('kitchen/light.js', `export const stamp = '${kitchenStamp(house, sources)}';\n` + Object.entries(parts).map(([n, a]) => `export const ${n} = { count: ${a.length / 4}, data: '${pack(a)}' };\n`).join(''));
     console.log('kitchen', Object.entries(parts).map(([n, a]) => n + ' ' + a.length / 4).join(', '), took());
+  } else if (one === 'festive/light') {                                     // what is hung up at Christmas
+    const lit = bake(house.festive.groups, house.occluders, sources);
+    write('festive/light.js', `export const stamp = '${fingerprint(house.festive.groups, sources)}';\nexport default { count: ${lit.length / 4}, data: '${pack(lit)}' };\n`); console.log('festive', lit.length / 4, took());
   } else if (one) {                                                         // node tools/bake.mjs daisy/den: just that look
     const [at, id] = one.split('/'), base = new Uint8Array(Buffer.from(kept.default, 'base64'));
     const look = await import(`../src/${at}/${id}.js`), own = shapesOf(look), lamps = [...sources, ...look.lamps.map(l => asSource({ f: 1, ...l }))], all = [...house.occluders, ...own.occluders];
@@ -88,6 +96,7 @@ if (process.argv[1].endsWith('bake.mjs')) {
   } else {                                                           // the house, then every look, several at a time
     if (!fresh) { const base = bake(house.groups, house.occluders, sources); write('light-data.js', `export const stamp = '${stamp}', count = ${base.length / 4};\nexport default '${pack(base)}';\n`); console.log('house', base.length / 4, 'vertices', took()); }
     const todo = Object.entries(SETS).flatMap(([at, list]) => list.map(s => `${at}/${s.id}`)); if (old !== kitchenStamp(house, sources)) todo.unshift('kitchen');
+    todo.push('festive/light');
     const run = async () => { for (let job; job = todo.shift();) await new Promise((ok, no) => spawn(process.execPath, [process.argv[1], job], { stdio: 'inherit' }).on('exit', c => c ? no(new Error(job + ' failed')) : ok())); };
     await Promise.all(Array.from({ length: Math.max(1, Math.min(4, cpus().length)) }, run));
   }

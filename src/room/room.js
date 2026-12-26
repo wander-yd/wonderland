@@ -6,6 +6,7 @@ import { shapesOf, upstairs } from './shapes-of.js';
 import { sources, asSource } from '../light.js';
 import { furniture, seats } from '../layout.js';
 import { drawShapes, drawGlows } from '../draw.js';
+import { drawShadows, shadowsOf } from '../shadows.js';
 import { propKit, settle, butterfly } from './kit.js';
 import { styles, PICTURE } from './styles.js';
 
@@ -18,7 +19,7 @@ export function createRoom({ id, sign, scene, world, house, drawn, tracer, sharp
   function wear(look) {
     const shapes = shapesOf(look), was = on, blocks = upstairs(look.blocks), kit = propKit(THREE); look.props(THREE, kit);
     const small = settle(THREE, kit.G, look.lamps, look.fill), group = new THREE.Group();
-    group.add(drawShapes(shapes, sharp, look.light.own), small.group, drawGlows(shapes));
+    group.add(drawShapes(shapes, sharp, look.light.own), small.group, drawGlows(shapes), drawShadows(shadowsOf(blocks, world.blocks)));
     if (was) { scene.remove(was.group); was.group.traverse(o => { o.geometry?.dispose(); if (o.userData.shared) return; for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); } }); }
     const put = furnish(blocks);
     on = { look, group, small, blocks: swap(furniture, was?.blocks, blocks), seats: swap(seats, was?.seats, upstairs(look.seats)), lamps: swap(sources, was?.lamps, upstairs(look.lamps).map(asSource)) };

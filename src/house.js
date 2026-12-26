@@ -11,13 +11,13 @@ const C = {
 };
 
 export function buildHouse(world) {
-  const s = new Shapes(), glows = [], strings = [];
+  const s = new Shapes(), glows = [], strings = [], festive = new Shapes();   // festive and strings: only hung up at Christmas, see src/festive
   walls(s, world); floors(s); roof(s); timber(s, world); chimney(s); stairs(s, world, strings);
   for (const f of L.furniture) if (!f.kitchen) furnitureShapes(s, f);
   const kitchen = buildKitchen();
-  decor(s, strings); lampShapes(s, glows, L.lamps); ground(s);
+  decor(s); garland(festive, strings); lampShapes(s, glows, L.lamps); ground(s);
   // apart: what the house stops light with on its own; the kitchen adds its shut or open fridge
-  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings };
+  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive };
 }
 
 function walls(s, world) {
@@ -38,12 +38,12 @@ function wall(s, w) {
   const split = list => { const k = [...new Set(list.map(v => +v.toFixed(4)))].sort((a, b) => a - b), o = [k[0]]; for (let i = 1; i < k.length; i++) { const n = Math.ceil((k[i] - k[i - 1]) / 0.26); for (let j = 1; j <= n; j++) o.push(k[i - 1] + (k[i] - k[i - 1]) * j / n); } return o; };
   const cs = split([from, to, ...(w.f && X && from < 9 && to > 9 ? [9] : []), ...holes.flatMap(q => [q[0], q[1]])]), high = Math.max(base + L.DOOR_H, ...holes.map(q => q[3]));
   const ys = split([base, high, ...holes.flatMap(q => [q[2], q[3]])]), more = Math.max(1, Math.ceil((Math.max(...cs.map(top)) - high) / 0.3)), rows = ys.length + more;
-  const y = (j, c) => j < ys.length ? ys[j] : ys.at(-1) + (top(c) - ys.at(-1)) * (j - ys.length + 1) / more, mid = c => (cs[c] + cs[c + 1]) / 2;
+  const y = (j, c) => j < ys.length ? Math.min(ys[j], top(c)) : ys.at(-1) >= top(c) ? top(c) : ys.at(-1) + (top(c) - ys.at(-1)) * (j - ys.length + 1) / more, mid = c => (cs[c] + cs[c + 1]) / 2;
   for (const e of [-1, 1]) {
     const outer = out && (e < 0) === (fix < 6), g = s.group(outer ? 'siding' : 'plaster'), n0 = g.pos.length / 3, tint = rgb(outer ? C.siding : C.plaster), m = (from + to) / 2;
     for (let j = 0; j < rows; j++) for (const c of cs) {
       const p = at(c, y(j, c), fix + e * h), near = holes.find(q => c >= q[0] - 0.01 && c <= q[1] + 0.01);
-      g.pos.push(...p); g.nor.push(...(X ? [0, 0, e] : [e, 0, 0])); g.uv.push(c, p[1]); g.col.push(...tint); g.mid.push(...at(c + Math.sign(m - c) * 0.3, p[1] + (j < 2 ? 0.3 : -0.3) * (near ? 0 : 1), fix + e * h));
+      g.pos.push(...p); g.nor.push(...(X ? [0, 0, e] : [e, 0, 0])); g.uv.push(c, p[1]); g.col.push(...tint); g.mid.push(...at(c + Math.sign(m - c) * 0.3, p[1] + (j < 2 ? 0.3 : -0.3) * (near && j && p[1] < top(c) - 0.01 ? 0 : 1), fix + e * h));
     }
     for (let j = 0; j + 1 < rows; j++) for (let i = 0; i + 1 < cs.length; i++) {
       const c = mid(i), v = (y(j, c) + y(j + 1, c)) / 2; if (holes.some(q => c > q[0] && c < q[1] && v > q[2] && v < q[3])) continue;
@@ -77,8 +77,8 @@ function pane(s, b) {
   // casing on both faces, and a sill
   for (const e of [-1, 1]) {
     const f = fix + e * (t + 0.015);
-    bar(s, X, f, p - 0.1, q + 0.1, y1 + 0.004, y1 + 0.12, 0.02, 'timber', C.beam); bar(s, X, f, p - 0.13, q + 0.13, y0 - 0.07, y0 - 0.004, 0.05, 'timber', C.beam);
-    bar(s, X, f, p - 0.1, p - 0.004, y0, y1, 0.02, 'timber', C.beam); bar(s, X, f, q + 0.004, q + 0.1, y0, y1, 0.02, 'timber', C.beam);
+    bar(s, X, f, p - 0.1, q + 0.1, y1 - 0.002, y1 + 0.12, 0.02, 'timber', C.beam); bar(s, X, f, p - 0.13, q + 0.13, y0 - 0.07, y0 + 0.002, 0.05, 'timber', C.beam);
+    bar(s, X, f, p - 0.1, p + 0.002, y0, y1, 0.02, 'timber', C.beam); bar(s, X, f, q - 0.002, q + 0.1, y0, y1, 0.02, 'timber', C.beam);
   }
   const g = [[p, y0], [q, y0], [q, y1], [p, y1]].map(([a, y]) => X ? [a, y, fix] : [fix, y, a]);
   s.face(...g, 'glass', 0xffffff, { cell: 9 });
@@ -88,8 +88,8 @@ function door(s, world, d) {
   const X = d.alongX, t = d.out ? 0.12 : 0.07, { p, q, y } = d, h = d.h, w = q - p;
   for (const e of [-1, 1]) {
     const f = d.fix + e * (t + 0.012);
-    bar(s, X, f, p - 0.1, p - 0.004, y, y + h + 0.1, 0.018, 'timber', C.beam); bar(s, X, f, q + 0.004, q + 0.1, y, y + h + 0.1, 0.018, 'timber', C.beam);
-    bar(s, X, f, p - 0.004, q + 0.004, y + h + 0.004, y + h + 0.1, 0.018, 'timber', C.beam);
+    bar(s, X, f, p - 0.1, p + 0.002, y, y + h + 0.1, 0.018, 'timber', C.beam); bar(s, X, f, q - 0.002, q + 0.1, y, y + h + 0.1, 0.018, 'timber', C.beam);
+    bar(s, X, f, p + 0.002, q - 0.002, y + h - 0.002, y + h + 0.1, 0.018, 'timber', C.beam);
   }
   // The leaf stands open, folded back against the wall where there is room for it.
   const free = (a, b, e) => {
@@ -305,10 +305,12 @@ const bush = (s, x, y, z, r, col) => { for (let i = 0; i < 6; i++) { const a = i
 const candle = (s, x, y, z, h = 0.13) => { s.lathe(x, z, [[0.035, y], [0.035, y + h], [0, y + h]], 'plain', 0xf3e6c8, 8); s.puff(x - 0.011, y + h + 0.005, z - 0.011, x + 0.011, y + h + 0.06, z + 0.011, 'glow', 0xffc060, 2, 5); };
 const spruce = (s, x, y, z, h) => { s.lathe(x, z, [[0.13, y], [0.16, y + 0.24], [0.13, y + 0.24]], 'oak', C.oak); const b = y + 0.26; for (let i = 0; i < 5; i++) { const r = (h * 0.27) * (1 - i / 5.6), a = b + (h - 0.3) * i / 5.6; s.lathe(x, z, [[r, a], [r * 0.45, a + h * 0.13], [0, a + h * 0.24]], 'leaf', C.pine, 9); s.lathe(x, z, [[0, a + 0.02], [r, a]], 'leaf', 0x2a4028, 9); } };
 
-function decor(s, strings) {
-  const no = { shade: false };
-  // mantel: garland, candles and two little pines
+function garland(s, strings) {
   for (let i = 0; i < 17; i++) { const z = 6.85 + i * 0.106; s.puff(7.42, 1.5, z - 0.08, 7.58, 1.63 + (i % 2) * 0.03, z + 0.08, 'leaf', C.pine, 2, 6); strings.push([7.6, 1.55 + (i % 3) * 0.03, z]); }
+}
+function decor(s) {
+  const no = { shade: false };
+  // candles on the mantel
   for (const z of [6.95, 7.06, 8.34, 8.45]) candle(s, 7.38, 1.56, z, 0.12 + (z * 100 % 3) * 0.03);
   candle(s, 9.2, 0.4, 7.7, 0.1); candle(s, 9.08, 0.4, 7.85, 0.07); s.box(9.05, 0.4, 7.3, 9.33, 0.43, 7.5, 'plain', 0x7a4a3c, no); s.box(9.07, 0.43, 7.31, 9.31, 0.455, 7.48, 'plain', 0xd8c9a4, no);
   s.lathe(9.2, 8.05, [[0.06, 0.4], [0.08, 0.5], [0.07, 0.5]], 'plain', 0xb98a5c); bush(s, 9.2, 0.55, 8.05, 0.1, C.green);
@@ -363,10 +365,17 @@ export function snowY(x, z) {
   const off = Math.min(1, Math.max(0, (path - 0.8) / 0.9)) * Math.min(1, Math.max(0, near - 0.5) / 1.2);
   return GROUND_Y - 0.03 + off * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1);
 }
+const far = (x, z) => x < -14 || x > 28 || z < -13 || z > 22, line = (a, b, f0, f1) => { const o = []; for (let v = a; v < f0; v += 6) o.push(v); for (let v = f0; v < f1; v += 0.55) o.push(v); for (let v = f1; v <= b; v += 6) o.push(v); return o; };
+const GX = line(-110, 130, -14, 28), GZ = line(-110, 130, -13, 22);
+let heights;
+const grid = () => heights ??= GZ.map(z => GX.map(x => far(x, z) ? GROUND_Y + 0.05 : snowY(x, z)));
+// How high the snow is as it is drawn, between its corners too.
+export function snowTop(x, z) {
+  const H = grid(), i = Math.max(0, GX.findLastIndex(v => v <= x)), j = Math.max(0, GZ.findLastIndex(v => v <= z)), s = (x - GX[i]) / (GX[i + 1] - GX[i]), t = (z - GZ[j]) / (GZ[j + 1] - GZ[j]);
+  const a = H[j][i], b = H[j + 1][i], c = H[j + 1][i + 1], d = H[j][i + 1]; return s < t ? a + (b - a) * t + (c - b) * s : a + (d - a) * s + (c - d) * t;
+}
 function ground(s) {
-  const line = (a, b, f0, f1) => { const o = []; for (let v = a; v < f0; v += 6) o.push(v); for (let v = f0; v < f1; v += 0.55) o.push(v); for (let v = f1; v <= b; v += 6) o.push(v); return o; };
-  const X = line(-110, 130, -14, 28), Z = line(-110, 130, -13, 22), g = s.group('snow'), base = g.pos.length / 3;
-  const far = (x, z) => x < -14 || x > 28 || z < -13 || z > 22, H = Z.map(z => X.map(x => far(x, z) ? GROUND_Y + 0.05 : snowY(x, z)));
+  const X = GX, Z = GZ, H = grid(), g = s.group('snow'), base = g.pos.length / 3;
   Z.forEach((z, j) => X.forEach((x, i) => {
     const l = Math.max(0, i - 1), r = Math.min(X.length - 1, i + 1), u = Math.max(0, j - 1), d = Math.min(Z.length - 1, j + 1), y = H[j][i];
     const n = [-(H[j][r] - H[j][l]) / (X[r] - X[l]), 1, -(H[d][i] - H[u][i]) / (Z[d] - Z[u])], k = Math.hypot(...n), path = far(x, z) ? 1 : Math.min(1, Math.max(0, (distToPath(x, z) - 0.6) / 0.5));
