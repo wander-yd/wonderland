@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
+import { soak } from '../turns.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
@@ -41,7 +42,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
     group.visible = false; lit = false; wait = 0; if (!place) return;
     her.keepFolded(place.tight); floor = FLOOR + place.y; const { at: [x, z], facing, h, pose, back } = place, d = pose === 'kneel' ? -0.17 : place.step;
     her.place(x + Math.sin(facing) * d, floor, z + Math.cos(facing) * d, facing);
-    if (sits && !risen) { sitDown(); for (let i = 0; i < 90; i++) her.update(1 / 60); }
+    if (sits && !risen) { sitDown(); soak(90, () => her.update(1 / 60)); }
   }
   // Changes her clothes. She is drawn again at the same place, sitting or standing as she was.
   let asked = 0;

@@ -1,5 +1,6 @@
 // Lumo at home: his mind (mind.js) says where he is and what he does, move.js moves his body, and this file lights and draws him.
 import * as THREE from 'three';
+import { turn } from '../turns.js';
 import { buildLumo } from './lumo.js';
 import { createMind, MID } from './mind.js';
 import { FLOOR_Y } from '../layout.js';
@@ -16,10 +17,11 @@ const HOVER = 1.05;                               // how high he flies while you
 export async function createVisit(scene, lens, tracer, world, also = []) {
   const base = new URL('./', import.meta.url).href, res = await fetch(base + 'lumo.json'); if (!res.ok) throw new Error('lumo.json ' + res.status);
   const lumo = await buildLumo(await res.json(), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
-  g.scale.setScalar(LONG); scene.add(g); let wait = 0, first = true;
+  g.scale.setScalar(LONG); g.visible = false; scene.add(g); let wait = 0, first = true;
   const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo);
+  await turn();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm, also }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
-  move.settle(mind.me);
+  move.settle(mind.me); await turn();
 
   function feel(dt, x, y, z) {                    // the lamps and the fire that reach him
     if ((wait -= dt) <= 0 || first) {

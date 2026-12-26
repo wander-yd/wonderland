@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { FLOOR_Y } from '../layout.js';
 import { roomAt, furnish } from '../world.js';
 import { upstairs } from '../room/shapes-of.js';
+import { soak } from '../turns.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
@@ -36,7 +37,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
     if (!place.stand) { const { at: [x, z], facing, step } = place; return her.place(x + Math.sin(facing) * step, floor, z + Math.cos(facing) * step, facing); }
     const near = player.y > 1.9 && Math.hypot(player.x - place.stand.at[0], player.z - place.stand.at[1]) < 0.8, [x, z] = near ? place.stand.other : place.stand.at; her.place(x, floor, z, place.stand.facing); stop([x - 0.3, z - 0.3, 0.6, 0.6]);
   }
-  const rest = n => { for (let i = 0; i < n * 60; i++) her.update(1 / 60); };
+  const rest = n => soak(n * 60, () => her.update(1 / 60));
   // Her place in this look of the room, at once: used when the look changes.
   function settle(look) {
     place = look.metachan; hers(mine ? place : null); stop(null); if (mine || abroad) return;

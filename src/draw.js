@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { createMaterial } from './materials.js';
 import { isSkin, skin } from './kitchen/surface.js';
 import { RANGE } from './light.js';
+import { bytes as unpack } from './bytes.js';
 import data, { count } from './light-data.js';
 
 const DARK = new Set(['glass', 'glow', 'contact']), made = new Map();
 const material = (name, sharp) => isSkin(name) ? skin(name, sharp) : made.get(name) ?? made.set(name, createMaterial(name, RANGE, sharp)).get(name);   // one of each, shared
-const unpack = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 
 // light: { data, count }, four bytes for each vertex.
 export function drawShapes({ groups }, sharp, { data, count }) {
