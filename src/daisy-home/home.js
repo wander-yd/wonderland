@@ -22,7 +22,7 @@ export const keepPlace = world => createPlace(world, PLACE, 'daisy');
 export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1, look = null }) {
   let sits = kept(), wait = 0, lit = false, busy = 0, mine = false, risen = false, abroad = false;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
-  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : PLACE.y, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y) });
+  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : PLACE.y, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y), tread: (x, z, y) => mine || abroad ? real.tread(x, z, y) : undefined, soft: (x, z, y) => mine || abroad ? real.soft(x, z, y) : 0 });
   const make = look => createDaisy(ground, calm, look), take = l => { her = l; group = l.group; scene.add(group); group.visible = false; l.motion.onStep(() => { if (mine) stepped(); }); };
   let her, group; take(await make(look));
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(PLACE.x, 0.8, PLACE.z + 0.2), 1.05);
