@@ -263,7 +263,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   function advance(dt, b, seat, calm) {
     const n = seat || st.fresh || Math.hypot(b.x - st.x, b.z - st.z) > 0.9 ? 1 : Math.min(6, Math.ceil(dt * 60 - 0.2)), from = { x: st.x, y: seen.y, z: st.z, facing: st.facing };
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
-    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
+    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.hold?.apply(api.rig, dt);
   }
   const seen = { y: 0 };
   // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, and after it hold, a pose set by hand (src/pose/). Each is null or
