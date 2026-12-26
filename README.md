@@ -101,7 +101,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 
 ## Wander's bedroom
 
-選單 > 佈置, or the brass compass on the wall inside the door (E), changes Wander's bedroom: `maps` (the default: a map he never finishes, in his own colours) and `cabin` (the plain bedroom it was before, drawn with the furniture of the house).
+選單 > 佈置, or a click on a sign of the brass compass on the wall inside the door, changes Wander's bedroom: `maps` (the default: a map he never finishes, in his own colours) and `cabin` (the plain bedroom it was before, drawn with the furniture of the house).
 
 - `src/bedroom/` works like the other rooms: `styles.js` is the list, each look is one file with its light in `<look>-light.js` and `<look>-off.js`. After changing `build()` or the lamps of a look run `node tools/bake.mjs bedroom/maps` (about a minute); `props()` needs no bake.
 - `drawing.js` draws the map on a clear canvas over the sheets and the wall. The height lines come from the list `HILLS`; `known` says how far to the right he is sure of it.

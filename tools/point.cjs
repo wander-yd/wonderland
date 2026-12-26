@@ -20,6 +20,8 @@ const SCREENS = { mouse: [1280, 800, false, 'zh-Hant'], finger: [390, 844, true,
     // The switch on the wall of the game room, one tile for each look; then the television of that look.
     await stand([3.4, 0, 3.6], [3.5, 1.42, 5.2]); await use('gamelounge', 'switch'); await until(() => wonderland.rooms.find(r => r.id === 'game').room.look.id === 'lounge'); await shot('switched');
     await stand([3.6, 0, 1.5], [4.965, 1.42, 1.5]); const show = await get(() => wonderland.tv.on + wonderland.tv.mode); await use('tv', 'television'); assert.notEqual(await get(() => wonderland.tv.on + wonderland.tv.mode), show);
+    // Every room's switch has a tile for each look, all in reach from just inside the door.
+    assert.deepEqual(await get(() => wonderland.rooms.filter(r => { const [x, , z] = r.set.DOORWAY.at; return r.room.tiles.length !== r.set.styles.length || r.room.tiles.some(q => Math.hypot(q.at[0] - x, q.at[2] - z) > 3); }).map(r => r.id)), []);
     // A seat, from a step further than F reaches.
     await stand([9.6, 0, 7.7], [11.02, 0.6, 7.7]); await use('11.02,7.7', 'seat'); await run(60); assert.equal(await get(() => wonderland.rest.seat?.at[0]), 11.02); await shot('sat');
     // A lamp, and again.
