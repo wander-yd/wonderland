@@ -5,6 +5,7 @@ import { glass } from '../mirror.js';
 import { FLOOR_Y } from '../layout.js';
 import { roomAt, furnish } from '../world.js';
 import { upstairs } from '../room/shapes-of.js';
+import { soak } from '../turns.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
@@ -18,7 +19,7 @@ const kept = (key, first) => { try { return (localStorage.getItem(key) ?? first)
 export async function createMetachanHome({ scene, lens, tracer, world, player, stepped = () => {}, calm = 1, look = null }) {
   let floor = FLOOR, place = null, sits = kept(SITS, 'yes'), wide = kept(WINGS, 'no'), wait = 0, lit = false, busy = 0, put = null, wanted = null, mine = false, risen = false, abroad = false; if (wide) sits = false;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
-  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : floor, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y) });
+  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : floor, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y), tread: (x, z, y) => mine || abroad ? real.tread(x, z, y) : undefined, soft: (x, z, y) => mine || abroad ? real.soft(x, z, y) : 0 });
   const hers = createOwnSeat();
   const make = look => createMetachan(ground, calm, look), shining = [], take = l => {
     her = l; group = l.group; scene.add(group); group.visible = false; l.motion.onStep(() => { if (mine) stepped(); });
@@ -37,7 +38,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
     if (!place.stand) { const { at: [x, z], facing, step } = place; return her.place(x + Math.sin(facing) * step, floor, z + Math.cos(facing) * step, facing); }
     const near = player.y > 1.9 && Math.hypot(player.x - place.stand.at[0], player.z - place.stand.at[1]) < 0.8, [x, z] = near ? place.stand.other : place.stand.at; her.place(x, floor, z, place.stand.facing); stop([x - 0.3, z - 0.3, 0.6, 0.6]);
   }
-  const rest = n => { for (let i = 0; i < n * 60; i++) her.update(1 / 60); };
+  const rest = n => soak(n * 60, () => her.update(1 / 60));
   // Her place in this look of the room, at once: used when the look changes.
   function settle(look) {
     place = look.metachan; hers(mine ? place : null); stop(null); if (mine || abroad) return;

@@ -58,5 +58,6 @@ export function show(THREE, { tex }, set, W, H) {
     if (drawn.visible && (was !== mode || t - last >= 1 / 20 || t < last)) { (mode === 'game' ? foxes : lastTrain)(g, 768, 432, t); map.needsUpdate = true; last = t; }
     if (was !== mode || t - felt > 0.25 || t < felt) { if (mode === 'off') to.setRGB(0, 0, 0); else feel(video || c); felt = t; } if (was === null) light.color.copy(to); else light.color.lerp(to, 1 - Math.exp(-dt * 5)); was = mode;
   }
+  group.traverse(o => { if (o.material) o.material.userData.own = true; });      // it stays bright when the lamps go out
   return { group, wall, floor, tick };
 }

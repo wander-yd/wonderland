@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { glass } from '../mirror.js';
 import { FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
+import { soak } from '../turns.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
@@ -21,7 +22,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   await brought;                                                     // she may have gone to bed in imported clothes
   let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn(), mine = false, folded = 0, risen = false, abroad = false;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
-  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : floor, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y) });
+  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : floor, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y), tread: (x, z, y) => mine || abroad ? real.tread(x, z, y) : undefined, soft: (x, z, y) => mine || abroad ? real.soft(x, z, y) : 0 });
   const hers = createOwnSeat();
   // The outfits she was modeled in are a figure each, made the first time she wears it. All share one place, one look and one way of moving.
   // Everything else in the closet goes over the first of them.
@@ -42,7 +43,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
     group.visible = false; lit = false; wait = 0; if (!place) return;
     her.keepFolded(place.tight); floor = FLOOR + place.y; const { at: [x, z], facing, h, pose, back } = place, d = pose === 'kneel' ? -0.17 : place.step;
     her.place(x + Math.sin(facing) * d, floor, z + Math.cos(facing) * d, facing);
-    if (sits && !risen) { sitDown(); for (let i = 0; i < 90; i++) her.update(1 / 60); }
+    if (sits && !risen) { sitDown(); soak(90, () => her.update(1 / 60)); }
   }
   // Changes her clothes. She is drawn again at the same place, sitting or standing as she was.
   let asked = 0;

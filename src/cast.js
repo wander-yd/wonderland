@@ -22,7 +22,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
     }
     return null;
   }
-  const put = at => Object.assign(player, at, { vx: 0, vz: 0, vy: 0, speed: 0 });
+  const put = at => { player.moves.reset(); Object.assign(player, at, { vx: 0, vz: 0, vy: 0, speed: 0 }); };
   // Takes someone out of their home, or lets them go back.
   const leave = p => { p.place?.free(); p.here?.away(true); }, back = p => { p.place?.keep(); p.here?.away(false); };
 

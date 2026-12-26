@@ -116,6 +116,7 @@ const { fingerprint, houseStamp, kitchenStamp } = await import('../tools/bake.mj
 const { sources } = await import('../src/light.js'), old = 'the light is out of date: run "npm run bake"';
 assert.equal(stamp, houseStamp(house, sources), old);
 assert.equal((await import('../src/kitchen/light.js')).stamp, kitchenStamp(house, sources), old);
+assert.equal((await import('../src/festive/light.js')).stamp, fingerprint(house.festive.groups, sources), old);
 for (const s of sets) for (const l of s.looks) assert.equal((await import(`../src/${s.at}/${l.id}-light.js`)).stamp, fingerprint(shapesOf(l).groups, l.lamps), old);
 console.log('light: up to date');
 

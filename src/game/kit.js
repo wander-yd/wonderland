@@ -73,7 +73,7 @@ export function lights(THREE, { G, tex }) {
 
 // One picture that holds several screens. draw(g, i, t) paints screen i, w by h, at time t; at(i) is a flat piece showing it.
 export function screens(THREE, { tex }, { w, h, across, count, draw, fps = 8 }) {
-  const c = document.createElement('canvas'), rows = Math.ceil(count / across); c.width = w * across; c.height = h * rows; const g = c.getContext('2d'), map = tex(c), m = new THREE.MeshBasicMaterial({ map }); let last = -9;
+  const c = document.createElement('canvas'), rows = Math.ceil(count / across); c.width = w * across; c.height = h * rows; const g = c.getContext('2d'), map = tex(c), m = new THREE.MeshBasicMaterial({ map }); m.userData.own = true; let last = -9;   // own: it stays bright when the lamps go out
   const paint = t => { for (let i = 0; i < count; i++) { g.save(); g.translate(i % across * w, Math.floor(i / across) * h); g.beginPath(); g.rect(0, 0, w, h); g.clip(); draw(g, i, t); g.restore(); } map.needsUpdate = true; last = t; };
   const piece = (i, W, H) => { const p = new THREE.PlaneGeometry(W, H), uv = p.attributes.uv, x = i % across, y = Math.floor(i / across); for (let k = 0; k < 4; k++) uv.setXY(k, (x + uv.getX(k)) / across, 1 - (y + 1 - uv.getY(k)) / rows); return new THREE.Mesh(p, m); };
   paint(0); return { piece, tick: t => { if (t - last >= 1 / fps || t < last) paint(t); } };
