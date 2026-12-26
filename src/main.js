@@ -43,6 +43,7 @@ import { createLife } from './life/life.js';
 import { createHabits } from './life/habits.js';
 import { addLife } from './life/page.js';
 import { addPosing } from './pose/page.js';
+import { getReady } from './ready.js';
 import { t, say, language, roomName, LANGUAGES } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
@@ -319,6 +320,13 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames.
 window.wonderland = { life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw: () => renderer.render(scene, lens), info: renderer.info };
-if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
+if (still) while (paintNext());
+else {
+  try {
+    await getReady({ renderer, scene, lens, paintNext, people: [...wardrobe.dressed, guestsReady], progress: share => $('loading').style.setProperty('--done', share),
+      faces: () => [wanderHome?.him, home?.her, daisyHome?.her, metachanHome?.her] });
+  } catch (e) { console.warn('Not everything was ready:', e); }       // it gets ready as it comes into view
+  await new Promise(k => requestAnimationFrame(t => { last = t; frame(t); k(); }));
+}
 $('loading').remove();
 view.focus();
