@@ -1,7 +1,8 @@
 // Draws Lumo with his own light: soft two-tone shade, pale velvet edge, thin plum outline. Loads lumo.json and its pictures.
+import { raw } from '../bytes.js';
 import * as THREE from 'three';
+import { loadPicture } from '../picture.js';
 import { turn } from '../turns.js';
-const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
 
 // Turns are in degrees [x, y, z]: x tips the nose down, y turns to his left, z rolls. `up` lifts the hips, in metres.
 export const POSES = {
@@ -18,8 +19,8 @@ export const POSES = {
 const D = Math.PI / 180;
 
 export async function buildLumo(data, base = './') {
-  const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.75, 0.55).normalize() }, maps = {}, loader = new THREE.TextureLoader();
-  await Promise.all([...new Set(data.parts.map(p => p.look.map).filter(Boolean))].map(async n => { const t = maps[n] = await loader.loadAsync(base + n); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; }));
+  const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.75, 0.55).normalize() }, maps = {};
+  await Promise.all([...new Set(data.parts.map(p => p.look.map).filter(Boolean))].map(async n => { const t = maps[n] = await loadPicture(base + n); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; }));
   const bones = {}, list = data.bones.map(b => { const o = bones[b.name] = new THREE.Bone(); o.name = b.name; return o; }), at = Object.fromEntries(data.bones.map(b => [b.name, b.at]));
   for (const b of data.bones) { const o = bones[b.name], p = b.parent ? at[b.parent] : [0, 0, 0]; o.position.set(b.at[0] - p[0], b.at[1] - p[1], b.at[2] - p[2]); (b.parent ? bones[b.parent] : group).add(o); }
   group.updateMatrixWorld(true);
