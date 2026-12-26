@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { openModel, Refused, LARGEST, WIDEST } from '../guest/load.js';
 import { readName, PARTS } from '../guest/bones.js';
-import { BODIES } from './bodies.js';
+import { PLAIN } from './bodies.js';
 import { bodyOf, clamp } from './tailor.js';
 
 const libs = '../../vendor/three/addons/', zips = () => import(libs + 'libs/fflate.module.js'), MOST = 300000, UNPACKED = 600e6;
@@ -130,7 +130,7 @@ function stand(joints, parts) {
   const near = n => { const seen = new Set([n]), line = [n]; for (const a of line) { if (joints[a] && a !== n) return a; for (const b of [PARENT[a], ...Object.keys(PARENT).filter(k => PARENT[k] === a)]) if (b && !seen.has(b)) { seen.add(b); line.push(b); } } }, full = {};
   for (const n in USUAL) if (joints[n]) full[n] = joints[n]; else { const a = near(n); full[n] = joints[a].map((v, i) => v + USUAL[n][i] - USUAL[a][i]); }
   // The left side stands for both.
-  const at = Object.fromEntries(Object.entries(full).map(([n, [x, y, z]]) => [n, { x, y, z }])), like = { ...BODIES.lotus }, D = bodyOf({ at: Object.fromEntries(Object.entries(USUAL).map(([n, [x, y, z]]) => [n, { x, y, z }])), ...like }), first = bodyOf({ at, ...like }), body = (t, a, l) => bodyOf({ at, ...like, skull: [like.skull[0], like.skull[1] * t, like.skull[2]], torso: like.torso.map(([y, w, f, b]) => [y > D.neck ? first.neck + y - D.neck : first.h(D.un(y)), w * t, f * t, b * t]), arm: like.arm.map(([s, ...r]) => [s, ...r.map(v => v * a)]), leg: like.leg.map(([s, ...r]) => [s, ...r.map(v => v * l)]) });
+  const at = Object.fromEntries(Object.entries(full).map(([n, [x, y, z]]) => [n, { x, y, z }])), like = { ...PLAIN }, D = bodyOf({ at: Object.fromEntries(Object.entries(USUAL).map(([n, [x, y, z]]) => [n, { x, y, z }])), ...like }), first = bodyOf({ at, ...like }), body = (t, a, l) => bodyOf({ at, ...like, skull: [like.skull[0], like.skull[1] * t, like.skull[2]], torso: like.torso.map(([y, w, f, b]) => [y > D.neck ? first.neck + y - D.neck : first.h(D.un(y)), w * t, f * t, b * t]), arm: like.arm.map(([s, ...r]) => [s, ...r.map(v => v * a)]), leg: like.leg.map(([s, ...r]) => [s, ...r.map(v => v * l)]) });
   // The cloth nearest to the body tells how wide it was, wherever it is tight.
   const S = body(1, 1, 1), bins = { trunk: [], arm: [], leg: [] }, put = (k, i, r) => { (bins[k][i] ??= []).push(r); }, sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], limb = (p, names, k, sizes) => { const pts = names.map(S.J); for (const i of [0, 1]) { const d = sub(pts[i + 1], pts[i]), q = sub(p, pts[i]), t = dot(q, d) / dot(d, d); if (t < 0.15 || t > 0.9) continue; const r = Math.hypot(...q.map((v, n) => v - d[n] * t)), s = sizes(i + t); put(k, Math.floor((i + t) * 5), r / (s.reduce((a, b) => a + b) / s.length)); return; } };
   for (const { pos, bone, idx } of parts) for (const i of new Set(idx)) { const [x, y, z] = pos[i], main = bone[i].reduce((a, b) => b[1] > a[1] ? b : a)[0], q = [Math.abs(x), y, z]; if (/^(hips|spine|chest)$/.test(main)) { const u = S.un(y); if (u > 2.1 && u < 5) { const [w, f, b] = S.wide(y); put('trunk', Math.floor(u * 4), Math.hypot(x / w, z / (z > 0 ? f : -b))); } } else if (/^(upper|lower)Arm[LR]$/.test(main)) limb(q, ['upperArmL', 'lowerArmL', 'handL'], 'arm', S.armSize); else if (/^(upper|lower)Leg[LR]$/.test(main)) limb(q, ['upperLegL', 'lowerLegL', 'footL'], 'leg', t => S.legSize(2 - t)); }

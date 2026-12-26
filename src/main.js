@@ -251,7 +251,7 @@ menu.add({ tab: 'rooms', kind: 'pick', zh: 'Wander', when: () => npc('wander'), 
 
 // eye: how high the eyes are in metres, a little under the real ones, as the camera has always been for Wander.
 cast.add({ id: 'wander', zh: 'Wander', eye: 1.5, home: wanderReady, place: wandersPlace });
-cast.add({ id: 'lotus', zh: 'Lotus', eye: 1.42, home: homeReady });
+cast.add({ id: 'lotus', zh: 'Lotus', eye: 1.44, home: homeReady });
 cast.add({ id: 'daisy', zh: 'Daisy', eye: 1.48, home: daisyReady, place: daisysPlace });
 cast.add({ id: 'metachan', zh: 'Metachan', eye: 1.6, home: metachanReady });
 cast.add({ id: 'lumo', zh: 'Lumo', eye: 1.2, up: 0.45, home: lumoReady });

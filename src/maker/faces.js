@@ -1,7 +1,7 @@
 // Where the eyes and the mouth are in each face's pictures (src/maker/faces), in points, and how many points a metre of the face takes. Written by tools/face-layers.py.
 export const PAINTED = {
   "wander": { "w": 1024, "h": 1223, "mid": 512.0, "eyes": 553.0, "mouth": 949.0, "side": 236.2, "across": 6926, "down": 6926 },
-  "lotus": { "w": 1536, "h": 1707, "mid": 767.9, "eyes": 878.0, "mouth": 1323.5, "side": 373.4, "across": 7464, "down": 7466 },
+  "lotus": { "w": 1536, "h": 1707, "mid": 767.9, "eyes": 878.0, "mouth": 1323.5, "side": 373.4, "across": 8293, "down": 8296 },
   "daisy": { "w": 1536, "h": 1536, "mid": 780.2, "eyes": 1021.0, "mouth": 1332.0, "side": 298.6, "across": 8681, "down": 6161, "bare": true },
   "metachan": { "w": 1280, "h": 1422, "mid": 640.0, "eyes": 789.2, "mouth": 1165.0, "side": 300.0, "across": 8363, "down": 8361 },
   "a": { "w": 1024, "h": 1024, "mid": 512.0, "eyes": 577.8, "mouth": 843.5, "side": 176.7, "across": 4956, "down": 4973 },

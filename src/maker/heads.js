@@ -7,7 +7,7 @@ import { HAIR_FIT, FACE_FIT } from './look.js';
 // chin and crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture.
 const HEADS = {
   wander: { files: ['wander/wander'], art: 'wander/', shut: 'shut.webp', chin: 1.4602, crown: 1.6766, half: 0.0604, back: -0.0714, front: 0.0879, skin: '#f1dccf' },
-  lotus: { files: ['lotus/six/her'], art: 'lotus/', shut: 'shut.webp', chin: 1.3858, crown: 1.6463, half: 0.0834, back: -0.1009, front: 0.1017, skin: '#fbe9da' },
+  lotus: { files: ['lotus/six/her'], art: 'lotus/', shut: 'shut.webp', chin: 1.3883, crown: 1.6227, half: 0.0751, back: -0.0952, front: 0.0872, skin: '#fbe9da' },
   daisy: { files: ['daisy-home/base'], art: 'daisy-home/', shut: 'shut.webp', chin: 1.4454, crown: 1.6298, half: 0.0699, back: -0.0737, front: 0.0860, skin: '#ab897b' },
   metachan: { files: ['metachan/base'], art: 'metachan/', shut: 'shut.webp', chin: 1.4000, crown: 1.5898, half: 0.0620, back: -0.0765, front: 0.0765, skin: '#feeedd' },
   a: { files: ['bases/a/base'], art: 'bases/a/', shut: 'face-shut.webp', chin: 1.4514, crown: 1.6500, half: 0.0725, back: -0.0782, front: 0.0908, skin: '#e6d5cd', drawn: true },
