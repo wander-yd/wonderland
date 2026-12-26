@@ -13,6 +13,7 @@ export default {
   '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
 
   // The menu
+  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '拍照、藏起所有按鈕': 'Take a picture, hide all buttons', '右下角「攝影」': '“Photo” at the bottom right', '選單「設定」的「畫面」': '“Picture” under “Settings” in the menu', '調整亮度': 'Change the brightness',
   '設定': 'Settings', '一般': 'General', '選單高度': 'Menu height', '你現在不是 {name}，所以看不到改變。': 'You aren’t {name} right now, so you won’t see the changes.', '怎麼穿': 'Dress by', '整套': 'Outfit', '單件': 'Piece',
   '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
 

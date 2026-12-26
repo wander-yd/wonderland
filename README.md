@@ -10,6 +10,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/sound.js` plays the fire, the wind and your steps, depending on where you are. Sources and licences are in `sounds/credits.txt`.
 - `src/menu.js` is the one menu for everything that can be switched. Add a row from anywhere with `menu.add({ tab, kind, zh, get, set })`; the kinds are listed at the top of the file. `TABS` there is the list of tabs, with an icon from `src/icons.js`; a tab may hold several pages. A row goes in the page, or stays at its top (`place: 'head'`), on the picture (`'stage'`) or beside the title (`'status'`). On a phone held upright the menu is a sheet that can be dragged to three heights; everything else on the picture must stay clear of it (`node tools/menu.cjs [folder]` checks that on four screens, and takes pictures). `src/settings.js` adds the picture and sound pages, `src/guide.js` the guide to the controls. Update the guide when a control changes.
 - `src/words.js` puts everything people read in the language they chose (選單 > 設定 > 一般). The code is written in Traditional Chinese, and the Chinese sentence is the key: `t('坐下')`, or `t('{name}：{cm} 公分', { name, cm })` with values. Menu rows are translated by the menu itself. English is in `src/words/en.js`; for another language add a file like it and a line in `LANGUAGES`. A first visit follows the browser's language, `?lang=en` or `?lang=zh-Hant` picks one, and `?still` stays Chinese for the tests. `node tests/words.mjs` lists every sentence that has no translation yet.
+- `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while the character creator is open: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.
 - `src/ready.js` keeps the loading screen up until the characters, the painted textures and the graphics card's programs are ready, so the house does not stutter once you are in. Whatever is made at start-up and shows later belongs in the scene, or in `people`, before `getReady` is done. Shader errors are only reported with `?check` or `?still`.
@@ -29,6 +30,12 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `src/guest/` lets players bring their own model (.vrm or .glb) and play as it. `upload.js` adds the rows on the 角色 page of the menu and puts each model in the cast (`src/cast.js`), `load.js` opens the file, `bones.js` finds a person's bones by the names common tools use, `figure.js` moves the model with `src/wander/motion.js` through a hidden skeleton, `store.js` keeps the files in the player's own browser (IndexedDB). Nothing is sent to a server. A model without a person's skeleton follows as a whole and plays its own idle, walk and run clips. `node tests/guest.mjs` checks bone names and movement.
 - `vendor/three/addons` holds the loaders of the same three.js version, and `vendor/three-vrm` is three-vrm 3.7.0 by pixiv (MIT). Both are fetched only when needed, except the glTF loader.
 
+## Finish
+
+`src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
+
+- `finish.js`: `MADE` says what each part is made of, `LOOK` how each material is drawn. The fine grain is painted once when first needed, so there is no picture to load. 'high' uses all of it, 'medium' only the light, 'low' none.
+- `<who>.json`: one byte for each point, how open it is to the light. **Run `tools/folds.sh <who>` after the points of a model change** (needs Python with numpy, trimesh and embreex). A part whose count no longer fits is drawn without folds. Clothes from the closet have no baked folds.
 ## Character creator
 
 選單 > 捏角色 (`src/maker/`) changes Wander, Lotus, Daisy and Metachan: base body, height and build, skin tone, hair with two colours, face, eyes, mouth, and clothes. Lumo and uploaded models are not built this way; Lumo has clothes only.
@@ -55,6 +62,8 @@ One closet for everyone (`src/wardrobe/`): every character can wear every outfit
 - Tests: `node tests/closet.mjs`, `node tests/brought.mjs`, and `node tools/wardrobe.cjs` in a browser.
 
 The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/lotus.js`, files in `src/lotus/six/`, `longskirt.js` for the floor-length skirt, `wings.js`); everything else goes over the first. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room.
+
+Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
 
 ## Poses and motions
 

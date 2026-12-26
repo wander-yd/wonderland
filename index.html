@@ -35,6 +35,8 @@ kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5p
 #stick i{position:absolute;inset:28px;border-radius:50%;background:#fff}
 #help{position:fixed;left:50%;bottom:var(--below);translate:-50% 0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 180px);transition:opacity .8s 2s;pointer-events:none;color:#fff;text-align:center}
 #help span{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;background:rgba(43,39,35,.82)}#help.gone{opacity:0}.menu #help{display:none}
+.photo :is(#where,#plan,#dock,#acts,#help,#menu,#stage,#frame,.grips){display:none!important}
+#tip{position:fixed;left:50%;bottom:max(40px,calc(env(safe-area-inset-bottom) + 24px));translate:-50% 0;width:max-content;max-width:calc(100% - 40px);padding:10px 18px;border-radius:14px;background:rgba(43,39,35,.82);color:#fff;text-align:center;pointer-events:none;transition:opacity .5s}#tip.gone{opacity:0;transition:none}.photo #tip.gone{transition:opacity .5s}
 #loading{position:fixed;inset:0;z-index:2;background:#1d2736;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;font-size:16px;color:#fff;text-align:center}
 #loading b{font-size:30px;letter-spacing:.02em}#loading i{width:180px;height:4px;border-radius:2px;background:#fff3;overflow:hidden}#loading i::after{content:"";display:block;height:100%;border-radius:2px;background:#f2b872;transform-origin:left;transform:scaleX(calc(.08 + .92*var(--done,0)));transition:transform .3s}#loading.lost i{display:none}
 
@@ -69,6 +71,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cards img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#e9e1d6;outline:3px solid transparent;outline-offset:2px}
 .cards span{display:block;padding:7px 0 0;font-size:13px;line-height:1.25;text-align:center}.cards.tall img{aspect-ratio:3/5}
 .cards.small{grid-template-columns:repeat(4,minmax(0,1fr))}.cards.small img{aspect-ratio:1}.cards.small.tall img{aspect-ratio:3/5}
+#page-rooms .cards:has(>:last-child:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 #page-walk .cards img{aspect-ratio:3/4;object-position:top}
 .cards :checked~img{outline-color:var(--brick)}.cards :checked~span{color:var(--brick);font-weight:700}
 .pick :focus-visible+span,.cards :focus-visible~img{outline:3px solid var(--ink);outline-offset:2px}
@@ -101,10 +104,10 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 .stills{display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y;margin-inline:-16px;padding-inline:16px}.stills>div{flex:0 0 76px}
 .row{gap:5px}.head .row button{padding:0 6px;font-size:14px}
 }
-@media(max-height:480px){.menu #plan{display:none}#acts{bottom:max(20px,env(safe-area-inset-bottom))}.tabs{width:68px;padding-block:6px;gap:2px}.tabs button{font-size:11.5px;gap:1px;flex-basis:54px}.tabs .icon{width:21px;height:21px}header{padding-block:4px 0}.head{padding-block:4px 8px;gap:6px}#dock button{height:54px}.menu #stage:has(>:not([hidden])){bottom:10px}}
+@media(max-height:480px){.menu #plan{display:none}#acts{bottom:max(20px,env(safe-area-inset-bottom))}.tabs{width:68px;padding-block:6px;gap:2px}.tabs button{font-size:11.5px;gap:1px;flex-basis:54px}.tabs .icon{width:21px;height:21px}header{padding-block:4px 0}.head{padding-block:4px 8px;gap:6px}#dock{grid-template-columns:auto auto}#dock button{height:54px}.menu #stage:has(>:not([hidden])){bottom:10px}}
 @media(pointer:coarse){kbd{display:none}
 /* The first visit: which thumb does what, shown where the thumbs are */
-#help{left:0;right:0;translate:none;width:auto;max-width:none;bottom:226px;gap:0}#help span{flex-direction:column;gap:6px;width:42%;margin:0 4%;font-size:15px}#help .icon{width:34px;height:34px}#help .more{width:auto;margin-top:12px;font-size:14px;flex-direction:row}}
+#help{left:0;right:0;translate:none;width:auto;max-width:none;bottom:294px;gap:0}#help span{flex-direction:column;gap:6px;width:42%;margin:0 4%;font-size:15px}#help .icon{width:34px;height:34px}#help .more{width:auto;margin-top:12px;font-size:14px;flex-direction:row}}
 @media(pointer:coarse) and (max-height:480px){#help{right:90px;bottom:90px}}
 @media(prefers-reduced-motion:reduce){#help,#veil{transition:none}#loading i::after{transition:none}}
 </style>
@@ -116,12 +119,14 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 <div id="dock">
 <button id="who" data-icon="person"><span data-t="角色">角色</span><kbd>C</kbd></button>
 <button id="eye" data-icon="eye" data-t-label="第一人稱"><span data-t="視角">視角</span><kbd>V</kbd></button>
+<button id="photo" data-icon="camera" data-t-label="攝影模式"><span data-t="攝影">攝影</span><kbd>H</kbd></button>
 <button id="open" data-icon="menu" aria-expanded="false" aria-controls="menu"><span data-t="選單">選單</span></button>
 </div>
 <section id="menu" data-t-label="選單" hidden></section>
 <div id="veil"></div>
 <div id="acts"><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
 <div id="help" role="status"></div>
+<div id="tip" class="gone" role="status"></div>
 <div id="stick"><i></i></div>
 <div id="loading"><b>Wonderland</b><span></span><i></i></div>
 <script>const zh=/^zh/.test(document.documentElement.lang);document.querySelector('#loading span').textContent=zh?'正在佈置雪地裏的木屋…':'Getting the house in the snow ready…';addEventListener('error',e=>{const l=document.getElementById('loading');if(l){l.className='lost';l.querySelector('span').textContent=(zh?'模型載入失敗：':'The house did not load: ')+(e.message||(zh?'無法取得 3D 程式庫':'the 3D library is missing'))}},true)</script>
