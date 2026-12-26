@@ -245,6 +245,14 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 `src/around.js` 讓角色接到房間的光：算出站的地方有多亮、是甚麼顏色、從哪一邊來，所以靠壁爐的一邊會變暖，靠窗的一邊偏冷，背光時邊緣有一圈光。為了保持手繪感，明暗是一級一級的，只有顏色慢慢變，臉上和 Lumo 身上不分級，描邊也會跟着沾一點光。最上面的數字可以自己調：`SIDES` 是兩側差多少，`DARK` 是暗的一邊有多暗，`STEPS` 是分幾級，`RIM` 是邊緣光多亮，`LINE` 是描邊沾多少光。改完重新整理就看得到，不用烘焙。`src/grounded.js` 畫腳下和坐着的地方的影子。
 
+`src/face/` 是會動的臉，現在只有 Wander 有。`wander.js` 把眉毛、眼睛、嘴一筆一筆畫在畫布上；`face.js` 決定每一筆現在在哪裏；`through.js` 讓被瀏海擋住的眉眼在做表情時淡淡透出來。
+
+- 平時用的是原本那張臉的圖，甚麼都不畫，所以不花電腦的力氣。有表情、眨眼或說話時才畫，而且只畫有動的那一半（眉眼，或嘴）。
+- 一個表情是 `FEELINGS` 裏的一行數字，例如 `lift` 是嘴角、`browL` 是左眉、`blush` 是臉紅。想要更誇張就把數字加大，想要新表情就加一行，再到 `HEADS` 加一行頭的動作、到 `page.js` 的 `FEEL` 加一個按鈕、到 `src/words/en.js` 加英文。
+- 每一部分像裝了彈簧：`HOW` 的三個數字是多快、晃不晃、晚多久開始。眉毛先動、嘴跟上、臉紅最慢，所以看起來不會像換圖片。
+- 透出來的部分是把臉再畫一次，稍微靠前，只畫在頭髮的位置上。手或帽子擋在前面時不會透，鏡子裏和低畫質時也沒有。
+- 改完看一眼：`node tools/face.cjs 資料夾` 會把每個表情拍成圖。
+
 `src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。
 
 ## 捏角色和衣服
@@ -390,6 +398,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | Wander、Daisy 平常坐哪裏 | 角色資料夾的 `person.js` | `place` | |
 | Lotus、Metachan 在房間裏的位置 | 該佈置檔 | `lotus` 或 `metachan` | |
 | 走路的樣子，所有人 | `src/people/motion.js` | | |
+| Wander 表情的誇張程度 | `src/face/face.js` | `FEELINGS`，頭的動作在 `HEADS` | |
+| 表情變得多快、晃多少、誰先誰後 | `src/face/face.js` | `HOW` | |
+| 眉眼透出瀏海有多清楚 | `src/face/through.js` | `CLEAR`，0 是不透出來 | |
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `src/people/motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | 角色資料夾的 `person.js` | `habits` | |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |

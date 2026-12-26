@@ -1,7 +1,7 @@
-// Your own expression: a page of 動作 in the menu, and the keys 5 to 8. The same one again, or 9, lets go of it.
+// Your own expression: a page of 動作 in the menu, and the keys 5 to 8; some have only the menu. The same one again, or 9, lets go of it.
 import { keyOf } from '../keys.js';
 
-const FEEL = [['smile', '微笑'], ['surprise', '驚訝'], ['sad', '難過'], ['angry', '生氣']], BY_KEY = ['smile', 'surprise', 'sad', 'angry', 'plain'];
+const FEEL = [['smile', '微笑'], ['surprise', '驚訝'], ['sad', '難過'], ['angry', '生氣'], ['laugh', '大笑'], ['shy', '害羞'], ['proud', '得意']], BY_KEY = ['smile', 'surprise', 'sad', 'angry', 'plain'];
 
 // face: the face of whoever you are, or null when it can't do this yet.
 export function addFaces({ menu, face, posing = () => false }) {

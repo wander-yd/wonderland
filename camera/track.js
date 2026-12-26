@@ -8,12 +8,16 @@ export function faceOf(now, rest = {}) {
   const v = n => Math.max(0, (now[n] ?? 0) - (rest[n] ?? 0)) / Math.max(0.3, 1 - (rest[n] ?? 0)), way = n => (now[n] ?? 0) - (rest[n] ?? 0), two = n => (v(n + 'Left') + v(n + 'Right')) / 2;
   const smile = two('mouthSmile'), frown = two('mouthFrown'), round = Math.max(v('mouthPucker'), v('mouthFunnel') * 1.3), open = clamp((v('jawOpen') - 0.03) * 1.35, 0, 1), inner = v('browInnerUp'), down = two('browDown'), smiling = 0.12 * smile;
   // Looking down closes the lids a little, and a smile narrows them; neither is a blink.
-  const low = Math.max(0, way('eyeLookDownLeft') + way('eyeLookDownRight')) / 2, lid = s => ramp(v('eyeBlink' + s) - 0.35 * low - smiling, 0.14, 0.5) - 0.35 * ramp(v('eyeWide' + s), 0.12, 0.5);
+  const low = Math.max(0, way('eyeLookDownLeft') + way('eyeLookDownRight')) / 2, big = ramp(two('eyeWide'), 0.12, 0.5), lid = s => ramp(v('eyeBlink' + s) - 0.35 * low - smiling, 0.14, 0.5) - 0.6 * ramp(v('eyeWide' + s), 0.12, 0.5);
+  // One corner of the mouth higher: small differences are the tracker's, not yours.
+  const lean = (v('mouthSmileLeft') - v('mouthSmileRight')) * 0.8 + (v('mouthLeft') - v('mouthRight')) * 0.5, tilt = clamp(inner * 1.5 - two('browOuterUp') * 1.2 - down * 1.7, -1.8, 1.8), up = s => clamp(v('browOuterUp' + s) * 1.9 + inner * 0.7 - v('browDown' + s) * 1.6, -1.25, 2.1);
   const f = {
-    shutL: lid('Left'), shutR: lid('Right'), squint: clamp(two('cheekSquint') + two('eyeSquint') * 0.5 + smile * 0.35, 0, 0.8),
+    shutL: lid('Left'), shutR: lid('Right'), squint: clamp(two('cheekSquint') + two('eyeSquint') * 0.5 + smile * 0.6, 0, 1.1),
     lookX: clamp((way('eyeLookOutLeft') - way('eyeLookInLeft') + way('eyeLookInRight') - way('eyeLookOutRight')) * 0.9, -1, 1), lookY: clamp((way('eyeLookUpLeft') + way('eyeLookUpRight') - way('eyeLookDownLeft') - way('eyeLookDownRight')) * 0.8, -1, 1),
-    browL: clamp(v('browOuterUpLeft') * 1.2 + inner * 0.5 - v('browDownLeft') * 1.3, -1, 1), browR: clamp(v('browOuterUpRight') * 1.2 + inner * 0.5 - v('browDownRight') * 1.3, -1, 1), tilt: clamp(inner * 1.1 - two('browOuterUp') * 0.9 - down * 1.2, -1, 1),
-    open, wide: clamp(1 + 0.14 * smile + 0.12 * two('mouthStretch') - 0.55 * round, 0.4, 1.15), round: clamp(round * 1.3, 0, 1), lift: clamp(smile * 1.25 - frown * 1.7, -1, 1), teeth: clamp(open > 0.08 ? two('mouthUpperUp') * 1.5 + smile * 0.7 : 0, 0, 1),
+    browL: up('Left'), browR: up('Right'), tilt,
+    open, wide: clamp(1 + 0.35 * smile + 0.12 * two('mouthStretch') - 0.55 * round, 0.4, 1.35), round: clamp(round * 1.3, 0, 1), lift: clamp(smile * 1.8 - frown * 2, -1.35, 1.7), teeth: clamp(open > 0.08 ? two('mouthUpperUp') * 1.5 + smile * 0.7 : 0, 0, 1),
+    happy: ramp(smile, 0.35, 0.7), iris: 1 - 0.18 * big, slant: clamp(-tilt * 0.65, -1.1, 1.3) * ramp(Math.abs(tilt), 0.2, 0.7), inn: clamp(down * 0.9, 0, 0.9), arch: clamp(two('browOuterUp') * 1.2 + smile * 0.5, 0, 1), uneven: 0,
+    side: Math.sign(lean) * clamp((Math.abs(lean) - 0.12) * 1.4, 0, 0.9), wave: 0, blush: 0.4 * ramp(smile, 0.4, 0.9), shine: 0.7 * ramp(smile, 0.3, 0.8),
   };
   for (const k in f) f[k] = r3(f[k]); return f;
 }

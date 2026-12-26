@@ -223,11 +223,13 @@ Whoever you are not lives in the house by themselves, and you can wave, chat, hu
 
 ## Faces
 
-`src/face/` moves a face: each eye blinks by itself with the steps in between, the irises look about, brows and mouth make expressions, and the mouth moves with talking. So far Wander has one; the others blink with their second picture as before.
+`src/face/` moves a face: each eye blinks by itself with the steps in between, the irises look about, brows, mouth, cheeks and head make expressions, and the mouth moves with talking. So far Wander has one; the others blink with their second picture as before.
 
 - `wander.js` is his face as shapes, traced from `src/wander/face.webp` and `shut.webp`. `paint()` draws it on a canvas over his face without eyes and mouth (`src/maker/faces/wander/blank.webp`). At rest he wears the picture itself.
-- `face.js` moves it: `REST` lists everything that can move, `FEELINGS` the expressions, `MOUTHS` the mouth shapes, `WITH` what the face does with a gesture. It draws only when something changed. `face.drive = { shutL: 1, open: 0.4 }` lets something outside, such as a camera, move any part; null lets go.
-- `page.js` has the page 動作 > 表情 and the keys 5 to 9.
+- `face.js` moves it: `REST` lists everything that can move, `FEELINGS` the expressions, `HEADS` how the head joins in, `MOUTHS` the mouth shapes, `WITH` what the face does with a gesture. It draws only when something changed enough to see, at most 24 times a second, because every drawing is sent to the graphics card, and that is what a slow laptop feels. `face.drive = { shutL: 1, open: 0.4 }` lets something outside, such as a camera, move any part; null lets go.
+- The parts don't move together: each is on a spring, and `HOW` says how quick it is, how much it swings and how late it starts. Brows lead, eyes and mouth follow, cheeks come last, the right side a moment after the left. The light in the eyes sways. What comes from a camera skips the springs. With little movement asked for (`calm`) nothing swings and the head stays still.
+- `through.js` lets brows and eyes show faintly through the hair during an expression, and only then: `muchOf` in `face.js` says how much of an expression there is, `CLEAR` how clear it gets. It draws the face once more, slightly nearer, where the hair has marked the stencil buffer (bit 0x40; `src/hint.js` uses 1). So nothing shows on a hand or a hood in front, nor in mirrors, which have no stencil buffer. At rest it costs nothing, and 低 leaves it out.
+- `page.js` has the page 動作 > 表情 and the keys 5 to 9. Laughing, shy and smug have a button and no key.
 - With another face, eyes, mouth or skin tone from the character creator, that picture only blinks.
 - Another face: a file like `wander.js`, a line in `DRAWN`, and `createFace` where the figure is made.
 - Tests: `node tests/face.mjs`, and `node tools/face.cjs [folder]` in a browser.

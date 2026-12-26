@@ -61,6 +61,6 @@ export async function createWander(ground = () => 0, calm = 1, { shape = null, w
     return drapes.get(key);
   };
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
-  function detail(level) { him.level = level; springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); }
+  function detail(level) { him.level = level; springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); face?.detail(level); }
   return Object.assign(him, fig, { face, tall: made.k, closet, wear: closet.wear, knees, detail });
 }
