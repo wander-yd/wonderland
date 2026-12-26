@@ -42,7 +42,7 @@ export async function buildLumo(data, base = './') {
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint;')
           .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${k.edge.toFixed(3)}, ${(k.edge + k.soft).toFixed(3)}, dot(N, sun)));
 float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max(N.y, 0.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.94), rim * ${(k.velvet || 0).toFixed(2)});`);
-        bathe(s, sun);
+        bathe(s, sun, { face: true });      // round all over: steps would run across him like contour lines
       };
       m.customProgramCacheKey = () => JSON.stringify(k);
     }

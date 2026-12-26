@@ -44,7 +44,7 @@ export function lean(sun, { side }, k = 1) {
 }
 // The shader has N, the way the surface faces, and vE, the way to the eye, unless rim is false.
 // The light is laid on like paint: how bright a side is goes in steps with a short edge between them, and only its colour changes softly.
-// face: no steps and less difference, so that no blot falls on a face.
+// face: no steps and less difference, so that no blot falls on a face, or on Lumo, who is as round as one.
 export function bathe(s, sun, { rim = true, face = false } = {}) {
   s.uniforms.side = sides(sun); s.uniforms.plainly = { value: face ? 1 : 0 };
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat3 side; uniform float plainly;')
