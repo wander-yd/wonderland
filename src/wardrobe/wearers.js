@@ -2,6 +2,7 @@
 import { BODIES } from './bodies.js';
 import { OUTFITS } from './outfits.js';
 import { openCloset } from './closet.js';
+import { createFinish } from '../finish/finish.js';
 
 const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit']), onHead = b => /^(head|neck|hair|ahoge)/.test(b), hand = b => /^(hand|lowerArm)/.test(b);
 const KEEP = {
@@ -11,5 +12,10 @@ const KEEP = {
   daisy: m => ['face', 'ear', 'scalp', 'nape', 'hairback', 'front', 'under', 'hair', 'flat', 'braid', 'gold', 'leather'].includes(m.name) || m.name === 'silver' && ((b, x, y) => y > 1.40) || m.name === 'lace' && ((b, x, y, z) => y > 1.36 && z > 0) || m.name === 'body' && ((b, x, y) => hand(b) && y < 0.99 || y > 1.385 && Math.abs(x) < 0.066),
   metachan: m => HEAD.has(m.name) || ['flat', 'neck', 'halo', 'glow', 'wing', 'hands'].includes(m.name),
 };
-export const dressUp = (fig, who, own) => openCloset(fig, { size: BODIES[who], head: BODIES[who].head, skin: BODIES[who].skin, keep: KEEP[who], outfits: OUTFITS, own });
+// Also gives the figure its finish (src/finish), which follows the closet's detail level.
+// fit: { size, back } when the player gave them another build: the measures now, and how high something was before.
+export function dressUp(fig, who, own, fit = null) {
+  const size = fit?.size ?? BODIES[who], keep = !fit ? KEEP[who] : m => { const t = KEEP[who](m); return typeof t === 'function' ? (b, x, y, z) => t(b, x, fit.back(b, y), z) : t; };
+  return openCloset(Object.assign(fig, { finish: createFinish(fig, who) }), { size, head: size.head, skin: size.skin, keep, outfits: OUTFITS, own });
+}
 export { OUTFITS };
