@@ -23,8 +23,9 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   };
   p.solid = (x, z, feet, step = BODY.step, tall = BODY.tall, half = BODY.half) => world.solids.some(b => p.over(b, x, z, half) && b.y1 > feet + step && b.y0 < feet + tall);
   // Someone else is only in the way of coming closer, so that two who ended up together can always part.
+  // mate: the one whose hand you hold is not in your way either.
   // through: walks through people for now, for whoever is stuck between them. met: who was in the way of the last move.
-  const met = (x, z, feet) => !p.through && world.people?.some(q => q.on && q.id !== me && Math.abs(q.y - feet) < 1.2 && Math.hypot(x - q.x, z - q.z) < Math.min(q.r, Math.hypot(p.x - q.x, p.z - q.z) - 1e-4) && !!(p.met = q));
+  const met = (x, z, feet) => !p.through && world.people?.some(q => q.on && q.id !== me && q.id !== p.mate && Math.abs(q.y - feet) < 1.2 && Math.hypot(x - q.x, z - q.z) < Math.min(q.r, Math.hypot(p.x - q.x, p.z - q.z) - 1e-4) && !!(p.met = q));
   p.blocked = (x, z, feet, step, tall) => met(x, z, feet) || p.solid(x, z, feet, step, tall);
 
   // dx, dz: wanted direction in world space, length 0 to 1. pace: metres per second at full length, for whoever walks at their own.

@@ -84,10 +84,10 @@ export function createLive() {
             if (heads) for (let i = 0; i < 3; i++) turn[i] = near(turn[i], clamp(now.head[i], ...[[-65, 65], [-35, 38], [-32, 32]][i]), dt, 7, 22, 12);
             const k = smooth(w.head) * D; for (const [b, part] of [['chest', 0.12], ['neck', 0.33], ['head', 0.55]]) { bones[b].rotation.y += turn[0] * part * k; bones[b].rotation.x += turn[1] * part * k; bones[b].rotation.z += turn[2] * part * k; }
           }
-          const st = motion.state, busy = !!motion.act?.name || motion.act && !('name' in motion.act) || st.prone > 0.02 || st.crouch > 0.3 || st.fly > 0.05 || st.lie > 0.3;      // a gesture, a jump and lying down have their own arms
+          const st = motion.state, busy = !!motion.act?.name || motion.act && !('name' in motion.act) || st.prone > 0.02 || st.crouch > 0.3 || st.fly > 0.05 || st.lie > 0.3;      // a gesture, a jump and lying down have their own arms, and so has a hand that someone holds (link)
           look();
           for (const [s, j] of SIDES) {
-            const seen = age.arms < LATE && !busy ? now.arms[s] : null, a = set.arms && seen?.up ? seen : null, on = a && a.sure > 0.45; curl(s, set.hands ? seen : null, dt); w[s] = clamp(w[s] + (on ? dt : -dt) / 0.45, 0, 1); if (!w[s]) { arm[s] = null; continue; }
+            const seen = age.arms < LATE && !busy && !motion.act?.link?.[s] ? now.arms[s] : null, a = set.arms && seen?.up ? seen : null, on = a && a.sure > 0.45; curl(s, set.hands ? seen : null, dt); w[s] = clamp(w[s] + (on ? dt : -dt) / 0.45, 0, 1); if (!w[s]) { arm[s] = null; continue; }
             if (on) {                                       // a hand that is out of the picture hangs on from where the elbow is
               const low = a.hand > 0.35 ? a.low : arm[s]?.low.toArray() ?? a.up, t = arm[s] ??= { up: V(...a.up), low: V(...low) };
               for (const [v, to] of [[t.up, a.up], [t.low, low]]) { const d = Math.min(1, Math.hypot(v.x - to[0], v.y - to[1], v.z - to[2])), f = 1 - Math.exp(-dt * (5 + 15 * Math.min(1, d / 0.35))); v.lerp(V(...to), f); if (v.lengthSq() < 0.01) v.set(...to); v.normalize(); }

@@ -39,7 +39,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
 | `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
 | `src/room/` `src/daisy/` `src/meta/` `src/game/` `src/bedroom/` | 五個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室、Wander） |
-| `src/kitchen/` `src/festive/` `src/lamps/` | 廚房、節日裝飾、開關燈 |
+| `src/kitchen/` `src/festive/` `src/lamps/` `src/bath/` | 廚房、節日裝飾、開關燈、浴缸 |
 | `src/maker/` `src/bases/` | 捏角色、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
@@ -80,6 +80,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/lamps/` switches the lamps: stand beside a lamp or a switch on the wall and press E, or tap the button. What you switched off stays off next time; 選單 > 佈置 > 全部開燈 turns all on. Which lamps go together is the list `switches` in `src/layout.js`: give a lamp `s: 'name'` there, add a line `{ s: 'name', zh: '…' }` (with `plates` for a switch on the wall), its English in `src/words/en.js`, and run `npm run bake`. The lamps in a bedroom belong to its look and go on and off together.
   - Light adds up. The bake keeps what each switch gives to every point (`*-light.js` in `src/lamps/`), and `mix.js` adds up those that are on. That happens once, when you switch, so it costs nothing while you walk about. These files (about 1.5 MB on the wire) load after the house has opened.
   - `dusk` in `mix.js` keeps a little grey light in a dark room, as eyes do. Change `EYES` to make dark rooms darker or lighter, then run `npm run bake`.
+- `src/bath/` is the bathtubs. `tub.js` makes the hollow shape and the tap from a `tub` line in `furniture` (`src/layout.js`; `tap` is the end the tap is on, and a line in `seats` with `tub: '<id>'` is where you sit). `water.js` draws the water: E beside the tub, or in it, runs it in or lets it out, and it is remembered. Nothing flows; waves, rings and the bright net on the bottom are sums in the shader, the reflection is a picture of the empty room taken once. For another colour change `tint` in `water.js`, for more or less steam `amount`, for the height of the water `SPACE`. Hair, ribbons and wings stay inside the tub through `basinOf`.
 - `src/light-data.js` holds the light of every lamp, the fire and the sky, worked out ahead of time so the page stays quick. **Run `npm run bake` (about four minutes) after changing the layout, furniture or lamps.** `npm test` fails if it is out of date. After changing how the bake itself works, raise `METHOD` in `tools/bake.mjs`.
 
 three.js 0.187.0 (MIT) is included in `vendor/three`, so nothing loads from outside.
@@ -165,14 +166,15 @@ The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/
 
 ## What everyone does
 
-Whoever you are not lives in the house by themselves, and you can wave, chat and hug (`src/life/`). No chat model and no service: a few simple rules and some chance.
+Whoever you are not lives in the house by themselves, and you can wave, chat, hug and walk hand in hand (`src/life/`). No chat model and no service: a few simple rules and some chance.
 
 - `acts.js` holds the gestures. Each says where the hands go, measured on the figure, so it fits everyone; one line in `ACTS` adds another. Look at it with `node tools/closet.cjs <folder> lotus::act=wave,1.2,stand+read,3,sit`.
 - `habits.js` says how much of each thing everyone does, from 0 to 100, and the modes in 選單 > 動作: 自己的個性, 安靜, 活潑, 跟著你, 自訂. 「跟我來」 next to someone (key 4) turns 跟著你 on and off for them alone. Kept in the browser as `wonderland:life`. Wander's habits come from the notes about him, the others' are guesses.
 - `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
 - Motions that players made themselves (`src/pose/`) get a slider for each resident, and a button for you.
 - Lumo has moods instead (`moods` in `src/lumo/mind.js`).
-- Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms.
+- `hands.js` is walking hand in hand (key G). It steers whoever you hold beside you, behind you where a door or the stairs are narrow, and gives both arms one point to reach for, `acts.link`, so it fits any two heights. `WIDE` is the room between two shoulders, `RUN` how fast you can run together. Lumo takes your hand with a paw (G) or lies in your arms (2); while he does, `mind.led` in `src/lumo/mind.js` says where he is.
+- Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms. `node tests/hands.mjs` walks every pair about, up and down the stairs, and measures how far apart the palms are; `node tests/hands.mjs 7 pets` does Lumo only.
 
 ## Faces
 

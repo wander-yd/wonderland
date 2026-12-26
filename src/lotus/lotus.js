@@ -68,7 +68,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   function follow(dt, { player, seating }) {
     if (Math.hypot(player.x - body.x, player.z - body.z) > 0.9 || Math.abs(player.y - body.y) > 1) { springs.reset(); skirt.reset(); }
     const { x, y, z, facing, vx, vz, wx, wz, moves } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz, moves }); seat = seating; share = seating?.share ?? 0; up = !!seating?.up;
-    if (seat?.pose === 'sit' && seat.h < 0.35) { seat = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += (seat.y - y) * smooth(share); }      // on something low she kneels, as she does at home
+    if (seat?.pose === 'sit' && !seat.along && seat.h < 0.35) { seat = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += (seat.y - y) * smooth(share); }      // on something low she kneels, as she does at home
   }
 
   let next = 2.2, blink = 0;
@@ -83,7 +83,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
     motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); group.updateMatrixWorld(true);
     const raised = s => { const v = eye.set(0, -1, 0).applyQuaternion(bones['upperLeg' + s].quaternion); return Math.atan2(v.z, -v.y); }, free = motion.free && !seat, low = free ? Math.max(motion.state.crouch, Math.min(1, motion.state.fly * 2.5)) : 0, side = s => { const a = raised(s); return { k: smooth(clamp((a - 0.2) / 1.1, 0, 1)), lap: 90 * D - a }; }, thigh = free ? Math.min(raised('L'), raised('R')) + low * Math.abs(raised('L') - raised('R')) / 2 : raised('L'), open = free ? smooth(clamp((thigh - 0.2) / 1.1, 0, 1)) : clamp(thigh / (76 * D), 0, 1);
     if (closet.own) skirt.update(dt, free || seat && seat.pose !== 'lie' ? open : 0, level === 'high' ? calm : 0, !floorLong ? 90 * D - thigh : free ? { pose: 'sit', h: Math.max(0, bones.hips.position.y - 0.12), own: low > 0 } : seat, free ? floorLong ? 1 : 1 - low : seat ? 0 : motion.state.amp, low ? { w: low, L: side('L'), R: side('R') } : null); wings?.update(dt, Math.max(tight, seat ? smooth(clamp(share * 1.5, 0, 1)) : 0), level === 'high' ? calm : 0);
-    group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
+    group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt, seat && { basin: seat.basin, share }); group.updateMatrixWorld(true);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0 || !!motion.act?.shut);
   }
   // s: { x, y, z, facing, h, back } the middle of the seat, its floor, the height of the cushion, and how far behind her the chair's back stands.

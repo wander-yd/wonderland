@@ -77,11 +77,14 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner }) {
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop() }.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
+    // What a hand holds on to while the rest goes on: { L, R }, each as in a pose. A gesture made with one hand changes over to the other (src/life/hands.js).
+    link: null,
     // Everything back at once.
     drop() { now = own = null; leaving = []; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },
-    apply(rig, dt) {
-      if (now && (now.t += dt) > now.long) now = null;
-      const p = now ? now.act.pose(now.t, now.o, manner) : {}, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut;
+    // tied: only what the hands hold on to, in a jump.
+    apply(rig, dt, tied = false) {
+      if (!tied && now && (now.t += dt) > now.long) now = null;
+      const own0 = now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L && !own0.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut;
       for (let i = 0; i < 3; i++) { chest[i] += ((p.chest ?? ZERO)[i] - chest[i]) * k; head[i] += ((p.head ?? ZERO)[i] - head[i]) * k; }
       const turnBy = (b, [x, y, z], share) => { b.rotation.x += x * share * D; b.rotation.y += y * share * D; b.rotation.z += z * share * D; };
       turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65);
