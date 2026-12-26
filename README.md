@@ -229,7 +229,7 @@ A tablet or phone is the camera, and you move whoever you are: head, arms, and w
 
 ## Jumping, crouching, lying down and stairs
 
-Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
+Space jumps, higher while you hold it (0.63 m for a tap, up to 1.05 m; `JUMP` and `HOLD` in `src/moves.js`), X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
 
 - `src/moves.js` holds the rules: how high a jump goes, how fast each way of moving is, how much room it needs. Under something low nobody can stand up, and nobody lies down where there is no floor for it. `src/player.js` uses it for walls, falling and landing on furniture.
 - `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo moves in another way, see below.

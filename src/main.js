@@ -213,9 +213,10 @@ addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { 
 // Jumping, crouching and lying down, by key or by the round buttons on a touch screen. From a seat they all get you up.
 const MOVES = { Space: 'jump', KeyX: 'crouch', KeyZ: 'prone' }, moveButtons = Object.fromEntries(Object.values(MOVES).map(n => [n, $(n)]));
 function move(what) { if (input.still) return; input.used = true; if (rest.seat) sitOrStand(); else if (player.flight) { if (what === 'prone') player.flight.lie(); } else if (what === 'jump') player.moves.jump(); else player.moves.take(what); }
-for (const n in moveButtons) moveButtons[n].addEventListener('click', () => { move(n); view.focus(); });
-// Lumo goes up and down for as long as the first two are held.
-for (const [n, way] of [['jump', 1], ['crouch', -1]]) { const b = moveButtons[n], off = () => { input.held = 0; }; b.addEventListener('pointerdown', e => { if (!player.flight || rest.seat) return; try { b.setPointerCapture(e.pointerId); } catch { /* gone already */ } input.held = way; }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, off); b.addEventListener('contextmenu', e => e.preventDefault()); }
+let tapped = false;                                               // the jump has begun when the finger came down
+for (const n in moveButtons) moveButtons[n].addEventListener('click', e => { if (n !== 'jump' || !e.detail || !tapped) move(n); tapped = false; view.focus(); });
+// Held, the first one jumps higher. Lumo goes up and down for as long as the first two are held.
+for (const [n, way] of [['jump', 1], ['crouch', -1]]) { const b = moveButtons[n], off = () => { input.held = 0; }; b.addEventListener('pointerdown', e => { if (way > 0) { tapped = true; move(n); } else if (!player.flight) return; if (rest.seat) return; try { b.setPointerCapture(e.pointerId); } catch { /* gone already */ } input.held = way; }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, off); b.addEventListener('contextmenu', e => e.preventDefault()); }
 let flies = null;
 function nameMoves() {
   if (flies === !!player.flight) return; flies = !!player.flight; if (flies && !still) guide.tip('按住空白鍵升高，按住 X 下降，到了地面就用走的', '按住右邊的向上、向下按鈕升降，到了地面就用走的');
@@ -373,7 +374,7 @@ let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
-  if (player.flight) player.flight.rise = go.rise ?? 0;
+  player.moves.held = go.rise > 0; if (player.flight) player.flight.rise = go.rise ?? 0;
   if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));
   // Through your own eyes and in front of a mirror, your body turns with your look, so that you face yourself.
   if (!seated && glass.on && !camera.dist && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;

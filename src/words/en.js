@@ -128,7 +128,7 @@ export default {
   // The apps: a newer version
   '有新版本': 'New version', '下載': 'Download', '以後再說': 'Later',
   // Jumping, crouching, lying down
-  '跳': 'Jump', '趴下': 'Lie face down', '空白鍵': 'Space', 
+  '跳': 'Jump', '趴下': 'Lie face down', '空白鍵': 'Space', '按住跳得更高': 'Hold it to jump higher', 
   '升高': 'Go up', '下降': 'Go down', '按住空白鍵升高，按住 X 下降': 'Hold Space to go up, hold X to go down', '按住空白鍵升高，按住 X 下降，到了地面就用走的': 'Hold Space to go up and X to go down; on the floor Lumo walks', '按住右邊的向上、向下按鈕升降，到了地面就用走的': 'Hold the up and down buttons at the right; on the floor Lumo walks', 
   '飛高': 'Fly higher', '按住；在地上按一下就飛起來': 'Hold; on the ground, a press takes off', '飛低': 'Fly lower', '按住；到了地面就用走的': 'Hold; at the ground you walk', '微笑、驚訝、難過、生氣、自然': 'Smile, surprised, sad, angry, natural', '表情、動作和日常': 'Faces, moves and days',
 };

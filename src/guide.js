@@ -18,7 +18,7 @@ const FIRST = [
 const GROUPS = [
   ['移動', [
     { what: '跑步', keys: 'Shift', touch: '@left', note: '按住再走', tapNote: '左手拖遠一點' },
-    { what: '跳', keys: '空白鍵', touch: '@jump', not: 'lumo' },
+    { what: '跳', keys: '空白鍵', touch: '@jump', note: '按住跳得更高', not: 'lumo' },
     { what: '飛高', keys: '空白鍵', touch: '@jump', note: '按住；在地上按一下就飛起來', only: 'lumo' },
     { what: '飛低', keys: 'X', touch: '@crouch', note: '按住；到了地面就用走的', only: 'lumo' },
     { what: '蹲下', keys: 'X', touch: '@crouch', note: '再按一次起來', not: 'lumo' },
