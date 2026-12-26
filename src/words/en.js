@@ -120,5 +120,5 @@ export default {
   // Jumping, crouching, lying down
   '升高': 'Go up', '下降': 'Go down', '當 Lumo 的時候': 'While you are Lumo', '按住空白鍵升高，按住 X 下降': 'Hold Space to go up, hold X to go down', '到了地面就用走的，按空白鍵再飛起來': 'On the floor Lumo walks; Space takes off again', 'Z 趴在地上': 'Z lies down on the floor',
   '按住右邊的向上、向下按鈕升高、下降': 'Hold the up or down button at the right', '到了地面就用走的，點向上再飛起來': 'On the floor Lumo walks; tap up to take off again', '「趴下」按鈕趴在地上': 'The lie-down button lies down on the floor', '按住空白鍵升高，按住 X 下降，到了地面就用走的': 'Hold Space to go up and X to go down; on the floor Lumo walks', '按住右邊的向上、向下按鈕升降，到了地面就用走的': 'Hold the up and down buttons at the right; on the floor Lumo walks',
-  '跳': 'Jump', '趴下': 'Lie face down', '蹲下、趴下': 'Crouch, lie face down', 'X 蹲下，Z 趴下，再按一次起來': 'X to crouch, Z to lie down, again to get up', '空白鍵': 'Space', '右邊的「跳」按鈕': 'The jump button at the right', '右邊的「蹲下」「趴下」按鈕，再按一次起來': 'The crouch and lie-down buttons at the right, again to get up',
+  '跳': 'Jump', '趴下': 'Lie face down', '蹲下、趴下': 'Crouch, lie face down', 'X 蹲下，Z 趴下，再按一次起來': 'X to crouch, Z to lie down, again to get up', '空白鍵，按住跳得更高': 'Space, hold it to jump higher', '右邊的「跳」按鈕，按住跳得更高': 'The jump button at the right, hold it to jump higher', '右邊的「蹲下」「趴下」按鈕，再按一次起來': 'The crouch and lie-down buttons at the right, again to get up',
 };

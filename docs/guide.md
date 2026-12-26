@@ -46,7 +46,7 @@
 3. 改成 `JUMP = 6`，存檔。
 4. 回到瀏覽器，按 Ctrl+F5 重新整理，按空白鍵。
 
-`JUMP` 是離地那一刻往上的速度。玩夠了就改回 3.9。
+`JUMP` 是離地那一刻往上的速度。輕按和按住都會變高，按住會更高。玩夠了就改回 3.9。
 
 ## 從打開網頁到看見畫面
 
@@ -221,7 +221,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 想改 | 開這個檔 | 找這個 | 烘焙 |
 |---|---|---|---|
 | 走路、跑步速度 | `src/moves.js` | `SPEED` | |
-| 跳多高 | `src/moves.js` | `JUMP`，往上的速度；`FALL`，往下拉的力 | |
+| 跳多高 | `src/moves.js` | `JUMP`，往上的速度；`FALL`，往下拉的力；`HOLD`，按住時往下拉的力，越小跳得越高 | |
 | 天空和霧的顏色 | `src/forest.js` | `DUSK` | |
 | 整體曝光 | `src/main.js` | `toneMappingExposure` | |
 | 家具位置、大小 | `src/layout.js` | `furniture`，座位在 `seats` | 要 |
