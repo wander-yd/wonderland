@@ -1,6 +1,6 @@
 // What you can do with someone who is near, as buttons over the picture and as keys, and the page in the menu: your own gestures, and how everyone spends the day.
 import { t, language } from '../words.js';
-import { MODES, SMALL, TRIPS, YOU, LUMO } from './habits.js';
+import { MODES, SMALL, TRIPS, YOU, LUMO, ROOM } from './habits.js';
 
 const GESTURES = [['wave', '揮手'], ['nod', '點頭'], ['laugh', '笑'], ['stretch', '伸懶腰'], ['yawn', '打呵欠'], ['think', '想事情'], ['hair', '撥頭髮'], ['sway', '輕輕搖擺'], ['read', '看書'], ['drink', '喝熱飲'], ['gaze', '靜靜看著'], ['warm', '暖手']];
 
@@ -24,7 +24,7 @@ export function addLife({ menu, life, people, who, focus, posing = () => false }
   menu.add({ tab: 'acts', kind: 'text', get: () => MODES.find(([id]) => id === habits.mode(one()))[2] });
   // Your own mix: how much of each. Moving one shows it once.
   const slider = (what, zh, when, show) => menu.add({ tab: 'acts', kind: 'slider', zh, when: () => custom() && when(), get: () => habits.get(one(), what), set: v => { habits.set(one(), what, v); if (show && v) life.show(one(), what); }, show: () => String(habits.get(one(), what)) });
-  const person = () => one() !== 'lumo'; slider('lively', '活動量', person); for (const [k, zh] of SMALL) slider(k, zh, person, true); for (const [k, zh] of [...TRIPS, ...YOU]) slider(k, zh, person); for (const [k, zh] of LUMO) slider(k, zh, () => !person());
+  const person = () => one() !== 'lumo'; slider('lively', '活動量', person); for (const [k, zh] of SMALL) slider(k, zh, person, true); for (const [k, zh] of [...TRIPS, ...YOU]) slider(k, zh, () => person() && (k !== 'room' || !!ROOM[one()])); for (const [k, zh] of LUMO) slider(k, zh, () => !person());
   // Movements that were made by hand get a slider each, as they come.
   const rows = new Set(), follow = () => { for (const [id, name] of made()) if (!rows.has(id)) { rows.add(id); slider(id, name, () => person() && made().some(([k]) => k === id)); } };
   menu.add({ tab: 'acts', kind: 'button', zh: '全部角色都用這個模式', run: () => { const m = habits.mode(one()); for (const [id] of people) habits.choose(id, m); menu.refresh(); } });
