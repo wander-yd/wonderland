@@ -15,7 +15,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   // The keys, the row in the menu, and that it lasts through a new figure.
   const feel = () => p.evaluate(() => wonderland.wander().him.face?.feel ?? null); await p.keyboard.press('5'); assert.equal(await feel(), 'smile'); await p.keyboard.press('5'); assert.equal(await feel(), null); await p.keyboard.press('7'); assert.equal(await feel(), 'sad');
   await p.evaluate(() => wonderland.wander().remake({ legs: 1.02 })); assert.equal(await feel(), 'sad', 'a new figure forgets it'); await p.keyboard.press('9'); assert.equal(await feel(), null);
-  assert(await p.evaluate(() => { wonderland.menu.open(true); wonderland.menu.show('acts'); return [...document.querySelectorAll('#page-acts button')].some(b => b.textContent === '驚訝' && b.closest('fieldset,.many')); }));
+  assert(await p.evaluate(() => { wonderland.menu.open(true); wonderland.menu.show('mood'); return [...document.querySelectorAll('#page-mood button')].some(b => b.textContent === '驚訝' && b.closest('fieldset,.many')); }));
   await p.evaluate(() => wonderland.wander().remake({ skin: '#cfa07c' })); assert(await p.evaluate(() => !wonderland.wander().him.face)); await p.evaluate(() => { wonderland.menu.refresh(); for (let i = 0; i < 300; i++) wonderland.step(1 / 60); });
   assert.deepEqual(bad, []); console.log('no errors'); await b.close(); s.close();
 })().catch(e => { console.error(e); process.exit(1); });
