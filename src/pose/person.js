@@ -15,7 +15,7 @@ export const PARTS = [['head', '頭'], ['chest', '上身'], ['hips', '全身'], 
 // How far joints go, in degrees: bend (x), turn (y), tilt (z). bones: who shares the movement, and how much of it.
 const FREE = [-180, 180], TURNS = {
   head: { bones: { neck: 0.4, head: 0.6 }, x: [-50, 50], y: [-80, 80], z: [-40, 40] }, chest: { bones: { spine: 0.5, chest: 0.5 }, x: [-40, 75], y: [-60, 60], z: [-40, 40] }, hips: { bones: { hips: 1 }, x: FREE, y: FREE, z: FREE },
-  hand: { x: [-75, 75], y: [-90, 90], z: [-35, 35] }, foot: { x: [-35, 60], y: [-35, 35], z: [-25, 25] },
+  hand: { x: [-75, 75], y: [-90, 90], z: [-35, 35] }, foot: { x: [-45, 60], y: [-35, 35], z: [-25, 25] },
 };
 const NAMES = { x: '前後', y: '轉向', z: '側傾' }, ELBOW = 150, KNEE = 155, SWING = [-110, 110];
 
@@ -76,7 +76,8 @@ export function createPerson(at) {
 
   // The lowest part of the body over the floor, and the foot's own sole.
   const sole = V(), low = () => { let y = Infinity; const see = (n, r) => { y = Math.min(y, P[n].y - r * size); }; for (const s of 'LR') { for (const z of [-0.045 * size, at['toe' + s].z - at['foot' + s].z]) y = Math.min(y, sole.set(0, -at['foot' + s].y, z).applyQuaternion(W['foot' + s]).add(P['foot' + s]).y); see('lowerLeg' + s, 0.05); see('hand' + s, 0.03); see('lowerArm' + s, 0.035); } see('hips', 0.09); see('chest', 0.09); see('head', 0.08); y = Math.min(y, sole.set(0, 0.16 * size, 0).applyQuaternion(W.head).add(P.head).y - 0.05 * size); return y; };
-  const lift = () => { const y = low(); if (y < 0) { hip.y -= y; follow(); } };
+  // Nothing goes into the floor: hands move up along it first, and what still doesn't fit lifts the whole body.
+  const lift = () => { for (const s of 'LR') { const l = LIMB['arm' + s], y = 0.036 * size; if (P[l.c].y < y && P[l.a].y > y) bring(l, P[l.c].clone().setY(y), swivel(l, look(l))); } const y = low(); if (y < 0) { hip.y -= y; follow(); } };
   // Out of the trunk and the head: a hand lies on the body, not in it.
   function outside(to) {
     const a = P.hips, b = P.neck, ab = V().subVectors(b, a), t = clamp(V().subVectors(to, a).dot(ab) / ab.lengthSq(), 0, 1), r = 0.1 * size, near = a.clone().addScaledVector(ab, t), way = V().subVectors(to, near), d = way.length();
@@ -106,7 +107,7 @@ export function createPerson(at) {
         const legs = ['L', 'R'].filter(planted).map(s => { const l = LIMB['leg' + s]; return { l, to: P[l.c].clone(), foot: W[l.c].clone(), turn: swivel(l, look(l)) }; }); hip.copy(to); hip.y = Math.max(hip.y, 0.1 * size); follow();
         const ahead = V(0, 0, 1).applyQuaternion(W.hips).setY(0); if (ahead.lengthSq() < 0.05) ahead.set(0, 0, 1); ahead.normalize();
         for (const { l, to, foot, turn } of legs) {                  // too low for the knees: the feet slide forward, and you end up sitting on the floor
-          const root = P[l.a], near = Math.sqrt(l.u ** 2 + l.l ** 2 + 2 * l.u * l.l * Math.cos(l.most * D)) * 1.15, d = V().subVectors(to, root), b = d.dot(ahead), c = d.lengthSq() - near * near; if (c < 0) to.addScaledVector(ahead, -b + Math.sqrt(b * b - c));
+          const root = P[l.a], up = smooth(hip.y / H, 0.1, 0.42), near = Math.sqrt(l.u ** 2 + l.l ** 2 + 2 * l.u * l.l * Math.cos(l.most * D)) * 1.15 * up + reach(l) * 0.76 * (1 - up), d = V().subVectors(to, root), b = d.dot(ahead), c = d.lengthSq() - near * near; if (c < 0) to.addScaledVector(ahead, -b + Math.sqrt(b * b - c));
           stand(l, to, turn, foot);
         }
       } else if (/^(elbow|knee)/.test(id)) {
