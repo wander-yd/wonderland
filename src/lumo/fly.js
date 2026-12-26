@@ -46,7 +46,7 @@ export function createFlight(p, world) {
   Object.defineProperties(f, { walking: { get: () => f.land && !!f.on }, over: { get: () => (f.lift - HOVER) * (1 - f.rest) } });      // over: how much higher than usual he is, for the camera
 
   // dx, dz: which way, length 0 to 1. f.rise: 1 up, -1 down, 0 stay.
-  f.update = (dt, dx, dz, run) => {
+  f.update = (dt, dx, dz, run, pace = Infinity) => {
     if (!(dt > 0)) return; p.met = null; if (!put && (p.y !== last[1] || Math.hypot(p.x - last[0], p.z - last[2]) > 0.5)) f.reset();
     if (put) { put = false; f.alt = p.y + HOVER; } const was = f.alt; let rise = f.rise; if (held) { if (rise) rise = 0; else held = false; }     // a key still down from getting up does not count
     const push = Math.hypot(dx, dz); if (f.lying && (push > 0.1 || rise > 0)) f.lying = false;
@@ -62,7 +62,7 @@ export function createFlight(p, world) {
     f.alt = y; f.under = s.y;
 
     // Then ahead: in small moves, one axis at a time, so that he slides along things.
-    const top = (f.on ? run ? PACE.run : PACE.walk : run ? PACE.dash : PACE.fly), ease = 1 - Math.exp(-dt * (f.on ? 12 : 8));
+    const top = Math.min(pace, f.on ? run ? PACE.run : PACE.walk : run ? PACE.dash : PACE.fly), ease = 1 - Math.exp(-dt * (f.on ? 12 : 8));
     p.wx = dx * top; p.wz = dz * top; p.vx += (p.wx - p.vx) * ease; p.vz += (p.wz - p.vz) * ease;
     const n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / 0.06)), [x0, z0, x1, z1] = outdoors.bounds, ox = p.x, oz = p.z;
     for (let i = 0; i < n; i++) for (const [k, v, lo, hi] of [['x', 'vx', x0, x1], ['z', 'vz', z0, z1]]) {
