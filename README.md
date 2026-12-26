@@ -38,3 +38,14 @@ One closet for everyone (`src/wardrobe/`): every character can wear every outfit
 - Tests: `node tests/closet.mjs`, and `node tools/wardrobe.cjs` in a browser.
 
 The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/lotus.js`, files in `src/lotus/six/`, `longskirt.js` for the floor-length skirt, `wings.js`); everything else goes over the first. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room.
+
+## Poses and motions
+
+選單 > 姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
+
+- `person.js` and `lumo.js` are the bodies: which parts can be dragged, how the rest follows, and how far each joint goes. `src/grips.js` draws the dots you drag, for mouse and touch.
+- `studio.js` holds who is posed, with undo, redo and reset. A pose passes on when a figure is rebuilt. `page.js` is the page in the menu and `drawing.js` the small stick figures.
+- `library.js` saves in the browser: `wonderland:poses` and `wonderland:motions`, each `{ v: 1, list }`. A pose is the turn of each joint from rest and the height of the hips as a share, so it fits every body.
+- `motion.act` and `motion.hold` (`src/wander/motion.js`, `src/lumo/move.js`) take over after the usual movement: each is null or `{ apply(rig, dt), legs }`. `act` is for gestures, `hold` for a pose set by hand, which wins.
+- From other code: `wonderland.motions` has `list`, `get`, `follow` and `player(id, { loop })`, which gives something to put in `motion.act`. `wonderland.pose.release(id)` lets go of someone.
+- Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.

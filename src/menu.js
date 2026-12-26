@@ -2,13 +2,13 @@
 //
 //   menu.add({ tab: 'rooms', kind: 'pictures', zh: 'Daisy 的臥室', options: [{ id, zh, pic }], get: () => id, set: async id => {}, go: () => {} });
 //
-// Kinds: pictures (cards with a preview; tall or small ones side by side), colours, pick (a few words side by side), switch, slider, button, buttons (many small ones; get() is the one in use), text, list (what it does, and the ways to do it).
+// Kinds: pictures (cards with a preview; tall or small ones side by side), colours, pick (a few words side by side), switch, slider, button, buttons (many small ones; get() is the one in use), text, list (what it does, and the ways to do it), own.
 // Write rows in Chinese; the menu shows them in the chosen language (words.js). In a pick, [value, name, true] is a name to leave as it is.
 // A slider can print its value: show: () => '110%'.
 // Rows call `set` when touched and read `get` again after every change, so other ways of switching stay in step: call menu.refresh() from those.
 import { t, say, language } from './words.js';
 
-const TABS = [['rooms', '佈置'], ['maker', '捏角色'], ['acts', '動作'], ['picture', '畫面'], ['sound', '聲音'], ['walk', '走動'], ['guide', '操作']];
+const TABS = [['rooms', '佈置'], ['maker', '捏角色'], ['acts', '動作'], ['pose', '姿勢'], ['picture', '畫面'], ['sound', '聲音'], ['walk', '走動'], ['guide', '操作']];
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 let serial = 0;
 
@@ -44,6 +44,7 @@ const KINDS = {
       const all = item.options().map(([o, zh, name]) => [o, name ? zh : t(zh)]), now = JSON.stringify(all), v = item.get?.(); if (now !== was) { was = now; row.replaceChildren(...all.map(([o, text]) => make('button', { type: 'button', textContent: text, onclick: () => act(() => item.run(o)) }))); } all.forEach(([o], i) => row.children[i].setAttribute('aria-pressed', o === v));
     }];
   },
+  own: (item, act) => item.build(act),                    // rows of another kind: build(act) returns [element, read], and act(f) runs f and reads every row again
   text(item) { const p = make('p'); return [p, () => { if (item.html) p.innerHTML = item.html(); else p.textContent = t(item.get()); }]; },
 };
 

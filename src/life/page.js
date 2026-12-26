@@ -4,19 +4,19 @@ import { MODES, SMALL, TRIPS, YOU, LUMO } from './habits.js';
 
 const GESTURES = [['wave', '揮手'], ['nod', '點頭'], ['laugh', '笑'], ['stretch', '伸懶腰'], ['yawn', '打呵欠'], ['think', '想事情'], ['hair', '撥頭髮'], ['sway', '輕輕搖擺'], ['read', '看書'], ['drink', '喝熱飲'], ['gaze', '靜靜看著'], ['warm', '暖手']];
 
-// people: [[id, name]]. life: life.js. motions: () => what others have made to move to, or null.
-export function addLife({ menu, life, people, motions, who, focus }) {
+// people: [[id, name]]. life: life.js.
+export function addLife({ menu, life, people, who, focus, posing = () => false }) {
   const { habits } = life, $ = id => document.getElementById(id), row = $('meet'), buttons = { wave: $('wave'), talk: $('talk'), hug: $('hug') }; let shown = '', about = people[0][0];
   const run = { wave: () => life.wave(), talk: () => life.chat(), hug: () => life.hug() }; for (const k in buttons) buttons[k].addEventListener('click', () => { run[k](); focus(); });
-  addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = { Digit1: 'wave', Digit2: 'talk', Digit3: 'hug', Numpad1: 'wave', Numpad2: 'talk', Numpad3: 'hug' }[e.code]; if (k) run[k](); });
+  addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.type === 'text' || posing()) return; const k = { Digit1: 'wave', Digit2: 'talk', Digit3: 'hug', Numpad1: 'wave', Numpad2: 'talk', Numpad3: 'hug' }[e.code]; if (k) run[k](); });
   function offer() {
-    const { near, can } = life, name = near?.zh ?? '', talking = !!life.talking;
+    const { near: by, can } = life, near = posing() ? null : by, name = near?.zh ?? '', talking = !!life.talking;
     const text = { wave: near && can.wave && !talking && !life.busy ? t('揮手') : '', talk: talking ? t('結束聊天') : near && can.chat && !life.busy ? t('和 {name} 聊天', { name }) : '', hug: !near || life.busy ? '' : can.stroke ? t('摸摸') : can.hug ? t('擁抱') : '' };
     const now = JSON.stringify(text); if (now === shown) return; shown = now; for (const k in buttons) { buttons[k].hidden = !text[k]; buttons[k].firstElementChild.textContent = text[k]; } row.hidden = !Object.values(text).some(Boolean);
   }
   language.follow(() => { shown = ''; });
 
-  const made = () => (motions()?.list() ?? []).map(m => ['m:' + m.id, m.name, true]);
+  const made = () => life.made().map(m => ['m:' + m.id, m.name, true]);
   menu.add({ tab: 'acts', kind: 'buttons', zh: '你來做動作', when: () => life.can.wave, options: () => [...GESTURES, ...made()], get: () => life.doing, run: name => life.gesture(name) });
   const others = () => people.filter(([id]) => id !== who()), one = () => others().some(([id]) => id === about) ? about : about = others()[0][0], custom = () => habits.mode(one()) === 'custom';
   menu.add({ tab: 'acts', kind: 'pick', zh: '誰的日常', options: () => others().map(([id, name]) => [id, name, true]), get: one, set: id => { about = id; } });

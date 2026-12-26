@@ -117,7 +117,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
 
   // One small movement, and the while until the next.
-  const wants = r => { const s = habits.now(r.id), sit = seated(r), list = SMALL.filter(([k]) => !(k === 'sway' && sit)).map(([k]) => [k, s[k] * (k === 'read' && !sit ? 0.3 : 1)]); for (const c of motions()?.list() ?? []) if (c.pose === 'any' || c.pose === (sit ? 'sit' : 'stand')) list.push(['m:' + c.id, s['m:' + c.id] ?? 0]); return list; };
+  const made = () => (motions()?.list() ?? []).filter(c => (motions().get(c.id)?.kind ?? 'person') === 'person');
+  const wants = r => { const s = habits.now(r.id), sit = seated(r), list = SMALL.filter(([k]) => !(k === 'sway' && sit)).map(([k]) => [k, s[k] * (k === 'read' && !sit ? 0.3 : 1)]); for (const c of made()) if (c.pose === 'any' || c.pose === (sit ? 'sit' : 'stand')) list.push(['m:' + c.id, s['m:' + c.id] ?? 0]); return list; };
   function start(a, name) {                         // how long it takes
     if (!name.startsWith('m:')) { a.play(name); return ACTS[name].long; }
     const id = name.slice(2), c = motions()?.get(id); if (!c) return 0; a.play2(motions().player(id, { loop: false })); return c.seconds ?? 4;
@@ -275,8 +276,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const begin = () => { release(cast.who); const a = mine(); if (a) { const w = cast.now.here.wears; cast.now.here.motion.manner.raise = LOW.has(w) ? -0.1 : 1; } return a; };
 
   const life = {
-    nav, all, habits, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging; },
-    out: id => !!byId(id)?.abroad, watch: id => { const r = byId(id); return r && !r.abroad ? gaze(r) : undefined; },
+    nav, all, habits, made, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging; },
+    out: id => !!byId(id)?.abroad, seated: id => { const r = byId(id); return r && here(r) ? seated(r) : undefined; }, watch: id => { const r = byId(id); return r && !r.abroad ? gaze(r) : undefined; },
     // What you look at while you are with someone.
     get eyes() { const r = chat ?? hugging?.r; if (!r || hugging?.on && cast.who !== 'lumo') return null; return headOf(r.home()?.motion, life.at ??= new THREE.Vector3()); },
     can: { get hug() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo' && !!mine() && size() > 1.25 && size() < 1.85; }, get stroke() { return !!near && (near.id === 'lumo' ? !!mine() : cast.who === 'lumo'); }, get chat() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo'; }, get wave() { return !!mine(); } },

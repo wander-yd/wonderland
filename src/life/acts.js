@@ -64,16 +64,17 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner }) {
     out.multiplyScalar(size); if (p.on === 'chest') return out;
     bones.neck.updateMatrix(); bones.head.updateMatrix(); return out.applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix);
   }
+  let leaving = []; const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
   const acts = {
     get name() { return now?.name ?? null; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
     // Whether anything is going on, also while the arms are still on their way back.
-    get busy() { return !!now || !!own && !own.done; },
-    play(name, o = {}) { own?.stop?.(); own = null; now = ACTS[name] ? { name, act: ACTS[name], t: 0, o, long: o.long ?? ACTS[name].long } : null; return !!now; },
+    get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
+    play(name, o = {}) { letGo(); now = ACTS[name] ? { name, act: ACTS[name], t: 0, o, long: o.long ?? ACTS[name].long } : null; return !!now; },
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop() }.
-    play2(player) { now = null; own = player; },
-    stop() { now = null; own?.stop?.(); },
+    play2(player) { letGo(); now = null; own = player; },
+    stop() { now = null; letGo(); },
     // Everything back at once.
-    drop() { now = own = null; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },
+    drop() { now = own = null; leaving = []; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },
     apply(rig, dt) {
       if (now && (now.t += dt) > now.long) now = null;
       const p = now ? now.act.pose(now.t, now.o, manner) : {}, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut;
@@ -94,7 +95,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner }) {
         three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, smooth(h.w))); });
       }
       hold(p.holds);
-      if (own) { own.apply(rig, dt); if (own.done) own = null; }
+      for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) own = null; }
     },
   };
   // A thing in the hands: it stays between them until they have come down again.

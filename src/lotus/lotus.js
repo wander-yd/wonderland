@@ -53,6 +53,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   // Looking: the head follows within what a neck can do, the eyes are painted, so the head does all of it.
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, on: false, allow: true }, eye = new THREE.Vector3(), q = new THREE.Quaternion();
   function look(dt, who) {
+    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0; gaze.on = false;
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - body.facing);
@@ -78,7 +79,8 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
       if (up && share === 0) { seat = null; up = false; }
     }
     motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); group.updateMatrixWorld(true);
-    q.copy(bones.upperLegL.quaternion); const v = eye.set(0, -1, 0).applyQuaternion(q), thigh = Math.atan2(v.z, -v.y), open = clamp(thigh / (76 * D), 0, 1); if (closet.own) skirt.update(dt, seat && seat.pose !== 'lie' ? open : 0, level === 'high' ? calm : 0, floorLong ? seat : 90 * D - thigh, seat ? 0 : motion.state.amp); wings?.update(dt, Math.max(tight, seat ? smooth(clamp(share * 1.5, 0, 1)) : 0), level === 'high' ? calm : 0);
+    const raised = s => { const v = eye.set(0, -1, 0).applyQuaternion(bones['upperLeg' + s].quaternion); return Math.atan2(v.z, -v.y); }, free = motion.free && !seat, thigh = free ? Math.min(raised('L'), raised('R')) : raised('L'), open = free ? smooth(clamp((thigh - 0.2) / 1.1, 0, 1)) : clamp(thigh / (76 * D), 0, 1);
+    if (closet.own) skirt.update(dt, free || seat && seat.pose !== 'lie' ? open : 0, level === 'high' ? calm : 0, !floorLong ? 90 * D - thigh : free ? { pose: 'sit', h: Math.max(0, bones.hips.position.y - 0.12) } : seat, free ? 1 : seat ? 0 : motion.state.amp); wings?.update(dt, Math.max(tight, seat ? smooth(clamp(share * 1.5, 0, 1)) : 0), level === 'high' ? calm : 0);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0 || !!motion.act?.shut);
   }

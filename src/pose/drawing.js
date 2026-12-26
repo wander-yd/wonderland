@@ -1,0 +1,15 @@
+// A small drawing of a pose, for the cards in the menu. Made from the pose itself, so nothing has to be stored for it.
+import * as THREE from 'three';
+const SVG = 'http://www.w3.org/2000/svg', LINES = { person: [['hips', 'chest', 'neck'], ...['R', 'L'].flatMap(s => [['upperLeg' + s, 'lowerLeg' + s, 'foot' + s, 'toe' + s], ['upperArm' + s, 'lowerArm' + s, 'hand' + s]])], lumo: [['tail5', 'tail4', 'tail3', 'tail2', 'tail1', 'hips', 'chest', 'neck', 'head']] };
+
+// body: person.js or lumo.js in the pose. from: which way it is seen, in radians.
+export function drawPose(body, from = 0.45) {
+  const lumo = !body.P.upperArmL, c = Math.cos(from), s = Math.sin(from), flat = p => [p.x * c - p.z * s, -p.y, p.x * s + p.z * c], at = n => flat(body.P[n]), size = lumo ? 0.35 : body.at.head.y * 1.13, lines = LINES[lumo ? 'lumo' : 'person'].map(l => l.map(at));
+  if (lumo) for (const n of ['foreR', 'hindR', 'foreL', 'hindL']) lines.push([at(n), flat(body.point(n))]);
+  const top = lumo ? flat(body.point('head')) : flat(new THREE.Vector3(0, 0.09 * size, 0.01).applyQuaternion(body.W.head).add(body.P.head)), all = [...lines.flat(), top], x = all.map(p => p[0]), y = all.map(p => p[1]), X = [Math.min(...x), Math.max(...x)], Y = [Math.min(...y), Math.max(...y)], w = Math.max(X[1] - X[0] + size * 0.24, (Y[1] - Y[0] + size * 0.24) * 0.8, size * 0.7), h = w / 0.8;
+  const make = (tag, set) => { const e = document.createElementNS(SVG, tag); for (const k in set) e.setAttribute(k, set[k]); return e; }, n = v => v.toFixed(4);
+  const svg = make('svg', { viewBox: `${n((X[0] + X[1] - w) / 2)} ${n((Y[0] + Y[1] - h) / 2)} ${n(w)} ${n(h)}`, 'aria-hidden': 'true' }), middle = lines.flat().reduce((a, p) => a + p[2], 0) / lines.flat().length;
+  // The far side is paler, and drawn first.
+  for (const l of lines.map(l => [l, l.reduce((a, p) => a + p[2], 0) / l.length]).sort((a, b) => a[1] - b[1])) svg.append(make('path', { d: 'M' + l[0].map(p => n(p[0]) + ' ' + n(p[1])).join('L'), fill: 'none', stroke: l[1] < middle - 0.02 * size ? '#9a8f85' : '#4a423b', 'stroke-width': n(size * 0.06), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  svg.append(make('circle', { cx: n(top[0]), cy: n(top[1]), r: n(size * (lumo ? 0.13 : 0.078)), fill: '#4a423b' })); return svg;
+}

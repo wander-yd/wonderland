@@ -74,7 +74,7 @@ export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 
     }
     if (on) { seat.pose === 'kneel' ? hold(0.12, 0.12) : (hold(0.115, 0.095), hold(0.075, 0.09, 0.09, 0.06, 1)); if (seat.pose === 'kneel') for (let c = 0; c < N; c++) for (let i = 1; i <= n; i++) now[c][i].y = Math.max(now[c][i].y, mix(LOW, POOL + 0.02 * Math.max(0, Math.cos(A[c])) ** 2 - 0.024 * (i / n) ** 4, k)); }
     for (const col of now) for (const p of col) p.sub(hipP).applyQuaternion(back);
-    if (!on) stride(walk);
+    stride(walk);
     for (let c = 0; c < N; c++) for (let i = 1; i <= n; i++) { const b = bones[`skirt${c}_${i}`]; b.position.copy(now[c][i]); basis(now, c, i, b.quaternion).multiply(flat[c][i]); }
   }
   return { update, reset() { fresh = true; }, now, rest };

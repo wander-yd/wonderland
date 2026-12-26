@@ -50,8 +50,12 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
     const shut = blink < 0.13 || me.eyes < 0.4; for (const s of 'LR') { meshes['eye' + s].visible = !shut; meshes['lid' + s].visible = shut; }
 
     const level = Math.hypot(me.vx, me.vz); pitch += (limit(-Math.atan2(me.vy, level + 0.35) * 0.55, 0.5) * (1 - low) - pitch) * ease(3); bank += (limit(-me.turn * 0.16 * Math.min(1, level * 2), 0.35) - bank) * ease(3);
-    group.position.set(me.x, me.y - MID, me.z); group.rotation.set(pitch, me.facing, bank);
+    group.position.set(me.x, me.y - MID, me.z); group.rotation.set(pitch, me.facing, bank); api.act?.apply(rig, dt); api.hold?.apply(rig, dt);
   }
-  return { update, settle(me) { for (let i = 0; i < 90; i++) update(1 / 30, me); } };
+  // As in src/wander/motion.js: act and hold may have the last word over the bones.
+  const rig = { group, bones, at: jointsOf(bones) }, api = { update, rig, act: null, hold: null, settle(me) { for (let i = 0; i < 90; i++) update(1 / 30, me); } };
+  return api;
 }
+// Where every joint is in Lumo as he was modeled.
+function jointsOf(bones) { const at = {}, find = n => at[n] ??= bones[n].parent?.isBone ? bones[n].position.clone().add(find(bones[n].parent.name)) : bones[n].position.clone(); for (const n in bones) find(n); return at; }
 const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };

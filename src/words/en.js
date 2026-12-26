@@ -71,4 +71,15 @@ export default {
   '換房間佈置': 'Change a room’s look', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前按 E': 'Press E at the butterfly picture, red ribbons or three rings by the door', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前點「換佈置」': 'Tap “Change to” at the butterfly picture, red ribbons or three rings by the door',
   '在廚房冰箱前按 E': 'Press E at the kitchen fridge', '在冰箱前點「打開冰箱」': 'Tap “Open the fridge” in front of it', '換衣服': 'Change clothes', '在二樓衣帽間的衣櫃前按 E': 'Press E at the closet in the dressing room upstairs', '在二樓衣帽間的衣櫃前點「打開衣櫃」': 'Tap “Open the closet” in the dressing room upstairs',
   '打開、關閉選單': 'Open and close the menu', '打開選單': 'Open the menu',
+
+  // Posing by hand, and motions
+  '姿勢': 'Pose', '做什麼': 'What to do', '擺姿勢': 'Pose', '做動作': 'Motion', '擺誰': 'Who', '復原': 'Undo', '重做': 'Redo', '重設': 'Reset', '左右翻轉': 'Mirror', '貼地': 'To the floor', '左右同動': 'Move both sides',
+  '部位': 'Part', '頭': 'Head', '上身': 'Upper body', '全身': 'Whole body', '左手': 'Left hand', '右手': 'Right hand', '左手肘': 'Left elbow', '右手肘': 'Right elbow', '左腳': 'Left foot', '右腳': 'Right foot', '左膝': 'Left knee', '右膝': 'Right knee',
+  '左前腳': 'Left front paw', '右前腳': 'Right front paw', '左後腳': 'Left back paw', '右後腳': 'Right back paw', '尾巴中段': 'Middle of tail', '尾巴尖': 'Tip of tail',
+  '前後': 'Bend', '轉向': 'Turn', '側傾': 'Tilt', '彎曲': 'Bend', '手肘方向': 'Elbow side', '膝蓋方向': 'Knee side',
+  '存好的姿勢': 'Saved poses', '儲存現在的姿勢': 'Save this pose', '擺這個姿勢': 'Use this pose', '刪除': 'Delete', '瀏覽器存不下，關掉網頁後就會不見。': 'Your browser can’t store this, so it will be gone when you close the page.',
+  '我的動作': 'My motions', '＋ 新動作': '+ New motion', '動作 {n}': 'Motion {n}', '動作': 'Motion', '動作的名字': 'Name of the motion', '▶ 播放（{seconds} 秒）': '▶ Play ({seconds} s)', '■ 停止': '■ Stop', '一格一格的姿勢': 'Poses in order', '加一格': 'Add a pose', '往前移': 'Earlier', '往後移': 'Later', '刪除這格': 'Delete this one',
+  '{seconds} 秒': '{seconds} s', '換到這格': 'Get here in', '停留': 'Hold for', '速度': 'Speed', '循環': 'Loop', '只動上半身': 'Upper body only', '再按一次就刪除': 'Press again to delete', '刪除這個動作': 'Delete this motion',
+  '放開，回到平常的樣子': 'Let go', '這個模型沒有人的骨架，所以不能擺姿勢。': 'This model has no human skeleton, so it can’t be posed.',
+  '擺姿勢、做動作': 'Pose, make motions', '選單「姿勢」，拖曳身上的圓點': '“Pose” in the menu, then drag the dots on the body',
 };
