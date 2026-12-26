@@ -42,6 +42,7 @@ const KINDS = {
   text(item) { const p = make('p'); return [p, () => { if (item.html) p.innerHTML = item.html(); else p.textContent = t(item.get()); }]; },
 };
 
+// changed(open, tab): called when the menu opens or shuts, and when another tab is shown.
 export function createMenu({ panel, button, changed = () => {} }) {
   const rows = [], pages = {}, tabs = {}, bar = make('div', { className: 'tabs' }), sorry = make('p', { className: 'sorry', hidden: true }); let at = 'rooms';
   bar.setAttribute('role', 'tablist'); sorry.setAttribute('role', 'status');
@@ -54,13 +55,13 @@ export function createMenu({ panel, button, changed = () => {} }) {
   panel.append(bar, sorry, ...Object.values(pages));
   const act = async f => { sorry.hidden = true; try { await f(); } catch (e) { console.warn(e); sorry.textContent = t('沒換成，請再試一次'); sorry.hidden = false; } menu.refresh(); };
   const menu = {
-    get isOpen() { return !panel.hidden; },
+    get isOpen() { return !panel.hidden; }, get at() { return at; },
     add(item) { const [el, read] = KINDS[item.kind](item, act, 'menu-' + serial++), row = { item, el, read: () => { el.hidden = item.when ? !item.when() : false; if (!el.hidden) read(); } }; pages[item.tab].append(el); rows.push(row); row.read(); return row.read; },
     refresh() { for (const r of rows) r.read(); },
-    show(id) { at = id; for (const k in pages) { pages[k].hidden = k !== id; tabs[k].setAttribute('aria-selected', k === id); tabs[k].tabIndex = k === id ? 0 : -1; } menu.refresh(); pages[id].querySelector('.cards :checked')?.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }); },
+    show(id) { const other = id !== at; at = id; for (const k in pages) { pages[k].hidden = k !== id; tabs[k].setAttribute('aria-selected', k === id); tabs[k].tabIndex = k === id ? 0 : -1; } menu.refresh(); pages[id].querySelector('.cards :checked')?.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }); if (other && menu.isOpen) changed(true, at); },
     open(on = true) {
       if (on === menu.isOpen) return; panel.hidden = !on; document.body.classList.toggle('menu', on); button.setAttribute('aria-expanded', on);
-      if (on) menu.show(at); else button.focus({ preventScroll: true }); changed(on);
+      if (on) menu.show(at); else button.focus({ preventScroll: true }); changed(on, at);
     },
   };
   button.addEventListener('click', () => menu.open(!menu.isOpen));

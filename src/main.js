@@ -119,7 +119,7 @@ const resize = () => { renderer.setPixelRatio(quality.now.res); renderer.setSize
   if (document.body.classList.contains('menu')) { const b = $('menu').getBoundingClientRect(), tall = b.width > innerWidth * 0.8; lens.setViewOffset(innerWidth, innerHeight, tall ? 0 : (innerWidth - b.left) / 2, tall ? (innerHeight - b.top) / 2 : 0, innerWidth, innerHeight); } else lens.clearViewOffset();
   lens.updateProjectionMatrix(); };
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
-const menu = createMenu({ panel: $('menu'), button: $('open'), changed: on => { resize(); if (on) guide.done(); else pull.off(); if (!on) view.focus({ preventScroll: true }); } });
+const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) guide.done(); if (!on || tab !== 'maker') pull.off(); if (!on) view.focus({ preventScroll: true }); } });
 addEventListener('resize', () => { quality.moved(); resize(); });
 let drawnAt = 0;
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); });
