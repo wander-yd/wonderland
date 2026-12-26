@@ -31,6 +31,19 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
 { const [at, parents] = joints('lumo/lumo.json'), b = createLumoBody(at, parents), first = b.copy(); for (const [id] of LUMO) { const to = b.point(id).add(V(0.02, 0.03, 0.01)), far = b.point(id).distanceTo(to); b.drag(id, first, to); assert(b.point(id).distanceTo(to) < far * 0.9, `Lumo: ${id} does not follow`); b.paste(first); } console.log('Lumo: every part follows'); }
 
 // Motions: go through their poses in time, stop where they are held, go round without a jump, and give the bones back.
+// A slider pulled from end to end, one degree at a time, as a hand does: the body turns smoothly, the slider stays where it was put, and the ones beside it stay as they are.
+{ const pull = (name, b, starts) => { for (const [how, start] of starts) for (const [id] of b.parts) for (const [i, s] of b.sliders(id).entries()) {
+    b.paste(b.copy()); start(b); const list = () => b.sliders(id).map(s => s.get()), was = list(), path = [], now = Math.round(was[i]), what = `${name} ${how}: ${id} ${s.zh}`; let last = b.copy();
+    for (let v = now; v > s.min; v--) path.push(v); for (let v = s.min; v < s.max; v++) path.push(v); for (let v = s.max; v >= now; v--) path.push(v);
+    let before = null; for (const v of path) {
+      b.sliders(id)[i].set(v); const got = list(), to = b.copy();
+      if (before !== null) for (const n of b.joints) { const step = last.q[n].angleTo(to.q[n]) / D; assert(step < 6, `${what} at ${v}: ${n} jumps ${step.toFixed(1)}°`); } if (before !== null) assert(last.hip.distanceTo(to.hip) < 0.03, `${what} at ${v}: the body jumps ${last.hip.distanceTo(to.hip).toFixed(3)} m`);
+      assert(Math.abs(got[i] - v) < 0.6 || Math.abs(got[i] - (before ?? got[i])) <= Math.abs(v - (before ?? v)) + 1.6, `${what} at ${v}: shows ${got[i].toFixed(1)}, before ${before}`); got.forEach((g, k) => k === i || assert(Math.abs(g - was[k]) < 0.6, `${what} at ${v}: ${b.sliders(id)[k].zh} went from ${was[k].toFixed(1)} to ${g.toFixed(1)}`)); last = to; before = got[i];
+    } } };
+  const { POSES, solve } = await import('../src/pose/presets.js'), few = (id, a) => b => { a.forEach((v, i) => b.sliders(id)[i]?.set(v)); };
+  for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+    const b = createPerson(joints(file)[0]), rest = b.copy(); pull(name, b, [['standing', b => b.paste(rest)], ['turned', b => { b.paste(rest); b.hip.y += 1; b.paste(b.copy()); few('hips', [30, 100, -20])(b); few('head', [20, 15, 10])(b); few('chest', [-20, 15, 8])(b); for (const s of 'LR') { few('hand' + s, [15, 20, -10])(b); few('foot' + s, [10, 15, 5])(b); few('elbow' + s, [70, 25])(b); few('knee' + s, [60, -20])(b); } }], ...['akimbo', 'crouching', 'dancing'].map(p => [p, b => solve(b, POSES.find(x => x.id === p))])]); }
+  const [at, parents] = joints('lumo/lumo.json'), l = createLumoBody(at, parents), rest = l.copy(); pull('Lumo', l, [['resting', b => b.paste(rest)], ['turned', b => { b.paste(rest); few('hips', [30, 100, -20])(b); for (const [id] of b.parts) if (id !== 'hips' && id !== 'tail2') few(id, [15, 20, -10])(b); }], ['gliding', b => solve(b, POSES.find(x => x.id === 'gliding'))]]); console.log('sliders: no jumps, and each one minds its own'); }
 // The ready poses and motions work on everybody: nothing through the floor, joints within limits, feet of the standing ones on the ground.
 { const { POSES, MOTIONS, solve, solveMotion } = await import('../src/pose/presets.js'); assert(new Set(POSES.map(p => p.id)).size === POSES.length && new Set(MOTIONS.map(p => p.id)).size === MOTIONS.length);
   for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
