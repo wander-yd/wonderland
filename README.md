@@ -7,16 +7,22 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/house.js` draws the house from simple shapes (`src/shapes.js`). `src/materials.js` paints the wood, stone and fabric. `src/forest.js` makes the sky, pines and falling snow.
 - `src/kitchen/` is the kitchen up close: `kitchen.js` the shapes, `kit.js` rounded boxes, turned pieces and rods, `surface.js` the painted grain, joints and weave with their relief and shine, `draw.js` the fridge door. It has its own baked light, so other rooms can reuse the same tools.
 - `src/rest.js` sits you down and gets you up. From outside, the camera goes to where all of you shows (`outsideOf`); in first person it looks at what the seat faces. The choice of view stays from seat to seat. The seats are listed in `src/layout.js`.
+- `src/shadows.js` draws the soft shadows where things stand: furniture, posts and lamps from `src/layout.js`, the looks of the bedrooms, the trees and the snowman. New furniture gets one by itself. It is one flat mesh for the house and one for each look.
+- `src/festive/` is what hangs in the shared rooms (選單 > 佈置 > 裝飾): every day, or Christmas with the garland and the string lights. `?decor=plain` or `?decor=christmas` picks one. Decorations have baked light of their own and give none, so the house looks the same without them. Another season is a line in `styles.js` and something to hang in `hang.js`.
 - `src/sound.js` plays the fire, the wind and your steps, depending on where you are. Sources and licences are in `sounds/credits.txt`.
 - `src/menu.js` is the one menu for everything that can be switched. Add a row from anywhere with `menu.add({ tab, kind, zh, get, set })`; the kinds are listed at the top of the file. `TABS` there is the list of tabs, with an icon from `src/icons.js`; a tab may hold several pages. A row goes in the page, or stays at its top (`place: 'head'`), on the picture (`'stage'`) or beside the title (`'status'`). On a phone held upright the menu is a sheet that can be dragged to three heights; everything else on the picture must stay clear of it (`node tools/menu.cjs [folder]` checks that on four screens, and takes pictures). `src/settings.js` adds the picture and sound pages, `src/guide.js` the guide to the controls. Update the guide when a control changes.
 - `src/words.js` puts everything people read in the language they chose (選單 > 設定 > 一般). The code is written in Traditional Chinese, and the Chinese sentence is the key: `t('坐下')`, or `t('{name}：{cm} 公分', { name, cm })` with values. Menu rows are translated by the menu itself. English is in `src/words/en.js`; for another language add a file like it and a line in `LANGUAGES`. A first visit follows the browser's language, `?lang=en` or `?lang=zh-Hant` picks one, and `?still` stays Chinese for the tests. `node tests/words.mjs` lists every sentence that has no translation yet.
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while the character creator is open: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.
-- `src/ready.js` keeps the loading screen up until the characters, the painted textures and the graphics card's programs are ready, so the house does not stutter once you are in. Whatever is made at start-up and shows later belongs in the scene, or in `people`, before `getReady` is done. Shader errors are only reported with `?check` or `?still`.
+- Loading (`src/ready.js`, `src/turns.js`): the loading screen stays until the house, you and whoever lives on your floor are complete, including the graphics card's programs, so nothing stutters once you are in. The others follow one by one: `coming()` in `src/main.js` starts them, `bringIn` prepares them out of sight. To change who comes first, edit `first` in `src/main.js`. Long work there calls `await turn()` between its pieces; after opening it gets 5 ms of a frame (`gently`). Whatever is made at start-up and shows later belongs in the scene, or in `people`, before `getReady` is done. Shader errors are only reported with `?check` or `?still`.
+- `src/painting.js` paints the wood, cloth and other textures in two workers (`src/painter.js`); the recipes are in `src/paint.js` and `src/kitchen/paint.js`. `src/bytes.js` unpacks the numbers in the model files, `src/picture.js` unpacks their pictures away from the main thread.
 - `src/mirror.js` makes the mirrors reflect: on the wardrobe in the dressing room, in both bathrooms upstairs and in the toilet. The house is drawn a second time from behind the glass, for one mirror at a time and only while it is close, in view and not behind a wall. The picture is only as large as the glass looks on the screen, smaller on medium and on phones. A mirror further away, and every mirror on low, shows a still picture of the empty room instead, taken once from all sides when the mirror is first seen; after something that changes how the house looks, call `mirrors.forget()`. To hang another, add a line to `mirrors` in `src/layout.js` (no new bake). What is only drawn while it is in the picture must also ask `glass.sees(ball)`, and draw a frame with `draw()` in `src/main.js`. Test: `node tests/mirror.mjs`.
 - `src/save.js` remembers your last spot and view in the browser.
-- `src/light-data.js` holds the light of every lamp, the fire and the sky, worked out ahead of time so the page stays quick. **Run `npm run bake` (about a minute) after changing the layout, furniture or lamps.** `npm test` fails if it is out of date.
+- `src/lamps/` switches the lamps: stand beside a lamp or a switch on the wall and press E, or tap the button. What you switched off stays off next time; 選單 > 佈置 > 全部開燈 turns all on. Which lamps go together is the list `switches` in `src/layout.js`: give a lamp `s: 'name'` there, add a line `{ s: 'name', zh: '…' }` (with `plates` for a switch on the wall), its English in `src/words/en.js`, and run `npm run bake`. The lamps in a bedroom belong to its look and go on and off together.
+  - Light adds up. The bake keeps what each switch gives to every point (`*-light.js` in `src/lamps/`), and `mix.js` adds up those that are on. That happens once, when you switch, so it costs nothing while you walk about. These files (about 1.5 MB on the wire) load after the house has opened.
+  - `dusk` in `mix.js` keeps a little grey light in a dark room, as eyes do. Change `EYES` to make dark rooms darker or lighter, then run `npm run bake`.
+- `src/light-data.js` holds the light of every lamp, the fire and the sky, worked out ahead of time so the page stays quick. **Run `npm run bake` (about four minutes) after changing the layout, furniture or lamps.** `npm test` fails if it is out of date. After changing how the bake itself works, raise `METHOD` in `tools/bake.mjs`.
 
 three.js 0.187.0 (MIT) is included in `vendor/three`, so nothing loads from outside.
 
@@ -110,6 +116,15 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 - `python3 tools/buds-test/laptop.py <zip>` makes the folder to double-click.
 - `node tools/buds.cjs <pwsh>` tests all of it with a stand-in for the earbuds (`tests/buds.py`).
 
+## Jumping, crouching, lying down and stairs
+
+Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
+
+- `src/moves.js` holds the rules: how high a jump goes, how fast each way of moving is, how much room it needs. Under something low nobody can stand up, and nobody lies down where there is no floor for it. `src/player.js` uses it for walls, falling and landing on furniture.
+- `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo has their own in `src/lumo/visit.js`.
+- The body goes up stairs along a smooth slope, so the picture doesn't shake, and only the feet know the real steps. `ground.tread` in `src/wander/walker.js` says where the next step is before the foot leaves the floor. So each foot is lifted for its own step, and comes down in the middle of it. The steps set the length of the stride, running takes two at a time, and the body slows down a little.
+- `node tests/moves.mjs` checks this for everyone: no foot sinks in or hangs over a step, and no jump ends inside a wall. `node tools/moves.cjs <folder>` makes film strips.
+
 ## Poses and motions
 
 選單 > 姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
@@ -123,3 +138,18 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 - Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.
 
 Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
+
+## Android and Windows apps
+
+`apps/` packs the same house into an APK and an EXE. Both work without the internet; `apps/check.mjs` compares every file in them with the ones the website serves. A release is the website, the APK and the EXE from one commit:
+
+1. Raise `version` in `package.json` (1.2.0; the last two parts stay below 100). A phone refuses an APK whose number did not go up.
+2. `apps/release.sh main <folder>` makes `Wonderland-<version>-unsigned.apk` and `Wonderland-<version>.exe`.
+3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
+4. Only when Andrew says so: deploy the website, and publish the two files.
+
+- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). No internet permission. The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
+- `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
+- The website, the APK and the EXE each keep their own looks, clothes and models.
+- New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.
+- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes. It publishes nothing.

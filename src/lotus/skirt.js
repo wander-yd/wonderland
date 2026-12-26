@@ -5,13 +5,14 @@ import * as THREE from 'three';
 import { createStride } from '../stride.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PX = 0.00235, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k;
 
-export function createSkirt({ bones, at, group }, waist, { across = 1, along = 1 } = {}) {
+// rump, lap: how much further back and up the cloth goes round someone whose waist is slim beside her seat and thighs, in metres.
+export function createSkirt({ bones, at, group }, waist, { across = 1, along = 1, rump = 0, lap = 0 } = {}) {
   const ACROSS = V(1, 0, 0), N = waist.length, hips = at.hips, top = waist.map(p => V(...p).sub(hips)), rest = [], sit = [], joint = at.upperLegL.clone().add(at.upperLegR).multiplyScalar(0.5).sub(hips);
   const pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
   for (let c = 0; c < N; c++) {
     const a = c / N * Math.PI * 2, sn = Math.sin(a), cs = Math.cos(a); rest.push([top[c], ...[1, 2, 3].map(i => at[`skirt${c}_${i}`].clone().sub(hips))]);
     // The lap: a rounded ring round both thighs, seen along them. x across, up, and how far along.
-    const ringAt = g => V(mix(74, 56, g) * pw(sn, 0.7), cs > 0 ? (cs > 0.99 ? mix(48, 17, g) : mix(48, 27, g) * cs ** 0.35) : -33 * (-cs) ** 0.6, 0).multiplyScalar(PX * across), from = top[c].clone().sub(joint), len = 34 * PX * along * (cs > 0 ? mix(1.1, 0.88, cs) : mix(1.1, 1, -cs) + 0.5 * Math.max(0, -cs) * sn * sn); let x = from.x, y = from.y, z = from.z; const path = [top[c]];
+    const ringAt = (g, high = lap * (1 - g) ** 3 / PX) => V(mix(74, 56, g) * pw(sn, 0.7), cs > 0 ? (cs > 0.99 ? mix(48, 17, g) + high : (mix(48, 27, g) + high) * cs ** 0.35) : -33 * (-cs) ** 0.6, 0).multiplyScalar(PX * across), from = top[c].clone().sub(joint), len = 34 * PX * along * (cs > 0 ? mix(1.1, 0.88, cs) : mix(1.1, 1, -cs) + 0.5 * Math.max(0, -cs) * sn * sn); let x = from.x, y = from.y, z = from.z - rump * Math.max(0, -cs); const path = [top[c]];
     for (const [j, g] of [0.7, 1, 1].entries()) { const ring = ringAt(j / 2), nx = mix(from.x, ring.x, g), ny = mix(from.y, ring.y, g), d = Math.hypot(nx - x, ny - y); z += Math.sqrt(Math.max(len * len - d * d, (6 * PX) ** 2)); x = nx; y = ny; path.push(V(x, y, z).add(joint)); }
     sit.push(path);
   }

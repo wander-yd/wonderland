@@ -194,39 +194,51 @@ export const seats = [
 export const posts = [[6.5, 3], [12, 5.3]];
 
 // Lamps: where the light is, how strong, and what it looks like.
+// s is what switches it, see switches below; without one it always burns.
 // y counts from that floor. kinds: pendant, floor, table, sconce, lantern, paper, candle, pool, chandelier.
 export const lamps = [
-  { f: 0, at: [9.4, 4.3, 7.7], p: 9, k: 'chandelier' },
-  { f: 0, at: [11.1, 1.45, 5.75], p: 2.6, k: 'floor' },
+  { f: 0, at: [9.4, 4.3, 7.7], p: 9, k: 'chandelier', s: 'living' },
+  { f: 0, at: [11.1, 1.45, 5.75], p: 2.6, k: 'floor', s: 'living-floor' },
   { f: 0, at: [9.2, 0.52, 7.7], p: 0.35, k: 'candle' },
-  { f: 0, at: [6.62, 1.75, 3.12], p: 1.3, k: 'sconce', wall: 'n' },
-  { f: 0, at: [6.4, 2.25, 11], p: 1.9, k: 'pendant' },
-  { f: 0, at: [2.2, 2.1, 6.75], p: 2, k: 'pendant' },
-  { f: 0, at: [3.72, 0.95, 9.62], p: 1.9, k: 'table' },
-  { f: 0, at: [1.6, 2.2, 10.7], p: 1.6, k: 'pendant' },
-  { f: 0, at: [5.9, 2.25, 1.6], p: 1.4, k: 'pendant' },
-  { f: 0, at: [7.6, 2.25, 2.25], p: 1.1, k: 'pendant' },
-  { f: 0, at: [7.7, 2.25, 0.75], p: 0.9, k: 'pendant' },
-  { f: 0, at: [10.2, 2.25, 0.62], p: 0.8, k: 'pendant' },
-  { f: 0, at: [14.1, 1.85, 3.85], p: 2.4, k: 'pendant' },
-  { f: 0, at: [15.9, 1.85, 3.85], p: 2.4, k: 'pendant' },
-  { f: 0, at: [14.95, 1.75, 7.05], p: 3, k: 'pendant' },
-  { f: 0, at: [17.55, 1.68, 1.85], p: 0.7, k: 'none' },          // under the hood
-  { f: 0, at: [17.5, 1.3, 11.3], p: 1.5, k: 'floor' },
-  { f: 1, at: [6.8, 2.1, 1.5], p: 2.2, k: 'pendant' },
-  { f: 1, at: [5.21, 1.75, 5.5], p: 1, k: 'sconce', wall: 'w' },
-  { f: 1, at: [5.21, 1.75, 10.6], p: 1, k: 'sconce', wall: 'w' },
-  { f: 1, at: [2.5, 2.2, 4.6], p: 1.7, k: 'pendant' },
-  { f: 1, at: [12.7, 1.45, 4.6], p: 2, k: 'floor' },
-  { f: 1, at: [15, 2.5, 2.4], p: 2.4, k: 'pendant' },
-  { f: 1, at: [13.4, 2.2, 6.4], p: 1.3, k: 'pendant' },
-  { f: 1, at: [16.2, 2.2, 6.3], p: 1.8, k: 'pendant' },
-  { f: 1, at: [14.55, 0.95, 7.75], p: 1.3, k: 'table', stand: true },
-  { f: 1, at: [17.25, 0.95, 7.75], p: 1.3, k: 'table', stand: true },
-  { f: 0, at: [5.35, 1.95, 12.26], p: 1.6, k: 'sconce', wall: 'n', out: true },
-  { f: 0, at: [-0.26, 1.95, 5.5], p: 1.4, k: 'sconce', wall: 'e', out: true },
-  { f: 0, at: [10.7, 0.12, 15.6], p: 0.9, k: 'lantern', out: true },
-  { f: 0, at: [7.4, 0.12, 15.4], p: 0.9, k: 'lantern', out: true },
+  { f: 0, at: [6.62, 1.75, 3.12], p: 1.3, k: 'sconce', wall: 'n', s: 'living-wall' },
+  { f: 0, at: [6.4, 2.25, 11], p: 1.9, k: 'pendant', s: 'entry' },
+  { f: 0, at: [2.2, 2.1, 6.75], p: 2, k: 'pendant', s: 'pets' },
+  { f: 0, at: [3.72, 0.95, 9.62], p: 1.9, k: 'table', s: 'books-table' },
+  { f: 0, at: [1.6, 2.2, 10.7], p: 1.6, k: 'pendant', s: 'books' },
+  { f: 0, at: [5.9, 2.25, 1.6], p: 1.4, k: 'pendant', s: 'toilet' },
+  { f: 0, at: [7.6, 2.25, 2.25], p: 1.1, k: 'pendant', s: 'lobby' },
+  { f: 0, at: [7.7, 2.25, 0.75], p: 0.9, k: 'pendant', s: 'storage' },
+  { f: 0, at: [10.2, 2.25, 0.62], p: 0.8, k: 'pendant', s: 'closet' },
+  { f: 0, at: [14.1, 1.85, 3.85], p: 2.4, k: 'pendant', s: 'kitchen' },
+  { f: 0, at: [15.9, 1.85, 3.85], p: 2.4, k: 'pendant', s: 'kitchen' },
+  { f: 0, at: [14.95, 1.75, 7.05], p: 3, k: 'pendant', s: 'dining' },
+  { f: 0, at: [17.55, 1.68, 1.85], p: 0.7, k: 'none', s: 'kitchen' },          // under the hood
+  { f: 0, at: [17.5, 1.3, 11.3], p: 1.5, k: 'floor', s: 'dining-floor' },
+  { f: 1, at: [6.8, 2.1, 1.5], p: 2.2, k: 'pendant', s: 'landing' },
+  { f: 1, at: [5.21, 1.75, 5.5], p: 1, k: 'sconce', wall: 'w', s: 'balcony' },
+  { f: 1, at: [5.21, 1.75, 10.6], p: 1, k: 'sconce', wall: 'w', s: 'balcony' },
+  { f: 1, at: [2.5, 2.2, 4.6], p: 1.7, k: 'pendant', s: 'bath' },
+  { f: 1, at: [12.7, 1.45, 4.6], p: 2, k: 'floor', s: 'private-floor' },
+  { f: 1, at: [15, 2.5, 2.4], p: 2.4, k: 'pendant', s: 'private' },
+  { f: 1, at: [13.4, 2.2, 6.4], p: 1.3, k: 'pendant', s: 'dressing' },
+  { f: 1, at: [16.2, 2.2, 6.3], p: 1.8, k: 'pendant', s: 'ensuite' },
+  { f: 1, at: [14.55, 0.95, 7.75], p: 1.3, k: 'table', stand: true, s: 'bed-west' },
+  { f: 1, at: [17.25, 0.95, 7.75], p: 1.3, k: 'table', stand: true, s: 'bed-east' },
+  { f: 0, at: [5.35, 1.95, 12.26], p: 1.6, k: 'sconce', wall: 'n', out: true, s: 'porch' },
+  { f: 0, at: [-0.26, 1.95, 5.5], p: 1.4, k: 'sconce', wall: 'e', out: true, s: 'yard' },
+  { f: 0, at: [10.7, 0.12, 15.6], p: 0.9, k: 'lantern', out: true, s: 'lanterns' },
+  { f: 0, at: [7.4, 0.12, 15.4], p: 0.9, k: 'lantern', out: true, s: 'lanterns' },
+];
+// Everything that can be switched on and off, by the s of its lamps. You reach it from beside a lamp, or at a plate on the wall:
+// plates = [x, y, z, the side of the wall it is on].
+export const switches = [
+  { s: 'living', zh: '客廳吊燈', plates: [[6.92, 1.15, 9.93, 'n'], [7.12, 1.15, 3.07, 's']] }, { s: 'living-floor', zh: '立燈' }, { s: 'living-wall', zh: '壁燈' },
+  { s: 'entry', zh: '玄關燈' }, { s: 'pets', zh: '寵物角的燈' }, { s: 'books', zh: '書房吊燈' }, { s: 'books-table', zh: '桌燈' },
+  { s: 'toilet', zh: '廁所燈' }, { s: 'lobby', zh: '小前室的燈' }, { s: 'storage', zh: '儲物間的燈' }, { s: 'closet', zh: '樓梯下的燈' },
+  { s: 'kitchen', zh: '廚房燈' }, { s: 'dining', zh: '餐桌吊燈' }, { s: 'dining-floor', zh: '立燈' },
+  { s: 'landing', zh: '走廊燈' }, { s: 'balcony', zh: '迴廊壁燈' }, { s: 'bath', zh: '浴室燈' },
+  { s: 'private', zh: '吊燈' }, { s: 'private-floor', zh: '立燈' }, { s: 'dressing', zh: '衣帽間的燈' }, { s: 'ensuite', zh: '浴室燈' }, { s: 'bed-west', zh: '床頭燈' }, { s: 'bed-east', zh: '床頭燈' },
+  { s: 'porch', zh: '門口的燈' }, { s: 'yard', zh: '門口的燈' }, { s: 'lanterns', zh: '雪地提燈' },
 ];
 export const fire = { at: [7.55, 0.42, 7.7], p: 7 };
 
