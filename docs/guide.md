@@ -65,7 +65,7 @@ flowchart LR
 
 1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
 2. `main.js` 蓋好屋子，請角色進來，加上選單。
-3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/main.js` 的 `first`。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。
 4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
 
 `main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
@@ -94,7 +94,7 @@ flowchart LR
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
 - `src/kitchen/` 是廚房。`src/festive/` 是平時和聖誕的裝飾。
 
-移動沙發時，記得連 `seats` 裏對應的座位一起移，不然會坐在空氣上。Wander 和 Daisy 平常坐的位子，在各自 `home.js` 的 `PLACE`。
+移動沙發時，記得連 `seats` 裏對應的座位一起移，不然會坐在空氣上。Wander 和 Daisy 平常坐的位子，在各自 `person.js` 的 `place`。
 
 ## 燈光
 
@@ -145,11 +145,12 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
-- `src/map.js` 是右上角的小地圖，`FACES` 是每個角色的小圓臉和外圈顏色。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上的名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
+- `src/map.js` 是右上角的小地圖，每個角色的小圓臉和外圈顏色在各自 `person.js` 的 `face`。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上的名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
 - `src/hint.js` 是那個亮光，全屋共用一份。座位會亮出你身體會在的地方，從 `seats` 裏的位置、方向、高度和姿勢算出來；其他東西用自己的外形描邊。**加新家具不用另外寫提示。** 想改顏色或粗細，改檔案最上面的 `EDGE`、`FILL`、`PX`。`node tools/hint.cjs` 會走遍全屋，有哪個能點的東西沒有提示就不通過。
 - `src/beside.js` 是點角色後，出現在旁邊的小選單。`src/prompts.js` 讓右下角的提示過幾秒就縮小。
-- `src/save.js` 記住你上次站的地方。
+- `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
+- `src/things/` 是可以用的東西：電視、冰箱、衣櫃、浴缸、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -161,9 +162,30 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 | `wander.json`、`base.json` 這類 | 模型：骨架和身體各部分的形狀。改完跑 `npm run pack` |
 | `wander.bin`、`base.bin` 這類 | 同一個模型的壓縮版，由 `npm run pack` 產生，木屋讀的是這個。不要直接改 |
 | `face.webp`、`hair.webp` 這類 | 貼圖，`shut.webp` 是閉眼的臉 |
-| `figure.js` | 把模型檔變成畫面上的人，Lotus 用 Wander 的那份 |
-| `walker.js`、`lotus.js`、`daisy.js`、`metachan.js` | 組好這位角色：身高、動作習慣、眨眼 |
-| `home.js` | 你不是這位角色時，角色在家裏的位子和反應 |
+| `person.js` | 這位角色的資料：身高、眼睛多高、位子或房間、習慣、小地圖上的臉 |
+| `measures.js` | 模型量出來的資料：身材、布料、頭髮，手在每套衣服上放多高 |
+| `wander.js`、`lotus.js`、`daisy.js`、`metachan.js` | 組好這位角色：身高、動作習慣、眨眼 |
+| `home.js` | 你不是這位角色時，只有這位才有的行為。大家一樣的部分在 `src/people/home.js` |
+
+大家共用的在 `src/people/`：
+
+| 檔案 | 做什麼 |
+|---|---|
+| `all.js` | 屋裏住了誰的名單 |
+| `figure.js` | 把模型檔變成畫面上的人 |
+| `body.js` | 站、坐下、起身、跟着你走 |
+| `look.js` | 頭轉向走近的人、眨眼 |
+| `home.js` | 你不是這位角色時，在家裏怎麼過 |
+| `crew.js` | 把每個人請進屋子，先來近的 |
+
+### 加一位角色
+
+1. 做一個資料夾，放模型和貼圖。最快的方法是照抄 `src/wander/`。
+2. 填好 `person.js` 和 `measures.js`。每一項是什麼意思，寫在 `src/people/all.js` 和 `src/people/usual.js`。
+3. 在 `src/people/all.js` 加兩行：一行 `import`，一行放進 `PEOPLE`。
+4. 跑 `node tests/plugin.mjs`，會說還漏了什麼。
+
+角色不靠屋子也能動，所以以後放到桌面或別的網頁時，用的是同一份檔案。
 
 **動作沒有錄製檔，全是算出來的。** `src/people/motion.js` 是四位人形角色共用的走路和坐下，`src/people/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
 
@@ -187,7 +209,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `outfits.js` 是全部服裝的清單。六套是用程式裁的，五套原本是照某一位角色做的。
 - `tailor.js` 按穿的人的身材裁布，`paint.js` 畫花紋，`refit.js` 把別人的衣服改到合身。
 - `closet.js` 負責穿上去，`pieces.js` 處理混搭，`resize.js` 處理放大縮小。
-- `reach.js` 讓手不會陷進厚衣服：每位角色、每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。改完跑 `node tests/reach.mjs`。
+- `reach.js` 讓手不會陷進厚衣服：每位角色 `measures.js` 的 `reach` 裏，每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。改完跑 `node tests/reach.mjs`。
 - `under.js` 是打底的衣服，讓角色永遠不會沒穿。
 - `brought.js` 和 `open.js` 讓玩家匯入自己的衣服。
 
@@ -218,11 +240,24 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
 - `src/pose/person.js` 規定關節能轉多少，`library.js` 把玩家做的存在瀏覽器裏。
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。
-- `src/life/habits.js` 的 `HABITS` 是每個人的習慣，0 是從不，100 是常常。
-- 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `HABITS` 的 `room`。
+- 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
+- 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 
 這裏沒有接 AI，都是簡單的規則。
+
+### 加一樣可以用的東西
+
+`src/things/` 裏每樣東西一個檔案。最短的是冰箱：
+
+```js
+export default ({ player, rest, fridge }) => {
+  const near = () => !rest.seat && fridge.inReach(player);      // 現在用得到嗎
+  return { id: 'fridge', icon: 'fridge', near, text: () => fridge.open ? '關上冰箱' : '打開冰箱', use: () => fridge.toggle(), spots: () => near() ? [{ id: 'fridge', box: fridge.box }] : [] };
+};
+```
+
+`text` 是按鈕上的字，`use` 是按了之後做什麼，`spots` 是滑鼠可以點的範圍。寫好後在 `src/things/all.js` 加一行，E 鍵、右下角的按鈕和滑鼠就都有了。
 
 ## 選單和文字
 
@@ -280,18 +315,18 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |
 | 房間名稱 | `src/layout.js` | `rooms` 的 `zh`、`en` | |
 | 節日裝飾 | `src/festive/hang.js` | 清單在 `styles.js` | |
-| Wander、Daisy 平常坐哪裏 | 角色資料夾的 `home.js` | `PLACE` | |
+| Wander、Daisy 平常坐哪裏 | 角色資料夾的 `person.js` | `place` | |
 | Lotus、Metachan 在房間裏的位置 | 該佈置檔 | `lotus` 或 `metachan` | |
 | 走路的樣子，所有人 | `src/people/motion.js` | | |
-| 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `motion.js` 的預設 | `MANNER` | |
-| 誰常做什麼 | `src/life/habits.js` | `HABITS` | |
+| 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `src/people/motion.js` 的預設 | `MANNER` | |
+| 誰常做什麼 | 角色資料夾的 `person.js` | `habits` | |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
 | Lumo 的毛多長、多粗，描邊多寬 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LINE` | |
 | Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
-| 手陷進衣服，或浮在衣服上面 | `src/wardrobe/reach.js` | 那位角色、那套衣服的一行數字 | |
+| 手陷進衣服，或浮在衣服上面 | 角色資料夾的 `measures.js` | `reach` 裏那套衣服的一行數字 | |
 | 手臂、長髮避開衣服的方式 | `src/people/guard.js` | `ROUNDS`、`POINTS` | 先看「穿模」一節 |
 | 衣服的顏色和剪裁 | `src/wardrobe/outfits.js` | 那套衣服的函式，例如 `knit` | |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
@@ -301,6 +336,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 按鈕和文字的英文 | `src/words/en.js` | | |
 | 操作說明 | `src/guide.js` | `FIRST`、`GROUPS`、`PAGES` | |
 | 多遠可以點到東西 | `src/reach.js` | `REACH` | |
+| 電視、冰箱、衣櫃、浴缸、燈的按鈕寫什麼 | `src/things/` 裏那樣東西 | `text` | |
 | 提示的字留多久 | `src/prompts.js` | `NAMED` | |
 | 按鈕顏色、字型、版面 | `index.html` | 開頭的 `:root` 和 `<style>` | |
 | 第一次來的音量 | `src/sound.js` | `usual` | |
@@ -373,7 +409,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 
 測試是一些小程式，替你檢查屋子有沒有壞。裏面的 `assert` 意思是「這件事必須成立」，不成立就停下來，把原因寫出來。
 
-`npm test` 一個接一個跑，**遇到第一個失敗就停**，後面的還沒檢查。修好後，先單獨跑那一個，例如 `node tests/moves.mjs`，過了再跑全部。
+`npm test` 會幾個一起跑，大約四分鐘，最後列出哪些沒過。修好後，先單獨跑那一個，例如 `node tests/moves.mjs`，過了再跑全部。
 
 下面是真的把東西改壞後看到的三個例子。
 
@@ -418,6 +454,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `pose` `life` | 姿勢、日常 |
 | `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
 | `guest` | 上傳的模型 |
+| `plugin` `kept` `maths` | 角色不靠屋子也能載入、記住的東西各有一個主人、小計算只有一份 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
 
