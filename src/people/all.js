@@ -5,11 +5,19 @@
 //   id, zh        their name in the code and in the saves, and the one people see
 //   make          (ground, calm, { shape, outfit, world }) => a promise of their figure (src/people/body.js), without a house. ground: (x, z, y) => how high the floor is.
 //   home          env => a promise of them at home in the house (src/people/home.js)
+//   outfit, face  their own clothes, and where the face is in the picture of them
+//   habits, den   what they feel like doing on their own, and the room they go to
+//   measures      what their model measures and is made of (measures.js, explained in usual.js)
 //   place         the seat downstairs that is theirs, or room: the room upstairs whose look says where they are
 import wander from '../wander/person.js';
 import lotus from '../lotus/person.js';
 import daisy from '../daisy-home/person.js';
 import metachan from '../metachan/person.js';
+import lumo from '../lumo/person.js';
 
 export const PEOPLE = [wander, lotus, daisy, metachan];
+// With Lumo, who is built another way: he has no body, clothes or looks like theirs, but a home, habits, an outfit and a face on the map.
+export const EVERYBODY = [...PEOPLE, lumo];
 export const person = id => PEOPLE.find(p => p.id === id);
+// The picture of them in an outfit; without one in their own.
+export const pictureOf = (id, outfit = EVERYBODY.find(p => p.id === id)?.outfit) => new URL(`../wardrobe/pictures/${id}-${outfit}.webp`, import.meta.url).href;

@@ -11,7 +11,8 @@
 //     lighter   the parts that get a lighter shape in the lowest level of detail
 //     own(h)    replaces parts of h, for what only they do. Every function below may be replaced: they call each other through h.
 import * as THREE from 'three';
-import { createFelt, measure, tone, lean } from '../around.js';
+import { createFelt, tone, lean } from '../around.js';
+import { measure } from '../felt.js';
 import { glass } from '../mirror.js';
 import { inSight } from '../unseen.js';
 import { FLOOR_Y } from '../layout.js';

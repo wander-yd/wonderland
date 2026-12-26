@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
 const THREE = await import('three'), { buildWorld } = await import('../src/world.js'), { buildHouse } = await import('../src/house.js'), { createTracer, sources } = await import('../src/light.js');
-const { createFelt, measure, tone, lean, bathe } = await import('../src/around.js'), { createGrounded } = await import('../src/grounded.js');
+const { createFelt, tone, lean, bathe } = await import('../src/around.js'), { measure } = await import('../src/felt.js'), { createGrounded } = await import('../src/grounded.js');
 
 const world = buildWorld(), tracer = createTracer(buildHouse(world).occluders), at = (...p) => measure(tracer, p, createFelt());
 

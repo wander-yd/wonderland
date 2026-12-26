@@ -53,6 +53,7 @@ import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
 import { addCloset, byCloset } from './wardrobe/page.js';
 import { createCrew } from './people/crew.js';
+import { pictureOf } from './people/all.js';
 import { createCast } from './cast.js';
 import { addMaker, lookOf } from './maker/page.js';
 import { createFrame } from './maker/frame.js';
@@ -73,7 +74,8 @@ import { veil as thin } from './layers.js';
 import { createBaths } from './bath/water.js';
 import { spoutOf } from './bath/tub.js';
 import { createSky } from './sky/sky.js';
-import { createFelt, measure } from './around.js';
+import { createFelt } from './around.js';
+import { measure } from './felt.js';
 import { createGrounded } from './grounded.js';
 import { TIMES, WEATHERS } from './sky/times.js';
 import { getReady, bringIn } from './ready.js';
@@ -212,7 +214,7 @@ sound = createSound(world); sound.blow(sky.shown.wind); const stepped = () => so
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
 cast = createCast({ world, player, camera, rest, scene, quality, wish: wish.get('who') ?? (still ? 'wander' : null), fade, stepped, changed: () => menu.refresh() });
-const portrait = p => p.load ? new URL('./guest/guest.svg', import.meta.url).href : new URL(`./wardrobe/pictures/${p.id}-${{ wander: 'jacket', lotus: 'uniform', daisy: 'hoodie', metachan: 'dress', lumo: 'own' }[p.id]}.webp`, import.meta.url).href;
+const portrait = p => p.load ? new URL('./guest/guest.svg', import.meta.url).href : pictureOf(p.id);
 menu.add({ tab: 'walk', kind: 'pictures', tall: true, zh: '你是', bare: true, options: () => cast.list().map(p => ({ id: p.id, zh: p.zh, own: true, pic: portrait(p) })), get: () => cast.who, set: async id => { await cast.play(id); } });
 const pickWho = () => { if (menu.isOpen && menu.at === 'walk') return menu.open(false); menu.show('walk'); menu.open(true); };
 $('eye').addEventListener('click', () => { setZoom(); view.focus(); }); $('photo').addEventListener('click', () => photo.set(true)); $('plan').addEventListener('click', () => { setMap(); view.focus(); });
@@ -313,7 +315,7 @@ function feelLight(dt) {
 const crew = createCrew({ env: { scene, lens, tracer, world, player, stepped }, cast, quality, menu, rooms, look: lookOf, quick, still, me: lastWho, about: () => lifePage.about });
 cast.settle();
 // One closet for everyone. Lotus's home remembers her clothes itself, because it needs them before she is there.
-const everyone = crew.list.map(o => [o.id, o.zh, o.ready, o.id === 'lotus']);
+const everyone = crew.list.map(o => [o.id, o.zh, o.ready, !!o.person.dresses]);
 // Turns the picture to where a change shows, and holds it there while the creator is open.
 stage = createStage({ world, player, camera, rest, lens, cast, input, free, quick, view });
 const maker = addMaker({ menu, cast, people: everyone, stage, frame: pull });

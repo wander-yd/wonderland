@@ -4,8 +4,9 @@
 //   { base: 'a', hair: 'lotus', face: 'daisy', eyes: 'lotus', mouth: 'a', skin: '#cfa07c', dye: '#5b86bd', dye2: '#d98aa8', cm: 170, head: 1.05, shoulders: 1, waist: 1, arms: 1, legs: 1, build: 1 }
 //
 // Only what differs from the character's own is kept, one record for each of them: 'wonderland:look:<id>'. What this version does not know is ignored when read.
+import { person } from '../people/all.js';
+
 const KEY = 'wonderland:look:';
-export const PEOPLE = { wander: { zh: 'Wander', cm: 167 }, lotus: { zh: 'Lotus', cm: 158 }, daisy: { zh: 'Daisy', cm: 160 }, metachan: { zh: 'Metachan', cm: 175 } };
 // 可以改：身高滑桿的最矮和最高，公分。
 export const CM = [140, 195];
 // The sliders: how far each may go, as a share of what the body has by itself. General build only.
@@ -33,7 +34,7 @@ export const DYES = [['', '原本的'], ['#2b2a33', '黑'], ['#6b4a3a', '棕'], 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // Leaves out what is not known, out of range or no change.
 export function tidy(who, look, { bases, heads }) {
-  const out = {}, own = PEOPLE[who]; if (!own || !look || typeof look !== 'object') return out;
+  const out = {}, own = person(who); if (!own || !look || typeof look !== 'object') return out;
   if (bases.includes(look.base)) out.base = look.base;
   for (const k of ['hair', 'face', 'eyes', 'mouth']) if (heads[k].includes(look[k]) && look[k] !== (k === 'eyes' || k === 'mouth' ? out.face ?? who : who)) out[k] = look[k];
   for (const k of ['skin', 'dye', 'dye2']) if (/^#[0-9a-f]{6}$/i.test(look[k])) out[k] = look[k].toLowerCase();

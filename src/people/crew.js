@@ -6,14 +6,14 @@
 //                 soon: has to be there when the house opens. out: still on the way, and not to be seen.
 //   crew.moved(room, look)    the room has another look: whoever lives there takes their place in it
 //   crew.update(dt, { eyes, camera, seated, watch }), crew.open(), crew.arrived(one)
-import { PEOPLE } from './all.js';
+import { PEOPLE, EVERYBODY } from './all.js';
 import LUMO from '../lumo/person.js';
 import { createPlace } from '../place.js';
 import { holdSoak, crawling } from '../turns.js';
 
 // me: who you were last time. look(id): what the character creator made of them. about: () => whose page of the menu is open.
 export function createCrew({ env, cast, quality, menu, rooms, look, quick, still, me, about }) {
-  const { world, player } = env, upstairs = player.y > 1.9, known = [...PEOPLE, LUMO], asked = known.some(p => p.id === me) ? me : known[0].id;
+  const { world, player } = env, upstairs = player.y > 1.9, known = EVERYBODY, asked = known.some(p => p.id === me) ? me : known[0].id;
   // Every place is held before Lumo is made: he learns once what is in his way.
   const places = new Map(PEOPLE.filter(p => p.place).map(p => [p.id, createPlace(world, p.place, p.id)]));
   // 誰要在載入畫面結束前準備好：和你同一層樓的人。其他人之後才出現，這樣可以早點進屋。

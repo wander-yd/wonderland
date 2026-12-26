@@ -11,7 +11,7 @@ globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) =
 globalThis.createImageBitmap = async () => ({ width: 8, height: 8 });
 globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (o, k) => o[k] ?? (k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(256).fill(200) }) : () => ({ addColorStop() {} })) }), toBlob: f => f(new Blob()) }) };
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-const { PEOPLE, CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, kept: read, keep } = await import('../src/maker/look.js'), { BASES } = await import('../src/maker/bases.js'), { HAIR, FACES, EYES, MOUTHS } = await import('../src/maker/heads.js'), { PAINTED } = await import('../src/maker/faces.js');
+const { CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, kept: read, keep } = await import('../src/maker/look.js'), { BASES } = await import('../src/maker/bases.js'), { HAIR, FACES, EYES, MOUTHS } = await import('../src/maker/heads.js'), { PAINTED } = await import('../src/maker/faces.js');
 const known = { bases: Object.keys(BASES), heads: { hair: HAIR, face: FACES, eyes: EYES, mouth: MOUTHS } }, p = new THREE.Vector3();
 
 // What is kept: only differences, inside the limits; nothing this version does not know.
@@ -23,7 +23,7 @@ for (const [v] of [...SKINS, ...DYES]) assert(!v || /^#[0-9a-f]{6}$/.test(v));
 for (const [kind, ids] of [['base', ['own', ...known.bases]], ['hair', HAIR], ['face', FACES], ['eyes', EYES], ['mouth', MOUTHS]]) for (const id of ids) assert(existsSync(new URL(`../src/maker/pictures/${kind}-${id}.webp`, import.meta.url)), `no picture of ${kind} ${id}`);
 for (const [ids, layers] of [[EYES, ['eyes', 'shut']], [MOUTHS, ['mouth']]]) for (const id of ids) { assert(PAINTED[id], `where are the ${layers[0]} of ${id}?`); for (const n of layers) assert(existsSync(new URL(`../src/maker/faces/${id}/${n}.webp`, import.meta.url)), `no ${n} for ${id}`); }
 
-const { PEOPLE: ALL } = await import('../src/people/all.js');
+const { PEOPLE: ALL, person } = await import('../src/people/all.js');
 const WHO = Object.fromEntries(ALL.map(p => [p.id, shape => p.make(() => 0, 1, { shape })])), ends = [0, 1].map(e => Object.fromEntries(Object.entries(SHARES).map(([k, s]) => [k, e ? s.most : s.least]))), hairEnds = ['min', 'max'].map(e => Object.fromEntries(Object.entries(HAIR_FIT).map(([k, r]) => [k, r[e]])));
 const meshes = o => { const l = []; o.group.traverse(m => { if (m.isSkinnedMesh && m.visible) l.push(m); }); return l; };
 // node tests/maker.mjs lotus : only one of them.
@@ -33,7 +33,7 @@ for (const who of process.argv[2] ? [process.argv[2]] : Object.keys(WHO)) {
   const step = o => { for (let i = 0; i < 20; i++) o.update(1 / 60); };
   const whole = (o, what, k) => { for (const m of meshes(o)) for (let i = 0, I = m.geometry.index; i < I.count; i += 41) { m.getVertexPosition(I.getX(i), p); assert(Number.isFinite(p.x + p.y + p.z) && p.y > -0.12 && p.y < 2.9 * k && Math.hypot(p.x, p.z) < 1.8 * k, `${who} ${what}: ${m.name} at ${p.toArray().map(v => v.toFixed(2))}`); } };
   for (const l of looks) {
-    const look = tidy(who, l, known), what = JSON.stringify(look), o = await WHO[who](look), k = (look.cm ?? PEOPLE[who].cm) / PEOPLE[who].cm; step(o); whole(o, what, Math.max(1, k)); n++;
+    const look = tidy(who, l, known), what = JSON.stringify(look), o = await WHO[who](look), k = (look.cm ?? person(who).cm) / person(who).cm; step(o); whole(o, what, Math.max(1, k)); n++;
     assert(meshes(o).length > 4, what); for (const name of Object.keys(own.bones)) if (!name.startsWith('hair') && !(look.hair && /ahoge|lock|wisp|back|bob|braid/.test(name))) assert(o.bones[name], `${who} ${what}: lost ${name}`);
     const share = crown(o) / high / k; assert(share > 0.93 && share < 1.05, `${who} ${what}: the head is at ${share.toFixed(3)} of where it should be`);
     if (look.cm || look.base === 'c') for (const id of ['uniform', 'knit', 'yukata', 'pyjamas']) { assert(await o.wear(id), `${who} ${what} in ${id}`); step(o); whole(o, `${what} in ${id}`, Math.max(1, k)); }

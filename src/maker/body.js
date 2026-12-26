@@ -7,11 +7,9 @@ import { BODIES } from '../wardrobe/bodies.js';
 import { bodyOf, clamp, ease, mix } from '../wardrobe/tailor.js';
 import { mover } from '../wardrobe/refit.js';
 import { BASES } from './bases.js';
-import { PEOPLE } from './look.js';
+import { person } from '../people/all.js';
 
 export const CORE = /^(hips|spine|chest|neck|head|(shoulder|upperArm|lowerArm|hand|upperLeg|lowerLeg|foot|toe)[LR])$/;
-// How thick the soles they were modelled on are, and how far the top of the head is above its joint.
-const STANDS = { wander: { sole: 0.025, top: 0.205 }, lotus: { sole: 0.0156, top: 0.212 }, daisy: { sole: 0.05, top: 0.179 }, metachan: { sole: 0.009, top: 0.178 } };
 const V = p => ({ x: p[0], y: p[1], z: p[2] }), SIDES = ['L', 'R'], round = v => Math.round(v * 1e5) / 1e5;
 export const unpack = p => { const q = new Uint16Array(raw(p.pos)), P = new Float32Array(q.length); for (let i = 0; i < q.length; i++) P[i] = p.lo[i % 3] + q[i] / 65535 * (p.hi[i % 3] - p.lo[i % 3]); return P; };
 export const bytes = s => new Uint8Array(raw(s));
@@ -24,7 +22,7 @@ export function pack(p, P) {
 
 // Where the joints go and what the body measures then, in the units the character was modelled in. at: { bone: [x, y, z] } of the 19 joints.
 export function target(who, own, look) {
-  const size = BODIES[who], { sole, top } = STANDS[who], at = Object.fromEntries(Object.entries(own).map(([n, p]) => [n, [...p]]));
+  const size = BODIES[who], { sole, top } = person(who).measures.stands, at = Object.fromEntries(Object.entries(own).map(([n, p]) => [n, [...p]]));
   let { torso, arm, leg, foot } = size; const base = BASES[look.base];
   if (base) {                                      // as tall as before, on their own soles and with their own head
     const m = BODIES[base.size], u = (own.head[1] - sole) / base.at.head[1]; for (const n in at) at[n] = base.at[n].map((v, a) => v * u + (a === 1 ? sole : 0));
@@ -43,7 +41,7 @@ export function target(who, own, look) {
   const y0 = at.spine[1], y1 = at.chest[1], y2 = at.upperArmL[1], neck = at.neck[1], middle = mix(y0, y1, 0.4), wide = (y1 - y0) * 0.75;
   torso = torso.map(([y, w, f, b]) => { const s = 1 + (waist - 1) * Math.exp(-(((y - middle) / wide) ** 2)), t = 1 + (build - 1) * (1 - 0.5 * ease(y2, neck, y)), o = 1 + (shoulders - 1) * ease(y1, y2 - 0.02, y) * (1 - ease(neck - 0.03, neck + 0.02, y)); return [y, w * s * t * o, f * s * t, b * s * t]; });
   arm = arm.map(([s, ...r]) => [s, ...r.map(v => v * build)]); leg = leg.map(([s, ...r]) => [s, ...r.map(v => v * build)]); foot = { ...foot, w: foot.w * (1 + (build - 1) * 0.5) };
-  const tall = look.cm ?? PEOPLE[who].cm, k = tall / PEOPLE[who].cm * (own.head[1] + top - sole) / (at.head[1] + top * head - sole);
+  const tall = look.cm ?? person(who).cm, k = tall / person(who).cm * (own.head[1] + top - sole) / (at.head[1] + top * head - sole);
   return { at, size: { ...size, torso, arm, leg, foot, skull: size.skull.map(v => v * head), head: at.head[1] }, k };
 }
 
