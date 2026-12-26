@@ -1,0 +1,27 @@
+// node tests/fly.mjs : Lumo while you are him, without drawing: flying up and down, and walking on the floor.
+// 1. Holding up rises to the ceiling and no further, letting go stays there, holding down lands, and up again takes off.
+// 2. He walks up the stairs and down again with his paws on the floor, and can fly from the living room to the upper floor.
+// 3. Flying and walking about at random never ends inside anything, above the roof or outside the forest.
+import assert from 'node:assert/strict';
+import { buildWorld } from '../src/world.js';
+import { createPlayer } from '../src/player.js';
+import { createFlight, TALL, HOVER } from '../src/lumo/fly.js';
+import { outdoors, roofY } from '../src/layout.js';
+
+const world = buildWorld(), dt = 1 / 60, lumo = at => { const p = createPlayer(world); Object.assign(p, at); p.flight = createFlight(p, world); return p; };
+const go = (p, s, rise = 0, x = 0, z = 0, run = false) => { for (let i = 0; i < s * 60; i++) { p.flight.rise = rise; p.update(dt, x, z, run); } return p.flight; };
+{ const p = lumo({ x: 15, y: 0, z: 10.4 }), f = go(p, 0.5); assert(Math.abs(f.lift - HOVER) < 1e-6);
+  go(p, 4, 1); const top = f.alt; assert(top + TALL < 2.81 && top > 1.9, `ceiling ${top}`); go(p, 2); assert(Math.abs(f.alt - top) < 0.02, 'does not stay'); assert.equal(p.y, 0);
+  go(p, 0.5, -1); const mid = f.alt; go(p, 2); assert(Math.abs(f.alt - mid) < 0.25 && !f.walking, 'does not stay half way');
+  go(p, 3, -1); assert(f.walking && f.lift === 0, 'does not land'); go(p, 1, 0, 1, 0); assert(f.walking && p.speed > 0.4 && p.speed < 0.7, `walks at ${p.speed}`);
+  go(p, 0.05, 1); go(p, 2); assert(!f.walking && Math.abs(f.lift - HOVER) < 0.05, `a tap takes off to ${f.lift}`);
+  f.lie(); go(p, 2); assert(f.lying && f.walking); go(p, 0.3, 0, 0, 1); assert(!f.lying); console.log(`rises to ${top.toFixed(2)} m under a ceiling of 2.80, lands, takes off with a tap`); }
+{ const p = lumo({ x: 11.4, y: 0, z: 5 }), f = go(p, 0.2); go(p, 2, -1); let high = 0; const to = (x, z) => { let n = 0; while (Math.hypot(x - p.x, z - p.z) > 0.12 && n++ < 1500) { const d = Math.hypot(x - p.x, z - p.z); go(p, 1 / 60, 0, (x - p.x) / d, (z - p.z) / d); assert(f.walking && f.lift < 1e-6, `off the stairs at ${p.x}, ${f.alt}, ${p.z}`); high = Math.max(high, f.alt); } assert(n < 1500, `stuck at ${[p.x, f.alt, p.z].map(v => v.toFixed(2))}`); };
+  to(11.4, 1.7); assert(high > 1.3, `only ${high}`); to(9.9, 1.6); to(7.6, 1.6); assert(Math.abs(f.alt - 3) < 0.03, `upstairs ${f.alt}`); to(9.9, 1.6); to(11.4, 1.7); to(11.4, 5); assert(Math.abs(f.alt) < 0.03); console.log('walks up the stairs and down again'); }
+for (const seed of process.argv[2] ? [+process.argv[2]] : [1, 2, 3, 4, 5, 6]) { let n = seed; const rnd = () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296), [x0, z0, x1, z1] = outdoors.bounds; let land = 0, high = 0, up = 0, things = 0, out = 0;
+  for (let k = 0; k < 40; k++) { const s = createPlayer(world); do { Object.assign(s, { x: rnd() * 18, z: rnd() * 17, y: rnd() < 0.5 ? 0 : 3 }); s.y = s.floorAt(s.x, s.z, s.y); } while (s.blocked(s.x, s.z, s.y) || s.y > 0.1 && s.y < 2.9); const p = lumo({ x: s.x, y: s.y, z: s.z }), f = p.flight; let a = 0, rise = 0, was = false, last = f.alt;
+    for (let i = 0; i < 2400; i++) { if (i % 45 === 0) a = rnd() * 6.283; if (rnd() < 0.02) rise = [1, -1, -1, 0][Math.floor(rnd() * 4)]; if (rnd() < 0.002) f.lie(); const still = rnd() < 0.1, t = rnd() < 0.05 ? 0.1 : dt; f.rise = rise; p.update(t, still ? 0 : Math.sin(a), still ? 0 : Math.cos(a), rnd() < 0.6);
+      const at = `at ${p.x.toFixed(2)}, ${f.alt.toFixed(2)}, ${p.z.toFixed(2)} with seed ${seed}`, b = world.solids.find(b => p.over(b, p.x, p.z) && b.y1 > f.alt + (f.lift < 0.36 && b.kind === 'slab' ? 0.38 : f.lift < 0.36 && b.kind === 'wall' ? 0.08 : 0.02) && b.y0 < f.alt + TALL - 0.02); assert(!b, `inside ${b?.k ?? b?.kind} ${at}`);
+      assert(f.alt >= p.y - 1e-6 && p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1, 'out of the world ' + at); if (p.x > 0 && p.x < 18 && p.z > 0 && p.z < 12) assert(f.alt + TALL < roofY(p.x) - 0.2, 'through the roof ' + at); else { out++; assert(f.alt < 3.6, 'too high outdoors ' + at); }
+      assert(Math.abs(f.alt - last) < 0.55, `jumped ${(f.alt - last).toFixed(2)} ` + at); last = f.alt; if (f.walking && !was) { land++; if (f.lift > 0.3) things++; } was = f.walking; high = Math.max(high, f.alt); if (p.y > 2.9) up++; } }
+  assert(land > 40); console.log(`random ${seed}: landed ${land} times, ${things} on furniture, up to ${high.toFixed(1)} m, never inside anything`); }

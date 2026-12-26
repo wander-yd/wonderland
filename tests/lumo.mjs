@@ -33,13 +33,14 @@ for (let life = 0; life < 6; life++) {
     assert([me.x, me.y, me.z, me.facing].every(Number.isFinite), 'lost');
     const step = Math.hypot(me.x - last.x, me.y - last.y, me.z - last.z); assert(step < 0.12, `jumped ${step.toFixed(2)} m while ${me.doing}`);
     if (me.down === 0) { const g = air.gap(me.x, me.y, me.z); tight = Math.min(tight, g); assert(g > TIGHT - 0.06, `${g.toFixed(2)} m from something at ${[me.x, me.y, me.z].map(v => v.toFixed(2))} while ${me.doing}`); }
+    if (me.doing === 'stroll' && me.down === 1) { const b = world.solids.find(b => me.x > b.x0 - 0.2 && me.x < b.x1 + 0.2 && me.z > b.z0 - 0.2 && me.z < b.z1 + 0.2 && b.y0 < 0.4 && b.y1 > 0.06); assert(!b, `walks into ${b?.k ?? b?.kind}`); }
     // in front of your eyes while you sit or stand still
     const bad = me.down === 0 && p.speed < 0.1 && mind.inTheWay([me.x, me.y, me.z]); blocked = bad ? blocked + dt : 0; if (bad) hidden += dt; longest = Math.max(longest, blocked);
     last = { ...me };
   }
 }
 const share = Object.fromEntries(Object.entries(did).map(([k, v]) => [k, Math.round(v / time * 100) + '%']));
-for (const k of ['hover', 'sit', 'lie', 'sleep', 'visit', 'along', 'travel']) assert(did[k] > 20, `he never does ${k}`);
+for (const k of ['stroll', 'hover', 'sit', 'lie', 'sleep', 'visit', 'along', 'travel']) assert(did[k] > 20, `he never does ${k}`);
 for (const s of SPOTS) assert(went[s.id], `he never goes to ${s.id}`);
 console.log(`Lumo lived ${Math.round(time / 60)} minutes:`, JSON.stringify(share), JSON.stringify(went));
 console.log(`closest to anything ${tight.toFixed(2)} m, in front of your eyes ${(hidden / time * 100).toFixed(2)}% of the time, ${longest.toFixed(1)} s at most, slowest thought ${slowest.toFixed(0)} ms`);

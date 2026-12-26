@@ -4,8 +4,10 @@
 //   cast.add({ id, zh, load: async () => figure })  a guest, only here while played. figure: { group, motion, update(dt, player, rest, felt, eye), detail(level), eye }
 //   await cast.play(id), cast.remove(id), cast.who
 //
+// flies: gets about like Lumo, through the air and on the floor (src/lumo/fly.js).
 // eye: how high the eyes are, standing. up: how high they are over a seat, 1 for a person of Wander's size.
 import { EYE, clearShare } from './camera.js';
+import { createFlight } from './lumo/fly.js';
 
 const KEY = 'wonderland:who', FIRST = 'wander';
 export function createCast({ world, player, camera, rest, scene, quality, wish = null, fade = async f => f(), stepped = () => {}, changed = () => {} }) {
@@ -13,7 +15,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
   try { asked ??= localStorage.getItem(KEY); } catch { /* storage is off */ }
   const keep = id => { try { localStorage.setItem(KEY, id); } catch { /* storage is off */ } };
 
-  function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; }
+  function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; if (!p.flies) player.flight = null; else player.flight ??= createFlight(player, world); }
   // The nearest spot to this one where you can stand, with no wall in between.
   function roomFor({ x, y, z, facing }) {
     for (let r = 0; r < 2.5; r += 0.1) for (let i = 0; i < (r ? 24 : 1); i++) {
