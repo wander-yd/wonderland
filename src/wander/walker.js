@@ -1,12 +1,15 @@
-// Wander is you: puts his figure where the player is, in the light of the room he stands in.
+// Wander: puts his figure where the player is, or where he is at home (home.js), in the light of the room he stands in.
 import * as THREE from 'three';
 import { GROUND_Y } from '../world.js';
 import { FLOOR_Y } from '../layout.js';
+import { createSeating } from '../place.js';
+import { resize, createKnees } from '../shape.js';
 import { buildFigure } from './figure.js';
 import { createMotion } from './motion.js';
 import { createSprings } from './springs.js';
 import { dressUp } from '../wardrobe/wearers.js';
 
+export const TALL = 1.695 / 1.75;                             // 167 cm and the soles of his shoes, from the 175 cm he was modeled at
 // The top of what a foot at x, z would land on, when the body is at height y. Real stair treads, not the slope the player glides on.
 export const groundOf = world => {
   const steps = world.blocks.filter(b => b.kind === 'step');
@@ -21,7 +24,7 @@ const hair = names => names.map(n => ({ names: [n], stiff: 9, drag: 0.22, fall: 
 
 export async function createWander(world, calm = 1) {
   const base = new URL('./', import.meta.url).href, res = await fetch(base + 'wander.json'); if (!res.ok) throw new Error('wander.json ' + res.status);
-  const fig = await buildFigure(await res.json(), base, { from: 'face.webp', to: 'shut.webp' }), { group } = fig, closet = dressUp(fig, 'wander', 'jacket'), ground = groundOf(world), motion = createMotion(fig, ground);
+  const fig = await buildFigure(resize(await res.json(), TALL), base, { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground), closet = dressUp(fig, 'wander', 'jacket');
   let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.
   const keep = side => (p, i) => {
@@ -49,11 +52,7 @@ export async function createWander(world, calm = 1) {
     to.copy(eye).sub(group.position).setY(0).normalize().multiplyScalar(0.35).add(dir); to.y = Math.max(to.y, 0.35); to.normalize();      // some of it always comes from where you look
     fig.sun.value.lerp(to, k).normalize();
   }
-  // Whether the seat goes on under his knees, like a window bench he sits along: then his legs rest on it.
-  const benches = new Map(), bench = s => {
-    if (!benches.has(s)) { const x = s.at[0] + Math.sin(s.facing) * 0.6, z = s.at[1] + Math.cos(s.facing) * 0.6, top = FLOOR_Y[s.f] + s.h; benches.set(s, s.pose === 'sit' && s.h >= 0.35 && world.blocks.some(b => b.kind === 'item' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && Math.abs(b.y1 - top) < 0.12)); }
-    return benches.get(s);
-  };
+  const seating = createSeating(world);
   // How the extension can lie at this seat: beside him where the seat goes on, otherwise over the chair's back.
   const items = () => world.blocks.filter(b => b.kind === 'item'), inside = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
   const under = (x, z, on) => items().reduce((y, b) => inside(b, x, z) && b.y1 < on + 0.2 && b.y1 > y ? b.y1 : y, ground(x, z, on - 0.3));
@@ -66,15 +65,27 @@ export async function createWander(world, calm = 1) {
     }
     return drapes.get(s);
   };
+  // At home he turns his head to you when you come near. While he is you, he looks where he goes.
+  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0 }, head = new THREE.Vector3(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  function look(dt, who) {
+    let yaw = 0, pitch = 0;
+    if (who) {
+      fig.bones.head.getWorldPosition(head); const dx = who.x - head.x, dz = who.z - head.z, flat = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - me.facing, side = Math.atan2(Math.sin(a), Math.cos(a));
+      if (flat < 3.2 && Math.abs(side) < 115 * D) { yaw = clamp(side, -52 * D, 52 * D); pitch = clamp(-Math.atan2(who.y - head.y - 0.06, flat), -22 * D, 20 * D); }
+    }
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { gaze.vy += ((yaw - gaze.yaw) * 22 - gaze.vy * 9.4) * h; gaze.vp += ((pitch - gaze.pitch) * 22 - gaze.vp * 9.4) * h; gaze.yaw += gaze.vy * h; gaze.pitch += gaze.vp * h; }
+    const { neck, head: top } = fig.bones; neck.rotation.y += gaze.yaw * 0.32; top.rotation.y += gaze.yaw * 0.68; neck.rotation.x += gaze.pitch * 0.3; top.rotation.x += gaze.pitch * 0.7;
+  }
   let next = 2.5, blink = 0, lying = 0, x0 = null, z0 = null;
-  function update(dt, player, rest, felt, eye) {
-    me = player; seat = rest?.seat ? { ...rest.seat, along: bench(rest.seat), drape: drape(rest.seat), x: rest.seat.at[0], z: rest.seat.at[1], y: FLOOR_Y[rest.seat.f], share: rest.share, up: rest.up, from: rest.from } : null;
+  // who: the eyes he may look at, or null.
+  function update(dt, player, rest, felt, eye, who = null) {
+    me = player; seat = seating(rest); if (seat) seat.drape = drape(rest.seat);
     if (x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9) springs.reset(); x0 = player.x; z0 = player.z;
-    motion.update(dt, player, seat, calm); group.updateMatrixWorld(true); springs.update(dt); feel(dt, felt, eye);
+    motion.update(dt, player, seat, calm); look(dt, who); knees.update(); group.updateMatrixWorld(true); springs.update(dt); feel(dt, felt, eye);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt; lying = seat?.pose === 'lie' && seat.share === 1 ? lying + dt : 0;
     fig.shut(blink > 0 || lying > 2.5);
   }
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
   function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); }
-  return { ...fig, closet, wear: closet.wear, motion, springs, update, detail, drape };
+  return { ...fig, closet, wear: closet.wear, motion, springs, knees, gaze, update, detail, drape };
 }

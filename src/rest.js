@@ -64,7 +64,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
     return true;
   };
   // At once, for when you are put somewhere else.
-  r.leave = () => { if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; camera.eye = EYE; camera.aside = [0, 0]; };
+  r.leave = () => { if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
   // The spot to remember: where you stood, not the seat itself.
   r.spot = () => r.seat ? { ...r.from, zoom: camera.zoom } : { x: player.x, y: player.y, z: player.z, facing: player.facing, zoom: camera.zoom };
 
@@ -82,8 +82,8 @@ export function createRest(world, player, camera, seconds = 0.9) {
     if (!up && camera.zoom > 0 !== out) aim();                       // the view was switched in the seat
     const was = smooth(turned), m = middleOf(s), away = camera.zoom ? k : 0; turned = Math.min(1, turned + dt / seconds);
     if (!up) { camera.yaw += turnBy[0] * (smooth(turned) - was); camera.pitch += turnBy[1] * (smooth(turned) - was); }
-    camera.eye = mix(EYE, s.h + (camera.zoom ? m.up : UP[s.pose])); camera.aside = m.aside.map(v => v * away);
-    if (up && r.share === 0) { r.seat = null; camera.eye = EYE; camera.aside = [0, 0]; return false; }
+    camera.eye = mix(camera.tall, s.h + (camera.zoom ? m.up : UP[s.pose]) * camera.up); camera.aside = m.aside.map(v => v * away);
+    if (up && r.share === 0) { r.seat = null; camera.eye = camera.tall; camera.aside = [0, 0]; return false; }
     return true;
   };
   return r;

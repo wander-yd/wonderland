@@ -1,20 +1,21 @@
-// Daisy at home: stands, sits, breathes, blinks, and turns her head to whoever comes near. No walking about, no speech.
+// Daisy: stands, sits, walks, breathes, blinks, and turns her head to whoever comes near. She walks when you are her, not on her own. No speech.
 import * as THREE from 'three';
 import { buildFigure } from './figure.js';
-import { createMotion } from './motion.js';
-import { createSprings } from './springs.js';
+import { createMotion } from '../wander/motion.js';
+import { createKnees } from '../shape.js';
+import { createSprings } from '../wander/springs.js';
 import { createHem } from './hem.js';
 import { dressUp, OUTFITS as CLOSET } from '../wardrobe/wearers.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Her own numbers; the rest of the movement is shared with Wander and Lotus.
-const MANNER = { spread: 0.072, toesOut: 0.06, seatThick: 0.085, crouch: 0.0015, step: 0.03, rest: 1, pace: 1.78, lift: 0.0045, heel: 0.085, seatOut: 0.075, kneeOut: -0.05, lapOut: 0.115, lapUp: 0.150, lapOver: 0.004, lapAhead: 0.200, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.03 };
+const MANNER = { spread: 0.072, toesOut: 0.06, seatThick: 0.085, crouch: 0.0015, step: 0.03, rest: 1, pace: 1.78, lift: 0.0045, heel: 0.085, seatOut: 0.075, kneeOut: -0.05, lapOut: 0.115, lapUp: 0.150, lapOver: 0.004, lapAhead: 0.200, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.03, elbow: 7 };
 // What she can wear. Every piece is a file of its own on the same skeleton; see OUTFITS.md for adding one.
 export const OUTFITS = { hoodie: { zh: '長外套', pieces: ['boots', 'legwear', 'hoodie'] }, base: { zh: '底層', pieces: ['boots', 'legwear'] } };
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.2;            // how close, how far round, and how many seconds sitting down takes
 
 export async function createDaisy(ground = () => 0, calm = 1) {
   const base = new URL('./', import.meta.url).href, read = async n => { const r = await fetch(base + n + '.json'); if (!r.ok) throw new Error(n + '.json ' + r.status); return [n, await r.json()]; };
-  const fig = await buildFigure(Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at } = fig, motion = createMotion(fig, ground, MANNER), hem = createHem(fig);
+  const fig = await buildFigure(Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, MANNER), hem = createHem(fig);
   fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie'), body = { x: 0, y: 0, z: 0, facing: 0 }, inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', outfit = 'hoodie';
 
   // Ribbons stay off the floor and lie on the seat; the braid stays in the hood; the ends of her hair stay outside her neck.
@@ -27,10 +28,10 @@ export async function createDaisy(ground = () => 0, calm = 1) {
   const neck = p => { p.applyMatrix4(inv).add(at.chest); const x = p.x, z = p.z - at.neck.z, r = Math.hypot(x, z); if (r < 0.062) { p.x = x / r * 0.062; p.z = at.neck.z + z / r * 0.062; } p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };
   const chain = (n, count) => Array.from({ length: count }, (_, i) => n + i);
   const springs = createSprings(fig, [
-    ...[0, 1, 2, 3, 4, 5].map(i => ({ names: ['bob' + i], part: 'bob', stiff: 5.5, drag: 0.20, fall: 0.5, sway: 0.16 * calm, limit: 0.35, keep: neck })),
-    { names: chain('braid', 3), part: 'braid', stiff: 3.4, drag: 0.22, fall: 0.8, sway: 0.08 * calm, limit: 0.7, keep: (p, i) => nest(p) },
+    ...[0, 1, 2, 3, 4, 5].map(i => ({ names: ['bob' + i], part: 'bob', along: 0.5, stiff: 5.5, drag: 0.20, fall: 0.5, sway: 0.16 * calm, limit: 0.35, keep: neck })),
+    { names: chain('braid', 3), part: 'braid', along: 0.5, stiff: 3.4, drag: 0.22, fall: 0.8, sway: 0.08 * calm, limit: 0.7, keep: (p, i) => nest(p) },
     { names: ['hood'], part: 'hood', stiff: 9, drag: 0.24, fall: 0.6, sway: 0.10 * calm, limit: 0.12 },
-    ...['La', 'Ra', 'Lb', 'Rb'].map((r, i) => ({ names: chain('ribbon' + r, 4), part: 'ribbon', stiff: 0.35, drag: 0.12, fall: 2.2, sway: (r[1] === 'a' ? 0.20 : 0.28) * calm, limit: 2, keep: onto })),
+    ...['La', 'Ra', 'Lb', 'Rb'].map((r, i) => ({ names: chain('ribbon' + r, 4), part: 'ribbon', along: 0.5, stiff: 0.35, drag: 0.12, fall: 2.2, sway: (r[1] === 'a' ? 0.20 : 0.28) * calm, limit: 2, keep: onto })),
   ]);
 
   // Looking: the head follows within what a neck can do; when that isn't enough the chest helps a little, later than the head.
@@ -46,14 +47,21 @@ export async function createDaisy(ground = () => 0, calm = 1) {
   }
 
   const down = new THREE.Vector3(), raised = s => { down.set(0, -1, 0).applyQuaternion(bones['upperLeg' + s].quaternion); return Math.max(0, Math.atan2(down.z, -down.y)); };
+  // While you are her, the player's own walking and sitting move her.
+  function follow(dt, { player, seating }) {
+    if (Math.hypot(player.x - body.x, player.z - body.z) > 0.9 || Math.abs(player.y - body.y) > 1) { springs.reset(); hem.reset(); }
+    const { x, y, z, facing, vx, vz, wx, wz } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz }); seat = seating; share = seating?.share ?? 0; up = !!seating?.up;
+  }
+
   let next = 2.2, blink = 0;
-  // who: the player's eyes in the world, or null.
-  function update(dt, who = null) {
-    if (seat) {
+  // who: the player's eyes in the world, or null. drive: { player, seating } while you are her.
+  function update(dt, who = null, drive = null) {
+    if (drive) follow(dt, drive);
+    else if (seat) {
       share = clamp(share + (up ? -dt : dt) / SIT, 0, 1); const e = smooth(share), f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;
       if (up && share === 0) { seat = null; up = false; }
     }
-    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); group.updateMatrixWorld(true);
+    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); group.updateMatrixWorld(true);
     hem.update(dt, [raised('L'), raised('R')], seat ? seat.y + seat.h : null, share, level === 'high' ? calm : 0);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0);
@@ -69,5 +77,5 @@ export async function createDaisy(ground = () => 0, calm = 1) {
   async function wear(name) { if (!CLOSET[name] || !await closet.wear(name)) return false; outfit = name; moves(); return true; }
   moves();
   function detail(l) { level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
-  return { ...fig, closet, motion, springs, hem, gaze, body, update, sit, stand, again, place, detail, wear, get outfit() { return outfit; }, get seated() { return !!seat; }, get share() { return share; } };
+  return { ...fig, closet, motion, springs, hem, knees, gaze, body, update, sit, stand, again, place, detail, wear, get outfit() { return outfit; }, get seated() { return !!seat; }, get share() { return share; } };
 }

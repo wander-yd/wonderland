@@ -49,7 +49,7 @@ export async function buildFigure(pieces, base, blink = null) {
   set('position', Float32Array, 3); set('normal', Float32Array, 3); set('color', Float32Array, 3); set('width', Float32Array, 1); set('back', Float32Array, 1); set('skinIndex', Uint8Array, 4); set('skinWeight', Uint8Array, 4, true); 
   const o = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false });
   o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float width, back;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * width * clamp(length((modelViewMatrix * vec4(position, 1.0)).xyz) / projectionMatrix[1][1] * 0.98, 0.45, 1.6);').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 far = projectionMatrix * vec4(mvPosition.xyz * (1.0 + back / length(mvPosition.xyz)), 1.0); gl_Position.z = far.z / far.w * gl_Position.w;'); };
-  o.customProgramCacheKey = () => 'ink'; attach(line, o, 'ink');
+  o.customProgramCacheKey = () => 'ink, Metachan'; attach(line, o, 'ink');
   const wear = on => { const all = []; for (const { p, mesh, ink } of shown) { mesh.visible = (p.piece === names[0] || on.includes(p.piece)) && !(p.under ?? []).some(n => on.includes(n)); if (mesh.visible) for (const i of ink) all.push(i); } line.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1)); };
   wear(names);
 

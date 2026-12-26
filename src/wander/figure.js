@@ -43,7 +43,7 @@ export async function buildFigure(data, base, blink = null) {
   set('position', Float32Array, 3); set('normal', Float32Array, 3); set('color', Float32Array, 3); set('width', Float32Array, 1); set('skinIndex', Uint8Array, 4); set('skinWeight', Uint8Array, 4, true); line.setIndex(new THREE.BufferAttribute(new Uint32Array(ink.index), 1));
   const o = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false });
   o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float width;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * width;'); };
-  o.customProgramCacheKey = () => 'ink'; attach(line, o, 'ink');
+  o.customProgramCacheKey = () => 'ink, plain'; attach(line, o, 'ink');
 
   const setLight = c => { for (const [m, own] of materials) m.color.copy(own).multiply(c); };
   let closed = false; const shut = v => { if (v !== closed && blink) { closed = v; for (const m of skins) m.map = maps[v ? blink.to : blink.from]; } };

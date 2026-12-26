@@ -39,13 +39,14 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
 
   // The modelled outline is one mesh for all parts, in their order. For new clothes it is put together again from the parts that stay.
   let from = 0; const lined = first.filter(m => m.userData.look?.line).map(m => { const o = { m, from }; from += m.geometry.attributes.position.count; return o; });
-  const stays = new Map(); let bare = null;
+  const stays = new Map(), whole = new Map(first.map(m => [m, m.geometry.index])); let bare = null;
+  // Which corners a part draws is only touched where a part is cut: 'low' gives whole parts lighter shapes of its own.
   // keep(name, map): false, true, or a test (bone, x, y, z) that a corner must pass.
   function strip() {
-    const list = []; for (const m of first) { const t = keep(m); if (!t) { stays.set(m, null); continue; } if (t === true) { stays.set(m, m.geometry.index); continue; }
+    const list = []; for (const m of first) { const t = keep(m); if (!t) { stays.set(m, null); continue; } if (t === true) { stays.set(m, true); continue; }
       const { position: p, skinIndex: j, skinWeight: w } = m.geometry.attributes, ok = i => { let b = 0; for (let c = 1; c < 4; c++) if (w.getComponent(i, c) > w.getComponent(i, b)) b = c; return t(skeleton.bones[j.getComponent(i, b)].name, p.getX(i) / k, p.getY(i) / k, p.getZ(i) / k); }, a = m.geometry.index.array, out = []; for (let i = 0; i < a.length; i += 3) if (ok(a[i]) && ok(a[i + 1]) && ok(a[i + 2])) out.push(a[i], a[i + 1], a[i + 2]);
       stays.set(m, new THREE.BufferAttribute(new Uint32Array(out), 1)); }
-    for (const { m, from } of lined) { const i = stays.get(m); if (i) for (const v of i.array) list.push(v + from); } bare = new THREE.BufferAttribute(new Uint32Array(list), 1);
+    for (const { m, from } of lined) { const i = stays.get(m); if (i) for (const v of (i === true ? whole.get(m) : i).array) list.push(v + from); } bare = new THREE.BufferAttribute(new Uint32Array(list), 1);
   }
   const before = new Map();
   function dress(g, c) {
@@ -74,8 +75,8 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
     if (id !== own && !outfits[id]) return false; wish = id;
     if (id !== own && !sets.has(id)) { if (!making.has(id)) making.set(id, make(id).then(l => { sets.set(id, l); }).finally(() => making.delete(id))); await making.get(id); }
     if (wish !== id) return false; if (now === id) return true; if (!bare) strip();
-    if (now === own) for (const m of [...first, ink].filter(Boolean)) before.set(m, { index: m.geometry.index, seen: m.visible });
-    now = id; for (const m of first) { const b = before.get(m); if (id === own) { m.geometry.setIndex(b.index); m.visible = b.seen; } else { const i = stays.get(m); m.visible = !!i; if (i) m.geometry.setIndex(i); } } if (ink) ink.geometry.setIndex(id === own ? before.get(ink).index : bare);
+    if (now === own) for (const m of first) before.set(m, m.visible);
+    now = id; for (const m of first) { const i = stays.get(m); if (i?.isBufferAttribute) m.geometry.setIndex(id === own ? whole.get(m) : i); m.visible = id === own ? before.get(m) : !!i && before.get(m); } if (ink) ink.geometry.setIndex(id === own ? full : bare);
     show(); fig.setLight(light); return true;
   }
   const lit = fig.setLight; fig.setLight = c => { light.copy(c); lit(c); for (const { own, m } of sets.get(now) ?? []) m.color.copy(own).multiply(c); };
