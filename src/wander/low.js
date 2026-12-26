@@ -17,7 +17,7 @@ export function lying(pr, { phase, crawl, reach, trunk, belly, breath }) {
     turn: smooth(pr, 0, 0.75), back: smooth(pr, 0, 0.6), sink: smooth(pr, 0.3, 1), plant: smooth(pr, 0.05, 0.45), hips: belly,
     hipsTurn: [88, 0, s * 7], spineTurn: [-13, 0, -s * 5], chestTurn: [-15 + breath * 0.5, 0, -s * 5], neckTurn: [-20, 0, 0], headTurn: [-24, 0, s * 3],
     foot(j) {                                                          // the leg on the side that reaches ahead is drawn up beside the body
-      const draw = Math.max(0, Math.sin(w) * j) * crawl; return { x: j * (0.02 + 0.13 * draw), y: 0.055, z: 0.06 - reach * 0.985 + 0.25 * draw, side: draw, lift: 0.05 * Math.sin(Math.PI * smooth(pr, 0, 0.6)), pitch: 2.75 };
+      const draw = Math.max(0, Math.sin(w) * j) * crawl; return { x: j * (0.02 + 0.13 * draw), y: 0.055, z: 0.06 - reach * 0.985 + 0.25 * draw, lift: 0.05 * Math.sin(Math.PI * smooth(pr, 0, 0.6)), pitch: 2.75 };
     },
     hand(j) { const go = -Math.cos(w) * j * crawl; return { x: j * 0.15, y: 0.045 + 0.05 * Math.max(0, Math.sin(w) * j) * crawl, z: trunk * 0.93 + 0.15 + 0.11 * go }; },
   };

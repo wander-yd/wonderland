@@ -64,6 +64,15 @@ The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/
 
 Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
 
+## Jumping, crouching, lying down and stairs
+
+Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
+
+- `src/moves.js` holds the rules: how high a jump goes, how fast each way of moving is, how much room it needs. Under something low nobody can stand up, and nobody lies down where there is no floor for it. `src/player.js` uses it for walls, falling and landing on furniture.
+- `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo has their own in `src/lumo/visit.js`.
+- The body goes up stairs along a smooth slope, so the picture doesn't shake, and only the feet know the real steps. `ground.tread` in `src/wander/walker.js` says where the next step is before the foot leaves the floor. So each foot is lifted for its own step, and comes down in the middle of it. The steps set the length of the stride, running takes two at a time, and the body slows down a little.
+- `node tests/moves.mjs` checks this for everyone: no foot sinks in or hangs over a step, and no jump ends inside a wall. `node tools/moves.cjs <folder>` makes film strips.
+
 ## Poses and motions
 
 選單 > 姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).

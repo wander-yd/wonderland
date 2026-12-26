@@ -10,7 +10,7 @@ export function createPlayer(world, at = outdoors.start) {
 
   const inside = (b, x, z) => x >= b.x0 - 1e-6 && x <= b.x1 + 1e-6 && z >= b.z0 - 1e-6 && z <= b.z1 + 1e-6;
   p.over = (b, x, z, half = BODY.half) => x + half > b.x0 && x - half < b.x1 && z + half > b.z0 && z - half < b.z1;
-  p.rampAt = (x, z, feet) => world.ramps.find(r => { if (!inside(r, x, z)) return false; const h = heightOf(r, x, z); return Math.abs(h - feet) < 0.3; });
+  p.rampAt = (x, z, feet) => world.ramps.find(r => { if (!inside(r, x, z)) return false; const h = heightOf(r, x, z); return Math.abs(h - feet) < 0.4; });
   const heightOf = (r, x, z) => r.yA + (r.yB - r.yA) * (r.axis === 'x' ? (x - r.x0) / (r.x1 - r.x0) : (z - r.z0) / (r.z1 - r.z0));
   p.floorAt = (x, z, feet, onto = BODY.step) => {                // onto: how far above the feet furniture may be to count as underfoot
     let y = GROUND_Y;
@@ -26,7 +26,7 @@ export function createPlayer(world, at = outdoors.start) {
   p.update = (dt, dx, dz, run) => {
     moves.ease(dt); if (moves.busy) dx = dz = 0;
     if (moves.wind && (moves.wind -= dt) <= 0) { moves.wind = 0; moves.air = true; p.vy = JUMP; }
-    const push = Math.hypot(dx, dz), crawl = moves.stance === 'prone', slow = moves.stance === 'crouch', stairs = !moves.air && push > 0.1 && p.rampAt(p.x + dx / push * 0.12, p.z + dz / push * 0.12, p.y);
+    const push = Math.hypot(dx, dz), crawl = moves.stance === 'prone', slow = moves.stance === 'crouch', stairs = !moves.air && push > 0.1 && [0.05, 0.25, 0.45].some(d => p.rampAt(p.x + dx / push * d, p.z + dz / push * d, p.y));      // slower from just before the first stair
     if (crawl && push > 0.1) {                                    // a lying body turns first and only goes the way it points
       const d = turn(Math.atan2(dx, dz) - p.facing), by = Math.max(-1.7 * dt, Math.min(1.7 * dt, d)), back = Math.abs(d) > 1.9 && !moves.lies(p.x, p.z, p.y, p.facing + by);
       if (moves.lies(p.x, p.z, p.y, p.facing + by)) p.facing += by;

@@ -31,3 +31,28 @@ const world = buildWorld(), dt = 1 / 60;
     }
     p.moves.take('stand'); for (let i = 0; i < 90; i++) p.update(dt, 0, 0, false); if (p.moves.stance !== 'stand') { p.moves.jump(); for (let i = 0; i < 90; i++) p.update(dt, 0, 0, false); } assert.equal(p.moves.stance, 'stand', 'cannot get up'); }
   assert(jumps > 500 && lies > 50); console.log(`random: ${jumps} jumps up to ${highest.toFixed(1)} m, lay down ${lies} times and not ${refused} times for lack of room, never inside anything`); }
+
+// The figures, by their skeletons alone.
+const rigOf = file => { const data = JSON.parse(readFileSync(new URL('../src/' + file, import.meta.url))), group = new THREE.Group(), bones = {}, at = {}; for (const b of data.bones) { const o = bones[b.name] = new THREE.Bone(); at[b.name] = new THREE.Vector3(...b.at); o.position.copy(at[b.name]).sub(at[b.parent] ?? new THREE.Vector3()); (bones[b.parent] ?? group).add(o); } return { group, bones, at }; };
+const LONG = [['upperLeg', 'lowerLeg'], ['lowerLeg', 'foot'], ['upperArm', 'lowerArm'], ['lowerArm', 'hand']], ENDS = ['head', 'hips', 'handL', 'handR', 'footL', 'footR', 'lowerLegL', 'lowerLegR', 'lowerArmL', 'lowerArmR'];
+for (const [who, file] of [['Wander', 'wander/wander.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json'], ['smallest base', 'bases/a/base.json']]) {
+  const rig = rigOf(file), { group, bones, at } = rig, ground = groundOf(world), m = createMotion(rig, ground), p = createPlayer(world), where = n => bones[n].getWorldPosition(new THREE.Vector3()); let before = null, tops = '', lowest = '', fastest = 0, what = '', low = Infinity, steps = [], up = { L: false, R: false }, planted = {}, slide = 0;
+  const go = (seconds, x = 0, z = 0, run = false) => { for (let i = 0; i < seconds * 60; i++) {
+    p.update(dt, x, z, run); m.update(dt, p); group.updateMatrixWorld(true); const now = Object.fromEntries(ENDS.map(n => [n, where(n)]));
+    for (const s of 'LR') for (const [a, b] of LONG) assert(Math.abs(where(a + s).distanceTo(where(b + s)) - at[a + s].distanceTo(at[b + s])) < 1e-4, `${who}, ${what}: ${a}${s} was stretched`);
+    for (const n of ENDS) { assert(Number.isFinite(now[n].y), n); if (now[n].y - group.position.y < low) { low = now[n].y - group.position.y; lowest = n + ' at ' + (i * dt).toFixed(2) + ' of ' + seconds; } if (before) { const v = now[n].distanceTo(before[n]) / dt; if (v > fastest) { fastest = v; tops = n + ' at ' + (i * dt).toFixed(2) + ' of ' + seconds; } } }
+    for (const s of 'LR') { const F = m.feet[s]; if (up[s] && !F.air) steps.push([s, ground.tread(F.p.x, F.p.z, F.p.y), { ...F.p }]); up[s] = F.air; if (!F.air && planted[s] && !p.moves.prone && !p.moves.air) slide = Math.max(slide, Math.hypot(F.p.x - planted[s].x, F.p.z - planted[s].z)); planted[s] = F.air || p.moves.prone || p.moves.air ? null : F.p.clone(); }
+    before = now; } };
+  const begin = (n, spot) => { what = n; p.moves.reset(); Object.assign(p, spot, { vx: 0, vz: 0, vy: 0 }); m.stand(p); before = null; planted = {}; fastest = slide = 0; low = Infinity; go(0.5); }, OUT = { x: 11, y: -0.12, z: 15, facing: 0 }, line = [];
+  const report = (most, least) => { line.push(`${what} ${fastest.toFixed(0)} m/s, ${(low * 100).toFixed(0)} cm`); assert(fastest < most && low > least && slide < 0.002, `${who}: ${line.at(-1)} (${tops}; ${lowest}), slide ${slide}`); };
+  begin('jump', OUT); p.moves.jump(); go(1.5); assert(!m.state.flying && m.state.give < 0.02); report(20, 0);
+  begin('leap', OUT); go(0.8, 1, 0, true); p.moves.jump(); go(1.2, 1, 0, true); go(0.6); report(24, 0);
+  begin('crouch', OUT); p.moves.take('crouch'); go(1); const squat = where('hips').y - group.position.y; assert(squat < at.hips.y * 0.68, `${who} hardly crouches: ${squat}`); go(2, -1, 0); go(1); p.moves.take('crouch'); go(1); assert(where('hips').y - group.position.y > at.hips.y * 0.93); report(12, 0);
+  begin('lie down', OUT); p.moves.take('prone'); go(1.5); assert(where('hips').y - group.position.y < 0.2 && where('head').y - group.position.y < 0.55 && Math.abs(where('footL').y - group.position.y) < 0.12, 'not flat'); const x = p.x; go(3, -1, 0); assert(x - p.x > 0.7, 'does not crawl'); p.moves.jump(); go(1.5); assert(where('hips').y - group.position.y > at.hips.y * 0.93); report(14, 0);
+  // Stairs: the middle of each tread, one after the other, the feet in turn. Running, two at a time.
+  for (const [n, from, z, run, by] of [['up', { x: 11.4, y: 0, z: 5.4, facing: Math.PI }, -1, false, 1], ['down', { x: 11.4, y: 1.41, z: 1.6, facing: 0 }, 1, false, 1], ['running up', { x: 11.4, y: 0, z: 5.4, facing: Math.PI }, -1, true, 2]]) {
+    begin(n, from); steps = []; go(run ? 2.4 : 4, 0, z, run); const on = steps.filter(s => s[1]); let even = 0; for (let i = 1; i < on.length; i++) { assert(on[i][0] !== on[i - 1][0], `${who}, ${n}: ${on[i][0]} steps twice`); if (Math.abs(on[i][1].n - on[i - 1][1].n) === by) even++; }
+    assert(even >= on.length - 2 && on.length >= (by === 1 ? 6 : 3), `${who}, ${n}: ${on.map(s => s[0] + s[1].n)}`); report(20, -0.25); line[line.length - 1] = `${n} ${on.map(s => s[1].n).join('')}`;
+  }
+  console.log(`${who}: ${line.join('; ')}`);
+}
