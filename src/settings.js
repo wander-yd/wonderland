@@ -1,0 +1,20 @@
+// The picture and sound pages of the menu.
+export function addSettings({ menu, quality, sound, size }) {
+  const NOTE = { auto: '照現在的速度自動調整，變慢時才降低。', save: '每秒 30 格，省電、少發熱。', even: '每秒最多 60 格，清楚和順暢各半。', high: '最清楚，也最耗電。', custom: '逐項調，馬上看到分別。' };
+  const mine = () => quality.mode === 'custom', now = k => () => quality.now[k], set = k => v => quality.set(k, v), add = item => menu.add({ tab: 'picture', ...item });
+  add({ kind: 'pick', zh: '模式', options: [['auto', '自動'], ['save', '省電'], ['even', '平衡'], ['high', '高'], ['custom', '自訂']], get: () => quality.mode, set: quality.choose });
+  add({ kind: 'text', get: () => NOTE[quality.mode] });
+  add({ kind: 'slider', zh: '解析度', when: mine, range: () => { const { min, max } = quality.range(); return [Math.round(min * 100), Math.round(max * 100), 5]; }, get: () => Math.round(quality.now.res * 100), set: v => quality.set('res', v / 100) });
+  add({ kind: 'pick', zh: '每秒格數上限', when: mine, options: [[30, '30'], [60, '60'], [0, '不限']], get: now('rate'), set: set('rate') });
+  add({ kind: 'pick', zh: '樹林看多遠', when: mine, options: [['near', '近'], ['middle', '中'], ['far', '遠']], get: now('view'), set: set('view') });
+  add({ kind: 'pick', zh: '角色和小物細緻度', when: mine, options: [['low', '低'], ['medium', '中'], ['high', '高']], get: now('people'), set: set('people') });
+  // The speed right now, so each change can be judged on this very device.
+  let drawn = 0, since = 0, fps = 0;
+  const speed = add({ kind: 'text', get: () => `現在${fps ? `每秒 ${fps} 格` : '正在量速度'}，畫面 ${size().join(' × ')} 點` });
+  quality.watch(() => menu.refresh());
+
+  menu.add({ tab: 'sound', kind: 'switch', zh: '開啟聲音', get: () => sound.set.on, set: v => sound.change('on', v) });
+  for (const [k, zh] of [['fire', '柴火'], ['wind', '風聲'], ['steps', '腳步']]) menu.add({ tab: 'sound', kind: 'slider', zh, when: () => sound.set.on, get: () => sound.set[k] * 100, set: v => sound.change(k, v / 100) });
+  menu.add({ tab: 'sound', kind: 'text', html: '柴火錄音：<a href="https://freesound.org/people/dobroide/sounds/120644/">dobroide</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，經剪輯' });
+  return { frame(seconds) { if (!menu.isOpen || seconds > 0.5) return; drawn++; since += seconds; if (since >= 1) { fps = Math.round(drawn / since); drawn = since = 0; speed(); } } };
+}

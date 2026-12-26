@@ -1,0 +1,79 @@
+// Wander is you: puts his figure where the player is, in the light of the room he stands in.
+import * as THREE from 'three';
+import { GROUND_Y } from '../world.js';
+import { FLOOR_Y } from '../layout.js';
+import { buildFigure } from './figure.js';
+import { createMotion } from './motion.js';
+import { createSprings } from './springs.js';
+
+// The top of what a foot at x, z would land on, when the body is at height y. Real stair treads, not the slope the player glides on.
+export const groundOf = world => {
+  const steps = world.blocks.filter(b => b.kind === 'step');
+  const ground = (x, z, y) => {
+    let top = GROUND_Y; const see = (b, h) => { if (h > top && h <= y + 0.34 && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) top = h; };
+    for (const s of world.surfaces) see(s, s.y); for (const s of steps) see(s, s.yA); return top;
+  };
+  ground.wall = (x, z, y) => world.solids.some(b => x > b.x0 - 0.05 && x < b.x1 + 0.05 && z > b.z0 - 0.05 && z < b.z1 + 0.05 && b.y1 > y + 0.36 && b.y0 < y + 1);
+  return ground;
+};
+const hair = names => names.map(n => ({ names: [n], stiff: 9, drag: 0.22, fall: 0, sway: 0.35, limit: 0.3, hair: true }));
+
+export async function createWander(world, calm = 1) {
+  const base = new URL('./', import.meta.url).href, res = await fetch(base + 'wander.json'); if (!res.ok) throw new Error('wander.json ' + res.status);
+  const fig = await buildFigure(await res.json(), base, { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), motion = createMotion(fig, ground);
+  let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
+  // The extension stays behind his back, off the floor, and beside him when he sits or lies.
+  const keep = side => (p, i) => {
+    const s = Math.sin(me.facing), c = Math.cos(me.facing), dx = p.x - me.x, dz = p.z - me.z; let x = dx * c - dz * s, z = dx * s + dz * c;
+    const k = seat ? motion.state.k : 0, on = seat ? seat.y + seat.h : 0;
+    if (k > 0.5) {
+      const d = seat.drape;
+      if (seat.pose === 'lie') { p.y = Math.max(p.y, on + 0.03); x = Math.max(x, 0.16 + 0.05 * i); }
+      else if (d.over) {                             // a chair: over the top of its back, then down behind it
+        z = Math.max(-0.19 - 0.17 * (i + 1), -d.rear - 0.07); x = Math.min(0.14, Math.max(x, -0.02)); if (z > -d.rear - 0.03) p.y = Math.max(p.y, d.top + 0.05);
+      } else { z = i ? Math.max(z, -d.front + 0.05) : Math.min(-0.15, Math.max(z, -d.front + 0.03)); x = Math.max(x, i ? 0.3 + 0.07 * i : 0.17); }
+      const a = me.x + x * c + z * s, b = me.z - x * s + z * c; if (seat.pose !== 'lie') p.y = Math.max(p.y, under(a, b, on) + 0.035);
+    } else { z = Math.min(z, -0.15 - 0.012 * i); p.y = Math.max(p.y, ground(p.x, p.z, me.y) + 0.04); }
+    p.x = me.x + x * c + z * s; p.z = me.z - x * s + z * c;
+  };
+  const springs = createSprings(fig, [...hair(['hairF', 'hairB', 'hairL', 'hairR']), { names: ['ahoge'], hair: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }, { names: ['charm'], stiff: 0.6, drag: 0.06, fall: 9, limit: 0.9, sway: 0 },
+    { names: [0, 1, 2, 3, 4].map(i => 'extA' + i), stiff: 1.6, drag: 0.15, fall: 1.7, limit: 0.95, sway: 0.7 * calm, keep: keep(1) }, { names: [0, 1, 2, 3].map(i => 'extB' + i), stiff: 1.9, drag: 0.17, fall: 1.6, limit: 0.95, sway: 0.9 * calm, keep: keep(1) }]);
+
+  const light = new THREE.Color(1, 1, 1), want = new THREE.Color(), own = new THREE.Color(1, 0.96, 0.92), to = new THREE.Vector3(); let lit = false;
+  // His colours skip the house's film look, which would bleach his skin and the purple.
+  // sum and dir: the lamps that reach him, as main.js already works them out.
+  function feel(dt, { sum, dir }, eye) {
+    const grey = Math.max(0.02, sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11), k = lit ? 1 - Math.exp(-dt * 4) : 1;
+    want.copy(sum).multiplyScalar(1 / grey).lerp(own, 0.55).multiplyScalar(Math.min(1, 0.36 + 0.6 * grey)); light.lerp(want, k); fig.setLight(light); lit = true;
+    to.copy(eye).sub(group.position).setY(0).normalize().multiplyScalar(0.35).add(dir); to.y = Math.max(to.y, 0.35); to.normalize();      // some of it always comes from where you look
+    fig.sun.value.lerp(to, k).normalize();
+  }
+  // Whether the seat goes on under his knees, like a window bench he sits along: then his legs rest on it.
+  const benches = new Map(), bench = s => {
+    if (!benches.has(s)) { const x = s.at[0] + Math.sin(s.facing) * 0.6, z = s.at[1] + Math.cos(s.facing) * 0.6, top = FLOOR_Y[s.f] + s.h; benches.set(s, s.pose === 'sit' && s.h >= 0.35 && world.blocks.some(b => b.kind === 'item' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && Math.abs(b.y1 - top) < 0.12)); }
+    return benches.get(s);
+  };
+  // How the extension can lie at this seat: beside him where the seat goes on, otherwise over the chair's back.
+  const items = () => world.blocks.filter(b => b.kind === 'item'), inside = (b, x, z) => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1;
+  const under = (x, z, on) => items().reduce((y, b) => inside(b, x, z) && b.y1 < on + 0.2 && b.y1 > y ? b.y1 : y, ground(x, z, on - 0.3));
+  const drapes = new Map(), drape = s => {
+    if (!drapes.has(s)) {
+      const sn = Math.sin(s.facing), c = Math.cos(s.facing), on = FLOOR_Y[s.f] + s.h, at = (x, z) => [s.at[0] + x * c + z * sn, s.at[1] - x * sn + z * c], back = z => items().find(b => inside(b, ...at(0, z)) && b.y1 > on + 0.25 && b.y0 < on + 0.5);
+      let front = 0.6, rear = 0, top = 0; for (let z = 0.1; z < 0.8; z += 0.02) { const b = back(-z); if (b) { if (!rear) front = z; rear = z; top = Math.max(top, b.y1); } else if (rear) break; }
+      const beside = items().some(b => inside(b, ...at(0.45, 0)) && Math.abs(b.y1 - on) < 0.12), wall = rear && ground.wall(...at(0, -rear - 0.12), on);
+      drapes.set(s, { over: !!rear && !beside && !wall, front, rear, top });
+    }
+    return drapes.get(s);
+  };
+  let next = 2.5, blink = 0, lying = 0, x0 = null, z0 = null;
+  function update(dt, player, rest, felt, eye) {
+    me = player; seat = rest?.seat ? { ...rest.seat, along: bench(rest.seat), drape: drape(rest.seat), x: rest.seat.at[0], z: rest.seat.at[1], y: FLOOR_Y[rest.seat.f], share: rest.share, up: rest.up, from: rest.from } : null;
+    if (x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9) springs.reset(); x0 = player.x; z0 = player.z;
+    motion.update(dt, player, seat, calm); group.updateMatrixWorld(true); springs.update(dt); feel(dt, felt, eye);
+    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt; lying = seat?.pose === 'lie' && seat.share === 1 ? lying + dt : 0;
+    fig.shut(blink > 0 || lying > 2.5);
+  }
+  // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
+  function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; }
+  return { ...fig, motion, springs, update, detail, drape };
+}

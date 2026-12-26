@@ -1,0 +1,56 @@
+// How Lumo moves: every joint eases towards the pose of the moment, and on top of that he swims, breathes, blinks, looks and flicks his gills.
+import { POSES } from './lumo.js';
+const D = Math.PI / 180, TAIL = [1, 2, 3, 4, 5], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), limit = (v, m) => Math.max(-m, Math.min(m, v));
+
+export function createMove({ bones, meshes, group }, calm = 1, random = Math.random) {
+  const home = bones.hips.position.y, now = {}, names = Object.keys(bones); for (const n of names) now[n] = [0, 0, 0];
+  let up = 0, squash = 1, wide = 1, slim = 0, wave = 0, beat = 0, lookY = 0, lookX = 0, tilt = 0, t = 0, flick = 9, nextFlick = 3, blink = 9, nextBlink = 2, bank = 0, pitch = 0, fast = 0, low = 0, swept = 0;
+  group.rotation.order = 'YXZ';
+
+  function update(dt, me) {
+    const p = POSES[me.pose], still = me.pose === 'curl' || me.pose === 'lie' || me.pose === 'sit', ease = r => 1 - Math.exp(-dt * r); t += dt;
+    fast += (Math.min(1.4, me.speed / 0.6) - fast) * ease(3); low += ((still ? 1 : 0) - low) * ease(2);
+    // The tail wave runs from his hips to the tip, like an eel's: quicker and wider the faster he goes.
+    beat += dt * (1.5 + 3.4 * Math.min(1.3, fast)) * (0.6 + 0.4 * calm); wave = (0.75 + 0.55 * fast) * (1 - 0.82 * low) * calm;
+    for (const n of names) {
+      const goal = p[n], i = n.startsWith('tail') ? +n[4] : 0, k = ease(still ? 2.4 : 3.4 - i * 0.35), q = now[n];
+      for (let a = 0; a < 3; a++) q[a] += ((goal?.[a] ?? 0) - q[a]) * k;
+      bones[n].rotation.set(q[0] * D, q[1] * D, q[2] * D);
+    }
+    up += ((p.up ?? 0) - up) * ease(3); squash += ((p.squash ?? 1) - squash) * ease(3); slim += ((p.slim ? 1 : 0) - slim) * ease(2);
+    for (const n of ['hindL', 'hindR']) bones[n].scale.set(1 + (1 - squash) * 1.32, squash, 1 + (1 - squash) * 0.74);
+    wide += ((p.tuck ?? 1) - wide) * ease(3); for (const n of ['foreL', 'foreR']) bones[n].scale.set(1, wide, 1);
+    bones.tail1.scale.set(1 - 0.24 * slim, 1 - 0.26 * slim, 1 + 0.1 * slim);
+
+    const breath = Math.sin(t * (me.asleep ? 1.15 : 1.9)); bones.hips.position.y = home + up + (still ? 0.0015 * breath : 0.012 * calm * Math.sin(t * 1.05)); bones.chest.rotation.x -= (0.9 + 0.8 * low) * breath * D * calm;
+    for (const i of TAIL) { bones['tail' + i].rotation.y += Math.sin(beat - i * 0.75) * (1.5 + i * 2.1) * wave * D; bones['tail' + i].rotation.x += Math.sin(beat * 0.5 - i * 0.5) * 1.8 * wave * D; }
+    bones.chest.rotation.y += Math.sin(beat + 0.4) * 2.6 * wave * D; bones.head.rotation.y -= Math.sin(beat + 0.2) * 2.6 * wave * D;
+    if (me.pose === 'sit' || me.pose === 'lie') { const lazy = Math.max(0, Math.sin(t * 0.55)) ** 2; bones.tail4.rotation.y += Math.sin(t * 2.2) * 9 * lazy * D * calm; bones.tail5.rotation.y += Math.sin(t * 2.2 - 0.7) * 14 * lazy * D * calm; }
+    // Turning bends his whole body into the curve.
+    const bend = limit(me.turn, 1.6) * (1 - low); bones.chest.rotation.y += bend * 7 * D; for (const i of TAIL) bones['tail' + i].rotation.y -= bend * 5 * D;
+    for (const [n, q] of [['foreL', 0], ['foreR', 2.4], ['hindL', 1.2], ['hindR', 3.4]]) bones[n].rotation.x += Math.sin(t * 1.4 + q) * 5 * D * calm * (1 - low);
+
+    // Head: towards what interests him, with a tilt when he is curious.
+    let y = 0, x = 0;
+    if (me.look) { const dx = me.look[0] - me.x, dz = me.look[2] - me.z, dy = me.look[1] - me.y - 0.07; y = wrap(Math.atan2(dx, dz) - me.facing); if (Math.abs(y) > 2.2) y = 0; y = limit(y, 0.95); x = limit(-Math.atan2(dy, Math.hypot(dx, dz) + 0.05), me.asleep ? 0.3 : 0.6); }
+    if (!me.look && !me.asleep) y = Math.sin(t * 0.37) * Math.sin(t * 0.23) * 0.5 * (1 - Math.min(1, fast));
+    if (me.asleep) { y *= 0.35; x *= 0.5; }
+    lookY += (y - lookY) * ease(3); lookX += (x - lookX) * ease(3); tilt += ((me.curious ? 0.24 * Math.sign(Math.sin(t * 0.5) || 1) : 0) - tilt) * ease(2.2);
+    bones.neck.rotation.y += lookY * 0.4; bones.head.rotation.y += lookY * 0.6; bones.neck.rotation.x += lookX * 0.4; bones.head.rotation.x += lookX * 0.6; bones.head.rotation.z += tilt;
+
+    // Gills: a slow wave, swept back by speed, and now and then a quick flick.
+    if ((nextFlick -= dt) < 0) { nextFlick = (me.asleep ? 9 : 4) + random() * 7; flick = 0; } flick += dt; swept += (fast - swept) * ease(2);
+    for (const [i, g] of [...'ABCD'].entries()) for (const [s, k] of [['L', 1], ['R', -1]]) {
+      const f = Math.max(0, flick - i * 0.04), snap = f < 0.75 ? Math.sin(Math.min(1, f / 0.16) * Math.PI / 2) * (1 - smooth(0.16, 0.75, f)) : 0;
+      const r = bones['gill' + g + s].rotation; r.x += Math.sin(t * 1.3 - i * 0.5) * 3.5 * D * calm; r.y += (Math.sin(t * 1.3 - i * 0.5 - 0.6) * 4.5 * calm + swept * 7 + snap * 20 * (0.5 + 0.5 * calm)) * D * k; r.z += (me.pose === 'curl' ? low * 16 : 0) * D * k;
+    }
+    // Eyes
+    if ((nextBlink -= dt) < 0) { nextBlink = random() < 0.2 ? 0.28 : 2.6 + random() * 4; blink = 0; } blink += dt;
+    const shut = blink < 0.13 || me.eyes < 0.4; for (const s of 'LR') { meshes['eye' + s].visible = !shut; meshes['lid' + s].visible = shut; }
+
+    const level = Math.hypot(me.vx, me.vz); pitch += (limit(-Math.atan2(me.vy, level + 0.35) * 0.55, 0.5) * (1 - low) - pitch) * ease(3); bank += (limit(-me.turn * 0.16 * Math.min(1, level * 2), 0.35) - bank) * ease(3);
+    group.position.set(me.x, me.y - 0.17, me.z); group.rotation.set(pitch, me.facing, bank);
+  }
+  return { update, settle(me) { for (let i = 0; i < 90; i++) update(1 / 30, me); } };
+}
+const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };

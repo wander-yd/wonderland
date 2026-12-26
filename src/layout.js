@@ -17,9 +17,9 @@ export const roofY = x => EAVE + (SIZE.w / 2 - Math.abs(x - SIZE.w / 2)) * PITCH
 // living room around them. "open" ones have no floor of their own.
 export const rooms = [
   { id: 'entry',    f: 0, zh: '玄關',     en: 'Entry',          r: [5.1, 10, 2.3, 2],    tint: 0xc9b384 },
-  { id: 'toilet',   f: 0, zh: '廁所',     en: 'Toilet',         r: [6.7, 1.1, 1.8, 1.9], tint: 0xb3c4c9 },
-  { id: 'storage',  f: 0, zh: '儲物間',   en: 'Storage',        r: [5.1, 0, 1.6, 3],     tint: 0xb9c0bf },
-  { id: 'storage',  f: 0, zh: '儲物間',   en: 'Storage',        r: [6.7, 0, 1.8, 1.1],   tint: 0xb9c0bf },   // the way to the space under the stairs
+  { id: 'toilet',   f: 0, zh: '廁所',     en: 'Toilet',         r: [5.1, 0, 1.6, 3],     tint: 0xb3c4c9 },
+  { id: 'lobby',    f: 0, zh: '小前室',   en: 'Lobby',          r: [6.7, 1.5, 1.8, 1.5], tint: 0xbcc4c6 },
+  { id: 'storage',  f: 0, zh: '儲物間',   en: 'Storage',        r: [6.7, 0, 1.8, 1.5],   tint: 0xb9c0bf },
   { id: 'closet',   f: 0, zh: '樓梯下收納', en: 'Under the stairs', r: [8.5, 0, 3.5, 1.1], tint: 0xbcc4c6 },
   { id: 'stairs',   f: 0, zh: '樓梯',     en: 'Stairs',         r: [8.5, 1.1, 3.5, 1.9], tint: 0xc2bdb4 },
   { id: 'kitchen',  f: 0, zh: '廚房',     en: 'Kitchen',        r: [12, 0, 6, 5],        tint: 0xcdb6a6 },
@@ -31,7 +31,7 @@ export const rooms = [
 
   { id: 'daisy',    f: 1, zh: 'Daisy 的臥室', en: "Daisy's room", r: [0, 0, 5.1, 3.6],   tint: 0xcbb5bc },
   { id: 'bath',     f: 1, zh: '公共浴室', en: 'Shared bath',    r: [0, 3.6, 5.1, 1.9],   tint: 0xb3c4c9 },
-  { id: 'reserved', f: 1, zh: '預留房間', en: 'Reserved room',  r: [0, 5.5, 5.1, 2.7],   tint: 0xc3bfca },
+  { id: 'reserved', f: 1, zh: 'Metachan 的臥室', en: "Metachan's room",  r: [0, 5.5, 5.1, 2.7],   tint: 0xc3bfca },
   { id: 'lotus',    f: 1, zh: 'Lotus 的臥室', en: "Lotus's room", r: [0, 8.2, 5.1, 3.8], tint: 0xbab3cb },
   { id: 'landing',  f: 1, zh: '走廊',     en: 'Landing',        r: [5.1, 0, 3.4, 3],     tint: 0xbcc4c6 },
   { id: 'bridge',   f: 1, zh: '走廊',     en: 'Bridge',         r: [8.5, 0, 3.5, 1.1],   tint: 0xbcc4c6 },
@@ -59,11 +59,11 @@ export const walls = [
   { f: 0, a: [0, 0], b: [0, 12], t: OUT, doors: [[6.3, 1]], wins: [[2.4, 1.8, 0.9, 2.2], [7.35, 0.8, 0.5, 2.1], [10, 1.8, 0.8, 2.2]] },
   { f: 0, a: [18, 0], b: [18, 12], t: OUT, wins: [[1.8, 1.6, 1.1, 2.2], [7, 2.6, 0.8, 2.2]] },
   // downstairs, inside
-  { f: 0, a: [5.1, 0], b: [5.1, 3], t: IN, doors: [[2.2, 0.9]] },
-  { f: 0, a: [6.7, 1.1], b: [6.7, 3], t: IN },
-  { f: 0, a: [8.5, 0], b: [8.5, 3], t: IN, doors: [[0.56, 0.86]] },
-  { f: 0, a: [5.1, 3], b: [8.5, 3], t: IN, doors: [[7.9, 0.8]] },
-  { f: 0, a: [6.7, 1.1], b: [8.5, 1.1], t: IN },
+  { f: 0, a: [5.1, 0], b: [5.1, 3], t: IN },
+  { f: 0, a: [6.7, 0], b: [6.7, 3], t: IN, doors: [[2.375, 0.85]] },
+  { f: 0, a: [8.5, 0], b: [8.5, 3], t: IN, doors: [[0.56, 0.86, 'open']] },
+  { f: 0, a: [5.1, 3], b: [8.5, 3], t: IN, doors: [[7.9, 1, 'open']] },
+  { f: 0, a: [6.7, 1.5], b: [8.5, 1.5], t: IN, doors: [[7.85, 0.86]] },
   { f: 0, a: [8.5, 1.1], b: [12, 1.1], t: IN },
   { f: 0, a: [12, 0], b: [12, 4.3], t: IN },
   { f: 0, a: [0, 5.3], b: [4, 5.3], t: IN },
@@ -136,34 +136,29 @@ export const furniture = [
   { f: 0, r: [3.5, 9.4, 0.45, 0.45], h: 0.55, k: 'table' },
   { f: 0, r: [2.1, 8.6, 2.5, 2.4], h: 0.02, k: 'rug' },
   // kitchen, island bar and dining
-  { f: 0, r: [12.12, 0.12, 5.76, 0.65], h: 0.92, k: 'counter', face: 's' },
-  { f: 0, r: [17.25, 0.77, 0.63, 2.18], h: 0.92, k: 'counter', face: 'w' },
-  { f: 0, r: [13.3, 3.4, 3.4, 0.9], h: 1, k: 'counter', face: 's' },
-  ...[13.5, 14.4, 15.3, 16.2].map(x => ({ f: 0, r: [x, 4.4, 0.36, 0.36], h: 0.68, k: 'stool' })),
+  // kitchen: true is drawn by src/kitchen, not src/house.js
+  { f: 0, r: [12.22, 0.12, 0.68, 0.71], h: 1.78, k: 'fridge', kitchen: true },
+  { f: 0, r: [12.96, 0.12, 4.92, 0.65], h: 0.92, k: 'counter', part: 'north', kitchen: true },
+  { f: 0, r: [17.25, 0.77, 0.63, 2.18], h: 0.92, k: 'counter', part: 'east', kitchen: true },
+  { f: 0, r: [13.3, 3.4, 3.4, 0.9], h: 1, k: 'counter', part: 'island', kitchen: true },
+  ...[13.5, 14.4, 15.3, 16.2].map(x => ({ f: 0, r: [x, 4.4, 0.36, 0.36], h: 0.68, k: 'stool', kitchen: true })),
   { f: 0, r: [13.3, 6.5, 3.3, 1.1], h: 0.75, k: 'table', runner: true },
   ...[13.6, 14.7, 15.8].flatMap(x => [
     { f: 0, r: [x, 5.98, 0.45, 0.45], h: 0.45, k: 'chair', face: 's' },
     { f: 0, r: [x, 7.67, 0.45, 0.45], h: 0.45, k: 'chair', face: 'n' }]),
   { f: 0, r: [13.4, 11.28, 3.2, 0.6], h: 0.45, k: 'windowseat' },
   // toilet, storage and the space under the stairs
-  { f: 0, r: [7.96, 1.19, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
-  { f: 0, r: [6.79, 1.3, 0.4, 0.5], h: 0.85, k: 'basin' },
-  { f: 0, r: [6.16, 1.3, 0.45, 1.55], h: 2, k: 'crates' },
+  { f: 0, r: [6, 0.12, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
+  { f: 0, r: [5.17, 2.1, 0.4, 0.55], h: 0.85, k: 'basin' },
+  { f: 0, r: [6.79, 0.14, 0.45, 1.25], h: 2, k: 'crates' },
   { f: 0, r: [9.4, 0.12, 2.4, 0.3], h: 1.6, k: 'crates' },
-  // Daisy
-  { f: 1, r: [0.15, 0.15, 1.4, 2.05], h: 0.5, k: 'bed', back: 'n', tone: 'daisy' },
-  { f: 1, r: [1.8, 0.15, 1.5, 0.65], h: 0.74, k: 'table' },
-  { f: 1, r: [2.6, 2.95, 1.7, 0.55], h: 2, k: 'wardrobe', face: 'n' },
-  { f: 1, r: [1.9, 1.3, 2, 1.4], h: 0.02, k: 'rug' },
+  // Metachan (the room called reserved): see src/meta, three looks as well
+  // Daisy: see src/daisy, where her room has three looks
   // shared bath
   { f: 1, r: [0.15, 3.75, 0.8, 1.6], h: 0.55, k: 'tub' },
   { f: 1, r: [1.7, 3.7, 0.9, 0.45], h: 0.85, k: 'basin' },
   { f: 1, r: [3.2, 3.7, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
-  // Lotus: tatami, futon and a low table
-  { f: 1, r: [0.12, 8.75, 3.2, 3.13], h: 0.12, k: 'tatami' },
-  { f: 1, y: 0.12, r: [0.3, 10.2, 2, 1.4], h: 0.16, k: 'futon' },
-  { f: 1, r: [2, 9.1, 0.9, 0.7], h: 0.42, k: 'table' },
-  { f: 1, r: [3.4, 11.3, 1.5, 0.55], h: 1.8, k: 'wardrobe', face: 'n' },
+  // Lotus: see src/room, where her room has three looks
   // seat at the end of the balcony
   { f: 1, r: [5.25, 11.38, 1.1, 0.5], h: 0.42, k: 'windowseat' },
   // your rooms
@@ -210,22 +205,19 @@ export const lamps = [
   { f: 0, at: [2.2, 2.1, 6.75], p: 2, k: 'pendant' },
   { f: 0, at: [3.72, 0.95, 9.62], p: 1.9, k: 'table' },
   { f: 0, at: [1.6, 2.2, 10.7], p: 1.6, k: 'pendant' },
-  { f: 0, at: [7.55, 2.25, 2.1], p: 1.4, k: 'pendant' },
-  { f: 0, at: [5.85, 2.25, 1.2], p: 1.2, k: 'pendant' },
+  { f: 0, at: [5.9, 2.25, 1.6], p: 1.4, k: 'pendant' },
+  { f: 0, at: [7.6, 2.25, 2.25], p: 1.1, k: 'pendant' },
+  { f: 0, at: [7.7, 2.25, 0.75], p: 0.9, k: 'pendant' },
   { f: 0, at: [10.2, 2.25, 0.62], p: 0.8, k: 'pendant' },
   { f: 0, at: [14.1, 1.85, 3.85], p: 2.4, k: 'pendant' },
   { f: 0, at: [15.9, 1.85, 3.85], p: 2.4, k: 'pendant' },
   { f: 0, at: [14.95, 1.75, 7.05], p: 3, k: 'pendant' },
+  { f: 0, at: [17.55, 1.68, 1.85], p: 0.7, k: 'none' },          // under the hood
   { f: 0, at: [17.5, 1.3, 11.3], p: 1.5, k: 'floor' },
   { f: 1, at: [6.8, 2.1, 1.5], p: 2.2, k: 'pendant' },
   { f: 1, at: [5.21, 1.75, 5.5], p: 1, k: 'sconce', wall: 'w' },
   { f: 1, at: [5.21, 1.75, 10.6], p: 1, k: 'sconce', wall: 'w' },
-  { f: 1, at: [3.05, 1.12, 0.4], p: 1.5, k: 'table' },
-  { f: 1, at: [2.6, 2.3, 1.9], p: 1.4, k: 'pendant' },
   { f: 1, at: [2.5, 2.2, 4.6], p: 1.7, k: 'pendant' },
-  { f: 1, at: [2.5, 2.2, 6.85], p: 1.6, k: 'pendant' },
-  { f: 1, at: [2.75, 0.45, 11.45], p: 1.3, k: 'paper' },
-  { f: 1, at: [2.6, 2.1, 9.6], p: 1.6, k: 'paper' },
   { f: 1, at: [12.7, 1.45, 4.6], p: 2, k: 'floor' },
   { f: 1, at: [15, 2.5, 2.4], p: 2.4, k: 'pendant' },
   { f: 1, at: [13.4, 2.2, 6.4], p: 1.3, k: 'pendant' },

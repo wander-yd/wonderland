@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Wonderland 雪地木屋</title>
-<meta name="claude:search" content="A walkable 3D model of a two-storey wooden chalet in a snowy forest. The visitor moves a small figure through every room, up the stairs, along an open balcony and out along a forest path. Warm lamps, a crackling fireplace, wind and falling snow at dusk. Sofas, window seats and a bed to rest on, with a small floor plan in the corner. Also called a walkthrough, house tour or exploration game.">
+<meta name="claude:search" content="A walkable 3D model of a two-storey wooden chalet in a snowy forest. The visitor walks as Wander, an anime character with messy grey hair, headphones, a dark jacket and a purple ribbon, through every room, up the stairs, along an open balcony and out along a forest path. Warm lamps, a crackling fireplace, wind and falling snow at dusk. Sofas, window seats and a bed to rest on, with a small floor plan in the corner. One menu holds room looks with preview pictures, view and floor plan, and power-saving, balanced, high, automatic and custom picture modes, and sound levels, and a guide to the controls. A kitchen with an iron range, copper pans, a plate rack and a fridge that opens. A small pink flying axolotl drifts by the fire. One upstairs bedroom changes between three looks, a dark study, a tatami room lit by an aquarium and a pale snow-white room, when the visitor touches a small picture of three butterflies. Also called a walkthrough, house tour or exploration game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:light}
@@ -13,37 +13,55 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-
 #view:active{cursor:grabbing}
 #where{position:fixed;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));pointer-events:none;color:#fff;text-shadow:0 0 12px #000a,0 1px 3px #000}
 #zh{font-size:28px;font-weight:700;line-height:1.15}
-#side{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:grid;gap:8px;justify-items:end}
-#map{width:196px;background:rgba(255,255,255,.82);border-radius:10px}
-#side div{display:flex;gap:8px}
+#map{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:196px;background:rgba(255,255,255,.82);border-radius:10px;pointer-events:none}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:rgba(255,255,255,.88);color:inherit;cursor:pointer}
 button{touch-action:manipulation}#stick.run{background:rgba(255,190,110,.55)}button:hover{background:#fff}button:focus-visible{outline:3px solid #c2410c}
 #help{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));translate:-50% 0;width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:12px;background:rgba(43,39,35,.86);color:#fff;transition:opacity .8s 3s;pointer-events:none;text-align:center}
-#help.gone{opacity:0}
-.touch{display:none}
+#help.gone{opacity:0}.menu #help{display:none}
 #loading{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;color:#fff;pointer-events:none}
 #stick{position:fixed;width:100px;height:100px;margin:-50px;border-radius:50%;background:rgba(255,255,255,.35);opacity:0;pointer-events:none}
 #stick i{position:absolute;inset:28px;border-radius:50%;background:#fff}
 [hidden]{display:none!important}
-#rest{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 84px));translate:-50% 0;min-height:48px;padding:0 20px;border-radius:24px;box-shadow:0 2px 14px #0006;white-space:nowrap}
-#rest.quiet:not(:hover,:focus-visible){opacity:.45;transition:opacity 1s 2s}
-#rest kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5px;background:#2b272322}
-#sound{width:250px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.92);font-size:15px}
-#sound label{display:flex;align-items:center;gap:10px;min-height:44px}#sound input{accent-color:#b5573a}#sound [type=range]{flex:1;min-width:0;height:32px}#sound [type=checkbox]{width:22px;height:22px;margin:0}
-#sound p{margin:6px 0 0;font-size:13px}#sound a{color:inherit}
-@media(pointer:coarse){#rest kbd{display:none}}
-@media(pointer:coarse){.touch{display:block}.keys{display:none}}
-@media(max-width:600px),(max-height:480px){#map{width:140px}button{padding:0 11px}#zh{font-size:23px}}
-@media(prefers-reduced-motion:reduce){#help{transition:none}}
+#veil{position:fixed;inset:0;background:#0b0908;opacity:0;pointer-events:none;transition:opacity .35s}#veil.on{opacity:1}
+#acts{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 84px));translate:-50% 0;display:grid;gap:8px;justify-items:center;pointer-events:none}
+#acts:has(#look:not([hidden])){grid-auto-flow:column}
+#acts button,#open{min-height:48px;padding:0 20px;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 2px 14px #0006;white-space:nowrap;pointer-events:auto}
+#acts button.quiet:not(:hover,:focus-visible){opacity:.45;transition:opacity 1s 2s}
+kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5px;background:#2b272322}
+#open{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}.menu #open{display:none}
+#menu{position:fixed;z-index:1;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));width:min(372px,48vw);display:flex;flex-direction:column;overflow:hidden;border-radius:16px;background:#fbf7f1;box-shadow:0 4px 30px #0007;touch-action:manipulation}
+#menu button{background:#2b272314}#menu button:hover{background:#2b272322}
+.tabs{display:flex;gap:4px;padding:10px;border-bottom:1px solid #2b272322}.tabs button{flex:1;min-height:48px;padding:0 4px;white-space:nowrap}#menu .tabs button:not([aria-selected=true]):not(.shut){background:none}#menu .tabs [aria-selected=true],.pick :checked+span{background:#a84b2f;color:#fff}
+.page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px;display:grid;gap:16px;align-content:start}
+.page p,.sorry{margin:0;font-size:14px}.sorry{padding:12px 16px 0;color:#9a2f16;font-weight:700}.page a{color:inherit}.page>button,fieldset>button{width:100%;min-height:48px}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:6px;font-weight:700}
+.pick{display:flex;border-radius:10px;background:#2b272314}.pick label,.cards label{flex:1;position:relative;cursor:pointer}
+.pick input,.cards input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick span{display:grid;place-items:center;min-height:48px;border-radius:10px;white-space:nowrap}
+.cards{display:grid;gap:10px;margin-bottom:10px}.cards img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;outline:3px solid transparent;outline-offset:2px}
+.cards :checked~img{outline-color:#a84b2f}.cards span{display:block;padding:6px 2px 2px}.cards :checked~span{color:#a84b2f;font-weight:700}.cards :checked~span::after{content:"・使用中"}
+.pick :focus-visible+span,.cards :focus-visible~img{outline:3px solid #2b2723;outline-offset:2px}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,9.2em) minmax(0,1fr);gap:2px 12px;padding:10px 0;border-top:1px solid #2b272322}dl div:first-child{border:0}dt{font-weight:700;grid-row:span 2}dd{margin:0;grid-column:2}
+.line{display:flex;align-items:center;gap:14px;min-height:48px;cursor:pointer}.line span{flex:none;min-width:4em;font-weight:700}.line input{accent-color:#a84b2f}
+.line [type=range]{flex:1;min-width:0;height:44px;margin:0}.line [type=checkbox]{appearance:none;width:56px;height:32px;margin:0 0 0 auto;border-radius:16px;background:radial-gradient(circle at 16px 50%,#fff 11px,#0000 12px) #8d847b;cursor:pointer}.line :checked{background:radial-gradient(circle at 40px 50%,#fff 11px,#0000 12px) #a84b2f}.line :focus-visible{outline:3px solid #2b2723;outline-offset:2px}
+@media(min-width:601px){.menu #map{right:calc(max(12px,env(safe-area-inset-right)) + min(372px,48vw) + 12px)}.menu #acts{left:calc((100% - min(372px,48vw)) / 2)}}
+@media(max-width:600px) and (orientation:portrait){#menu{left:0;right:0;top:auto;bottom:0;width:auto;height:min(56%,480px);border-radius:18px 18px 0 0;flex-direction:column-reverse}.tabs{border:0;border-top:1px solid #2b272322;padding-bottom:max(10px,env(safe-area-inset-bottom))}.menu #acts{bottom:calc(min(56%,480px) + 12px)}
+.cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;margin-inline:-16px;padding:5px 16px}.cards label{flex:0 0 62%;scroll-snap-align:center}}
+@media(pointer:coarse){kbd{display:none}}
+@media(max-width:600px),(max-height:480px){#map{width:140px}#zh{font-size:23px}#help{max-width:calc(100% - 210px)}#help{font-size:14px}#acts{bottom:calc(env(safe-area-inset-bottom) + 124px)}}
+@media(max-height:480px){.menu #map{display:none}#acts{bottom:calc(env(safe-area-inset-bottom) + 84px)}}
+@media(prefers-reduced-motion:reduce){#help,#veil{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="可走動的房屋模型"></canvas>
 <div id="where"><div id="zh"></div><span id="floor"></span> <span id="en"></span></div>
-<div id="side"><canvas id="map" aria-label="平面圖，北方在上"></canvas><div><button id="plan">平面圖</button><button id="see">切換視角</button><button id="home">回客廳</button><button id="hear" aria-expanded="false" aria-controls="sound">聲音</button></div>
-<section id="sound" aria-label="聲音" hidden><label><input type="checkbox" name="on" id="s-on">開啟聲音</label><label>柴火<input type="range" name="fire" id="s-fire"></label><label>風聲<input type="range" name="wind" id="s-wind"></label><label>腳步<input type="range" name="steps" id="s-steps"></label><p>柴火錄音：<a href="https://freesound.org/people/dobroide/sounds/120644/">dobroide</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，經剪輯</p></section></div>
-<button id="rest" hidden><span></span><kbd>F</kbd></button>
-<div id="help"><span class="keys">WASD 或方向鍵走動，按住滑鼠拖曳轉視角，Shift 跑步，滾輪拉近拉遠，F 坐下或躺下，V 切換第一人稱，M 開關平面圖</span><span class="touch">左手拖曳走動，拖遠一點就跑。右手拖曳轉視角，兩指縮放拉近拉遠</span></div>
+<canvas id="map" aria-label="平面圖，北方在上"></canvas>
+<button id="open" aria-expanded="false" aria-controls="menu">選單</button>
+<section id="menu" aria-label="選單" hidden></section>
+<div id="veil"></div>
+<div id="acts"><button id="look" class="quiet" hidden><span></span><kbd>V</kbd></button><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
+<div id="help" role="status"></div>
 <div id="stick"><i></i></div>
 <div id="loading">載入中…</div>
 <script>addEventListener('error',e=>{const l=document.getElementById('loading');if(l)l.textContent='模型載入失敗：'+(e.message||'無法取得 3D 程式庫')},true)</script>

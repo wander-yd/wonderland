@@ -1,0 +1,157 @@
+// What Lumo feels like doing, and where that takes him. Like a pet: he has his own places and habits, notices you, and never speaks.
+// No drawing here, so the tests can let him live for hours.
+import { createAir, inHome, TIGHT } from './air.js';
+
+export const MID = 0.17;                          // his middle above his feet
+const CRUISE = 0.5, BRISK = 1.15, KEEP_UP = 3; // metres per second
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k;
+
+// His places. land: he settles there. curl: how he turns to sleep, with his face towards the room. look: what he looks at from there.
+export const SPOTS = [
+  { id: 'fire',   zh: '壁爐前',   at: [8.26, 0.02, 7.3],  land: true, facing: -Math.PI / 2 + 0.5, curl: 3.05, ways: ['sleep', 'sit', 'lie'], look: [7.5, 0.5, 7.7] },
+  { id: 'bed',    zh: '寵物窩',   at: [3.95, 0.25, 7.45], land: true, facing: 2.2,            curl: -2.5, ways: ['sleep', 'lie'], look: null },
+  { id: 'rug',    zh: '書房地毯', at: [3.95, 0.02, 10.55], land: true, facing: -2.2,          ways: ['sit', 'lie'], look: [2.5, 1.4, 12] },
+  { id: 'window', zh: '落地窗',   at: [9.9, 1.35, 11.15], facing: 0,            ways: ['hover'], look: [9.6, 1.5, 15] },
+  { id: 'dining', zh: '餐廳窗邊', at: [15, 1.4, 10.4],    facing: 0,            ways: ['hover'], look: [15, 1.3, 15] },
+  { id: 'high',   zh: '客廳高處', at: [10.4, 3.5, 9.6],   facing: -2.3,         ways: ['hover'], look: [8.8, 0.6, 7.6] },
+  { id: 'table',  zh: '茶几上方', at: [9.3, 1.3, 7.6],    facing: -Math.PI / 2, ways: ['hover'], look: [7.5, 0.6, 7.7] },
+  { id: 'pool',   zh: '遊戲室',   at: [4.1, 1.35, 3.4],   facing: -1.9,         ways: ['hover'], look: [2.5, 0.85, 2.6] },
+];
+const TIME = { sleep: [45, 80], lie: [18, 32], sit: [14, 26], hover: [8, 15] };
+
+export function createMind(world, { random = Math.random, calm = 1 } = {}) {
+  const air = createAir(world), between = ([a, b]) => a + (b - a) * random();
+  const me = { x: 9.3, y: 1.3, z: 7.6, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2, turn: 0, speed: 0, doing: 'hover', where: 'table', pose: 'hover', look: null, asleep: false, curious: false, down: 0, eyes: 1 };
+  let path = [], left = 5, energy = 0.75, wonder = 0.8, spot = SPOTS[6], nest = spot, way = 'hover', goal = null, replan = 0, been = 0, bothered = 0, still = 0, pause = 0, top = CRUISE, fresh = [], home = true, after0 = ['hover', 0];
+  const here = () => [me.x, me.y, me.z];
+
+  // Is this spot between the camera and you, or right in front of your eyes?
+  const eye = [0, 0, 0], head = [0, 0, 0], ahead = [0, 0, 0]; let own = false;
+  const off = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, k = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / l)) : 0; return Math.hypot(p[0] - a[0] - d[0] * k, p[1] - a[1] - d[1] * k, p[2] - a[2] - d[2] * k); };
+  const inTheWay = (p, more = 0) => (own ? off(p, eye, ahead) < 0.5 + more : off(p, eye, head) < 0.55 + more) || Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) < 0.95 + more;
+  let you = null;
+  const tooClose = (p, more = 0) => you && Math.hypot(p[0] - you.x, p[2] - you.z) < 0.68 + more && p[1] > you.y - 0.1 && p[1] < you.y + (you.seated ? 1.35 : 2.05) + more;
+  const fine = p => air.free(...p) && !inTheWay(p, 0.12) && !tooClose(p, 0.12);
+
+  function go(to, speed = CRUISE) { const w = air.way(here(), to); if (!w) return false; path = w; top = speed; goal = to; return true; }
+  // A place to look at you from: a little to the side, where he hides nothing.
+  function beside() {
+    let best = null, most = -Infinity;
+    for (let i = 0; i < 16; i++) for (const d of [1.15, 1.5]) for (const h of you.seated ? [0.95, 1.3] : [1.25, 1.6]) {
+      const a = you.facing + i * Math.PI / 8, p = [you.x + Math.sin(a) * d, you.y + h, you.z + Math.cos(a) * d]; if (!fine(p)) continue;
+      const good = -Math.abs(Math.abs(wrap(a - you.facing)) - 0.8) - Math.hypot(p[0] - me.x, p[2] - me.z) * 0.15 - (d - 1.15); if (good > most) { most = good; best = p; }
+    }
+    return best;
+  }
+
+  function start(what, s = null, w = null) {
+    me.doing = what; me.curious = false; left = 1; replan = 0;
+    if (what === 'travel') { spot = s; way = w; me.where = s.id; fresh = [s.id, ...fresh].slice(0, 3); pause = 0.7 + random() * 0.6; path = []; }   // he looks there first, then goes
+    if (what === 'visit') { left = 6 + random() * 5; me.where = 'you'; wonder = 0; }
+    if (what === 'along') { left = 16 + random() * 16; still = 0; me.where = 'you'; }
+  }
+  function choose() {
+    const list = [];
+    for (const s of SPOTS) for (const w of s.ways) {
+      if (me.down && s === nest) continue;
+      const p = [s.at[0], s.at[1] + (s.land ? MID + 0.62 : 0), s.at[2]]; if (!fine(p) || you && s.land && Math.hypot(you.x - s.at[0], you.z - s.at[2]) < 1) continue;
+      const want = w === 'sleep' ? 1.7 * (1 - energy) ** 2 : w === 'hover' ? 0.3 + 0.25 * energy : 0.6;
+      list.push([want * (fresh.includes(s.id) ? 0.35 : 1) * (0.55 + 0.9 * random()) - 0.012 * Math.hypot(p[0] - me.x, p[2] - me.z), s, w]);
+    }
+    list.sort((a, b) => b[0] - a[0]); if (list[0]) start('travel', list[0][1], list[0][2]); else { me.doing = 'hover'; left = 3; }
+  }
+  const reach = () => you && home && Math.hypot(you.x - me.x, you.z - me.z) < 7;
+
+  // your: x, y, z, facing, speed, seated. cam: eye position, the way it looks, and whether you look through your own eyes.
+  function update(dt, your, cam) {
+    if (!(dt > 0)) return me; dt = Math.min(dt, 0.1); you = your; home = !!you && inHome(you.x, you.y, you.z) && you.y < 0.5;
+    if (you && cam) { own = cam.own; for (let i = 0; i < 3; i++) { eye[i] = cam.at[i]; ahead[i] = cam.at[i] + cam.way[i] * 2.4; } head[0] = you.x; head[1] = you.y + (you.seated ? 1.05 : 1.4); head[2] = you.z; }
+    const flying = me.down === 0, dist = you ? Math.hypot(you.x - me.x, you.z - me.z) : 99;
+    energy = Math.max(0, Math.min(1, energy + dt * (me.asleep ? 1 / 70 : me.down ? 1 / 400 : -1 / 170))); wonder = Math.min(1, wonder + dt / 70);
+    let to = null, fast = CRUISE, settle = 0; me.look = null; left -= dt; been += dt;
+
+    // Out of the way first: of your eyes, and of your feet.
+    const hiding = you && flying && (inTheWay(here()) || tooClose(here())); bothered = hiding ? bothered + dt : 0;
+    if (me.doing !== 'dodge' && bothered > (me.doing === 'along' ? (you.speed > 0.6 ? 1.2 : 0.3) : 0.12)) {
+      let best = null, far = 9;
+      for (let i = 0; i < 16; i++) for (const d of [0.5, 0.85, 1.3, 1.9]) for (const h of [0, 0.45, -0.35, 0.9]) { const a = i * Math.PI / 8, p = [me.x + Math.sin(a) * d, me.y + h, me.z + Math.cos(a) * d], l = Math.hypot(d, h); if (l < far && fine(p) && air.clear(here(), p, TIGHT)) { far = l; best = p; } }
+      if (best) { const after = me.doing; me.doing = 'dodge'; path = [best]; goal = best; after0 = [after, left]; left = 4; } bothered = 0;
+    }
+
+    if (me.doing === 'dodge') { fast = BRISK; to = path[0]; if (!to || Math.hypot(to[0] - me.x, to[1] - me.y, to[2] - me.z) < 0.12 || left < 0) { const [a, rest] = after0; if (a === 'along' && home) { me.doing = a; left = rest; replan = 0; } else if (a === 'visit' && home && rest > 2) { me.doing = a; left = rest; replan = 0; goal = null; } else if (a === 'travel') start('travel', spot, way); else { me.doing = 'hover'; left = 3 + random() * 3; } if (you) me.look = [you.x, you.y + 1.4, you.z]; } }
+    else if (me.doing === 'travel') {
+      const [x, y, z] = spot.at, above = [x, y + (spot.land ? MID + 0.62 : 0), z];
+      if (pause > 0) { pause -= dt; me.look = above; settle = me.down && pause > 0.25 ? 1 : 0; if (pause <= 0 && !go(above)) choose(); }
+      else if (!path.length) { me.doing = way; left = between(TIME[way]); been = 0; }
+      else if (!fine(above) && Math.hypot(above[0] - me.x, above[2] - me.z) < 2.5) choose();     // someone is there now
+    }
+    else if (me.doing === 'visit') {
+      if (!home || !you) choose();
+      else {
+        me.look = [you.x, you.y + (you.seated ? 1.05 : 1.45), you.z];
+        if ((replan -= dt) <= 0 && (!goal || !fine(goal) || Math.hypot(goal[0] - you.x, goal[2] - you.z) > 1.9)) { replan = 0.6; const p = beside(); if (!p || !go(p, 0.95)) { if (left < 3) choose(); } }
+        if (path.length) left = Math.max(left, 4); else me.curious = true;
+        if (left < 0) random() < 0.65 && !you.seated ? start('along') : choose();
+        if (me.doing === 'visit' && you.speed > 0.6 && !path.length) start('along');              // you walk on, he comes too
+      }
+    }
+    else if (me.doing === 'along') {
+      still = you && you.speed < 0.2 ? still + dt : 0;
+      if (!home || !you || you.speed > 3.2 && dist > 3 || dist > 7) { me.doing = 'hover'; left = 4; path = []; }
+      else {
+        me.look = still > 1 ? [you.x, you.y + 1.45, you.z] : null;
+        if ((replan -= dt) <= 0) {
+          replan = 0.2; let p = null, least = Infinity;     // beside you or a little ahead, whichever is nearest and not across your view
+          const on = you.speed * 0.45, cx = you.x + Math.sin(you.facing) * on, cz = you.z + Math.cos(you.facing) * on;
+          for (const a of [-1.5, -1.1, -0.7, 0.7, 1.1, 1.5]) {
+            const q = [cx + Math.sin(you.facing + a) * 1.05, you.y + 1.45, cz + Math.cos(you.facing + a) * 1.05]; if (!fine(q)) continue;
+            const way = Math.hypot(q[0] - me.x, q[2] - me.z) + (1.5 - Math.abs(a)) * 0.5 + (inTheWay([(q[0] + me.x) / 2, me.y, (q[2] + me.z) / 2]) ? 1 : 0); if (way < least) { least = way; p = q; }
+          }
+          if (p && Math.hypot(p[0] - me.x, p[1] - me.y, p[2] - me.z) > 0.3) go(p, KEEP_UP); else path = [];
+        }
+        fast = KEEP_UP; if (left < 0 || still > 6) choose();
+      }
+    }
+    else {                                        // at one of his places
+      const lands = spot.land && me.doing !== 'hover'; settle = lands ? 1 : 0; if (lands && !me.down) nest = spot; me.look = spot.look;
+      if (you && dist < 2.6 && me.doing !== 'sleep') me.look = [you.x, you.y + (you.seated ? 1.05 : 1.45), you.z];   // he notices you
+      if (lands && you && !you.seated && dist < 0.62) { settle = 0; if (!me.down) { me.doing = 'hover'; left = 1; } else left = -1; }
+      else if (home && wonder > 0.75 && reach() && me.doing !== 'sleep' && been > 6) start('visit');
+      if (left < 0 && ['sleep', 'lie', 'sit', 'hover'].includes(me.doing)) { if (reach() && wonder > 0.55) start('visit'); else choose(); }
+    }
+
+    // Down onto his place, and up again. Until he is up he stays above it.
+    const was = me.down; me.down = Math.max(0, Math.min(1, me.down + (settle ? dt / 1.6 : -dt / 1.1)));
+    if (me.down > 0 || settle) {
+      const k = me.down * me.down * (3 - 2 * me.down), [x, y, z] = nest.at, ease = 1 - Math.exp(-dt * 5);
+      me.x = mix(me.x, x, ease); me.z = mix(me.z, z, ease); me.y = y + MID + 0.62 * (1 - k); me.vy = (me.down - was) / dt * -0.62; me.vx = me.vz = 0;
+      const d = wrap((me.doing === 'sleep' ? nest.curl : nest.facing) - me.facing); me.turn = settle ? Math.max(-1.4, Math.min(1.4, d * 2.5)) : 0; me.facing += me.turn * dt; if (!settle && me.down === 0) me.vy = 0.25;
+    } else {
+      // Along the way: one point after another, gently round the corners.
+      if (path.length) { to = path[0]; if (Math.hypot(to[0] - me.x, to[1] - me.y, to[2] - me.z) < (path.length > 1 ? 0.22 : 0.07)) { path.shift(); to = path[0]; } }
+      let wx = 0, wy = 0, wz = 0;
+      if (to) {
+        const dx = to[0] - me.x, dy = to[1] - me.y, dz = to[2] - me.z, d = Math.hypot(dx, dy, dz) || 1; let all = d; for (let i = 0; i + 1 < path.length; i++) all += Math.hypot(...path[i + 1].map((v, k) => v - path[i][k]));
+        const lost = Math.max(0, Math.cos(wrap(Math.atan2(dx, dz) - me.facing))), v = Math.min(me.doing === 'dodge' ? fast : Math.max(top, 0), all * 1.3 + 0.04) * (me.doing === 'dodge' ? 1 : top > 1.5 ? 0.6 + 0.4 * lost : 0.3 + 0.7 * lost) * (0.7 + 0.3 * calm);
+        wx = dx / d * v; wy = dy / d * v; wz = dz / d * v;
+      }
+      if (me.doing === 'along' && dist < 0.85) { const push = (0.85 - dist) * 6; wx += (me.x - you.x) / (dist || 1) * push; wz += (me.z - you.z) / (dist || 1) * push; }     // you turned towards him: he gives way
+      const e = 1 - Math.exp(-dt * (me.doing === 'dodge' || top > 1.5 ? 5 : 2.4)); me.vx += (wx - me.vx) * e; me.vy += (wy - me.vy) * e; me.vz += (wz - me.vz) * e;
+      const n = Math.max(1, Math.ceil(Math.hypot(me.vx, me.vy, me.vz) * dt / 0.05));
+      for (let i = 0; i < n; i++) for (const [p, v] of [['x', 'vx'], ['z', 'vz'], ['y', 'vy']]) {          // he slides along things, never into them
+        const q = { x: me.x, y: me.y, z: me.z }; q[p] += me[v] * dt / n;
+        if (air.free(q.x, q.y, q.z, TIGHT) || air.gap(q.x, q.y, q.z) > air.gap(me.x, me.y, me.z)) me[p] = q[p]; else me[v] = 0;
+      }
+      const level = Math.hypot(me.vx, me.vz), aim = level > 0.12 ? Math.atan2(me.vx, me.vz) : to && Math.hypot(to[0] - me.x, to[2] - me.z) > 0.3 ? Math.atan2(to[0] - me.x, to[2] - me.z) : me.look ? Math.atan2(me.look[0] - me.x, me.look[2] - me.z) : me.where === spot.id ? spot.facing : me.facing;
+      const want = Math.max(-2.6, Math.min(2.6, wrap(aim - me.facing) * 3)); me.turn += (want - me.turn) * (1 - Math.exp(-dt * 6)); me.facing = wrap(me.facing + me.turn * dt);
+    }
+    me.speed = Math.hypot(me.vx, me.vy, me.vz);
+    me.pose = me.down > 0.35 && settle ? { sleep: 'curl', lie: 'lie', sit: 'sit' }[me.doing] ?? me.pose : me.down > 0.35 ? (pause > 0 ? me.pose : 'hover') : me.speed > 0.28 ? 'glide' : me.speed < 0.18 || me.pose !== 'glide' ? 'hover' : 'glide';
+    me.asleep = me.doing === 'sleep' && me.down === 1;
+    // Asleep his eyes are shut. If you come close he opens them, looks, and goes back to sleep.
+    const peek = me.asleep && you && !you.seated && dist < 1.7; if (peek) me.look = [you.x, you.y + 1.2, you.z];
+    me.eyes = mix(me.eyes, me.asleep && !peek ? 0 : peek ? 0.75 : 1, 1 - Math.exp(-dt * 2.2));
+    return me;
+  }
+  return { me, update, air, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } };
+}

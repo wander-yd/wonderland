@@ -2,6 +2,7 @@
 import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
 import { GROUND_Y, distToPath } from './world.js';
+import { buildKitchen } from './kitchen/kitchen.js';
 
 const C = {
   plaster: 0xe6d8c0, floor: 0x9c7a5c, ceiling: 0xb99c78, siding: 0x9c7858, beam: 0x765640, rail: 0x87674c, oak: 0xa27e5c, dark: 0x5a4332,
@@ -12,9 +13,11 @@ const C = {
 export function buildHouse(world) {
   const s = new Shapes(), glows = [], strings = [];
   walls(s, world); floors(s); roof(s); timber(s, world); chimney(s); stairs(s, world, strings);
-  for (const f of L.furniture) furniture(s, f);
-  decor(s, strings); lamps(s, glows); ground(s);
-  return { groups: s.groups, occluders: s.occluders, glows, strings };
+  for (const f of L.furniture) if (!f.kitchen) furnitureShapes(s, f);
+  const kitchen = buildKitchen();
+  decor(s, strings); lampShapes(s, glows, L.lamps); ground(s);
+  // apart: what the house stops light with on its own; the kitchen adds its shut or open fridge
+  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings };
 }
 
 function walls(s, world) {
@@ -109,12 +112,12 @@ function door(s, world, d) {
   }
 }
 
-const TILED = new Set(['toilet', 'bath', 'ensuite']);
+const TILED = new Set(['toilet', 'lobby', 'bath', 'ensuite']);
 function floors(s) {
   for (const r of L.rooms) {
-    if (r.open) continue;
+    if (r.open || r.id === 'kitchen') continue;
     const y = L.FLOOR_Y[r.f] + 0.006, [x, z, w, d] = r.r, tile = TILED.has(r.id);
-    s.face([x, y, z + d], [x + w, y, z + d], [x + w, y, z], [x, y, z], tile ? 'tile' : r.id === 'kitchen' ? 'tile' : 'floor', tile ? 0xb9c1bd : r.id === 'kitchen' ? 0xb79f86 : C.floor, { turn: w < d, cell: 0.24 });
+    s.face([x, y, z + d], [x + w, y, z + d], [x + w, y, z], [x, y, z], tile ? 'tile' : 'floor', tile ? 0xb9c1bd : C.floor, { turn: w < d, cell: 0.24 });
   }
   s.box(-0.12, -0.4, -0.12, 18.12, 0, 12.12, 'stone', C.stone);
   for (const [x, z, w, d] of L.slabs) s.box(x, 3 - L.SLAB, z, x + w, 3, z + d, ['floor', 'ceiling', ...Array(4).fill('timber')], [C.floor, C.ceiling, ...Array(4).fill(C.beam)]);
@@ -179,11 +182,23 @@ function frame(s, x, y0, z0, z1, y1) {
 }
 
 function stairs(s, world, strings) {
+  stairDoors(s);
   for (const b of world.blocks) {
     if (b.kind === 'step') {
       s.box(b.x0, 0, b.z0, b.x1, b.yA - 0.04, b.z1, 'timber', C.rail); s.box(b.x0 - 0.015, b.yA - 0.04, b.z0 - 0.015, b.x1 + 0.015, b.yA, b.z1 + 0.015, 'oak', C.oak, { shade: false });
     } else if (b.kind === 'rail' || b.kind === 'fence') rail(s, b, b.kind === 'rail' ? strings : null);
     else if (b.kind === 'banister') banister(s, b, strings);
+  }
+}
+// Cupboard doors in the open side of the upper flight, tops cut along the slope.
+function stairDoors(s) {
+  const { r: [x, z, w, d], yA, yB } = L.stairs.flights[1], Z = z + d + 0.045, n = 4, no = { shade: false };
+  const top = v => yA + (yB - yA) * (v - x) / w - 0.42;
+  for (let i = 0; i < n; i++) {
+    const a = x + 0.1 + (w - 0.16) * i / n, b = a + (w - 0.16) / n - 0.03;
+    s.slope(a, Z, b, Z + 0.025, 0.1, 0.1, top(a), top(b), true, 'timber', 0x8d6243, no);
+    s.slope(a + 0.07, Z + 0.025, b - 0.07, Z + 0.034, 0.18, 0.18, top(a + 0.07) - 0.09, top(b - 0.07) - 0.09, true, 'timber', C.rail, no);
+    s.box(b - 0.06, 0.78, Z + 0.025, b - 0.035, 0.9, Z + 0.05, 'plain', C.brass, no);
   }
 }
 function rail(s, b, strings) {
@@ -208,7 +223,7 @@ function banister(s, b, strings) {
 function legs(s, x, y, z, w, d, h, t, col = C.dark, o = { shade: false }) {
   for (const a of [x + 0.02, x + w - t - 0.02]) for (const b of [z + 0.02, z + d - t - 0.02]) s.box(a, y, b, a + t, y + h, b + t, 'timber', col, o);
 }
-function furniture(s, f) {
+export function furnitureShapes(s, f) {
   const [x, z, w, d] = f.r, y = L.FLOOR_Y[f.f] + (f.y ?? 0), X = x + w, Z = z + d, h = f.h, no = { shade: false };
   const side = { n: [x, z, X, z + 0.22], s: [x, Z - 0.22, X, Z], w: [x, z, x + 0.22, Z], e: [X - 0.22, z, X, Z] };
   ({
@@ -252,16 +267,6 @@ function furniture(s, f) {
     },
     shelf: () => shelf(s, f, x, y, z, X, Z, h),
     petbed: () => { s.puff(x, y, z, X, y + 0.24, Z, 'wool', 0x9a7a5c, 5, 12); s.puff(x + 0.15, y + 0.08, z + 0.13, X - 0.15, y + 0.27, Z - 0.13, 'wool', C.cream, 5, 12); s.lathe(x - 0.35, z + 0.4, [[0.11, y], [0.13, y + 0.07], [0.1, y + 0.07], [0.09, y + 0.03]], 'plain', 0x8f5a44); },
-    counter: () => {
-      s.box(x + 0.03, y + 0.08, z + 0.03, X - 0.03, y + h - 0.05, Z - 0.03, 'timber', 0x7a5236); s.box(x - 0.02, y + h - 0.05, z - 0.02, X + 0.02, y + h, Z + 0.02, 'marble', 0xe9e2d6, no);
-      const along = f.face === 's', n = Math.round((along ? w : d) / 0.6);
-      for (let i = 0; i < n; i++) {
-        const a = (along ? x : z) + 0.05 + ((along ? w : d) - 0.1) * i / n, b = a + ((along ? w : d) - 0.1) / n - 0.03;
-        along ? s.box(a, y + 0.14, Z - 0.035, b, y + h - 0.1, Z - 0.012, 'timber', 0x8d6243, no) : s.box(x + 0.012, y + 0.14, a, x + 0.035, y + h - 0.1, b, 'timber', 0x8d6243, no);
-        along ? s.box(b - 0.07, y + 0.6, Z - 0.012, b - 0.05, y + 0.72, Z + 0.008, 'plain', C.brass, no) : s.box(x - 0.008, y + 0.6, b - 0.07, x + 0.012, y + 0.72, b - 0.05, 'plain', C.brass, no);
-      }
-    },
-    stool: () => { legs(s, x + 0.02, y, z + 0.02, w - 0.04, d - 0.04, h - 0.03, 0.04, C.dark); s.lathe(x + w / 2, z + d / 2, [[0.17, y + h - 0.05], [0.19, y + h - 0.02], [0.17, y + h], [0, y + h]], 'oak', C.oak, 12); s.box(x + 0.04, y + 0.22, z + 0.04, X - 0.04, y + 0.25, z + 0.07, 'timber', C.dark, no); s.box(x + 0.04, y + 0.22, Z - 0.07, X - 0.04, y + 0.25, Z - 0.04, 'timber', C.dark, no); },
     chair: () => { legs(s, x, y, z, w, d, h - 0.03, 0.04, C.dark); s.box(x, y + h - 0.04, z, X, y + h, Z, 'oak', C.oak, no); const b = f.face === 's' ? z : Z - 0.035; for (const a of [x + 0.02, X - 0.06]) s.box(a, y + h, b, a + 0.04, y + 0.95, b + 0.035, 'timber', C.dark, no); for (let i = 1; i < 4; i++) s.box(x + w * i / 4 - 0.012, y + h, b + 0.008, x + w * i / 4 + 0.012, y + 0.86, b + 0.026, 'timber', C.dark, no); s.box(x + 0.01, y + 0.86, b - 0.004, X - 0.01, y + 0.97, b + 0.038, 'timber', C.dark, no); },
     windowseat: () => { s.box(x, y, z, X, y + h - 0.1, Z, 'timber', C.rail); s.puff(x, y + h - 0.12, z, X, y + h + 0.03, Z, 'wool', C.cream, 8, 14); const n = Math.max(2, Math.round(w / 0.9)); for (let i = 0; i < n; i++) { const c = x + 0.25 + (w - 0.5) * i / (n - 1); s.puff(c - 0.2, y + h, Z - 0.17, c + 0.2, y + h + 0.36, Z, i % 2 ? 'plaid' : 'wool', i % 2 ? 0xffffff : 0x8c4a38, 3.4); } },
     wc: () => { s.puff(x + 0.03, y, z + 0.18, X - 0.03, y + h, Z, 'plain', C.white, 3.5, 10); s.box(x + 0.02, y + 0.35, z, X - 0.02, y + 0.8, z + 0.2, 'plain', C.white, no); },
@@ -276,7 +281,6 @@ function furniture(s, f) {
     wardrobe: () => { s.box(x, y, z, X, y + h, Z, 'timber', C.rail); const n = f.face === 'n'; for (let i = 0; i < 2; i++) { const a = (n ? x : z) + 0.05 + ((n ? w : d) - 0.1) * i / 2, b = a + ((n ? w : d) - 0.1) / 2 - 0.03; n ? s.box(a, y + 0.1, z - 0.015, b, y + h - 0.08, z, 'timber', C.oak, no) : s.box(X, y + 0.1, a, X + 0.015, y + h - 0.08, b, 'timber', C.oak, no); const k = i ? a + 0.04 : b - 0.06; n ? s.box(k, y + 0.95, z - 0.035, k + 0.02, y + 1.1, z - 0.015, 'plain', C.brass, no) : s.box(X + 0.015, y + 0.95, k, X + 0.035, y + 1.1, k + 0.02, 'plain', C.brass, no); } },
     tub: () => { s.puff(x, y, z, X, y + h, Z, 'plain', C.white, 6, 14); s.puff(x + 0.09, y + h - 0.08, z + 0.09, X - 0.09, y + h + 0.012, Z - 0.09, 'plain', 0x8fb0b8, 6, 12); },
     tatami: () => { s.box(x, y, z, X, y + h - 0.005, Z, 'timber', C.rail); const n = 2; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = x + w * i / n + 0.01, b = z + d * j / 2 + 0.01, c = a + w / n - 0.02, e = b + d / 2 - 0.02; s.box(a, y + 0.05, b, c, y + h, e, 'tatami', 0xc9c08a, no); for (const q of [b, e - 0.04]) s.box(a, y + h, q, c, y + h + 0.003, q + 0.04, 'plain', 0x3f4a3c, no); } },
-    futon: () => { s.puff(x, y, z, X, y + h, Z, 'linen', C.white, 8, 12); s.puff(x + 0.55, y + 0.05, z - 0.03, X + 0.03, y + h + 0.06, Z + 0.03, 'wool', 0x6d6a86, 8, 12); s.puff(x + 0.08, y + 0.12, z + 0.4, x + 0.45, y + 0.26, Z - 0.4, 'linen', C.white, 3.6); },
   })[f.k]();
 }
 function shelf(s, f, x, y, z, X, Z, h) {
@@ -310,25 +314,16 @@ function decor(s, strings) {
   s.lathe(9.2, 8.05, [[0.06, 0.4], [0.08, 0.5], [0.07, 0.5]], 'plain', 0xb98a5c); bush(s, 9.2, 0.55, 8.05, 0.1, C.green);
   // logs beside the hearth
   for (let i = 0; i < 6; i++) { const y = 0.02 + (i > 2 ? 0.13 : 0) + (i > 4 ? 0.13 : 0), z = 9 + (i % 3) * 0.14 + (i > 2 ? 0.07 : 0) - (i > 4 ? 0.2 : 0); s.box(6.7, y, z, 7.15, y + 0.12, z + 0.12, 'timber', 0x8a6240, no); }
-  // kitchen: open shelves, stove and hood
-  for (const y of [1.45, 1.85]) for (const [a, b] of [[12.25, 13.35], [16.25, 16.95]]) {
-    s.box(a, y, 0.12, b, y + 0.035, 0.36, 'timber', C.beam, no);
-    for (let x = a + 0.1, i = 0; x < b - 0.05; x += 0.17, i++) s.lathe(x, 0.24, [[0.05, y + 0.035], [0.055, y + 0.13 + (i % 3) * 0.03], [0.03, y + 0.16 + (i % 3) * 0.03], [0, y + 0.16 + (i % 3) * 0.03]], 'plain', [0xd9cdb8, 0xa86c45, 0x7e8f74, 0xe9dcc0][(i + (y > 1.6)) % 4], 8);
-  }
-  s.box(17.27, 0.921, 1.5, 17.85, 0.935, 2.2, 'plain', 0x25211f, no); s.box(17.3, 1.75, 1.45, 17.88, 1.95, 2.25, 'plain', C.iron, no); s.box(17.5, 1.95, 1.65, 17.88, 2.8, 2.05, 'plain', C.iron, no);
-  s.puff(17.42, 0.93, 1.6, 17.66, 1.1, 1.84, 'plain', 0xa64432, 5, 8);
-  s.box(14.4, 0.921, 0.24, 15.2, 0.93, 0.62, 'plain', 0x8d9698, no); s.box(14.78, 0.92, 0.2, 14.82, 1.2, 0.24, 'plain', C.brass, no); s.box(14.78, 1.17, 0.2, 14.82, 1.2, 0.42, 'plain', C.brass, no);
-  s.puff(14.55, 1.0, 3.62, 15.0, 1.12, 4, 'plain', 0xa8794a, 3.4, 9); for (const [a, b] of [[14.68, 3.75], [14.84, 3.78], [14.76, 3.9]]) s.puff(a - 0.045, 1.08, b - 0.045, a + 0.045, 1.17, b + 0.045, 'plain', 0xb23a2a, 2, 6);
-  bush(s, 16.4, 1.17, 3.85, 0.13, C.green); s.lathe(16.4, 3.85, [[0.07, 1], [0.09, 1.12], [0.08, 1.12]], 'plain', 0xd9cdb8);
   // curtains beside the big windows
   const cloth = (x0, x1, z, y0, y1) => { const n = Math.round((x1 - x0) / 0.09); for (let i = 0; i < n; i++) s.box(x0 + (x1 - x0) * i / n, y0, z - 0.03 - (i % 2) * 0.035, x0 + (x1 - x0) * (i + 1) / n, y1, z, 'wool', i % 2 ? 0xb7a184 : 0xa99275, { shade: false, cell: 0.6 }); };
   for (const [a, b] of [[7.45, 7.68], [11.52, 11.85], [13.0, 13.38], [16.62, 17]]) cloth(a, b, 11.87, 0.04, 2.6);
   for (const [a, b] of [[12.95, 13.28], [16.72, 17.05]]) cloth(a, b, 11.87, 3.04, 5.55);
 }
 
-function lamps(s, glows) {
+export function lampShapes(s, glows, list) {
   const no = { shade: false }, bulb = (x, y, z, r) => s.puff(x - r, y - r, z - r, x + r, y + r, z + r, 'glow', 0xffd08a, 2, 7);
-  for (const l of L.lamps) {
+  for (const l of list) {
+    if (l.k === 'none') continue;
     const [x, h, z] = l.at, b = L.FLOOR_Y[l.f], y = b + h, top = l.k === 'chandelier' || l.f ? roofAt(x) : (z > 10 && x > 6.4 && x < 7.4 ? 2.66 : 2.8);
     const cord = (from = y + 0.1) => s.box(x - 0.008, from, z - 0.008, x + 0.008, top, z + 0.008, 'plain', C.iron, no);
     const shade = (r0, r1, dy, hgt, col = 0xf2d6a2) => s.lathe(x, z, [[r0, y + dy], [r1, y + dy + hgt]], 'shade', col, 14);
@@ -350,6 +345,7 @@ function lamps(s, glows) {
     if (l.k === 'candle') size = 0.4;
     glows.push([x, y, z, size]);
   }
+  if (list !== L.lamps) return;
   for (const z of [6.95, 7.06, 8.34, 8.45]) glows.push([7.38, 1.75, z, 0.3]);
   glows.push([14.5, 0.93, 7.05, 0.3], [15.4, 0.93, 7.05, 0.3]);
 }

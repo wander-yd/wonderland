@@ -72,16 +72,21 @@ export function createSound(world) {
   }
   s.sit = () => ctx && clip(clips.sit, 3.2 * set.steps);
 
+  // One footfall. Wander's own feet call this; the plain figure counts metres instead.
+  s.step = ({ x, y, z, run }) => {
+    if (!ctx) return; foot++;
+    const on = underfoot(x, y, z), rate = 0.92 + Math.random() * 0.16, hard = run ? 1.35 : 1;
+    if (on === 'snow') clip(clips.snow[foot % 3], 0.5 * hard * set.steps, { rate });
+    else clip(clips.steps, (on === 'soft' ? 1.6 : 3) * hard * set.steps, { at: 0.03 + foot % 6 * 0.35, long: 0.3, rate, tone: on === 'soft' ? 700 : 5000 });
+  };
+
   // walked: metres so far. run: whether the steps are long.
   s.update = (dt, { x, y, z, eye, yaw, walked, speed }) => {
     if (!ctx) { last = walked; return; }
     const stride = speed > 3 ? 1.05 : 0.68;
     if (speed < 0.3) last = walked - stride * 0.6;                   // the first step comes soon after setting off
     else if (walked - last > stride) {
-      last = walked; foot++;
-      const on = underfoot(x, y, z), rate = 0.92 + Math.random() * 0.16, hard = speed > 3 ? 1.35 : 1;
-      if (on === 'snow') clip(clips.snow[foot % 3], 0.5 * hard * set.steps, { rate });
-      else clip(clips.steps, (on === 'soft' ? 1.6 : 3) * hard * set.steps, { at: 0.03 + foot % 6 * 0.35, long: 0.3, rate, tone: on === 'soft' ? 700 : 5000 });
+      last = walked; s.step({ x, y, z, run: speed > 3 });
     }
     if ((wait -= dt) > 0) return; wait = 0.1;
     const h = heard(world, [x, eye, z]), now = ctx.currentTime, ease = (p, v) => p.setTargetAtTime(v, now, 0.35);
