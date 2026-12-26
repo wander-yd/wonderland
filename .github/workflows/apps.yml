@@ -2,18 +2,21 @@
 name: apps
 on:
   workflow_dispatch:
+    inputs:
+      commit: { description: 'Commit to try, such as the one of a release (empty: this branch)', required: false }
   pull_request:
-    paths: ['apps/**', '.github/workflows/apps.yml']
+    paths: ['apps/**', 'src/news.js', '.github/workflows/apps.yml']
 permissions:
   contents: read
 concurrency:
-  group: apps-${{ github.ref }}
+  group: apps-${{ github.ref }}-${{ inputs.commit }}
   cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.commit }}' }
       - run: sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange dotnet-sdk-8.0
       - name: Build both, and an older APK to update from
         run: |
@@ -31,6 +34,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.commit }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/cache/restore@v4
@@ -57,6 +61,7 @@ jobs:
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.commit }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/cache/restore@v4
@@ -66,6 +71,7 @@ jobs:
           mkdir pictures | Out-Null
           $env:WONDERLAND_HOME = "$pwd\home"
           $env:WONDERLAND_BROWSER = '--remote-debugging-port=9333 --enable-unsafe-swiftshader'
+          $env:RELEASES = $env:WONDERLAND_RELEASES = 'https://github.com/cli/cli/releases/latest'      # always has a version far above ours
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
           foreach ($turn in 'first', 'again') {
             $p = Start-Process out\Wonderland.exe -PassThru

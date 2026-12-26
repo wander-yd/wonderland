@@ -35,7 +35,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   p.update = (dt, dx, dz, run, pace = run ? SPEED.run : SPEED.walk) => {
     if (p.flight) return p.flight.update(dt, dx, dz, run, pace);         // Lumo flies: src/lumo/fly.js
     p.met = null; moves.ease(dt); if (moves.busy) dx = dz = 0;
-    if (moves.wind && (moves.wind -= dt) <= 0) { moves.wind = 0; moves.air = true; p.vy = JUMP; }
+    if (moves.wind && (moves.wind -= dt) <= 0) { moves.wind = 0; moves.air = true; moves.high = moves.held; p.vy = JUMP; }
     const push = Math.hypot(dx, dz), crawl = moves.stance === 'prone', slow = moves.stance === 'crouch', stairs = !moves.air && push > 0.1 && [0.05, 0.25, 0.45].some(d => p.rampAt(p.x + dx / push * d, p.z + dz / push * d, p.y));      // slower from just before the first stair
     if (crawl && push > 0.1) {                                    // a lying body turns first and only goes the way it points
       const d = turn(Math.atan2(dx, dz) - p.facing), by = Math.max(-1.7 * dt, Math.min(1.7 * dt, d)), back = Math.abs(d) > 1.9 && !moves.lies(p.x, p.z, p.y, p.facing + by);
@@ -61,7 +61,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
       else { moves.air = true; p.vy = 0; }                       // over an edge: from here on the rest of this move is in the air too
     }
     if (moves.air) {
-      const was = p.y, lid = p.vy > 0 ? moves.ceiling() : Infinity; p.y += p.vy * dt - FALL * dt * dt / 2; p.vy -= FALL * dt; if (p.y > lid) { p.y = Math.max(was, lid); p.vy = Math.min(0, p.vy); }
+      const was = p.y, lid = p.vy > 0 ? moves.ceiling() : Infinity; const pull = moves.pull(); p.y += p.vy * dt - pull * dt * dt / 2; p.vy -= pull * dt; if (p.y > lid) { p.y = Math.max(was, lid); p.vy = Math.min(0, p.vy); }
       const floor = p.floorAt(p.x, p.z, was, 0.08); if (p.vy > 0) p.y = Math.max(p.y, floor);       // up a flight of stairs in mid-jump
       else if (p.y <= floor) { p.y = floor; moves.air = false; p.vy = 0; if (moves.stance !== 'stand') moves.stance = 'stand'; }
     }

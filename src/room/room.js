@@ -38,7 +38,7 @@ export function createRoom({ id, at, sign, dark: isDark, scene, world, house, dr
     for (const k in put) { swap(world[k], was?.put[k], put[k]); } on.put = put;
     walls.set(id, shapes.occluders); tracer.refill([...house.occluders, ...[...walls.values()].flat()]); lit ||= !look.unlit; shine(); scene.add(group); frame.show(look);
   }
-  return { wear, lamps, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get main() { return on?.main; }, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
+  return { wear, lamps, tiles: frame.tiles, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get main() { return on?.main; }, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
 }
 
 // Three small butterflies in a frame. The one that glows is how the room looks now.
@@ -56,5 +56,5 @@ export function hangPicture() {
     });
     g.globalAlpha = 1; map.needsUpdate = true; flat.color.setRGB(...look.fill.map(v => 0.62 + v * 0.6));
   }
-  return { group, show };
+  return { group, show, tiles: styles.map(({ id }, i) => ({ id, at: [at[0] + ((115 + i * 215) / 660 - 0.5) * w, 3 + at[1], at[2]], w: 0.1, h: 0.13 })) };
 }
