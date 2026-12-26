@@ -96,7 +96,7 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 
 ### Speed test for motion capture
 
-`tools/speed-test/` is a page of its own, not part of the house. It shows how many times a second a phone or tablet can follow a face, a head and arms. A browser gives a page the camera only over https, so the phone films a short clip with its own camera and the page reads that; the clip stays on the phone, and the page's security rule lets it reach no other address.
+`tools/speed-test/` is a page of its own, not part of the house. It shows how many times a second a phone or tablet can follow a face, a head and arms. It follows a picture that comes with it (`person.jpg`, a NASA photo in the public domain), one part per page load, because a phone with little memory closes the page while its camera app is open. A clip filmed beforehand can be chosen instead; it stays on the phone, and the page's security rule lets it reach no other address. (A browser gives a page the live camera only over https.)
 
 - `bash tools/speed-test/build.sh <folder>` fetches the tracker (MediaPipe) and its models.
 - `python3 tools/speed-test/laptop.py <test copy> <folder> <zip>` makes the folder that starts with a double-click on Windows.
