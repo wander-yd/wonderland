@@ -177,6 +177,46 @@ Whoever you are not lives in the house by themselves, and you can wave, chat, hu
 - `hands.js` is walking hand in hand (key G). It steers whoever you hold beside you, behind you where a door or the stairs are narrow, and gives both arms one point to reach for, `acts.link`, so it fits any two heights. `WIDE` is the room between two shoulders, `RUN` how fast you can run together. Lumo takes your hand with a paw (G) or lies in your arms (2); while he does, `mind.led` in `src/lumo/mind.js` says where he is.
 - Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms. `node tests/unseen.mjs`: whoever gets up while nobody looks still finds the way to their own seat. `node tests/hands.mjs` walks every pair about, up and down the stairs, and measures how far apart the palms are; `node tests/hands.mjs 7 pets` does Lumo only.
 
+## Faces
+
+`src/face/` moves a face: each eye blinks by itself with the steps in between, the irises look about, brows and mouth make expressions, and the mouth moves with talking. So far Wander has one; the others blink with their second picture as before.
+
+- `wander.js` is his face as shapes, traced from `src/wander/face.webp` and `shut.webp`. `paint()` draws it on a canvas over his face without eyes and mouth (`src/maker/faces/wander/blank.webp`). At rest he wears the picture itself.
+- `face.js` moves it: `REST` lists everything that can move, `FEELINGS` the expressions, `MOUTHS` the mouth shapes, `WITH` what the face does with a gesture. It draws only when something changed. `face.drive = { shutL: 1, open: 0.4 }` lets something outside, such as a camera, move any part; null lets go.
+- `page.js` has the row 你的表情 on the 動作 page and the keys 5 to 9.
+- With another face, eyes, mouth or skin tone from the character creator, that picture only blinks.
+- Another face: a file like `wander.js`, a line in `DRAWN`, and `createFace` where the figure is made.
+- Tests: `node tests/face.mjs`, and `node tools/face.cjs [folder]` in a browser.
+
+## Camera motion capture
+
+A tablet or phone is the camera, and you move whoever you are: head, arms, and with Wander the face and the fingers. Walking stays on the keys. The picture never leaves the tablet; it sends only numbers. It works where the house runs from the small server in `tools/live/`, not on the website.
+
+- `camera/` is the page for the tablet. `camera.js` runs the tracker (MediaPipe) in workers, tries once which way is fastest on that device, and sends the result. `track.js` turns what the tracker finds into `{ face, head, arms }`. The fingers have a worker of their own and are only looked for while a wrist is in the picture, because they are the most work; the line under the picture shows how often each part is followed. Everything is measured from how you looked when you pressed 對正.
+- `src/live/live.js` checks what arrives, holds back small shaking, and moves the bones: `motion.live`, after walking and gestures, before a pose set by hand. The face goes to `face.drive`. How strongly each part follows is in `apply`.
+- Hand at the face: angles alone leave a gap, because your arms and head are not as long and as large as theirs. `nearOf` in `track.js` says where the hand is as seen from your face, and `atFace` in `live.js` puts it at the same place on their face; `clear` keeps it out of the head. If it stays too far off or sinks in, change `SKIN` (in metres).
+- Fingers: `src/live/fingers.js` adds finger bones to Wander's hands the first time fingers are followed, and `hand-shape.js` says which point of the hand follows which finger. How far a finger may bend is `LIMIT`. Daisy, Lotus, Metachan and Lumo have hands of another shape, so theirs stay as they are; each needs a file like `hand-shape.js`.
+- `src/live/page.js` has the rows of 鏡頭動捕 on the 動作 page. Each part can be switched off by itself.
+- `tools/live/server.ps1` serves the house to this computer only, and to the Wi-Fi only the camera page, over https with a certificate it makes itself, because a browser gives a page the camera only over https. That is why the tablet warns once. Movement is taken only with the key in the scanned code.
+- `bash tools/live/build.sh <zip>` makes the folder for Windows from the last commit.
+- Tests: `node tests/live.mjs`, and `node tools/live.cjs` with the server running.
+
+### Speed test for motion capture
+
+`tools/speed-test/` is a page of its own, not part of the house. It shows how many times a second a phone or tablet can follow a face, a head and arms. It follows a picture that comes with it (`person.jpg`, a NASA photo in the public domain), one part per page load, because a phone with little memory closes the page while its camera app is open. A clip filmed beforehand can be chosen instead; it stays on the phone, and the page's security rule lets it reach no other address. (A browser gives a page the live camera only over https.)
+
+- `bash tools/speed-test/build.sh <folder>` fetches the tracker (MediaPipe) and its models.
+- `python3 tools/speed-test/laptop.py <test copy> <folder> <zip>` makes the folder that starts with a double-click on Windows.
+- What to measure is the list `TESTS` in `speed.js`.
+
+### Head movement from Galaxy Buds2
+
+`tools/buds-test/` is a small test for Windows, not part of the house. `buds.ps1` reads over Bluetooth how the head turns (it needs nothing installed and changes nothing in the earbuds), and `page.html` shows the angles and how far they have drifted after a minute.
+
+- The page learns left-right and up-down from the first turn and the first nod, so it doesn't matter how the earbud sits.
+- `python3 tools/buds-test/laptop.py <zip>` makes the folder to double-click.
+- `node tools/buds.cjs <pwsh>` tests all of it with a stand-in for the earbuds (`tests/buds.py`).
+
 ## Jumping, crouching, lying down and stairs
 
 Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
