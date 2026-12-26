@@ -135,4 +135,10 @@ export default {
   // The apps: a newer version
   '有新版本': 'New version', '下載': 'Download', '以後再說': 'Later',
   '按住跳得更高': 'Hold it to jump higher',
+  // The conversation, where a tag in front of a line picks who says it
+  '對話': 'Chat', '說過的話': 'What was said', '誰在說': 'Who is speaking', '說': 'Say it', '改這句': 'Change this line', '{name} 說…': '{name} says…', '接著上一位': 'Whoever spoke last', '你扮演的那位': 'Who you are playing',
+  '按 Enter 或右上角的對話按鈕，打一句話。前面加上某個人的前綴，就是那個人說的；每一句都由你來寫。': 'Press Enter or the chat button at the top right and write a line. With somebody’s tag in front, it is theirs. You write every line yourself.',
+  '每個人的前綴': 'Everybody’s tags', '{name} 的前綴': 'Tags for {name}', '{name} 已經用了「{tag}」，換一個吧。': '{name} already has “{tag}”. Try another.', '可以寫好幾個，用空格分開。想把話包起來，就寫成 [text]。大小寫和全形、半形都算一樣。': 'You can write several, with spaces between. To wrap a line, write [text]. Capitals and wide signs count as the plain ones.',
+  '沒寫前綴時': 'Without a tag', '頭上的對話泡泡': 'Speech bubbles', '說過的話只存在這個瀏覽器裏，不會傳出去。': 'What was said stays in this browser and is sent nowhere.', '刪除所有說過的話': 'Delete everything that was said',
+  '替大家說話': 'Speak for everyone', '前面加前綴換人說，例如 w: 或 l:': 'A tag in front picks who says it, such as w: or l:', '對話和前綴': 'Chat and tags',
 };

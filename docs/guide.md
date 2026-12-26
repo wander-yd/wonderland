@@ -149,6 +149,10 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
 - `src/hint.js` 是那個亮光，全屋共用一份。座位會亮出你身體會在的地方，從 `seats` 裏的位置、方向、高度和姿勢算出來；其他東西用自己的外形描邊。**加新家具不用另外寫提示。** 想改顏色或粗細，改檔案最上面的 `EDGE`、`FILL`、`PX`。`node tools/hint.cjs` 會走遍全屋，有哪個能點的東西沒有提示就不通過。
 - `src/beside.js` 是點角色後，出現在旁邊的小選單。`src/prompts.js` 讓右下角的提示過幾秒就縮小。
+- `src/talk/` 是對話。按 Enter 打一句話，前面的前綴決定是誰說的，例如 `w:你好` 是 Wander 說的。每一句都是你寫的，程式不會替任何人編話。
+  - `tags.js` 看前綴，`talk.js` 記住前綴、上一位是誰和說過的話，`box.js` 是打字的框，`bubbles.js` 是頭上的泡泡，`page.js` 把它們接到木屋和選單。
+  - 沒寫前綴，就接著上一位說話（選單 > 角色 > 對話 可以改成你扮演的那位）。開頭打 `\`，這一句算你扮演的那位說的；打兩個 `\\`，之後也不再接著上一位。
+  - 每位角色一開始的前綴是 `person.js` 的 `says`。說過的話只存在瀏覽器裏，名字是 `chat-lines`。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
 - `src/things/` 是可以用的東西：電視、冰箱、衣櫃、浴缸、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
@@ -292,6 +296,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 |---|---|---|---|
 | 走路、跑步速度 | `src/moves.js` | `SPEED` | |
 | 跳多高 | `src/moves.js` | `JUMP`，往上的速度；`FALL`，往下拉的力；`HOLD`，按住時往下拉的力，越小跳得越高 | |
+| 對話泡泡留多久 | `src/talk/bubbles.js` | `STAYS`、`EACH`、`MOST` | |
+| 一開始的對話前綴 | 各角色的 `person.js` | `says` | |
 | 天空和霧的顏色 | `src/forest.js` | `DUSK` | |
 | 整體曝光 | `src/main.js` | `toneMappingExposure` | |
 | 家具位置、大小 | `src/layout.js` | `furniture`，座位在 `seats` | 要 |
@@ -373,7 +379,7 @@ localStorage.removeItem('wonderland:look:wander')     // 只忘記 Wander 捏過
 Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列出記住了什麼，不會刪
 ```
 
-名字裏有 `poses` 和 `motions` 的是你自己做的姿勢和動作，刪掉就沒有了。
+名字裏有 `poses` 和 `motions` 的是你自己做的姿勢和動作，`chat-lines` 是說過的話，刪掉就沒有了。
 
 ## 怎麼找出哪裏壞了
 

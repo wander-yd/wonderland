@@ -13,6 +13,8 @@ export default {
   face: { x: 88, y: 51, r: 25, ring: '#c2255c' },      // where the face is in that picture, half its width, and the colour of its ring on the small map
   // 可以改：習慣，0 是從不，100 是常常。每一項是什麼，看 src/life/habits.js。
   habits: { lively: 35, look: 30, think: 20, read: 30, drink: 60, stretch: 50, yawn: 60, hair: 10, sway: 30, stroll: 35, window: 20, fire: 70, social: 45, games: 55, room: 0, greet: 55, follow: 0 },
+  // 可以改：對話時一開始的前綴，打在一句話前面就是這位在說。玩家在選單改過的優先。
+  says: ['d:', 'daisy:'],
   measures,
   make: (ground, calm, o) => import('./daisy.js').then(m => m.createDaisy(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),

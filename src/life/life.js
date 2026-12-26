@@ -427,6 +427,11 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       Object.assign(r.body, { x, y: was.rest ? y : r.body.floorAt(x, z, y + 0.05), z, facing, vx: 0, vz: 0, vy: 0, wx: 0, wz: 0, speed: 0, through: false }); r.body.moves.reset(); Object.assign(r.body.moves, { stance, crouch, prone });
       Object.assign(r.rest, was.rest ?? { seat: null, share: 0, up: false }); if (was.rest) was.rest.seat.taken = id; Object.assign(r.person, { x, y, z, on: !was.rest }); r.abroad = true; r.look = undefined; r.sat = 0; r.run = stays(r); nav.clear(); return true;
     },
+    // Moves as in a talk for so many seconds, for a line that you wrote for them (src/talk). Whoever is busy, lies down or is posed by hand only says it.
+    say(id, secs) {
+      const r = byId(id), me = id === cast.who, a = me ? mine() : r && here(r) && !lies(r) ? acts(r) : null, held = me ? cast.now?.here?.motion?.hold : r?.home()?.motion.hold;
+      if (!a || held || me && rest.seat?.pose === 'lie' || a.busy && !['talk', 'listen', 'nod'].includes(a.name)) return false; if (me) yours = null; return a.play('talk', { long: secs });
+    },
     // Everyone back to their own place now.
     home() { endChat(); for (const r of all) if (here(r) && r.abroad && r !== hugging?.r) { ask(r, back(r)); r.sat = -0.5; } },
     // After a room has changed: other furniture, other ways.
