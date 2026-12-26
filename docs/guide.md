@@ -92,7 +92,9 @@ flowchart LR
 
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子本身沒有貼圖檔。
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
-- `src/kitchen/` 是廚房。`src/festive/` 是平時和聖誕的裝飾。
+- `src/kitchen/` 是廚房。`src/festive/` 是大家共用的房間平時和聖誕的樣子。
+
+`layout.js` 和 `house.js` 寫的是**聖誕**的樣子。**平時**的深胡桃木寫在 `src/festive/everyday.js`：`WOOD` 和 `KITCHEN` 左邊是聖誕的顏色，右邊是平時的；`instead` 說哪件家具換成什麼。各人的房間和遊戲室不受影響。加一張新沙發到 `layout.js`，平時會自動換成釘扣沙發。
 
 移動沙發時，記得連 `seats` 裏對應的座位一起移，不然會坐在空氣上。Wander 和 Daisy 平常坐的位子，在各自 `person.js` 的 `place`。
 
@@ -338,12 +340,17 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 浴缸的位置和大小 | `src/layout.js` | `furniture` 裏的 `tub`，還有 `tub:` 的座位 | 要 |
 | 兩種材料貼在一起時誰在上面 | `tools/layers.mjs` | `RANK` | 跑 `node tools/layers.mjs` |
 | 吊燈多靠近視線才收起來 | `src/veil.js` | `REACH` | |
-| 木頭、布料的顏色 | `src/house.js` | 開頭的 `C` | |
+| 木頭、布料的顏色，聖誕 | `src/colours.js` | `C` | |
+| 木頭的顏色，平時 | `src/festive/everyday.js` | `WOOD`、`KITCHEN` 右邊的顏色 | |
+| 沙發的布料和靠枕，平時 | `src/festive/everyday.js` | `VELVET`、`LEATHER`、`READING`、`BLUE` | |
+| 書房的高書櫃，平時 | `src/festive/everyday.js` | `CASES` | 要 |
+| 釘扣沙發的形狀 | `src/festive/everyday-shapes.js` | `arm`、`top`、`at` | 要 |
+| 波斯地毯的花紋 | `src/paint.js` | `persian` | |
 | 木紋、石紋 | `src/paint.js` | | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |
 | 房間名稱 | `src/layout.js` | `rooms` 的 `zh`、`en` | |
-| 節日裝飾 | `src/festive/hang.js` | 清單在 `styles.js` | |
+| 第一次來時是平時還是聖誕 | `src/festive/styles.js` | 最後的 `'christmas'` | |
 | Wander、Daisy 平常坐哪裏 | 角色資料夾的 `person.js` | `place` | |
 | Lotus、Metachan 在房間裏的位置 | 該佈置檔 | `lotus` 或 `metachan` | |
 | 走路的樣子，所有人 | `src/people/motion.js` | | |
@@ -434,7 +441,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 |---|---|
 | `?who=lotus` | 直接當 Lotus |
 | `?lang=en` | 英文 |
-| `?decor=plain` | 不掛節日裝飾 |
+| `?decor=plain` | 平時的樣子（`christmas` 是聖誕） |
 | `?check` | 顯示卡的錯誤也寫進 Console，會比較慢 |
 
 在 Console 輸入 `wonderland`，可以看到整間屋子的零件。例如 `wonderland.player.x` 是你現在的位置，移動家具時很好用。
