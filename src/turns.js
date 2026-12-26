@@ -13,16 +13,16 @@ export const gently = () => { gentle = true; share = LEAST; };
 // Hears how long each picture took, in milliseconds. A slow device draws few of them, and the others would take minutes to arrive a few milliseconds at a time: there they get a third, and half where it is only a few pictures a second anyway.
 export function pace(ms) {
   if (!gentle) return; times.push(ms); if (times.length > 3) times.shift(); const usual = Math.min(...times);
-  share = usual < 50 ? LEAST : Math.min(MOST, usual / (usual < 100 ? 3 : 2)); if (times.length > 2 && usual >= 100) crawl();
+  share = usual < 50 ? LEAST : Math.min(MOST, usual / (usual < 100 ? 3 : 2)); if (times.length > 2 && usual >= 250) crawl();
 }
-// Settles once three pictures in a row took a tenth of a second or more. Then the others need not wait for each other: most of their time would go into waiting for a next picture.
+// Settles once three pictures in a row took a quarter of a second or more, as without a graphics card. Then the others need not wait for each other: most of their time would go into waiting for a next picture.
 let crawl; export const crawling = new Promise(k => { crawl = k; });
 // Between two pictures sent to the graphics card: one in each frame, or as many as fit on a slow device.
 export const nextPicture = () => share > LEAST ? turn() : drawn();
 
 // Someone who takes their place is moved ahead by a second or two, so that hair and skirt hang still. n: how many steps.
-// That happens at once, unless they are still out of sight: then the steps are held, and soaked() takes them little by little.
-let held = null;
+// That happens at once, unless they are still out of sight: then the steps are held, and soaked() takes them little by little, for everyone who is on the way.
+let held = null, coming = 0;
 export const soak = (n, step) => { if (held) held.push([n, step]); else for (let i = 0; i < n; i++) step(); };
-export const holdSoak = () => { held ??= []; };
-export async function soaked() { const all = held ?? []; held = null; for (const [n, step] of all) for (let i = 0; i < n; i++) { await turn(); step(); } }
+export const holdSoak = () => { held ??= []; coming++; };
+export async function soaked() { while (held?.length) { const [n, step] = held.shift(); for (let i = 0; i < n; i++) { await turn(); step(); } } if (--coming < 1) { held = null; coming = 0; } }
