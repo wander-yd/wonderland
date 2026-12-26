@@ -3,7 +3,7 @@
 import { createPlayer, BODY } from '../player.js';
 import { outdoors, SIZE } from '../layout.js';
 
-const G = 0.15, ROOM = BODY.half + 0.035, EASY = 0.4, MOST = 26000;      // metres: the grid, what they keep from walls at the least, and what they like to keep
+const G = 0.15, ROOM = BODY.half + 0.01, EASY = 0.4, MOST = 26000;      // metres: the grid, what they keep from walls at the least, and what they like to keep
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 export function createNav(world) {

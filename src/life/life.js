@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { seats, FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
 import { clearShare } from '../camera.js';
-import { createPlayer } from '../player.js';
+import { createPlayer, BODY } from '../player.js';
 import { ACTS, actsOf } from './acts.js';
 import { createNav } from './nav.js';
 import { SMALL } from './habits.js';
@@ -61,7 +61,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   function* facing(r, a) { r.face = a; for (let t = 0; t < 2.5 && Math.abs(turn((typeof a === 'function' ? a() : a) - r.body.facing)) > 0.08; t += r.dt) yield; }
   // Out from between the furniture, where one has just got up from a seat.
   function* clear(r) {
-    const { body: b } = r; if (nav.free(b.x, b.y, b.z, 0.241)) return; let to = null; for (let far = 0.06; far < 0.9 && !to; far += 0.06) for (let i = 0; i < 16 && !to; i++) { const a = b.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 8, x = b.x + Math.sin(a) * far, z = b.z + Math.cos(a) * far; if (nav.free(x, b.y, z)) to = { x, z }; } if (!to) return;
+    const { body: b } = r; if (nav.free(b.x, b.y, b.z, BODY.half + 0.001)) return; let to = null; for (let far = 0.06; far < 0.9 && !to; far += 0.06) for (let i = 0; i < 16 && !to; i++) { const a = b.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 8, x = b.x + Math.sin(a) * far, z = b.z + Math.cos(a) * far; if (nav.free(x, b.y, z)) to = { x, z }; } if (!to) return;
     const { x, z } = b, far = flat(b, to); for (let t = 0; t < 1;) { t = Math.min(1, t + r.dt * 0.6 / far); b.x = mix(x, to.x, t); b.z = mix(z, to.z, t); yield; }
   }
   // Walks there. until: stops early when this says so. Returns whether they came all the way.
@@ -112,7 +112,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   const freeSeats = (test = () => true) => seats.filter(s => s.pose === 'sit' && !s.taken && s !== rest.seat && OPEN.has(roomAt(s.at[0], FLOOR_Y[s.f] + 0.5, s.at[1]).id) && test(s));
   function* sitOn(r, s) {
-    const p = before(s); if (!p || s.taken) return false; s.taken = r.id; r.state = 'walk'; const ok = yield* walk(r, p, { until: () => rest.seat === s }); if (!ok || rest.seat === s) { if (s.taken === r.id) s.taken = null; return false; }
+    const p = before(s); if (!p || s.taken) return false; s.taken = r.id; r.state = 'walk'; let ok = false; try { ok = (yield* walk(r, p, { until: () => rest.seat === s })) && rest.seat !== s; } finally { if (!ok && s.taken === r.id) s.taken = null; } if (!ok) return false;      // called away on the way there: the seat is free again
     Object.assign(r.rest, { seat: s, share: 0, up: false, from: { x: r.body.x, y: r.body.y, z: r.body.z, facing: r.body.facing } }); r.face = null; while (r.rest.share < 1) yield; return true;
   }
 
@@ -172,9 +172,9 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       if (r.rest.seat) { if (!rest.seat || rest.up || d > 4.5) { yield* up(r); r.state = 'follow'; continue; } }
       else if (reachable() && (d > 2.3 || apartY)) {
         const to = { x: player.x, y: player.y, z: player.z }; if (Math.abs(player.y - player.floorAt(player.x, player.z, player.y)) > 0.2) { yield; continue; }
-        if (!(yield* walk(r, to, { near: 1.3, pace: () => clamp(0.75 + flat(r.body, player) * 0.42, 1, 3.4), until: () => close() || flat(to, player) > 0.9 }))) yield* wait(r, 1.5); r.face = null; next = Math.max(next, 2); continue;
+        if (!(yield* walk(r, to, { near: 1.3, pace: () => clamp(0.75 + flat(r.body, player) * 0.42, 1, 3.4), until: () => close() || flat(to, player) > 0.9 }))) yield* wait(r, 1.5); r.face = null; next = Math.max(next, 2); yield; continue;
       } else if (rest.seat && rest.share === 1 && !r.rest.seat) {
-        const s = freeSeats(s => Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && Math.hypot(s.at[0] - player.x, s.at[1] - player.z) < 3.4).sort((a, b) => Math.hypot(a.at[0] - player.x, a.at[1] - player.z) - Math.hypot(b.at[0] - player.x, b.at[1] - player.z))[0]; if (s) { yield* sitOn(r, s); r.state = 'follow'; continue; }
+        const s = freeSeats(s => Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && Math.hypot(s.at[0] - player.x, s.at[1] - player.z) < 3.4).sort((a, b) => Math.hypot(a.at[0] - player.x, a.at[1] - player.z) - Math.hypot(b.at[0] - player.x, b.at[1] - player.z))[0]; if (s && (r.tired = (r.tired ?? 0) - r.dt) < 0) { r.tired = (yield* sitOn(r, s)) ? 0 : 2; r.state = 'follow'; yield; continue; }
       }
       if (!r.rest.seat) r.face = Math.abs(turn(towards(r.body, player) - r.body.facing)) > 0.9 && player.speed < 0.3 ? towards(r.body, player) : r.face;
       if ((next -= r.dt) < 0) { const a = acts(r), name = chance(wants(r)); next = mix(22, 5, habits.get(r.id, 'lively') / 100) * between(0.7, 1.4); if (a && name) next += start(a, name); }
@@ -195,7 +195,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   function* living(r) {
     if (r.abroad) yield* back(r); r.sat ??= between(0.35, 0.9); r.state = 'free'; yield* wait(r, between(0.5, 5));
     for (;;) {
-      const s = habits.now(r.id);
+      yield; const s = habits.now(r.id);
       if (s.follow >= 95 && reachable()) { yield* follow(r); yield* back(r); r.sat = 0; }
       else if (r.sat >= 1) { yield* round(r); r.sat = -between(0, 0.4); }
       else yield* small(r);
