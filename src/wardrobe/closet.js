@@ -1,7 +1,7 @@
 // The closet: puts clothes made by tailor.js on a figure that is already built, and takes off what was modelled with it.
 // The figure's files stay as they are. fig: what a figure.js returns. keep: which modelled parts stay on under new clothes.
 import * as THREE from 'three';
-import { bathe } from '../around.js';
+import { bathe, ink as inked, REACH } from '../around.js';
 import { bodyOf } from './tailor.js';
 import { cloth } from './paint.js';
 import { under, covered, shown } from './under.js';
@@ -86,7 +86,7 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
       const slot = o.slot, zone = o.zone, deep = deepOf(key, o.skin && slot === 'shoes' ? 'bare' : slot ?? zone), map = o.texture ? o.texture : o.look ? o.map ? await picture(o.map) : null : o.draw ? drawing(o, () => cloth({ color: o.color, round: o.cut.round, long: o.cut.long, ...o.paper, seed: o.seed ?? list.length + 1, draw: o.draw })) : null;
       const m = o.look ? drawn(o, map, sun, skin, deep) : stuff(o, map, sun, deep), s = hang(dress(new THREE.BufferGeometry(), o.cut), m, zone ? 'under' : 'cloth'), line = o.look ? o.look.line ?? 0 : o.line ?? 0.0017, far = o.look ? o.look.push ?? o.look.sink ?? 0 : o.under ?? 0;
       if (o.look?.alpha) s.renderOrder = 1; list.push({ s, own: m.color.clone(), m, slot, zone }); fig.finish?.add(s, o, id);
-      if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.uniforms.deep = deep; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float deep;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)};`).replace('#include <project_vertex>', '#include <project_vertex>' + push(far)); }; e.customProgramCacheKey = () => key; list.push({ s: hang(s.geometry, e, zone ? 'underhem' : 'hem'), own: e.color.clone(), m: e, ink: true, slot, zone }); }
+      if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.uniforms.deep = deep; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float deep;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)} * ${REACH};`).replace('#include <project_vertex>', '#include <project_vertex>' + push(far)); inked(q, sun); }; e.customProgramCacheKey = () => key; list.push({ s: hang(s.geometry, e, zone ? 'underhem' : 'hem'), own: e.color.clone(), m: e, ink: true, slot, zone }); }
     }
     if (outfits[id]?.gloves) list.push(...glove(outfits[id].gloves).filter(o => !only || o.slot === only)); return list;
   }

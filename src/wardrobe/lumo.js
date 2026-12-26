@@ -31,7 +31,7 @@ export function dressLumo(lumo, own = 'own') {
       s.uniforms.sun = sun; if (cut) Object.assign(s.uniforms, { trim: c(cut.trim), extra: c(cut.zip ?? cut.sash ?? cut.dots ?? cut.color), spots: c(cut.dots ?? cut.color) });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;' + (cut ? ' transformed += normal * 0.0042;' : '')).replace('#include <project_vertex>', '#include <project_vertex>\nvN = ' + (cut ? 'inverseTransformDirection(transformedNormal, viewMatrix);' : 'mat3(modelMatrix) * normal;'));
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vP; uniform vec3 sun, trim, extra, spots;').replace('#include <color_fragment>', '#include <color_fragment>\n' + (cut ? edges(cut) : '') + 'vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); diffuseColor.rgb *= mix(vec3(0.74, 0.70, 0.80), vec3(1.0), smoothstep(-0.16, -0.06, dot(N, sun)));');
-      bathe(s, sun, false);
+      bathe(s, sun, { rim: false });
     };
     m.customProgramCacheKey = () => 'lumo' + JSON.stringify(cut ?? 0); return m;
   }

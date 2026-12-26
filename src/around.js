@@ -4,7 +4,7 @@
 //   measure(tracer, p, felt)   what reaches p. felt: from createFelt()
 //   tone(felt, own, keep, low) the one colour that a whole figure is drawn in
 //   lean(sun, felt, k)         hands the sides over to the figure whose shade follows `sun`. k: how far to go, 1 at once
-//   bathe(shader, sun)         makes a material of that figure use them. Call it last in onBeforeCompile
+//   bathe(shader, sun)         makes a material of that figure use them, ink(shader, sun) its outline. Call it last in onBeforeCompile
 //
 // Everything is worked out for one point of the body a few times a second, and the materials only add it up. So it costs next to nothing.
 import * as THREE from 'three';
@@ -12,9 +12,10 @@ import { sources, flame, FIRE } from './light.js';
 import { feel as feelSky } from './sky/sky.js';
 import { roomAt } from './world.js';
 
-// Change these to taste. SIDES: how different the sides are, 0 to 1. AWAY: how much of that the dark side gets, so that faces stay readable. RIM: how bright the edge gets against the light.
+// Change these to taste. SIDES: how different the sides are, 0 to 1. RIM: how bright the edge gets against the light. LINE: how much light the outline takes.
+// STEPS: from how much light on a side becomes brighter, and by how much. DARK: how much darker the side without light is. EDGE: how soft the steps are.
 // FLOOR: the part of the light that the floor gives back from below, warm from wood and pale from snow.
-export const SIDES = 0.75, AWAY = 0.7, RIM = 1.1, FLOOR = { wood: [0.34, 0.24, 0.16], snow: [0.5, 0.52, 0.58] };
+export const SIDES = 0.8, RIM = 1.1, LINE = 2.2, STEPS = [[-0.18, 0.28], [0.14, 0.26], [0.44, 0.26]], DARK = 0.34, EDGE = 0.035, FLOOR = { wood: [0.34, 0.24, 0.16], snow: [0.5, 0.52, 0.58] };
 const SKY = [0.22, 0.3, 0.46], MOST = 0.85, way = new THREE.Vector3(), all = new THREE.Color();
 
 // sum: the light from all round. dir: where most of it comes from. side: for red, green and blue, which way it leans and how much.
@@ -42,9 +43,21 @@ export function lean(sun, { side }, k = 1) {
   [r, g, b].forEach((v, row) => { put(row, v.x); put(row + 3, v.y); put(row + 6, v.z); });
 }
 // The shader has N, the way the surface faces, and vE, the way to the eye, unless rim is false.
-export function bathe(s, sun, rim = true) {
-  s.uniforms.side = sides(sun);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat3 side;')
-    .replace('#include <opaque_fragment>', `{ vec3 g = side * N; outgoingLight *= 1.0 + ${SIDES.toFixed(2)} * (max(g, 0.0) + ${AWAY.toFixed(2)} * min(g, 0.0));` + (rim ? `
-  vec3 eye = normalize(vE); float edge = 1.0 - abs(dot(N, eye)); outgoingLight += (outgoingLight + 0.04 * diffuse) * max(side * (0.6 * N - eye), 0.0) * smoothstep(0.55, 0.80, edge) * ${RIM.toFixed(2)};` : '') + ' }\n#include <opaque_fragment>');
+// The light is laid on like paint: how bright a side is goes in steps with a short edge between them, and only its colour changes softly.
+// face: no steps and less difference, so that no blot falls on a face.
+export function bathe(s, sun, { rim = true, face = false } = {}) {
+  s.uniforms.side = sides(sun); s.uniforms.plainly = { value: face ? 1 : 0 };
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat3 side; uniform float plainly;')
+    .replace('#include <opaque_fragment>', `{ vec3 g = side * N; float l = dot(g, vec3(0.3, 0.59, 0.11)), step3 = ${STEPS.map(([at, by]) => `${by.toFixed(2)} * smoothstep(${(at - EDGE).toFixed(3)}, ${(at + EDGE).toFixed(3)}, l)`).join(' + ')} - ${DARK.toFixed(2)};
+  g += mix(step3, l * 0.6, plainly) - l; outgoingLight *= 1.0 + ${SIDES.toFixed(2)} * g;` + (rim ? `
+  vec3 eye = normalize(vE); float edge = 1.0 - abs(dot(N, eye)); outgoingLight += (outgoingLight + 0.04 * diffuse) * max(side * (0.6 * N - eye), 0.0) * smoothstep(0.62, 0.74, edge) * ${RIM.toFixed(2)};` : '') + ' }\n#include <opaque_fragment>');
 }
+// The drawn outline keeps its colour and takes a little of the light too: lighter and warmer towards the fire, darker on the other side.
+export function ink(s, sun) {
+  s.uniforms.side = sides(sun);
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat3 side; varying vec3 vInk;')
+    .replace('#include <project_vertex>', `#include <project_vertex>\n{ vec3 g = side * inverseTransformDirection(transformedNormal, viewMatrix); vInk = 1.0 + ${LINE.toFixed(2)} * max(g, 0.0) + 0.6 * min(g, 0.0); }`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vInk;').replace('#include <opaque_fragment>', 'outgoingLight *= vInk;\n#include <opaque_fragment>');
+}
+// How wide a line is drawn at this distance: finer close by, a little wider far away, so that it neither gets heavy nor disappears.
+export const REACH = 'clamp(length((modelViewMatrix * vec4(position, 1.0)).xyz) / projectionMatrix[1][1] * 0.98, 0.45, 1.6)';
