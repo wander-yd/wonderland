@@ -1,4 +1,6 @@
-// The guide page of the menu, and a short hint the first time you come in.
+// The guide page of the menu, with the language, and a short hint the first time you come in.
+import { t, language, LANGUAGES } from './words.js';
+
 const KEYS = [
   ['換角色', ['C', '選單「走動」']], ['用自己的模型', ['選單「走動」的「上傳你的模型」', '把 .vrm 或 .glb 檔拖進畫面']], ['走動', ['W A S D', '方向鍵']], ['跑步', ['按住 Shift 走']], ['轉視角', ['按住滑鼠拖曳', 'Q、E']], ['拉近、拉遠', ['滾輪']], ['第一人稱、跟在後面', ['V', '滾輪拉到最近', '坐著時也能換']],
   ['坐下、躺下', ['走近後按 F']], ['起身', ['F', '直接走開']], ['換房間佈置', ['在門邊的蝴蝶畫框、紅絲帶或三個圓環前按 E', '選單「佈置」']], ['打開冰箱', ['在廚房冰箱前按 E']], ['平面圖', ['M']], ['打開、關閉選單', ['Esc', '右下角「選單」']],
@@ -11,13 +13,14 @@ const SEEN = 'wonderland:hint';
 
 export function addGuide({ menu, hint }) {
   let touch = matchMedia('(pointer:coarse)').matches;
+  menu.add({ tab: 'guide', kind: 'pick', zh: '語言', options: Object.entries(LANGUAGES).map(([id, l]) => [id, l.name, true]), get: () => language.now, set: language.choose });
   // Start on what this device has; the other list is one tap away, for a tablet with a keyboard.
   menu.add({ tab: 'guide', kind: 'pick', zh: '你用的是', options: [[false, '鍵盤和滑鼠'], [true, '觸控']], get: () => touch, set: v => { touch = v; } });
   menu.add({ tab: 'guide', kind: 'list', when: () => !touch, rows: KEYS });
   menu.add({ tab: 'guide', kind: 'list', when: () => touch, rows: TOUCH });
 
   let seen = false; try { seen = !!localStorage.getItem(SEEN); } catch { /* storage is off */ }
-  hint.textContent = touch ? '左手拖曳走動，右手拖曳轉視角' : 'WASD 走動，按住滑鼠拖曳轉視角'; hint.append(document.createElement('br'), '其他操作在「選單」裏'); hint.hidden = seen;
+  language.follow(() => hint.replaceChildren(t(touch ? '左手拖曳走動，右手拖曳轉視角' : 'WASD 走動，按住滑鼠拖曳轉視角'), document.createElement('br'), t('其他操作在「選單」裏'))); hint.hidden = seen;
   // Fades once you have moved or opened the menu, and stays away on later visits.
   return { done() { if (seen) return; seen = true; hint.classList.add('gone'); try { localStorage.setItem(SEEN, '1'); } catch { /* storage is off */ } } };
 }

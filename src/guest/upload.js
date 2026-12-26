@@ -4,12 +4,13 @@ import { EYE } from '../camera.js';
 import { openModel, check, Refused } from './load.js';
 import { createFigure, TALL } from './figure.js';
 import { openStore } from './store.js';
+import { t } from '../words.js';
 
-const nameOf = file => file.name.replace(/\.[^.]*$/, '').replace(/[_\s]+/g, ' ').trim().slice(0, 24) || '我的模型';
+const nameOf = file => file.name.replace(/\.[^.]*$/, '').replace(/[_\s]+/g, ' ').trim().slice(0, 24) || t('我的模型');
 
 export async function addGuests({ cast, menu, world, camera, rest, calm = 1, asked = null, touch = false }) {
-  const guests = new Map(), opening = openStore(); let store = null, busy = false, says = '';   // guests: id -> { row, figure }
-  const now = () => guests.get(cast.who), say = t => { says = t; menu.refresh(); };
+  const guests = new Map(), opening = openStore(); let store = null, busy = false, says = null;   // guests: id -> { row, figure }
+  const now = () => guests.get(cast.who), say = (zh, values) => { says = zh && [zh, values]; menu.refresh(); };
 
   // ready: a figure that is already made, right after the upload.
   function add(row, ready = null) {
@@ -20,7 +21,7 @@ export async function addGuests({ cast, menu, world, camera, rest, calm = 1, ask
     } });
   }
   async function upload(file) {
-    if (busy || !file) return; busy = true; await opening.then(s => { store = s; }); say(`正在打開「${nameOf(file)}」…`);
+    if (busy || !file) return; busy = true; await opening.then(s => { store = s; }); say('正在打開「{name}」…', { name: nameOf(file) });
     let figure = null, added = false;
     try {
       check(file.name, file.size, new Uint8Array(await file.slice(0, 32).arrayBuffer()));
@@ -28,7 +29,7 @@ export async function addGuests({ cast, menu, world, camera, rest, calm = 1, ask
       const row = { id: 'guest-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: nameOf(file), height: figure.height, turn: 0, added: Date.now() }, kept = await store.add(row, file);
       add(row, figure); added = true; await cast.play(row.id);
       say(kept ? '' : '這個瀏覽器存不下這個檔案，關閉頁面後要再上傳一次');
-    } catch (e) { if (!(e instanceof Refused)) console.warn('The model did not open:', e); if (!added) figure?.dispose(); say(e instanceof Refused ? e.message : '這個檔案打不開，可能已損壞，請重新匯出再試'); }
+    } catch (e) { if (!(e instanceof Refused)) console.warn('The model did not open:', e); if (!added) figure?.dispose(); say(...(e instanceof Refused ? e.says : ['這個檔案打不開，可能已損壞，請重新匯出再試'])); }
     finally { busy = false; }
   }
   let timer = 0; const keep = (g, more) => { Object.assign(g.row, more); clearTimeout(timer); timer = setTimeout(() => store.change(g.row).catch(e => console.warn(e)), 150); };
@@ -50,10 +51,10 @@ export async function addGuests({ cast, menu, world, camera, rest, calm = 1, ask
 
   const row = item => menu.add({ tab: 'walk', ...item }), mine = () => !!now()?.figure;
   row({ kind: 'button', zh: '上傳你的模型', run: () => { if (!busy) input.click(); } });
-  row({ kind: 'text', when: () => !!says, get: () => says });
+  row({ kind: 'text', when: () => !!says, get: () => t(...says) });
   row({ kind: 'text', when: () => !says && !mine(), get: () => '可用 .vrm 或 .glb 檔。模型只存在這個瀏覽器，不會傳到網上，其他人看不到。' });
   row({ kind: 'slider', zh: '身高', when: mine, range: () => [TALL.min * 100, TALL.max * 100, 1], get: () => Math.round(now().figure.height * 100), set: resize });
-  row({ kind: 'text', when: mine, get: () => `${now().row.name}：${Math.round(now().figure.height * 100)} 公分${now().figure.person ? '' : '。這個模型沒有認得出的人形骨架，所以會整個移動'}` });
+  row({ kind: 'text', when: mine, get: () => t(now().figure.person ? '{name}：{cm} 公分' : '{name}：{cm} 公分。這個模型沒有認得出的人形骨架，所以會整個移動', { name: now().row.name, cm: Math.round(now().figure.height * 100) }) });
   row({ kind: 'button', zh: '方向不對？轉 90 度', when: () => mine() && !now().figure.person, run: () => { turnRound(); } });
   row({ kind: 'button', zh: '移除這個模型', when: mine, run: remove });
 

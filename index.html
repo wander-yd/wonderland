@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Wonderland 雪地木屋</title>
+<script>{let l;const q=new URLSearchParams(location.search);try{l=localStorage.getItem('wonderland:language')}catch{}document.documentElement.lang=q.get('lang')||l||(q.has('still')||/^zh/i.test(navigator.language)?'zh-Hant':'en')}</script>
 <meta name="claude:search" content="A walkable 3D model of a two-storey wooden chalet in a snowy forest. The visitor walks as Wander, an anime character with messy grey hair, headphones, a dark jacket and a purple ribbon, or as Lotus, Daisy, Metachan or the small flying axolotl Lumo while the others are at home, through every room, up the stairs, along an open balcony and out along a forest path. Warm lamps, a crackling fireplace, wind and falling snow at dusk. Sofas, window seats and a bed to rest on, with a small floor plan in the corner. One menu holds room looks with preview pictures, view and floor plan, and power-saving, balanced, high, automatic and custom picture modes, and sound levels, and a guide to the controls. A kitchen with an iron range, copper pans, a plate rack and a fridge that opens. A small pink flying axolotl drifts by the fire. One upstairs bedroom changes between three looks, a dark study, a tatami room lit by an aquarium and a pale snow-white room, when the visitor touches a small picture of three butterflies. Also called a walkthrough, house tour or exploration game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -41,33 +42,34 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 .pick.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.pick.many span{display:block;line-height:48px;padding:0 6px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 .pick span{display:grid;place-items:center;min-height:48px;border-radius:10px;white-space:nowrap}
 .cards{display:grid;gap:10px;margin-bottom:10px}.cards img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;outline:3px solid transparent;outline-offset:2px}
-.cards :checked~img{outline-color:#a84b2f}.cards span{display:block;padding:6px 2px 2px}.cards :checked~span{color:#a84b2f;font-weight:700}.cards :checked~span::after{content:"・使用中"}
+.cards :checked~img{outline-color:#a84b2f}.cards span{display:block;padding:6px 2px 2px}.cards :checked~span{color:#a84b2f;font-weight:700}.cards :checked~span::after{content:var(--using)}
 .pick :focus-visible+span,.cards :focus-visible~img{outline:3px solid #2b2723;outline-offset:2px}
 dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,9.2em) minmax(0,1fr);gap:2px 12px;padding:10px 0;border-top:1px solid #2b272322}dl div:first-child{border:0}dt{font-weight:700;grid-row:span 2}dd{margin:0;grid-column:2}
 .line{display:flex;align-items:center;gap:14px;min-height:48px;cursor:pointer}.line span{flex:none;min-width:4em;font-weight:700}.line input{accent-color:#a84b2f}
 .line [type=range]{flex:1;min-width:0;height:44px;margin:0}.line [type=checkbox]{appearance:none;width:56px;height:32px;margin:0 0 0 auto;border-radius:16px;background:radial-gradient(circle at 16px 50%,#fff 11px,#0000 12px) #8d847b;cursor:pointer}.line :checked{background:radial-gradient(circle at 40px 50%,#fff 11px,#0000 12px) #a84b2f}.line :focus-visible{outline:3px solid #2b2723;outline-offset:2px}
 @media(min-width:601px){.menu #map{right:calc(max(12px,env(safe-area-inset-right)) + min(372px,48vw) + 12px)}.menu #acts{left:calc((100% - min(372px,48vw)) / 2)}}
+@media(max-width:600px){.tabs{gap:2px}.tabs button{padding:0 2px}:lang(en) .tabs button{font-size:13px}}
 @media(max-width:600px) and (orientation:portrait){#menu{left:0;right:0;top:auto;bottom:0;width:auto;height:min(56%,480px);border-radius:18px 18px 0 0;flex-direction:column-reverse}.tabs{border:0;border-top:1px solid #2b272322;padding-bottom:max(10px,env(safe-area-inset-bottom))}.menu #acts{bottom:calc(min(56%,480px) + 12px)}
 .cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;touch-action:pan-x pan-y;margin-inline:-16px;padding:5px 16px}.cards label{flex:0 0 62%;scroll-snap-align:center}}
 @media(pointer:coarse){kbd{display:none}}
-@media(max-width:600px),(max-height:480px){#map{width:140px}#zh{font-size:23px}#help{max-width:calc(100% - 210px)}#help{font-size:14px}#acts{bottom:calc(env(safe-area-inset-bottom) + 124px)}}
+@media(max-width:600px),(max-height:480px){#map{width:140px}#zh{font-size:23px}#help{left:max(16px,env(safe-area-inset-left));translate:none;max-width:calc(100% - 166px);font-size:14px}#acts{bottom:calc(env(safe-area-inset-bottom) + 124px)}}
 @media(max-height:480px){.menu #map{display:none}#acts{bottom:calc(env(safe-area-inset-bottom) + 84px)}}
 @media(prefers-reduced-motion:reduce){#help,#veil{transition:none}}
 </style>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="可走動的房屋模型"></canvas>
+<canvas id="view" tabindex="0" data-t-label="可走動的房屋模型"></canvas>
 <div id="where"><div id="zh"></div><span id="floor"></span> <span id="en"></span></div>
-<canvas id="map" aria-label="平面圖，北方在上"></canvas>
-<button id="who">換角色<kbd>C</kbd></button>
-<button id="open" aria-expanded="false" aria-controls="menu">選單</button>
-<section id="menu" aria-label="選單" hidden></section>
+<canvas id="map" data-t-label="平面圖，北方在上"></canvas>
+<button id="who"><span data-t="換角色">換角色</span><kbd>C</kbd></button>
+<button id="open" aria-expanded="false" aria-controls="menu" data-t="選單">選單</button>
+<section id="menu" data-t-label="選單" hidden></section>
 <div id="veil"></div>
 <div id="acts"><button id="look" class="quiet" hidden><span></span><kbd>V</kbd></button><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
 <div id="help" role="status"></div>
 <div id="stick"><i></i></div>
-<div id="loading">載入中…</div>
-<script>addEventListener('error',e=>{const l=document.getElementById('loading');if(l)l.textContent='模型載入失敗：'+(e.message||'無法取得 3D 程式庫')},true)</script>
+<div id="loading"></div>
+<script>const zh=/^zh/.test(document.documentElement.lang);document.getElementById('loading').textContent=zh?'載入中…':'Loading…';addEventListener('error',e=>{const l=document.getElementById('loading');if(l)l.textContent=(zh?'模型載入失敗：':'The house did not load: ')+(e.message||(zh?'無法取得 3D 程式庫':'the 3D library is missing'))},true)</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
 <script type="module" src="./src/main.js"></script>
 </body>

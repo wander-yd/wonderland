@@ -33,8 +33,10 @@ import { createMetachanHome } from './metachan/home.js';
 import { createHome as createWanderHome, keepPlace as keepWandersPlace } from './wander/home.js';
 import { createCast } from './cast.js';
 import { addGuests } from './guest/upload.js';
+import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
+say.page(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' });
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
 const quality = createQuality();
@@ -128,7 +130,7 @@ const sound = createSound(world), stepped = () => sound.step({ ...player, run: p
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
 const cast = createCast({ world, player, camera, rest, scene, quality, wish: wish.get('who') ?? (still ? 'wander' : null), fade, stepped, changed: () => menu.refresh() });
-menu.add({ tab: 'walk', kind: 'pick', zh: '你是', options: () => cast.list().map(p => [p.id, p.zh]), get: () => cast.who, set: async id => { await cast.play(id); } });
+menu.add({ tab: 'walk', kind: 'pick', zh: '你是', options: () => cast.list().map(p => [p.id, p.zh, !!p.load]), get: () => cast.who, set: async id => { await cast.play(id); } });
 const pickWho = () => { if (menu.isOpen && !$('page-walk').hidden) return menu.open(false); menu.open(true); menu.show('walk'); };
 $('who').addEventListener('click', pickWho);
 // Models that players bring themselves. The rows come right under the names.
@@ -148,12 +150,12 @@ sitButton.addEventListener('click', () => { sitOrStand(); view.focus(); });
 const lookButton = $('look'); let looked = '';
 lookButton.addEventListener('click', () => { setZoom(); view.focus(); });
 function offerLook() {
-  const text = rest.seat && rest.share === 1 ? (camera.zoom ? '第一人稱' : '看到自己') : ''; if (text === looked) return;
+  const text = rest.seat && rest.share === 1 ? t(camera.zoom ? '第一人稱' : '看到自己') : ''; if (text === looked) return;
   looked = text; lookButton.hidden = !text; if (text) lookButton.firstElementChild.textContent = text;
 }
 let offered = '';
 function offer() {
-  const s = rest.seat ?? rest.near, text = !s ? '' : rest.seat ? (rest.share === 1 ? '起身' : '') : (s.pose === 'lie' ? '躺下' : '坐下') + '・' + s.zh;
+  const s = rest.seat ?? rest.near, text = !s ? '' : rest.seat ? (rest.share === 1 ? t('起身') : '') : t(s.pose === 'lie' ? '躺下・{seat}' : '坐下・{seat}', { seat: t(s.zh) });
   if (text === offered) return; offered = text; sitButton.hidden = !text; sitButton.classList.toggle('quiet', !!rest.seat); if (text) sitButton.firstElementChild.textContent = text;
 }
 
@@ -173,14 +175,14 @@ async function changeRoom(r, id) {
 const near = () => rest.seat ? undefined : rooms.find(r => r.set.inReach(player));
 async function changeNear() {
   const r = near(); if (turning || !r) return;
-  try { await changeRoom(r, r.set.after(r.room.look.id).id); } catch (e) { console.warn(e); turning = true; swapButton.firstElementChild.textContent = '沒換成，請再試一次'; setTimeout(() => { turning = false; }, 2500); }
+  try { await changeRoom(r, r.set.after(r.room.look.id).id); } catch (e) { console.warn(e); turning = true; swapButton.firstElementChild.textContent = t('沒換成，請再試一次'); setTimeout(() => { turning = false; }, 2500); }
 }
 // One key and one button for whatever is within reach: the fridge, or the thing that changes a room.
 const byFridge = () => !rest.seat && fridge.inReach(player);
 function useThing() { if (byFridge()) fridge.toggle(); else changeNear(); }
 swapButton.addEventListener('click', () => { useThing(); view.focus(); });
 function offerSwap() {
-  if (turning) return; const r = near(), text = byFridge() ? (fridge.open ? '關上冰箱' : '打開冰箱') : r ? '換佈置・' + r.set.after(r.room.look.id).zh : '';
+  if (turning) return; const r = near(), text = byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : '';
   if (text === swapText) return; swapText = text; swapButton.hidden = !text; if (text) swapButton.firstElementChild.textContent = text;
 }
 for (const r of rooms) menu.add({ tab: 'rooms', kind: 'pictures', zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => changeRoom(r, id), go: () => goTo(r) });
@@ -254,9 +256,9 @@ function step(dt) {
   const seen = camera.dist > 0.75; figure.visible = !!cast.now.lost && seen;
   blob.position.set(player.x, player.y + 0.03, player.z); blob.visible = seen && !seated;
   const r = roomAt(player.x, player.y, player.z);
-  if (r.id !== place) {
-    place = r.id; $('zh').textContent = r.zh; $('en').textContent = r.en;
-    $('floor').textContent = r.id === 'forest' || r.id === 'petyard' ? '戶外' : player.y > 1.9 ? '二樓' : '一樓';
+  if (r.id + language.now !== place) {
+    place = r.id + language.now; $('zh').textContent = roomName(r); $('en').textContent = roomName(r) === r.en ? '' : r.en;
+    $('floor').textContent = r.id === 'forest' || r.id === 'petyard' ? t('戶外') : t(player.y > 1.9 ? '二樓' : '一樓');
   }
   time += dt; feelLight(dt); const eyes = rest.seat ? rest.seat.h + 0.72 * camera.up : camera.eye;
   if (npc('lumo')) lumo?.update(dt, player, camera, !!rest.seat);
