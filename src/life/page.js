@@ -17,7 +17,7 @@ export function addLife({ menu, life, people, who, focus, posing = () => false }
 
   const made = () => life.made().map(m => ['m:' + m.id, m.name, true]);
   const others = () => people.filter(([id]) => id !== who()), one = () => others().some(([id]) => id === about) ? about : about = others()[0][0], custom = () => habits.mode(one()) === 'custom';
-  menu.add({ tab: 'home', kind: 'pick', zh: '誰的日常', options: () => others().map(([id, name]) => [id, name, true]), get: one, set: id => { about = id; } });
+  menu.add({ tab: 'home', kind: 'pick', order: -2, strip: true, zh: '誰的日常', options: () => others().map(([id, name]) => [id, name, true]), get: one, set: id => { about = id; } });
   menu.add({ tab: 'home', kind: 'pick', zh: '日常模式', options: MODES.map(([id, zh]) => [id, zh]), get: () => habits.mode(one()), set: v => habits.choose(one(), v) });
   menu.add({ tab: 'home', kind: 'text', get: () => MODES.find(([id]) => id === habits.mode(one()))[2] });
   // Your own mix: how much of each. Moving one shows it once.

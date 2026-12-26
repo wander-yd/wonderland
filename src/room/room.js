@@ -14,16 +14,17 @@ const walls = new Map();                                             // what sto
 // id: which room. sign: the thing by the door that shows and changes the look.
 const DIM = 0.22;                                                    // the small things have light of their own, worked out without the lamps' baked light
 export function createRoom({ id, sign, dark: isDark, scene, world, house, drawn, tracer, sharp }) {
-  let on = null, lit = !isDark;
+  let on = null, lit = !isDark, dayDim = DIM;
   const swap = (list, old, now) => { for (const v of old ?? []) list.splice(list.indexOf(v), 1); list.push(...now); return now; };
   const frame = sign(); scene.add(frame.group);
   // Its lamps, all together. The other light is fetched the first time.
   const unpack = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
   function shine() {
+    const low = lit ? 1 : Math.max(DIM * (dayDim < DIM ? dayDim / DIM : 1), dayDim);
     const { look, main, glows, small, lamps, shapes } = on, light = lit ? look.light : look.unlit;
     const own = unpack(light.own.data); for (const { a, from } of main.userData.lights) { a.array.set(own.subarray(from * 4, from * 4 + a.array.length)); a.needsUpdate = true; }
     drawn.relight(id, light.rest); glows.visible = lit; for (const s of lamps) { s.full ??= s.p; s.p = lit ? s.full : 0; }
-    small.group.traverse(o => { for (const m of [o.material ?? []].flat()) if (!m.userData.own) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(lit ? 1 : DIM); } });
+    small.group.traverse(o => { for (const m of [o.material ?? []].flat()) if (!m.userData.own) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(low); } });
     dimmer(main, shapes.groups, ['glow', 'shade'].filter(m => shapes.groups[m]).map(mat => ({ s: 'all', mat, from: 0, to: shapes.groups[mat].pos.length / 3 })))('all', lit);
   }
   async function lamps(want) { if (!want) on.look.unlit ??= await on.look.dim(); lit = want; shine(); }
@@ -37,7 +38,7 @@ export function createRoom({ id, sign, dark: isDark, scene, world, house, drawn,
     for (const k in put) { swap(world[k], was?.put[k], put[k]); } on.put = put;
     walls.set(id, shapes.occluders); tracer.refill([...house.occluders, ...[...walls.values()].flat()]); lit ||= !look.unlit; shine(); scene.add(group); frame.show(look);
   }
-  return { wear, lamps, tiles: frame.tiles, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
+  return { wear, lamps, tiles: frame.tiles, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get main() { return on?.main; }, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
 }
 
 // Three small butterflies in a frame. The one that glows is how the room looks now.

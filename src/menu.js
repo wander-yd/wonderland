@@ -1,12 +1,12 @@
 // The one menu for everything that can be switched. Any part of the house adds its own rows:
 //
-//   menu.add({ tab: 'rooms', kind: 'pictures', zh: 'Daisy 的臥室', options: [{ id, zh, pic }], get: () => id, set: async id => {}, go: () => {} });
+//   menu.add({ tab: 'room-daisy', kind: 'pictures', zh: 'Daisy 的臥室', options: [{ id, zh, pic }], get: () => id, set: async id => {}, go: () => {} });
 //
 // Kinds: pictures (cards with a preview; tall or small ones side by side), colours, pick (a few words side by side), switch, slider, button, buttons (many small ones; get() is the one in use), text, own.
 // Write rows in Chinese; the menu shows them in the chosen language (words.js). In a pick, [value, name, true] is a name to leave as it is.
 // A slider can print its value: show: () => '110%'.
 // Rows call `set` when touched and read `get` again after every change, so other ways of switching stay in step: call menu.refresh() from those.
-// Where a row goes: in the page, or with place: 'stage' over the picture, or 'status' (a short text) over the strip. bare: true leaves out its name, where the page says it already.
+// Where a row goes: in the page, or with place: 'stage' over the picture, or 'status' (a short text) over the strip. bare: true leaves out its name, where the page says it already. order: a lower number goes higher up.
 //
 // It is one strip at the bottom, the same on a computer and a phone: the pages of a part at the top, one page, and the parts at the bottom.
 // A line that is too long slides sideways. A page without rows to show has no button.
@@ -16,7 +16,7 @@ import { icon } from './icons.js';
 // id, name, icon, pages [id, name, key]. Rooms add theirs with menu.page(). The settings have their own round button at the top right.
 const TABS = [
   ['people', '角色', 'person', [['walk', '你是誰', 'C'], ['home', '大家的日常']]],
-  ['moves', '動作', 'dance', [['acts', '常用'], ['greet', '打招呼'], ['daily', '日常'], ['dance', '跳舞和運動'], ['low', '坐和躺'], ['mine', '我的'], ['pose', '自己擺', 'P']]],
+  ['moves', '動作', 'dance', [['acts', '常用'], ['greet', '打招呼'], ['mood', '表情'], ['daily', '日常'], ['dance', '跳舞和運動'], ['low', '坐和躺'], ['mine', '我的'], ['pose', '自己擺', 'P'], ['live', '鏡頭動捕']]],
   ['wear', '衣服', 'hanger', [['clothes', '整套'], ['pieces', '單件']]],
   ['look', '外形', 'pencil', [['body', '身材'], ['base', '素體和膚色'], ['hair', '頭髮'], ['face', '臉型'], ['eyes', '眼睛'], ['mouth', '嘴巴']]],
   ['rooms', '房間', 'house', []],
@@ -46,9 +46,9 @@ const KINDS = {
     if (item.go) { const go = say(make('button', { type: 'button', className: 'go-see', onclick: item.go }), '去看看'); box.classList.add('visit'); box.append(go); }
     return [box, () => { fill(); const v = item.get(); for (const i of inputs) { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) sideways(i.parentElement); } }];
   },
-  pick(item, act, name) {                          // options may be a function, for a list that grows
-    const row = make('div', { className: 'pick' }), box = make('fieldset', {}, say(make('legend'), item.zh), item.strip ? sliding(row) : row), all = () => typeof item.options === 'function' ? item.options() : item.options; let options = [], inputs = [];
-    if (item.strip) box.classList.add('whole'); if (item.place || item.bare) box.classList.add('bare');
+  pick(item, act, name) {                          // options may be a function, for a list that grows. More than three slide on one line
+    item.strip ??= !item.place && item.options.length > 3; const row = make('div', { className: 'pick' }), box = make('fieldset', {}, say(make('legend'), item.zh), item.strip ? sliding(row) : row), all = () => typeof item.options === 'function' ? item.options() : item.options; let options = [], inputs = [];
+    if (item.strip) box.classList.add('whole', 'beside'); if (item.place || item.bare) box.classList.add('bare');
     return [box, () => {
       const news = all().map(([o, zh, name]) => [o, name ? zh : t(zh)]), v = item.get();
       if (JSON.stringify(news) !== JSON.stringify(options)) { options = news; box.classList.toggle('inline', news.length < 3 && !item.place); row.classList.toggle('many', !!item.strip || news.length > 4 || news.length > 3 && news.some(([, text]) => text.length > 7)); inputs = news.map(([o]) => make('input', { type: 'radio', name, onchange: () => act(() => item.set(o)) })); row.replaceChildren(...news.map(([, text], i) => make('label', {}, inputs[i], make('span', { textContent: text })))); }
@@ -68,7 +68,7 @@ const KINDS = {
   },
   button: item => [say(make('button', { type: 'button', className: item.main ? 'main' : '', onclick: item.run }), item.zh), () => {}],
   buttons(item, act) {                             // options: a function, [value, name] or [value, name, true] as in a pick
-    const row = make('div', { className: 'many' }); let was = ''; return [make('fieldset', {}, say(make('legend'), item.zh), row), () => {
+    const row = make('div', { className: 'many' }); let was = ''; return [make('fieldset', { className: 'whole beside' }, say(make('legend'), item.zh), sliding(row)), () => {
       const all = item.options().map(([o, zh, name]) => [o, name ? zh : t(zh)]), now = JSON.stringify(all), v = item.get?.(); if (now !== was) { was = now; row.replaceChildren(...all.map(([o, text]) => make('button', { type: 'button', textContent: text, onclick: () => act(() => item.run(o)) }))); } all.forEach(([o], i) => row.children[i].setAttribute('aria-pressed', o === v));
     }];
   },
@@ -101,7 +101,7 @@ export function createMenu({ panel, button, gear, me = () => null, changed = () 
     add(item) {
       const [el, read] = KINDS[item.kind](item, act, 'menu-' + serial++), loose = item.place === 'stage' || item.place === 'status';
       const row = { item, el, loose, read: () => { el.hidden = loose && !(item.on ? item.on(at, tabOf[at]) : at === item.tab) || !!item.when && !item.when(); if (!el.hidden) read(); } };
-      (places[item.place]?.() ?? pages[item.tab]).append(el); rows.push(row); row.read(); return row.read;
+      if (item.order) el.style.order = item.order; (places[item.place]?.() ?? pages[item.tab]).append(el); rows.push(row); row.read(); return row.read;
     },
     refresh() {
       for (const r of rows) r.read(); const tab = tabOf[at]; if (!seen(at)) { const other = pagesOf(tab).find(seen); if (other) return menu.show(other); }

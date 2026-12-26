@@ -1,5 +1,6 @@
 // Daisy at home: her place on the sofa by the fire, in the light of the room.
 // She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
+import { feel as feelSky } from '../sky/sky.js';
 import * as THREE from 'three';
 import { glass } from '../mirror.js';
 import { roomAt } from '../world.js';
@@ -36,7 +37,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // Getting up from her place and going about the house on her own (src/life). rise(): she stands up, or sits down again. roam(true): from here on drive() says where she is.
   function rise(on = true) { risen = on; busy = 4; if (on) her.stand(); else if (sits) her.sit(PLACE) || her.again(); }
   function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (!on) rise(false); return { ...her.body }; }
-  function drive(dt, now) { if (now.seen) play(dt, now); else { Object.assign(her.body, { x: now.player.x, y: now.player.y, z: now.player.z, facing: now.player.facing }); group.visible = false; } }
+  function drive(dt, now) { if (now.seen) play(dt, now); else { const { x, y, z, facing } = now.player; if (her.seated && !now.rest.seat) her.place(x, y, z, facing); Object.assign(her.body, { x, y, z, facing }); group.visible = false; } }      // up while nobody looks: they have to know, or they sit down on that seat again at home
   function seat(on) {
     if (on === sits) return; sits = on; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ }
     if (mine || risen) return; busy = 2.5; if (on) her.sit(PLACE) || her.again(); else her.stand();
@@ -46,6 +47,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
     if ((wait -= dt) <= 0) {
       wait = 0.5; const p = [her.body.x, her.body.y + (her.seated ? 0.85 : 1.2), her.body.z + 0.1]; sum.setRGB(0.05, 0.05, 0.06); dir.set(0, 0.05, 0);
       for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) { const e = tracer.lamp(p, null, s); if (!e) continue; sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; dir.addScaledVector(way.set(s.x - p[0], s.y - p[1], s.z - p[2]).normalize(), e); }
+      feelSky(tracer, p, sum, dir);
       const grey = Math.max(0.02, sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11); sum.multiplyScalar(1 / grey).lerp(own, 0.72).multiplyScalar(Math.min(1, 0.56 + 0.5 * grey)); dir.normalize();
     }
     const k = lit ? 1 - Math.exp(-dt * 4) : 1; light.lerp(sum, k); her.setLight(light); lit = true;

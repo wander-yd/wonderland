@@ -52,7 +52,7 @@ kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5p
 #menu{position:fixed;z-index:1;left:0;right:0;margin:auto;bottom:max(12px,env(safe-area-inset-bottom));width:min(900px,100% - 16px);display:grid;border-radius:20px;background:rgba(36,31,27,.84);box-shadow:0 4px 30px #0007;touch-action:manipulation}
 #menu button,#stage button{background:var(--soft)}#menu :focus-visible{outline-color:#fff}
 header{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px 0;touch-action:pan-x}header .slide{flex:1}
-#menu .me{flex:none;display:flex;align-items:center;gap:8px;padding:0 6px 0 0;border-radius:22px;background:none;white-space:nowrap}.me i{width:42px;height:42px;border-radius:50%;background:#e9e1d6 50% 3%/215%;border:2px solid var(--tint)}.me b{font-size:15px}
+#menu .me{flex:none;display:flex;align-items:center;gap:8px;padding:0 6px 0 0;border-radius:22px;background:none;white-space:nowrap}.me i{width:44px;height:44px;border-radius:50%;background:#e9e1d6 50% 3%/215%;border:2px solid var(--tint)}.me b{font-size:15px}
 #menu .shut{flex:none;display:grid;place-items:center;width:44px;padding:0;border-radius:50%}
 .chips{display:flex;gap:6px}.chips button{flex:none;min-height:44px;padding:0 15px;border-radius:22px;white-space:nowrap}.alone .chips{visibility:hidden}
 #menu [role=tab][aria-selected=true]{background:var(--brick);font-weight:700}#menu kbd{background:#fff3}
@@ -73,10 +73,10 @@ header{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px 0;to
 .menu #acts{bottom:calc(var(--tray) + 12px)}
 
 /* Rows */
-fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:8px;font-weight:700}.bare>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:8px;font-weight:700}fieldset.bare>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .inline{display:flex;align-items:center;justify-content:space-between;gap:12px}.inline>legend{float:left;margin:0;min-width:0}.inline>.pick{flex:0 1 210px}.inline>.pick span{padding:0 6px;text-align:center;line-height:1.2}
 .pick{display:flex;padding:3px;border-radius:12px;background:var(--soft)}.pick label,.cards label{flex:1;position:relative;cursor:pointer}
-fieldset>.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.many>button{min-height:44px;padding:4px 6px;line-height:1.25}.many>[aria-pressed=true]{background:var(--brick);color:#fff}
+.many>button{flex:none;min-height:44px;padding:0 16px;border-radius:22px}.many{gap:6px}.many>[aria-pressed=true]{background:var(--brick);color:#fff}
 /* The menu beside someone (src/beside.js), and the frame round what the pointer is on (src/point.js) */
 #beside{position:fixed;padding:5px;border-radius:16px;background:var(--glass);box-shadow:0 2px 14px #0006}#beside[hidden],#meet[hidden]{display:none}#meet{display:grid;gap:2px}
 #meet button{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:11px;background:none;color:#fff;white-space:nowrap}#meet button[hidden]{display:none}#meet .icon{width:20px;height:20px}#meet kbd{margin-left:auto;background:#fff3}
@@ -116,7 +116,7 @@ fieldset>.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8p
 /* Smaller screens */
 @media(max-width:600px),(max-height:480px){#map{width:128px}#where{max-width:calc(100% - 218px);font-size:13px}#zh{font-size:19px}}
 @media(max-width:600px) and (orientation:portrait){
-.menu #plan{display:none!important}.me b{display:none}.tabs button{flex:1 1 0;font-size:12.5px}#menu{bottom:max(8px,env(safe-area-inset-bottom))}#menu .me{padding:0}.chips button{padding:0 13px}.line span,.beside>legend{width:5em}
+#plan:has(#map[hidden]){top:calc(var(--top) + 52px)!important;right:var(--right)!important}.menu #plan{display:none!important}.me b{display:none}.tabs button{flex:1 1 0;font-size:12.5px}#menu{bottom:max(8px,env(safe-area-inset-bottom))}#menu .me{padding:0}.chips button{padding:0 13px}.line span,.beside>legend{width:5em}
 .guide .first{gap:6px}
 }
 /* A phone on its side: the parts beside the pages, only as drawings */

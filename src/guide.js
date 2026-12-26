@@ -18,8 +18,10 @@ const FIRST = [
 const GROUPS = [
   ['移動', [
     { what: '跑步', keys: 'Shift', touch: '@left', note: '按住再走', tapNote: '左手拖遠一點' },
-    { what: '跳', keys: '空白鍵', touch: '@jump' },
-    { what: '蹲下', keys: 'X', touch: '@crouch', note: '再按一次起來' },
+    { what: '跳', keys: '空白鍵', touch: '@jump', not: 'lumo' },
+    { what: '飛高', keys: '空白鍵', touch: '@jump', note: '按住；在地上按一下就飛起來', only: 'lumo' },
+    { what: '飛低', keys: 'X', touch: '@crouch', note: '按住；到了地面就用走的', only: 'lumo' },
+    { what: '蹲下', keys: 'X', touch: '@crouch', note: '再按一次起來', not: 'lumo' },
     { what: '趴下', keys: 'Z', touch: '@prone', note: '再按一次起來' },
     { what: '起身', keys: 'F', touch: '@jump', note: '或直接走開' },
     { what: '在地板沙發上滾', keys: 'W A S D', touch: '@left', note: '先躺下' },
@@ -37,6 +39,7 @@ const GROUPS = [
     { what: '擁抱、摸摸', keys: '3', touch: '@heart', not: 'lumo' },
     { what: '摸摸', keys: '3', touch: '@heart', only: 'lumo' },
     { what: '跟我來', keys: '4', touch: '@steps', note: '再按一次就不用跟了' },
+    { what: '做表情', keys: '5 – 9', note: '微笑、驚訝、難過、生氣、自然' },
     { what: '牽手、放手', keys: 'G', touch: '@hand' },
     { what: '抱起 Lumo、放下', keys: '2', touch: '@carry', not: 'lumo' },
   ]],
@@ -57,8 +60,8 @@ const GROUPS = [
 ];
 // What is only a page of the menu: a button that goes there. [name, page, drawing]
 const PAGES = [
-  ['換角色', 'walk', 'person'], ['上傳你的模型', 'walk', 'person'], ['大家的日常', 'home', 'people'], ['動作和姿勢', 'acts', 'dance'], ['換衣服', 'clothes', 'hanger'],
-  ['改外形', 'body', 'pencil'], ['換房間佈置', 'rooms', 'house'], ['調整亮度', 'picture', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
+  ['換角色', 'walk', 'person'], ['上傳你的模型', 'walk', 'person'], ['大家的日常', 'home', 'people'], ['動作和姿勢', 'acts', 'dance'], ['做表情', 'mood', 'dance'], ['換衣服', 'clothes', 'hanger'],
+  ['改外形', 'body', 'pencil'], ['換房間佈置', 'rooms', 'house'], ['換時間和天氣', 'sky', 'house'], ['調整亮度', 'picture', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
 ];
 const SEEN = 'wonderland:hint';
 
