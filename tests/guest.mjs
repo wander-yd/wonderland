@@ -40,5 +40,8 @@ for (const [what, tall, around, size] of [['as made', 1.75, 0, 1], ['small, made
   for (const s of 'LR') assert(Math.abs(where(bones['foot' + s]).y + 0.12 - 0.09 * k) < 0.02, `${what}: not on the floor`); assert(where(bones.toeL).z > where(bones.footL).z, `${what}: facing the wrong way`);
   let lifted = 0; for (let i = 0; i < 90; i++) { go(1, 0.7, 0); body(); lifted = Math.max(lifted, where(bones.footL).y + 0.12 - 0.09 * k); assert(where(bones.footL).y > -0.12 + 0.05 * k, `${what}: into the floor`); } assert(lifted > 0.03 * k, `${what}: does not step`);
   const s = seats[3]; Object.assign(p, { x: s.at[0], z: s.at[1] + 0.6, y: 0, facing: 0 }); go(2); rest.sit(s); go(90); body(); const hips = where(bones.hips), on = FLOOR_Y[s.f] + s.h; assert(hips.y > on && hips.y < on + 0.25 * k + 0.05, `${what}: hips at ${hips.y}, seat at ${on}`); assert(Math.abs(hips.x - s.at[0]) < 0.05 && where(bones.lowerLegL).z > hips.z + 0.2 * k, `${what}: not sitting`);
-  console.log(`${what}: stands, walks and sits at ${tall} m`);
+  // Jumping, crouching and lying down work with a body that somebody brought along too.
+  rest.leave?.(); Object.assign(p, { x: 6.2, z: 16, y: -0.12, facing: 0, vx: 0, vz: 0 }); go(90); const stood = where(bones.hips).y; p.moves.jump(); go(22); assert(where(bones.footL).y > 0.1, `${what}: does not jump`); body(); go(70);
+  p.moves.take('crouch'); go(60); body(); assert(where(bones.hips).y + 0.12 < (stood + 0.12) * 0.72, `${what}: hardly crouches`); p.moves.take('prone'); go(100); body(); assert(where(bones.hips).y + 0.12 < 0.25 * k + 0.03 && where(bones.head).y + 0.12 < 0.6 * k, `${what}: not lying`); go(60, 0.7, 0); body(); p.moves.take('stand'); go(90); assert(Math.abs(where(bones.hips).y - stood) < 0.05 * k, `${what}: does not get up`);
+  console.log(`${what}: stands, walks, jumps, crouches, lies and sits at ${tall} m`);
 }
