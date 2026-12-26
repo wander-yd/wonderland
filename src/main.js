@@ -249,14 +249,14 @@ function offerSwap() {
   if (turning) return; const r = near(), text = byTv() ? t('電視・{what}', { what: t(nameOf(tv.after())) }) : byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : byClothes() ? t('打開衣櫃') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : byBath() ? t(byBath().want ? '把水放掉' : '放水') : (l => l ? lamps.words(l) : '')(byLamp());
   if (text === swapText) return; swapText = text; swapButton.hidden = !text; if (text) swapButton.firstElementChild.textContent = text;
 }
+menu.add({ tab: 'rooms', kind: 'pick', zh: '時間', options: [...Object.entries(TIMES).map(([id, v]) => [id, v.zh]), ['clock', '跟著時鐘']], get: () => sky.now.time, set: time => sky.choose({ time }) });
+menu.add({ tab: 'rooms', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
+menu.add({ tab: 'rooms', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
+menu.add({ tab: 'rooms', kind: 'button', zh: '全部關燈', when: () => lamps.anyOn, run: () => lamps.all(false) });
 menu.add({ tab: 'rooms', kind: 'pick', zh: '裝飾', options: decors.map(d => [d.id, d.zh]), get: () => festive.now, set: id => { festive.set(id); mirrors.forget(); } });
 for (const r of rooms) menu.add({ tab: 'rooms', kind: 'pictures', zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => changeRoom(r, id), go: () => goTo(r) });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook() });
 
-menu.add({ tab: 'rooms', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
-menu.add({ tab: 'rooms', kind: 'button', zh: '全部關燈', when: () => lamps.anyOn, run: () => lamps.all(false) });
-menu.add({ tab: 'rooms', kind: 'pick', zh: '時間', options: [...Object.entries(TIMES).map(([id, v]) => [id, v.zh]), ['clock', '跟著時鐘']], get: () => sky.now.time, set: time => sky.choose({ time }) });
-menu.add({ tab: 'rooms', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
 const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height], bright: createBright(view) });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 

@@ -38,7 +38,7 @@ export function drawForest(world) {
   for (const s of [-1, 1]) solid(new THREE.CylinderGeometry(0.014, 0.022, 0.7, 5).rotateZ(s * -1.0), 0x4a3323, s * 0.6, 1.32, 0);
 
   // Falling snow follows the camera and stays out of the house.
-  const n = 8700, box = 26, p = new Float32Array(n * 3).map(() => Math.random() * box), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const n = 13000, box = 26, p = new Float32Array(n * 3).map(() => Math.random() * box), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const u = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, px: { value: 600 }, size: { value: 1 }, fall: { value: 0 }, gust: { value: 0 }, flake: { value: new THREE.Vector3(1, 1, 1) } };
   const flakes = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
     vertexShader: `uniform float time, px, fall, gust, size; uniform vec3 eye; varying float a; void main(){ vec3 p = position; float k = fract(position.x * 7.3);

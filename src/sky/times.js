@@ -2,7 +2,7 @@
 // Dusk with a little snow is how the house was made: its light is in the other baked files, and the rest is what is added or taken away.
 import { SUNS } from './sun.js';
 
-const DUSK_SKY = [0.17, 0.26, 0.46];
+export const DUSK_SKY = [0.17, 0.26, 0.46];
 // light: what the open sky gives. morning, noon: what the two places of the sun give (noon is also where the moon stands).
 // low, mid, high: the sky from the horizon up. glow: near the horizon, towards way. disc: the sun or the moon itself, at `at`.
 // out: how bright the trees and the snowman are beside dusk. haze: the colour of what is far away. dim: how bright small things are with the lamps off.
@@ -16,8 +16,8 @@ export const TIMES = {
 // flakes: the share of all the snow that falls. fall, gust: how fast it falls, and how far the wind carries it. size: how large the flakes are. wind: how loud it is.
 export const WEATHERS = {
   clear: { zh: '晴', sun: 1, bright: 1, pale: 0, near: 16, far: 62, flakes: 0, fall: 1, gust: 1, size: 1, wind: 0.6 },
-  snow: { zh: '小雪', sun: 0.5, bright: 1, pale: 0, near: 16, far: 62, flakes: 0.3, fall: 1, gust: 1, size: 1, wind: 1 },
-  storm: { zh: '大雪', sun: 0.04, bright: 0.8, pale: 0.85, near: 3, far: 32, flakes: 1, fall: 2.3, gust: 14, size: 1.6, wind: 2.2 },
+  snow: { zh: '小雪', sun: 0.5, bright: 1, pale: 0, near: 16, far: 62, flakes: 0.2, fall: 1, gust: 1, size: 1, wind: 1 },
+  storm: { zh: '大雪', sun: 0.04, bright: 0.8, pale: 0.85, near: 3, far: 32, flakes: 1, fall: 2.3, gust: 14, size: 1.9, wind: 2.2 },
   fog: { zh: '霧', sun: 0.1, bright: 0.9, pale: 0.95, near: 1, far: 21, flakes: 0, fall: 1, gust: 1, size: 1, wind: 0.35 },
 };
 export const USUAL = { time: 'dusk', weather: 'snow' };
