@@ -20,8 +20,8 @@ export function createMoves(p, world) {
       const f = p.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12;
       for (const [s, c] of far ? [[0, 1], [0, -1], [1, 0], [-1, 0]] : [[0, 0]]) {
         const x = p.x + (Math.sin(f) * c + Math.cos(f) * s) * far, z = p.z + (Math.cos(f) * c - Math.sin(f) * s) * far;
-        let open = Math.abs(p.floorAt(x, z, p.y) - p.y) < 0.03; for (let k = Math.ceil(far / 0.05); open && k >= 0; k--) { const t = far ? k * 0.05 / far : 0, u = Math.min(1, t); open = !p.solid(p.x + (x - p.x) * u, p.z + (z - p.z) * u, p.y, u ? 0.12 : 0.35, TALL.crouch); }
-        if (open && m.lies(x, z, p.y, f)) return { x, z, facing: f };
+        let open = true; for (let k = Math.ceil(far / 0.02); open && k >= 0; k--) { const u = far ? Math.min(1, k * 0.02 / far) : 0, a = p.x + (x - p.x) * u, b = p.z + (z - p.z) * u; open = !p.solid(a, b, p.y, 0.35, TALL.crouch) && Math.abs(p.floorAt(a, b, p.y) - p.y) < 0.03; }      // all the way there: room to get up again, and no edge to fall over
+        if (open && m.lies(x, z, p.floorAt(x, z, p.y), f)) return { x, z, facing: f };
       }
     }
     return null;
@@ -47,7 +47,8 @@ export function createMoves(p, world) {
     const low = m.stance !== 'stand' || m.prone > 0.35; m.crouch = slide(m.crouch, low ? 1 : 0, dt / TAKES.crouch);
     m.prone = slide(m.prone, m.stance === 'prone' && m.crouch > 0.6 ? 1 : 0, dt / TAKES.prone);
     if (to) {
-      const k = 1 - Math.exp(-dt * 9), d = Math.atan2(Math.sin(to.facing - p.facing), Math.cos(to.facing - p.facing)); p.x += (to.x - p.x) * k; p.z += (to.z - p.z) * k; p.facing += d * k;
+      const k = 1 - Math.exp(-dt * 9), d = Math.atan2(Math.sin(to.facing - p.facing), Math.cos(to.facing - p.facing)), nx = p.x + (to.x - p.x) * k, nz = p.z + (to.z - p.z) * k; p.facing += d * k;
+      if (!p.solid(nx, p.z, p.y, 0.35, TALL.crouch)) p.x = nx; if (!p.solid(p.x, nz, p.y, 0.35, TALL.crouch)) p.z = nz;      // one axis at a time, past corners
       if (m.stance !== 'prone') to = null; else if (m.prone === 1) { Object.assign(p, to); to = null; }
     }
     if ((asked -= dt) > 0 && !m.air) { asked = 0; m.jump(); }
