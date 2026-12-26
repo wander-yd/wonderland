@@ -14,7 +14,7 @@ export default {
   '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 
   // The menu
-  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '拍照、藏起所有按鈕': 'Take a picture, hide all buttons', '右下角「攝影」': '“Photo” at the bottom right', '選單「設定」的「畫面」': '“Picture” under “Settings” in the menu', '調整亮度': 'Change the brightness',
+  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '拍照、藏起所有按鈕': 'Take a picture, hide all buttons', '選單「設定」的「畫面」': '“Picture” under “Settings” in the menu', '調整亮度': 'Change the brightness',
   '設定': 'Settings', '一般': 'General', '選單高度': 'Menu height', '你現在不是 {name}，所以看不到改變。': 'You aren’t {name} right now, so you won’t see the changes.', '怎麼穿': 'Dress by', '整套': 'Outfit', '單件': 'Piece',
   '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
 
@@ -82,9 +82,11 @@ export default {
   '不支援 KTX2 貼圖，請匯出成 PNG、JPG 或 WebP 貼圖': 'KTX2 textures aren’t supported. Please export them as PNG, JPG or WebP', '檔案裏沒有模型': 'There is no model in the file',
 
   // The guide
-  '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around', '選單「角色」': '“Character” in the menu', '右下角「角色」': '“Character” at the bottom right', '右下角「視角」': '“View” at the bottom right', '選單「角色」的「上傳你的模型」': '“Upload your model” under “Character” in the menu', '點右上角的平面圖': 'Tap the floor plan at the top right', '點右上角的平面圖，再點一次就打開': 'Tap the floor plan at the top right, and tap again to bring it back',
-  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '其他操作在「選單」裏': 'Everything else is in “Menu”',
-  '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右下角「選單」': '“Menu” at the bottom right', 
+  '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around', '選單「角色」': '“Character” in the menu', '右上角的眼睛': 'The eye at the top right', '右上角的相機': 'The camera at the top right', '選單「角色」的「上傳你的模型」': '“Upload your model” under “Character” in the menu', '右上角的平面圖': 'The floor plan at the top right', '右上角的平面圖，點一下打開或收起': 'The floor plan at the top right: tap to open or fold it',
+  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
+  '畫面上的按鈕': 'Buttons on the picture', '一直顯示': 'Always', '隱藏': 'Hidden', '走動或轉視角時藏起來，停下來或點一下畫面就回來。': 'They hide while you walk or look around, and come back when you stop or tap the picture.', '走動時也留在畫面上。': 'They stay while you walk.', '點一下畫面才出現幾秒。坐下、換佈置這類按鈕還是會出現。': 'A tap on the picture shows them for a few seconds. Buttons such as Sit still appear.',
+  '走動時藏起的按鈕': 'Buttons hidden while walking', '停下來': 'Stand still', '點一下畫面': 'Tap or click the picture', '選單「設定」可以改成一直顯示': '“Settings” in the menu can keep them on',
+  '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右上角的三條線': 'The three lines at the top right', 
   '用自己的模型': 'Use your own model', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
   '跟我來': 'Come along', '不用跟了': 'Stop following', '和角色互動': 'With the others', '走近後按 1 揮手、2 聊天、3 擁抱或摸摸、4 叫對方跟著你': 'Walk up and press 1 to wave, 2 to chat, 3 to hug or pat, 4 to have them follow you', '走近後點「揮手」「聊天」「擁抱」「跟我來」': 'Walk up and tap “Wave”, “Chat”, “Hug” or “Come along”', '更多動作和日常模式': 'More gestures and ways of living', '選單「動作」': '“Motions” in the menu',
   '方向鍵': 'Arrow keys', '左手按住螢幕拖曳': 'Hold and drag on the left', '跑步': 'Run', '按住 Shift 走': 'Hold Shift while walking', '左手拖遠一點': 'Drag further on the left',
