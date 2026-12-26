@@ -4,8 +4,8 @@ export default {
   // On the screen
   'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
   '換角色': 'Change character', '角色': 'Character', '視角': 'View', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
-  '第一人稱': 'First person', '起身': 'Get up', '坐下・{seat}': 'Sit · {seat}', '躺下・{seat}': 'Lie down · {seat}',
-  '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '換佈置・{look}': 'Change to · {look}', '沒換成，請再試一次': 'That didn’t work. Please try again',
+  '第一人稱': 'First person', '起身': 'Get up',
+  '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
@@ -14,32 +14,35 @@ export default {
   '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 
   // The menu
-  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '拍照、藏起所有按鈕': 'Take a picture, hide all buttons', '選單「設定」的「畫面」': '“Picture” under “Settings” in the menu', '調整亮度': 'Change the brightness',
-  '設定': 'Settings', '一般': 'General', '選單高度': 'Menu height', '你現在不是 {name}，所以看不到改變。': 'You aren’t {name} right now, so you won’t see the changes.', '怎麼穿': 'Dress by', '整套': 'Outfit', '單件': 'Piece',
-  '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
+  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '調整亮度': 'Change the brightness',
+  '設定': 'Settings', '一般': 'General', '整套': 'Outfit', '單件': 'Piece',
+  '佈置': 'Rooms', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
 
   // Rooms and who is in them
-  'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room',
+  'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room', 'Wander 的臥室': 'Wander’s room',
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
-  '開關燈': 'Lights on and off', '走近燈或牆上的開關按 E': 'Press E beside a lamp or a switch on the wall', '走近燈或牆上的開關，點「關燈」或「開燈」': 'Go to a lamp or a switch on the wall and tap “Light off” or “Light on”', '選單「佈置」可以全部打開': 'Turn all on in Menu, “Rooms”',
-  '開燈・{lamp}': 'Light on · {lamp}', '關燈・{lamp}': 'Light off · {lamp}', '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
+  '浴缸': 'bathtub', '放水': 'Run a bath', '把水放掉': 'Let the water out', '浴缸放水': 'Run a bath', '坐進去後也可以': 'Also while you sit in it',
+  '開關燈': 'Lights on and off',
+  '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
+  '全部關燈': 'All lights off',
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
-  '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '床頭燈': 'bedside lamp', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
+  '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
+  '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '霧': 'Fog', '換時間和天氣': 'Change the time and weather',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
-  '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room',
-  '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '半躺・{seat}': 'Lounge · {seat}', '去遊戲室玩': 'Play in the game room',
-  '頭頂銀幕': 'Screen overhead', '地板沙發': 'floor sofa', '在地板沙發上滾來滾去': 'Roll about on the floor sofa', '躺下後按 W A S D 或方向鍵，按 F 起身': 'Lie down, then press W A S D or the arrow keys. F gets you up', '躺下後左手拖曳，點「起身」起來': 'Lie down, then drag with your left hand. “Get up” gets you up', '按 WASD 或方向鍵滾來滾去': 'WASD or the arrow keys roll you about', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
-  '電視': 'Television', '電視・{what}': 'TV · {what}', '關': 'Off', '遊戲': 'Game', '電影': 'Film', '我的影片': 'My video', '選一個影片檔': 'Choose a video file', '播放': 'Play', '影片音量': 'Video volume',
+  '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
+  '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '去遊戲室玩': 'Play in the game room', '回自己的房間': 'Spend time in their own room',
+  '頭頂銀幕': 'Screen overhead', '地板沙發': 'floor sofa', '按 WASD 或方向鍵滾來滾去': 'WASD or the arrow keys roll you about', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
+  '電視': 'Television', '關': 'Off', '遊戲': 'Game', '電影': 'Film', '我的影片': 'My video', '選一個影片檔': 'Choose a video file', '播放': 'Play', '影片音量': 'Video volume',
   '正在打開影片…': 'Opening the video…', '這個影片在這裡放不出來。MP4 或 WebM 通常可以。': 'This video can’t be played here. MP4 or WebM usually works.', '影片只在這個瀏覽器裡播放，不會傳到網上。重新開啟後要再選一次。': 'The video only plays in this browser and is never uploaded. After reopening the page, choose it again.',
-  '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
+  '坐著': 'Sitting', '站著': 'Standing', '收起': 'Folded', '張開': 'Open',
 
   // Making a character
-  '誰': 'Who', '變成這個角色': 'Become this character', '看哪裏': 'Look at', '改哪裏': 'Change', '身材': 'Body', '頭髮': 'Hair', '衣服': 'Clothes', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
+  '誰': 'Who', '看哪裏': 'Look at', '身材': 'Body', '頭髮': 'Hair', '衣服': 'Clothes', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
   '身高': 'Height', '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
   '齊劉海長髮': 'Long with bangs', '雙馬尾': 'Twin tails', '貓耳雙馬尾': 'Cat-ear twin tails', '俐落短髮': 'Neat short', '雙色短髮': 'Two-tone short', '爆炸捲': 'Big curls', '飛機頭': 'Quiff', '外翻長髮': 'Flipped long', '琥珀': 'Amber', '珊瑚紅': 'Coral', '圓亮': 'Round', '下垂': 'Droopy', '銳利': 'Sharp', '愛心': 'Hearts', '豆豆': 'Dots', '微笑': 'Smile', '難過': 'Sad', '張嘴': 'Open', '露齒笑': 'Grin',
-  '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '第二個髮色（挑染、內層、髮尾）': 'Second hair colour (streaks, underside, ends)', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
-  '誰要換衣服': 'Who gets changed',   '臉寬': 'Face width', '下顎寬': 'Jaw width', '下巴長度': 'Chin length', '下巴尖圓': 'Chin, pointed to round', '眼睛大小': 'Eye size', '眼睛高度': 'Eye height', '眼睛上下': 'Eyes up or down', '兩眼距離': 'Eye spacing', '眼尾角度': 'Eye slant', '嘴巴大小': 'Mouth size', '嘴巴上下': 'Mouth up or down', '五官大小和位置回到原本': 'Reset face sliders',
+  '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
+  '誰要換衣服': 'Who gets changed',   '臉寬': 'Face width', '下顎寬': 'Jaw width', '下巴長度': 'Chin length', '下巴尖圓': 'Chin, pointed to round', '眼睛大小': 'Eye size', '眼睛高度': 'Eye height', '眼睛上下': 'Eyes up or down', '兩眼距離': 'Eye spacing', '眼尾角度': 'Eye slant', '嘴巴大小': 'Mouth size', '嘴巴上下': 'Mouth up or down',
   '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '轉向': 'Turn', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
   '臉型': 'Face shape', '眼睛': 'Eyes', '嘴巴': 'Mouth', '全部回到原本的樣子': 'Back to how they were',
 
@@ -60,15 +63,20 @@ export default {
 
   // Picture and sound
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
-  '照現在的速度自動調整，變慢時才降低。': 'Adjusts to the current speed, and only lowers the quality when things slow down.', '每秒 30 格，省電、少發熱。': '30 frames a second. Saves power and stays cooler.',
+  '跟著速度自動調整。走動時不夠順就柔一點，站定後變回最清楚。': 'Adjusts to the speed. A little softer while you move if it does not keep up, and fully sharp when you stand still.', '每秒 30 格，省電、少發熱。': '30 frames a second. Saves power and stays cooler.',
   '每秒最多 60 格，清楚和順暢各半。': 'Up to 60 frames a second. A balance of sharp and smooth.', '最清楚，也最耗電。': 'The sharpest, and uses the most power.', '逐項調，馬上看到分別。': 'Set each item yourself and see the difference right away.',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
-  '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
-  '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat',
+  '動作': 'Motions', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
+  '鏡頭動捕': 'Camera motion capture', '鏡頭': 'Camera', '面對面看': 'Face to face', '重新對正': 'Look straight and reset', '表情': 'Expression', '轉頭': 'Head', '身體': 'Body', '手臂': 'Arms', '手指': 'Fingers', '像照鏡子（你的左手是角色的右手）': 'Like a mirror (your left hand is the right one here)', '連上了，角色正在跟着你動。': 'Connected. The character moves with you.', '等待鏡頭連線……': 'Waiting for the camera…', '這台電腦沒有連上 Wi-Fi，平板找不到它。': 'This computer is not on Wi-Fi, so the tablet can’t find it.', '平板掃描用的圖': 'Code to scan with the tablet', '用平板或手機掃描這張圖。瀏覽器會說「不是私人連線」，因為憑證是這台電腦自己做的：按「進階」，再按「繼續前往」。然後打開鏡頭。': 'Scan this with a tablet or phone. The browser says “not private”, because this computer made the certificate itself: press “Advanced”, then “Proceed”. Then open the camera.', '你的表情': 'Your expression', '做表情': 'Make a face', '自然': 'Natural', '微笑': 'Smile', '驚訝': 'Surprise', '難過': 'Sad', '生氣': 'Angry',
+  '平面圖上的角色': 'Others on the floor plan', '頭上的名字': 'Names over heads', '頭上的名字：{what}': 'Names over heads: {what}', '一直': 'Always', '走近時': 'When near', '不顯示': 'Never', '小圓臉和名字': 'Faces, names', '小圓臉': 'Faces', '名字': 'Names', '誰的名字和小圓臉要出現': 'Names and faces of others',
+  '一直、走近時、不顯示': 'Always, when near, never', '指到小圓臉，看是誰、在做什麼': 'Point at a small face to see who it is and what they do', '點小圓臉，看是誰、在做什麼': 'Tap a small face to see who it is and what they do',
+  '{name}・{what}': '{name} · {what}', '（在樓上）': ' (upstairs)', '（在樓下）': ' (downstairs)', '正牽著你的手': 'holding your hand', '在你懷裡': 'in your arms', '正在跟著你': 'following you', '正在來找你': 'coming to see you', '正要回自己的位子': 'on the way back', '正在走路': 'walking', '正在躺著': 'lying down', '正在趴著': 'lying down', '正在看電視': 'watching TV', '正在坐著': 'sitting', '正在站著': 'standing', '正在飛來飛去': 'flying around',
+  '正在看書': 'reading', '正在喝熱飲': 'having a hot drink', '正在泡熱飲': 'making a hot drink', '正在想事情': 'thinking', '正在四處看看': 'looking around', '正在伸懶腰': 'stretching', '正在打呵欠': 'yawning', '正在撥頭髮': 'touching their hair', '正在畫圖': 'drawing', '正在睡覺': 'asleep', '正在打電動': 'playing a game', '正在吃零食': 'having a snack', '正在聊天': 'chatting', '正在取暖': 'warming up', '正在看風景': 'looking at the view', '正在看書架': 'looking at the books', '正在揮手': 'waving', '正在擁抱': 'hugging',
+  '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat', '牽手': 'Hold hands', '牽小手': 'Take paw', '放手': 'Let go', '抱起來': 'Pick up', '放下': 'Put down',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
   '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
   '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
@@ -86,20 +94,26 @@ export default {
   '不支援 KTX2 貼圖，請匯出成 PNG、JPG 或 WebP 貼圖': 'KTX2 textures aren’t supported. Please export them as PNG, JPG or WebP', '檔案裏沒有模型': 'There is no model in the file',
 
   // The guide
-  '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around', '選單「角色」': '“Character” in the menu', '右上角的眼睛': 'The eye at the top right', '右上角的相機': 'The camera at the top right', '選單「角色」的「上傳你的模型」': '“Upload your model” under “Character” in the menu', '右上角的平面圖': 'The floor plan at the top right', '右上角的平面圖，點一下打開或收起': 'The floor plan at the top right: tap to open or fold it',
-  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
-  '畫面上的按鈕': 'Buttons on the picture', '一直顯示': 'Always', '隱藏': 'Hidden', '走動或轉視角時藏起來，停下來或點一下畫面就回來。': 'They hide while you walk or look around, and come back when you stop or tap the picture.', '走動時也留在畫面上。': 'They stay while you walk.', '點一下畫面才出現幾秒。坐下、換佈置這類按鈕還是會出現。': 'A tap on the picture shows them for a few seconds. Buttons such as Sit still appear.',
-  '走動時藏起的按鈕': 'Buttons hidden while walking', '停下來': 'Stand still', '點一下畫面': 'Tap or click the picture', '選單「設定」可以改成一直顯示': '“Settings” in the menu can keep them on',
-  '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右上角的三條線': 'The three lines at the top right', 
-  '用自己的模型': 'Use your own model', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
-  '跟我來': 'Come along', '不用跟了': 'Stop following', '和角色互動': 'With the others', '走近後按 1 揮手、2 聊天、3 擁抱或摸摸、4 叫對方跟著你': 'Walk up and press 1 to wave, 2 to chat, 3 to hug or pat, 4 to have them follow you', '走近後點「揮手」「聊天」「擁抱」「跟我來」': 'Walk up and tap “Wave”, “Chat”, “Hug” or “Come along”', '更多動作和日常模式': 'More gestures and ways of living', '選單「動作」': '“Motions” in the menu',
-  '方向鍵': 'Arrow keys', '左手按住螢幕拖曳': 'Hold and drag on the left', '跑步': 'Run', '按住 Shift 走': 'Hold Shift while walking', '左手拖遠一點': 'Drag further on the left',
-  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', 'Q、E': 'Q, E', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel', '右邊用兩指縮放': 'Pinch on the right',
-  '第一人稱、跟在後面': 'First person or from behind', '滾輪拉到最近': 'Zoom all the way in', '兩指拉到最近': 'Pinch all the way in', 
-  '坐下、躺下': 'Sit or lie down', '走近後按 F': 'Walk up to the seat and press F', '走近後點「坐下」或「躺下」': 'Walk up to the seat and tap “Sit” or “Lie down”', '直接走開': 'Just walk away', '點「起身」': 'Tap “Get up”',
-  '換房間佈置': 'Change a room’s look', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前按 E': 'Press E at the butterfly picture, red ribbons or three rings by the door', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前點「換佈置」': 'Tap “Change to” at the butterfly picture, red ribbons or three rings by the door',
-  '在廚房冰箱前按 E': 'Press E at the kitchen fridge', '在冰箱前點「打開冰箱」': 'Tap “Open the fridge” in front of it', '換衣服': 'Change clothes', '在二樓衣帽間的衣櫃前按 E': 'Press E at the closet in the dressing room upstairs', '在二樓衣帽間的衣櫃前點「打開衣櫃」': 'Tap “Open the closet” in the dressing room upstairs',
-  '打開、關閉選單': 'Open and close the menu', '打開選單': 'Open the menu',
+  '牽手、放手': 'Hold hands, let go', '抱起 Lumo、放下': 'Pick up Lumo, put down',
+  '互動': 'Interact', '用滑鼠點': 'Click things', '直接點東西': 'Tap things', '燈、開關、椅子、電視、冰箱': 'Lamps, switches, chairs, the TV, the fridge', '打開互動選單': 'Open their menu', '走近後按 T，或點對方': 'Walk up and press T, or click them', '走近後點對方': 'Walk up and tap them', '換這個房間的佈置': 'Change this room’s look', '點門邊牆上的小圖示': 'The small icons on the wall by the door',
+  '或方向鍵': 'or the arrow keys', '左手拖曳': 'Drag on the left', '走近椅子或床': 'Beside a chair or bed', '或右上角的三條線': 'or the lines at the top right', '右上角': 'At the top right', '移動': 'Move',
+  '按住再走': 'Hold it and walk', '再按一次起來': 'Again to get up', '或直接走開': 'or just walk away', '在地板沙發上滾': 'Roll on the floor sofa', '先躺下': 'Lie down first', '看': 'Look',
+  '右邊用兩指': 'Two fingers on the right', '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',
+  '再按一次就不用跟了': 'Again to stop following', '房間和家具': 'Rooms and furniture', '走近燈或牆上的開關': 'Beside a lamp or a wall switch', '在廚房': 'In the kitchen', '在二樓的衣帽間': 'In the dressing room upstairs', '換電視節目': 'Change what is on TV',
+  '遊戲室擺成電視房時': 'When the game room is the TV lounge', '創作和拍照': 'Create and photo', '拖曳身上的圓點': 'Drag the dots on the body', '藏起所有按鈕來拍照': 'Hide all buttons for a photo', '再按一次就回來': 'Again to bring them back', '點一下畫面就回來': 'Tap the picture to bring them back',
+  '在選單裏': 'In the menu', '走動時按一下，所有按鍵就會出現在畫面上': 'Press it while playing to see every key over the picture', '鍵盤': 'Keyboard', '按 ? 看所有按鍵': '? shows every key', '所有按鍵': 'All keys',
+  '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around',
+  '你用的是': 'You are using', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
+  '畫面上的按鈕': 'Buttons on the picture', '一直顯示': 'Always', '隱藏': 'Hidden', '走動或轉視角時藏起來，停下來或點一下畫面就回來。': 'They hide while you walk or look around, and come back when you stop or tap the picture.', '走動時也留在畫面上。': 'They stay while you walk.', '點一下畫面才出現幾秒。坐下、開關燈這類按鈕還是會出現。': 'A tap on the picture shows them for a few seconds. Buttons such as Sit still appear.',
+  '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '聊天': 'Chat',
+
+  '跟我來': 'Come along', '不用跟了': 'Stop following',
+  '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
+  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel',
+
+  '坐下、躺下': 'Sit or lie down',
+  '換房間佈置': 'Change a room’s look',
+  '換衣服': 'Change clothes',
 
   // Posing by hand, and motions
   '姿勢': 'Pose', '做什麼': 'What to do', '擺姿勢': 'Pose', '做動作': 'Motion', '擺誰': 'Who', '復原': 'Undo', '重做': 'Redo', '重設': 'Reset', '左右翻轉': 'Mirror', '貼地': 'To the floor', '左右同動': 'Move both sides',
@@ -111,7 +125,14 @@ export default {
   '{seconds} 秒': '{seconds} s', '換到這格': 'Get here in', '停留': 'Hold for', '速度': 'Speed', '循環': 'Loop', '只動上半身': 'Upper body only', '再按一次就刪除': 'Press again to delete', '刪除這個動作': 'Delete this motion',
   '放開，回到平常的樣子': 'Let go', '這個模型沒有人的骨架，所以不能擺姿勢。': 'This model has no human skeleton, so it can’t be posed.',
   '現成的姿勢': 'Ready poses', '現成的動作': 'Ready motions', '叉腰': 'Hands on hips', '抱胸': 'Arms folded', '思考': 'Thinking', '敬禮': 'Salute', '手放腦後': 'Hands behind head', '歡呼': 'Cheer', '張開雙手': 'Arms open', '指向前方': 'Point ahead', '害羞': 'Shy', '弓步': 'Lunge', '跳舞': 'Dance', '蹲下': 'Crouch', '單膝跪': 'On one knee', '跪坐': 'Kneel', '坐在地上': 'Sit on floor', '抱膝坐': 'Hug knees', '盤腿坐': 'Cross-legged', '躺下': 'Lie down', '托腮': 'Chin on hand', '翹腳': 'Legs crossed', '手肘撐膝': 'Lean forward', '伸直雙腿': 'Legs out', '捲起來': 'Curl up', '抬頭看': 'Look up', '舉手': 'Paw up', '滑翔': 'Glide', '搖擺舞': 'Swaying dance', '踏步舞': 'Step dance', '跳起來歡呼': 'Jump for joy', '鞠躬': 'Bow', '開合跳': 'Jumping jacks', '深蹲': 'Squats', '拍手': 'Clap', '跟著音樂搖': 'Sway to music', '晃腳': 'Swing feet', '搖尾巴': 'Wag tail', '翻筋斗': 'Somersault',
-  '擺姿勢、做動作': 'Pose, make motions', '選單「姿勢」，拖曳身上的圓點': '“Pose” in the menu, then drag the dots on the body',
+  '擺姿勢、做動作': 'Pose, make motions',
   // Jumping, crouching, lying down
-  '跳': 'Jump', '趴下': 'Lie face down', '蹲下、趴下': 'Crouch, lie face down', 'X 蹲下，Z 趴下，再按一次起來': 'X to crouch, Z to lie down, again to get up', '空白鍵': 'Space', '右邊的「跳」按鈕': 'The jump button at the right', '右邊的「蹲下」「趴下」按鈕，再按一次起來': 'The crouch and lie-down buttons at the right, again to get up',
+  '跳': 'Jump', '趴下': 'Lie face down', '空白鍵': 'Space',
+  // The strip at the bottom
+  '大家的日常': 'Everyone\'s day', '動作和姿勢': 'Moves and poses', '改外形': 'Change your looks', '燈和裝飾': 'Lights and decorations', '現在': 'Right now', '你是誰': 'Who you are', '常用': 'Favourites', '打招呼': 'Greetings', '日常': 'Everyday', '跳舞和運動': 'Dance and sport', '坐和躺': 'Sit and lie', '我的': 'Mine', '自己擺': 'Pose by hand', '外形': 'Looks', '素體和膚色': 'Body and skin', '房間': 'Rooms', '自己上傳的模型不能在這裏換衣服和外形。': 'An uploaded model can\'t change its clothes or looks here.', '{name} 只能換衣服。': '{name} can only change clothes.', '第二個髮色': 'Second hair colour', '大小和位置回到原本': 'Size and place as they were', '平常': 'Normal', '姿勢 {n}': 'Pose {n}',
+  '升高': 'Go up', '下降': 'Go down', '按住空白鍵升高，按住 X 下降': 'Hold Space to go up, hold X to go down', '按住空白鍵升高，按住 X 下降，到了地面就用走的': 'Hold Space to go up and X to go down; on the floor Lumo walks', '按住右邊的向上、向下按鈕升降，到了地面就用走的': 'Hold the up and down buttons at the right; on the floor Lumo walks', '飛高': 'Fly higher', '按住；在地上按一下就飛起來': 'Hold; on the ground, a press takes off', '飛低': 'Fly lower', '按住；到了地面就用走的': 'Hold; at the ground you walk', '微笑、驚訝、難過、生氣、自然': 'Smile, surprised, sad, angry, natural',
+  '時間和天氣': 'Time and weather',
+  // The apps: a newer version
+  '有新版本': 'New version', '下載': 'Download', '以後再說': 'Later',
+  '按住跳得更高': 'Hold it to jump higher',
 };

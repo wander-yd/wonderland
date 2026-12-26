@@ -61,7 +61,8 @@ export function createRest(world, player, camera, seconds = 0.9) {
   r.sit = (s = r.near) => {
     if (r.seat || !s || player.moves?.air || player.moves?.prone) return false;
     player.moves?.reset();
-    r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s.pad ? lieOn(s, player) : s; r.near = null;
+    r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s.pad && s.roll === undefined ? lieOn(s, player) : s;      // roll: the place on it was chosen already
+    r.near = null;
     up = free = false; camera.steep = s.above ? 1.3 : 0; aim();
     player.vx = player.vz = player.vy = player.speed = 0;
     return true;
@@ -71,8 +72,13 @@ export function createRest(world, player, camera, seconds = 0.9) {
     up = true; camera.steep = 0;
     return true;
   };
+  // You become somebody who sits or lies here already: s and from as in sit(), share how far down they are, rising whether they are getting up.
+  r.take = (s, from, share = 1, rising = false) => {
+    player.moves?.reset(); r.from = { ...from }; r.seat = s; r.near = null; r.share = share; up = rising; free = false; camera.steep = s.above && !rising ? 1.3 : 0; aim(); camera.yaw += turnBy[0]; camera.pitch += turnBy[1]; turned = 1;
+    player.y = from.y; player.vx = player.vz = player.vy = player.speed = 0; r.update(0, false);
+  };
   // At once, for when you are put somewhere else.
-  r.leave = () => { camera.steep = 0; if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
+  r.leave = () => { camera.steep = 0; if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; if (player.flight) player.flight.rest = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
   // The spot to remember: where you stood, not the seat itself.
   r.spot = () => r.seat ? { ...r.from, zoom: camera.zoom } : { x: player.x, y: player.y, z: player.z, facing: player.facing, zoom: camera.zoom };
 
@@ -80,13 +86,14 @@ export function createRest(world, player, camera, seconds = 0.9) {
 
   // moving: whether you are pushing to walk, go: where to. Returns true while seated.
   r.update = (dt, moving, go = { x: 0, z: 0 }) => {
-    if (!r.seat) { r.near = player.moves?.air || player.moves?.prone ? null : seatNear(world, player); return false; }
+    if (!r.seat) { r.near = player.moves?.air || player.moves?.prone || player.flight?.lift > 1.7 ? null : seatNear(world, player); return false; }
     if (!moving) free = true;                                        // the push that brought you here does not count
     else if (free && r.share === 1 && !r.seat.pad) r.stand();
     if (r.seat.pad) {                                                // here a push rolls you over instead of getting you up
       const s = r.seat; if (up) s.roll = turn(s.roll) * Math.exp(-dt * 9); else if (r.share === 1 && (rollOn(s, free ? go : { x: 0, z: 0 }, dt, seats) || s.rolling)) { const [x, z] = middle(s); Object.assign(r.from, { x, z, facing: s.facing }); }
     }
     r.share = Math.min(1, Math.max(0, r.share + (up ? -1.6 : 1) * dt / seconds));
+    if (player.flight) player.flight.rest = r.share;
     const k = smooth(r.share), s = r.seat, mix = (a, b) => a + (b - a) * k;
     player.x = mix(r.from.x, s.at[0]); player.z = mix(r.from.z, s.at[1]);
     player.facing = r.from.facing + turn(s.facing - r.from.facing) * k;

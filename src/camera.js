@@ -7,12 +7,12 @@ import { roofY, SIZE } from './layout.js';
 const PAD = 0.14;
 export const EYE = 1.5;
 
-// How far along from -> to (0..1) the way is clear.
-export function clearShare(world, a, b, blocks = world.camBlocks) {
+// How far along from -> to (0..1) the way is clear. pad: how much room it needs to every side.
+export function clearShare(world, a, b, blocks = world.camBlocks, pad = PAD) {
   let best = 1;
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
   for (const o of blocks) {
-    const lo = [o.x0 - PAD, o.y0 - PAD, o.z0 - PAD], hi = [o.x1 + PAD, o.y1 + PAD, o.z1 + PAD];
+    const lo = [o.x0 - pad, o.y0 - pad, o.z0 - pad], hi = [o.x1 + pad, o.y1 + pad, o.z1 + pad];
     let t0 = 0, t1 = best;
     for (let i = 0; i < 3 && t0 <= t1; i++) {
       if (Math.abs(d[i]) < 1e-9) { if (a[i] < lo[i] || a[i] > hi[i]) t0 = 2; continue; }
@@ -44,7 +44,9 @@ export function createCamera(cam, world) {
   c.zoomBy = d => { c.zoom = Math.max(0, Math.min(8, c.zoom + d)); if (c.zoom < 0.7) c.zoom = d > 0 ? 0.8 : 0; c.zoom = Math.max(c.least, c.zoom); };
   // p: who is in the picture. It may say how high to look with an eye of its own.
   c.update = (dt, p) => {
-    c.y = Math.abs(p.y - c.y) > 1.5 ? p.y : c.y + (p.y - c.y) * (1 - Math.exp(-dt * 14));   // smooth the stairs
+    const feet = p.y + (p.flight?.over ?? 0);                        // Lumo flies higher or lower than the camera takes for granted
+    const off = Math.abs(feet - c.y), rate = p.moves?.air && c.dist > 0.75 ? 2 + 12 * Math.min(1, off * off) : 14;      // from outside it lags behind a jump, so that you see how high it goes
+    c.y = off > 1.5 ? feet : c.y + (feet - c.y) * (1 - Math.exp(-dt * rate));   // smooth the stairs
     { const m = p.moves, want = m ? 0.3 * m.crouch + 0.42 * m.prone : 0; c.low += (want - c.low) * (1 - Math.exp(-dt * 10)); if (Math.abs(want - c.low) < 1e-4) c.low = want; }
     const side = p.eye === undefined ? c.aside : [0, 0], head = [p.x + side[0], c.y + (p.eye ?? c.eye * (1 - c.low)), p.z + side[1]], cp = Math.cos(c.pitch);
     const back = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp];

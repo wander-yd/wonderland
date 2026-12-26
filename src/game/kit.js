@@ -1,4 +1,4 @@
-// 遊戲室四種佈置共用的零件。
+// 遊戲室五種佈置共用的零件。
 // Shared by the looks of the game room. Inside: x 0.12 to 5.03, z 0.12 to 5.23, ceiling at 2.8.
 // Windows: north x 1.6 to 3.4, west z 1.5 to 3.3, both from 0.9 to 2.2. Open to the living room (east, from z 3) and to the pet corner (south, from x 4).
 import { shapeKit } from '../room/kit.js';

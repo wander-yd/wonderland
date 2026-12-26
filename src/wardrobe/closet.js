@@ -2,6 +2,7 @@
 // The closet: puts clothes made by tailor.js on a figure that is already built, and takes off what was modelled with it.
 // The figure's files stay as they are. fig: what a figure.js returns. keep: which modelled parts stay on under new clothes.
 import * as THREE from 'three';
+import { bathe, ink as inked, REACH } from '../around.js';
 import { bodyOf } from './tailor.js';
 import { cloth } from './paint.js';
 import { under, covered, shown } from './under.js';
@@ -19,6 +20,7 @@ function drawn(o, map, sun, skin, deep) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform float deep;').replace('#include <project_vertex>', VARY + ' vE = normalize(cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz);' + push(far));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint;')
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (k.soft ?? 0.06)).toFixed(3)}, dot(N, sun)));` + (k.shine ? `\ndiffuseColor.rgb += (diffuseColor.rgb + 0.03) * smoothstep(0.35, 0.55, pow(max(dot(N, normalize(sun + vE)), 0.0), ${k.shine.toFixed(1)})) * ${(k.gloss ?? 0.8).toFixed(2)};` : ''));
+    bathe(s, sun);
   };
   m.customProgramCacheKey = () => 'drawn' + JSON.stringify(k); return m;
 }
@@ -32,6 +34,7 @@ function stuff(o, map, sun, deep) {                                       // fla
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform float deep;').replace('#include <project_vertex>', VARY + ' vE = cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz;' + push(o.under ?? 0)); if (o.puff) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${o.puff.toFixed(5)};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint, inner;')
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (gl_FrontFacing) diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (o.soft ?? 0.06)).toFixed(3)}, dot(N, sun))); else diffuseColor.rgb = diffuse * inner;`);
+    bathe(s, sun);
   };
   m.customProgramCacheKey = () => `cloth${edge}${o.soft ?? 0.06}${o.under ?? 0}/${o.puff ?? 0}`; return m;
 }
@@ -84,7 +87,7 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
       const slot = o.slot, zone = o.zone, deep = deepOf(key, o.skin && slot === 'shoes' ? 'bare' : slot ?? zone), map = o.texture ? o.texture : o.look ? o.map ? await picture(o.map) : null : o.draw ? drawing(o, () => cloth({ color: o.color, round: o.cut.round, long: o.cut.long, ...o.paper, seed: o.seed ?? list.length + 1, draw: o.draw })) : null;
       const m = o.look ? drawn(o, map, sun, skin, deep) : stuff(o, map, sun, deep), s = hang(dress(new THREE.BufferGeometry(), o.cut), m, zone ? 'under' : 'cloth'), line = o.look ? o.look.line ?? 0 : o.line ?? 0.0017, far = o.look ? o.look.push ?? o.look.sink ?? 0 : o.under ?? 0;
       if (o.look?.alpha) s.renderOrder = 1; list.push({ s, own: m.color.clone(), m, slot, zone }); fig.finish?.add(s, o, id);
-      if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.uniforms.deep = deep; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float deep;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)};`).replace('#include <project_vertex>', '#include <project_vertex>' + push(far)); }; e.customProgramCacheKey = () => key; list.push({ s: hang(s.geometry, e, zone ? 'underhem' : 'hem'), own: e.color.clone(), m: e, ink: true, slot, zone }); }
+      if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.uniforms.deep = deep; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float deep;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)} * ${REACH};`).replace('#include <project_vertex>', '#include <project_vertex>' + push(far)); inked(q, sun); }; e.customProgramCacheKey = () => key; list.push({ s: hang(s.geometry, e, zone ? 'underhem' : 'hem'), own: e.color.clone(), m: e, ink: true, slot, zone }); }
     }
     if (outfits[id]?.gloves) list.push(...glove(outfits[id].gloves).filter(o => !only || o.slot === only)); return list;
   }

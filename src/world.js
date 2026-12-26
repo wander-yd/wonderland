@@ -1,5 +1,6 @@
 // 把平面圖變成看不見的方塊，用來擋住你。
 // Turns the layout into plain blocks. No drawing here, so the tests can use it.
+import { basinOf } from './bath/tub.js';
 import * as L from './layout.js';
 
 // A block: x0..x1, z0..z1, y0..top. "top" may differ between its two ends
@@ -110,6 +111,7 @@ export function furnish(list) {
   for (const p of list) {
     const [x, z, w, d] = p.r, y = L.FLOOR_Y[p.f] + (p.y ?? 0), flat = p.h < 0.3;
     add('item', x, z, x + w, z + d, y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k });
+    if (p.k === 'tub') { const i = basinOf(p), e = 0.09; Object.assign(blocks.at(-1), { hollow: { x0: i.x0 + e, x1: i.x1 - e, z0: i.z0 + e, z1: i.z1 - e, y: i.y } }); }      // you can stand in it: where your middle may be, and how high the bottom is
     if (flat) surfaces.push({ x0: x, z0: z, x1: x + w, z1: z + d, y: y + p.h });
     if (p.back && !p.low) {
       const t = p.k === 'bed' ? 0.1 : 0.22, h = p.k === 'bed' ? 1 : 0.85;

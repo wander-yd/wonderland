@@ -4,7 +4,9 @@
 // Steps: 0 as it was, 1 light only, 2 light and grain, 3 also the baked folds (finish/<who>.json, made by tools/folds.sh).
 import { readModel } from '../model.js';
 import * as THREE from 'three';
+import { fray } from '../fray.js';
 import { bytes } from '../bytes.js';
+import { TUFT } from '../lumo/fur.js';
 
 // What each part is made of, by the name of the part on its own figure. A part that is not listed stays as it was.
 const PERSON = { face: 'face', portrait: 'face', ear: 'face', neck: 'skin', skin: 'skin', hair: 'hair' };
@@ -13,7 +15,7 @@ const MADE = {
   lotus: { ...PERSON, inner: 'hair', jacket: 'wool', skirt: 'wool', shirt: 'cotton', bow: 'satin', sock: 'knit', shoe: 'leather', lining: 'plain', cloth: 'silk', longskirt: 'silk', drape: 'silk', yoke: 'plain', wine: 'silk', satin: 'plain' },
   daisy: { ...PERSON, body: 'skin', scalp: 'skin', nape: 'skin', front: 'hair', under: 'hair', hairback: 'hair', braid: 'locks', coat: 'cotton', sleeve: 'cotton', hood: 'cotton', rib: 'cotton', top: 'cotton', shorts: 'cotton', coatin: 'plain', sleevein: 'plain', hoodin: 'plain', boot: 'plain', sole: 'plain', strap: 'plain', leather: 'leather', ribbon: 'silk' },
   metachan: { ...PERSON, hands: 'skin', inner: 'hair', cloth: 'silk', skirt: 'silk', lining: 'plain', gold: 'metal' },
-  lumo: { gillAL: 'moist', gillAR: 'moist', gillBL: 'moist', gillBR: 'moist', gillCL: 'moist', gillCR: 'moist', gillDL: 'moist', gillDR: 'moist' },
+  lumo: { body: 'velvet', gillAL: 'feather', gillAR: 'feather', gillBL: 'feather', gillBR: 'feather', gillCL: 'feather', gillCR: 'feather', gillDL: 'feather', gillDR: 'feather', padsflL: 'pad', padsflR: 'pad', padshlL: 'pad', padshlR: 'pad' },
 };
 // The outfits of the closet: whose parts they are made of, or their cloth when they were cut in code.
 const FROM = { jacket: 'wander', hoodie: 'daisy', uniform: 'lotus', gown: 'lotus', dress: 'metachan' }, CLOTH = { knit: 'plain', coat: 'wool', yukata: 'cotton', pyjamas: 'silk', reading: 'cotton', apron: 'cotton' };
@@ -45,6 +47,8 @@ const folds = (r, g, b, lo = 0.25, hi = 0.8) => `\n  c *= mix(mix(vec3(${r}, ${g
 const CREASE = `
   { vec2 w = vec2(vRest.y + 0.45 * abs(vRest.x) + 0.25 * vRest.z, vRest.z - vRest.x * 0.8); float g = texture2D(grain, vec2(w.x / 0.70, w.y / 0.50), 2.5).r, k = 0.30 + 0.22 * vCrease;
     c *= mix(vec3(1.0), vec3(0.80, 0.79, 0.87), smoothstep(0.02, 0.10, vCrease) * (1.0 - smoothstep(k - 0.05, k + 0.03, g))); c *= 1.0 + 0.16 * vCrease * smoothstep(0.60, 0.70, g); }`;
+// How far inside the ragged end of a gill's petal a point is, above 0 inside. u: along the petal, v: across it.
+const FRAY = (u, v) => `(barb * 1.35 + 0.18 + thin - smoothstep(mix(0.44, 0.10, end), mix(0.97, 0.72, end), ${v}) - 2.0 * smoothstep(mix(0.84, 0.50, end), mix(0.95, 0.70, end), ${v}) - 2.0 * smoothstep(0.955, 0.98, ${u}))`;
 const LOOK = {
   face: (e, s) => (s > 2 ? folds('0.80', '0.60', '0.60', 0.10, 0.95) : ''),
   skin: (e, s) => `
@@ -74,10 +78,29 @@ const LOOK = {
   { float h = dot(N, normalize(sun + E)); c += c * mix(0.30, 0.03, sqrt(pale)) * smoothstep(0.70, 0.98, h); }` + (s > 2 ? folds('0.72', '0.72', '0.80', 0.1, 0.8) : ''),
   metal: (e, s) => `
   { float h = dot(N, normalize(sun + E)), b = N.y * 0.5 + 0.5; c *= mix(vec3(0.72, 0.62, 0.52), vec3(1.06), smoothstep(0.25, 0.60, b)); c += (c * 0.5 + lamp * 0.10) * smoothstep(0.90, 0.95, h); }` + (s > 2 ? folds('0.62', '0.52', '0.44') : ''),
-  moist: (e, s) => `
-  { float b = (d - ${f(e + 0.25)}) / 0.30; c *= mix(vec3(1.0), vec3(1.0, 0.92, 0.93), 0.6 * exp(-b * b)); float h = dot(N, normalize(sun + E)); c += lamp * vec3(0.10, 0.085, 0.09) * smoothstep(0.90, 0.99, h); }`,
+  // Lumo's short fur: matte, darker between the hairs, lit up softly round the edge, with strokes where a hand went against the nap.
+  velvet: (e, s) => `
+  c *= mix(vec3(0.88, 0.70, 0.78), vec3(1.0), smoothstep(-0.75, 0.45, d));` + (s > 1 ? `
+  { vec3 q = abs(vFlat); float along = vRest.z - 0.5 * vRest.y, side = q.y > q.x ? vRest.x : vRest.y + 0.5 * vRest.z; vec4 g = texture2D(grain, vec2(side / 0.17, along / 0.085)), h = texture2D(grain, vec2(side, along) / 0.33);
+    c *= 1.0 + 0.07 * (g.r - 0.5); c *= mix(vec3(0.985, 0.955, 0.965), vec3(1.01), smoothstep(0.25, 0.75, h.a)); }` : '') + (s > 1 ? `
+  { ${TUFT('vRest')} c *= mix(1.0, 0.98 + 0.06 * smoothstep(0.35, 0.95, hair), 1.0 - smoothstep(0.6, 1.3, max(fwidth(q.x), max(fwidth(q.y), fwidth(q.z))))); }` : '') + `
+  c += (c * 0.16 + lamp * vec3(0.03, 0.02, 0.025)) * away * away * smoothstep(-0.5, 0.5, d + 0.4 * N.y);`,
+  // Lumo's gills: a pale quill, fine barbs, and an edge that frays. vPetal: along the petal, across it, which one, and how far out on the gill.
+  feather: (e, s) => `
+  { float u = vPetal.x, v = abs(vPetal.y), barb = 0.5; c *= mix(vec3(0.80, 0.62, 0.74), vec3(1.0), smoothstep(0.0, 0.55, u));
+    c = mix(c, c * vec3(1.03, 1.16, 1.36), 0.8 * smoothstep(0.45, 1.0, vPetal.w)); c *= mix(vec3(1.0), vec3(0.88, 0.70, 0.76), smoothstep(0.55, 1.0, v) * 0.65);` + (s > 1 ? `
+    barb = texture2D(grain, vec2(u * 2.6 - v * 0.75 + vPetal.z * 0.137, v * 0.16 + vPetal.z * 0.31)).r; c *= 1.0 + 0.26 * (barb - 0.5);` : '') + `
+    c = mix(c, c * vec3(1.05, 1.20, 1.18), 0.55 * (1.0 - smoothstep(0.0, 0.10, v))); c *= mix(vec3(0.93, 0.80, 0.86), vec3(1.0), smoothstep(-0.5, 0.3, d));
+    float end = smoothstep(0.55, 0.97, u), thin = 2.5 * smoothstep(0.12, 0.35, fwidth(v)); diffuseColor.a = smoothstep(-0.06, 0.16, ${FRAY('u', 'v')}); if (diffuseColor.a < 0.08) discard;
+    c = mix(lamp * mix(vec3(0.45, 0.115, 0.205), vec3(0.43, 0.13, 0.33), smoothstep(0.45, 1.0, vPetal.w)), c, smoothstep(-0.10, 0.12, ${FRAY('(u + 0.018)', '(v + 0.075)')})); }`,
+  // Paw pads: smooth and springy, with one soft highlight.
+  pad: () => `
+  { float h = dot(N, normalize(sun + E)); c *= mix(vec3(0.86, 0.78, 0.82), vec3(1.04), smoothstep(-0.4, 0.6, d)); c += (c * 0.25 + lamp * 0.04) * smoothstep(0.80, 0.97, h); }`,
   plain: (e, s) => s > 2 ? folds('0.68', '0.65', '0.70') : '',
 };
+
+// How much lighter than their own plum the drawn lines of Lumo get, so that they stay soft. (His gills draw theirs themselves, in `feather`.)
+const INK = { velvet: '2.31, 3.17, 2.27', pad: '2.31, 3.17, 2.27' };
 
 // How much each point of a jacket creases: at the elbows, under the arms and at the sides of the waist.
 function creases(pos, at) {
@@ -93,23 +116,29 @@ const base = new URL('./', import.meta.url).href, STEP = { low: 0, medium: 1, hi
 export function createFinish(fig, who) {
   let step = 0; const mine = [], centre = new THREE.Vector3(), own = MADE[who] ?? {}; if (fig.at?.head?.isVector3) centre.set(0, fig.at.head.y + 0.085, fig.at.head.z + 0.01);
   function put(mesh, made, edge = 0, bend = false) {
-    if (!LOOK[made]) return; const m = mesh.material, g = mesh.geometry, first = m.onBeforeCompile, key = m.customProgramCacheKey(), hair = made === 'hair', one = { m, open: false, mesh };
+    if (!LOOK[made]) return; const m = mesh.material, g = mesh.geometry, first = m.onBeforeCompile, key = m.customProgramCacheKey(), hair = made === 'hair', feather = made === 'feather', one = { m, open: false, mesh, frays: made === 'feather' };
     const at = () => Math.min(step, one.open ? 3 : 2); mine.push(one);
     m.onBeforeCompile = (s, r) => {
       first.call(m, s, r); const k = at(); if (!k) return; const fold = bend && k > 2; if (hair) s.uniforms.centre = { value: centre }; if (k > 1) s.uniforms.grain = { value: paintGrain() };
-      const share = 'varying vec3 vRest, vFlat;' + (k > 2 ? ' varying float vOpen;' : '') + (hair ? ' varying vec3 vBall; varying float vHigh;' : '') + (fold ? ' varying float vCrease;' : '');
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + share + (k > 2 ? ' attribute float open;' : '') + (hair ? ' uniform vec3 centre;' : '') + (fold ? ' attribute float crease;' : ''))
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vFlat = normal;' + (k > 2 ? ' vOpen = open;' : '') + (fold ? ' vCrease = crease;' : ''));
+      const share = 'varying vec3 vRest, vFlat;' + (k > 2 ? ' varying float vOpen;' : '') + (hair ? ' varying vec3 vBall; varying float vHigh;' : '') + (fold ? ' varying float vCrease;' : '') + (feather ? ' varying vec4 vPetal;' : '');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + share + (k > 2 ? ' attribute float open;' : '') + (hair ? ' uniform vec3 centre;' : '') + (fold ? ' attribute float crease;' : '') + (feather ? ' attribute vec3 breadth;' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vFlat = normal;' + (k > 2 ? ' vOpen = open;' : '') + (fold ? ' vCrease = crease;' : '') + (feather ? ' vPetal = petal; transformed += breadth * 0.32;' : ''));
       if (hair) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvHigh = position.y - centre.y; vBall = inverseTransformDirection(normalMatrix * (skinMatrix * vec4(position - centre, 0.0)).xyz, viewMatrix);');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + share + (k > 1 ? ' uniform sampler2D grain;' : '')).replace('#include <alphamap_fragment>', `${mesh.userData.look ? '' : 'if (gl_FrontFacing) '}{ ${HEAD}${LOOK[made](edge, k, true, fold)}\n diffuseColor.rgb = max(c, 0.0); }\n#include <alphamap_fragment>`);
     };
     m.customProgramCacheKey = () => step ? `${key} ${made} ${edge} ${at()} ${bend} ${!!mesh.userData.look}` : key;
     if (bend) g.setAttribute('crease', new THREE.BufferAttribute(creases(g.attributes.position, fig.at), 1));
   }
+  function ink(o, made) {
+    const m = o.material, first = m.onBeforeCompile, key = m.customProgramCacheKey(); mine.push({ m, mesh: o, open: false });
+    m.onBeforeCompile = (s, r) => { first.call(m, s, r); if (step) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb *= vec3(${INK[made]});`); };
+    m.customProgramCacheKey = () => step ? `${key} ${made}` : key;
+  }
+  for (const n in fig.lines) if (INK[own[n]]) ink(fig.lines[n], own[n]);
   fig.group.traverse(o => { const look = o.userData.look; if (o.isSkinnedMesh && look && !look.alpha) put(o, own[o.name], look.edge ?? 0, who === 'lotus' && o.name === 'jacket'); });
   // The folds arrive a little later, so nobody waits for them. A part whose points have changed since goes without.
   let asked = false, ready = null; const folds = () => { if (asked || who === 'lumo') return; asked = true; ready = read(who).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); };
-  function set(to) { if (to === step) return; step = to; if (step > 2) folds(); for (const { m } of mine) m.needsUpdate = true; }
+  function set(to) { if (to === step) return; step = to; if (step > 2) folds(); for (const { m, frays } of mine) { if (frays) fray(m, step > 0); m.needsUpdate = true; } }
   return { get step() { return step; }, get ready() { return ready; }, set, detail: level => set(STEP[level] ?? 3),
     // Clothes from the closet. part: the piece as the outfit describes it, id: the outfit.
     add(mesh, part, id) { put(mesh, part.made ?? (part.skin ? 'skin' : part.look ? part.look.alpha ? null : MADE[FROM[id]]?.[part.name] : CLOTH[id]), part.look ? part.look.edge ?? 0 : part.edge ?? -0.12); },

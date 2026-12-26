@@ -3,7 +3,6 @@
 // Which lamps belong together is in src/layout.js (switches). A bedroom's own lamps go on and off together, as `look:<room>`.
 import { switches, lamps as fixtures, FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
-import { t } from '../words.js';
 import { turn } from '../turns.js';
 
 const KEY = 'wonderland:lamps-off', REACH = 1.15, known = new Set(switches.map(s => s.s)), LOOK = 'look:';
@@ -36,9 +35,17 @@ export function createLamps({ parts, sources, rooms, bulbs, changed }) {
     } catch (e) { console.warn('The lamp did not switch:', e); } finally { busy = false; }
   };
   return {
-    load, set, on: s => !off.has(s), get anyOff() { return off.size > 0; },
+    load, set, on: s => !off.has(s), get anyOff() { return off.size > 0; }, get anyOn() { return known.size + rooms.length > off.size; },
     async start() { if ([...off].some(s => known.has(s))) await load().then(show, e => console.warn(e)); },
-    async all() { for (const s of [...off]) await set(s, true); },
+    // Every lamp in the house at once. The fire goes on burning.
+    async all(on = true) {
+      if (busy) return; busy = true;
+      try {
+        await load(); await Promise.all(rooms.map(async r => { if (off.has(LOOK + r.id) === on) await r.room.lamps(on); }));
+        off.clear(); if (!on) for (const s of [...known, ...rooms.map(r => LOOK + r.id)]) off.add(s);
+        show(); keep(off); changed?.();
+      } catch (e) { console.warn('The lamps did not switch:', e); } finally { busy = false; }
+    },
     // The nearest one within reach, in the room you are in.
     near(p) {
       const here = roomAt(p.x, p.y + 0.5, p.z).id; let best = REACH, hit = null; const look = (x, y, z, room, s, zh) => { const d = Math.hypot(p.x - x, p.z - z); if (room === here && d < best && Math.abs(p.y - y) < 0.7) { best = d; hit = { s, zh }; } };
@@ -47,6 +54,5 @@ export function createLamps({ parts, sources, rooms, bulbs, changed }) {
         for (const v of seen.length ? seen : l) look(v.at[0], FLOOR_Y[r.room.look.floor ?? 1], v.at[2], r.id, LOOK + r.id, '房間的燈'); }
       return hit;
     },
-    words: ({ s, zh }) => t(off.has(s) ? '開燈・{lamp}' : '關燈・{lamp}', { lamp: t(zh) }),
   };
 }

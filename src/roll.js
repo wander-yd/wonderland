@@ -17,9 +17,9 @@ function keep(pad, at, facing) {
 // Whether someone else lies or sits there. Only closer counts, so that two who ended up together can part.
 const near = (seats, at, facing) => { let least = Infinity; for (const s of seats) if (s.taken && s.tv && !s.floor) for (const d of [-0.55, -0.2, 0.2, 0.55, 0.85]) { const [x, z] = point(s.at, s.facing, d); for (const e of ALONG) { const [u, v] = point(at, facing, e); least = Math.min(least, Math.hypot(x - u, z - v)); } } return least; };
 
-// Your own place on it: under your feet now, feet towards what the seat looks at.
-export function lieOn(s, player) {
-  const facing = s.facing, at = keep(s.pad, [player.x - Math.sin(facing) * LONG / 2, player.z - Math.cos(facing) * LONG / 2], facing); return { ...s, at, facing, roll: 0 };
+// Your own place on it: where you stand or point (x, z is the middle of the body), feet towards what the seat looks at.
+export function lieOn(s, { x, z }) {
+  const facing = s.facing, at = keep(s.pad, [x - Math.sin(facing) * LONG / 2, z - Math.cos(facing) * LONG / 2], facing); return { ...s, at, facing, roll: 0 };
 }
 
 // go: { x, z }, the wanted direction in the house. Without one, the roll you are in is finished, so that you end on your back.

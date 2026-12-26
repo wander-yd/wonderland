@@ -11,12 +11,13 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), SIDES = [['L', 1], ['R', -1]];
 
 // How far each of these may differ between people. Wander's numbers are the default; the others keep theirs in MANNER in their own files.
+// kneeUp: how much higher the hands lie on the knees when crouching. chestOut: how much further from the chest a gesture keeps them. lapThick: how thick the cloth on the lap is; the hands lie flatter on it. Thick clothes need both (src/wardrobe/reach.js).
 // 可以改：Wander 走路和坐下的樣子，也是其他人的預設值。長度是公尺，角度是度，除非另外寫明。
 // 走路：spread 兩腳離中線多遠，toesOut 腳尖外開（弧度），crouch 站着時膝蓋彎多少，swing 手臂擺動幅度（1 是正常），hang 手臂垂下時離身體多開，elbow 手肘平常彎幾度。
 // 坐下：seatThick 臀部比座面高多少，seatOut 兩腳分開，kneeOut 膝蓋往外的程度（沒有單位），lapOut、lapUp、lapAhead 手放在腿上的位置（往外、往上、往前），palm 手掌轉幾度。
 // seatThick 太小，身體會陷進椅子；lapUp 太小，手會穿進腿裏。改完要看站、走、坐三種樣子。
 export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick: 0.17, swing: 1, crouch: 0.012,
-  heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
+  heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, kneeUp: 0, chestOut: 0, lapThick: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
 
 export function createMotion({ group, bones, at }, ground, manner = {}) {
   const M = { ...MANNER, ...manner }, X = V(1, 0, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ma = new THREE.Matrix4();
@@ -126,7 +127,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   // pose 'lounge' half lies: lean says how far the back goes over (degrees), the legs lie on the seat, or stand on the floor with floor: true. mirror: the other knee is up.
   function settle(b, seat) {
     if (!st.seated) { st.seated = true; st.moving = false; for (const [s] of SIDES) { const F = feet[s]; F.air = false; F.keep = home(s, seat.from.x, seat.from.z, seat.from.facing); F.keep.y = floor(F.keep.x, F.keep.z, seat.from.y, seat.from.facing); F.start = F.p.clone(); F.startYaw = F.yaw; } }
-    const low = seat.h < 0.35 && seat.pose === 'sit', kneel = seat.pose === 'kneel', c = Math.cos(seat.facing), s0 = Math.sin(seat.facing), k = seat.share;
+    const low = seat.h < 0.35 && !seat.along && seat.pose === 'sit', kneel = seat.pose === 'kneel', c = Math.cos(seat.facing), s0 = Math.sin(seat.facing), k = seat.share;
     for (const [s] of SIDES) {
       if (kneel) {                                             // the ball of the foot stays, the heel comes up and goes over: the shin lies down behind the knee
         const F = feet[s], o = F.k * 0.048, down = M.kneel + legTop.y - 0.05, b0 = 0.02 + legTop.z + Math.sqrt(Math.max(0, legs.L.u.lengthSq() - down * down)) - legs.L.l.length() - roll(2.95).dz;      // as far back as the shin is long, so the knee comes down on the floor
@@ -178,7 +179,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const [wh, wc, wd] = M.rest ? st.w.map(a => a[0]) : [0, 0, 0];
 
     // Hips: as high as the planted legs allow, or on the seat.
-    const w = st.phase * Math.PI * 2, k = seat ? smooth(seat.share) : 0, lie = seat?.pose === 'lie' ? smooth(seat.share, 0.4, 1) : 0, low = seat && seat.h < 0.35 && seat.pose === 'sit' ? k : 0, over0 = seat?.pose === 'lounge' ? smooth(seat.share, 0.35, 1) * seat.lean : 0, breath = Math.sin(st.time * M.pace) * calm;
+    const w = st.phase * Math.PI * 2, k = seat ? smooth(seat.share) : 0, lie = seat?.pose === 'lie' ? smooth(seat.share, 0.4, 1) : 0, low = seat && seat.h < 0.35 && !seat.along && seat.pose === 'sit' ? k : 0, over0 = seat?.pose === 'lounge' ? smooth(seat.share, 0.35, 1) * seat.lean : 0, breath = Math.sin(st.time * M.pace) * calm;
     group.position.set(b.x, st.y + (st.prone ? smooth(st.prone) * (ground.soft?.(b.x, b.z, b.y) ?? 0) : 0), b.z);      // lying, on the snow and not in it
     group.rotation.set(0, b.facing, 0);
     const c = Math.cos(b.facing), sn = Math.sin(b.facing), local = p => { const x = p.x - b.x, z = p.z - b.z; return V(x * c - z * sn, p.y - st.y, x * sn + z * c); };
@@ -213,6 +214,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
 
     // Low down the trunk leans over the knees, and on the way down the stairs he watches his feet.
     if (!seat) { bones.hips.rotation.x += 14 * fold2 * D; bones.spine.rotation.x += 15 * fold2 * D; bones.chest.rotation.x += 7 * fold2 * D; bones.neck.rotation.x += (watch * 0.4 - 10 * fold2) * D; bones.head.rotation.x += (watch * 0.6 - 18 * fold2) * D; }
+    api.live?.body?.(dt, !!seat);
     // Lying face down on the elbows. Hands and legs take turns when he crawls.
     st.crawl += ((pr && st.v > 0.06 ? clamp(st.v / 0.4, 0, 1) : 0) - st.crawl) * ease(8); if (pr) st.phase = (st.phase + st.v / 0.8 * dt) % 1;
     const flat = pr ? lying(pr, { phase: st.phase, crawl: st.crawl, reach, trunk: at.upperArmL.y - at.hips.y, belly: M.backThick * 0.72, breath }) : null;
@@ -248,15 +250,15 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       if (easy > 0.01 || flat) {                             // hands on the knees, or on the floor ahead
         const o = [up, lo, hand].map(b => b.quaternion.clone()); let spot, bend;
         if (flat) { const q = flat.hand(j); spot = V(q.x, q.y, q.z + pel.z); bend = V(j * 0.75, -0.75, -0.45); }
-        else { spot = bones['lowerLeg' + s].position.clone().applyQuaternion(bones['upperLeg' + s].quaternion).add(bones['upperLeg' + s].position).applyMatrix4(bones.hips.matrix).add(V(j * 0.02, 0.075, -0.01).multiplyScalar(size)); bend = V(j * 0.9, -0.25, -0.5); }
+        else { spot = bones['lowerLeg' + s].position.clone().applyQuaternion(bones['upperLeg' + s].quaternion).add(bones['upperLeg' + s].position).applyMatrix4(bones.hips.matrix).add(V(j * 0.02, 0.075 + M.kneeUp, 0.25 * M.kneeUp - 0.01).multiplyScalar(size)); bend = V(j * 0.9, -0.25, -0.5); }
         sh.updateMatrix(); spot.applyMatrix4(toChest).applyMatrix4(sh.matrix.clone().invert()); solve(up, lo, arms[s], spot, V(0, 0, -1), bend.normalize().applyQuaternion(chestQ));
-        hand.rotation.set((flat ? 4 : 30) * D, -j * M.palm * D, 0, 'ZXY'); const w3 = flat ? flat.plant : easy; [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, w3)); });
+        hand.rotation.set((flat ? 4 : 30 - 40 * smooth(M.kneeUp, 0, 0.1) - 15 * smooth(M.kneeUp, 0.1, 0.18)) * D, -j * M.palm * D, 0, 'ZXY'); const w3 = flat ? flat.plant : easy; [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, w3)); });
       }
       if (k > 0) {
         const o = [up, lo, hand].map(b => b.quaternion.clone()), kn = smooth(k, 0.3, 1), lap = lie ? V(j * mix(0.2, 0.075, lie), pel.y + 0.15, pel.z - 0.15) : V(j * M.lapOut, pel.y + mix(seat?.pose === 'kneel' ? M.kneelUp ?? M.lapUp : M.lapUp, 0.12, low) + j * M.lapOver, pel.z + mix(M.lapAhead, 0.2, low)), elbow = lie ? V(j * 1, -0.35, 0.35) : V(j * 0.75, -0.2, -0.7);
         if (over0) { const a = over0 * D, up0 = 0.13 * size, out0 = 0.155 * size; lap.lerp(V(j * 0.075 * size, pel.y + up0 * Math.cos(a) + out0 * Math.sin(a), pel.z - up0 * Math.sin(a) + out0 * Math.cos(a)), kn); elbow.lerp(V(j * 0.9, -0.5 * Math.cos(a) - 0.1, 0.5 * Math.sin(a) - 0.35), kn); }      // the hands lie on the belly
         sh.updateMatrix(); const target = lap.applyMatrix4(toChest).applyMatrix4(sh.matrix.clone().invert()), bend = elbow.normalize().applyQuaternion(chestQ);
-        solve(up, lo, arms[s], target, V(0, 0, -1), bend); hand.rotation.set(lie || over0 ? -10 * D : M.handSit * D, lie ? 0 : -j * M.palm * D, lie ? 0 : j * (M.handOut - j * M.handOver) * D, 'ZXY');
+        solve(up, lo, arms[s], target, V(0, 0, -1), bend); hand.rotation.set(lie || over0 ? -10 * D : (M.handSit - 40 * smooth(M.lapThick, 0.02, 0.09)) * D, lie ? 0 : -j * M.palm * D, lie ? 0 : j * (M.handOut - j * M.handOver) * D, 'ZXY');
         [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, kn)); });
       }
     }
@@ -268,11 +270,11 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   function advance(dt, b, seat, calm) {
     const n = seat || st.fresh || Math.hypot(b.x - st.x, b.z - st.z) > 0.9 ? 1 : Math.min(6, Math.ceil(dt * 60 - 0.2)), from = { x: st.x, y: seen.y, z: st.z, facing: st.facing };
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
-    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
+    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
   }
   const seen = { y: 0 };
-  // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, and after it hold, a pose set by hand (src/pose/). Each is null or
+  // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, then live, someone in front of a camera (src/live/; its body() leans the trunk before arms and legs are placed), and after it hold, a pose set by hand (src/pose/). Each is null or
   // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free).
-  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, solve, size, act: null, hold: null, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
+  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, solve, size, act: null, live: null, hold: null, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
   return api;
 }

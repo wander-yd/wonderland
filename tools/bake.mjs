@@ -15,11 +15,12 @@ import { styles as lotus } from '../src/room/styles.js';
 import { styles as daisy } from '../src/daisy/styles.js';
 import { styles as metachan } from '../src/meta/styles.js';
 import { styles as game } from '../src/game/styles.js';
+import { styles as bedroom } from '../src/bedroom/styles.js';
 import { shapesOf } from '../src/room/shapes-of.js';
 
 // Every room that can change: the folder under src, and its looks.
 const NAMES = switches.map(q => q.s);
-export const SETS = { room: lotus, daisy, meta: metachan, game };
+export const SETS = { room: lotus, daisy, meta: metachan, game, bedroom };
 export const NO_LIGHT = new Set(['glass', 'glow', 'contact']);
 const pack = a => Buffer.from(a.buffer ?? a, a.byteOffset ?? 0, a.byteLength ?? a.length).toString('base64');
 const METHOD = 5;                                                     // raise it when the way of baking changes, so that everything counts as out of date
@@ -33,8 +34,21 @@ export function fingerprint(groups, lamps = []) {
 export const houseStamp = (house, lamps) => fingerprint(house.groups, [...lamps, house.occluders.map(o => [...o.lo, ...o.hi].map(v => Math.round(v * 100)))]);
 export const kitchenStamp = ({ kitchen: k }, lamps) => fingerprint(Object.fromEntries(['fixed', 'small', 'cold', 'door'].flatMap(n => Object.entries(k[n].groups).map(([m, g]) => [n + m, g]))), lamps);
 
-const RAYS = 40, dirs = [...Array(RAYS)].map((_, i) => { const u = (i + 0.5) / RAYS, a = i * 2.39996, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
+export const raysFor = n => [...Array(n)].map((_, i) => { const u = (i + 0.5) / n, a = i * 2.39996, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });      // evenly over all directions
+const RAYS = 40, dirs = raysFor(RAYS);
 const JIT = [[0, 0, 0], [0.1, 0.05, 0.1], [-0.1, 0.05, -0.1], [0.1, -0.05, -0.1]];
+// Where light arrives at vertex i of a shape: a little off the surface, and clear of whatever stands against it. T: the tracer.
+export function standAt(g, i, mat, T) {
+  const n = [g.nor[i], g.nor[i + 1], g.nor[i + 2]], p0 = [0, 1, 2].map(k => g.pos[i + k] + n[k] * 0.02), to = [0, 1, 2].map(k => g.mid[i + k] - g.pos[i + k]), l = Math.hypot(...to) || 1;
+  let p = p0;
+  for (let k = 0; k < 14 && k * 0.03 <= l; k++) { p = p0.map((v, q) => v + to[q] / l * (k * 0.03 + Math.min(0.015, l / 3))); if (!T.inside(p)) break; }
+  // On a floor's edge light would come up through it from below.
+  if (p[0] > 0 && p[0] < 18 && p[2] > 0 && p[2] < 12) for (const y of [0, 3]) if (p[1] > y - (n[1] < 0 ? 0.12 : 0.001) && p[1] < y + 0.02) p[1] = y + 0.02;
+  if (mat === 'plaster' && p[1] > 3) p[1] = Math.min(p[1], roofY(p[0]) - 0.02);      // and the sky in through the top of a wall
+  return p;
+}
+// The snow a long way off sees only the sky.
+export const isFar = (mat, p) => mat === 'snow' && (p[0] < -16 || p[0] > 34 || p[2] < -16 || p[2] > 30);
 // Four bytes for every vertex. With split, the names of some switches, also what is left with all of those off (dark),
 // and what each one adds: { all, dark, parts: { name: { index, data } } }, three bytes for every vertex.
 function bake(groups, occluders, lamps, split = []) {
@@ -47,13 +61,8 @@ function bake(groups, occluders, lamps, split = []) {
   for (const [mat, g] of Object.entries(groups)) {
     if (NO_LIGHT.has(mat)) continue;
     for (let i = 0; i < g.pos.length; i += 3) {
-      const n = [g.nor[i], g.nor[i + 1], g.nor[i + 2]], p0 = [0, 1, 2].map(k => g.pos[i + k] + n[k] * 0.02), to = [0, 1, 2].map(k => g.mid[i + k] - g.pos[i + k]), l = Math.hypot(...to) || 1;
-      let p = p0;
-      for (let k = 0; k < 14 && k * 0.03 <= l; k++) { p = p0.map((v, q) => v + to[q] / l * (k * 0.03 + Math.min(0.015, l / 3))); if (!T.inside(p)) break; }
-      // On a floor's edge light would come up through it from below.
-      if (p[0] > 0 && p[0] < 18 && p[2] > 0 && p[2] < 12) for (const y of [0, 3]) if (p[1] > y - (n[1] < 0 ? 0.12 : 0.001) && p[1] < y + 0.02) p[1] = y + 0.02;
-      if (mat === 'plaster' && p[1] > 3) p[1] = Math.min(p[1], roofY(p[0]) - 0.02);      // and the sky in through the top of a wall
-      const far = mat === 'snow' && (p[0] < -16 || p[0] > 34 || p[2] < -16 || p[2] > 30);
+      const n = [g.nor[i], g.nor[i + 1], g.nor[i + 2]], p = standAt(g, i, mat, T);
+      const far = isFar(mat, p);
       vertex++; const direct = far ? [Array(3 * (S + 1)).fill(0), 0] : lit(p, n, true), e = [...direct[0]]; let fire = direct[1];
       // what bounces off everything else, and the sky
       const u = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], a = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]], al = Math.hypot(...a), ta = a.map(v => v / al), b = [n[1] * ta[2] - n[2] * ta[1], n[2] * ta[0] - n[0] * ta[2], n[0] * ta[1] - n[1] * ta[0]];

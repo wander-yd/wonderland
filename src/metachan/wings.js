@@ -24,7 +24,8 @@ export function createWings({ bones }, list) {
     }
   }
   return {
-    update(dt, calm = 1, trail = 0) { time += dt; const d = goal - open; open += clamp(d, -dt / 1.7, dt / 1.7); pose(calm, trail); },
+    // small: 1 in a bathtub, where there is no room for them: they draw in close to her back.
+    update(dt, calm = 1, trail = 0, small = 0) { for (const g of wings) g.bone.a.scale.setScalar(1 - 0.56 * small); time += dt; const d = goal - open; open += clamp(d, -dt / 1.7, dt / 1.7); pose(calm, trail); },
     set(v, now = false) { goal = v ? 1 : 0; if (now) open = goal; }, get open() { return open; }, get wanted() { return goal === 1; },
   };
 }

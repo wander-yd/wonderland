@@ -116,6 +116,13 @@
 | fflate 0.8.3 | `vendor/three/addons/libs/fflate.module.js` | MIT |
 | meshoptimizer 1.1 | `vendor/three/addons/libs/meshopt_decoder.module.js` | MIT |
 | Draco，Google | `vendor/three/addons/libs/draco/` | Apache 2.0 |
+| [QR Code Generator for JavaScript](http://www.d-project.com/)，Kazuhiko Arase | `src/live/qrcode.js`，畫鏡頭動捕要掃描的圖 | MIT，寫在檔案開頭 |
+
+### 測試用的圖
+
+| 檔案 | 來源 | 授權 |
+|---|---|---|
+| `tools/speed-test/person.jpg` | NASA 的太空人照片（Eileen Collins），取自 scikit-image 的範例圖，縮小過。只在速度測試頁用，不在網站上 | 公有領域 |
 
 ### 加新素材時
 

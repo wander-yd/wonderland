@@ -11,7 +11,7 @@ import { createMix, mixInto } from '../lamps/mix.js';
 const REACH = 1.5, LEAVE = 2.6, SECONDS = 0.75, BODY = 0.26;
 
 export function drawKitchen({ scene, world, house, sharp }) {
-  const { kitchen } = house, part = n => drawShapes(kitchen[n], sharp, light[n]), group = new THREE.Group();
+  const { kitchen } = house, part = n => drawShapes(kitchen[n], sharp, light[n], 'kitchen/' + n), group = new THREE.Group();
   const fixed = part('fixed'), small = part('small'), cold = part('cold'), leaf = part('door'), door = new THREE.Group();
   leaf.position.set(...fridge.hinge.map(v => -v)); door.add(leaf); door.position.set(...fridge.hinge); cold.visible = false;
   group.add(fixed, small, cold, door); scene.add(group);
@@ -34,9 +34,10 @@ export function drawKitchen({ scene, world, house, sharp }) {
   };
   const far = p => Math.abs(p.y) > 0.5 ? Infinity : Math.hypot(p.x - fridge.front[0], p.z - fridge.front[1]);
   return {
-    group, mixes,
+    group, mixes, daylit: { fixed, small, door: leaf },
     detail: on => { small.visible = on; }, relief: on => { relief.value = on ? 1 : 0; },
     fridge: {
+      box: [fridge.hinge[0], 0, fridge.hinge[2], 2 * fridge.front[0] - fridge.hinge[0], 1.8, fridge.front[1] + 0.03],
       set, get open() { return want === 1; },
       inReach: p => p.z > fridge.front[1] && p.x > 12 && far(p) < REACH,
       toggle: () => { want = 1 - want; },

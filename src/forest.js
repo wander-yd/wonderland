@@ -4,28 +4,33 @@ import * as THREE from 'three';
 import * as L from './layout.js';
 import { snowY } from './house.js';
 
-// 可以改：遠處霧的顏色。天空的顏色是它下面的 dome，每個 vec3(紅, 綠, 藍) 由 0 到 1；兩邊差太多，樹林和天空的交界會很明顯。
+// Outdoors is drawn after the house, so what a wall covers costs nothing. Still before anything you can see through.
+const LATE = 0.5;
+// 剛打開時霧的顏色。平常天空和霧的顏色跟着時間走，要改就改 src/sky/times.js。
 export const DUSK = 0x5d7391;
-const dome = `vec3 dusk(vec3 d){ float y = max(d.y, 0.0); vec3 c = mix(vec3(0.36,0.42,0.54), vec3(0.12,0.2,0.38), smoothstep(0.0, 0.35, y)); c = mix(c, vec3(0.03,0.07,0.17), smoothstep(0.25, 0.95, y));
-  float w = max(dot(normalize(d.xz + 1e-4), vec2(-0.85, 0.53)), 0.0); return c + vec3(0.5,0.22,0.12) * pow(w, 5.0) * exp(-y * 7.0) * 0.6; }`;
+// The colours are set by the time of day (src/sky/times.js).
+const dome = `uniform vec3 low, mid, high, glow, disc, at; uniform vec2 way; uniform float stars;
+  vec3 dusk(vec3 d){ float y = max(d.y, 0.0); vec3 c = mix(low, mid, smoothstep(0.0, 0.35, y)); c = mix(c, high, smoothstep(0.25, 0.95, y));
+  float w = max(dot(normalize(d.xz + 1e-4), way), 0.0), s = max(dot(d, normalize(at)), 0.0); return c + glow * pow(w, 5.0) * exp(-y * 7.0) + disc * (smoothstep(0.9993, 0.9996, s) + 0.035 * pow(s, 60.0)); }`;
 
 export function drawForest(world) {
   const group = new THREE.Group();
-  const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(120, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+  const three = () => ({ value: new THREE.Vector3() }), air = { low: three(), mid: three(), high: three(), glow: three(), disc: three(), at: three(), way: { value: new THREE.Vector2() }, stars: { value: 0.7 } };
+  const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(120, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: air,
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec3 d; ${dome} float h(vec3 p){ return fract(sin(dot(p, vec3(12.9, 78.2, 37.7))) * 43758.5); }
-      void main(){ vec3 v = normalize(d), c = dusk(v); vec3 q = v * 90.0, i = floor(q); float s = step(0.9965, h(i)) * smoothstep(0.35, 0.05, length(fract(q) - 0.5)) * smoothstep(0.25, 0.7, v.y); gl_FragColor = vec4(c + s * 0.7, 1.0);
+      void main(){ vec3 v = normalize(d), c = dusk(v); vec3 q = v * 90.0, i = floor(q); float s = step(0.9965, h(i)) * smoothstep(0.35, 0.05, length(fract(q) - 0.5)) * smoothstep(0.25, 0.7, v.y); gl_FragColor = vec4(c + s * stars, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` }));
-  skyMesh.renderOrder = -1; group.add(skyMesh);
+  skyMesh.renderOrder = LATE + 0.1; group.add(skyMesh);
 
   // One pine: drooping, uneven layers, snow on top and dark green below.
   const kinds = [0, 1, 2].map(k => pine(k)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   kinds.forEach((g, k) => {
     const list = world.trees.filter((_, i) => i % 3 === k), trees = new THREE.InstancedMesh(g, mat, list.length);
     list.forEach((t, i) => trees.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, -0.15, t.z), q.setFromAxisAngle(up, t.turn), new THREE.Vector3(t.h * 0.95, t.h * 1.15, t.h * 0.95))));
-    group.add(trees);
+    trees.renderOrder = LATE; group.add(trees);
   });
 
   const [sx, sz] = L.outdoors.snowman, y0 = snowY(sx, sz), solid = (g, hex, x, y, z) => { const o = new THREE.Mesh(shade(g, hex), new THREE.MeshBasicMaterial({ vertexColors: true })); o.position.set(sx + x, y0 + y, sz + z); group.add(o); return o; };
@@ -37,21 +42,23 @@ export function drawForest(world) {
   for (const s of [-1, 1]) solid(new THREE.CylinderGeometry(0.014, 0.022, 0.7, 5).rotateZ(s * -1.0), 0x4a3323, s * 0.6, 1.32, 0);
 
   // Falling snow follows the camera and stays out of the house.
-  // 可以改：n 是雪花的數量，越多越吃力。飄落的速度在下面的 time * (0.55 + 0.5 * k)。
-  const n = 2600, box = 26, p = new Float32Array(n * 3).map(() => Math.random() * box), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const u = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, px: { value: 600 } };
+  // 可以改：n 是雪花的數量，越多越吃力。飄落的速度是 src/sky/times.js 裏 WEATHERS 的 fall。
+  const n = 13000, box = 26, p = new Float32Array(n * 3).map(() => Math.random() * box), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const u = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, px: { value: 600 }, size: { value: 1 }, fall: { value: 0 }, gust: { value: 0 }, flake: { value: new THREE.Vector3(1, 1, 1) } };
   const flakes = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
-    vertexShader: `uniform float time, px; uniform vec3 eye; varying float a; void main(){ vec3 p = position; float k = fract(position.x * 7.3);
-      p.y -= time * (0.55 + 0.5 * k); p.x += sin(time * 0.5 + position.z) * 0.5 + time * 0.12; p.z += cos(time * 0.4 + position.x) * 0.4;
+    vertexShader: `uniform float time, px, fall, gust, size; uniform vec3 eye; varying float a; void main(){ vec3 p = position; float k = fract(position.x * 7.3);
+      p.y -= fall * (0.55 + 0.5 * k); p.x += sin(time * 0.5 + position.z) * 0.5 + gust * 0.12 * (0.8 + 0.4 * k); p.z += cos(time * 0.4 + position.x) * 0.4;
       p = mod(p - eye + ${box / 2}.0, ${box}.0) - ${box / 2}.0 + eye;
       float in1 = step(-0.75, p.x) * step(p.x, 18.75) * step(-0.75, p.z) * step(p.z, 12.75) * step(p.y, ${(L.EAVE + 0.4).toFixed(1)} + (9.0 - abs(p.x - 9.0)) * ${L.PITCH});
       vec4 v = viewMatrix * vec4(p, 1.0); float d = -v.z; a = (1.0 - in1) * smoothstep(13.0, 8.0, d) * smoothstep(0.4, 1.2, d) * step(-0.1, p.y);
-      gl_Position = a < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * v; gl_PointSize = max(1.5, (0.022 + 0.025 * k) * px / max(d, 0.3)); }`,
-    fragmentShader: `varying float a; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(0.72, 0.8, 0.94), a * 0.85 * smoothstep(0.5, 0.15, r));
+      gl_Position = a < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * v; gl_PointSize = max(1.5, (0.022 + 0.025 * k) * size * px / max(d, 0.3)); }`,
+    fragmentShader: `varying float a; uniform vec3 flake; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(0.72, 0.8, 0.94) * flake, a * 0.85 * smoothstep(0.5, 0.15, r));
       #include <colorspace_fragment>
     }` }));
   flakes.frustumCulled = false; flakes.renderOrder = 4; group.add(flakes);
-  return { group, sky: skyMesh, snow: u };
+  // air: the colours of the sky. tint: how bright the trees and the snowman are. fall: the share of all flakes that is there.
+  const plain = new Set(); group.traverse(o => { if (o.material?.isMeshBasicMaterial) plain.add(o.material); });
+  return { group, sky: skyMesh, snow: u, air, tint: c => { for (const m of plain) m.color.setRGB(...c); }, fall: k => { flakes.visible = k > 0; g.setDrawRange(0, Math.round(n * k)); } };
 }
 
 const skylight = (n, warm = 0) => { const t = 0.5 + 0.5 * n.y; return [0.1 + 0.16 * t + warm, 0.15 + 0.22 * t + warm * 0.6, 0.25 + 0.36 * t + warm * 0.3]; };

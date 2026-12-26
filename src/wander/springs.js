@@ -13,7 +13,7 @@ export function createSprings({ bones, at, tips }, chains) {
     const end = tips[n] ?? at[c.names[i + 1]], axis = end.clone().sub(at[n]), long = axis.length(); axis.normalize();
     all.push({ c, i, bone: bones[n], axis, long, now: new THREE.Vector3(), was: new THREE.Vector3(), root: new THREE.Vector3() });
   });
-  let left = 0, time = 0, fresh = true, live = all;
+  let left = 0, time = 0, fresh = true, live = all, basin = null;
   function place(b) { b.bone.parent.matrixWorld.decompose(v, pq, s); root.copy(b.bone.position).applyMatrix4(b.bone.parent.matrixWorld); return w.copy(b.axis).applyQuaternion(pq); }
   function aim(b) { b.bone.quaternion.setFromUnitVectors(b.axis, v.copy(b.now).sub(root).normalize().applyQuaternion(q.copy(pq).invert())); b.bone.updateMatrix(); b.bone.matrixWorld.multiplyMatrices(b.bone.parent.matrixWorld, b.bone.matrix); }
   function once(b) {
@@ -22,13 +22,15 @@ export function createSprings({ bones, at, tips }, chains) {
     next.copy(b.now).addScaledVector(v.copy(b.now).sub(b.was), 1 - c.drag).addScaledVector(rest, c.stiff * STEP * b.long); next.y -= c.fall * STEP * b.long;
     if (c.sway) { const k = c.sway * STEP * b.long, t = time * 1.3 - i * 0.7; next.x += Math.sin(t) * k; next.z += Math.cos(t * 0.8 + 1) * k; }
     const hold = () => next.sub(root).setLength(b.long).add(root); hold();
-    if (c.keep) for (let r = 0; r < 3; r++) { c.keep(next, i); hold(); }
+    if (c.keep || basin) for (let r = 0; r < 3; r++) { c.keep?.(next, i); if (basin && next.y < basin.top) { next.x = Math.min(basin.x1, Math.max(basin.x0, next.x)); next.z = Math.min(basin.z1, Math.max(basin.z0, next.z)); next.y = Math.max(next.y, basin.y); } hold(); }
     const most = typeof c.limit === 'function' ? c.limit(rest) : c.limit;
     if (most) { v.copy(next).sub(root).normalize(); const a = v.angleTo(rest); if (a > most) { v.lerp(rest, 1 - most / a).normalize(); next.copy(root).addScaledVector(v, b.long); } }
     b.was.copy(b.now); b.now.copy(next); aim(b);
   }
   // Call after the pose is set and the group's matrices are up to date.
-  function update(dt) {
+  // seat: where they sit, or null. In a bathtub nothing goes through its sides.
+  function update(dt, seat = null) {
+    basin = seat?.basin && seat.share > 0.6 ? seat.basin : null;
     if (fresh) { for (const b of live) { const d = place(b); b.now.copy(root).addScaledVector(d, b.long); b.was.copy(b.now); b.root.copy(root); aim(b); } fresh = false; left = 0; }
     left = Math.min(left + dt, STEP * 4); let ran = false;
     while (left >= STEP - 1e-6) { left -= STEP; time += STEP; for (const b of live) once(b); ran = true; }

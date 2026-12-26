@@ -9,7 +9,7 @@ const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 const { createMetachanHome } = await import('../src/metachan/home.js'), { styles } = await import('../src/meta/styles.js'), { buildWorld, furnish } = await import('../src/world.js'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js');
-const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), camera = { eye: 1.55 }, scene = new THREE.Scene(), tracer = { lamp: () => 0.1 }, F = 3, wall = { z0: 5.57, z1: 8.13, x0: 0.12, x1: 5.03 };
+const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), camera = { eye: 1.55 }, scene = new THREE.Scene(), tracer = { lamp: () => 0.1, cast: () => ({ t: 0 }) }, F = 3, wall = { z0: 5.57, z1: 8.13, x0: 0.12, x1: 5.03 };
 for (const { id } of styles) {
   const look = await import(`../src/meta/${id}.js`), world = buildWorld(), put = furnish(upstairs(look.blocks)); for (const k in put) world[k].push(...put[k]);
   const player = createPlayer(world); Object.assign(player, { x: 4.6, y: F, z: 6.85 }); lens.position.set(4.7, 4.5, 6.85); lens.lookAt(2, 3.8, 6.85); lens.updateMatrixWorld();

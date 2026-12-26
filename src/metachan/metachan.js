@@ -25,7 +25,7 @@ export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
   const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS.dress.pieces].map(load))), data = pieces.base, made = await make('metachan', Object.values(pieces), shape), K = TALL * made.k; for (const n in pieces) resize(pieces[n], K);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K)), skirt = createSkirt(fig, data.waist, data.rows, K * made.across), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
-  const closet = dressUp(fig, 'metachan', 'dress', made.fit), body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', time = 0;
+  const closet = dressUp(fig, 'metachan', 'dress', made.fit, motion), body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', time = 0;
 
   // Hair stays outside her cape and dress, whose measures the chest carries.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };
@@ -53,7 +53,7 @@ export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
 
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, on: false, allow: true }, eye = new THREE.Vector3(), v = new THREE.Vector3();
   function look(dt, who) {
-    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
+    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0; gaze.on = false;
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - body.facing);
@@ -79,11 +79,11 @@ export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
       share = clamp(share + (up ? -dt : dt) / SIT, 0, 1); const e = smooth(share), f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;
       if (up && share === 0) { seat = null; up = false; }
     }
-    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? smooth(share) : 0); group.updateMatrixWorld(true);
+    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? smooth(share) : 0, seat?.basin ? smooth(share) : 0); group.updateMatrixWorld(true);
     const raised = s => { v.set(0, -1, 0).applyQuaternion(bones['upperLeg' + s].quaternion); return clamp(Math.atan2(v.z, -v.y) / (76 * D), 0, 1); }, free = motion.free && !seat, bent = free ? smooth(clamp((Math.min(raised('L'), raised('R')) - 0.15) / 0.85, 0, 1)) : raised('L');
     if (seat) { const h = bones.hips.position; spot.y = seat.h - h.y + 0.006; spot.z = (seat.deep ?? 0.44) / 2 - h.z + 0.012; spot.wide = (seat.wide ?? 0.5) / 2; }
     const sat = seat && seat.pose !== 'lie'; if (closet.own) skirt.update(dt, sat || free ? bent : 0, level === 'high' ? calm : 0, sat && share > 0.85 ? spot : null, free ? 1 : seat ? 0 : motion.state.amp);
-    group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
+    group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt, seat && { basin: seat.basin, share }); group.updateMatrixWorld(true);
     if ((next -= dt) < 0) { blink = 0.14; next = Math.random() < 0.12 ? 0.3 : 2.8 + Math.random() * 4; } blink -= dt; fig.shut(blink > 0 || !!motion.act?.shut);
   }
   // s: { x, y, z, facing, h, wide, deep } the middle of the seat, its floor, the height of the cushion, and its size. No back: that is where her wings are.

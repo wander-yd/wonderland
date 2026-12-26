@@ -65,6 +65,9 @@ export function behind(cam, mirror, from, part) {
   cam.near = near; cam.far = 150; cam.projectionMatrix.makePerspective((part[0] - u) * k, (part[1] - u) * k, (part[3] - spot[1]) * k, (part[2] - spot[1]) * k, near, cam.far); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 }
 
+// three.js then draws with the very shaders of the screen, colours and all. Without this every one of them would be made again at the first mirror.
+export function asScreen(t) { t.isXRRenderTarget = true; t.texture.colorSpace = THREE.SRGBColorSpace; t.texture.internalFormat = 'RGBA8'; return t; }
+
 export function createMirrors({ scene, world, renderer, tracer, house, snow, sharp, touch = false, trees = () => {} }) {
   const walls = world.blocks.filter(b => b.kind !== 'glass' && b.kind !== 'hidden' && (b.cam || b.kind === 'post'));
   let level = LEVELS.high, now = null, k = 0, size = [0, 0], part = null, target = null;
@@ -119,7 +122,7 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
   // The still picture, one side of the room in each frame. empty(true) sends everybody out, empty(false) lets them back.
   const all = new THREE.CubeCamera(0.05, 150, null), side = new THREE.PerspectiveCamera(90, 1, 0.05, 150); let next = null;
   function photograph(lens, empty) {
-    const o = next; if (!o) return; const t = o.still ??= as(new THREE.WebGLCubeRenderTarget(STILL, { generateMipmaps: false })), was = snow.px.value, dots = STILL / lens.projectionMatrix.elements[5] / renderer.domElement.height;
+    const o = next; if (!o) return; const t = o.still ??= asScreen(new THREE.WebGLCubeRenderTarget(STILL, { generateMipmaps: false })), was = snow.px.value, dots = STILL / lens.projectionMatrix.elements[5] / renderer.domElement.height;
     if (all.coordinateSystem !== renderer.coordinateSystem) { all.coordinateSystem = renderer.coordinateSystem; all.updateCoordinateSystem(); }
     all.position.copy(o.uniforms.spot.value); all.updateMatrixWorld(); const from = all.children[o.face]; side.projectionMatrix.copy(from.projectionMatrix); side.projectionMatrixInverse.copy(from.projectionMatrixInverse); from.matrixWorld.decompose(side.position, side.quaternion, side.scale); side.updateMatrixWorld();
     empty(true); o.mesh.visible = false; trees(side); snow.px.value = was * dots; clock.dots.value = dots;
@@ -127,8 +130,6 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
     empty(false); o.mesh.visible = true; trees(lens, glass); snow.px.value = was; clock.dots.value = 1;
     if (++o.face === 6) { o.uniforms.room.value = t.texture; next = null; }
   }
-  // three.js then draws with the very shaders of the screen, colours and all. Without this every one of them would be made again at the first mirror.
-  function as(t) { t.isXRRenderTarget = true; t.texture.colorSpace = THREE.SRGBColorSpace; t.texture.internalFormat = 'RGBA8'; return t; }
 
   return {
     photograph,
@@ -161,7 +162,7 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
       if (!target || target.width < w || target.height < h) {
         const W = Math.max(up(w), target?.width ?? 0), H = Math.max(up(h), target?.height ?? 0);
         if (target) target.setSize(W, H); else {
-          target = as(new THREE.WebGLRenderTarget(W, H, { samples: level.smooth }));
+          target = asScreen(new THREE.WebGLRenderTarget(W, H, { samples: level.smooth }));
         }
       }
       target.viewport.set(0, 0, w, h); target.scissor.set(0, 0, w, h); target.scissorTest = true;

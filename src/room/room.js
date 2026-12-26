@@ -12,33 +12,34 @@ import { propKit, settle, butterfly } from './kit.js';
 import { styles, PICTURE } from './styles.js';
 
 const walls = new Map();                                             // what stops light in each room
-// id: which room. sign: the thing by the door that shows and changes the look.
+// id: which room. at: the folder of its looks. sign: the thing by the door that shows and changes the look.
 const DIM = 0.22;                                                    // the small things have light of their own, worked out without the lamps' baked light
-export function createRoom({ id, sign, dark: isDark, scene, world, house, drawn, tracer, sharp }) {
-  let on = null, lit = !isDark;
+export function createRoom({ id, at, sign, dark: isDark, scene, world, house, drawn, tracer, sharp }) {
+  let on = null, lit = !isDark, dayDim = DIM;
   const swap = (list, old, now) => { for (const v of old ?? []) list.splice(list.indexOf(v), 1); list.push(...now); return now; };
   const frame = sign(); scene.add(frame.group);
   // Its lamps, all together. The other light is fetched the first time.
   const unpack = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
   function shine() {
+    const low = lit ? 1 : Math.max(DIM * (dayDim < DIM ? dayDim / DIM : 1), dayDim);
     const { look, main, glows, small, lamps, shapes } = on, light = lit ? look.light : look.unlit;
     const own = unpack(light.own.data); for (const { a, from } of main.userData.lights) { a.array.set(own.subarray(from * 4, from * 4 + a.array.length)); a.needsUpdate = true; }
     drawn.relight(id, light.rest); glows.visible = lit; for (const s of lamps) { s.full ??= s.p; s.p = lit ? s.full : 0; }
-    small.group.traverse(o => { for (const m of [o.material ?? []].flat()) if (!m.userData.own) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(lit ? 1 : DIM); } });
+    small.group.traverse(o => { for (const m of [o.material ?? []].flat()) if (!m.userData.own) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(low); } });
     dimmer(main, shapes.groups, ['glow', 'shade'].filter(m => shapes.groups[m]).map(mat => ({ s: 'all', mat, from: 0, to: shapes.groups[mat].pos.length / 3 })))('all', lit);
   }
   async function lamps(want) { if (!want) on.look.unlit ??= await on.look.dim(); lit = want; shine(); }
   function wear(look) {
     const shapes = shapesOf(look), was = on, blocks = upstairs(look.blocks), F = FLOOR_Y[look.floor ?? 1], kit = propKit(THREE, F), play = look.props(THREE, kit);
     const small = settle(THREE, kit.G, look.lamps, look.fill, F), group = new THREE.Group();
-    const main = drawShapes(shapes, sharp, look.light.own), glows = drawGlows(shapes); group.add(main, small.group, glows, drawShadows(shadowsOf(blocks, world.blocks)));
+    const main = drawShapes(shapes, sharp, look.light.own, `${at}/${look.id}`), glows = drawGlows(shapes); group.add(main, small.group, glows, drawShadows(shadowsOf(blocks, world.blocks)));
     if (was) { scene.remove(was.group); was.group.traverse(o => { o.geometry?.dispose(); if (o.userData.shared) return; for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); } }); }
     const put = furnish(blocks);
     on = { look, group, small, play, main, glows, shapes, blocks: swap(furniture, was?.blocks, blocks), seats: swap(seats, was?.seats, upstairs(look.seats)), lamps: swap(sources, was?.lamps, upstairs(look.lamps).map(asSource)) };
     for (const k in put) { swap(world[k], was?.put[k], put[k]); } on.put = put;
     walls.set(id, shapes.occluders); tracer.refill([...house.occluders, ...[...walls.values()].flat()]); lit ||= !look.unlit; shine(); scene.add(group); frame.show(look);
   }
-  return { wear, lamps, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
+  return { wear, lamps, tiles: frame.tiles, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get main() { return on?.main; }, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
 }
 
 // Three small butterflies in a frame. The one that glows is how the room looks now.
@@ -56,5 +57,5 @@ export function hangPicture() {
     });
     g.globalAlpha = 1; map.needsUpdate = true; flat.color.setRGB(...look.fill.map(v => 0.62 + v * 0.6));
   }
-  return { group, show };
+  return { group, show, tiles: styles.map(({ id }, i) => ({ id, at: [at[0] + ((115 + i * 215) / 660 - 0.5) * w, 3 + at[1], at[2]], w: 0.1, h: 0.13 })) };
 }

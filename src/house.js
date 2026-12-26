@@ -4,6 +4,8 @@ import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
 import { GROUND_Y, distToPath } from './world.js';
 import { buildKitchen } from './kitchen/kitchen.js';
+import { cords } from './veil.js';
+import { tubShapes } from './bath/tub.js';
 
 // 可以改：屋子的顏色。plaster 牆面、floor 地板、beam 木樑、linen 布料、brass 黃銅。只改顏色不用重新烘焙。
 const C = {
@@ -19,7 +21,7 @@ export function buildHouse(world) {
   const kitchen = buildKitchen();
   decor(s); garland(festive, strings); lampShapes(s, glows, L.lamps); ground(s);
   // apart: what the house stops light with on its own; the kitchen adds its shut or open fridge
-  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive, marks: s.marks };
+  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive, marks: s.marks, hung: s.hung };
 }
 
 function walls(s, world) {
@@ -281,7 +283,7 @@ export function furnitureShapes(s, f) {
       const n = w > 1.6 ? 2 : 1; for (let i = 0; i < n; i++) { const c = x + w * (i + 0.5) / n; s.puff(c - 0.34, y + 0.5, z + 0.1, c + 0.34, y + 0.72, z + 0.5, 'linen', C.white, 3.6, 10); }
     },
     wardrobe: () => { s.box(x, y, z, X, y + h, Z, 'timber', C.rail); const n = f.face === 'n'; for (let i = 0; i < 2; i++) { const a = (n ? x : z) + 0.05 + ((n ? w : d) - 0.1) * i / 2, b = a + ((n ? w : d) - 0.1) / 2 - 0.03; n ? s.box(a, y + 0.1, z - 0.015, b, y + h - 0.08, z, 'timber', C.oak, no) : s.box(X, y + 0.1, a, X + 0.015, y + h - 0.08, b, 'timber', C.oak, no); const k = i ? a + 0.04 : b - 0.06; n ? s.box(k, y + 0.95, z - 0.035, k + 0.02, y + 1.1, z - 0.015, 'plain', C.brass, no) : s.box(X + 0.015, y + 0.95, k, X + 0.035, y + 1.1, k + 0.02, 'plain', C.brass, no); } },
-    tub: () => { s.puff(x, y, z, X, y + h, Z, 'plain', C.white, 6, 14); s.puff(x + 0.09, y + h - 0.08, z + 0.09, X - 0.09, y + h + 0.012, Z - 0.09, 'plain', 0x8fb0b8, 6, 12); },
+    tub: () => tubShapes(s, f, y, C.white, C.brass),
     tatami: () => { s.box(x, y, z, X, y + h - 0.005, Z, 'timber', C.rail); const n = 2; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = x + w * i / n + 0.01, b = z + d * j / 2 + 0.01, c = a + w / n - 0.02, e = b + d / 2 - 0.02; s.box(a, y + 0.05, b, c, y + h, e, 'tatami', 0xc9c08a, no); for (const q of [b, e - 0.04]) s.box(a, y + h, q, c, y + h + 0.003, q + 0.04, 'plain', 0x3f4a3c, no); } },
   })[f.k]();
 }
@@ -335,7 +337,7 @@ function decor(s) {
 export function lampShapes(s, glows, list) {
   const no = { shade: false }, bulb = (x, y, z, r) => s.puff(x - r, y - r, z - r, x + r, y + r, z + r, 'glow', 0xffd08a, 2, 7);
   for (const l of list) {
-    if (l.k === 'none') continue; const was = ['glow', 'shade'].map(m => [m, (s.groups[m]?.pos.length ?? 0) / 3]), done = () => { for (const [mat, from] of was) { const to = (s.groups[mat]?.pos.length ?? 0) / 3; if (to > from) s.marks.push({ s: l.s, mat, from, to }); } };
+    if (l.k === 'none') continue; const was = ['glow', 'shade'].map(m => [m, (s.groups[m]?.pos.length ?? 0) / 3]), done = () => { for (const [mat, from] of was) { const to = (s.groups[mat]?.pos.length ?? 0) / 3; if (to > from) s.marks.push({ s: l.s, mat, from, to }); } if (cords(l)) for (const mat in s.groups) { const to = s.groups[mat].pos.length / 3, from = all[mat] ?? 0; if (to > from) s.hung.push({ mat, from, to }); } }, all = Object.fromEntries(Object.entries(s.groups).map(([m, g]) => [m, g.pos.length / 3]));
     const [x, h, z] = l.at, b = L.FLOOR_Y[l.f], y = b + h, top = l.k === 'chandelier' || l.f ? roofAt(x) : (z > 10 && x > 6.4 && x < 7.4 ? 2.66 : 2.8);
     const cord = (from = y + 0.1) => s.box(x - 0.008, from, z - 0.008, x + 0.008, top, z + 0.008, 'plain', C.iron, no);
     const shade = (r0, r1, dy, hgt, col = 0xf2d6a2) => s.lathe(x, z, [[r0, y + dy], [r1, y + dy + hgt]], 'shade', col, 14);

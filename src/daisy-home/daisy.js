@@ -18,14 +18,12 @@ const MANNER = { casual: false, spread: 0.072, stand: 0.062, ahead: -0.010, stra
 export const OUTFITS = { hoodie: { zh: '長外套', pieces: ['boots', 'legwear', 'hoodie'] }, base: { zh: '底層', pieces: ['boots', 'legwear'] } };
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.2;            // how close, how far round, and how many seconds sitting down takes
 
-// How much higher her hands lie on a lap of thicker cloth, in metres.
-const LAP = { uniform: 0.022, yukata: 0.060, reading: 0.060, coat: 0.066, gown: 0.075, dress: 0.075 };
 
 export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
   const base = new URL('./', import.meta.url).href, read = async n => [n, await readModel(base + n + '.json')];
   const pieces = Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), made = await make('daisy', Object.values(pieces), shape), M = sized(made.manner(MANNER), made.k); if (made.k !== 1) for (const n in pieces) resize(pieces[n], made.k);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, M), hem = createHem(fig);
-  fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie', made.fit), body = { x: 0, y: 0, z: 0, facing: 0 }, inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', outfit = 'hoodie';
+  fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie', made.fit, motion), body = { x: 0, y: 0, z: 0, facing: 0 }, inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', outfit = 'hoodie';
 
   // Ribbons stay off the floor and lie on the seat; the braid stays in the hood; the ends of her hair stay outside her neck.
   const onto = (p, i) => {
@@ -47,7 +45,7 @@ export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
   // Looking: the head follows within what a neck can do; when that isn't enough the chest helps a little, later than the head.
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, allow: true }, eye = new THREE.Vector3();
   function look(dt, who) {
-    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); return; }      // posed by hand: the head stays as it was put
+    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0; gaze.on = false;
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - body.facing);
@@ -75,7 +73,7 @@ export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
     }
     motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); group.updateMatrixWorld(true);
     hem.update(dt, [raised('L'), raised('R')], seat ? seat.y + seat.h : null, share, level === 'high' ? calm : 0);
-    group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
+    group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt, seat && { basin: seat.basin, share }); group.updateMatrixWorld(true);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0 || !!motion.act?.shut);
   }
   // s: { x, y, z, facing, h, back, wide, front } the middle of the seat, its floor, the cushion's height, how far behind her the back stands, and the cushion's width and front edge.
@@ -86,8 +84,7 @@ export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
   // How much work she is: high moves everything, medium keeps the ribbons and the braid, low stops the sway, the ink line and wide turns of the head.
   // Without the hoodie its hood and ribbons need no work, whatever the level.
   const moves = () => springs.only(c => (outfit === 'hoodie' || c.part !== 'hood' && c.part !== 'ribbon') && (level === 'high' || c.part === 'ribbon' || level === 'medium' && c.part === 'braid'));
-  // Her arms hang close and her hands lie low, as the short hoodie allows. Everything else is thicker there.
-  async function wear(name) { if (!await closet.wear(name)) return false; const lap = name?.outer === 'coat' ? 'coat' : name?.bottom ?? (name?.top === 'yukata' ? 'yukata' : name); outfit = name; const bare = name === 'hoodie'; Object.assign(motion.manner, { hang: M.hang + (bare ? 0 : 8), lapUp: M.lapUp + (bare ? 0 : LAP[lap] ?? 0.042) }); moves(); return true; }
+  async function wear(name) { if (!await closet.wear(name)) return false; outfit = name; moves(); return true; }
   moves();
   function detail(l) { level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
   return { ...fig, tall: made.k, closet, motion, springs, hem, knees, gaze, body, update, sit, stand, again, place, detail, wear, get outfit() { return outfit; }, get seated() { return !!seat; }, get share() { return share; } };

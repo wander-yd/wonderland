@@ -47,7 +47,7 @@ const air = createAir(world); for (const s of SPOTS) assert(air.free(s.at[0], s.
 place.free(); place.free(); assert.deepEqual(seats, order); assert(!world.blocks.includes(its) && !world.solids.includes(its)); place.keep(); console.log("Wander's place: out of everyone's way, and given back");
 
 // He sits there, looks at you from close by, gets up and sits again.
-{ const tracer = { lamp: () => 0.1 }, eye = new THREE.PerspectiveCamera(60, 1, 0.1, 100); eye.position.set(9.5, 1.5, 6.5); eye.lookAt(9.5, 0.9, 9.3);
+{ const tracer = { lamp: () => 0.1, cast: () => ({ t: 0 }) }, eye = new THREE.PerspectiveCamera(60, 1, 0.1, 100); eye.position.set(9.5, 1.5, 6.5); eye.lookAt(9.5, 0.9, 9.3);
   const h = await home.createHome({ scene: new THREE.Scene(), lens: eye, tracer, world, place }), hips = () => h.him.bones.hips.getWorldPosition(new THREE.Vector3()), you = { x: 10.6, y: 0, z: 7.6 }, run = t => { for (let i = 0; i < t * 60; i++) h.update(1 / 60, you, 1.5); };
   h.away(false); run(1); assert(h.share === 1 && Math.abs(hips().y - 0.6) < 0.1 && Math.hypot(hips().x - P.x, hips().z - P.z) < 0.3, 'he is not on his seat'); assert(Math.abs(h.him.gaze.yaw) > 0.2, 'he does not look at you');
   h.seat(false); run(2.5); assert(hips().y > 0.8 && h.share === 0); h.seat(true); run(2); assert(h.share === 1); console.log('Wander at home: sits, looks at you, gets up and sits down again'); kept.clear(); }
