@@ -35,6 +35,9 @@ import { createCast } from './cast.js';
 import { addMaker, lookOf } from './maker/page.js';
 import { createFrame } from './maker/frame.js';
 import { addGuests } from './guest/upload.js';
+import { createLife } from './life/life.js';
+import { createHabits } from './life/habits.js';
+import { addLife } from './life/page.js';
 import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
@@ -90,7 +93,7 @@ const blob = new THREE.Mesh(new THREE.CircleGeometry(0.27, 24), new THREE.MeshBa
 blob.rotation.x = -Math.PI / 2; scene.add(blob);
 
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150);
-const player = createPlayer(world), camera = createCamera(lens, world);
+const player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world);
 camera.yaw = player.facing + Math.PI;
 camera.y = player.y;
 const rest = createRest(world, player, camera, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.01 : 0.9);
@@ -172,7 +175,7 @@ async function changeRoom(r, id) {
     if (inside(r)) veil.classList.add('on');
     const [look] = await Promise.all([r.set.load(id), new Promise(k => setTimeout(k, quick ? 60 : veil.classList.contains('on') ? 380 : 0))]);
     if (inside(r)) rest.leave();                                     // the seat may be gone in the next look
-    r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
+    r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
   } finally { veil.classList.remove('on'); turning = false; swapText = ''; menu.refresh(); }
 }
 const near = () => rest.seat ? undefined : rooms.find(r => r.set.inReach(player));
@@ -250,6 +253,12 @@ const lookAtMe = what => { camera.yaw = player.facing + (what === 'back' ? Math.
 const maker = addMaker({ menu, cast, people: everyone, view: lookAtMe, frame: pull });
 const wardrobe = addCloset({ menu, tab: 'maker', chosen: maker.wearing, people: everyone });
 
+// What the others do all day, and what you can do with them. ?still keeps them where they are.
+const residents = [{ id: 'wander', zh: 'Wander', home: () => wanderHome, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => home }, { id: 'daisy', zh: 'Daisy', home: () => daisyHome, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => metachanHome }];
+const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
+const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') ? lumo : null, habits, lens, motions, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still;
+const lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), motions, who: () => cast.who, focus: () => view.focus() });
+
 let time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
@@ -271,13 +280,14 @@ function step(dt) {
   }
   time += dt; feelLight(dt); const eyes = rest.seat ? rest.seat.h + 0.72 * camera.up : camera.eye;
   if (npc('lumo')) lumo?.update(dt, player, camera, !!rest.seat);
-  if (npc('lotus')) home?.update(dt, player, camera); if (npc('metachan')) metachanHome?.update(dt, camera);
-  if (npc('daisy')) daisyHome?.update(dt, player, eyes); if (npc('wander')) wanderHome?.update(dt, player, eyes);
-  cast.update(dt, { seen, felt: feel, eye: lens.position });
+  if (alive) life.update(dt, { eyes });
+  if (npc('lotus')) home?.update(dt, player, camera, life.watch('lotus')); if (npc('metachan')) metachanHome?.update(dt, camera, life.watch('metachan'));
+  if (npc('daisy')) daisyHome?.update(dt, player, eyes, life.watch('daisy')); if (npc('wander')) wanderHome?.update(dt, player, eyes, life.watch('wander'));
+  cast.update(dt, { who: life.eyes, seen, felt: feel, eye: lens.position });
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  offer(); offerLook(); offerSwap(); for (const r of rooms) r.room.update(quick ? 0 : time); fridge.update(dt, player, quick); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  offer(); lifePage.update(); offerLook(); offerSwap(); for (const r of rooms) r.room.update(quick ? 0 : time); fridge.update(dt, player, quick); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   drawMap(player); trees.update(lens); lens.updateMatrixWorld(); pull.update();
 }
 function frame(now) {
@@ -290,7 +300,7 @@ function frame(now) {
   painting = paintNext() > 0;
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, maker, pull, step, draw: () => renderer.render(scene, lens), info: renderer.info };
+window.wonderland = { life, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, maker, pull, step, draw: () => renderer.render(scene, lens), info: renderer.info };
 if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();

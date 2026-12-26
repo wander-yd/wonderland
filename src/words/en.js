@@ -41,6 +41,15 @@ export default {
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
+  // What everyone does, and what you do with them
+  '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
+  '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat',
+  '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
+  '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
+  '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
+  '活動量': 'Activity', '四處看看': 'Look around', '在屋裡走走': 'Walk about', '到窗邊看雪': 'Watch the snow', '去壁爐取暖': 'Warm up by the fire', '找其他人聊天': 'Chat with others', '跟你打招呼': 'Greet you',
+  '睡覺': 'Sleep', '趴著和坐著': 'Lie and sit', '飛來飛去': 'Fly around', '來找你': 'Visit you', '全部角色都用這個模式': 'Use this mode for everyone', '請大家回自己的位子': 'Ask everyone back to their places',
+
   // Walking, and your own model
   '你是': 'You are', '視角': 'View', '跟在後面': 'From behind', '平面圖': 'Floor plan', '回客廳': 'Back to the living room',
   '上傳你的模型': 'Upload your model', '我的模型': 'My model', '正在打開「{name}」…': 'Opening “{name}”…', '身高': 'Height', '方向不對？轉 90 度': 'Facing the wrong way? Turn 90°', '移除這個模型': 'Remove this model',
@@ -52,7 +61,7 @@ export default {
   '不支援 KTX2 貼圖，請匯出成 PNG、JPG 或 WebP 貼圖': 'KTX2 textures aren’t supported. Please export them as PNG, JPG or WebP', '檔案裏沒有模型': 'There is no model in the file',
 
   // The guide
-  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '左手拖曳走動，右手拖曳轉視角': 'Drag on the left to walk, on the right to look around', 'WASD 走動，按住滑鼠拖曳轉視角': 'WASD to walk, hold and drag the mouse to look around', '其他操作在「選單」裏': 'Everything else is in “Menu”',
+  '你用的是': 'You are using', '和角色互動': 'With the others', '走近後按 1 揮手、2 聊天、3 擁抱或摸摸': 'Walk up and press 1 to wave, 2 to chat, 3 to hug or pat', '走近後點「揮手」「聊天」「擁抱」': 'Walk up and tap “Wave”, “Chat” or “Hug”', '更多動作和日常模式': 'More gestures and ways of living', '選單「動作」': '“Motions” in the menu', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '左手拖曳走動，右手拖曳轉視角': 'Drag on the left to walk, on the right to look around', 'WASD 走動，按住滑鼠拖曳轉視角': 'WASD to walk, hold and drag the mouse to look around', '其他操作在「選單」裏': 'Everything else is in “Menu”',
   '選單「走動」': '“Walk” in the menu', '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右下角「選單」': '“Menu” at the bottom right', '右下角「換角色」': '“Character” at the bottom right',
   '用自己的模型': 'Use your own model', '選單「走動」的「上傳你的模型」': '“Upload your model” under “Walk” in the menu', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
   '方向鍵': 'Arrow keys', '左手按住螢幕拖曳': 'Hold and drag on the left', '跑步': 'Run', '按住 Shift 走': 'Hold Shift while walking', '左手拖遠一點': 'Drag further on the left',
