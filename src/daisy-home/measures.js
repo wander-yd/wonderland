@@ -1,6 +1,7 @@
 // Daisy 原本的模型量出來的資料：身材、換衣服時留着的部分、布料、頭和頭髮。衣櫃和捏角色用。
 // What Daisy's own model measures, and what its parts are: for the closet, the finish and the character creator. What the fields mean is in src/people/usual.js.
-import { PERSON, ARM, LEG, hand, smooth } from '../people/usual.js';
+import { PERSON, ARM, LEG, hand } from '../people/usual.js';
+import { smoothstep } from '../maths.js';
 
 export default {
   body: { repaint: true, head: 1.451, skull: [0.206, 0.092, 0.127], throat: [0.026, 0.019, -0.034], skin: '#a38073', arm: ARM, leg: LEG, foot: { w: 0.043, f: 0.142, b: 0.072 }, grip: [-0.012, -0.005, 1],
@@ -11,5 +12,5 @@ export default {
   reach: { jacket: [3, 12, 0, 8], hoodie: [0, 8, 0], uniform: [0, 10, 0, 8], gown: [7, 18, 0, 11], dress: [5, 14, 0, 8], knit: [2, 12, 0, 8], coat: [5, 14, 6, 8], yukata: [5, 0, 0, 8], pyjamas: [2, 13, 0, 8], reading: [4, 14, 0, 8], apron: [5, 10, 0, 8] },
   finish: { ...PERSON, body: 'skin', scalp: 'skin', nape: 'skin', front: 'hair', under: 'hair', hairback: 'hair', braid: 'locks', coat: 'cotton', sleeve: 'cotton', hood: 'cotton', rib: 'cotton', top: 'cotton', shorts: 'cotton', coatin: 'plain', sleevein: 'plain', hoodin: 'plain', boot: 'plain', sole: 'plain', strap: 'plain', leather: 'leather', ribbon: 'silk' },
   head: { files: ['daisy-home/base'], art: 'daisy-home/', shut: 'shut.webp', chin: 1.4454, crown: 1.6298, half: 0.0699, back: -0.0737, front: 0.0860, skin: '#ab897b' },
-  hair: { zh: '編髮', tint: { second: '#a82f55', gain: 1.05, streak: ([r, g]) => smooth(0.1, 0.18, r) * smooth(0.7, 0.86, 1 - g / (r + 1e-4)) }, chains: { bob: 6, braid: 3 } },
+  hair: { zh: '編髮', tint: { second: '#a82f55', gain: 1.05, streak: ([r, g]) => smoothstep(0.1, 0.18, r) * smoothstep(0.7, 0.86, 1 - g / (r + 1e-4)) }, chains: { bob: 6, braid: 3 } },
 };

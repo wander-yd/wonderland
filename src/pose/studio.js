@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { createPerson } from './person.js';
 import { createLumoBody } from './lumo.js';
 import { createPlayer } from './library.js';
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), MOST = 60;
+import { clamp } from '../maths.js';
+const MOST = 60;
 
 export function createStudio({ people, changed = () => {} }) {
   const held = new Map(), find = id => people().find(p => p.id === id)?.motion ?? null;

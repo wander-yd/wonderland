@@ -6,13 +6,13 @@ import { createMotion } from '../people/motion.js';
 import { resize, createKnees } from '../shape.js';
 import { createSprings } from '../people/springs.js';
 import { createBody, raised, chain, roomIn } from '../people/body.js';
-import { D, clamp, smooth } from '../people/look.js';
 import { createSkirt } from './skirt.js';
 import { createLongSkirt } from './longskirt.js';
 import { createWings } from './wings.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
+import { D, clamp, glide } from '../maths.js';
 // 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/people/motion.js 的 MANNER 上面。
 const MANNER = { casual: false, spread: 0.0593, toesOut: 0.05, seatThick: 0.0796, crouch: 0.0015, step: 0.035, rest: 1, pace: 1.72, lift: 0.0045, heel: 0.045, seatOut: 0.0373, kneeOut: -0.16, lapOut: 0.0660, lapUp: 0.1390, lapOver: 0.012, lapAhead: 0.1387, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 2, reachOut: 0.0, level: 0, elbow: 7, swing: 0.8 };
 // 身高的比例：想要的高度除以模型原本的高度，兩個都連鞋底一起算。只想調自己看到的身高，用捏角色就好。
@@ -32,7 +32,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   // Layers under a skirt are drawn a little further from the eye, so they never come through the cloth where it folds up.
   group.traverse(o => { const k = o.userData.look?.sink; if (!k) return; const first = o.material.onBeforeCompile; o.material.onBeforeCompile = s => { first(s); s.vertexShader = s.vertexShader.replace(/}\s*$/, `gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.toFixed(3)} / length(mvPosition.xyz)), 1.0);\n}`); }; });
   // On something low she kneels when you are her, as she does at home.
-  const lap = (seat, body, share) => { if (seat.pose !== 'sit' || seat.along || seat.h >= 0.35) return seat; const low = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += seat.h * smooth(share); return low; };
+  const lap = (seat, body, share) => { if (seat.pose !== 'sit' || seat.along || seat.h >= 0.35) return seat; const low = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += seat.h * glide(share); return low; };
   const her = createBody(fig, { motion, knees, closet, calm, long: 1.15, lap, step: s => s.pose === 'kneel' ? -0.17 : s.step ?? 0.36 }), T = data.trunk, step = T.y[0] - T.y[1];
 
   // Hair stays outside her jacket. The jacket is the one in the drawing's measures, carried by the chest.
@@ -58,10 +58,10 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   her.springs = springs; her.reset = () => skirt.reset();
   let tight = 0;      // how far the wings stay folded while she stands, where there is no room for them
   her.cloth = dt => {
-    const { seat, share, level } = her, up = s => raised(bones, s), free = motion.free && !seat, low = free ? Math.max(motion.state.crouch, Math.min(1, motion.state.fly * 2.5)) : 0, side = s => { const a = up(s); return { k: smooth(clamp((a - 0.2) / 1.1, 0, 1)), lap: 90 * D - a }; };
-    const thigh = free ? Math.min(up('L'), up('R')) + low * Math.abs(up('L') - up('R')) / 2 : up('L'), open = free ? smooth(clamp((thigh - 0.2) / 1.1, 0, 1)) : clamp(thigh / (76 * D), 0, 1), sway = level === 'high' ? calm : 0;
+    const { seat, share, level } = her, up = s => raised(bones, s), free = motion.free && !seat, low = free ? Math.max(motion.state.crouch, Math.min(1, motion.state.fly * 2.5)) : 0, side = s => { const a = up(s); return { k: glide(clamp((a - 0.2) / 1.1, 0, 1)), lap: 90 * D - a }; };
+    const thigh = free ? Math.min(up('L'), up('R')) + low * Math.abs(up('L') - up('R')) / 2 : up('L'), open = free ? glide(clamp((thigh - 0.2) / 1.1, 0, 1)) : clamp(thigh / (76 * D), 0, 1), sway = level === 'high' ? calm : 0;
     if (closet.own) skirt.update(dt, free || seat && seat.pose !== 'lie' ? open : 0, sway, !floorLong ? 90 * D - thigh : free ? { pose: 'sit', h: Math.max(0, bones.hips.position.y - 0.12), own: low > 0 } : seat, free ? floorLong ? 1 : 1 - low : seat ? 0 : motion.state.amp, low ? { w: low, L: side('L'), R: side('R') } : null);
-    wings?.update(dt, Math.max(tight, seat ? smooth(clamp(share * 1.5, 0, 1)) : 0), sway);
+    wings?.update(dt, Math.max(tight, seat ? glide(clamp(share * 1.5, 0, 1)) : 0), sway);
   };
   // How much work she is: high moves everything, medium keeps her front locks and drops the rest of the sway, low also stops those, the ink line and wide turns of the head.
   function detail(l) { her.level = l; springs.only(l === 'high' ? null : l === 'medium' ? c => c.part !== 'wisp' : () => false); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }

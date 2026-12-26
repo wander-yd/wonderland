@@ -1,7 +1,8 @@
 // 三對翅膀怎麼張開和收起。
 // Three pairs of wings that fold like a bird's: the arm goes up, the hand folds back down along it, and the feathers close like a fan.
 import * as THREE from 'three';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = t => t * t * (3 - 2 * t);
+import { clamp } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = t => t * t * (3 - 2 * t);
 // Folded, seen from behind her left wing: where the arm, the hand and the first and last feathers point (outwards, up), and how the wing leans.
 const SHUT = [{ a: [0.50, 0.86], b: [0.04, -1], f: [[0.10, -1], [0.00, -1]], n: [-0.16, 0, -1] }, { a: [0.74, 0.50], b: [0.06, -1], f: [[0.15, -1], [0.05, -1]], n: [-0.10, 0, -1] }, { a: [0.86, 0.05], b: [0.12, -1], f: [[0.20, -1], [0.10, -1]], n: [-0.04, 0, -1] }];
 

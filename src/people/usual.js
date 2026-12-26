@@ -13,4 +13,3 @@ export const LEG = [[0, 0.030, 0.027, 0.030, 0.036], [0.4, 0.040, 0.029, 0.024, 
 export const wider = (rows, k) => rows.map(([a, ...r]) => [a, ...r.map(v => v * k)]);
 export const PERSON = { face: 'face', portrait: 'face', ear: 'face', neck: 'skin', skin: 'skin', hair: 'hair' };
 export const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit']), onHead = b => /^(head|neck|hair|ahoge)/.test(b), hand = b => /^(hand|lowerArm)/.test(b);
-export const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };

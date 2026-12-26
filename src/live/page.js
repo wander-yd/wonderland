@@ -1,6 +1,6 @@
 // 鏡頭動捕, a page of 動作 in the menu: a tablet or phone is the camera, and you move whoever you are. Only where the little server on the computer offers it (tools/live/);
 // on the website there is nothing to connect to, so the rows stay away.
-import { t, say } from '../words.js';
+import { say } from '../words.js';
 import { createLive } from './live.js';
 import { readData, write } from '../kept.js';
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, PARTS = [['face', '表情'], ['head', '轉頭'], ['body', '身體'], ['arms', '手臂'], ['hands', '手指'], ['mirror', '像照鏡子（你的左手是角色的右手）']];

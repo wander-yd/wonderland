@@ -7,8 +7,6 @@ import { buildHouse } from './house.js';
 import { drawHouse, drawGlows, drawFire, dimmer } from './draw.js';
 import { tv, MODES as TV_MODES } from './game/tv.js';
 import { addTv } from './game/tv-page.js';
-import * as bedroom from './bedroom/styles.js';
-import { hangCompass } from './bedroom/compass.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';

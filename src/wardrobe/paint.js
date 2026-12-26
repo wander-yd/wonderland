@@ -1,7 +1,7 @@
 // 畫衣服的花紋、摺痕、縫線和鈕扣。
 // Paints cloth on a canvas: the flat colour, the pattern, the folds as tapering darker strokes, seams and buttons. Positions are u (round) and v (along), 0 to 1.
 import * as THREE from 'three';
-import { mix } from './tailor.js';
+import { mix } from '../maths.js';
 const hex = c => new THREE.Color(c), css = c => '#' + c.getHexString();
 export const shade = (c, k, to = '#1a1420') => css(hex(c).lerp(hex(to), k)), light = (c, k) => css(hex(c).lerp(hex('#ffffff'), k));
 const dice = seed => () => { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646; };

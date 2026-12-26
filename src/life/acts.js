@@ -12,8 +12,8 @@
 //           then: { on, to, k } goes a share k of the way to a second spot.
 //   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad' or 'pencil'.
 import * as THREE from 'three';
-const D = Math.PI / 180, SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (v, a = 0, b = 1) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+import { clamp, D, smooth } from '../maths.js';
+const SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const bump = (t, a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d)), osc = (t, hz, at = 0) => Math.sin((t * hz + at) * Math.PI * 2), mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const OUT = [0.6, -0.8, -0.25], DOWN = [0.35, -0.9, 0.1];
 

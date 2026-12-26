@@ -1,6 +1,8 @@
 // 走路和跑步時，髖、膝、腳在每一刻的角度。
 // How people walk and run: hip, knee and foot angles through one stride. 0 is the moment a heel touches, 1 the next touch of the same heel.
 // The angles follow the usual gait-laboratory curves for an adult; what they mean in metres is worked out from the figure's own legs.
+import { D } from '../maths.js';
+
 const curve = points => {                            // a smooth closed curve through [part of the stride, degrees]
   const n = points.length, x = points.map(p => p[0]), y = points.map(p => p[1]), X = i => x[(i + n) % n] + Math.floor(i / n), Y = i => y[(i + n) % n], slope = i => (Y(i + 1) - Y(i - 1)) / (X(i + 1) - X(i - 1));
   return t => { t = ((t % 1) + 1) % 1; let i = n - 1; while (i > 0 && x[i] > t) i--; if (t < x[0]) { i = -1; } const a = X(i), h = X(i + 1) - a, u = (t - a) / h, v = 1 - u; return Y(i) * (1 + 2 * u) * v * v + slope(i) * h * u * v * v + Y(i + 1) * u * u * (3 - 2 * u) - slope(i + 1) * h * u * u * v; };
@@ -18,7 +20,7 @@ export const RUN = {
   foot: curve([[0, -6], [0.05, 0], [0.13, 0], [0.2, 14], [0.27, 36], [0.33, 56], [0.45, 76], [0.6, 80], [0.72, 55], [0.84, 18], [0.94, -4]]),
 };
 
-const D = Math.PI / 180, N = 48;
+const N = 48;
 // Where the ankle goes when the foot tips: over its ball with the heel up (positive), over its heel with the toes up. dz forward, h above the floor.
 export const roller = (ankle, ball, heel) => a => { const p = a > 0 ? ball : -heel; return { dz: p * (1 - Math.cos(a)) + ankle * Math.sin(a), h: a > 0 ? ankle * Math.cos(a) + ball * Math.sin(a) : ankle * Math.cos(a) + heel * Math.sin(-a) }; };
 

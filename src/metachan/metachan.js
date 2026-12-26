@@ -6,12 +6,12 @@ import { createMotion } from '../people/motion.js';
 import { resize, sized, createKnees } from '../shape.js';
 import { createSprings } from '../people/springs.js';
 import { createBody, raised, chain, roomIn } from '../people/body.js';
-import { D, clamp, smooth } from '../people/look.js';
 import { createSkirt } from './skirt.js';
 import { createWings } from './wings.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
+import { D, clamp, glide } from '../maths.js';
 // 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/people/motion.js 的 MANNER 上面。
 const MANNER = { casual: false, spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0, elbow: 7, swing: 0.6 };
 // 身高的比例：想要的高度除以模型原本的高度，兩個都連鞋底一起算。只想調自己看到的身高，用捏角色就好。
@@ -41,21 +41,21 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   const back = (n, count) => clear(0.012, Array.from({ length: count }, (_, i) => (at[n + (i + 1)] ?? tips[n + i]).z + 0.02));
   // The wide cuffs hang from the forearm, whichever way it points; on the lap they lie on the skirt. Over a raised arm they stay up, or they would cover her head.
   const cuff = k => p => {                                  // k: 1 for her left. On the lap a cuff falls over the outside of the thigh.
-    const { seat, share } = her; if (!seat || share < 0.3) return; const s0 = Math.sin(body.facing), c0 = Math.cos(body.facing), dx = p.x - body.x, dz = p.z - body.z, side = (dx * c0 - dz * s0) * k, ahead = dx * s0 + dz * c0, e = smooth(clamp((share - 0.3) / 0.6, 0, 1)), top = seat.y + seat.h + 0.20;
+    const { seat, share } = her; if (!seat || share < 0.3) return; const s0 = Math.sin(body.facing), c0 = Math.cos(body.facing), dx = p.x - body.x, dz = p.z - body.z, side = (dx * c0 - dz * s0) * k, ahead = dx * s0 + dz * c0, e = glide(clamp((share - 0.3) / 0.6, 0, 1)), top = seat.y + seat.h + 0.20;
     if (ahead < 0.5 && p.y < top && side < 0.18) { const d = (0.18 - side) * e * Math.min(1, (top - p.y) / 0.05); p.x += c0 * d * k; p.z -= s0 * d * k; } if (p.y < seat.y + seat.h + 0.01 && ahead < 0.24 && side < (seat.wide ?? 0.5) / 2 + 0.01) p.y = seat.y + seat.h + 0.01;
   };
   const springs = createSprings(fig, [
     ...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => her.seat && { ...her.seat, share: her.share } }) : [...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', along: 0.7, stiff: 3.0, drag: 0.16, fall: 1.0, sway: 0.13 * calm, limit: 0.8, keep: back('back' + c, 4) })),
     ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', along: 0.7, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.08 * calm, limit: 0.7, keep: clear(0.006) }))]),
-    ...['L', 'R'].map(s => ({ names: chain('cuff' + s, 2), part: 'cuff', along: 0.6, stiff: 0.5, drag: 0.2, fall: 3.2, sway: 0.06 * calm, limit: way => 1.9 - 1.5 * smooth(clamp((way.y + 0.1) / 0.6, 0, 1)), keep: cuff(s === 'L' ? 1 : -1) })),
+    ...['L', 'R'].map(s => ({ names: chain('cuff' + s, 2), part: 'cuff', along: 0.6, stiff: 0.5, drag: 0.2, fall: 3.2, sway: 0.06 * calm, limit: way => 1.9 - 1.5 * glide(clamp((way.y + 0.1) / 0.6, 0, 1)), keep: cuff(s === 'L' ? 1 : -1) })),
   ]);
   springs.guard = motion.guard;
 
   her.springs = springs; her.reset = () => skirt.reset();
   let time = 0; const spot = { y: 0, z: 0, wide: 0 };
-  her.early = dt => { const { seat, share } = her; time += dt; bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? smooth(share) : 0, seat?.basin ? smooth(share) : 0); };
+  her.early = dt => { const { seat, share } = her; time += dt; bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? glide(share) : 0, seat?.basin ? glide(share) : 0); };
   her.cloth = dt => {
-    const { seat, share } = her, up = s => clamp(raised(bones, s) / (76 * D), 0, 1), free = motion.free && !seat, bent = free ? smooth(clamp((Math.min(up('L'), up('R')) - 0.15) / 0.85, 0, 1)) : up('L'), sat = seat && seat.pose !== 'lie';
+    const { seat, share } = her, up = s => clamp(raised(bones, s) / (76 * D), 0, 1), free = motion.free && !seat, bent = free ? glide(clamp((Math.min(up('L'), up('R')) - 0.15) / 0.85, 0, 1)) : up('L'), sat = seat && seat.pose !== 'lie';
     if (seat) { const h = bones.hips.position; spot.y = seat.h - h.y + 0.006; spot.z = (seat.deep ?? 0.44) / 2 - h.z + 0.012; spot.wide = (seat.wide ?? 0.5) / 2; }
     if (closet.own) skirt.update(dt, sat || free ? bent : 0, her.level === 'high' ? calm : 0, sat && share > 0.85 ? spot : null, free ? 1 : seat ? 0 : motion.state.amp);
   };

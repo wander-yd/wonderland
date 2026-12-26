@@ -1,8 +1,8 @@
 // 看人和眨眼：頭會慢慢轉向走近的人，眼睛隔一會兒眨一下。四位人形角色共用。
 // Looking and blinking, for everyone with a neck and eyelids. No house in here: who to look at comes in as a point.
 import * as THREE from 'three';
+import { clamp, turn, D } from '../maths.js';
 
-export const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 // 可以改：NEAR 是走到幾公尺內會看你，SEES 是能看到多側面的人，往左右各幾度。
 export const NEAR = 3.2, SEES = 115 * D;
 

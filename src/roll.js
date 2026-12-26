@@ -1,7 +1,7 @@
 // 在大片軟墊上躺下和滾來滾去。
 // Lying on a big soft floor and rolling about on it. A seat with `pad: [x0, z0, x1, z1]` is one: you lie down wherever you
 // stand on it, and pushing a direction turns you across that direction and rolls you there. No drawing here; motion.js turns the figure.
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+import { clamp, turn } from './maths.js';
 
 const LONG = 1.55, HALF = { wide: 0.2, thick: 0.12 }, ROUND = 0.165, SPEED = 1.05, SPIN = 2.6;      // metres from head to feet, half a body lying down, metres along for each radian, metres and radians a second
 const ALONG = [-0.05, 0.4, 0.8, 1.2, 1.55];

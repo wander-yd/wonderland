@@ -4,10 +4,11 @@
 // So their own clothes, skirts, wings and hair stay theirs and keep moving, and the closet cuts its clothes to the new measures.
 import { raw } from '../bytes.js';
 import { BODIES } from '../wardrobe/bodies.js';
-import { bodyOf, clamp, ease, mix } from '../wardrobe/tailor.js';
+import { bodyOf } from '../wardrobe/tailor.js';
 import { mover } from '../wardrobe/refit.js';
 import { BASES } from './bases.js';
 import { person } from '../people/all.js';
+import { clamp, smoothstep, mix } from '../maths.js';
 
 export const CORE = /^(hips|spine|chest|neck|head|(shoulder|upperArm|lowerArm|hand|upperLeg|lowerLeg|foot|toe)[LR])$/;
 const V = p => ({ x: p[0], y: p[1], z: p[2] }), SIDES = ['L', 'R'], round = v => Math.round(v * 1e5) / 1e5;
@@ -39,7 +40,7 @@ export function target(who, own, look) {
     for (const n of ['upperLeg', 'lowerLeg', 'foot', 'toe']) at[n + s][0] *= 1 + (build - 1) * 0.7;
   }
   const y0 = at.spine[1], y1 = at.chest[1], y2 = at.upperArmL[1], neck = at.neck[1], middle = mix(y0, y1, 0.4), wide = (y1 - y0) * 0.75;
-  torso = torso.map(([y, w, f, b]) => { const s = 1 + (waist - 1) * Math.exp(-(((y - middle) / wide) ** 2)), t = 1 + (build - 1) * (1 - 0.5 * ease(y2, neck, y)), o = 1 + (shoulders - 1) * ease(y1, y2 - 0.02, y) * (1 - ease(neck - 0.03, neck + 0.02, y)); return [y, w * s * t * o, f * s * t, b * s * t]; });
+  torso = torso.map(([y, w, f, b]) => { const s = 1 + (waist - 1) * Math.exp(-(((y - middle) / wide) ** 2)), t = 1 + (build - 1) * (1 - 0.5 * smoothstep(y2, neck, y)), o = 1 + (shoulders - 1) * smoothstep(y1, y2 - 0.02, y) * (1 - smoothstep(neck - 0.03, neck + 0.02, y)); return [y, w * s * t * o, f * s * t, b * s * t]; });
   arm = arm.map(([s, ...r]) => [s, ...r.map(v => v * build)]); leg = leg.map(([s, ...r]) => [s, ...r.map(v => v * build)]); foot = { ...foot, w: foot.w * (1 + (build - 1) * 0.5) };
   const tall = look.cm ?? person(who).cm, k = tall / person(who).cm * (own.head[1] + top - sole) / (at.head[1] + top * head - sole);
   return { at, size: { ...size, torso, arm, leg, foot, skull: size.skull.map(v => v * head), head: at.head[1] }, k };
@@ -52,7 +53,7 @@ export function rebuild(who, pieces, look) {
   const by = new Map(bones.map(b => [b.name, b])), anchor = b => { let root = b; while (b && !CORE.test(b.name)) { root = b; b = by.get(b.parent); } return [b?.name ?? 'hips', root]; };
   // A skirt is as wide as the hips at its top, and lower down it has to leave room for the thighs, which may have grown more.
   const legs = (B, t) => { const y = B.h(t), [o, , f, b] = B.legSize(t), k = (t - 1), x = mix(B.J('lowerLegL')[0], B.thigh[0], k), z = mix(B.J('lowerLegL')[2], B.thigh[2], k), [w, F, K] = B.wide(y); return [(x + o) / w, (z + f) / F, (z - b) / K]; }, had = legs(S, 1.6), more = legs(T, 1.6).map((v, a) => Math.max(1, v / Math.max(0.9, had[a])));
-  const skirt = ([x, y, z], was) => { const k = 1 - ease(S.thigh[1] - 0.1, S.waist - 0.01, was); return [x * mix(1, more[0], k), y, z * mix(1, more[z > 0 ? 1 : 2], k)]; };
+  const skirt = ([x, y, z], was) => { const k = 1 - smoothstep(S.thigh[1] - 0.1, S.waist - 0.01, was); return [x * mix(1, more[0], k), y, z * mix(1, more[z > 0 ? 1 : 2], k)]; };
   // What hangs on a bone of its own goes with the part of the body that bone hangs on. Wings and his extension keep their shape.
   const ways = bones.map(b => {
     if (CORE.test(b.name)) return p => move(p, b.name); const [core, root] = anchor(b);

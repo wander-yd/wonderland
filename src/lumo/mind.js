@@ -2,11 +2,11 @@
 // What Lumo feels like doing, and where that takes him. Like a pet: he has his own places and habits, notices you, and never speaks.
 // No drawing here, so the tests can let him live for hours.
 import { createAir, inHome, TIGHT } from './air.js';
+import { mix, turn } from '../maths.js';
 
 export const MID = 0.2;                           // his middle above his feet
 // 可以改：平常飛多快、讓路時多快、追你時多快。KEEP_UP 比你走路慢的話，就跟不上你。
 const CRUISE = 0.5, BRISK = 1.15, KEEP_UP = 3; // metres per second
-const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k;
 
 // His places. land: he settles there. curl: how he turns to sleep, with his face towards the room. look: what he looks at from there.
 // 可以改：at 是 [x, 高度, z]，ways 是在那裏會做什麼。位置要離家具夠遠，改完跑 node tests/lumo.mjs。
@@ -58,7 +58,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
     let best = null, most = -Infinity;
     for (let i = 0; i < 16; i++) for (const d of [1.15, 1.5]) for (const h of you.seated ? [0.95, 1.3] : [1.25, 1.6]) {
       const a = you.facing + i * Math.PI / 8, p = [you.x + Math.sin(a) * d, you.y + h, you.z + Math.cos(a) * d]; if (!fine(p)) continue;
-      const good = -Math.abs(Math.abs(wrap(a - you.facing)) - 0.8) - Math.hypot(p[0] - me.x, p[2] - me.z) * 0.15 - (d - 1.15); if (good > most) { most = good; best = p; }
+      const good = -Math.abs(Math.abs(turn(a - you.facing)) - 0.8) - Math.hypot(p[0] - me.x, p[2] - me.z) * 0.15 - (d - 1.15); if (good > most) { most = good; best = p; }
     }
     return best;
   }
@@ -87,7 +87,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
   // Somebody holds him, or shows him the way: he is where they say, and only his body is his own.
   function along(dt, at) {
     const e = 1 - Math.exp(-dt * 8); for (const k of ['x', 'y', 'z']) { me['v' + k] += ((at[k] - me[k]) / dt - me['v' + k]) * e; me[k] = at[k]; } me.speed = Math.hypot(me.vx, me.vy, me.vz);
-    const want = Math.max(-5, Math.min(5, wrap(at.facing - me.facing) * 7)); me.turn += (want - me.turn) * e; me.facing = wrap(me.facing + me.turn * dt);
+    const want = Math.max(-5, Math.min(5, turn(at.facing - me.facing) * 7)); me.turn += (want - me.turn) * e; me.facing = turn(me.facing + me.turn * dt);
     me.doing = 'led'; me.where = 'you'; me.down = 0; me.asleep = me.curious = false; me.touched = at.pose === 'held'; me.pose = at.pose; me.eyes += (1 - me.eyes) * e; path = []; left = 3; been += dt; bothered = 0; if (at.pose === 'held') me.vy = 0;
     if ((glance -= dt) < -2.5) glance = 3 + random() * 6; me.look = glance < 0 && you ? [you.x, you.y + (you.seated ? 1.05 : 1.45), you.z] : null; return me;
   }
@@ -162,19 +162,19 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
     const was = me.down; me.down = Math.max(0, Math.min(1, me.down + (settle ? dt / 1.6 : -dt / 1.1)));
     if (me.down > 0 || settle) {
       let step = 0; if (me.doing === 'stroll' && me.down === 1 && nest.route?.length) {            // on to the next point, slower while he turns
-        const [tx, tz] = nest.route[0], dx = tx - nest.at[0], dz = tz - nest.at[2], far = Math.hypot(dx, dz); nest.facing = Math.atan2(dx, dz); step = Math.min(far, AMBLE * (0.6 + 0.4 * calm) * Math.max(0, Math.cos(wrap(nest.facing - me.facing))) * dt);
+        const [tx, tz] = nest.route[0], dx = tx - nest.at[0], dz = tz - nest.at[2], far = Math.hypot(dx, dz); nest.facing = Math.atan2(dx, dz); step = Math.min(far, AMBLE * (0.6 + 0.4 * calm) * Math.max(0, Math.cos(turn(nest.facing - me.facing))) * dt);
         if (far < 0.04) nest.route.shift(); else { nest.at[0] += dx / far * step; nest.at[2] += dz / far * step; nest.at[1] = rugY(nest.at[0], nest.at[2]); }
       }
       const k = me.down * me.down * (3 - 2 * me.down), [x, y, z] = nest.at, ease = 1 - Math.exp(-dt * 5);
       me.x = mix(me.x, x, ease); me.z = mix(me.z, z, ease); me.y = y + MID + 0.62 * (1 - k); me.vy = (me.down - was) / dt * -0.62; me.vx = Math.sin(nest.facing) * step / dt; me.vz = Math.cos(nest.facing) * step / dt;
-      const d = wrap((me.doing === 'sleep' ? nest.curl : nest.facing) - me.facing); me.turn = settle ? Math.max(-1.4, Math.min(1.4, d * 2.5)) : 0; me.facing += me.turn * dt; if (!settle && me.down === 0) me.vy = 0.25;
+      const d = turn((me.doing === 'sleep' ? nest.curl : nest.facing) - me.facing); me.turn = settle ? Math.max(-1.4, Math.min(1.4, d * 2.5)) : 0; me.facing += me.turn * dt; if (!settle && me.down === 0) me.vy = 0.25;
     } else {
       // Along the way: one point after another, gently round the corners.
       if (path.length) { to = path[0]; if (Math.hypot(to[0] - me.x, to[1] - me.y, to[2] - me.z) < (path.length > 1 ? 0.22 : 0.07)) { path.shift(); to = path[0]; } }
       let wx = 0, wy = 0, wz = 0;
       if (to) {
         const dx = to[0] - me.x, dy = to[1] - me.y, dz = to[2] - me.z, d = Math.hypot(dx, dy, dz) || 1; let all = d; for (let i = 0; i + 1 < path.length; i++) all += Math.hypot(...path[i + 1].map((v, k) => v - path[i][k]));
-        const lost = Math.max(0, Math.cos(wrap(Math.atan2(dx, dz) - me.facing))), v = Math.min(me.doing === 'dodge' ? fast : Math.max(top, 0), all * 1.3 + 0.04) * (me.doing === 'dodge' ? 1 : top > 1.5 ? 0.6 + 0.4 * lost : 0.3 + 0.7 * lost) * (0.7 + 0.3 * calm);
+        const lost = Math.max(0, Math.cos(turn(Math.atan2(dx, dz) - me.facing))), v = Math.min(me.doing === 'dodge' ? fast : Math.max(top, 0), all * 1.3 + 0.04) * (me.doing === 'dodge' ? 1 : top > 1.5 ? 0.6 + 0.4 * lost : 0.3 + 0.7 * lost) * (0.7 + 0.3 * calm);
         wx = dx / d * v; wy = dy / d * v; wz = dz / d * v;
       }
       if (me.doing === 'along' && dist < 0.85) { const push = (0.85 - dist) * 6; wx += (me.x - you.x) / (dist || 1) * push; wz += (me.z - you.z) / (dist || 1) * push; }     // you turned towards him: he gives way
@@ -185,7 +185,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
         if (air.free(q.x, q.y, q.z, TIGHT) || air.gap(q.x, q.y, q.z) > air.gap(me.x, me.y, me.z)) me[p] = q[p]; else me[v] = 0;
       }
       const level = Math.hypot(me.vx, me.vz), aim = level > 0.12 ? Math.atan2(me.vx, me.vz) : to && Math.hypot(to[0] - me.x, to[2] - me.z) > 0.3 ? Math.atan2(to[0] - me.x, to[2] - me.z) : me.look ? Math.atan2(me.look[0] - me.x, me.look[2] - me.z) : me.where === spot.id ? spot.facing : me.facing;
-      const want = Math.max(-2.6, Math.min(2.6, wrap(aim - me.facing) * 3)); me.turn += (want - me.turn) * (1 - Math.exp(-dt * 6)); me.facing = wrap(me.facing + me.turn * dt);
+      const want = Math.max(-2.6, Math.min(2.6, turn(aim - me.facing) * 3)); me.turn += (want - me.turn) * (1 - Math.exp(-dt * 6)); me.facing = turn(me.facing + me.turn * dt);
     }
     me.speed = Math.hypot(me.vx, me.vy, me.vz);
     me.pose = me.down > 0.35 && settle ? { sleep: 'curl', lie: 'lie', sit: 'sit', stroll: 'walk' }[me.doing] ?? me.pose : me.down > 0.35 ? (pause > 0 ? me.pose : 'hover') : me.speed > 0.28 ? 'glide' : me.speed < 0.18 || me.pose !== 'glide' ? 'hover' : 'glide';

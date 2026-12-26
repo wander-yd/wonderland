@@ -1,6 +1,7 @@
 // Wander 原本的模型量出來的資料：身材、換衣服時留着的部分、布料、頭和頭髮。衣櫃和捏角色用。
 // What Wander's own model measures, and what its parts are: for the closet, the finish and the character creator. What the fields mean is in src/people/usual.js.
-import { PERSON, ARM, LEG, HEAD, onHead, wider, smooth } from '../people/usual.js';
+import { PERSON, ARM, LEG, HEAD, onHead, wider } from '../people/usual.js';
+import { smoothstep } from '../maths.js';
 
 export default {
   body: { head: 1.475, skull: [0.231, 0.119, 0.130], throat: [0.037, 0.020, -0.048], skin: '#edd1c2', arm: wider(ARM, 1.18), leg: wider(LEG, 1.12), foot: { w: 0.045, f: 0.174, b: 0.070 }, grip: [-0.018, -0.010, 1.65],
@@ -12,5 +13,5 @@ export default {
   reach: { jacket: [4, 12, 4], hoodie: [2, 12, 0], uniform: [2, 10, 0], gown: [9, 24, 0, 6], dress: [7, 18, 0], knit: [3, 12, 0], coat: [7, 18, 2], yukata: [6, 18, 4], pyjamas: [3, 12, 0], reading: [7, 18, 6], apron: [5, 12, 0] },
   finish: { ...PERSON, slit: 'hair', flow: 'locks', shirt: 'cotton', hood: 'cotton', jacket: 'canvas', sleeve: 'canvas', leg: 'canvas', bag: 'canvas', shoe: 'plain', trim: 'plain' },
   head: { files: ['wander/wander'], art: 'wander/', shut: 'shut.webp', chin: 1.4602, crown: 1.6766, half: 0.0604, back: -0.0714, front: 0.0879, skin: '#f1dccf' },
-  hair: { zh: '蓬鬆短髮', tint: { second: '#a99bb5', gain: 1.5, streak: ([, g, b]) => smooth(0.08, 0.3, (b - g) / (b + 1e-4)) }, chains: { solo: ['hairF', 'hairB', 'hairL', 'hairR'], ahoge: 1 } },
+  hair: { zh: '蓬鬆短髮', tint: { second: '#a99bb5', gain: 1.5, streak: ([, g, b]) => smoothstep(0.08, 0.3, (b - g) / (b + 1e-4)) }, chains: { solo: ['hairF', 'hairB', 'hairL', 'hairR'], ahoge: 1 } },
 };

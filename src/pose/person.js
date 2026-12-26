@@ -6,7 +6,8 @@
 // A pose is { hip: [x, y, z] as shares of the height of the hips, q: { joint: [x, y, z, w] } }, so it fits other people too.
 import * as THREE from 'three';
 import { anglesOf, createKept } from './angles.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+import { clamp, D, smooth } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 
 export const PARENT = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
 for (const s of 'LR') Object.assign(PARENT, { ['shoulder' + s]: 'chest', ['upperArm' + s]: 'shoulder' + s, ['lowerArm' + s]: 'upperArm' + s, ['hand' + s]: 'lowerArm' + s, ['upperLeg' + s]: 'hips', ['lowerLeg' + s]: 'upperLeg' + s, ['foot' + s]: 'lowerLeg' + s, ['toe' + s]: 'foot' + s });

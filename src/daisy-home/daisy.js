@@ -6,11 +6,11 @@ import { createMotion } from '../people/motion.js';
 import { resize, sized, createKnees } from '../shape.js';
 import { createSprings } from '../people/springs.js';
 import { createBody, raised, chain, roomIn } from '../people/body.js';
-import { clamp, smooth } from '../people/look.js';
 import { createHem } from './hem.js';
-import { dressUp, OUTFITS as CLOSET } from '../wardrobe/wearers.js';
+import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
+import { clamp, glide } from '../maths.js';
 // Her own numbers; the rest of the movement is shared with Wander and Lotus.
 // 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/people/motion.js 的 MANNER 上面。
 const MANNER = { casual: false, spread: 0.072, stand: 0.062, ahead: -0.010, straight: 0.9995, toesOut: 0.06, seatThick: 0.085, crouch: 0, step: 0.03, rest: 1, pace: 1.78, lift: 0.0045, heel: 0.085, seatOut: 0.075, kneeOut: -0.05, lapOut: 0.115, lapUp: 0.150, lapOver: 0.004, lapAhead: 0.200, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.03, elbow: 7 };
@@ -27,7 +27,7 @@ export async function createDaisy(ground = () => 0, calm = 1, { shape = null } =
   // Ribbons stay off the floor and lie on the seat; the braid stays in the hood; the ends of her hair stay outside her neck.
   const onto = (p, i) => {
     const { seat, share } = her; p.y = Math.max(p.y, her.body.y + 0.012); if (!seat || share < 0.3) return;
-    const s = Math.sin(seat.facing), c = Math.cos(seat.facing), dx = p.x - seat.x, dz = p.z - seat.z, side = dx * c - dz * s, ahead = dx * s + dz * c, top = seat.y + seat.h * smooth(clamp((share - 0.3) / 0.6, 0, 1)) + 0.008;
+    const s = Math.sin(seat.facing), c = Math.cos(seat.facing), dx = p.x - seat.x, dz = p.z - seat.z, side = dx * c - dz * s, ahead = dx * s + dz * c, top = seat.y + seat.h * glide(clamp((share - 0.3) / 0.6, 0, 1)) + 0.008;
     if (Math.abs(side) < seat.wide / 2 + 0.01 && ahead > -(seat.back ?? 0.25) && ahead < seat.front + 0.01 && p.y < top || i === 0 && p.y < top && Math.abs(side) < seat.wide / 2 + 0.10) { if (i === 0) { p.y = top; return; } const out = seat.wide / 2 + 0.01 - Math.abs(side), k = Math.sign(side) || 1; if (out < 0.05 && p.y < top - 0.04) { p.x += c * k * out; p.z -= s * k * out; } else p.y = top; }
   };
   const nest = p => { p.applyMatrix4(her.inv).add(at.chest); p.x = clamp(p.x, -0.035, 0.065); p.z = clamp(p.z, -0.085 - closet.room * 2, -0.062 - closet.room * 1.3); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };

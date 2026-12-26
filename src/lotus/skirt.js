@@ -4,7 +4,8 @@
 // and the back goes under her, so nothing opens. In between, each column turns about the waist. A small lag makes it sway.
 import * as THREE from 'three';
 import { createStride } from '../stride.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PX = 0.00235, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k;
+import { clamp, mix } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PX = 0.00235;
 
 // rump, lap: how much further back and up the cloth goes round someone whose waist is slim beside her seat and thighs, in metres.
 export function createSkirt({ bones, at, group }, waist, { across = 1, along = 1, rump = 0, lap = 0 } = {}) {

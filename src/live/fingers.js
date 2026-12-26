@@ -8,7 +8,8 @@
 // bend: for index to little finger [sideways, first, second, last joint] in degrees. thumb: the way its three pieces point, seen from the palm: [towards the fingers, towards the index finger, towards the back of the hand] each.
 import * as THREE from 'three';
 import { raw } from '../bytes.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), SIDES = [['L', 1], ['R', -1]], NAMES = ['thumb', 'fingerIndex', 'fingerMiddle', 'fingerRing', 'fingerLittle'];
+import { clamp, D } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = [['L', 1], ['R', -1]], NAMES = ['thumb', 'fingerIndex', 'fingerMiddle', 'fingerRing', 'fingerLittle'];
 const LIMIT = [[-22, 22], [-20, 95], [0, 108], [0, 80]], CLOSE = 0.005;
 
 // The palm as three ways: towards the fingers, towards the index finger, towards the back of the hand.

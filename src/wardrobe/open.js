@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { openModel, Refused, LARGEST, WIDEST } from '../guest/load.js';
 import { readName, PARTS } from '../guest/bones.js';
 import { PLAIN } from './bodies.js';
-import { bodyOf, clamp } from './tailor.js';
+import { bodyOf } from './tailor.js';
+import { clamp } from '../maths.js';
 
 const libs = '../../vendor/three/addons/', zips = () => import(libs + 'libs/fflate.module.js'), MOST = 300000, UNPACKED = 600e6;
 const PICTURE = /\.(png|jpe?g|webp|bmp)$/i, MODEL = /\.(glb|vrm|fbx)$/i, leaf = p => p.split(/[\\/]/).pop(), stem = p => leaf(p).replace(/\.[^.]*$/, '').toLowerCase();

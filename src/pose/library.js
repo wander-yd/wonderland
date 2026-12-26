@@ -9,7 +9,8 @@
 //   motions.player(id, { loop })                             { apply(rig, dt), done, stop() }, for a figure's motion.act
 import * as THREE from 'three';
 import { read, write } from '../kept.js';
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), r3 = v => Math.round(v * 1000) / 1000;
+import { clamp, glide } from '../maths.js';
+const r3 = v => Math.round(v * 1000) / 1000;
 const LEGS = /^(hips|(upperLeg|lowerLeg|foot|toe)[LR])$/;
 export const LIMITS = { go: [0.1, 5], stay: [0, 5], speed: [0.25, 3] }, newId = kind => `${kind}-${(globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 13)}`;
 
@@ -82,7 +83,7 @@ export function createPlayer(m, { loop = m.loop, ease = 0.35 } = {}) {
   return {
     legs: m.pose !== 'any', get done() { return leaving && k === 0; }, get time() { return t; }, get share() { return track.total ? t % track.total / track.total : 0; }, stop() { leaving = true; },
     apply({ bones, at }, dt) {
-      if (!loop && (t - start) >= track.total) leaving = true; k = clamp(k + (leaving ? -dt : dt) / ease, 0, 1); if (k === 1 || leaving) t += dt * m.speed; const e = smooth(k); if (!e) return;
+      if (!loop && (t - start) >= track.total) leaving = true; k = clamp(k + (leaving ? -dt : dt) / ease, 0, 1); if (k === 1 || leaving) t += dt * m.speed; const e = glide(k); if (!e) return;
       const h = track.read(t, (n, q) => { const b = bones[n]; if (b && moves(n)) b.quaternion.slerp(turn.fromArray(q).normalize(), e); });
       for (const n in at) if (bones[n] && !track.names.includes(n) && PLAIN.test(n) && moves(n)) b0(bones[n], e);
       if (m.pose === 'stand' && m.kind !== 'lumo') { rest.copy(bones.hips.position); bones.hips.position.lerpVectors(rest, hip.fromArray(h).multiplyScalar(at.hips.y), e); }

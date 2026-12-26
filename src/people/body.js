@@ -11,7 +11,8 @@
 //     who: a point to look at, or null. drive: { player, seating } while you are them: player { x, y, z, facing, vx, vz, wx, wz, moves }, seating as src/place.js gives it.
 //   her.sit(seat), her.stand(), her.again(), her.place(x, y, z, facing)
 import * as THREE from 'three';
-import { createGaze, createBlink, clamp, smooth, turn } from './look.js';
+import { createGaze, createBlink } from './look.js';
+import { clamp, glide, turn } from '../maths.js';
 
 // long: how many seconds sitting down takes. seat: what a seat has unless it says otherwise. lap(seat): changes the seat you take as them, like kneeling on low ones.
 // takes(seat): hears of the seat, every picture while you are them, and once when they sit down by themselves. sleeps: the eyes close after a while of lying down.
@@ -31,7 +32,7 @@ export function createBody(fig, { motion, knees, closet, calm = 1, long = 1.2, s
       else {
         body.moves = null;
         if (b.seat) {
-          b.share = clamp(b.share + (b.up ? -dt : dt) / long, 0, 1); const e = smooth(b.share), { seat } = b, f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;
+          b.share = clamp(b.share + (b.up ? -dt : dt) / long, 0, 1); const e = glide(b.share), { seat } = b, f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;
           if (b.up && b.share === 0) { b.seat = null; b.up = false; }
         }
       }
