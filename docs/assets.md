@@ -15,6 +15,7 @@
 | Lumo | `src/lumo/lumo.json`、`eye.png`、`lid.png`、`mouth.png` | `src/lumo/visit.js` |
 | 三個素體 | `src/bases/a`、`b`、`c` | `src/maker/heads.js` |
 | 捏角色用的五官 | `src/maker/faces/` | `src/maker/heads.js` |
+| 捏角色多出來的髮型 | `src/maker/hair/` | `src/maker/heads.js` |
 | 皮膚和布料的摺痕 | `src/finish/*.json` | `src/finish/finish.js` |
 | 聲音 | `sounds/*.mp3` | `src/sound.js` |
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
@@ -84,6 +85,8 @@
 | Lumo | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
 | Daisy | 從 VRoid 範例模型改來。頭髮、靴子和外套是自製的，頭部後來重做 | **千駄ヶ谷 篠（Sendagaya Shino）**，pixiv 的 VRoid Project，見下面 |
 | 三個素體 | 專案自製，照設計圖量出尺寸 | 沒有外來模型 |
+
+捏角色裏多出來的髮型、眼睛和嘴巴，來自 VRoid 的免費範例模型，或照 nonemo 的 Modular Characters Asset Pack（CC0）重新做的。每一個的來源和條件列在 [src/maker/CREDITS.md](../src/maker/CREDITS.md)。
 
 **千駄ヶ谷 篠。** VRoid 的[官方說明](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino)寫明是 CC0，可以自由修改和使用，也請大家在常識範圍內使用。模型檔裏的標示則是「Other」，附的條件是任何人可用、可商用、可修改、可再散布、不用署名。兩種寫法都准許這裏的用法。
 
