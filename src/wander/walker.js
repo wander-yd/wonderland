@@ -13,6 +13,7 @@ import { createSprings } from './springs.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
+import { createFace } from '../face/face.js';
 
 export const TALL = 1;                                         // he is modeled at his real size: 167 cm and the soles of his shoes
 // The top of what a foot at x, z would land on, when the body is at height y. Real stair treads, not the slope the player glides on.
@@ -40,7 +41,9 @@ const EASY = new Set(['jacket', 'coat', 'knit', 'pyjamas', 'apron']), easy = w =
 
 export async function createWander(world, calm = 1, shape = null) {
   const base = new URL('./', import.meta.url).href;
-  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit);
+  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit, motion);
+  // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
+  const face = made.blink ? null : await createFace(fig, 'wander').catch(e => { console.warn('no moving face:', e); return null; });
   let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.
   const keep = side => (p, i) => {
@@ -65,7 +68,7 @@ export async function createWander(world, calm = 1, shape = null) {
   // sum and dir: the lamps that reach him, as main.js already works them out.
   function feel(dt, felt, eye) {
     const { sum, dir } = felt, k = lit ? 1 - Math.exp(-dt * 4) : 1;
-    light.lerp(tone(sum, own, 0.4, 0.34, 0.66, 1, want), k); fig.setLight(light); lit = true;
+    light.lerp(tone(sum, own, 0.2, 0.36, 0.72, 1, want), k); fig.setLight(light); lit = true;
     to.copy(eye).sub(group.position).setY(0).normalize().multiplyScalar(0.35).add(dir); to.y = Math.max(to.y, 0.35); to.normalize();      // some of it always comes from where you look
     fig.sun.value.lerp(to, k).normalize(); lean(fig.sun, felt, k);
   }
@@ -83,13 +86,14 @@ export async function createWander(world, calm = 1, shape = null) {
     return drapes.get(s);
   };
   // At home he turns his head to you when you come near. While he is you, he looks where he goes.
-  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0 }, head = new THREE.Vector3(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0 }; let eyes = null; const head = new THREE.Vector3(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   function look(dt, who) {
-    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
+    eyes = null;
+    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0;
     if (who) {
       fig.bones.head.getWorldPosition(head); const dx = who.x - head.x, dz = who.z - head.z, flat = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - me.facing, side = Math.atan2(Math.sin(a), Math.cos(a));
-      if (flat < 3.2 && Math.abs(side) < 115 * D) { yaw = clamp(side, -52 * D, 52 * D); pitch = clamp(-Math.atan2(who.y - head.y - 0.06, flat), -22 * D, 20 * D); }
+      if (flat < 3.2 && Math.abs(side) < 115 * D) { yaw = clamp(side, -52 * D, 52 * D); pitch = clamp(-Math.atan2(who.y - head.y - 0.06, flat), -22 * D, 20 * D); eyes = [(side - gaze.yaw) / (30 * D), (gaze.pitch - pitch) / (18 * D)]; }      // the eyes get there before the head
     }
     const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { gaze.vy += ((yaw - gaze.yaw) * 22 - gaze.vy * 9.4) * h; gaze.vp += ((pitch - gaze.pitch) * 22 - gaze.vp * 9.4) * h; gaze.yaw += gaze.vy * h; gaze.pitch += gaze.vp * h; }
     const { neck, head: top } = fig.bones; neck.rotation.y += gaze.yaw * 0.32; top.rotation.y += gaze.yaw * 0.68; neck.rotation.x += gaze.pitch * 0.3; top.rotation.x += gaze.pitch * 0.7;
@@ -100,10 +104,12 @@ export async function createWander(world, calm = 1, shape = null) {
     me = player; if (rest?.seat && rest.seat !== seat?.on) motion.manner.casual = easy(closet.wears); seat = seating(rest); if (seat) seat.on = rest.seat; if (seat) seat.drape = drape(rest.seat);
     if (x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9) springs.reset(); x0 = player.x; z0 = player.z;
     motion.update(dt, player, seat, calm); look(dt, who); knees.update(); closet.update(dt, Math.min(1, (seat?.share ?? 0) * 1.5), calm); group.updateMatrixWorld(true); springs.update(dt, seat); feel(dt, felt, eye);
-    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt; lying = seat?.pose === 'lie' && !seat.tv && seat.share === 1 ? lying + dt : 0;
+    const act = motion.act; lying = seat?.pose === 'lie' && !seat.tv && seat.share === 1 ? lying + dt : 0;
+    if (face) { face.update(dt, { shut: lying > 2.5 || !!act?.shut, talk: act?.name === 'talk', look: eyes, act: act?.name, calm: !calm }); return; }
+    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt;
     fig.shut(blink > 0 || lying > 2.5 || !!motion.act?.shut);
   }
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
   function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); }
-  return { ...fig, tall: made.k, closet, wear: closet.wear, motion, springs, knees, gaze, update, detail, drape };
+  return { ...fig, face, tall: made.k, closet, wear: closet.wear, motion, springs, knees, gaze, update, detail, drape };
 }

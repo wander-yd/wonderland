@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import * as L from './layout.js';
 import { snowY } from './house.js';
 
+// Outdoors is drawn after the house, so what a wall covers costs nothing. Still before anything you can see through.
+const LATE = 0.5;
 export const DUSK = 0x5d7391;
 // The colours are set by the time of day (src/sky/times.js).
 const dome = `uniform vec3 low, mid, high, glow, disc, at; uniform vec2 way; uniform float stars;
@@ -19,14 +21,14 @@ export function drawForest(world) {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` }));
-  skyMesh.renderOrder = -1; group.add(skyMesh);
+  skyMesh.renderOrder = LATE + 0.1; group.add(skyMesh);
 
   // One pine: drooping, uneven layers, snow on top and dark green below.
   const kinds = [0, 1, 2].map(k => pine(k)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   kinds.forEach((g, k) => {
     const list = world.trees.filter((_, i) => i % 3 === k), trees = new THREE.InstancedMesh(g, mat, list.length);
     list.forEach((t, i) => trees.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, -0.15, t.z), q.setFromAxisAngle(up, t.turn), new THREE.Vector3(t.h * 0.95, t.h * 1.15, t.h * 0.95))));
-    group.add(trees);
+    trees.renderOrder = LATE; group.add(trees);
   });
 
   const [sx, sz] = L.outdoors.snowman, y0 = snowY(sx, sz), solid = (g, hex, x, y, z) => { const o = new THREE.Mesh(shade(g, hex), new THREE.MeshBasicMaterial({ vertexColors: true })); o.position.set(sx + x, y0 + y, sz + z); group.add(o); return o; };

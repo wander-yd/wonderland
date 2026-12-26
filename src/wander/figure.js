@@ -56,5 +56,5 @@ export async function buildFigure(data, base, blink = null) {
   const setLight = c => { for (const [m, own] of materials) m.color.copy(own).multiply(c); };
   const shut = on => lids?.shut(on);
   await turn();
-  return { group, bones, at, tips, sun, setLight, shut };
+  return { group, bones, at, tips, sun, setLight, shut, skins };
 }

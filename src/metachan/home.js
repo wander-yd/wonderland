@@ -67,7 +67,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
   // The lamps that reach her. Her colours skip the house's film look, like Wander's.
   function feel(dt) {
     if ((wait -= dt) <= 0) {
-      wait = 0.5; const p = [group.position.x, floor + (her.seated ? 0.8 : 1.15), group.position.z]; tone(measure(tracer, p, felt).sum, own, 0.5, 0.40, 0.62, 1, sum);
+      wait = 0.5; const p = [group.position.x, floor + (her.seated ? 0.8 : 1.15), group.position.z]; tone(measure(tracer, p, felt).sum, own, 0.25, 0.42, 0.62, 1, sum);
     }
     const k = lit ? 1 - Math.exp(-dt * 4) : 1; light.lerp(sum, k); her.setLight(light); for (const s of shining) s.color.setScalar(1); lit = true;
     to.copy(lens.position).sub(group.position).setY(0).normalize().multiplyScalar(0.5).add(felt.dir); to.y = Math.max(to.y, 0.35); her.sun.value.lerp(to.normalize(), k).normalize(); lean(her.sun, felt, k);

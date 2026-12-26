@@ -7,7 +7,7 @@ const MOST = 24, HIP = 0.09, RUG = 0.03;      // HIP: from the hip bone down to 
 const spot = new THREE.Vector3(), hip = new THREE.Vector3(), ahead = new THREE.Vector3(), m = new THREE.Matrix4(), box = new THREE.Vector3(), turn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
 export function createGrounded(world) {
-  const g = new THREE.InstancedBufferGeometry(), sheet = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), dark = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), ground = groundOf(world);
+  const g = new THREE.InstancedBufferGeometry(), sheet = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), dark = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), real = groundOf(world), ground = (x, z, y) => { const at = real(x, z, y); return at + real.soft(x, z, at); };
   g.index = sheet.index; g.attributes.position = sheet.attributes.position; g.setAttribute('dark', dark);
   const mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
     vertexShader: 'attribute float dark; varying vec2 at; varying float much; void main(){ at = position.xz; much = dark; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
@@ -24,7 +24,7 @@ export function createGrounded(world) {
       if (!bones?.hips || !bones.footL) { lay(at.x + dx, ground(at.x, at.z, at.y) + RUG, at.z + dz, 0.34, 0.34, 0, 0.5); continue; }
       bones.hips.getWorldPosition(hip); bones.head.getWorldPosition(ahead).sub(hip); const lies = ahead.y < 0.32, facing = Math.atan2(ahead.x, ahead.z), y = ground(hip.x, hip.z, at.y + 0.05), high = hip.y - y;
       const down = Math.min(1, Math.max(0, (0.80 - high) / 0.22));                 // 0 standing, 1 sitting
-      if (down < 1) lay(hip.x + dx, y + RUG, hip.z + dz, 0.36, 0.36, 0, 0.42 * (1 - down));
+      if (down < 1) lay(hip.x + dx, y + RUG, hip.z + dz, 0.36, 0.36, 0, 0.55 * (1 - down) / (1 + 3 * Math.max(0, high - 1.05)));
       if (down > 0) lay(hip.x + dx * 0.5, Math.max(y + RUG, hip.y - HIP), hip.z + dz * 0.5, lies ? 0.34 : 0.30, lies ? 0.8 : 0.34, lies ? facing : 0, 0.75 * down);
       if (!lies) for (const s of ['L', 'R']) {
         const foot = bones['foot' + s], toe = bones['toe' + s] ?? foot; foot.getWorldPosition(spot); toe.getWorldPosition(ahead); const x = (spot.x + ahead.x) / 2, z = (spot.z + ahead.z) / 2, low = Math.min(spot.y - 0.11, ahead.y - 0.05), under = ground(x, z, low + 0.05), up = Math.max(0, low - under);

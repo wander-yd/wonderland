@@ -8,6 +8,7 @@ import { turn } from '../turns.js';
 // Turns are in degrees [x, y, z]: x tips the nose down, y turns to his left, z rolls. `up` lifts the hips, in metres.
 export const POSES = {
   stand: { foreR: [-10], hindR: [-16] },
+  walk: { up: 0.002, chest: [2], neck: [-2], head: [2], tail1: [6], tail2: [3], tail3: [-3], tail4: [-5], tail5: [-6] },
   stretch: { tail1: [-4], tail2: [-6], tail3: [-6], tail4: [-6], tail5: [4], foreL: [50], foreR: [50], hindL: [60], hindR: [60] },
   fly: { slim: true, up: 0.02, hips: [-14, 6], chest: [-6, -4], neck: [2, -10], head: [0, -14], tail1: [8, -4], tail2: [6], tail3: [-6], tail4: [-14], tail5: [12], foreL: [2, 0, 8], foreR: [-12, 0, -6], hindL: [34, 0, 8], hindR: [20, 0, -6] },
   glide: { slim: true, up: 0.02, hips: [-4], chest: [-4], neck: [8], head: [6], tail1: [2], tail2: [6], tail3: [-12], tail4: [-22], tail5: [-12], foreL: [46, 0, 7], foreR: [32, 0, -7], hindL: [60, 0, 6], hindR: [48, 0, -6] },
@@ -33,7 +34,7 @@ export async function buildLumo(data, base = './') {
     const g = new THREE.BufferGeometry(), f = (k, n) => new THREE.BufferAttribute(new Float32Array(raw(p[k])), n), k = p.look;
     g.setAttribute('position', f('pos', 3)); g.setAttribute('normal', f('nor', 3)); g.setAttribute('uv', f('uv', 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw(p.col)), 3, true));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw(p.joint)), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: k.map ? maps[k.map] : null, transparent: !!k.alpha, depthWrite: !k.alpha, side: k.alpha ? THREE.DoubleSide : THREE.FrontSide });
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: k.map ? maps[k.map] : null, transparent: !!k.alpha, depthWrite: !k.alpha, side: k.alpha ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true });
     if (k.alpha) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
     else {
       m.onBeforeCompile = s => {

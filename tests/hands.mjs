@@ -15,8 +15,9 @@ let seed = +(process.argv[2] ?? 7); const random = () => { let t = (seed = (seed
  Math.random = random;      // Lumo's own chance too
 
 const which = 0, names = [['study', 'water', 'snow'], ['boxbed', 'den', 'window'], ['halo', 'orbit', 'maple'], ['billiards', 'lounge', 'arcade']].map(l => l[which]), looks = await Promise.all([import(`../src/room/${names[0]}.js`), import(`../src/daisy/${names[1]}.js`), import(`../src/meta/${names[2]}.js`), import(`../src/game/${names[3]}.js`)]), tv = looks[3].TV; let on = 'game'; seats.push(...upstairs(looks[3].seats));
+const { createFlight } = await import('../src/lumo/fly.js');
 const world = buildWorld(); for (const l of looks) { const put = furnish(upstairs(l.blocks)); for (const k in put) world[k].push(...put[k]); }
-const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), scene = new THREE.Scene(), tracer = { lamp: () => 0.1 }, player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world), rest = createRest(world, player, camera), common = { scene, lens, tracer, world };
+const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), scene = new THREE.Scene(), tracer = { lamp: () => 0.1, cast: () => ({ t: 0 }) }, player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world), rest = createRest(world, player, camera), common = { scene, lens, tracer, world };
 const daisysPlace = daisys.keepPlace(world), wandersPlace = wanders.keepPlace(world), homes = { wander: await wanders.createHome({ ...common, place: wandersPlace }), lotus: await createLotus(common), daisy: await daisys.createHome(common), metachan: await createMetachanHome({ ...common, player }) };
 homes.lotus.settle(looks[0]); homes.metachan.settle(looks[2]); homes.wander.away(false); homes.daisy.away(false);
 const cast = { who: 'wander', get now() { return { here: homes[this.who] ?? lumo, eye: 1.5 }; } }, habits = createHabits(), far = new THREE.PerspectiveCamera(20, 1, 0.1, 5); far.position.set(300, 50, 300); far.lookAt(400, 90, 400);
@@ -50,7 +51,7 @@ function report(what) { const s = gaps.sort((p, q) => p - q), at = k => s[Math.f
 const UP = [[11.4, 5.2], [7.6, 1.7, false, 3]], DOWN = [[11.4, 5.4, false, 0]];
 for (const id in HABITS) habits.choose(id, 'calm');
 const E = Math.PI / 2, people = ['wander', 'lotus', 'daisy', 'metachan'];
-const become = id => { if (cast.who === id) return; const was = cast.who; cast.who = id; homes[id]?.away(true); if (id === 'lumo') lumo.away(true); homes[was]?.away(false); if (was === 'lumo') lumo.away(false); run(0.5); };
+const become = id => { if (cast.who === id) return; const was = cast.who; cast.who = id; player.flight = id === 'lumo' ? createFlight(player, world) : null; homes[id]?.away(true); if (id === 'lumo') lumo.away(true); homes[was]?.away(false); if (was === 'lumo') lumo.away(false); run(0.5); };
 
 const meet = id => { life.home(); for (const r of others()) r.next = 60; run(40, () => { life.home(); return others().every(r => !r.abroad); }); const d = homes[id].door, f = life.nav.free(d.x + Math.sin(d.facing) * 0.9, d.y, d.z + Math.cos(d.facing) * 0.9) ? 0.9 : 0.6; put(d.x + Math.sin(d.facing) * f, d.y, d.z + Math.cos(d.facing) * f, d.facing + Math.PI); run(1); assert(life.near?.id === id, `${id} is not near but ${life.near?.id}`); life.hand(); assert(run(14, () => life.holding?.on), `${id} does not take your hand: ${JSON.stringify(life.holding)} ${by(id).state}`); };
 const quick = process.argv[3] === 'quick';

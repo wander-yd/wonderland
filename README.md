@@ -62,6 +62,8 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/house.js` draws the house from simple shapes (`src/shapes.js`). `src/materials.js` paints the wood, stone and fabric. `src/forest.js` makes the sky, pines and falling snow.
 - `src/kitchen/` is the kitchen up close: `kitchen.js` the shapes, `kit.js` rounded boxes, turned pieces and rods, `surface.js` the painted grain, joints and weave with their relief and shine, `draw.js` the fridge door. It has its own baked light, so other rooms can reuse the same tools.
 - `src/rest.js` sits you down and gets you up. From outside, the camera goes to where all of you shows (`outsideOf`); in first person it looks at what the seat faces. The choice of view stays from seat to seat. The seats are listed in `src/layout.js`.
+- `src/around.js` gives people the light of the room: how much reaches them, its colour, and what comes from which side, so the side towards the fire is warm and the one towards a window cool, with a rim against the light. `SIDES`, `AWAY` and `RIM` at the top say how strong that is, `FLOOR` what the floor gives back; nothing has to be baked. It is worked out a few times a second for one point of the body (0.03 ms on a computer), and every material of a figure uses it through `bathe()`: call that last in `onBeforeCompile` when you make a new one. How much of a character's own colour stays is the `keep` number in the call of `tone()` in each `home.js` (Wander: `walker.js`).
+- `src/grounded.js` draws the soft shadows under feet, bodies and whoever sits or lies, for everyone in the picture, as one mesh.
 - `src/shadows.js` draws the soft shadows where things stand: furniture, posts and lamps from `src/layout.js`, the looks of the bedrooms, the trees and the snowman. New furniture gets one by itself. It is one flat mesh for the house and one for each look.
 - `src/festive/` is what hangs in the shared rooms (選單 > 佈置 > 裝飾): every day, or Christmas with the garland and the string lights. `?decor=plain` or `?decor=christmas` picks one. Decorations have baked light of their own and give none, so the house looks the same without them. Another season is a line in `styles.js` and something to hang in `hang.js`.
 - `src/sound.js` plays the fire, the wind and your steps, depending on where you are. Sources and licences are in `sounds/credits.txt`.
@@ -71,6 +73,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while the character creator is open: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.
+- What a picture costs: walls, ceilings and floors are drawn first (`BIG` in `src/draw.js`) and outdoors last (`LATE` in `src/forest.js`), so the graphics card skips whatever a wall covers. `src/unseen.js` leaves out characters outside the picture or behind one wall; they go on living. In the browser console, `wonderland.unseen.on = false` draws them all, to compare. Test: `node tests/unseen.mjs`.
 - Loading (`src/ready.js`, `src/turns.js`): the loading screen stays until the house, you and whoever lives on your floor are complete, including the graphics card's programs, so nothing stutters once you are in. The others follow one by one: `coming()` in `src/main.js` starts them, `bringIn` prepares them out of sight. To change who comes first, edit `first` in `src/main.js`. Long work there calls `await turn()` between its pieces; after opening it gets 5 ms of a frame (`gently`), more where frames are slow (`pace`). Whatever is made at start-up and shows later belongs in the scene, or in `people`, before `getReady` is done. Shader errors are only reported with `?check` or `?still`.
 - `src/painting.js` paints the wood, cloth and other textures in two workers (`src/painter.js`); the recipes are in `src/paint.js` and `src/kitchen/paint.js`. `src/picture.js` opens the characters' pictures beside the page.
 - **Run `npm run pack` after changing a model's `.json`** (wander, lotus, daisy-home, metachan, lumo, bases, finish). The `.json` is the source for tools and tests; the house loads the `.bin` beside it, a quarter of the size (`src/model.js`). `npm test` fails if one is out of date.
@@ -163,8 +166,9 @@ One closet for everyone (`src/wardrobe/`): every character can wear every outfit
 - Each part of an outfit is tagged with a slot (`as('top', ...)`), and `slots` names the pieces. A choice is `{ top: 'knit', bottom: 'uniform', handL: 'gown' }`; `pieces.js` keeps it sound. Where a slot is empty, the plain T-shirt, shorts and socks of `under.js` show, so nobody is ever undressed.
 - `resize.js` changes the size and place of a piece: `size: { bottom: 1.2, 'bottom.wide': 1.1, 'top.arm': 0.5, 'bottom.crop': 0.2, 'head.turn': 15 }`. `sizes(slot, id)` lists what can be changed and how far; `shape` in an outfit says where its hem is and whether it has sleeves or trouser legs.
 - 「匯入衣服」 opens a player's own clothes: `open.js` reads .fbx, .glb, .vrm, .zip and .unitypackage and finds the skeleton and the body the clothes were made on, `brought.js` sorts the parts into slots and fits them to whoever wears them. The file stays in the player's browser (IndexedDB, `wonderland-clothes`). See how a file turns out with `node tools/closet.cjs <folder> --bring=<file> lotus:mine wander:mine`.
-- To add an outfit: add it to `OUTFITS` in `outfits.js` and a set for Lumo in `lumo.js`, look at it with `node tools/closet.cjs <folder> lotus:<id> wander:<id> ...` (standing, walking, sitting), then run `tools/closet-cards.sh` for the pictures in the menu.
-- Tests: `node tests/closet.mjs`, `node tests/brought.mjs`, and `node tools/wardrobe.cjs` in a browser.
+- `reach.js` keeps hands out of thick clothes: for each character and outfit a row of numbers says how much higher the hands lie on the lap and the knees and how far the arms hang out. A hand sinks into a coat: raise its number. They are set once when something is put on, so they cost nothing while playing. Daisy's wide cuffs were put round the hands by `tools/cuffs.mjs`, and turn with them.
+- To add an outfit: add it to `OUTFITS` in `outfits.js` and a set for Lumo in `lumo.js`, look at it with `node tools/closet.cjs <folder> lotus:<id> wander:<id> ...` (standing, walking, sitting; add `:crouch` for crouching), give it a row in `reach.js`, then run `tools/closet-cards.sh` for the pictures in the menu.
+- Tests: `node tests/closet.mjs`, `node tests/reach.mjs` (no hand goes through the clothes), `node tests/brought.mjs`, and `node tools/wardrobe.cjs` in a browser.
 
 The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/lotus.js`, files in `src/lotus/six/`, `longskirt.js` for the floor-length skirt, `wings.js`); everything else goes over the first. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room.
 
@@ -180,13 +184,54 @@ Whoever you are not lives in the house by themselves, and you can wave, chat, hu
 - `hands.js` is walking hand in hand (key G). It steers whoever you hold beside you, behind you where a door or the stairs are narrow, and gives both arms one point to reach for, `acts.link`, so it fits any two heights. `WIDE` is the room between two shoulders, `RUN` how fast you can run together. Lumo takes your hand with a paw (G) or lies in your arms (2); while he does, `mind.led` in `src/lumo/mind.js` says where he is.
 - Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms. `node tests/unseen.mjs`: whoever gets up while nobody looks still finds the way to their own seat. `node tests/hands.mjs` walks every pair about, up and down the stairs, and measures how far apart the palms are; `node tests/hands.mjs 7 pets` does Lumo only.
 
+## Faces
+
+`src/face/` moves a face: each eye blinks by itself with the steps in between, the irises look about, brows and mouth make expressions, and the mouth moves with talking. So far Wander has one; the others blink with their second picture as before.
+
+- `wander.js` is his face as shapes, traced from `src/wander/face.webp` and `shut.webp`. `paint()` draws it on a canvas over his face without eyes and mouth (`src/maker/faces/wander/blank.webp`). At rest he wears the picture itself.
+- `face.js` moves it: `REST` lists everything that can move, `FEELINGS` the expressions, `MOUTHS` the mouth shapes, `WITH` what the face does with a gesture. It draws only when something changed. `face.drive = { shutL: 1, open: 0.4 }` lets something outside, such as a camera, move any part; null lets go.
+- `page.js` has the row 你的表情 on the 動作 page and the keys 5 to 9.
+- With another face, eyes, mouth or skin tone from the character creator, that picture only blinks.
+- Another face: a file like `wander.js`, a line in `DRAWN`, and `createFace` where the figure is made.
+- Tests: `node tests/face.mjs`, and `node tools/face.cjs [folder]` in a browser.
+
+## Camera motion capture
+
+A tablet or phone is the camera, and you move whoever you are: head, arms, and with Wander the face and the fingers. Walking stays on the keys. The picture never leaves the tablet; it sends only numbers. It works where the house runs from the small server in `tools/live/`, not on the website.
+
+- `camera/` is the page for the tablet. `camera.js` runs the tracker (MediaPipe) in workers, tries once which way is fastest on that device, and sends the result. `track.js` turns what the tracker finds into `{ face, head, arms }`. The fingers have a worker of their own and are only looked for while a wrist is in the picture, because they are the most work; the line under the picture shows how often each part is followed. Everything is measured from how you looked when you pressed 對正.
+- `src/live/live.js` checks what arrives, holds back small shaking, and moves the bones: `motion.live`, after walking and gestures, before a pose set by hand. The face goes to `face.drive`. How strongly each part follows is in `apply`.
+- Hand at the face: angles alone leave a gap, because your arms and head are not as long and as large as theirs. `nearOf` in `track.js` says where the hand is as seen from your face, and `atFace` in `live.js` puts it at the same place on their face; `clear` keeps it out of the head. If it stays too far off or sinks in, change `SKIN` (in metres).
+- Fingers: `src/live/fingers.js` adds finger bones to Wander's hands the first time fingers are followed, and `hand-shape.js` says which point of the hand follows which finger. How far a finger may bend is `LIMIT`. Daisy, Lotus, Metachan and Lumo have hands of another shape, so theirs stay as they are; each needs a file like `hand-shape.js`.
+- `src/live/page.js` has the rows of 鏡頭動捕 on the 動作 page. Each part can be switched off by itself.
+- `tools/live/server.ps1` serves the house to this computer only, and to the Wi-Fi only the camera page, over https with a certificate it makes itself, because a browser gives a page the camera only over https. That is why the tablet warns once. Movement is taken only with the key in the scanned code.
+- `bash tools/live/build.sh <zip>` makes the folder for Windows from the last commit.
+- Tests: `node tests/live.mjs`, and `node tools/live.cjs` with the server running.
+
+### Speed test for motion capture
+
+`tools/speed-test/` is a page of its own, not part of the house. It shows how many times a second a phone or tablet can follow a face, a head and arms. It follows a picture that comes with it (`person.jpg`, a NASA photo in the public domain), one part per page load, because a phone with little memory closes the page while its camera app is open. A clip filmed beforehand can be chosen instead; it stays on the phone, and the page's security rule lets it reach no other address. (A browser gives a page the live camera only over https.)
+
+- `bash tools/speed-test/build.sh <folder>` fetches the tracker (MediaPipe) and its models.
+- `python3 tools/speed-test/laptop.py <test copy> <folder> <zip>` makes the folder that starts with a double-click on Windows.
+- What to measure is the list `TESTS` in `speed.js`.
+
+### Head movement from Galaxy Buds2
+
+`tools/buds-test/` is a small test for Windows, not part of the house. `buds.ps1` reads over Bluetooth how the head turns (it needs nothing installed and changes nothing in the earbuds), and `page.html` shows the angles and how far they have drifted after a minute.
+
+- The page learns left-right and up-down from the first turn and the first nod, so it doesn't matter how the earbud sits.
+- `python3 tools/buds-test/laptop.py <zip>` makes the folder to double-click.
+- `node tools/buds.cjs <pwsh>` tests all of it with a stand-in for the earbuds (`tests/buds.py`).
+
 ## Jumping, crouching, lying down and stairs
 
 Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
 
 - `src/moves.js` holds the rules: how high a jump goes, how fast each way of moving is, how much room it needs. Under something low nobody can stand up, and nobody lies down where there is no floor for it. `src/player.js` uses it for walls, falling and landing on furniture.
-- `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo has their own in `src/lumo/visit.js`.
+- `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo moves in another way, see below.
 - The body goes up stairs along a smooth slope, so the picture doesn't shake, and only the feet know the real steps. `ground.tread` in `src/wander/walker.js` says where the next step is before the foot leaves the floor. So each foot is lifted for its own step, and comes down in the middle of it. The steps set the length of the stride, running takes two at a time, and the body slows down a little.
+- **Lumo** flies: hold Space to go up and X to go down, let go to stay at that height. On the floor Lumo walks on four paws, stairs too, and Space takes off again. Z lies down. `src/lumo/fly.js` holds the rules: how fast (`PACE`), how high outdoors (`TOP`), and what is in the way. `player.y` stays the floor under Lumo, and `player.flight.lift` is the height above it. `paddle` in `src/lumo/move.js` is the walk; `STRIDE` is how far one round of the paws goes, so change it together with the angles of the legs or the paws will slide. As a resident Lumo comes down for a stroll now and then: `stroll` in `src/lumo/mind.js`. `node tests/fly.mjs` checks the flying.
 - `node tests/moves.mjs` checks this for everyone: no foot sinks in or hangs over a step, and no jump ends inside a wall. `node tools/moves.cjs <folder>` makes film strips.
 
 ## Poses and motions

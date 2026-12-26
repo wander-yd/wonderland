@@ -13,7 +13,6 @@ import { dressLumo } from '../wardrobe/lumo.js';
 import { createFinish } from '../finish/finish.js';
 
 const LONG = 0.68 / 0.585;                         // 68 cm from nose to tail, from the 58.5 cm he was modeled at
-const HOVER = 1.05;                               // how high he flies while you are him
 
 // also: places that are someone's, even while they are out.
 export async function createVisit(scene, lens, tracer, world, also = []) {
@@ -28,7 +27,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   function feel(dt, x, y, z) {                    // the lamps and the fire that reach him
     if ((wait -= dt) <= 0 || first) {
       wait = 0.15; const p = [x, y, z]; measure(tracer, p, felt, { base: [0.10, 0.10, 0.12], up: 0.35 });
-      tone(felt.sum, PINK, 0.5, 0.20, 0.38, 0.64, sum);     // warm, but still his own pink
+      tone(felt.sum, PINK, 0.35, 0.20, 0.38, 0.64, sum);     // warm, but still his own pink
     }
     const k = first ? 1 : 1 - Math.exp(-dt * 3); light.lerp(sum, k); lumo.sun.value.lerp(felt.dir, k).normalize(); lean(lumo.sun, felt, k); lumo.setLight(light); first = false;
   }
@@ -50,13 +49,13 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     g.visible = eye.distanceTo(ball.center) > 0.45 && (view.intersectsSphere(ball) || glass.sees(ball));
     if (g.visible) { const near = eye.distanceTo(ball.center) < inked; for (const o of outlines) o.visible = near; feel(dt, me.x, me.y + 0.05, me.z); }
   }
-  // While you are him: he flies where you go, settles on seats, and curls up on a bed.
-  const own = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, turn: 0, speed: 0, pose: 'hover', look: null, asleep: false, curious: false, eyes: 1 }; let begun = false;
+  // While you are him: he flies where you go, walks once he is on the floor (fly.js), settles on seats, and curls up on a bed.
+  const own = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, turn: 0, speed: 0, slope: 0, pose: 'hover', look: null, asleep: false, curious: false, eyes: 1 }; let begun = false;
   function play(dt, { player, rest, seen }) {
-    const s = rest.seat, k = s ? rest.share * rest.share * (3 - 2 * rest.share) : 0, seatY = s ? FLOOR_Y[s.f] + s.h + MID : 0, m3 = player.moves ?? { crouch: 0, prone: 0 }, up = player.y + HOVER - 0.5 * m3.crouch + (0.02 + MID - HOVER + 0.5) * m3.prone, y = up + (seatY - up) * k, far = !begun || Math.hypot(player.x - own.x, player.z - own.z) > 0.9, was = own.y, turned = Math.atan2(Math.sin(player.facing - own.facing), Math.cos(player.facing - own.facing));
-    own.y = far ? y : own.y + (y - own.y) * (1 - Math.exp(-dt * 7)); own.x = player.x; own.z = player.z; own.facing = player.facing; begun = true;
+    const s = rest.seat, k = s ? rest.share * rest.share * (3 - 2 * rest.share) : 0, seatY = s ? FLOOR_Y[s.f] + s.h + MID : 0, f = player.flight, up = f.alt + MID, y = up + (seatY - up) * k, walks = !s && f.walking, far = !begun || Math.hypot(player.x - own.x, player.z - own.z) > 0.9 || Math.abs(y - own.y) > 1.5, was = own.y, turned = Math.atan2(Math.sin(player.facing - own.facing), Math.cos(player.facing - own.facing));
+    own.y = far ? y : own.y + (y - own.y) * (1 - Math.exp(-dt * (walks ? 16 : 7))); own.x = player.x; own.z = player.z; own.facing = player.facing; begun = true;
     const e = 1 - Math.exp(-dt * 8); own.vx = s ? 0 : player.vx; own.vz = s ? 0 : player.vz; own.vy += ((far || !dt ? 0 : (own.y - was) / dt) - own.vy) * e; own.turn += ((far || !dt ? 0 : Math.max(-2.6, Math.min(2.6, turned / dt))) - own.turn) * e; own.speed = s ? 0 : player.speed;
-    own.pose = k > 0.35 ? (s.pose === 'lie' ? 'curl' : 'sit') : m3.prone > 0.6 && own.speed < 0.15 ? 'lie' : own.speed > 0.4 || m3.prone > 0.5 || m3.air ? 'glide' : 'hover'; own.asleep = s?.pose === 'lie' && rest.share === 1; own.eyes += ((own.asleep ? 0 : 1) - own.eyes) * (1 - Math.exp(-dt * 2.2));
+    own.pose = k > 0.35 ? (s.pose === 'lie' ? 'curl' : 'sit') : walks ? (f.lying ? 'lie' : 'walk') : own.speed > 0.4 ? 'glide' : 'hover'; own.slope = walks ? f.slope : 0; own.asleep = s?.pose === 'lie' && rest.share === 1; own.eyes += ((own.asleep ? 0 : 1) - own.eyes) * (1 - Math.exp(-dt * 2.2));
     move.update(dt, own); g.visible = seen; if (seen) { for (const o of outlines) o.visible = inked > 0; feel(dt, own.x, own.y + 0.05, own.z); }
   }
   // You become him, or he goes back to doing as he likes, from where you left him if that is somewhere he goes.

@@ -12,9 +12,9 @@ import { sources, flame, FIRE } from './light.js';
 import { feel as feelSky } from './sky/sky.js';
 import { roomAt } from './world.js';
 
-// Change these to taste. SIDES: how different the sides are, 0 to 1. RIM: how bright the edge gets against the light.
+// Change these to taste. SIDES: how different the sides are, 0 to 1. AWAY: how much of that the dark side gets, so that faces stay readable. RIM: how bright the edge gets against the light.
 // FLOOR: the part of the light that the floor gives back from below, warm from wood and pale from snow.
-export const SIDES = 0.62, RIM = 0.6, FLOOR = { wood: [0.34, 0.24, 0.16], snow: [0.5, 0.52, 0.58] };
+export const SIDES = 0.75, AWAY = 0.7, RIM = 1.1, FLOOR = { wood: [0.34, 0.24, 0.16], snow: [0.5, 0.52, 0.58] };
 const SKY = [0.22, 0.3, 0.46], MOST = 0.85, way = new THREE.Vector3(), all = new THREE.Color();
 
 // sum: the light from all round. dir: where most of it comes from. side: for red, green and blue, which way it leans and how much.
@@ -37,14 +37,14 @@ export const grey = c => Math.max(0.02, c.r * 0.3 + c.g * 0.59 + c.b * 0.11);
 export function tone(sum, own, keep, low, gain, most = 1, to = all) { const g = grey(sum); return to.copy(sum).multiplyScalar(1 / g).lerp(own, keep).multiplyScalar(Math.min(most, low + gain * g)); }
 
 const sides = sun => sun.side ??= { value: new THREE.Matrix3().set(0, 0, 0, 0, 0, 0, 0, 0, 0) };
-export function lean(sun, { side: [r, g, b] }, k = 1) {
-  const e = sides(sun).value.elements, put = (i, v) => { e[i] += (v - e[i]) * k; };      // one row for each colour, so that side * N asks all three at once
+export function lean(sun, { side }, k = 1) {
+  if (!side) return; const [r, g, b] = side, e = sides(sun).value.elements, put = (i, v) => { e[i] += (v - e[i]) * k; };      // one row for each colour, so that side * N asks all three at once
   [r, g, b].forEach((v, row) => { put(row, v.x); put(row + 3, v.y); put(row + 6, v.z); });
 }
 // The shader has N, the way the surface faces, and vE, the way to the eye, unless rim is false.
 export function bathe(s, sun, rim = true) {
   s.uniforms.side = sides(sun);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat3 side;')
-    .replace('#include <opaque_fragment>', `{ vec3 g = side * N; outgoingLight *= 1.0 + ${SIDES.toFixed(2)} * g;` + (rim ? `
+    .replace('#include <opaque_fragment>', `{ vec3 g = side * N; outgoingLight *= 1.0 + ${SIDES.toFixed(2)} * (max(g, 0.0) + ${AWAY.toFixed(2)} * min(g, 0.0));` + (rim ? `
   vec3 eye = normalize(vE); float edge = 1.0 - abs(dot(N, eye)); outgoingLight += (outgoingLight + 0.04 * diffuse) * max(side * (0.6 * N - eye), 0.0) * smoothstep(0.55, 0.80, edge) * ${RIM.toFixed(2)};` : '') + ' }\n#include <opaque_fragment>');
 }

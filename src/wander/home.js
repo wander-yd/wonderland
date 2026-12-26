@@ -32,7 +32,7 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
   function light(dt) {                                       // the lamps and the fire that reach him
     if ((wait -= dt) > 0) return; wait = 0.5; const p = [body.x, body.y + (rest.seat ? 0.85 : 1.2), body.z]; measure(tracer, p, felt);
   }
-  const remake = renewer(async l => dressed(await createWander(world, calm, l), () => him), next => { discard(group); him = next; ({ group, motion } = him); scene.add(group); group.visible = false; listen(); him.detail(level); if (!mine && !abroad) settle(); });
+  const remake = renewer(async l => dressed(await createWander(world, calm, l), () => him), next => { if (him.face) { if (next.face) next.face.feel = him.face.feel; him.face.dispose(); } discard(group); him = next; ({ group, motion } = him); scene.add(group); group.visible = false; listen(); him.detail(level); if (!mine && !abroad) settle(); });
   // Getting up from his place and going about the house on his own (src/life). rise(): he stands up, or sits down again. roam(true): from here on drive() says where he is.
   function rise(on = true) { risen = on; busy = 4; }
   function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (!on) { Object.assign(rest, { seat: null, share: 0, up: false }); body.speed = 0; rise(false); } return { x: body.x, y: body.y, z: body.z, facing: body.facing }; }
@@ -41,7 +41,7 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
     rise, roam, drive, get up() { return !rest.seat; }, get door() { return { ...front }; }, get motion() { return motion; },
     get him() { return him; }, remake, get tall() { return him.tall; }, hairBox: () => hairBox(him), detail(to) { level = to; him.detail(to); }, wear: v => him.wear(v), get wears() { return him.closet.wears; }, get seated() { return sits; }, get share() { return rest.share; },
     seat(on) { if (on === sits) return; sits = on; busy = 2.5; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ } },
-    away(on) { mine = on; risen = abroad = false; group.visible = false; if (!on) settle(); },
+    away(on) { mine = on; if (!on && him.face) him.face.feel = null; risen = abroad = false; group.visible = false; if (!on) settle(); },
     spot: () => abroad ? { x: body.x, y: body.y, z: body.z, facing: body.facing } : { ...front },
     play(dt, { player, rest, seen, felt, eye, who = null }) { him.update(dt, player, rest, felt, eye, who); group.visible = seen; },
     // eyes: how high yours are above your feet.
