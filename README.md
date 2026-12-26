@@ -172,7 +172,7 @@ Whoever you are not lives in the house by themselves, and you can wave, chat, hu
 - `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
 - Motions that players made themselves (`src/pose/`) get a slider for each resident, and a button for you.
 - Lumo has moods instead (`moods` in `src/lumo/mind.js`).
-- `hands.js` is walking hand in hand (key 5). It steers whoever you hold beside you, behind you where a door or the stairs are narrow, and gives both arms one point to reach for, `acts.link`, so it fits any two heights. `WIDE` is the room between two shoulders, `RUN` how fast you can run together. Lumo takes your hand with a paw (5) or lies in your arms (2); while he does, `mind.led` in `src/lumo/mind.js` says where he is.
+- `hands.js` is walking hand in hand (key G). It steers whoever you hold beside you, behind you where a door or the stairs are narrow, and gives both arms one point to reach for, `acts.link`, so it fits any two heights. `WIDE` is the room between two shoulders, `RUN` how fast you can run together. Lumo takes your hand with a paw (G) or lies in your arms (2); while he does, `mind.led` in `src/lumo/mind.js` says where he is.
 - Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms. `node tests/hands.mjs` walks every pair about, up and down the stairs, and measures how far apart the palms are; `node tests/hands.mjs 7 pets` does Lumo only.
 
 ## Jumping, crouching, lying down and stairs
