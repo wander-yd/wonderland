@@ -32,6 +32,7 @@ import { createHome as createDaisyHome, keepPlace as keepDaisysPlace } from './d
 import { createMetachanHome } from './metachan/home.js';
 import { createHome as createWanderHome, keepPlace as keepWandersPlace } from './wander/home.js';
 import { createCast } from './cast.js';
+import { addGuests } from './guest/upload.js';
 
 const $ = id => document.getElementById(id), view = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' });
@@ -130,6 +131,9 @@ const cast = createCast({ world, player, camera, rest, scene, quality, wish: wis
 menu.add({ tab: 'walk', kind: 'pick', zh: '你是', options: () => cast.list().map(p => [p.id, p.zh]), get: () => cast.who, set: async id => { await cast.play(id); } });
 const pickWho = () => { if (menu.isOpen && !$('page-walk').hidden) return menu.open(false); menu.open(true); menu.show('walk'); };
 $('who').addEventListener('click', pickWho);
+// Models that players bring themselves. The rows come right under the names.
+let lastWho = wish.get('who'); try { lastWho ??= localStorage.getItem('wonderland:who'); } catch { /* storage is off */ }
+const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0.3 : 1, asked: still ? null : lastWho, touch: matchMedia('(pointer:coarse)').matches }).catch(e => console.warn('No uploads:', e));
 menu.add({ tab: 'walk', kind: 'pick', zh: '視角', options: [[false, '跟在後面'], [true, '第一人稱']], get: () => !camera.zoom, set: setZoom });
 menu.add({ tab: 'walk', kind: 'switch', zh: '平面圖', get: () => !$('map').hidden, set: setMap });
 menu.add({ tab: 'walk', kind: 'button', zh: '回客廳', run: goHome });
@@ -275,7 +279,7 @@ function frame(now) {
   painting = paintNext() > 0;
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, step, draw: () => renderer.render(scene, lens), info: renderer.info };
+window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, step, draw: () => renderer.render(scene, lens), info: renderer.info };
 if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();
