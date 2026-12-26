@@ -1,6 +1,7 @@
 // Metachan at home: puts her at her place in each look of her room, in the light of that room.
 // She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
 import * as THREE from 'three';
+import { glass } from '../mirror.js';
 import { FLOOR_Y } from '../layout.js';
 import { roomAt, furnish } from '../world.js';
 import { upstairs } from '../room/shapes-of.js';
@@ -79,7 +80,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
     // Drawn only when she could be seen: through the windows, or from upstairs close by.
     const spot = roomAt(player.x, player.y + 0.5, player.z), out = spot.id === 'forest' || spot.id === 'petyard';
     ball.center.set(group.position.x, floor + 0.85, group.position.z); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-    group.visible = (out || player.y > 1.9 && Math.hypot(player.x - group.position.x, player.z - group.position.z) < 10) && view.intersectsSphere(ball);
+    group.visible = (out || player.y > 1.9 && Math.hypot(player.x - group.position.x, player.z - group.position.z) < 10) && (view.intersectsSphere(ball) || glass.sees(ball));
     if (!group.visible && busy < 0) return;
     her.update(dt, watch !== undefined ? watch : spot.id === 'reserved' ? who.set(player.x, player.y + camera.eye, player.z) : null); if (group.visible) feel(dt);
   }
