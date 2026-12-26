@@ -29,7 +29,7 @@ function picture() {                                  // hills, pines and a lake
 }
 const DRAWN = { books, picture };                   // drawn at once, with a brush
 
-export const clock = { flicker: { value: 1 } };
+export const clock = { flicker: { value: 1 }, dots: { value: 1 } };     // dots: how large soft points are drawn, for a picture of another size than the screen
 // Reads the baked light: three parts lamp and sky colour, one part fire.
 export function lit(material, range) {
   material.onBeforeCompile = s => {

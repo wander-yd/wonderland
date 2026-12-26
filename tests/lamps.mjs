@@ -1,6 +1,6 @@
 // node tests/lamps.mjs : every lamp can be reached, and the light without it is right.
 import assert from 'node:assert/strict';
-const { buildWorld } = await import('../src/world.js'), L = await import('../src/layout.js'), { createPlayer } = await import('../src/player.js'), { places, recall, createLamps } = await import('../src/lamps/lamps.js'), { createMix, unpackLamps } = await import('../src/lamps/mix.js');
+const { buildWorld, furnish } = await import('../src/world.js'), { upstairs } = await import('../src/room/shapes-of.js'), L = await import('../src/layout.js'), { createPlayer } = await import('../src/player.js'), { places, recall, createLamps } = await import('../src/lamps/lamps.js'), { createMix, unpackLamps } = await import('../src/lamps/mix.js');
 const world = buildWorld(), player = createPlayer(world), bytes = t => Uint8Array.from(Buffer.from(t, 'base64'));
 
 // Each switch has lamps, each switched lamp a switch, and there is somewhere to stand for each.
@@ -11,6 +11,12 @@ const lamps = createLamps({ parts: {}, sources: [], rooms: [], bulbs() {} });
 for (const { s, points } of places()) for (const { p: [x, y, z] } of points) {
   let found = false; for (let r = 0.1; r < 1.15 && !found; r += 0.1) for (let a = 0; a < 6.28 && !found; a += 0.26) { const q = { x: x + Math.cos(a) * r, y, z: z + Math.sin(a) * r }; found = !player.blocked(q.x, q.z, y) && lamps.near(q)?.s === s; }
   assert(found, `no place to stand at ${s} (${x}, ${z})`);
+}
+// The lamps of a room that changes its look, in every look.
+for (const at of ['room', 'daisy', 'meta', 'game']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
+  const look = await import(`../src/${at}/${id}.js`), own = createLamps({ parts: {}, sources: [], rooms: [{ id: { room: 'lotus', daisy: 'daisy', meta: 'reserved', game: 'game' }[at], room: { look } }], bulbs() {} }), y = L.FLOOR_Y[look.floor ?? 1], w = buildWorld(), put = furnish(upstairs(look.blocks)); for (const k in put) w[k].push(...put[k]);
+  const p = createPlayer(w); let spots = 0; for (const l of look.lamps) for (let r = 0; r < 1.15; r += 0.15) for (let a = 0; a < 6.28; a += 0.4) { const q = { x: l.at[0] + Math.cos(a) * r, y, z: l.at[2] + Math.sin(a) * r }; if (!p.blocked(q.x, q.z, y) && own.near(q)?.s.startsWith('look:')) spots++; }
+  assert(spots > 5, `no place to switch the lamps of ${at}/${id}`);
 }
 assert.equal(lamps.near({ x: 9, y: 0, z: 4.6 }), null);
 // Plates hang on a wall, clear of doors.

@@ -42,7 +42,8 @@ export function createLamps({ parts, sources, rooms, bulbs, changed }) {
     near(p) {
       const here = roomAt(p.x, p.y + 0.5, p.z).id; let best = REACH, hit = null; const look = (x, y, z, room, s, zh) => { const d = Math.hypot(p.x - x, p.z - z); if (room === here && d < best && Math.abs(p.y - y) < 0.7) { best = d; hit = { s, zh }; } };
       for (const { s, zh, points } of spots) for (const { p: [x, y, z], room } of points) look(x, y, z, room, s, zh);
-      for (const r of rooms) { const l = r.room.look.lamps, seen = l.filter(v => v.k !== 'none'); for (const v of seen.length ? seen : l) look(v.at[0], 3, v.at[2], r.id, LOOK + r.id, '房間的燈'); }
+      for (const r of rooms) { const l = r.room.look.lamps, seen = l.filter(v => v.k !== 'none' || v.near);   // near: you can switch them there, though nothing hangs there
+        for (const v of seen.length ? seen : l) look(v.at[0], FLOOR_Y[r.room.look.floor ?? 1], v.at[2], r.id, LOOK + r.id, '房間的燈'); }
       return hit;
     },
     words: ({ s, zh }) => t(off.has(s) ? '開燈・{lamp}' : '關燈・{lamp}', { lamp: t(zh) }),

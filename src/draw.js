@@ -1,6 +1,6 @@
 // Turns the shapes into meshes and gives them their baked light.
 import * as THREE from 'three';
-import { createMaterial } from './materials.js';
+import { clock, createMaterial } from './materials.js';
 import { isSkin, skin } from './kitchen/surface.js';
 import { RANGE } from './light.js';
 import { mixInto } from './lamps/mix.js';
@@ -55,9 +55,9 @@ export function drawGlows(house) {
     if (!list.length) return;
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap(p => p.slice(0, 3)), 3)); b.setAttribute('size', new THREE.Float32BufferAttribute(list.map(p => p[3] ?? size), 1));
     const m = new THREE.PointsMaterial({ map, size: 1, color: new THREE.Color(1 * k, 0.6 * k, 0.26 * k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
-    m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('uniform float size;', 'attribute float size;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz *= 1.0 - min(0.5, (0.12 + size * 0.2) / max(0.3, -mvPosition.z)); gl_Position = projectionMatrix * mvPosition;'); };
-    const p = new THREE.Points(b, m); p.frustumCulled = false; p.renderOrder = 3; group.add(p);
+    m.onBeforeCompile = s => { s.uniforms.dots = clock.dots; s.vertexShader = s.vertexShader.replace('uniform float size;', 'attribute float size; uniform float dots;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz *= 1.0 - min(0.5, (0.12 + size * 0.2) / max(0.3, -mvPosition.z)); gl_Position = projectionMatrix * mvPosition;').replace('#include <logdepthbuf_vertex>', 'gl_PointSize *= dots;\n#include <logdepthbuf_vertex>'); };
+    const p = new THREE.Points(b, m); p.renderOrder = 3; group.add(p);
   };
   // Each glow knows its lamp. One that is off waits far below.
   points(house.glows, 1, 1.5); const lit = house.glows.length ? group.children[0].geometry.attributes.position : null;
