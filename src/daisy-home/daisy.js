@@ -44,6 +44,7 @@ export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
   // Looking: the head follows within what a neck can do; when that isn't enough the chest helps a little, later than the head.
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, allow: true }, eye = new THREE.Vector3();
   function look(dt, who) {
+    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0; gaze.on = false;
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - body.facing);

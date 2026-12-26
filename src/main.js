@@ -35,6 +35,7 @@ import { createCast } from './cast.js';
 import { addMaker, lookOf } from './maker/page.js';
 import { createFrame } from './maker/frame.js';
 import { addGuests } from './guest/upload.js';
+import { addPosing } from './pose/page.js';
 import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
@@ -118,8 +119,9 @@ const resize = () => { renderer.setPixelRatio(quality.now.res); renderer.setSize
   // With the menu open, the picture moves into the part of the screen that is still free.
   if (document.body.classList.contains('menu')) { const b = $('menu').getBoundingClientRect(), tall = b.width > innerWidth * 0.8; lens.setViewOffset(innerWidth, innerHeight, tall ? 0 : (innerWidth - b.left) / 2, tall ? (innerHeight - b.top) / 2 : 0, innerWidth, innerHeight); } else lens.clearViewOffset();
   lens.updateProjectionMatrix(); };
+let posing = null;
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
-const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) guide.done(); if (!on || tab !== 'maker') pull.off(); if (!on) view.focus({ preventScroll: true }); } });
+const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) guide.done(); if (!on || tab !== 'maker') pull.off(); posing?.open(on && tab === 'pose'); resize(); if (!on) view.focus({ preventScroll: true }); } });
 addEventListener('resize', () => { quality.moved(); resize(); });
 let drawnAt = 0;
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); });
@@ -136,6 +138,7 @@ const cast = createCast({ world, player, camera, rest, scene, quality, wish: wis
 menu.add({ tab: 'walk', kind: 'pick', zh: '你是', options: () => cast.list().map(p => [p.id, p.zh, !!p.load]), get: () => cast.who, set: async id => { await cast.play(id); } });
 const pickWho = () => { if (menu.isOpen && !$('page-walk').hidden) return menu.open(false); menu.open(true); menu.show('walk'); };
 $('who').addEventListener('click', pickWho);
+const pickPose = () => { if (posing.on) return menu.open(false); menu.open(true); menu.show('pose'); };
 // Models that players bring themselves. The rows come right under the names.
 let lastWho = wish.get('who'); try { lastWho ??= localStorage.getItem('wonderland:who'); } catch { /* storage is off */ }
 const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0.3 : 1, asked: still ? null : lastWho, touch: matchMedia('(pointer:coarse)').matches }).catch(e => console.warn('No uploads:', e));
@@ -143,7 +146,7 @@ menu.add({ tab: 'walk', kind: 'pick', zh: '視角', options: [[false, '跟在後
 menu.add({ tab: 'walk', kind: 'switch', zh: '平面圖', get: () => !$('map').hidden, set: setMap });
 menu.add({ tab: 'walk', kind: 'button', zh: '回客廳', run: goHome });
 const guide = addGuide({ menu, hint: $('help') });
-addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') setMap(); if (e.code === 'KeyC') pickWho(); if (e.code === 'KeyF') sitOrStand(); if (e.code === 'KeyE') useThing(); } });
+addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.target.type === 'text') return; if (e.code === 'KeyP') pickPose(); if (e.code === 'KeyC') pickWho(); if (posing.on) return; if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') setMap(); if (e.code === 'KeyF') sitOrStand(); if (e.code === 'KeyE') useThing(); } });
 
 // Sitting down and getting up, by key or by the button that appears near a seat.
 const sitButton = $('rest');
@@ -250,12 +253,21 @@ const lookAtMe = what => { camera.yaw = player.facing + (what === 'back' ? Math.
 const maker = addMaker({ menu, cast, people: everyone, view: lookAtMe, frame: pull });
 const wardrobe = addCloset({ menu, tab: 'maker', chosen: maker.wearing, people: everyone });
 
+// Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
+const figures = { wander: () => wanderHome?.him.motion, lotus: () => home?.her.motion, daisy: () => daisyHome?.her.motion, metachan: () => metachanHome?.her.motion, lumo: () => lumo?.move }, homes = { wander: () => wanderHome, lotus: () => home, daisy: () => daisyHome, metachan: () => metachanHome };
+const here = () => cast.list().flatMap(p => {
+  const you = p.id === cast.who, motion = figures[p.id] ? figures[p.id]() : you ? p.here?.figure?.motion : null; if (!motion) return [];
+  if (you) return [{ id: p.id, zh: p.zh, own: !!p.load, motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 ? 'walks' : 'stands' }];
+  const at = motion.rig?.group.position, seated = !!homes[p.id]?.()?.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
+});
+posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who });
+
 let time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2);
   if (!seated) player.update(dt, go.x, go.z, go.run);
-  camera.update(dt, player);
+  posing.step(dt); camera.update(dt, posing.focus ?? player);
   walked += player.speed * dt;
   figure.position.set(player.x, camera.y + Math.abs(Math.sin(walked * 3.2)) * 0.035 * Math.min(1, player.speed), player.z);
   const pose = seated && rest.share > 0.5 ? rest.seat.pose : 'stand'; figure.pose(pose);
@@ -278,7 +290,7 @@ function step(dt) {
   flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
   offer(); offerLook(); offerSwap(); for (const r of rooms) r.room.update(quick ? 0 : time); fridge.update(dt, player, quick); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
-  drawMap(player); trees.update(lens); lens.updateMatrixWorld(); pull.update();
+  drawMap(player); trees.update(lens); lens.updateMatrixWorld(); pull.update(); posing.draw();
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -290,7 +302,7 @@ function frame(now) {
   painting = paintNext() > 0;
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, maker, pull, step, draw: () => renderer.render(scene, lens), info: renderer.info };
+window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw: () => renderer.render(scene, lens), info: renderer.info };
 if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();

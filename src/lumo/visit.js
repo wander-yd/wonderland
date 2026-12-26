@@ -44,7 +44,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   function update(dt, player, camera, seated) {
     lens.updateMatrixWorld(); lens.getWorldDirection(way);
     Object.assign(your, { x: player.x, y: player.y, z: player.z, facing: player.facing, speed: seated ? 0 : player.speed, seated }); cam.at[0] = lens.position.x; cam.at[1] = lens.position.y; cam.at[2] = lens.position.z; cam.way[0] = way.x; cam.way[1] = way.y; cam.way[2] = way.z; cam.own = camera.dist < 0.75;
-    const me = mind.update(dt, your, cam); move.update(dt, me);
+    const me = move.hold ? mind.me : mind.update(dt, your, cam); move.update(dt, me);      // posed by hand, he waits where he is
     ball.center.set(me.x, me.y, me.z); eye.copy(lens.position);
     view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
     g.visible = eye.distanceTo(ball.center) > 0.45 && view.intersectsSphere(ball);

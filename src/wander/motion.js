@@ -204,8 +204,11 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   function advance(dt, b, seat, calm) {
     const n = seat || st.fresh || Math.hypot(b.x - st.x, b.z - st.z) > 0.9 ? 1 : Math.min(6, Math.ceil(dt * 60 - 0.2)), from = { x: st.x, y: seen.y, z: st.z, facing: st.facing };
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
-    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y;
+    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; api.act?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
   }
   const seen = { y: 0 };
-  return { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; } };
+  // What may have the last word over the bones: act, a gesture or a motion, and after it hold, a pose set by hand (src/pose/). Each is null or
+  // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free).
+  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, act: null, hold: null, get free() { return !!(api.act?.legs || api.hold?.legs); } };
+  return api;
 }
