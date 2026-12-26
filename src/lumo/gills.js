@@ -1,0 +1,45 @@
+// Soft gills. Each gill hangs from one bone; here its tip lags behind that bone like a feather in slow water, and the vertex shader bends everything between.
+import * as THREE from 'three';
+
+const PETAL = 130, RING = 10;                      // lumo.json lists a gill petal by petal, each 13 rings of 10 points from its root to its tip
+// Safe to change. SPRING: how fast a tip comes back. AIR: how much the air holds it, so it trails. OWN: how soon it stops swinging. MOST: how far it can bend, in metres. SAG: how much it hangs.
+const SPRING = 62, AIR = 6.5, OWN = 3.0, MOST = 0.15, SAG = 0.016;
+
+// Call before anything else changes the materials. Returns update(dt), to be called once Lumo's bones are in place.
+export function createGills({ group, bones, meshes }, lines) {
+  const all = [], clock = { value: 0 }, way = new THREE.Vector3(), goal = new THREE.Vector3(), turn = new THREE.Matrix3(), size = new THREE.Vector3();
+  for (const name in meshes) if (name.startsWith('gill')) {
+    const mesh = meshes[name], g = mesh.geometry, P = g.attributes.position, n = P.count, i = mesh.skeleton.bones.indexOf(bones[name]), root = new THREE.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[i].clone().invert()), tip = new THREE.Vector3(), p = new THREE.Vector3(); let far = 0;
+    for (let v = 0; v < n; v++) { const d = p.fromBufferAttribute(P, v).distanceTo(root); if (d > far) { far = d; tip.copy(p); } }
+    // petal: along it 0..1, across it -1..1, which one it is, and how far from the root of the gill, 0..1.
+    const petal = new Float32Array(n * 4);
+    for (let v = 0; v < n; v++) petal.set([(Math.floor(v % PETAL / RING) / 12) ** 0.9, Math.cos(v % RING / RING * Math.PI * 2), Math.floor(v / PETAL) + (name.charCodeAt(4) - 65) * 9, Math.min(1, p.fromBufferAttribute(P, v).distanceTo(root) / far)], v * 4);
+    // breadth: from the middle of its ring to each point, so that a petal can be drawn broader and frayed (src/finish).
+    const breadth = new Float32Array(n * 3), mid = new THREE.Vector3();
+    for (let v = 0; v < n; v += RING) { mid.set(0, 0, 0); for (let k = 0; k < RING; k++) mid.add(p.fromBufferAttribute(P, v + k)); mid.divideScalar(RING); for (let k = 0; k < RING; k++) p.fromBufferAttribute(P, v + k).sub(mid).toArray(breadth, (v + k) * 3); }
+    g.setAttribute('petal', new THREE.BufferAttribute(petal, 4)); g.setAttribute('breadth', new THREE.BufferAttribute(breadth, 3));
+    const one = { bone: bones[name], tip: tip.sub(root), at: new THREE.Vector3(), speed: new THREE.Vector3(), bend: { value: new THREE.Vector3() }, fresh: true }; all.push(one);
+    for (const m of [mesh.material, lines[name].material]) {
+      const first = m.onBeforeCompile, key = m.customProgramCacheKey();
+      m.onBeforeCompile = (s, r) => {
+        first.call(m, s, r); s.uniforms.bend = one.bend; s.uniforms.clock = clock;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 petal; uniform vec3 bend; uniform float clock;')
+          .replace('#include <skinning_vertex>', `{ float far = petal.w, w = clock * 1.9 - far * 3.4 + petal.z * 0.9;
+  transformed += bend * far * sqrt(far) * (0.75 + 0.5 * fract(petal.z * 0.618)) + objectNormal * (0.0085 * far * sin(w) + 0.0035 * petal.x * petal.y * sin(w * 1.7 + 1.0)); }\n#include <skinning_vertex>`);
+      };
+      m.customProgramCacheKey = () => key + ' soft';
+    }
+  }
+  function update(dt, calm = 1) {
+    if (!(dt > 0)) return; clock.value = (clock.value + dt * calm) % 1000; group.updateMatrixWorld(true); const steps = Math.min(6, Math.ceil(dt * 90)), h = Math.min(dt, 0.066) / steps; size.setFromMatrixScale(group.matrixWorld);
+    for (const o of all) {
+      goal.copy(o.tip).applyMatrix4(o.bone.matrixWorld); goal.y -= SAG * size.y;
+      if (o.fresh || goal.distanceTo(o.at) > 0.6) { o.at.copy(goal); o.last = (o.last ?? new THREE.Vector3()).copy(goal); o.speed.set(0, 0, 0); o.fresh = false; }      // just arrived, or moved to another place at once
+      way.copy(goal).sub(o.last).divideScalar(dt);
+      for (let i = 0; i < steps; i++) { const k = (i + 1) / steps; for (const a of ['x', 'y', 'z']) { const to = o.last[a] + (goal[a] - o.last[a]) * k; o.speed[a] += ((to - o.at[a]) * SPRING - o.speed[a] * AIR - (o.speed[a] - way[a]) * OWN) * h; o.at[a] += o.speed[a] * h; } }
+      o.last.copy(goal); goal.y += SAG * size.y; const b = o.bend.value.copy(o.at).sub(goal).divideScalar(size.y); b.multiplyScalar(MOST / (MOST + b.length()));
+      b.applyMatrix3(turn.setFromMatrix4(o.bone.matrixWorld).invert()).multiplyScalar(size.y);
+    }
+  }
+  return { update, bends: all.map(o => o.bend.value) };
+}
