@@ -182,7 +182,7 @@ async function butterfly(B) {
 const low = (bone, y, hips = 0.88) => /^(foot|toe)/.test(bone) ? 'shoes' : /^(upperLeg|lowerLeg|skirt)/.test(bone) || bone === 'hips' && y < hips ? 'bottom' : null;
 const side = (slot, x) => slot + (x > 0 ? 'L' : 'R');
 const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit', 'flow', 'skin']), arms = /^(hand|lowerArm|upperArm)/, body = b => !/^(head|hair|ahoge)/.test(b);
-const jacket = B => refit({ who: 'wander', art: 'wander/', bones: 'wander/wander', pieces: ['wander/wander'], pick: p => !HEAD.has(p.name) && (p.name === 'neck' ? { skin: true, test: (b, x, y) => y < 1.47 } : p.name === 'flat' ? (b, x, y) => body(b) && y < 1.5 : true),
+const jacket = B => refit({ who: 'wander', art: 'wander/', bones: 'wander/wander', pieces: ['wander/wander'], pick: p => !HEAD.has(p.name) && (p.name === 'neck' ? { skin: true, test: (b, x, y) => y < 1.415 } : p.name === 'flat' ? (b, x, y) => body(b) && y < 1.446 : true),
   slot: (n, b, y) => n === 'gloss' ? 'neck' : n === 'neck' || n === 'shirt' ? 'top' : n === 'leg' || n === 'plain' ? 'bottom' : low(b, y) ?? 'outer' }, B);
 const uniform = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her', pieces: ['lotus/six/uniform'], pick: p => p.name === 'skin' ? { skin: true, test: b => !arms.test(b) } : true,
   slot: (n, b, y) => n === 'skin' ? 'skin' : n === 'bow' ? 'neck' : n === 'sock' || /^lowerLeg/.test(b) ? 'legs' : n === 'skirt' ? 'bottom' : low(b, y, 0.95) ?? 'top' }, B);
