@@ -230,6 +230,16 @@ export const lamps = [
 ];
 export const fire = { at: [7.55, 0.42, 7.7], p: 7 };
 
+// Mirrors that reflect: the wall side they look to ('e' or 's'), where the glass is along that way (x or z),
+// and the panes, [from, to, bottom, top], along the wall and up from that floor.
+// frame: the glass has no frame of its own in src/house.js yet, so src/mirror.js makes one.
+export const mirrors = [
+  { id: 'dressing', f: 1, face: 'e', at: 12.649, panes: [[5.61, 6.27, 0.18, 1.84], [6.5, 7.16, 0.18, 1.84]] },   // on the wardrobe doors
+  { id: 'ensuite', f: 1, face: 's', at: 5.504, panes: [[15.55, 16.45, 1.25, 1.9]] },
+  { id: 'bath', f: 1, face: 's', at: 3.724, panes: [[1.85, 2.45, 1.25, 1.9]] },
+  { id: 'toilet', f: 0, face: 'e', at: 5.196, panes: [[2.15, 2.6, 1.15, 1.85]], frame: true },
+];
+
 export const outdoors = {
   bounds: [-31, -34, 49, 46],                   // the 80 x 80 m forest: x0, z0, x1, z1
   path: [[6.2, 12.6], [6.2, 15.5], [12, 18.5], [21, 17], [26, 8], [23, -4], [12, -11],
