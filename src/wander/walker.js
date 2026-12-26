@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { GROUND_Y } from '../world.js';
 import { FLOOR_Y } from '../layout.js';
 import { createSeating } from '../place.js';
-import { resize, createKnees } from '../shape.js';
+import { resize, sized, createKnees } from '../shape.js';
 import { buildFigure } from './figure.js';
-import { createMotion } from './motion.js';
+import { createMotion, MANNER } from './motion.js';
 import { createSprings } from './springs.js';
 import { dressUp } from '../wardrobe/wearers.js';
+import { make } from '../maker/make.js';
+import { hairChains } from '../maker/heads.js';
 
 export const TALL = 1;                                         // he is modeled at his real size: 167 cm and the soles of his shoes
 // The top of what a foot at x, z would land on, when the body is at height y. Real stair treads, not the slope the player glides on.
@@ -22,9 +24,9 @@ export const groundOf = world => {
 };
 const hair = names => names.map(n => ({ names: [n], stiff: 9, drag: 0.22, fall: 0, sway: 0.35, limit: 0.3, hair: true }));
 
-export async function createWander(world, calm = 1) {
+export async function createWander(world, calm = 1, shape = null) {
   const base = new URL('./', import.meta.url).href, res = await fetch(base + 'wander.json'); if (!res.ok) throw new Error('wander.json ' + res.status);
-  const fig = await buildFigure(resize(await res.json(), TALL), base, { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, { hang: -2.5 }), closet = dressUp(fig, 'wander', 'jacket');
+  const data = await res.json(), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit);
   let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.
   const keep = side => (p, i) => {
@@ -40,7 +42,8 @@ export async function createWander(world, calm = 1) {
     } else { z = Math.min(z, -0.15 - 0.012 * i); p.y = Math.max(p.y, ground(p.x, p.z, me.y) + 0.04); }
     p.x = me.x + x * c + z * s; p.z = me.z - x * s + z * c;
   };
-  const springs = createSprings(fig, [...hair(['hairF', 'hairB', 'hairL', 'hairR']), { names: ['ahoge'], hair: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }, { names: ['charm'], stiff: 0.6, drag: 0.06, fall: 9, limit: 0.9, sway: 0 },
+  const room = y => closet.body.wide(y / closet.scale).map((v, i) => v * closet.scale + (i === 2 ? -closet.room : closet.room));
+  const springs = createSprings(fig, [...(made.hair ? hairChains(made.hair, fig, { calm, room, seat: () => seat }) : [...hair(['hairF', 'hairB', 'hairL', 'hairR']), { names: ['ahoge'], hair: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }]), { names: ['charm'], stiff: 0.6, drag: 0.06, fall: 9, limit: 0.9, sway: 0 },
     { names: [0, 1, 2, 3, 4].map(i => 'extA' + i), stiff: 1.6, drag: 0.15, fall: 1.7, limit: 0.95, sway: 0.7 * calm, keep: keep(1) }, { names: [0, 1, 2, 3].map(i => 'extB' + i), stiff: 1.9, drag: 0.17, fall: 1.6, limit: 0.95, sway: 0.9 * calm, keep: keep(1) }]);
 
   const light = new THREE.Color(1, 1, 1), want = new THREE.Color(), own = new THREE.Color(1, 0.96, 0.92), to = new THREE.Vector3(); let lit = false;
@@ -87,5 +90,5 @@ export async function createWander(world, calm = 1) {
   }
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
   function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); }
-  return { ...fig, closet, wear: closet.wear, motion, springs, knees, gaze, update, detail, drape };
+  return { ...fig, tall: made.k, closet, wear: closet.wear, motion, springs, knees, gaze, update, detail, drape };
 }

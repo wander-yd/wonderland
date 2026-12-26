@@ -9,7 +9,7 @@ const files = new Map(), read = f => { if (!files.has(f)) files.set(f, fetch(bas
 
 // Scales what lies inside the body with it; what stands off it keeps its distance.
 const grow = (x, z, w, d, w1, d1) => { const r = Math.hypot(x / w, z / d); return r <= 1 ? [x / w * w1, z / d * d1] : [x / r / w * w1 + x - x / r, z / r / d * d1 + z - z / r]; };
-function mover(S, T, slack) {
+export function mover(S, T, slack) {
   const up = y => y > S.neck ? T.neck + y - S.neck : T.h(S.un(Math.max(y, 0))), aS = S.h(0), aT = T.h(0);
   const trunk = ([x, y, z]) => { const y1 = up(y), [w, f, b] = S.wide(y), [w1, f1, b1] = T.wide(y1), q = grow(x, z, w, z > 0 ? f : -b, w1, z > 0 ? f1 : -b1); return [q[0], y1, q[1]]; };
   const middle = (B, y) => { const [a, b, t] = y > B.knee ? ['lowerLegL', 'upperLegL', (y - B.knee) / (B.thigh[1] - B.knee)] : ['footL', 'lowerLegL', (y - B.h(0)) / (B.knee - B.h(0))], p = B.J(a), q = B.J(b), k = clamp(t); return [mix(p[0], q[0], k), mix(p[2], q[2], k)]; };
