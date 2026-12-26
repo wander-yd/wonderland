@@ -2,6 +2,7 @@
 // and your eyes there and back. No drawing here, so the tests can use it.
 import { FLOOR_Y, seats } from './layout.js';
 import { clearShare, EYE } from './camera.js';
+import { onPad, lieOn, rollOn, middle } from './roll.js';
 
 const REACH = { sit: 1.15, lie: 1.7, lounge: 1.75 }, UP = { sit: 0.74, lie: 0.42 };
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -35,7 +36,8 @@ export function outsideOf(world, s, zoom, yaw) {
 export function seatNear(world, p) {
   let best = null, far = Infinity;
   for (const s of seats) {
-    if (s.taken) continue;                                          // somebody sits there
+    if (s.taken || s.flat) continue;                                // somebody sits there, or only the others lie there
+    if (s.pad) { if (far > 0.6 && Math.abs(p.y - FLOOR_Y[s.f]) < 0.3 && onPad(s, p)) { best = s; far = 0.6; } continue; }      // anywhere on it, unless a real seat is right here
     const d = Math.hypot(s.at[0] - p.x, s.at[1] - p.z);
     if (Math.abs(p.y - FLOOR_Y[s.f]) > 0.3 || d > REACH[s.pose] || d >= far) continue;
     if (clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) < 1) continue;
@@ -56,7 +58,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
 
   r.sit = (s = r.near) => {
     if (r.seat || !s) return false;
-    r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s; r.near = null;
+    r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s.pad ? lieOn(s, player) : s; r.near = null;
     up = free = false; aim();
     player.vx = player.vz = player.vy = player.speed = 0;
     return true;
@@ -73,11 +75,14 @@ export function createRest(world, player, camera, seconds = 0.9) {
 
   Object.defineProperty(r, 'up', { get: () => up });                  // on the way back to standing
 
-  // moving: whether you are pushing to walk. Returns true while seated.
-  r.update = (dt, moving) => {
+  // moving: whether you are pushing to walk, go: where to. Returns true while seated.
+  r.update = (dt, moving, go = { x: 0, z: 0 }) => {
     if (!r.seat) { r.near = seatNear(world, player); return false; }
     if (!moving) free = true;                                        // the push that brought you here does not count
-    else if (free && r.share === 1) r.stand();
+    else if (free && r.share === 1 && !r.seat.pad) r.stand();
+    if (r.seat.pad) {                                                // here a push rolls you over instead of getting you up
+      const s = r.seat; if (up) s.roll = turn(s.roll) * Math.exp(-dt * 9); else if (r.share === 1 && (rollOn(s, free ? go : { x: 0, z: 0 }, dt, seats) || s.rolling)) { const [x, z] = middle(s); Object.assign(r.from, { x, z, facing: s.facing }); }
+    }
     r.share = Math.min(1, Math.max(0, r.share + (up ? -1.6 : 1) * dt / seconds));
     const k = smooth(r.share), s = r.seat, mix = (a, b) => a + (b - a) * k;
     player.x = mix(r.from.x, s.at[0]); player.z = mix(r.from.z, s.at[1]);

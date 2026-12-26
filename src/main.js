@@ -172,7 +172,8 @@ addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { 
 
 // Sitting down and getting up, by key or by the button that appears near a seat.
 const sitButton = $('rest');
-function sitOrStand() { if (rest.seat ? rest.stand() : rest.sit()) sound.sit(); }
+let rolled = false;
+function sitOrStand() { if (rest.seat ? rest.stand() : rest.sit()) sound.sit(); if (rest.seat?.pad && !rest.up && !rolled) { rolled = true; guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去'); } }
 sitButton.addEventListener('click', () => { sitOrStand(); view.focus(); });
 let offered = '';
 function offer() {
@@ -293,7 +294,7 @@ posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: 
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
-  const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2);
+  const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
   if (!seated) player.update(dt, go.x, go.z, go.run);
   // Through your own eyes and in front of a mirror, your body turns with your look, so that you face yourself.
   if (!seated && glass.on && !camera.dist && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;

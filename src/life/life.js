@@ -291,7 +291,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   // You take a controller as soon as you have settled before a game, and put it down when it goes off or you get up.
   let holding = null;
   function gaming() {
-    const a = mine(), on = rest.seat && !rest.up && rest.share === 1 && watching(rest.seat)?.mode === 'game'; if (holding && holding !== a) { if (holding.name === 'play') holding.stop(); holding = null; }
+    const a = mine(), on = rest.seat && !rest.up && rest.share === 1 && !rest.seat.rolling && watching(rest.seat)?.mode === 'game'; if (holding && holding !== a) { if (holding.name === 'play') holding.stop(); holding = null; }
     if (!a) return; if (!on) { if (holding && a.name === 'play') a.stop(); holding = null; } else if (!a.busy) { a.play('play', { long: Infinity }); holding = a; yours = null; }
   }
 

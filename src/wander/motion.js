@@ -3,6 +3,7 @@
 // Measured from the figure's own skeleton, so another character with the same bone names moves without changes.
 import * as THREE from 'three';
 import { WALK, RUN, roller, swingOf } from './gait.js';
+import { heightOf } from '../roll.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, smooth = (v, a = 0, b = 1) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), SIDES = [['L', 1], ['R', -1]];
@@ -118,10 +119,10 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       }
       // Shins longer than the seat is high go forward, so the knees stay level with the lap.
       const room = seat.h + M.seatThick + 0.05 - ankleH, shin = legs.L.l.length(), ahead = shin > room ? Math.min(0.3, Math.sqrt(shin * shin - room * room)) : 0;
-      const F = feet[s], lie = seat.pose === 'lie', long = seat.mirror ? -F.k : F.k, neat = seat.pose === 'lounge' && !M.casual, out = F.k * (low ? -0.1 : lie ? 0.1 : neat ? Math.min(0.05, M.seatOut) : M.seatOut), front = low ? 0.27 : lie ? 1.46 : neat && seat.along ? (long > 0 ? 0.70 : 0.62) * size : seat.along ? (long > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
+      const F = feet[s], lie = seat.pose === 'lie', long = seat.mirror ? -F.k : F.k, neat = seat.pose === 'lounge' && !M.casual, out = F.k * (low ? -0.1 : lie || seat.flat ? 0.1 : neat ? Math.min(0.05, M.seatOut) : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.flat ? 0.76 * size : neat && seat.along ? (long > 0 ? 0.70 : 0.62) * size : seat.along ? (long > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
       to.y = low ? seat.y + (F.k > 0 ? 0.11 : 0.06) : lie || seat.along ? seat.y + seat.h + 0.03 : Math.max(seat.y, seat.y + seat.h + 0.06 - legs.L.l.length() - ankleH - 0.02);
       const t = clamp((k - (F.k > 0 ? 0.05 : 0.35)) / 0.6, 0, 1), e = smooth(t); F.p.lerpVectors(st.rising ? F.keep : F.start, to, e); F.p.y += M.step * Math.sin(Math.PI * t) + (lie ? 0.35 * Math.sin(Math.PI * t) : 0);
-      F.yaw = (st.rising ? seat.from.facing : F.startYaw) + turn(seat.facing + F.k * (low ? -0.9 : M.toesOut) - (st.rising ? seat.from.facing : F.startYaw)) * e; F.pitch = lie ? mix(0, -1.25, smooth(k, 0.4, 1)) : neat && seat.along ? -0.35 * smooth(k, 0.4, 1) : seat.along && long > 0 ? -1.2 * smooth(k, 0.4, 1) : 0;
+      F.yaw = (st.rising ? seat.from.facing : F.startYaw) + turn(seat.facing + F.k * (low ? -0.9 : M.toesOut) - (st.rising ? seat.from.facing : F.startYaw)) * e; F.pitch = lie || seat.flat ? mix(0, -1.25, smooth(k, 0.4, 1)) : neat && seat.along ? -0.35 * smooth(k, 0.4, 1) : seat.along && long > 0 ? -1.2 * smooth(k, 0.4, 1) : 0;
     }
   }
 
@@ -200,6 +201,8 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
         [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, kn)); });
       }
     }
+    // Rolling over, about the line from head to feet.
+    if (seat?.roll) { const y0 = seat.y - st.y + seat.h + heightOf.flat; group.rotation.z = seat.roll; group.position.add(V(0, y0 + heightOf(seat.roll) - heightOf.flat, 0)).sub(V(0, y0, 0).applyQuaternion(group.quaternion)); }
     st.k = k; st.lie = lie;
   }
   // On a slow computer one picture covers a long stretch of walking, so it is worked out in smaller pieces.

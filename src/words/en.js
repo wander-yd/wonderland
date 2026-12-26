@@ -24,6 +24,7 @@ export default {
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room',
   '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '半躺・{seat}': 'Lounge · {seat}', '去遊戲室玩': 'Play in the game room',
+  '地板沙發': 'floor sofa', '在地板沙發上滾來滾去': 'Roll about on the floor sofa', '躺下後按 W A S D 或方向鍵，按 F 起身': 'Lie down, then press W A S D or the arrow keys. F gets you up', '躺下後左手拖曳，點「起身」起來': 'Lie down, then drag with your left hand. “Get up” gets you up', '按 WASD 或方向鍵滾來滾去': 'WASD or the arrow keys roll you about', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
   '電視': 'Television', '電視・{what}': 'TV · {what}', '關': 'Off', '遊戲': 'Game', '電影': 'Film', '我的影片': 'My video', '選一個影片檔': 'Choose a video file', '播放': 'Play', '影片音量': 'Video volume',
   '正在打開影片…': 'Opening the video…', '這個影片在這裡放不出來。MP4 或 WebM 通常可以。': 'This video can’t be played here. MP4 or WebM usually works.', '影片只在這個瀏覽器裡播放，不會傳到網上。重新開啟後要再選一次。': 'The video only plays in this browser and is never uploaded. After reopening the page, choose it again.',
   '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
