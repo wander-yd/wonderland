@@ -1,3 +1,4 @@
+// Daisy 房間的佈置：暗梅色房間。
 // One way Daisy's room can look: a dark plum room between a small bar and a library.
 // A bar-height counter with stools at the north window, books around the bed, low warm lamps.
 import { daisyKit, herThings, no, WINE, CRIMSON, BRASS } from './kit.js';

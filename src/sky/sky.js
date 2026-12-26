@@ -1,3 +1,4 @@
+// 選了哪個時間和天氣，並讓天空、霧、雪和光跟着變。
 // The time of day and the weather: what you chose, and everything that follows from it. The numbers are in times.js.
 //
 //   sky.now               { time, weather }, as chosen. time 'clock' goes by the clock of this device

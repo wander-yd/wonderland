@@ -1,3 +1,4 @@
+// 把平面圖變成看不見的方塊，用來擋住你。
 // Turns the layout into plain blocks. No drawing here, so the tests can use it.
 import { basinOf } from './bath/tub.js';
 import * as L from './layout.js';

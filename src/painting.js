@@ -1,3 +1,4 @@
+// 排隊畫花紋：先給模糊的，再換成清楚的。
 // The house opens with rough pictures, 16 points wide. The fine ones are painted here: two workers do it beside the page, or, where a browser has no such workers, the page itself does.
 import { fill as house } from './paint.js';
 import { fill as kitchen } from './kitchen/paint.js';

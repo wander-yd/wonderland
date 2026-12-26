@@ -1,3 +1,4 @@
+// 攝影模式：把按鈕全部藏起來。
 // Photo mode: one press hides everything but the picture. Walking, looking round and zooming go on, and so does a pose or the creator's camera.
 // H, Esc or a click or tap on the picture brings everything back. A tap that drags is a look round, not a way out.
 import { t } from './words.js';

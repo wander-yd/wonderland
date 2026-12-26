@@ -1,3 +1,4 @@
+// 牽手走路，也包括牽着或抱着 Lumo。
 // Hand in hand: where the one you hold walks, where the two hands meet, and Lumo by his paw or in your arms.
 // life.js brings somebody to you and calls this file every picture. Nothing is recorded: both arms reach for one point between the two shoulders, so it fits any two heights.
 // No drawing here, so the tests can use it.

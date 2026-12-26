@@ -1,3 +1,4 @@
+// 打開衣服檔案：.fbx、.glb、.vrm、.zip、.unitypackage。
 // Opens clothes that somebody made for another figure: .glb, .vrm, .fbx, a .zip or a .unitypackage. Everything is read here in the browser and goes nowhere.
 // What comes out (source) stands upright in metres, faces +z, and hangs on bones under our names; brought.js fits it to whoever wears it.
 import * as THREE from 'three';

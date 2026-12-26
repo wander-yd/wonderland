@@ -1,3 +1,4 @@
+// 選單 > 佈置 裏電視的那幾行，也在這裏選自己的影片。
 // The rows for the television in 選單 > 佈置, and choosing a video from the player's own device.
 import { t } from '../words.js';
 

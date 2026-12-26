@@ -1,3 +1,4 @@
+// 把亮着的燈的光加起來，得出房間現在有多亮。
 // The baked light of one part of the house, and how it changes when lamps are switched or a room gets another look.
 // Light adds up, so a lamp is taken out by adding up all the others. That is done once, when something changes; drawing costs nothing extra.
 const bytes = text => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(text); const s = atob(text), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
@@ -7,6 +8,7 @@ export const tint = (v, k) => Math.round(v * (k ? 0.767 : 0.8246));
 const colours = text => { const a = bytes(text), n = a.length / 3; for (let i = 0; i < n; i++) { a[i + n] += tint(a[i], 0); a[i + 2 * n] += tint(a[i + n], 1); } return a; };
 // Eyes get used to the dark: a little of the light that is gone stays, without its colour, so that you can still find your way.
 // light: what is left, as squares, from i on. was(k): the light with every lamp on.
+// 可以改：EYES 是關燈後還看得到多少（紅、綠、藍），越大越亮。改完跑 npm run bake。
 const EYES = [0.07, 0.083, 0.11], PALE = [0.82, 1, 1.28], lum = (r, g, b) => 0.3 * r + 0.6 * g + 0.1 * b;
 export function dusk(light, i, was) {
   const all = lum(was(0), was(1), was(2)), here = lum(light[i], light[i + 1], light[i + 2]), gone = Math.max(0, all - here), pale = all > 0 ? 0.6 * gone / all : 0;

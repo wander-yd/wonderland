@@ -1,3 +1,4 @@
+// 把照某人做的衣服，改到另一個人合身。
 // Alters an outfit that was modelled on one figure so that it fits another. Every corner keeps its distance from the body:
 // it is measured against the body it was made on (from), and put at the same place on the other one (to).
 import { readModel } from '../model.js';

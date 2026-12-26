@@ -1,3 +1,4 @@
+// 疊在一起的平面（地毯、畫、積雪）誰在上面，免得畫面閃爍。
 // Surfaces that lie in the same plane, or nearly: snow on a rail, a rug on a floor, a board against a wall. The graphics chip can't tell which of
 // the two is in front, so the picture would flicker there. Every surface that lies on another therefore has a layer, and is drawn as if it stood
 // STEP further out for each one. Nothing really moves, so there are no cracks at the edges and the baked light stays right.

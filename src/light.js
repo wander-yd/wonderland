@@ -1,7 +1,10 @@
+// 光線能照到哪裏。烘焙燈光時用，照亮角色時也用。
 // Where light can travel. The bake uses it for every surface, and the page
 // uses it to light the walker.
 import * as L from './layout.js';
 
+// 可以改：LAMP 是燈光的顏色（紅、綠、藍，0 到 1），改完跑 npm run bake。
+// FIRE 是火光照在角色身上的顏色。火光照在屋子上的顏色在 src/materials.js 和 src/kitchen/surface.js 的 vec3(1.0, 0.45, 0.17)，三個地方要一起改。
 export const LAMP = [1, 0.68, 0.4], FIRE = [1, 0.45, 0.17], RANGE = 8;
 // c is the colour, when a lamp has its own.
 export const asSource = l => ({ x: l.at[0], y: l.at[1] + L.FLOOR_Y[l.f], z: l.at[2], p: l.p, c: l.c ?? LAMP, s: l.s });

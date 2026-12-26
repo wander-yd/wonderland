@@ -1,3 +1,4 @@
+// 三對翅膀怎麼張開和收起。
 // Three pairs of wings that fold like a bird's: the arm goes up, the hand folds back down along it, and the feathers close like a fan.
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sm = t => t * t * (3 - 2 * t);

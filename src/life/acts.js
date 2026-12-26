@@ -1,3 +1,4 @@
+// 小動作：揮手、伸懶腰、想事情。
 // Gestures: what arms, chest and head do on top of standing, walking and sitting (src/wander/motion.js, which calls apply() last).
 // Every hand is told where to go, measured on the figure itself, so one gesture fits everyone.
 //
@@ -25,6 +26,7 @@ const TALK = [
 ];
 const speak = t => TALK[Math.floor(t / 2.6) % TALK.length](t), nods = t => 5 * Math.max(0, osc(t, 0.9)) * (Math.floor(t / 2.2) % 2);
 
+// long 是整個動作幾秒，t 是開始後過了幾秒。想調一個動作，先改 to 裏的三個數字：[往外, 往上, 往前]。
 export const ACTS = {
   wave: { long: 2.6, pose: t => ({ R: { on: 'arm', to: [0.26 + 0.11 * osc(t, 1.7), 0.2, 0.36], elbow: [0.45, -0.9, -0.1], twist: 90, wrist: [0, 0, -14 * osc(t, 1.7, -0.08)] }, head: [0, 0, 4], chest: [0, 0, -1.5] }) },
   look: { long: 5.5, pose: t => { const a = bump(t, 0.2, 1.1, 2, 2.9) - bump(t, 2.4, 3.4, 4.3, 5.3); return { head: [-2 * Math.abs(a), 34 * a, 0], chest: [0, 9 * a, 0] }; } },

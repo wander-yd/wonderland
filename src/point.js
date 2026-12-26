@@ -1,3 +1,4 @@
+// 用滑鼠指着或點一下來使用東西。
 // Using things by pointing at them: the mouse on a lamp, a chair, a switch on the wall or somebody lights up what a click would use (hint.js) and puts a word
 // beside the pointer; a click uses it. On a touch screen a short tap does the same. A drag still turns the view.
 // Anything can join: point.add(() => [{ id, zh, box: [x0, y0, z0, x1, y1, z1], use }]) gives what is within reach right now, in metres in the house.

@@ -1,3 +1,4 @@
+// 鏡頭看不到的角色先不畫，讓畫面順暢。
 // Leaves out the characters that can't be in the picture: outside its edges, or completely behind one wall, floor or chimney.
 // They go on living, they are only not drawn. When in doubt they are drawn.
 //

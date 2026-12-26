@@ -1,3 +1,4 @@
+// Wander 臥室的佈置：木屋臥室。
 // One way Wander's bedroom can look: the plain cabin bedroom it was at first, drawn with the furniture of the house.
 import { furnitureShapes } from '../house.js';
 export const id = 'cabin', zh = '木屋臥室';

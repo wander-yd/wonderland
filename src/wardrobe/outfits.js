@@ -1,3 +1,4 @@
+// 全部服裝的清單，和六套用程式裁的衣服。
 // The new outfits. make(B) cuts one for any body (see bodyOf in tailor.js); heights are given by joint: -1 floor, 0 ankle, 1 knee, 2 top of the leg, 3 waist, 4 ribs, 5 shoulder, 6 neck.
 import { createWings } from '../lotus/wings.js';
 import { shell, sleeves, trousers, skirt, shoes, collar, sewn, tube, band, lump, join, ease, mix, add, sub, unit, range, X, Z, TAU } from './tailor.js';
@@ -40,6 +41,7 @@ const buttons = (B, on, list, color, r = 0.0065, weigh = B.top) => ({ cut: join(
 
 // 1. At home: a thick cable-knit jumper, soft trousers, felt slippers.
 function knit(B) {
+  // 可以改：wool 是毛衣的顏色。其他幾套也一樣，顏色寫在各自函式的開頭。
   const wool = '#efe6d8', low = B.h(2.25);
   const body = shell(B, { top: top(B), hem: low, loose: [[2, 0.022, 0.018, -0.018], [3, 0.030, 0.022, -0.026], [4, 0.024, 0.014, -0.018], [5, 0.014, 0.012, -0.014], [6, 0.008, 0.010, -0.010]], bump: (u, v) => 0.0012 * Math.cos(u * TAU * 28), tuck: 0.012, n: 84 });
   const cable = (p, u, v0, v1) => { for (let i = 0, n = 13; i < n; i++) { const v = mix(v0, v1, i / n), d = (v1 - v0) / n, k = i % 2 ? 1 : -1; p.line([[u - 0.012 * k, v], [u + 0.012 * k, v + d]], 0.0065, shade(wool, 0.17)); p.line([[u - 0.012 * k, v], [u + 0.012 * k, v + d]], 0.0028, light(wool, 0.5)); } for (const s of [-1, 1]) p.line([[u + s * 0.019, v0], [u + s * 0.019, v1]], 0.0022, shade(wool, 0.2)); };
@@ -196,6 +198,7 @@ const hoodie = async B => [...as('top', { cut: shell(B, { top: top(B) - 0.004, h
   slot: (n, b, y, set, x) => set === 1 ? side('leg', x) : set === 2 ? 'shoes' : 'outer' }, B)];
 
 // The closet, in the order of the menu. slots: the names of its pieces, by slot. also: other slots that a piece fills. room: how far hair keeps off beyond the body. moves: what makes bones of its own move, given { bones, at }: { update(dt, folded, calm) }. gloves: their colour, drawn over the wearer's own hands.
+// 服裝清單，順序就是選單上的順序。zh 是名字，slots 是這套有哪些單件。改名字時，src/words/en.js 裏的中文要一起改。
 export const OUTFITS = {
   jacket: { zh: '機能外套', slots: { neck: '耳罩耳機', outer: '機能外套', top: '條紋背心', bottom: '工裝褲', shoes: '厚底球鞋' }, shape: { outer: { hem: 1.86, arm: true }, top: { hem: 1.79 }, bottom: { hem: 0.08, legs: true } }, room: 0.030, make: jacket },
   hoodie: { zh: '長版連帽外套', slots: { outer: '長版連帽外套', top: '黑色內搭', legs: '黑色褲襪', legL: '綁帶與護膝', legR: '綁帶、護膝與網襪', shoes: '厚底短靴' }, shape: { outer: { hem: 0.11, arm: true }, top: { hem: 2.2 }, legs: { hem: -0.28, legs: true } }, room: 0.030, make: hoodie },

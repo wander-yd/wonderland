@@ -1,3 +1,4 @@
+// 會動的臉：眨眼、轉眼珠、表情和說話的嘴形。
 // A face that moves: each eye blinks by itself, the irises look about, brows and mouth make expressions, and the mouth moves with talking.
 // The face is drawn on a canvas, only when something in it has changed. At rest the character wears their own picture, untouched.
 //

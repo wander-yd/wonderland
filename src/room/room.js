@@ -1,3 +1,4 @@
+// 換佈置：收走舊的家具和燈，放上新的。
 // Puts one look on a room and takes the last one off again: furniture, light,
 // lamps, seats and what you bump into.
 import * as THREE from 'three';

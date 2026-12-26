@@ -1,3 +1,4 @@
+// 捏角色：換頭髮、臉、眼睛、嘴巴和顏色。
 // Hair and faces to choose from: everyone's own, and the plain faces of the base bodies. Any of them fits any head:
 // each skull is measured, and what sits on one is laid on the other. Skin takes the colour of whoever wears the face, hair can be dyed.
 import { readModel } from '../model.js';

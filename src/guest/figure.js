@@ -1,3 +1,4 @@
+// 讓上傳的模型用屋子裏的方式走路和坐下。
 // Puts somebody else's model into the house. A hidden skeleton with Wander's bone names moves with createMotion
 // (src/wander/motion.js), and every frame its turns are passed on to the bones of the model, whatever pose those were made in.
 // Models that are not a person (animals, robots, objects) follow you as a whole and play their own animations if they have any.

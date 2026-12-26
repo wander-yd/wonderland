@@ -1,3 +1,4 @@
+// Wander 牆上那張沒畫完的地圖。
 // The map on Wander's wall, drawn on a clear canvas that lies over the pinned sheets and the wall between them.
 // It thins out towards the right: that part of the world has not been walked yet.
 const HILLS = [[0.17, 0.62, 0.13, 1], [0.33, 0.3, 0.12, 0.8], [0.47, 0.66, 0.1, 0.75], [0.6, 0.36, 0.13, 0.9], [0.78, 0.6, 0.12, 0.7], [0.05, 0.2, 0.1, 0.5]];

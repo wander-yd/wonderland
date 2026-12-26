@@ -1,3 +1,4 @@
+// 每位角色換衣服時，模型的哪些部分要留着。
 // Who wears what: for each figure its measures, and which parts of its model stay on under other clothes: head, hair and hands, and what belongs to the person.
 import { BODIES } from './bodies.js';
 import { OUTFITS } from './outfits.js';

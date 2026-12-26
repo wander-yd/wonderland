@@ -1,8 +1,10 @@
+// 你的身體：照輸入移動，撞牆會停，走樓梯會升高。
 // Walking: input direction in, position out. No drawing here either.
 import { outdoors } from './layout.js';
 import { GROUND_Y } from './world.js';
 import { createMoves, SPEED, JUMP, FALL } from './moves.js';
 
+// 你的身體佔多大，公尺。half 是半寬，改大了會過不了窄的地方。step 是不用跳就能踏上去的高度。
 export const BODY = { half: 0.24, tall: 1.7, step: 0.35 };
 
 // me: who this is, so that they are not in their own way. The others who walk about are in world.people: { id, x, y, z, r, on }.

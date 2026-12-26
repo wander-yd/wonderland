@@ -1,3 +1,4 @@
+// 木紋、石紋、布紋，全部用算式畫，沒有圖檔。
 // What the house is made of, as sums: every painter gives the colour at one point, from 0 to 1. No canvas and no three.js here,
 // so that a worker (painter.js) can paint while the page goes on.
 let seed = 5;

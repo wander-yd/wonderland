@@ -1,3 +1,4 @@
+// 把上傳的模型和衣服存在這個瀏覽器裏，不會傳出去。
 // Keeps uploaded models and clothes in this browser (IndexedDB) so they are there next time. Nothing is sent anywhere.
 // The files lie apart from what is known about them, so a new height does not write a large file again.
 const wait = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });

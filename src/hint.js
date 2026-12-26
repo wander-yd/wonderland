@@ -1,3 +1,4 @@
+// 點一下會用到什麼，就讓那樣東西亮起來。
 // The light on what a click would use. One piece for the whole house: it works out by itself where to draw, so new furniture needs nothing extra.
 //  - A seat (seat: a line of `seats`) lights up the place your body will take, from its position, direction, height and pose.
 //  - Everything else gets an edge in its own shape: the triangles of the house that lie in its box.
@@ -6,6 +7,7 @@
 import * as THREE from 'three';
 import { FLOOR_Y } from './layout.js';
 
+// 可以改：EDGE 是亮邊的顏色，FILL 是座位上那片光的顏色，PX 是亮邊有幾個像素寬。
 const EDGE = 0xffbd5c, FILL = 0xfff0d0, PX = 3.2;                    // the colour of the edge and of the light on a seat; how wide the edge is, in pixels
 const GROW = 0.03, SOME = 128;                                       // metres round a box that still belong to it; triangles looked at together
 const NOT = new Set(['plaster', 'ceiling', 'floor', 'glass', 'contact']);      // never part of a thing

@@ -1,3 +1,4 @@
+// 戶外：黃昏的天空、松樹、飄雪和雪人。
 // The dusk sky, snow-laden pines, falling snow and the snowman.
 import * as THREE from 'three';
 import * as L from './layout.js';
@@ -5,6 +6,7 @@ import { snowY } from './house.js';
 
 // Outdoors is drawn after the house, so what a wall covers costs nothing. Still before anything you can see through.
 const LATE = 0.5;
+// 剛打開時霧的顏色。平常天空和霧的顏色跟着時間走，要改就改 src/sky/times.js。
 export const DUSK = 0x5d7391;
 // The colours are set by the time of day (src/sky/times.js).
 const dome = `uniform vec3 low, mid, high, glow, disc, at; uniform vec2 way; uniform float stars;
@@ -40,6 +42,7 @@ export function drawForest(world) {
   for (const s of [-1, 1]) solid(new THREE.CylinderGeometry(0.014, 0.022, 0.7, 5).rotateZ(s * -1.0), 0x4a3323, s * 0.6, 1.32, 0);
 
   // Falling snow follows the camera and stays out of the house.
+  // 可以改：n 是雪花的數量，越多越吃力。飄落的速度是 src/sky/times.js 裏 WEATHERS 的 fall。
   const n = 13000, box = 26, p = new Float32Array(n * 3).map(() => Math.random() * box), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const u = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, px: { value: 600 }, size: { value: 1 }, fall: { value: 0 }, gust: { value: 0 }, flake: { value: new THREE.Vector3(1, 1, 1) } };
   const flakes = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,

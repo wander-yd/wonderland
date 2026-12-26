@@ -1,3 +1,4 @@
+// Lotus 房間的佈置：初雪。
 // One way the room can look: snow. Loaded only while it is in use.
 import { shapeKit } from './kit.js';
 

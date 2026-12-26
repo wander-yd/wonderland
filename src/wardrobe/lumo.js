@@ -1,3 +1,4 @@
+// Lumo 的衣服，每套配一件小的。
 // Lumo's side of the closet: a small set to match each outfit, in its colours. Lumo has four legs and a tail, so nothing is altered from the others.
 // The garment is the skin itself drawn once more, a little further out, with everything outside its edges left away: it bends exactly as Lumo does.
 // Small things (a bow, a hood, a cap) are stiff and ride on one bone. All places are metres in the model as it stands, nose towards +z.

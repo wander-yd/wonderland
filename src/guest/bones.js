@@ -1,3 +1,4 @@
+// 在別人做的模型裏，靠名字找出頭、手、腳的骨頭。
 // Finds a person's bones in a model that somebody else made. The names on the right are the ones Wander's skeleton uses.
 // Knows the names from VRM files, Mixamo, Ready Player Me, Unity, Unreal, Blender and MikuMikuDance.
 export const PARTS = {

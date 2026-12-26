@@ -1,3 +1,4 @@
+// 人碰到地面、椅子或床時，底下那圈柔影。
 // The soft shadows that people cast where they touch something: under each foot, under the body, and on the seat or bed they are on.
 // Away from the light they reach further. One mesh draws them all.
 import * as THREE from 'three';

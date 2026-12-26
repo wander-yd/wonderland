@@ -1,9 +1,11 @@
+// 家具、樹和雪人腳下的柔影。
 // Soft shadows where things stand: furniture on the floor, trees and the snowman on the snow.
 // One flat mesh for all of them, worked out once, so any number of cameras can draw it.
 import * as THREE from 'three';
 import { FLOOR_Y, furniture, lamps, posts, outdoors } from './layout.js';
 import { snowTop } from './house.js';
 
+// 可以改：柔影的深淺。INDOORS 是室內的顏色，OUTDOORS 是雪地上的。EDGE 越大，邊緣越柔。
 const INDOORS = [0.012, 0.004, 0.001], OUTDOORS = [0.004, 0.014, 0.05], EDGE = 0.34;   // EDGE: the share of the picture that fades out, on each side
 const OPEN = new Set(['table', 'chair', 'bench']), FLAT = new Set(['rug', 'tatami', 'lotus']);
 

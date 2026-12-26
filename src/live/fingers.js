@@ -1,3 +1,4 @@
+// 替整隻手做成一塊的角色加上手指的骨頭。
 // Fingers for a figure whose file has whole hands: adds the bones, and tells every point of the hands which of them to follow. Nothing changes for a figure until its fingers are first asked for.
 //
 //   const fingers = createFingers(rig, shape)                 null if this hand is another shape than the one in hand-shape.js

@@ -1,3 +1,4 @@
+// 把一種佈置變成形狀，給烘焙和測試用。
 // One look as shapes. No three.js here, so the bake and the tests can use it.
 import { Shapes } from '../shapes.js';
 import { lampShapes, furnitureShapes } from '../house.js';
