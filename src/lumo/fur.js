@@ -5,7 +5,7 @@ import { thin } from '../detail.js';
 import { fray } from '../fray.js';
 
 // Safe to change. LAYERS: more is smoother and slower. LONG: how long the fur is, in metres (clothes lie at 0.0042). HAIR: how wide a tuft is.
-export const LAYERS = 5, LONG = 0.0036, HAIR = 0.0017;
+export const LAYERS = 4, LONG = 0.0036, HAIR = 0.0017;
 
 const HAIRS = `
 if (vCoat < 0.04) discard;
@@ -18,7 +18,7 @@ if (vCoat < 0.04) discard;
 export function createFur({ meshes }, skin, finish) {
   const body = meshes.body, all = [], grown = { value: 1 };
   function make() {
-    const g = new THREE.BufferGeometry(); for (const n in body.geometry.attributes) g.setAttribute(n, body.geometry.attributes[n]); g.setIndex(thin(body.geometry, 0.0045));
+    const g = new THREE.BufferGeometry(); for (const n in body.geometry.attributes) g.setAttribute(n, body.geometry.attributes[n]); g.setIndex(thin(body.geometry, 0.008));
     // How long the fur is: none on the eyes, the mouth and the soles, and short around them.
     const P = g.attributes.position, coat = new Float32Array(P.count), spots = ['eyeL', 'eyeR', 'mouth'].map(n => { const b = new THREE.Box3().setFromBufferAttribute(meshes[n].geometry.attributes.position); return [b.getCenter(new THREE.Vector3()), n === 'mouth' ? 0.012 : 0.034]; }), p = new THREE.Vector3(), smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); let k = smooth(0.002, 0.014, p.y); for (const [at, r] of spots) k = Math.min(k, smooth(r, r + 0.030, p.distanceTo(at))); coat[i] = k; }

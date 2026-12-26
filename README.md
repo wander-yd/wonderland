@@ -130,7 +130,7 @@ E near the television, or from a seat that faces it, goes round: game, film, off
 
 `src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
 
-- Lumo is furry and soft, never shiny (Andrew's rule and the design sheet). `src/lumo/gills.js` lets the tip of each gill trail behind its bone and bends the gill in the vertex shader; the `feather` look frays its edge (`src/fray.js`). `src/lumo/fur.js` draws the lighter body five times more, each a little further out, on 'high' and within 2.4 m only. `gills.update` must run right after `move.update`.
+- Lumo is furry and soft, never shiny (Andrew's rule and the design sheet). `src/lumo/gills.js` lets the tip of each gill trail behind its bone and bends the gill in the vertex shader; the `feather` look frays its edge (`src/fray.js`). `src/lumo/fur.js` draws the lighter body four times more, each a little further out, on 'high' and within 2.4 m only. `gills.update` must run right after `move.update`.
 - `finish.js`: `MADE` says what each part is made of, `LOOK` how each material is drawn. The fine grain is painted once when first needed, so there is no picture to load. 'high' uses all of it, 'medium' only the light, 'low' none.
 - `<who>.json`: one byte for each point, how open it is to the light. **Run `tools/folds.sh <who>` after the points of a model change** (needs Python with numpy, trimesh and embreex). A part whose count no longer fits is drawn without folds. Clothes from the closet have no baked folds.
 ## Character creator
