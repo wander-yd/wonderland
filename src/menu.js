@@ -102,6 +102,8 @@ export function createMenu({ panel, button, changed = () => {}, moved = () => {}
       const row = { item, el, read: () => { el.hidden = loose && at !== item.tab || !!item.when && !item.when(); if (!el.hidden) read(); } };
       (places[item.place]?.(item) ?? pages[item.tab]).append(el); if (item.place === 'head') heads[item.tab].hidden = false; rows.push(row); row.read(); return row.read;
     },
+    // One more round button beside the one that shuts the menu.
+    top(pic, zh, run) { shut.before(say(make('button', { type: 'button', className: 'shut', onclick: run }, pic), zh, 'aria-label')); },
     refresh() { for (const r of rows) r.read(); },
     show(id) {
       id = last[id] ?? id; const other = id !== at, tab = tabOf(id); at = last[tab] = id; for (const k in pages) pages[k].hidden = k !== id;
