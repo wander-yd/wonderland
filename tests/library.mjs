@@ -57,5 +57,11 @@ const both = async (a, b, there) => { await sync({ ...a, there, files: true }); 
   await clear({ ...a, there }); assert.equal(there.library, null); assert.equal(a.store.getItem(LOOK), 'a'); await assert.rejects(sync({ ...b, there }), Closed); assert.equal(there.library, null); assert.equal(b.store.getItem(LOOK), 'a');
   await sync({ ...a, there }); assert.equal(there.library.things['look:wander'], 'a'); there.library.v = 2; await assert.rejects(sync({ ...a, there }), Newer);
 }
+{ // Poses are settled one by one: both devices add and delete some. A list that can't be read deletes nothing.
+  const a = device(), b = device(), there = account(), KEY = 'wonderland:poses', put = (d, ...ids) => d.store.setItem(KEY, JSON.stringify({ v: 1, list: ids.map(id => ({ id, hip: [0, 1, 0] })) })), ids = d => JSON.parse(d.store.getItem(KEY)).list.map(p => p.id).sort().join();
+  put(a, 'pose-1', 'pose-2'); put(b, 'pose-3'); await both(a, b, there); await sync({ ...a, there }); assert.equal(ids(a), 'pose-1,pose-2,pose-3'); assert.equal(ids(b), ids(a));
+  put(a, 'pose-2', 'pose-3', 'pose-4'); put(b, 'pose-1', 'pose-2', 'pose-3', 'pose-5'); await both(a, b, there); await sync({ ...a, there }); assert.equal(ids(a), 'pose-2,pose-3,pose-4,pose-5'); assert.equal(ids(b), ids(a));
+  b.store.setItem(KEY, 'broken'); await assert.rejects(sync({ ...b, there })); assert.equal(Object.keys(there.library.things).length, 4);
+}
 assert.deepEqual(decide({ mine: { a: 1, b: 2 }, theirs: { b: 2, a: 1 } }), { act: 'none' });
 console.log('library: two devices agree on looks, clothes and models; deletions, clashes and other accounts are safe');
