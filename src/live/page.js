@@ -2,7 +2,7 @@
 // on the website there is nothing to connect to, so the rows stay away.
 import { t, say } from '../words.js';
 import { createLive } from './live.js';
-const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, KEY = 'wonderland:live', PARTS = [['face', '表情'], ['head', '轉頭'], ['arms', '手臂'], ['hands', '手指'], ['mirror', '像照鏡子（你的左手是角色的右手）']];
+const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, KEY = 'wonderland:live', PARTS = [['face', '表情'], ['head', '轉頭'], ['body', '身體'], ['arms', '手臂'], ['hands', '手指'], ['mirror', '像照鏡子（你的左手是角色的右手）']];
 
 export function addLive({ menu, who, player, camera, rest }) {
   const live = createLive(); let offer = null, moving = null, hook = null, was = false, source = null;

@@ -209,6 +209,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
 
     // Low down the trunk leans over the knees, and on the way down the stairs he watches his feet.
     if (!seat) { bones.hips.rotation.x += 14 * fold2 * D; bones.spine.rotation.x += 15 * fold2 * D; bones.chest.rotation.x += 7 * fold2 * D; bones.neck.rotation.x += (watch * 0.4 - 10 * fold2) * D; bones.head.rotation.x += (watch * 0.6 - 18 * fold2) * D; }
+    api.live?.body?.(dt, !!seat);
     // Lying face down on the elbows. Hands and legs take turns when he crawls.
     st.crawl += ((pr && st.v > 0.06 ? clamp(st.v / 0.4, 0, 1) : 0) - st.crawl) * ease(8); if (pr) st.phase = (st.phase + st.v / 0.8 * dt) % 1;
     const flat = pr ? lying(pr, { phase: st.phase, crawl: st.crawl, reach, trunk: at.upperArmL.y - at.hips.y, belly: M.backThick * 0.72, breath }) : null;
@@ -267,7 +268,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
   }
   const seen = { y: 0 };
-  // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, then live, someone in front of a camera (src/live/), and after it hold, a pose set by hand (src/pose/). Each is null or
+  // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, then live, someone in front of a camera (src/live/; its body() leans the trunk before arms and legs are placed), and after it hold, a pose set by hand (src/pose/). Each is null or
   // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free).
   const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, solve, size, act: null, live: null, hold: null, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
   return api;
