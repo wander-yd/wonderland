@@ -32,7 +32,7 @@ export async function buildLumo(data, base = './') {
     const g = new THREE.BufferGeometry(), f = (k, n) => new THREE.BufferAttribute(new Float32Array(raw(p[k])), n), k = p.look;
     g.setAttribute('position', f('pos', 3)); g.setAttribute('normal', f('nor', 3)); g.setAttribute('uv', f('uv', 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw(p.col)), 3, true));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw(p.joint)), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: k.map ? maps[k.map] : null, transparent: !!k.alpha, depthWrite: !k.alpha, side: k.alpha ? THREE.DoubleSide : THREE.FrontSide });
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: k.map ? maps[k.map] : null, transparent: !!k.alpha, depthWrite: !k.alpha, side: k.alpha ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true });
     if (k.alpha) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -4; }
     else {
       m.onBeforeCompile = s => {
