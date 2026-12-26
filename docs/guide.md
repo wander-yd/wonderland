@@ -215,7 +215,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 
 ## 畫質和聲音
 
-- `src/quality.js` 的 `preset` 是省電、平衡、高這幾種模式各用什麼設定。`src/detail.js` 決定遠處省掉什麼。
+- `src/quality.js` 的 `preset` 是省電、平衡、高這幾種模式各用什麼設定。「自動」時，走動或轉視角跟不上就先降一點清晰度，站定後變回最清楚：`createEase` 上面的 `LATE` 是多慢才算慢，`REST` 是站定幾秒才變清楚，`WALK` 是看幾格才決定。`src/detail.js` 決定遠處省掉什麼。
 - `src/unseen.js` 不畫看不到的角色（在畫面外，或整個人被一面牆擋住），他們照樣在過日子。覺得有人不該消失，就把 `ROUND`（骨頭外多留幾公尺）加大。
 - 先畫牆、最後畫戶外，被牆擋住的樹就不花時間：`src/draw.js` 的 `BIG` 和 `src/forest.js` 的 `LATE`。
 - `src/sound.js` 放火聲、風聲和腳步聲，離壁爐越近越大聲。`usual` 是第一次來的音量。
