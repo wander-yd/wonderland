@@ -1,6 +1,7 @@
 // Lumo at home: his mind (mind.js) says where he is and what he does, move.js moves his body, and this file lights and draws him.
 import * as THREE from 'three';
 import { turn } from '../turns.js';
+import { glass } from '../mirror.js';
 import { buildLumo } from './lumo.js';
 import { createMind, MID } from './mind.js';
 import { FLOOR_Y } from '../layout.js';
@@ -50,7 +51,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     const me = move.hold ? mind.me : mind.update(dt, your, cam); move.update(dt, me);      // posed by hand, he waits where he is
     ball.center.set(me.x, me.y, me.z); eye.copy(lens.position);
     view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-    g.visible = eye.distanceTo(ball.center) > 0.45 && view.intersectsSphere(ball);
+    g.visible = eye.distanceTo(ball.center) > 0.45 && (view.intersectsSphere(ball) || glass.sees(ball));
     if (g.visible) { const near = eye.distanceTo(ball.center) < inked; for (const o of outlines) o.visible = near; feel(dt, me.x, me.y + 0.05, me.z); }
   }
   // While you are him: he flies where you go, settles on seats, and curls up on a bed.

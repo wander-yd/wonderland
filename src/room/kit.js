@@ -1,8 +1,8 @@
 // Shared by every way the room can look: furniture helpers, small-prop helpers,
 // and the light that falls on the props.
-const F = 3;
+// F: the floor of the room, 3 upstairs and 0 downstairs.
 export const no = { shade: false };
-export function shapeKit(s) {
+export function shapeKit(s, F = 3) {
   const T = F + 0.12, box = (x0, y0, z0, x1, y1, z1, m, c, o) => s.box(x0, F + y0, z0, x1, F + y1, z1, m, c, o), puff = (x0, y0, z0, x1, y1, z1, m, c, k = 5, n = 12) => s.puff(x0, F + y0, z0, x1, F + y1, z1, m, c, k, n);
   const legs = (x, z, X, Z, y, h, t, c) => { for (const a of [x, X - t]) for (const b of [z, Z - t]) box(a, y, b, a + t, h, b + t, 'timber', c, no); };
   const wardrobe = (body, front, knob) => { box(3.4, 0, 11.3, 4.9, 1.85, 11.86, 'timber', body); for (const a of [3.44, 4.165]) box(a, 0.08, 11.285, a + 0.695, 1.79, 11.3, 'timber', front, no); for (const a of [4.09, 4.19]) box(a, 0.9, 11.265, a + 0.02, 1.08, 11.285, 'plain', knob, no); };
@@ -26,7 +26,7 @@ export function butterfly(size = 512, ground, ink = '#17151c') {                
 }
 
 
-export function propKit(THREE) {
+export function propKit(THREE, F = 3) {
   const G = new THREE.Group(), tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }), add = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, F + y, z); G.add(q); return q; };
   const cyl = (x, y, z, r0, r1, h, m) => add(new THREE.CylinderGeometry(r1, r0, h, 28), m, x, y + h / 2, z), ball = (x, y, z, a, b, c, m) => { const q = add(new THREE.SphereGeometry(1, 24, 16), m, x, y, z); q.scale.set(a, b, c); return q; }, box = (x, y, z, w, h, d, m) => add(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z);
@@ -37,7 +37,7 @@ export function propKit(THREE) {
 
 // Works out the lamp light on each corner of the props and joins them into a few meshes,
 // so they need no lamps of their own and cost almost nothing to draw.
-export function settle(THREE, G, lamps, fill) {
+export function settle(THREE, G, lamps, fill, F = 3) {
   const out = new THREE.Group(), movers = [], bins = new Map(), p = new THREE.Vector3(), n = new THREE.Vector3(), N = new THREE.Matrix3();
   const shine = (mesh, m, moving) => {
     const g = mesh.geometry.clone(), P = g.attributes.position, Q = g.attributes.normal, col = new Float32Array(P.count * 3), M = mesh.matrixWorld; N.getNormalMatrix(M);
