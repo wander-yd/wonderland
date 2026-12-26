@@ -1,11 +1,13 @@
 // Draws a figure with a skeleton from the file that rig/reduce.mjs writes: flat tones, tinted shade, one ink outline for everything.
+import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';
-const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+import { loadPicture } from '../picture.js';
+import { turn } from '../turns.js';
 const NORMALS = '#include <project_vertex>\nvN = inverseTransformDirection(transformedNormal, viewMatrix); vE = normalize(cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz);';
 
 export async function buildFigure(data, base, blink = null) {
-  const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.55, 0.76).normalize() }, maps = {}, loader = new THREE.TextureLoader();
-  await Promise.all([...new Set([...data.parts.map(p => p.map), blink?.to].filter(Boolean))].map(async n => { const t = maps[n] = await loader.loadAsync(new URL(n, base).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; }));
+  const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.55, 0.76).normalize() }, maps = {};
+  await Promise.all([...new Set([...data.parts.map(p => p.map), blink?.to].filter(Boolean))].map(async n => { const t = maps[n] = await loadPicture(new URL(n, base).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; }));
   const bones = {}, at = {}, tips = {};
   for (const b of data.bones) {
     const o = bones[b.name] = new THREE.Bone(), p = at[b.parent] ?? new THREE.Vector3(); at[b.name] = new THREE.Vector3(...b.at); if (b.tip) tips[b.name] = new THREE.Vector3(...b.tip);
@@ -17,10 +19,12 @@ export async function buildFigure(data, base, blink = null) {
   const ink = { position: [], normal: [], skinIndex: [], skinWeight: [], color: [], width: [], index: [] };
 
   for (const p of data.parts) {
-    const g = new THREE.BufferGeometry(), k = p.look, packed = new Uint16Array(raw(p.pos)), pos = Float32Array.from(packed, (v, i) => p.lo[i % 3] + v / 65535 * (p.hi[i % 3] - p.lo[i % 3])), n = pos.length / 3;
+    await turn();
+    const g = new THREE.BufferGeometry(), k = p.look, packed = new Uint16Array(raw(p.pos)), pos = new Float32Array(packed.length), n = pos.length / 3;
+    for (let i = 0; i < pos.length; i++) pos[i] = p.lo[i % 3] + packed[i] / 65535 * (p.hi[i % 3] - p.lo[i % 3]);
     const nor = new Int8Array(raw(p.nor)), joint = new Uint8Array(raw(p.joint)), weight = new Uint8Array(raw(p.weight)), idx = n < 65536 ? new Uint16Array(raw(p.idx)) : new Uint32Array(raw(p.idx));
     const set = (name, a, w, unit) => g.setAttribute(name, new THREE.BufferAttribute(a, w, unit));
-    set('position', pos, 3); set('normal', Float32Array.from(nor, v => v / 127), 3); set('uv', new Uint16Array(raw(p.uv)), 2, true); set('color', Float32Array.from(new Uint8Array(raw(p.col)), v => (v / 255) ** 2), 3);
+    set('position', pos, 3); set('normal', floats(nor, v => v / 127), 3); set('uv', new Uint16Array(raw(p.uv)), 2, true); set('color', floats(new Uint8Array(raw(p.col)), v => (v / 255) ** 2), 3);
     set('skinIndex', joint, 4); set('skinWeight', weight, 4, true); g.setIndex(new THREE.BufferAttribute(idx, 1));
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, map: p.map ? maps[p.map] : null, side: k.double ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false }), edge = k.edge ?? 0;
     const lift = k.lift; if (lift) { m.polygonOffset = true; m.polygonOffsetUnits = -lift; }      // ink strokes lie on the cloth
@@ -47,5 +51,6 @@ export async function buildFigure(data, base, blink = null) {
 
   const setLight = c => { for (const [m, own] of materials) m.color.copy(own).multiply(c); };
   let closed = false; const shut = v => { if (v !== closed && blink) { closed = v; for (const m of skins) m.map = maps[v ? blink.to : blink.from]; } };
+  await turn();
   return { group, bones, at, tips, sun, setLight, shut };
 }

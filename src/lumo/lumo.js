@@ -1,6 +1,8 @@
 // Draws Lumo with his own light: soft two-tone shade, pale velvet edge, thin plum outline. Loads lumo.json and its pictures.
+import { raw } from '../bytes.js';
 import * as THREE from 'three';
-const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+import { loadPicture } from '../picture.js';
+import { turn } from '../turns.js';
 
 // Turns are in degrees [x, y, z]: x tips the nose down, y turns to his left, z rolls. `up` lifts the hips, in metres.
 export const POSES = {
@@ -17,14 +19,15 @@ export const POSES = {
 const D = Math.PI / 180;
 
 export async function buildLumo(data, base = './') {
-  const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.75, 0.55).normalize() }, maps = {}, loader = new THREE.TextureLoader();
-  await Promise.all([...new Set(data.parts.map(p => p.look.map).filter(Boolean))].map(async n => { const t = maps[n] = await loader.loadAsync(base + n); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; }));
+  const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.75, 0.55).normalize() }, maps = {};
+  await Promise.all([...new Set(data.parts.map(p => p.look.map).filter(Boolean))].map(async n => { const t = maps[n] = await loadPicture(base + n); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; }));
   const bones = {}, list = data.bones.map(b => { const o = bones[b.name] = new THREE.Bone(); o.name = b.name; return o; }), at = Object.fromEntries(data.bones.map(b => [b.name, b.at]));
   for (const b of data.bones) { const o = bones[b.name], p = b.parent ? at[b.parent] : [0, 0, 0]; o.position.set(b.at[0] - p[0], b.at[1] - p[1], b.at[2] - p[2]); (b.parent ? bones[b.parent] : group).add(o); }
   group.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(list), meshes = {}, home = bones.hips.position.y;
   const attach = (g, m, name, order) => { const s = new THREE.SkinnedMesh(g, m); s.name = name; s.renderOrder = order; s.frustumCulled = false; s.bind(skeleton, new THREE.Matrix4()); group.add(s); return s; };
   for (const p of data.parts) {
+    await turn();
     const g = new THREE.BufferGeometry(), f = (k, n) => new THREE.BufferAttribute(new Float32Array(raw(p[k])), n), k = p.look;
     g.setAttribute('position', f('pos', 3)); g.setAttribute('normal', f('nor', 3)); g.setAttribute('uv', f('uv', 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw(p.col)), 3, true));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw(p.joint)), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));

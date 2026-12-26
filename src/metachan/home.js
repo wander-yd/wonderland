@@ -1,9 +1,11 @@
 // Metachan at home: puts her at her place in each look of her room, in the light of that room.
 // She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
 import * as THREE from 'three';
+import { glass } from '../mirror.js';
 import { FLOOR_Y } from '../layout.js';
 import { roomAt, furnish } from '../world.js';
 import { upstairs } from '../room/shapes-of.js';
+import { soak } from '../turns.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
@@ -36,7 +38,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
     if (!place.stand) { const { at: [x, z], facing, step } = place; return her.place(x + Math.sin(facing) * step, floor, z + Math.cos(facing) * step, facing); }
     const near = player.y > 1.9 && Math.hypot(player.x - place.stand.at[0], player.z - place.stand.at[1]) < 0.8, [x, z] = near ? place.stand.other : place.stand.at; her.place(x, floor, z, place.stand.facing); stop([x - 0.3, z - 0.3, 0.6, 0.6]);
   }
-  const rest = n => { for (let i = 0; i < n * 60; i++) her.update(1 / 60); };
+  const rest = n => soak(n * 60, () => her.update(1 / 60));
   // Her place in this look of the room, at once: used when the look changes.
   function settle(look) {
     place = look.metachan; hers(mine ? place : null); stop(null); if (mine || abroad) return;
@@ -79,7 +81,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
     // Drawn only when she could be seen: through the windows, or from upstairs close by.
     const spot = roomAt(player.x, player.y + 0.5, player.z), out = spot.id === 'forest' || spot.id === 'petyard';
     ball.center.set(group.position.x, floor + 0.85, group.position.z); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-    group.visible = (out || player.y > 1.9 && Math.hypot(player.x - group.position.x, player.z - group.position.z) < 10) && view.intersectsSphere(ball);
+    group.visible = (out || player.y > 1.9 && Math.hypot(player.x - group.position.x, player.z - group.position.z) < 10) && (view.intersectsSphere(ball) || glass.sees(ball));
     if (!group.visible && busy < 0) return;
     her.update(dt, watch !== undefined ? watch : spot.id === 'reserved' ? who.set(player.x, player.y + camera.eye, player.z) : null); if (group.visible) feel(dt);
   }

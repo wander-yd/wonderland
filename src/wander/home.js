@@ -1,7 +1,9 @@
 // Wander at home, while you are someone else: his place on the sofa across from Daisy, in the light of the fire.
 // He looks at you when you come near. What else he does on his own, and when he gets up, comes from src/life.
 import * as THREE from 'three';
+import { glass } from '../mirror.js';
 import { roomAt } from '../world.js';
+import { soak } from '../turns.js';
 import { FIRE, sources, flame } from '../light.js';
 import { createPlace } from '../place.js';
 import { createWander } from './walker.js';
@@ -26,7 +28,7 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
     }
     him.update(dt, body, rest, felt, lens.position, eyes);
   }
-  function settle() { Object.assign(body, front); Object.assign(rest, { seat: null, share: 0, up: false }); wait = 0; light(0); motion.stand(body); him.springs.reset(); for (let i = 0; i < 120; i++) move(1 / 60); group.visible = false; }
+  function settle() { Object.assign(body, front); Object.assign(rest, { seat: null, share: 0, up: false }); wait = 0; light(0); motion.stand(body); him.springs.reset(); soak(120, () => move(1 / 60)); group.visible = false; }
   function light(dt) {                                       // the lamps and the fire that reach him
     if ((wait -= dt) > 0) return; wait = 0.5; const p = [body.x, body.y + (rest.seat ? 0.85 : 1.2), body.z]; felt.sum.setRGB(0.05, 0.05, 0.06); felt.dir.set(0, 0.05, 0);
     for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) { const e = tracer.lamp(p, null, s); if (!e) continue; felt.sum.r += e * c[0]; felt.sum.g += e * c[1]; felt.sum.b += e * c[2]; felt.dir.addScaledVector(way.set(s.x - p[0], s.y - p[1], s.z - p[2]).normalize(), e); }
@@ -48,7 +50,7 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
     update(dt, player, eyes, watch) {
       if (abroad) return; busy -= dt; const room = roomAt(player.x, player.y + 0.5, player.z).id;
       lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-      group.visible = !SHUT.has(room) && view.intersectsSphere(ball); if (!group.visible && busy < 0) return;
+      group.visible = !SHUT.has(room) && (view.intersectsSphere(ball) || glass.sees(ball)); if (!group.visible && busy < 0) return;
       light(dt); move(dt, watch !== undefined ? watch : player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null);
     },
   };

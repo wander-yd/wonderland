@@ -1,0 +1,53 @@
+// The baked light of one part of the house, and how it changes when lamps are switched or a room gets another look.
+// Light adds up, so a lamp is taken out by adding up all the others. That is done once, when something changes; drawing costs nothing extra.
+const bytes = text => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(text); const s = atob(text), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
+
+// Lamplight has about this much green for its red, and blue for its green (as roots).
+export const tint = (v, k) => Math.round(v * (k ? 0.767 : 0.8246));
+const colours = text => { const a = bytes(text), n = a.length / 3; for (let i = 0; i < n; i++) { a[i + n] += tint(a[i], 0); a[i + 2 * n] += tint(a[i + n], 1); } return a; };
+// Eyes get used to the dark: a little of the light that is gone stays, without its colour, so that you can still find your way.
+// light: what is left, as squares, from i on. was(k): the light with every lamp on.
+const EYES = [0.07, 0.083, 0.11], PALE = [0.82, 1, 1.28], lum = (r, g, b) => 0.3 * r + 0.6 * g + 0.1 * b;
+export function dusk(light, i, was) {
+  const all = lum(was(0), was(1), was(2)), here = lum(light[i], light[i + 1], light[i + 2]), gone = Math.max(0, all - here), pale = all > 0 ? 0.6 * gone / all : 0;
+  for (let k = 0; k < 3; k++) light[i + k] += pale * (here * PALE[k] - light[i + k]) + gone * EYES[k];
+}
+// The packing of tools/bake.mjs undone: { dark, parts: Map(switch, { index, data }) }, each colour on its own.
+export function unpackLamps({ dark, parts }) {
+  const open = ([steps, data]) => { const from = bytes(steps), index = new Uint32Array(from.length); let n = 0, at = -1, gap = 0; for (const v of from) { gap += v; if (v === 255) continue; at += gap + 1; gap = 0; index[n++] = at; } return { index: index.slice(0, n), data: colours(data) }; };
+  return { dark: colours(dark), parts: new Map(Object.entries(parts).map(([s, p]) => [s, open(p)])) };
+}
+
+// all: four bytes for every vertex with every lamp on (three colours and the fire), each the root of the light.
+// put(vertex, red, green, blue, fire) writes a vertex; done() comes after the last one.
+export function createMix(all, put, done = () => {}) {
+  const n = all.length / 4, rooms = new Map(), extra = new Map(); let lamps = null, off = new Set(), now = null, marked = null;
+  const root = v => Math.min(255, Math.round(Math.sqrt(Math.max(0, v))));
+  const write = v => { const e = extra.get(v), get = k => root((now ? k < 3 ? now[v * 3 + k] : all[v * 4 + 3] ** 2 : all[v * 4 + k] ** 2) + (e ? e[k] : 0)); put(v, get(0), get(1), get(2), get(3)); };
+  return {
+    get ready() { return !!lamps; },
+    learn(packed) { lamps = unpackLamps(packed); if (lamps.dark.length !== n * 3) { console.warn('The light of the lamps is out of date. Run "npm run bake".'); lamps = null; } },
+    // names: a Set of the switches that are off.
+    switch(names) {
+      if (!lamps) return; const { dark, parts } = lamps, changed = [...parts].filter(([s]) => names.has(s) !== off.has(s)); off = new Set(names); if (!changed.length) return;
+      if (!now) { now = new Float32Array(n * 3); for (let v = 0; v < n; v++) for (let k = 0; k < 3; k++) now[v * 3 + k] = all[v * 4 + k] ** 2; }
+      // 1: touched. 2: touched, and one of its lamps is off.
+      marked ??= new Uint8Array(n); for (const [, { index }] of changed) for (const v of index) marked[v] = 1;
+      for (const [s, { index }] of parts) if (off.has(s)) for (const v of index) if (marked[v]) marked[v] = 2;
+      for (let v = 0; v < n; v++) if (marked[v]) for (let k = 0; k < 3; k++) now[v * 3 + k] = marked[v] === 2 ? dark[v + k * n] ** 2 : all[v * 4 + k] ** 2;
+      for (const [s, { index, data }] of parts) if (!off.has(s)) { const m = index.length; for (let i = 0; i < m; i++) { const v = index[i]; if (marked[v] === 2) for (let k = 0; k < 3; k++) now[v * 3 + k] += data[i + k * m] ** 2; } }
+      for (let v = 0; v < n; v++) if (marked[v]) { if (marked[v] === 2) dusk(now, v * 3, k => all[v * 4 + k] ** 2); marked[v] = 0; write(v); } done();
+    },
+    // rest: { index, data }, the vertices that a room's look lights differently. Where two rooms light the same spot, their light adds up.
+    relight(room, rest) {
+      const index = new Uint32Array(bytes(rest.index).buffer), from = bytes(rest.data), touched = new Set(extra.keys()); rooms.set(room, { index, from }); extra.clear();
+      for (const r of rooms.values()) r.index.forEach((v, i) => { let e = extra.get(v); if (!e) extra.set(v, e = [0, 0, 0, 0]); touched.add(v); for (let k = 0; k < 4; k++) e[k] += r.from[i * 4 + k] ** 2 - all[v * 4 + k] ** 2; });
+      for (const v of touched) write(v); done();
+    },
+  };
+}
+// Writes into the meshes that drawShapes made.
+export function mixInto(lights, all) {
+  const hit = new Set(); let last = lights[0];
+  return createMix(all, (v, r, g, b, f) => { if (v < last.from || v >= last.to) last = lights.find(l => v < l.to); const to = last.a.array, k = (v - last.from) * 4; to[k] = r; to[k + 1] = g; to[k + 2] = b; to[k + 3] = f; hit.add(last.a); }, () => { for (const a of hit) a.needsUpdate = true; hit.clear(); });
+}

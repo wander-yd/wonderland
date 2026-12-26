@@ -1,7 +1,9 @@
 // Daisy at home: her place on the sofa by the fire, in the light of the room.
 // She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
 import * as THREE from 'three';
+import { glass } from '../mirror.js';
 import { roomAt } from '../world.js';
+import { soak } from '../turns.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
@@ -26,7 +28,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(PLACE.x, 0.8, PLACE.z + 0.2), 1.05);
 
   const door = () => ({ x: PLACE.x + Math.sin(PLACE.facing) * STEP, y: PLACE.y, z: PLACE.z + Math.cos(PLACE.facing) * STEP, facing: PLACE.facing }), spot = () => abroad ? { ...her.body } : door();
-  function settle() { const { x, y, z, facing } = door(); her.place(x, y, z, facing); if (sits && !risen) { her.sit(PLACE); for (let i = 0; i < 120; i++) her.update(1 / 60); } }
+  function settle() { const { x, y, z, facing } = door(); her.place(x, y, z, facing); if (sits && !risen) { her.sit(PLACE); soak(120, () => her.update(1 / 60)); } }
   settle();
   // You become her, or she goes back to her place.
   function away(on) { mine = on; risen = abroad = false; group.visible = false; lit = false; wait = 0; if (!on) settle(); }
@@ -54,7 +56,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
     if (abroad) return;
     busy -= dt; const room = roomAt(player.x, player.y + 0.5, player.z).id;
     lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-    group.visible = !SHUT.has(room) && view.intersectsSphere(ball); if (!group.visible && busy < 0) return;
+    group.visible = !SHUT.has(room) && (view.intersectsSphere(ball) || glass.sees(ball)); if (!group.visible && busy < 0) return;
     her.update(dt, watch !== undefined ? watch : player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null); if (group.visible) feel(dt);
   }
   // 'low' also has a lighter shape where that does not show.

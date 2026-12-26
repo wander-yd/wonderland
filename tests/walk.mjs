@@ -1,4 +1,4 @@
-// node tests/walk.mjs [number]: the house with every changing room in its first, second or third look
+// node tests/walk.mjs [number]: the house with every changing room in its first, second, third or fourth look (0 to 3)
 // 1. Explores every spot a walker can reach and checks each room is among them.
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.
@@ -106,7 +106,7 @@ console.log(`random pushing: ${steps} steps, no wall passed`);
 sets.forEach((s, i) => {
   const hands = queue.filter(n => s.inReach({ x: n.i * G, y: n.y, z: n.j * G })); assert(hands.length > 20, `nothing to change ${s.at} with in reach`);
   for (const n of hands) assert.equal(sets.filter(o => o.inReach({ x: n.i * G, y: n.y, z: n.j * G })).length, 1);
-  for (const w of other[i]) assert(!createPlayer(w).blocked(s.DOORWAY.at[0], s.DOORWAY.at[2], 3), `the doorway of ${s.at} is not free`);
+  for (const w of other[i]) assert(!createPlayer(w).blocked(s.DOORWAY.at[0], s.DOORWAY.at[2], s.DOORWAY.at[1]), `the doorway of ${s.at} is not free`);
   const kept = {}, shelf = { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }, first = s.styles[0].id;
   assert.equal(s.chosen(shelf), first); for (const o of s.styles) { s.choose(o.id, shelf); assert.equal(s.chosen(shelf), o.id); } for (const k in kept) kept[k] = 'gone'; assert.equal(s.chosen(shelf), first); assert.equal(s.after(s.styles.at(-1).id).id, first);
   console.log(`${s.at}: changes from ${hands.length} spots, and the choice is kept`);
@@ -116,6 +116,7 @@ const { fingerprint, houseStamp, kitchenStamp } = await import('../tools/bake.mj
 const { sources } = await import('../src/light.js'), old = 'the light is out of date: run "npm run bake"';
 assert.equal(stamp, houseStamp(house, sources), old);
 assert.equal((await import('../src/kitchen/light.js')).stamp, kitchenStamp(house, sources), old);
+assert.equal((await import('../src/festive/light.js')).stamp, fingerprint(house.festive.groups, sources), old);
 for (const s of sets) for (const l of s.looks) assert.equal((await import(`../src/${s.at}/${l.id}-light.js`)).stamp, fingerprint(shapesOf(l).groups, l.lamps), old);
 console.log('light: up to date');
 
