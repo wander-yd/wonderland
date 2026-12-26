@@ -51,7 +51,7 @@ const mirror = c => { for (let i = 0; i < c.idx.length; i += 3) [c.idx[i + 1], c
 export function join(list) { const o = { pos: [], uv: [], idx: [], nor: [], bone: [], long: list[0].long, round: list[0].round }; for (const c of list) { const k = o.pos.length; o.pos.push(...c.pos); o.uv.push(...c.uv); o.nor.push(...c.nor); o.bone.push(...c.bone); for (const i of c.idx) o.idx.push(i + k); } return o; }
 
 // The measured body of a figure: where its joints are and how wide it is, and how cloth on it follows the bones.
-export function bodyOf({ at, torso, arm, leg, foot, winged, skull }) {
+export function bodyOf({ at, torso, arm, leg, foot, winged, skull, throat }) {
   const J = n => { const p = at[n]; return [p.x, p.y, p.z]; }, wide = table(torso), hip = J('hips')[1], thigh = J('upperLegL'), knee = J('lowerLegL')[1], waist = J('spine')[1], rib = J('chest')[1], neck = J('neck')[1];
   const trunk = p => { const a = ease(waist - 0.05, waist + 0.05, p[1]), b = ease(rib - 0.07, rib + 0.07, p[1]), c = ease(neck - 0.015, neck + 0.04, p[1]) * 0.7; return [['hips', 1 - a], ['spine', a * (1 - b)], ['chest', a * b * (1 - c)], ['neck', a * b * c]]; };
   // With a little of the shoulder and arm at the sides, so the cloth gives when the arm lifts.
@@ -66,7 +66,7 @@ export function bodyOf({ at, torso, arm, leg, foot, winged, skull }) {
   const footWeigh = side => p => { const k = side > 0 ? 'L' : 'R', a = J('footL'), t = J('toeL'), front = ease(t[2] - 0.035, t[2] + 0.02, p[2]), up = ease(a[1] + 0.01, a[1] + 0.09, p[1]); return [['toe' + k, front * (1 - up)], ['foot' + k, (1 - front) * (1 - up)], ['lowerLeg' + k, up]]; };
   // Heights by joint, the same for every body: -1 the floor, 0 ankle, 1 knee, 2 top of the leg, 3 waist, 4 ribs, 5 shoulder, 6 foot of the neck.
   const marks = [0, J('footL')[1], knee, thigh[1], waist, rib, J('upperArmL')[1], neck], h = t => { const i = clamp(Math.floor(t + 1), 0, 6); return mix(marks[i], marks[i + 1], t + 1 - i); }, un = y => { let i = 0; while (i < 6 && y > marks[i + 1]) i++; return i - 1 + (y - marks[i]) / (marks[i + 1] - marks[i]); };
-  return { J, wide, hip, thigh, knee, waist, rib, neck, marks, h, un, trunk, top, legs, skirt, armAt, armWeigh, footWeigh, armSize: table(arm), legSize: table(leg), foot, winged, skull };
+  return { J, wide, hip, thigh, knee, waist, rib, neck, marks, h, un, trunk, top, legs, skirt, armAt, armWeigh, footWeigh, armSize: table(arm), legSize: table(leg), foot, winged, skull, throat };
 }
 
 // The same, with heights given by joint.
