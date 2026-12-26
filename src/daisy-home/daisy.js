@@ -10,7 +10,7 @@ import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Her own numbers; the rest of the movement is shared with Wander and Lotus.
-const MANNER = { spread: 0.072, toesOut: 0.06, seatThick: 0.085, crouch: 0.0015, step: 0.03, rest: 1, pace: 1.78, lift: 0.0045, heel: 0.085, seatOut: 0.075, kneeOut: -0.05, lapOut: 0.115, lapUp: 0.150, lapOver: 0.004, lapAhead: 0.200, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.03, elbow: 7 };
+const MANNER = { spread: 0.072, stand: 0.062, ahead: -0.010, straight: 0.9995, toesOut: 0.06, seatThick: 0.085, crouch: 0, step: 0.03, rest: 1, pace: 1.78, lift: 0.0045, heel: 0.085, seatOut: 0.075, kneeOut: -0.05, lapOut: 0.115, lapUp: 0.150, lapOver: 0.004, lapAhead: 0.200, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.03, elbow: 7 };
 // What she can wear. Every piece is a file of its own on the same skeleton; see OUTFITS.md for adding one.
 export const OUTFITS = { hoodie: { zh: '長外套', pieces: ['boots', 'legwear', 'hoodie'] }, base: { zh: '底層', pieces: ['boots', 'legwear'] } };
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.2;            // how close, how far round, and how many seconds sitting down takes
@@ -73,7 +73,7 @@ export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
     motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); group.updateMatrixWorld(true);
     hem.update(dt, [raised('L'), raised('R')], seat ? seat.y + seat.h : null, share, level === 'high' ? calm : 0);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
-    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0);
+    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0 || !!motion.act?.shut);
   }
   // s: { x, y, z, facing, h, back, wide, front } the middle of the seat, its floor, the cushion's height, how far behind her the back stands, and the cushion's width and front edge.
   const sit = s => { if (seat) return false; const d = 0.36; seat = { pose: 'sit', y: 0, facing: 0, wide: 0.46, front: 0.2, ...s }; seat.from = { x: seat.x + Math.sin(seat.facing) * d, y: seat.y, z: seat.z + Math.cos(seat.facing) * d, facing: seat.facing }; if (Math.hypot(body.x - seat.from.x, body.z - seat.from.z) < 0.6) seat.from = { ...body }; share = 0; up = false; return true; };

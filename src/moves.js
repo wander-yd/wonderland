@@ -11,16 +11,16 @@ export function createMoves(p, world) {
   const m = { stance: 'stand', crouch: 0, prone: 0, air: false, wind: 0, vy: 0 };
   let asked = 0;
   m.tall = () => m.prone > 0.5 ? TALL.prone : m.stance === 'prone' ? TALL.crouch : TALL[m.stance];
-  const room = tall => !p.blocked(p.x, p.z, p.y, 0.35, tall);
+  const room = tall => !p.solid(p.x, p.z, p.y, 0.35, tall);
   // Whether a body lies free here, on one level.
-  m.lies = (x, z, y, facing) => LONG.every(d => { const a = x + Math.sin(facing) * d, b = z + Math.cos(facing) * d; return !p.blocked(a, b, y, 0.12, TALL.prone, THIN) && Math.abs(p.floorAt(a, b, y) - y) < 0.06; });
+  m.lies = (x, z, y, facing) => LONG.every(d => { const a = x + Math.sin(facing) * d, b = z + Math.cos(facing) * d; return !p.solid(a, b, y, 0.12, TALL.prone, THIN) && Math.abs(p.floorAt(a, b, y) - y) < 0.06; });
   // The nearest way to lie down from here: the same spot turned a little, or a small shift.
   function lay() {
     for (const far of [0, 0.15, 0.3, 0.45, 0.6, 0.75]) for (let i = 0; i < 24; i++) {
       const f = p.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12;
       for (const [s, c] of far ? [[0, 1], [0, -1], [1, 0], [-1, 0]] : [[0, 0]]) {
         const x = p.x + (Math.sin(f) * c + Math.cos(f) * s) * far, z = p.z + (Math.cos(f) * c - Math.sin(f) * s) * far;
-        let open = Math.abs(p.floorAt(x, z, p.y) - p.y) < 0.03; for (let k = Math.ceil(far / 0.05); open && k >= 0; k--) { const t = far ? k * 0.05 / far : 0, u = Math.min(1, t); open = !p.blocked(p.x + (x - p.x) * u, p.z + (z - p.z) * u, p.y, u ? 0.12 : 0.35, TALL.crouch); }
+        let open = Math.abs(p.floorAt(x, z, p.y) - p.y) < 0.03; for (let k = Math.ceil(far / 0.05); open && k >= 0; k--) { const t = far ? k * 0.05 / far : 0, u = Math.min(1, t); open = !p.solid(p.x + (x - p.x) * u, p.z + (z - p.z) * u, p.y, u ? 0.12 : 0.35, TALL.crouch); }
         if (open && m.lies(x, z, p.y, f)) return { x, z, facing: f };
       }
     }

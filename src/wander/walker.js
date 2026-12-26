@@ -96,7 +96,7 @@ export async function createWander(world, calm = 1, shape = null) {
     if (x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9) springs.reset(); x0 = player.x; z0 = player.z;
     motion.update(dt, player, seat, calm); look(dt, who); knees.update(); closet.update(dt, Math.min(1, (seat?.share ?? 0) * 1.5), calm); group.updateMatrixWorld(true); springs.update(dt); feel(dt, felt, eye);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt; lying = seat?.pose === 'lie' && seat.share === 1 ? lying + dt : 0;
-    fig.shut(blink > 0 || lying > 2.5);
+    fig.shut(blink > 0 || lying > 2.5 || !!motion.act?.shut);
   }
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
   function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); }

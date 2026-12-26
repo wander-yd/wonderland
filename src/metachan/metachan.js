@@ -80,11 +80,12 @@ export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
     if (seat) { const h = bones.hips.position; spot.y = seat.h - h.y + 0.006; spot.z = (seat.deep ?? 0.44) / 2 - h.z + 0.012; spot.wide = (seat.wide ?? 0.5) / 2; }
     const sat = seat && seat.pose !== 'lie'; if (closet.own) skirt.update(dt, sat || free ? bent : 0, level === 'high' ? calm : 0, sat && share > 0.85 ? spot : null, free ? 1 : seat ? 0 : motion.state.amp);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
-    if ((next -= dt) < 0) { blink = 0.14; next = Math.random() < 0.12 ? 0.3 : 2.8 + Math.random() * 4; } blink -= dt; fig.shut(blink > 0);
+    if ((next -= dt) < 0) { blink = 0.14; next = Math.random() < 0.12 ? 0.3 : 2.8 + Math.random() * 4; } blink -= dt; fig.shut(blink > 0 || !!motion.act?.shut);
   }
   // s: { x, y, z, facing, h, wide, deep } the middle of the seat, its floor, the height of the cushion, and its size. No back: that is where her wings are.
   const sit = s => { if (seat) return false; const d = s.step ?? 0.36; seat = { pose: 'sit', y: 0, facing: 0, ...s }; seat.from = { x: seat.x + Math.sin(seat.facing) * d, y: seat.y, z: seat.z + Math.cos(seat.facing) * d, facing: seat.facing }; if (Math.hypot(body.x - seat.from.x, body.z - seat.from.z) < 0.6) seat.from = { ...body }; share = 0; up = false; return true; };
-  const stand = () => { if (!seat || up) return false; up = true; return true; };
+  // to: where she ends up, if that is not where she sat down from.
+  const stand = to => { if (!seat || up) return false; if (to) seat.from = { ...to }; up = true; return true; };
   const again = () => { if (seat) { up = false; motion.state.rising = false; } };      // sits back down when asked halfway up
   const place = (x, y, z, facing) => { Object.assign(body, { x, y, z, facing }); seat = null; share = 0; motion.stand(body); springs.reset(); skirt.reset(); };
   // high moves everything; medium keeps cuffs, front locks and back hair but stills the skirt; low also stops the hair, the ink line and wide turns of the head. The cuffs always hang, or they would stand out stiffly.

@@ -83,7 +83,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
     const raised = s => { const v = eye.set(0, -1, 0).applyQuaternion(bones['upperLeg' + s].quaternion); return Math.atan2(v.z, -v.y); }, free = motion.free && !seat, thigh = free ? Math.min(raised('L'), raised('R')) : raised('L'), open = free ? smooth(clamp((thigh - 0.2) / 1.1, 0, 1)) : clamp(thigh / (76 * D), 0, 1);
     if (closet.own) skirt.update(dt, free || seat && seat.pose !== 'lie' ? open : 0, level === 'high' ? calm : 0, !floorLong ? 90 * D - thigh : free ? { pose: 'sit', h: Math.max(0, bones.hips.position.y - 0.12) } : seat, free ? 1 : seat ? 0 : motion.state.amp); wings?.update(dt, Math.max(tight, seat ? smooth(clamp(share * 1.5, 0, 1)) : 0), level === 'high' ? calm : 0);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
-    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0);
+    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0 || !!motion.act?.shut);
   }
   // s: { x, y, z, facing, h, back } the middle of the seat, its floor, the height of the cushion, and how far behind her the chair's back stands.
   const sit = s => { if (seat) return false; const d = s.pose === 'kneel' ? -0.17 : s.step ?? 0.36; seat = { pose: 'sit', y: 0, facing: 0, ...s }; seat.from = { x: seat.x + Math.sin(seat.facing) * d, y: seat.y, z: seat.z + Math.cos(seat.facing) * d, facing: seat.facing }; if (Math.hypot(body.x - seat.from.x, body.z - seat.from.z) < 0.6) seat.from = { ...body }; share = 0; up = false; return true; };

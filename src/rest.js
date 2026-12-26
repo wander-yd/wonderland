@@ -33,6 +33,7 @@ export function outsideOf(world, s, zoom, yaw) {
 export function seatNear(world, p) {
   let best = null, far = Infinity;
   for (const s of seats) {
+    if (s.taken) continue;                                          // somebody sits there
     const d = Math.hypot(s.at[0] - p.x, s.at[1] - p.z);
     if (Math.abs(p.y - FLOOR_Y[s.f]) > 0.3 || d > REACH[s.pose] || d >= far) continue;
     if (clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) < 1) continue;

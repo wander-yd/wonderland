@@ -5,7 +5,8 @@ import { createMoves, SPEED, JUMP, FALL } from './moves.js';
 
 export const BODY = { half: 0.24, tall: 1.7, step: 0.35 };
 
-export function createPlayer(world, at = outdoors.start) {
+// me: who this is, so that they are not in their own way. The others who walk about are in world.people: { id, x, y, z, r, on }.
+export function createPlayer(world, at = outdoors.start, me = null) {
   const p = { x: at.x, y: at.y ?? 0, z: at.z, vx: 0, vz: 0, vy: 0, facing: at.facing ?? 0, speed: 0 }, moves = p.moves = createMoves(p, world);
 
   const inside = (b, x, z) => x >= b.x0 - 1e-6 && x <= b.x1 + 1e-6 && z >= b.z0 - 1e-6 && z <= b.z1 + 1e-6;
@@ -20,11 +21,15 @@ export function createPlayer(world, at = outdoors.start) {
     if (feet > y + BODY.step - 0.05) { const base = y; for (const b of world.solids) if (b.y1 > base + BODY.step && b.y1 > y && b.y1 <= feet + onto && p.over(b, x, z)) y = b.y1; }
     return y;
   };
-  p.blocked = (x, z, feet, step = BODY.step, tall = BODY.tall, half = BODY.half) => world.solids.some(b => p.over(b, x, z, half) && b.y1 > feet + step && b.y0 < feet + tall);
+  p.solid = (x, z, feet, step = BODY.step, tall = BODY.tall, half = BODY.half) => world.solids.some(b => p.over(b, x, z, half) && b.y1 > feet + step && b.y0 < feet + tall);
+  // Someone else is only in the way of coming closer, so that two who ended up together can always part.
+  // through: walks through people for now, for whoever is stuck between them. met: who was in the way of the last move.
+  const met = (x, z, feet) => !p.through && world.people?.some(q => q.on && q.id !== me && Math.abs(q.y - feet) < 1.2 && Math.hypot(x - q.x, z - q.z) < Math.min(q.r, Math.hypot(p.x - q.x, p.z - q.z) - 1e-4) && !!(p.met = q));
+  p.blocked = (x, z, feet, step, tall) => met(x, z, feet) || p.solid(x, z, feet, step, tall);
 
-  // dx, dz: wanted direction in world space, length 0 to 1.
-  p.update = (dt, dx, dz, run) => {
-    moves.ease(dt); if (moves.busy) dx = dz = 0;
+  // dx, dz: wanted direction in world space, length 0 to 1. pace: metres per second at full length, for whoever walks at their own.
+  p.update = (dt, dx, dz, run, pace = run ? SPEED.run : SPEED.walk) => {
+    p.met = null; moves.ease(dt); if (moves.busy) dx = dz = 0;
     if (moves.wind && (moves.wind -= dt) <= 0) { moves.wind = 0; moves.air = true; p.vy = JUMP; }
     const push = Math.hypot(dx, dz), crawl = moves.stance === 'prone', slow = moves.stance === 'crouch', stairs = !moves.air && push > 0.1 && [0.05, 0.25, 0.45].some(d => p.rampAt(p.x + dx / push * d, p.z + dz / push * d, p.y));      // slower from just before the first stair
     if (crawl && push > 0.1) {                                    // a lying body turns first and only goes the way it points
@@ -32,7 +37,7 @@ export function createPlayer(world, at = outdoors.start) {
       if (moves.lies(p.x, p.z, p.y, p.facing + by)) p.facing += by;
       const go = push * (back ? -0.7 : Math.max(0, Math.cos(d))); dx = Math.sin(p.facing) * go; dz = Math.cos(p.facing) * go;
     }
-    const top = crawl ? SPEED.prone : slow ? run ? SPEED.crouchRun : SPEED.crouch : stairs ? run ? SPEED.stairsRun : SPEED.stairs : run ? SPEED.run : SPEED.walk, ease = 1 - Math.exp(-dt * (moves.air ? 2.5 : 12));      // in the air you keep most of your speed
+    const top = crawl ? SPEED.prone : slow ? run ? SPEED.crouchRun : SPEED.crouch : stairs ? Math.min(pace, run ? SPEED.stairsRun : SPEED.stairs) : pace, ease = 1 - Math.exp(-dt * (moves.air ? 2.5 : 12));      // in the air you keep most of your speed
     p.wx = dx * top; p.wz = dz * top;                             // where you want to go: the feet need to know before the body gets there
     p.vx += (p.wx - p.vx) * ease;
     p.vz += (p.wz - p.vz) * ease;

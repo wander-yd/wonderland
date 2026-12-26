@@ -16,6 +16,7 @@ export function createPhoto({ view, tip, changed = () => {} }) {
   view.addEventListener('pointerdown', e => { fingers.add(e.pointerId); down = on && fingers.size === 1 && !(e.button > 0) ? { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp } : null; });
   view.addEventListener('pointermove', e => { if (down?.id === e.pointerId && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down = null; });
   view.addEventListener('pointerup', e => { fingers.delete(e.pointerId); if (down?.id === e.pointerId && e.timeStamp - down.at < 350) set(false); });
+  view.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); });      // or the same tap would press what has just come back under the finger
   view.addEventListener('pointercancel', e => { fingers.delete(e.pointerId); down = null; });
   return { get on() { return on; }, set, toggle() { set(!on); } };
 }

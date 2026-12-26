@@ -1,5 +1,5 @@
 // Daisy at home: her place on the sofa by the fire, in the light of the room.
-// She looks at you when you come near. She does nothing else on her own: habits are Andrew's to choose.
+// She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
 import * as THREE from 'three';
 import { roomAt } from '../world.js';
 import { thin } from '../detail.js';
@@ -18,22 +18,26 @@ const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { 
 export const keepPlace = world => createPlace(world, PLACE, 'daisy');
 
 export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1, look = null }) {
-  let sits = kept(), wait = 0, lit = false, busy = 0, mine = false;
+  let sits = kept(), wait = 0, lit = false, busy = 0, mine = false, risen = false, abroad = false;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
-  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine ? real(x, z, y) : PLACE.y, { wall: (x, z, y) => mine && real.wall(x, z, y), tread: (x, z, y) => mine ? real.tread(x, z, y) : undefined, soft: (x, z, y) => mine ? real.soft(x, z, y) : 0 });
+  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : PLACE.y, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y), tread: (x, z, y) => mine || abroad ? real.tread(x, z, y) : undefined, soft: (x, z, y) => mine || abroad ? real.soft(x, z, y) : 0 });
   const make = look => createDaisy(ground, calm, look), take = l => { her = l; group = l.group; scene.add(group); group.visible = false; l.motion.onStep(() => { if (mine) stepped(); }); };
   let her, group; take(await make(look));
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(PLACE.x, 0.8, PLACE.z + 0.2), 1.05);
 
-  const spot = () => ({ x: PLACE.x + Math.sin(PLACE.facing) * STEP, y: PLACE.y, z: PLACE.z + Math.cos(PLACE.facing) * STEP, facing: PLACE.facing });
-  function settle() { const { x, y, z, facing } = spot(); her.place(x, y, z, facing); if (sits) { her.sit(PLACE); for (let i = 0; i < 120; i++) her.update(1 / 60); } }
+  const door = () => ({ x: PLACE.x + Math.sin(PLACE.facing) * STEP, y: PLACE.y, z: PLACE.z + Math.cos(PLACE.facing) * STEP, facing: PLACE.facing }), spot = () => abroad ? { ...her.body } : door();
+  function settle() { const { x, y, z, facing } = door(); her.place(x, y, z, facing); if (sits && !risen) { her.sit(PLACE); for (let i = 0; i < 120; i++) her.update(1 / 60); } }
   settle();
   // You become her, or she goes back to her place.
-  function away(on) { mine = on; group.visible = false; lit = false; wait = 0; if (!on) settle(); }
-  function play(dt, { player, rest, seen }) { wait = Math.min(wait, 0.12); her.update(dt, null, { player, seating: seating(rest) }); group.visible = seen; if (seen) feel(dt); }
+  function away(on) { mine = on; risen = abroad = false; group.visible = false; lit = false; wait = 0; if (!on) settle(); }
+  function play(dt, { player, rest, seen, who = null }) { wait = Math.min(wait, 0.12); her.update(dt, who, { player, seating: seating(rest) }); group.visible = seen; if (seen) feel(dt); }
+  // Getting up from her place and going about the house on her own (src/life). rise(): she stands up, or sits down again. roam(true): from here on drive() says where she is.
+  function rise(on = true) { risen = on; busy = 4; if (on) her.stand(); else if (sits) her.sit(PLACE) || her.again(); }
+  function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (!on) rise(false); return { ...her.body }; }
+  function drive(dt, now) { if (now.seen) play(dt, now); else { Object.assign(her.body, { x: now.player.x, y: now.player.y, z: now.player.z, facing: now.player.facing }); group.visible = false; } }
   function seat(on) {
     if (on === sits) return; sits = on; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ }
-    if (mine) return; busy = 2.5; if (on) her.sit(PLACE) || her.again(); else her.stand();
+    if (mine || risen) return; busy = 2.5; if (on) her.sit(PLACE) || her.again(); else her.stand();
   }
   // The lamps and the fire that reach her. Her colours skip the house's film look, like Wander's.
   function feel(dt) {
@@ -46,16 +50,17 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
     to.copy(lens.position).sub(group.position).setY(0).normalize().multiplyScalar(0.5).add(dir); to.y = Math.max(to.y, 0.35); her.sun.value.lerp(to.normalize(), k).normalize();
   }
   // eyes: how high yours are above your feet.
-  function update(dt, player, eyes) {
+  function update(dt, player, eyes, watch) {
+    if (abroad) return;
     busy -= dt; const room = roomAt(player.x, player.y + 0.5, player.z).id;
     lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
     group.visible = !SHUT.has(room) && view.intersectsSphere(ball); if (!group.visible && busy < 0) return;
-    her.update(dt, player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null); if (group.visible) feel(dt);
+    her.update(dt, watch !== undefined ? watch : player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null); if (group.visible) feel(dt);
   }
   // 'low' also has a lighter shape where that does not show.
   const shapes = new Map(), find = () => { shapes.clear(); group.traverse(o => { if (o.isSkinnedMesh && LIGHTER.has(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); }); }; find(); let level = 'high';
   function detail(to) { level = to; her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
-  const remake = renewer(async l => dressed(await make(l), () => her), next => { discard(group); take(next); find(); detail(level); lit = false; wait = 0; if (!mine) settle(); });
-  return { remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), seat, away, spot, play, update, detail, wear: v => her.wear(v), get wears() { return her.closet.wears; }, get seated() { return sits; }, get her() { return her; } };
+  const remake = renewer(async l => dressed(await make(l), () => her), next => { discard(group); take(next); find(); detail(level); lit = false; wait = 0; if (!mine && !abroad) settle(); });
+  return { rise, roam, drive, get up() { return !her.seated; }, get door() { return door(); }, get motion() { return her.motion; }, remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), seat, away, spot, play, update, detail, wear: v => her.wear(v), get wears() { return her.closet.wears; }, get seated() { return sits; }, get her() { return her; } };
 }
 const LIGHTER = new Set(['hair', 'boots']);
