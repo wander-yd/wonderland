@@ -62,6 +62,8 @@ const known = new WeakMap();
 // The gestures of this figure. Null for something without arms (a model that is not a person).
 export function actsOf(motion) { if (!motion?.solve) return null; if (!known.has(motion)) known.set(motion, motion.act = createActs(motion)); return known.get(motion); }
 
+// How far up and ahead whatever is held at the chest moves for the clothes: off thick ones, and above a lap of them. In metres, in the chest's frame.
+export const offClothes = ({ manner, state }) => [manner.lapThick * (state.k ?? 0), manner.chestOut];
 function createActs({ rig: { group, bones, at }, arms, solve, size, manner, state }) {
   const long = arms.L.u.length() + arms.L.l.length(), away = Object.fromEntries(SIDES.map(([s]) => [s, at['upperArm' + s].clone().sub(at.chest)])), axis = Object.fromEntries(SIDES.map(([s]) => [s, arms[s].l.clone().normalize()]));
   const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0] }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
@@ -71,7 +73,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
   function goal(p, s, j, out) {
     if (p.on === 'world') { out.copy(p.to); out.y += p.up ?? 0; out.applyMatrix4(toChest()); out.x += p.side ?? 0; return out; }
     out.set(p.to[0] * j, p.to[1], p.to[2]); if (p.on === 'arm') return out.multiplyScalar(long).add(away[s]);
-    out.multiplyScalar(size); if (p.on === 'chest') { out.z += manner.chestOut; out.y += manner.lapThick * (state.k ?? 0); return out; }      // off thick clothes, and above a lap of them
+    out.multiplyScalar(size); if (p.on === 'chest') { const [up, ahead] = offClothes({ manner, state }); out.y += up; out.z += ahead; return out; }
     bones.neck.updateMatrix(); bones.head.updateMatrix(); return out.applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix);
   }
   let leaving = []; const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
