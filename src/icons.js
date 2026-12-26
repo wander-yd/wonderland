@@ -23,6 +23,11 @@ const LINES = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   camera: '<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>',
   map: '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/>',
+  mouse: '<rect x="8" y="5" width="8" height="13" rx="4"/><path d="M12 5v4.5M4.5 9L2 11.5 4.5 14M19.5 9l2.5 2.5-2.5 2.5"/>',
+  wheel: '<rect x="7" y="6" width="10" height="14" rx="5"/><path d="M12 9.5v3.5M9.8 3.2L12 1.2l2.2 2M9.8 22.5h4.4"/>',
+  left: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><circle cx="7.5" cy="12" r="2"/><path d="M12 12h5M15 9.5l2.5 2.5-2.5 2.5"/>',
+  right: '<rect x="2" y="5" width="20" height="14" rx="2.5"/><circle cx="16" cy="12" r="2"/><path d="M12 5v14M6.5 9.5L4.5 12l2 2.5M4.5 12H9"/>',
+  pinch: '<circle cx="8.5" cy="15.5" r="2.2"/><circle cx="15.5" cy="8.5" r="2.2"/><path d="M5 20l-2 1M3 17v4h4M19 4l2-1M21 7V3h-4"/>',
   walk: '<path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5"/>',
   look: '<path d="M3 12h18M6.5 8L3 12l3.5 4M17.5 8l3.5 4-3.5 4"/>',
 };

@@ -86,21 +86,24 @@ export default {
   '不支援 KTX2 貼圖，請匯出成 PNG、JPG 或 WebP 貼圖': 'KTX2 textures aren’t supported. Please export them as PNG, JPG or WebP', '檔案裏沒有模型': 'There is no model in the file',
 
   // The guide
-  '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around', '選單「角色」': '“Character” in the menu', '右上角的眼睛': 'The eye at the top right', '右上角的相機': 'The camera at the top right', '選單「角色」的「上傳你的模型」': '“Upload your model” under “Character” in the menu', '右上角的平面圖': 'The floor plan at the top right', '右上角的平面圖，點一下打開或收起': 'The floor plan at the top right: tap to open or fold it',
-  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
+  '或方向鍵': 'or the arrow keys', '左手拖曳': 'Drag on the left', '走近椅子或床': 'Beside a chair or bed', '或右上角的三條線': 'or the lines at the top right', '右上角': 'At the top right', '移動': 'Move',
+  '按住再走': 'Hold it and walk', '再按一次起來': 'Again to get up', '或直接走開': 'or just walk away', '在地板沙發上滾': 'Roll on the floor sofa', '先躺下': 'Lie down first', '看': 'Look',
+  '右邊用兩指': 'Two fingers on the right', '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',
+  '再按一次就不用跟了': 'Again to stop following', '房間和家具': 'Rooms and furniture', '走近燈或牆上的開關': 'Beside a lamp or a wall switch', '在廚房': 'In the kitchen', '在二樓的衣帽間': 'In the dressing room upstairs', '換電視節目': 'Change what is on TV',
+  '遊戲室擺成電視房時': 'When the game room is the TV lounge', '創作和拍照': 'Create and photo', '拖曳身上的圓點': 'Drag the dots on the body', '藏起所有按鈕來拍照': 'Hide all buttons for a photo', '再按一次就回來': 'Again to bring them back', '點一下畫面就回來': 'Tap the picture to bring them back',
+  '動作和日常': 'Motions and daily life', '在選單裏': 'In the menu', '走動時按一下，所有按鍵就會出現在畫面上': 'Press it while playing to see every key over the picture', '鍵盤': 'Keyboard', '按 ? 看所有按鍵': '? shows every key', '所有按鍵': 'All keys',
+  '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around', 
+  '你用的是': 'You are using', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
   '畫面上的按鈕': 'Buttons on the picture', '一直顯示': 'Always', '隱藏': 'Hidden', '走動或轉視角時藏起來，停下來或點一下畫面就回來。': 'They hide while you walk or look around, and come back when you stop or tap the picture.', '走動時也留在畫面上。': 'They stay while you walk.', '點一下畫面才出現幾秒。坐下、開關燈這類按鈕還是會出現。': 'A tap on the picture shows them for a few seconds. Buttons such as Sit still appear.',
   '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '聊天': 'Chat',
-  '走動時藏起的按鈕': 'Buttons hidden while walking', '停下來': 'Stand still', '點一下畫面': 'Tap or click the picture', '選單「設定」可以改成一直顯示': '“Settings” in the menu can keep them on',
-  '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右上角的三條線': 'The three lines at the top right', 
-  '用自己的模型': 'Use your own model', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
-  '跟我來': 'Come along', '不用跟了': 'Stop following', '和角色互動': 'With the others', '走近後按 1 揮手、2 聊天、3 擁抱或摸摸、4 叫對方跟著你': 'Walk up and press 1 to wave, 2 to chat, 3 to hug or pat, 4 to have them follow you', '走近後點「揮手」「聊天」「擁抱」「跟我來」': 'Walk up and tap “Wave”, “Chat”, “Hug” or “Come along”', '更多動作和日常模式': 'More gestures and ways of living', '選單「動作」': '“Motions” in the menu',
-  '方向鍵': 'Arrow keys', '左手按住螢幕拖曳': 'Hold and drag on the left', '跑步': 'Run', '按住 Shift 走': 'Hold Shift while walking', '左手拖遠一點': 'Drag further on the left',
-  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', 'Q、E': 'Q, E', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel', '右邊用兩指縮放': 'Pinch on the right',
-  '第一人稱、跟在後面': 'First person or from behind', '滾輪拉到最近': 'Zoom all the way in', '兩指拉到最近': 'Pinch all the way in', 
-  '坐下、躺下': 'Sit or lie down', '走近後按 F': 'Walk up to the seat and press F', '走近後點「坐下」或「躺下」': 'Walk up to the seat and tap “Sit” or “Lie down”', '直接走開': 'Just walk away', '點「起身」': 'Tap “Get up”',
+
+  '跟我來': 'Come along', '不用跟了': 'Stop following', 
+  '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
+  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel', 
+
+  '坐下、躺下': 'Sit or lie down', 
   '換房間佈置': 'Change a room’s look', 
-  '在廚房冰箱前按 E': 'Press E at the kitchen fridge', '在冰箱前點「打開冰箱」': 'Tap “Open the fridge” in front of it', '換衣服': 'Change clothes', '在二樓衣帽間的衣櫃前按 E': 'Press E at the closet in the dressing room upstairs', '在二樓衣帽間的衣櫃前點「打開衣櫃」': 'Tap “Open the closet” in the dressing room upstairs',
-  '打開、關閉選單': 'Open and close the menu', '打開選單': 'Open the menu',
+  '換衣服': 'Change clothes', 
 
   // Posing by hand, and motions
   '姿勢': 'Pose', '做什麼': 'What to do', '擺姿勢': 'Pose', '做動作': 'Motion', '擺誰': 'Who', '復原': 'Undo', '重做': 'Redo', '重設': 'Reset', '左右翻轉': 'Mirror', '貼地': 'To the floor', '左右同動': 'Move both sides',
@@ -112,7 +115,7 @@ export default {
   '{seconds} 秒': '{seconds} s', '換到這格': 'Get here in', '停留': 'Hold for', '速度': 'Speed', '循環': 'Loop', '只動上半身': 'Upper body only', '再按一次就刪除': 'Press again to delete', '刪除這個動作': 'Delete this motion',
   '放開，回到平常的樣子': 'Let go', '這個模型沒有人的骨架，所以不能擺姿勢。': 'This model has no human skeleton, so it can’t be posed.',
   '現成的姿勢': 'Ready poses', '現成的動作': 'Ready motions', '叉腰': 'Hands on hips', '抱胸': 'Arms folded', '思考': 'Thinking', '敬禮': 'Salute', '手放腦後': 'Hands behind head', '歡呼': 'Cheer', '張開雙手': 'Arms open', '指向前方': 'Point ahead', '害羞': 'Shy', '弓步': 'Lunge', '跳舞': 'Dance', '蹲下': 'Crouch', '單膝跪': 'On one knee', '跪坐': 'Kneel', '坐在地上': 'Sit on floor', '抱膝坐': 'Hug knees', '盤腿坐': 'Cross-legged', '躺下': 'Lie down', '托腮': 'Chin on hand', '翹腳': 'Legs crossed', '手肘撐膝': 'Lean forward', '伸直雙腿': 'Legs out', '捲起來': 'Curl up', '抬頭看': 'Look up', '舉手': 'Paw up', '滑翔': 'Glide', '搖擺舞': 'Swaying dance', '踏步舞': 'Step dance', '跳起來歡呼': 'Jump for joy', '鞠躬': 'Bow', '開合跳': 'Jumping jacks', '深蹲': 'Squats', '拍手': 'Clap', '跟著音樂搖': 'Sway to music', '晃腳': 'Swing feet', '搖尾巴': 'Wag tail', '翻筋斗': 'Somersault',
-  '擺姿勢、做動作': 'Pose, make motions', '選單「姿勢」，拖曳身上的圓點': '“Pose” in the menu, then drag the dots on the body',
+  '擺姿勢、做動作': 'Pose, make motions', 
   // Jumping, crouching, lying down
-  '跳': 'Jump', '趴下': 'Lie face down', '蹲下、趴下': 'Crouch, lie face down', 'X 蹲下，Z 趴下，再按一次起來': 'X to crouch, Z to lie down, again to get up', '空白鍵': 'Space', '右邊的「跳」按鈕': 'The jump button at the right', '右邊的「蹲下」「趴下」按鈕，再按一次起來': 'The crouch and lie-down buttons at the right, again to get up',
+  '跳': 'Jump', '趴下': 'Lie face down', '空白鍵': 'Space', 
 };
