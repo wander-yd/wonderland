@@ -5,7 +5,7 @@
 //   paint(g, skin, s)       draws the whole face on a canvas of SIZE. s: see REST in face.js
 //
 //   paintOver(g, s)         only brows and eyes, without a face behind them, for the layer above the hair: the rows BAND of the picture, at the scale OVER
-//   eyesMoved(a, b)          whether brows, eyes or cheeks differ between two faces
+//   eyesMoved(a, b, least)   whether brows, eyes or cheeks differ between two faces by more than that
 //
 // The eye and the brow are written down once, for the left of the picture (his right), and mirrored.
 import { clamp, mix } from '../maths.js';
@@ -116,8 +116,8 @@ function eyes(g, s, over) {
   }
 }
 // Eyes with brows and cheeks, and the mouth, are painted apart, and each only when it has moved: a blink leaves the mouth alone, and talking leaves the eyes alone.
-const TOP = [270, 782], BOTTOM = [782, 1130], MOUTH = ['open', 'wide', 'round', 'lift', 'teeth', 'side', 'wave'], painted = new WeakMap(), moved = (a, b, keys) => keys.some(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) > 0.004);
-export const eyesMoved = (a, b) => moved(a, b, Object.keys(b).filter(k => k !== 'over' && !MOUTH.includes(k)));
+const TOP = [270, 782], BOTTOM = [782, 1130], MOUTH = ['open', 'wide', 'round', 'lift', 'teeth', 'side', 'wave'], painted = new WeakMap(), moved = (a, b, keys, least = 0.004) => keys.some(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) > least);
+export const eyesMoved = (a, b, least) => moved(a, b, Object.keys(b).filter(k => k !== 'over' && !MOUTH.includes(k)), least);
 export function paint(g, skin, s) {
   const last = painted.get(g) ?? {}, clean = ([y, to]) => g.drawImage(skin, 0, y, SIZE[0], to - y, 0, y, SIZE[0], to - y);
   if (!last.eyes) g.drawImage(skin, 0, 0);

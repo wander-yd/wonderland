@@ -83,7 +83,7 @@ export function createMoves(random = Math.random) {
     },
   };
 }
-const near = (a, b) => KEYS.every(k => Math.abs(a[k] - b[k]) < 0.012) && GLINT.every(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 0.04);
+const near = (a, b) => KEYS.every(k => Math.abs(a[k] - b[k]) < 0.02) && GLINT.every(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 0.12);       // too little to see
 
 const skins = new Map(), skinOf = url => { if (!skins.has(url)) skins.set(url, new THREE.ImageLoader().loadAsync(url)); return skins.get(url); };
 export async function createFace(fig, who) {
@@ -100,8 +100,8 @@ export async function createFace(fig, who) {
   return {
     get feel() { return moves.feel; }, set feel(v) { moves.feel = v && FEELINGS[v] ? v : null; }, get drive() { return moves.drive; }, set drive(v) { moves.drive = v; }, get head() { return moves.head; },
     map, show, detail(level) { low = level === 'low'; },
-    // At most 30 drawings a second: each one is sent to the graphics card, which a slow laptop feels.
-    update(dt, o) { const s = moves.update(dt, o); if ((wait -= dt) > 0) return; wait = Math.max(0, wait + 1 / (low ? 16 : 31)); show(s); },
+    // At most 24 drawings a second, as in a film: each one is sent to the graphics card, which a slow laptop feels.
+    update(dt, o) { const s = moves.update(dt, o); if ((wait -= dt) > 0) return; wait = Math.max(0, wait + 1 / (low ? 16 : 24)); show(s); },
     dispose() { fig.skins.forEach((m, i) => { m.map = own[i]; }); map.dispose(); through.dispose(); },
   };
 }
