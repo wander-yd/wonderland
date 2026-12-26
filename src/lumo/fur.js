@@ -1,11 +1,12 @@
 // Lumo's short, dense fur: the body drawn a few times more, each time a little further out, with only the hairs that are that long.
 // Costs one more drawing of the (lighter) body for each layer, so it is made when first needed and shown only from close by.
+// The longest hairs are drawn first and the skin last, so what they hide costs little.
 import * as THREE from 'three';
 import { thin } from '../detail.js';
 import { fray } from '../fray.js';
 
 // Safe to change. LAYERS: more is smoother and slower. LONG: how long the fur is, in metres (clothes lie at 0.0042). HAIR: how wide a tuft is.
-export const LAYERS = 4, LONG = 0.0036, HAIR = 0.0017;
+export const LAYERS = 3, LONG = 0.0036, HAIR = 0.0017;
 
 const HAIRS = `
 if (vCoat < 0.04) discard;
@@ -33,7 +34,7 @@ export function createFur({ meshes }, skin, finish) {
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float layer; varying vec3 vSkin; varying float vCoat;').replace('#include <map_fragment>', HAIRS);
       };
       m.customProgramCacheKey = () => key + ' fur';
-      const o = new THREE.SkinnedMesh(g, m); o.name = 'fur' + i; o.frustumCulled = false; o.visible = false; o.userData.look = body.userData.look; o.bind(body.skeleton, body.bindMatrix); body.parent.add(o); all.push(o); finish.add(o, { made: 'pile', look: body.userData.look });
+      const o = new THREE.SkinnedMesh(g, m); o.name = 'fur' + i; o.frustumCulled = false; o.visible = false; o.renderOrder = -i; o.userData.look = body.userData.look; o.bind(body.skeleton, body.bindMatrix); body.parent.add(o); all.push(o); finish.add(o, { made: 'pile', look: body.userData.look });
     }
   }
   // on: how long the fur is, 0 (not drawn) to 1.
