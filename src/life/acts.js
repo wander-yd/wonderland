@@ -44,7 +44,7 @@ export const ACTS = {
   browse: { long: 9, pose: t => { const y = 0.12 + 0.22 * osc(t, 0.14); return { R: { on: 'arm', to: [-0.12 - 0.22 * osc(t, 0.21), y, 0.74], elbow: OUT, twist: 45 }, head: [-6 - 10 * osc(t, 0.14), 12 * osc(t, 0.21), 5] }; } },
   brew: { long: 9, pose: t => ({ R: { on: 'arm', to: [-0.2 + 0.05 * osc(t, 0.9), -0.5, 0.58 + 0.05 * osc(t, 0.9, 0.25)], elbow: OUT, twist: 20 }, L: { on: 'arm', to: [-0.05, -0.55, 0.52], elbow: OUT, twist: 0 }, head: [17, 0, 2], chest: [4, 0, 0] }) },
   // The other's back, or the head to stroke, comes in as real points: o.with() gives { L, R } for a hug and { at } for a pat.
-  hug: { long: 4.2, still: true, ease: 4.5, pose: (t, o) => { const p = o.with(), pat = 0.012 * osc(t, 1.1) * bump(t, 1.4, 1.8, 2.8, 3.2); return { R: { on: 'world', to: p.R, up: pat, elbow: [1, 0.05, 0.25], twist: 0, wrist: [0, 0, 0] }, L: { on: 'world', to: p.L, elbow: [1, -0.25, 0.1], twist: 0 }, chest: [5, 0, -3], head: [7, 10, -11], shut: t > 1 && t < 3.3 }; } },
+  hug: { long: 4.2, still: true, ease: 4.5, pose: (t, o) => { const p = o.with(), pat = 0.012 * osc(t, 1.1) * bump(t, 1.4, 1.8, 2.8, 3.2); return { R: { on: 'world', to: p.R, up: pat, elbow: [1, 0.05, 0.25], twist: -80, wrist: [0, 0, -50] }, L: { on: 'world', to: p.L, elbow: [1, -0.25, 0.1], twist: -70, wrist: [0, 0, -50] }, chest: [5, 0, -3], head: [7, 10, -11], shut: t > 1 && t < 3.3 }; } },
   pat: { long: 3.4, ease: 6, pose: (t, o) => ({ R: { on: 'world', to: o.with().at, side: 0.045 * osc(t, 0.9), up: 0.015 * Math.abs(osc(t, 0.9)), elbow: OUT, twist: 45, wrist: [8, 0, 0] }, head: [8, 0, 4], chest: [3, 0, 0] }) },
 };
 
