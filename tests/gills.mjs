@@ -12,5 +12,5 @@ const go = (seconds, speed, dt = 1 / 60) => { for (let t = 0; t < seconds; t += 
 go(3, 0); const rest = back(); go(2, 1.5); const flying = back(); go(4, 0); const again = back();
 assert(flying < rest - 0.03, `trails by only ${(rest - flying).toFixed(3)} m`); assert(Math.abs(again - rest) < 0.012, 'does not come to rest');
 me.x += 9; go(0.1, 0); assert(most() < 0.06, 'whipped when moved to another place'); go(2, 1.5, 0.2); go(1, 0, 0.004);
-const finish = createFinish(lumo, 'lumo'), fur = createFur(lumo, lumo.skin, finish); assert.equal(fur.layers.length, 0); fur.show(1); assert.equal(fur.layers.length, LAYERS); assert(fur.layers.every(o => o.visible)); fur.show(0); assert(fur.layers.every(o => !o.visible));
+const finish = createFinish(lumo, 'lumo'), fur = createFur(lumo, lumo.skin, finish); assert.equal(fur.layers.length, 0); fur.make(); assert(fur.layers.every(o => !o.visible)); fur.show(1); assert.equal(fur.layers.length, LAYERS); assert(fur.layers.every(o => o.visible)); fur.show(0); assert(fur.layers.every(o => !o.visible));
 console.log(`gills: trail ${(100 * (rest - flying)).toFixed(1)} cm at 1.5 m/s and come to rest`);

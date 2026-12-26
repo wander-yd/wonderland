@@ -12,7 +12,7 @@ if (vCoat < 0.04) discard;
 { vec3 q = vSkin / ${HAIR.toFixed(5)}; q += 0.35 * sin(q.yzx * 0.7); vec3 cell = floor(q), at = fract(q) - 0.5; float much = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
   float hair = (0.35 + 0.65 * much) * (1.0 - 0.75 * dot(at, at) * 1.6), soft = max(0.10, fwidth(hair)); diffuseColor.a = smoothstep(-soft, soft, hair - layer * 0.92); if (diffuseColor.a < 0.06) discard;
   diffuseColor.rgb *= 0.93 + 0.12 * layer; }
-#include <alphamap_fragment>`;
+#include <map_fragment>`;
 
 // skin: makes the material of the body. finish: colours the fur like the skin under it (src/finish).
 export function createFur({ meshes }, skin, finish) {
@@ -30,12 +30,13 @@ export function createFur({ meshes }, skin, finish) {
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float layer; varying vec3 vSkin; attribute float coat; uniform float grown; varying float vCoat;')
           // Longer hairs lean back, from the nose to the tail.
           .replace('#include <skinning_vertex>', `vSkin = position; vCoat = coat; { vec3 back = vec3(0.0, -0.45, -0.9); back -= normal * dot(back, normal); transformed += (normal * layer + back * layer * layer * 0.7) * coat * grown * ${LONG.toFixed(5)}; }\n#include <skinning_vertex>`);
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float layer; varying vec3 vSkin; varying float vCoat;').replace('#include <alphamap_fragment>', HAIRS);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float layer; varying vec3 vSkin; varying float vCoat;').replace('#include <map_fragment>', HAIRS);
       };
       m.customProgramCacheKey = () => key + ' fur';
-      const o = new THREE.SkinnedMesh(g, m); o.name = 'fur' + i; o.frustumCulled = false; o.visible = false; o.userData.look = body.userData.look; o.bind(body.skeleton, body.bindMatrix); body.parent.add(o); all.push(o); finish.add(o, { made: 'velvet', look: body.userData.look });
+      const o = new THREE.SkinnedMesh(g, m); o.name = 'fur' + i; o.frustumCulled = false; o.visible = false; o.userData.look = body.userData.look; o.bind(body.skeleton, body.bindMatrix); body.parent.add(o); all.push(o); finish.add(o, { made: 'pile', look: body.userData.look });
     }
   }
   // on: how long the fur is, 0 (not drawn) to 1.
-  return { show(on) { grown.value = +on; if (on && !all.length) make(); for (const o of all) { o.visible = on > 0; if (on) o.material.color.copy(body.material.color); } }, get layers() { return all; } };
+  // make: ahead of time, so that the first look at him doesn't stutter.
+  return { make() { if (!all.length) make(); }, show(on) { grown.value = +on; if (on && !all.length) make(); for (const o of all) { o.visible = on > 0; if (on) o.material.color.copy(body.material.color); } }, get layers() { return all; } };
 }

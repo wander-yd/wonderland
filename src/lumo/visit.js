@@ -43,7 +43,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   const shapes = new Map(), outlines = []; let inked = Infinity, furry = 0;      // furry: from how near his fur is drawn, in metres
   g.traverse(o => { if (o.isSkinnedMesh && !o.material.transparent) o.name.endsWith('Line') ? outlines.push(o) : shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
   function detail(level) {
-    inked = { high: Infinity, medium: 3.5, low: 0 }[level]; closet.detail(level); finish.detail(level); furry = level === 'high' ? 2.4 : 0; if (!furry) fur.show(false);
+    inked = { high: Infinity, medium: 3.5, low: 0 }[level]; closet.detail(level); finish.detail(level); furry = level === 'high' ? 2.4 : 0; if (furry) fur.make(); else fur.show(0);
     for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full);
   }
 
