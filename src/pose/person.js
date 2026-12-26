@@ -4,6 +4,7 @@
 //
 // A pose is { hip: [x, y, z] as shares of the height of the hips, q: { joint: [x, y, z, w] } }, so it fits other people too.
 import * as THREE from 'three';
+import { anglesOf, createKept } from './angles.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export const PARENT = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
@@ -20,7 +21,7 @@ const FREE = [-180, 180], TURNS = {
 const NAMES = { x: '前後', y: '轉向', z: '側傾' }, ELBOW = 150, KNEE = 155, SWING = [-110, 110];
 
 export function createPerson(at) {
-  const H = at.hips.y, size = H / 0.92, off = {}, q = {}, P = {}, W = {}, hip = V(), m = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  const H = at.hips.y, size = H / 0.92, off = {}, q = {}, kept = createKept(q), P = {}, W = {}, hip = V(), m = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   for (const n of JOINTS) { off[n] = PARENT[n] ? at[n].clone().sub(at[PARENT[n]]) : V(); q[n] = Q(); P[n] = V(); W[n] = Q(); }
   hip.copy(at.hips);
   // Limbs turn about their own length, so their angles are read in a frame that hangs along them.
@@ -31,7 +32,7 @@ export function createPerson(at) {
   const local = (n, world) => q[n].copy(W[PARENT[n]]).invert().multiply(world);
 
   // Angles of one joint, in degrees.
-  function read(n) { const a = along[n], r = q[n].clone(); if (a) r.premultiply(a.clone().invert()).multiply(a); e.setFromQuaternion(r); return { x: e.x / D, y: e.y / D, z: e.z / D }; }
+  function read(n) { const a = along[n], r = q[n].clone(); if (a) r.premultiply(a.clone().invert()).multiply(a); return anglesOf(e.setFromQuaternion(r)); }
   function write(n, a) { const l = limits[n], k = i => (l[i][1] - l[i][0] >= 360 ? a[i] : clamp(a[i], ...l[i])) * D, f = along[n]; e.set(k('x'), k('y'), k('z')); q[n].setFromEuler(e); if (f) q[n].premultiply(f).multiply(f.clone().invert()); }
   const hold = n => write(n, read(n));
 
@@ -70,6 +71,12 @@ export function createPerson(at) {
     const side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), out = f.clone().addScaledVector(d, -f.dot(d)); let flex = Math.min(d.angleTo(f), l.most * D);
     if (out.lengthSq() > 1e-6) { out.normalize().negate(); if (out.dot(side) > 0.05) side.copy(out); else flex = 0; }
     lay(l, d, d.clone().multiplyScalar(Math.cos(flex)).addScaledVector(side, -Math.sin(flex)), side);
+  }
+  // Turns a bent limb about the line from its root to its end, from one direction to another in degrees, as far as the joint lets it. The end stays where it is. Returns how far it got.
+  function spin(l, from, to) {
+    const { d, f, line, pole } = look(l), foot = W[l.c].clone(), axis = line.normalize(), way = Math.sign(to - from), past = v => within(l, v).angleTo(v), turn = (v, a) => v.clone().applyAxisAngle(axis, -l.j * (a - from) * D); let at = from, most = past(d) + 1e-3;
+    while (at !== to) { const next = Math.abs(to - at) < 1 ? to : at + way, p = past(turn(d, next)); if (p > most) break; at = next; most = Math.max(1e-3, Math.min(most, p + 1e-3)); }
+    lay(l, turn(d, at), turn(f, at), turn(pole, at)); if (!l.arm) { local(l.c, foot); hold(l.c); follow(); } return at;
   }
   function shrug(l, to) { const s = 'shoulder' + l.a.at(-1), dir = V().subVectors(to, P[l.a]).applyQuaternion(W.chest.clone().invert()).normalize(), up = smooth(dir.y, -0.2, 0.95); e.set(0, -l.j * 10 * D * smooth(dir.z, 0.3, 1), l.j * 24 * D * up); q[s].setFromEuler(e); follow(); }
   const reach = l => l.u + l.l;
@@ -130,15 +137,18 @@ export function createPerson(at) {
 
     // The sliders of a part, in degrees: { key, zh, min, max, get, set }.
     sliders(id) {
-      const s = id.at(-1), done = (f, both) => { f(); if (both) body.twin(s); lift(); };
+      const s = id.at(-1), done = (f, both) => { f(); if (both) body.twin(s); if (id !== 'hips') lift(); };      // the whole body turns as one piece, and stays as high over the floor as it was
       if (/^(elbow|knee)/.test(id)) {
-        const l = limbOf(id);
-        return [{ key: 'bend', zh: '彎曲', min: 0, max: l.most, get: () => look(l).flex / D, set: (v, both) => done(() => { const { d, pole } = look(l), side = pole.addScaledVector(d, -pole.dot(d)).normalize(); lay(l, d, d.clone().multiplyScalar(Math.cos(v * D)).addScaledVector(side, -Math.sin(v * D)), side); }, both) },
-          { key: 'turn', zh: l.arm ? '手肘方向' : '膝蓋方向', min: SWING[0], max: SWING[1], get: () => clamp(-l.j * swivel(l, look(l)) / D, ...SWING), set: (v, both) => done(() => { const foot = W[l.c].clone(), to = P[l.c].clone(); if (l.arm) { const h = q[l.c].clone(); bring(l, to, -l.j * v * D); q[l.c].copy(h); follow(); } else stand(l, to, -l.j * v * D, foot); }, both) }];
+        // Bending moves the hand, and with it what counts as the easy side. So the direction shown is kept, and set by how much it changes.
+        const l = limbOf(id), joints = [l.a, l.b], turned = () => kept.get(id) ?? clamp(-l.j * swivel(l, look(l)) / D, ...SWING);
+        return [{ key: 'bend', zh: '彎曲', min: 0, max: l.most, get: () => look(l).flex / D, set: (v, both) => done(() => { const shown = turned(), { d, pole } = look(l), side = pole.addScaledVector(d, -pole.dot(d)).normalize(); lay(l, d, d.clone().multiplyScalar(Math.cos(v * D)).addScaledVector(side, -Math.sin(v * D)), side); kept.set(id, joints, shown); }, both) },
+          { key: 'turn', zh: l.arm ? '手肘方向' : '膝蓋方向', min: SWING[0], max: SWING[1], get: turned, set: (v, both) => done(() => kept.set(id, joints, spin(l, turned(), clamp(v, ...SWING))), both) }];
       }
-      const kind = /^(hand|foot)/.test(id) ? id.slice(0, 4) : id, t = TURNS[kind], bones = t.bones ?? { [id]: 1 }, sum = i => Object.keys(bones).reduce((a, n) => a + read(n)[i], 0), sign = i => i !== 'x' && s === 'R' && kind !== id ? -1 : 1;
-      return ['y', 'x', 'z'].map(i => ({ key: i, zh: NAMES[i], min: t[i][0], max: t[i][1], get: () => clamp(sum(i) * sign(i), ...t[i]), set: (v, both) => done(() => {
-        const before = low(), more = v * sign(i) - sum(i); for (const n in bones) { const a = read(n); a[i] += more * bones[n]; write(n, a); } follow(); if (id === 'hips') { hip.y += before - low(); follow(); } }, both) }));
+      const kind = /^(hand|foot)/.test(id) ? id.slice(0, 4) : id, t = TURNS[kind], bones = t.bones ?? { [id]: 1 }, names = Object.keys(bones), sign = i => i !== 'x' && s === 'R' && kind !== id ? -1 : 1;
+      const angles = () => kept.get(id) ?? Object.fromEntries(names.map(n => [n, read(n)])), sum = (a, i) => names.reduce((v, n) => v + a[n][i], 0), room = (n, i, v) => id === 'hips' ? v : clamp(v, ...limits[n][i]);
+      return ['y', 'x', 'z'].map(i => ({ key: i, zh: NAMES[i], min: t[i][0], max: t[i][1], get: () => clamp(sum(angles(), i) * sign(i), ...t[i]), set: (v, both) => done(() => {
+        const before = low(), now = angles(), a = Object.fromEntries(names.map(n => [n, { ...now[n] }])); for (let k = 0; k < 2; k++) { const more = v * sign(i) - sum(a, i); for (const n of names) a[n][i] = room(n, i, a[n][i] + more * (k ? 1 / names.length : bones[n])); }      // what one joint has no room for, the next one takes
+        for (const n of names) write(n, a[n]); follow(); kept.set(id, names, a); if (id === 'hips') { hip.y += before - low(); follow(); } }, both) }));
     },
   };
   follow(); return body;
