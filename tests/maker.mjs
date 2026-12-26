@@ -25,7 +25,8 @@ for (const [kind, ids] of [['base', ['own', ...known.bases]], ['hair', HAIR], ['
 const flat = { blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] }, { createWander } = await import('../src/wander/walker.js'), { createLotus } = await import('../src/lotus/lotus.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { createMetachan } = await import('../src/metachan/metachan.js');
 const WHO = { wander: l => createWander(flat, 1, l), lotus: l => createLotus(() => 0, 1, { shape: l }), daisy: l => createDaisy(() => 0, 1, l), metachan: l => createMetachan(() => 0, 1, l) }, ends = [0, 1].map(e => Object.fromEntries(Object.entries(SHARES).map(([k, s]) => [k, e ? s.most : s.least]))), hairEnds = ['min', 'max'].map(e => Object.fromEntries(Object.entries(HAIR_FIT).map(([k, r]) => [k, r[e]])));
 const meshes = o => { const l = []; o.group.traverse(m => { if (m.isSkinnedMesh && m.visible) l.push(m); }); return l; };
-for (const who in WHO) {
+// node tests/maker.mjs lotus : only one of them.
+for (const who of process.argv[2] ? [process.argv[2]] : Object.keys(WHO)) {
   const looks = [...known.bases.map(base => ({ base })), ...HAIR.map(hair => ({ hair })), ...FACES.map(face => ({ face })), { eyes: 'a', mouth: 'daisy' }, { skin: SKINS[7][0] }, { dye: DYES[4][0] }, { dye2: DYES[6][0] }, { base: 'c', hair: 'daisy', face: 'b', skin: SKINS[4][0], dye: DYES[1][0], dye2: DYES[8][0] }, ...ends, { ...ends[0], cm: CM[1], base: 'a' }, { ...ends[1], cm: CM[0], base: 'c' }, ...hairEnds];
   const own = await WHO[who]({}), crown = o => { o.group.updateMatrixWorld(true); return o.bones.head.getWorldPosition(p).y; }, high = crown(own); let n = 0;
   const step = o => { for (let i = 0; i < 20; i++) who === 'wander' ? o.update(1 / 60, { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, null, { sum: new THREE.Color(1, 1, 1), dir: new THREE.Vector3(0, 1, 0) }, new THREE.Vector3(0, 1.4, 3)) : o.update(1 / 60); };
@@ -35,6 +36,14 @@ for (const who in WHO) {
     assert(meshes(o).length > 4, what); for (const name of Object.keys(own.bones)) if (!name.startsWith('hair') && !(look.hair && /ahoge|lock|wisp|back|bob|braid/.test(name))) assert(o.bones[name], `${who} ${what}: lost ${name}`);
     const share = crown(o) / high / k; assert(share > 0.93 && share < 1.05, `${who} ${what}: the head is at ${share.toFixed(3)} of where it should be`);
     if (look.cm || look.base === 'c') for (const id of ['uniform', 'knit', 'yukata', 'pyjamas']) { assert(await o.wear(id), `${who} ${what} in ${id}`); step(o); whole(o, `${what} in ${id}`, Math.max(1, k)); }
+  }
+  // Pieces from different outfits at the ends of their sizes, on another body. They stay on when the look changes.
+  const { slotsOf, pieces, sizes, tidy: sound } = await import('../src/wardrobe/pieces.js'), { dressed } = await import('../src/maker/renew.js'), other = await WHO[who](tidy(who, { base: 'c', cm: 150, build: 1.2 }, known));
+  for (const e of ['min', 'max']) {
+    const mix = {}, size = {}; slotsOf(who).forEach(({ id }, i) => { const all = pieces(id); if (all.length) mix[id] = all[(i + (e === 'min' ? 0 : 3)) % all.length].id; }); for (const s in mix) for (const k of sizes(s, mix[s])) size[k.key] = k[e];
+    const choice = sound({ ...mix, size }); assert(await other.wear(choice), who); step(other); whole(other, `pieces at ${e}`, 1); assert.deepEqual(other.closet.wears, choice);
+    for (const s of Object.keys(choice)) if (s !== 'size' && !/^hand/.test(s)) assert(other.closet.meshesOf(s).length, `${who}: nothing to pull at in ${s}`);
+    const next = await dressed(await WHO[who](tidy(who, { base: 'a' }, known)), () => other); assert.deepEqual(next.closet.wears, choice);
   }
   console.log(`${who}: ${n} looks`);
 }
