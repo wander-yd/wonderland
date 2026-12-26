@@ -8,11 +8,11 @@ import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
 import { clearBlock, createSeating, createOwnSeat } from '../place.js';
 import { createLotus, OUTFITS } from './lotus.js';
-import { OUTFITS as CLOSET } from '../wardrobe/wearers.js';
+import { note, recall } from '../wardrobe/pieces.js';
 
 const KEY = 'wonderland:lotus-sits', WEARS = 'wonderland:lotus-wears', FLOOR = FLOOR_Y[1];
 const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
-const worn = () => { try { const id = localStorage.getItem(WEARS); return CLOSET[id] ? id : OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
+const worn = () => { try { return recall(localStorage.getItem(WEARS)) ?? OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
 
 export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1 }) {
   let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn(), mine = false, folded = 0;
@@ -42,9 +42,9 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // Changes her clothes. She is drawn again at the same place, sitting or standing as she was.
   let asked = 0;
   async function wear(id) {
-    const turn = ++asked; if (id === wears && her.closet.wears === id || !CLOSET[id]) return; const next = await dressed(id); if (!next || turn !== asked) return;
-    if (next === her) { wears = id; try { localStorage.setItem(WEARS, id); } catch { /* storage is off */ } return; }
-    group.visible = false; wears = id; try { localStorage.setItem(WEARS, id); } catch { /* storage is off */ }
+    const turn = ++asked; if (id === wears && her.closet.wears === id || !recall(note(id))) return; const next = await dressed(id); if (!next || turn !== asked) return;
+    if (next === her) { wears = her.closet.wears; try { localStorage.setItem(WEARS, note(wears)); } catch { /* storage is off */ } return; }
+    group.visible = false; wears = next.closet.wears; try { localStorage.setItem(WEARS, note(wears)); } catch { /* storage is off */ }
     put(next); if (place) settle({ lotus: place });
   }
   function seat(on) {

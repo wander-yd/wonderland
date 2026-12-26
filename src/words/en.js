@@ -25,6 +25,13 @@ export default {
   '誰要換衣服': 'Who is changing', 'Wander 的衣服': 'Wander’s clothes', 'Lotus 的衣服': 'Lotus’s clothes', 'Daisy 的衣服': 'Daisy’s clothes', 'Metachan 的衣服': 'Metachan’s clothes', 'Lumo 的衣服': 'Lumo’s clothes',
   '不穿': 'Nothing', '校服': 'School uniform', '燕尾蝶禮服': 'Swallowtail gown', '機能外套': 'Techwear jacket', '長版連帽外套': 'Long hoodie', '白裙與短披肩': 'White dress and capelet', '居家毛衣': 'Cosy sweater',
   '冬日大衣': 'Winter coat', '蝶紋浴衣': 'Butterfly yukata', '星月睡衣': 'Moon and star pyjamas', '開襟衫與長裙': 'Cardigan and long skirt', '廚房圍裙': 'Kitchen apron', '長外套': 'Long coat', '底層': 'Base layer',
+  '單件自由配搭': 'Mix single pieces', '頭飾': 'Headwear', '頸飾': 'Neck', '外套': 'Outerwear', '上衣': 'Top', '下身': 'Bottom', '襪子': 'Socks', '左腿飾': 'Left leg', '右腿飾': 'Right leg', '鞋子': 'Shoes', '左手套': 'Left glove', '右手套': 'Right glove', '翅膀': 'Wings',
+  '耳罩耳機': 'Headphones', '條紋背心': 'Striped vest', '工裝褲': 'Cargo trousers', '厚底球鞋': 'Platform sneakers', '黑色內搭': 'Black undershirt', '黑色褲襪': 'Black tights', '綁帶與護膝': 'Strap and knee sleeve', '綁帶、護膝與網襪': 'Strap, knee sleeve and fishnet', '厚底短靴': 'Platform ankle boots',
+  '藍色蝴蝶結': 'Blue bow', '西裝外套與襯衫': 'Blazer and shirt', '百褶裙': 'Pleated skirt', '及膝襪': 'Knee socks', '樂福鞋': 'Loafers', '觸角髮箍': 'Antenna hairpiece', '蝴蝶馬甲': 'Butterfly bodice', '燕尾長裙': 'Swallowtail skirt', '蝴蝶高跟鞋': 'Butterfly heels', '黑色長手套': 'Long black glove', '蝴蝶翅膀': 'Butterfly wings',
+  '白色短披肩': 'White capelet', '白色長裙': 'Long white skirt', '金邊涼鞋': 'Gold-trimmed sandals', '粗針毛衣': 'Chunky sweater', '居家長褲': 'Lounge trousers', '毛氈拖鞋': 'Felt slippers', '紫色圍巾': 'Purple scarf', '羊毛大衣': 'Wool coat', '窄管褲': 'Slim trousers', '綁帶長靴': 'Lace-up boots', '足袋與草履': 'Tabi and zori',
+  '星月睡褲': 'Moon and star bottoms', '毛毛拖鞋': 'Fluffy slippers', '酒紅領結': 'Wine-red bow tie', '開襟衫': 'Cardigan', '白襯衫': 'White shirt', '格紋長裙': 'Long plaid skirt', '深色褲襪': 'Dark tights', '瑪莉珍鞋': 'Mary Janes', '亞麻圍裙': 'Linen apron', '格子襯衫': 'Checked shirt', '牛仔褲': 'Jeans', '室內鞋': 'House shoes',
+  '蝴蝶配件': 'Butterfly accessories', '觸角細髮箍': 'Thin antenna headband', '黑色頸圈': 'Black choker', '綁帶蝴蝶高跟鞋': 'Laced butterfly heels',
+  '大小': 'Size', '高度': 'Tallness', '寬度': 'Width', '長度': 'Length', '袖長': 'Sleeve length', '鬆緊': 'Fit', '寬窄': 'Shoe width', '裁短': 'Crop', '上下移動': 'Move up or down', '左右移動': 'Move sideways', '前後移動': 'Move forward or back', '左右轉': 'Turn', '傾斜': 'Tilt', '前後傾': 'Lean',
 
   // Picture and sound
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
