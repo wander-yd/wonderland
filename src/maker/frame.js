@@ -1,3 +1,4 @@
+// 畫面上的變形框，拖角落改大小。
 // A frame round something you wear, to pull it into shape on the picture, the way pictures are transformed: corners change its size, the sides its width,
 // the lower edge its length, the scissors cut it off, the inside moves it and the knob on top turns it. The sliders in the menu do the same.
 //

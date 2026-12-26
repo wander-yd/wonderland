@@ -1,3 +1,4 @@
+// 手機和電腦的 App 裏，有新版本時的提示。
 // In the Android and Windows apps: a small notice when there is a newer version. The website is always the newest and never asks.
 // The app itself looks once at its start (apps/), sending nothing about you; the page only asks the app what it found.
 // "Later" is kept for that version, so that the same one never asks twice.

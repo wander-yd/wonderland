@@ -1,3 +1,4 @@
+// 畫質模式：省電、平衡、高，和自動調整。
 // How much work goes into the picture: ready-made modes, an automatic one, and your own mix.
 // Kept in this browser only. Characters follow the chosen level with quality.follow(level => ...).
 const KEY = 'wonderland:quality';
@@ -5,6 +6,7 @@ export const MODES = ['auto', 'save', 'even', 'high', 'custom'], RATES = [30, 60
 
 // What each mode asks for. `res` is pixels drawn per screen point, `rate` is frames a second (0: as many as the screen shows).
 // A sharp phone screen can go lower without looking rough, so saving means something else there.
+// 可以改：各模式的設定。res 越大越清楚、越吃力；rate 是每秒最多幾格，0 是不限；view 是看多遠；people 是角色的細緻程度。
 export function preset(mode, dpr) {
   const res = v => Math.min(dpr, v);
   if (mode === 'save') return { res: dpr >= 2 ? 1 : 0.75 * Math.min(dpr, 1.25), rate: 30, view: 'near', people: 'low' };

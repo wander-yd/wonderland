@@ -1,3 +1,4 @@
+// 外套下擺：站着時垂下，坐下時蓋在腿上。
 // The lower edge of the hoodie: twelve flaps round her hips. Standing they hang; when she sits, the front ones lie over her
 // thighs and the others spread on the seat instead of going through it. Runs at every detail level, because it keeps her covered.
 import * as THREE from 'three';

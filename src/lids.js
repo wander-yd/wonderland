@@ -1,3 +1,4 @@
+// 眨眼：把閉眼的那一小塊圖貼到臉上。
 // Blinking. The picture with closed eyes differs from the open one only round the eyes, so only that part of it is kept, and laid over the face.
 import * as THREE from 'three';
 import { loadPicture } from './picture.js';

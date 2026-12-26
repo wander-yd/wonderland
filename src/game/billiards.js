@@ -1,3 +1,4 @@
+// 遊戲室的佈置：撞球室。
 // One way the game room can look: the pool table under its long brass lamp.
 import { down } from './kit.js';
 export { floor } from './kit.js';

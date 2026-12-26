@@ -1,3 +1,4 @@
+// 走路時，讓裙子跟着腿走，腿不會穿出來。
 // Skirts while their wearer walks: the legs carry the cloth, so no leg comes through it. A leg that goes forward takes the front of the skirt
 // along, a leg behind takes the back, and below and beside it the cloth follows less and less. Standing still, nothing changes.
 import * as THREE from 'three';

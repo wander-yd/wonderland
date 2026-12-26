@@ -1,3 +1,4 @@
+// 每位角色的身材尺寸，裁衣服時用。
 // The measures clothes are made to, for each figure: taken from its own model, at the size it was modelled in.
 // torso: [height, half width, front, back]. arm: [0 shoulder .. 2 wrist, half width, front, back]. leg: [0 ankle .. 2 top, out, in, front, back].
 // head: how high the head bone is in the model. skull: how high the top of the hair is above it, half its width there, and half its width beside the ears. throat: half width, front and back of the neck, 3 cm above its foot. winged: has wings of its own. repaint: its hands have gloves painted on, so under other clothes they are drawn in plain skin. skin: the colour of its skin. foot: half width, length in front of the ankle and behind it. grip: where the middle of the hand lies beside the line of the forearm, outwards and forwards, and how much wider than Daisy's a cuff has to be for it; wide cuffs hang round it.

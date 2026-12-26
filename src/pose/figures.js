@@ -1,3 +1,4 @@
+// 選單裏自己能做的動作和姿勢，每個畫成一個小人。
 // The pages of the menu with everything you can do by yourself, each as a small drawn figure: gestures (src/life/acts.js), ready poses and ready motions (presets.js), and those you made.
 //
 // To put one on a page, add its name to PAGES. A gesture is its own name; a pose is 'pose:<id>' and a motion is 'move:<id>', both from presets.js.

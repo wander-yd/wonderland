@@ -1,3 +1,4 @@
+// 照在每個人身上的光：多亮、什麼顏色、從哪一邊來。
 // The light around a person: how much of it there is, its colour, and what comes from which side.
 // So the side towards the fire turns warm, the one towards a window cool, and against the light a rim shows.
 //

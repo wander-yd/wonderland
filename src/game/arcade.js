@@ -1,3 +1,4 @@
+// 遊戲室的佈置：電子遊樂場。
 // One way the game room can look: a small arcade. Four cabinets, two pinball tables, air hockey and a claw machine, in the dark with neon.
 import { gameKit, lights, screens, corner, down, no } from './kit.js';
 import { moths, sledge, lilies, lanterns } from './games.js';

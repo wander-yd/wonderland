@@ -1,3 +1,4 @@
+// 角落的小按鈕：你在這裏可以做什麼。
 // What you can do right here (sit, switch a lamp, wave at someone): small buttons in the corner, out of the way of whoever you are.
 // Each says its name for a few seconds when you stop beside something new, and is then only its key, or on a touch screen its picture. The mouse on it brings the name back.
 import { icon } from './icons.js';

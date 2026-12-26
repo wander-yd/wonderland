@@ -1,3 +1,4 @@
+// Metachan 本人：載入模型，坐、站、走、眨眼、看人。
 // Metachan: stands, sits, walks, breathes, blinks, folds and opens her wings, and turns her head to whoever comes near. She walks when you are her.
 import { readModel } from '../model.js';
 import * as THREE from 'three';
@@ -11,7 +12,9 @@ import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+// 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/wander/motion.js 的 MANNER 上面。
 const MANNER = { casual: false, spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0, elbow: 7, swing: 0.6 };
+// 身高的比例：想要的高度除以模型原本的高度，兩個都連鞋底一起算。只想調自己看到的身高，用捏角色就好。
 export const TALL = 1.76 / 1.6;                               // 175 cm and the soles of her shoes, from the 160 cm she was modeled at
 // What she can wear. Every piece is a file of its own on the same skeleton as base.json. The layer the dress hides stays with her model (characters/metatron/moving), so the house needn't fetch it.
 export const OUTFITS = { dress: { zh: '白裙與短披肩', pieces: ['dress'] } };

@@ -1,3 +1,4 @@
+// 遊戲室的佈置：桌遊室。
 // One way the game room can look: a room for board games. A round table with a game laid out, a wall of boxes, and chess by the window.
 import { gameKit, lights, corner, down, no } from './kit.js';
 export { floor } from './kit.js';

@@ -1,3 +1,4 @@
+// 三個素體的關節位置。
 // The shared bodies a character can stand on. at: where the joints are, barefoot, in metres (the right side mirrors the left).
 // The measures for clothes are in src/wardrobe/bodies.js under `size`; the bodies themselves are in src/bases/<id>/ and are only fetched to be seen.
 // A new base: add its folder, its row in bodies.js and its line here.

@@ -1,3 +1,4 @@
+// 遊戲室的佈置：電競房。
 // One way the game room can look: a gaming den. Two desks for playing side by side, and a sofa before the big screen.
 import { gameKit, lights, screens, corner, down, no } from './kit.js';
 import { sledge, valley, chat, moths } from './games.js';

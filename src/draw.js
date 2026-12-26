@@ -1,3 +1,4 @@
+// 把形狀變成真正的 3D 物件，並加上事先算好的燈光。
 // Turns the shapes into meshes and gives them their baked light.
 import * as THREE from 'three';
 import { clock, createMaterial } from './materials.js';

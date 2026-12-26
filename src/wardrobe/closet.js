@@ -1,3 +1,4 @@
+// 把衣服穿上去，並藏起原本的。
 // The closet: puts clothes made by tailor.js on a figure that is already built, and takes off what was modelled with it.
 // The figure's files stay as they are. fig: what a figure.js returns. keep: which modelled parts stay on under new clothes.
 import * as THREE from 'three';

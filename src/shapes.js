@@ -1,3 +1,4 @@
+// 基本形狀：盒子、圓柱、枕頭等。房子就是用它們拼的。
 // Collects simple shapes into vertex lists, one list per material. No three.js
 // here, so tools/bake.mjs can build exactly the same vertices and light them.
 

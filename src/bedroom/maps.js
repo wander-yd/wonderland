@@ -1,3 +1,4 @@
+// Wander 臥室的佈置：沒畫完的地圖。
 // One way Wander's bedroom can look: an ordinary, lived-in room of someone who draws maps and never finishes them.
 // Cream, warm gray and charcoal, with smoky gray-purple as the one colour, a little toast brown, and one thing he can't explain.
 // Inside: x 12.07 to 17.88, z 7.47 to 11.88. Door: north, x 12.75 to 13.65, its leaf rests at x 13.67 to 14.57.

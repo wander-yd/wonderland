@@ -1,12 +1,15 @@
+// Lumo 想做什麼：睡覺、趴着、飛來飛去、來找你。
 // What Lumo feels like doing, and where that takes him. Like a pet: he has his own places and habits, notices you, and never speaks.
 // No drawing here, so the tests can let him live for hours.
 import { createAir, inHome, TIGHT } from './air.js';
 
 export const MID = 0.2;                           // his middle above his feet
+// 可以改：平常飛多快、讓路時多快、追你時多快。KEEP_UP 比你走路慢的話，就跟不上你。
 const CRUISE = 0.5, BRISK = 1.15, KEEP_UP = 3; // metres per second
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k;
 
 // His places. land: he settles there. curl: how he turns to sleep, with his face towards the room. look: what he looks at from there.
+// 可以改：at 是 [x, 高度, z]，ways 是在那裏會做什麼。位置要離家具夠遠，改完跑 node tests/lumo.mjs。
 export const SPOTS = [
   { id: 'fire',   zh: '壁爐前',   at: [8.26, 0.02, 7.3],  land: true, facing: -Math.PI / 2 + 0.5, curl: 3.05, ways: ['sleep', 'sit', 'lie'], look: [7.5, 0.5, 7.7] },
   { id: 'bed',    zh: '寵物窩',   at: [3.95, 0.25, 7.45], land: true, facing: 2.2,            curl: -2.5, ways: ['sleep', 'lie'], look: null },
@@ -17,6 +20,7 @@ export const SPOTS = [
   { id: 'table',  zh: '茶几上方', at: [9.3, 1.3, 7.6],    facing: -Math.PI / 2, ways: ['hover'], look: [7.5, 0.6, 7.7] },
   { id: 'pool',   zh: '遊戲室',   at: [4.1, 1.35, 3.4],   facing: -1.9,         ways: ['hover'], look: [2.5, 0.85, 2.6] },
 ];
+// 可以改：每件事做多久，秒，[最短, 最長]。
 const TIME = { sleep: [45, 80], lie: [18, 32], sit: [14, 26], hover: [8, 15], stroll: [40, 60] }, AMBLE = 0.3;      // AMBLE: how fast he walks on the floor, in metres per second
 
 // moods: how much he feels like each thing, 1 is his own way. follow: he stays with you whenever he can. src/life changes them.

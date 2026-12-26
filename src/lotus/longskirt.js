@@ -1,3 +1,4 @@
+// 禮服的落地長裙怎麼擺動。
 // A skirt down to the floor: a net of 12 columns round her with a knot at every row, all hanging on the hips.
 // Standing, every knot is where it was modeled. Sitting, the cloth is a closed tube along both thighs and down over the shins to the floor.
 // Kneeling, it goes over the lap and round her feet, and what is left lies on the floor around her. So her legs are covered in every pose.

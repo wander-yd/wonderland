@@ -1,3 +1,4 @@
+// 右上角的小地圖。
 // The small floor plan in the corner, drawn from the same layout, with you as an arrow and a small round face for everybody else.
 // Whoever is on the other floor is fainter, with a mark that points up or down. Pointing at a face, or a tap on it, says who it is and what they do.
 import * as L from './layout.js';

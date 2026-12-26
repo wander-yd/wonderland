@@ -1,3 +1,4 @@
+// 替自己走動的角色找路，繞過家具、穿過門、上樓梯。
 // The way from one spot to another through the house, for those who walk about on their own: up the stairs, through the doors, round the furniture.
 // It asks the same questions as the player's own body (src/player.js), so whatever stops you stops them. No drawing here, so the tests can use it.
 import { createPlayer, BODY } from '../player.js';

@@ -1,3 +1,4 @@
+// Wander 的臉拆成可以動的形狀：眼皮、眼珠、眉毛、嘴巴。
 // Wander's face as shapes that move: lids, irises, brows and mouth, traced from his own pictures (src/wander/face.webp and shut.webp), in points of that picture.
 // At rest it looks like face.webp. Only the skin comes from a picture: src/maker/faces/wander/blank.webp, his face without eyes and mouth.
 //

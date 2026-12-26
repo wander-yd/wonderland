@@ -1,3 +1,4 @@
+// 畫衣服的花紋、摺痕、縫線和鈕扣。
 // Paints cloth on a canvas: the flat colour, the pattern, the folds as tapering darker strokes, seams and buttons. Positions are u (round) and v (along), 0 to 1.
 import * as THREE from 'three';
 import { mix } from './tailor.js';

@@ -1,3 +1,4 @@
+// Lotus 房間的佈置：黑鳳蝶書房。
 // One way the room can look: study. Loaded only while it is in use.
 import { shapeKit, no } from './kit.js';
 

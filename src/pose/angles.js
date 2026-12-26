@@ -1,3 +1,4 @@
+// 擺姿勢的滑桿背後的角度計算。
 // The angles behind the sliders. One turn can be written as different angles: bent 100°, or turned and tilted 180° and bent 80°. So angles read back
 // from a turn may be others than the ones that were set, and a slider that went on from those would throw the figure about.
 // Therefore the angles that were set are kept, for as long as the joints still are as the sliders left them.

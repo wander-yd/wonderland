@@ -1,3 +1,4 @@
+// 會反射的鏡子：從鏡子後面把屋子再畫一次。
 // Mirrors that really reflect. The house is drawn a second time, from behind the glass, for one mirror at a time:
 // the largest one in the picture that is close, in view and not behind a wall. Any other, and all of them
 // while saving power, show a still picture of the empty room: taken once, all round, and shifted to where you stand.
@@ -17,6 +18,7 @@ import { clock } from './materials.js';
 import { RANGE, sources } from './light.js';
 
 // reach: metres from the camera to the glass. sharp: points of the reflection for each point of the screen. most: its longest side.
+// 可以改：reach 是離鏡子幾公尺內才真的反射，sharp 是清楚程度。兩個都越大越吃力，因為屋子要多畫一次。
 export const LEVELS = { high: { reach: 6, sharp: 1, most: 1280, smooth: 4 }, medium: { reach: 4.5, sharp: 0.7, most: 768, smooth: 2 }, low: null };
 const TOUCH = 0.7, EDGE = 1, FADE = 0.25, STEP = 128, STILL = 512, NEAR = 9;      // a finger's screen is small and sharp: less will do. EDGE: metres over which it fades in
 

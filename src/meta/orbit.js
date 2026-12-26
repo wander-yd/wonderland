@@ -1,3 +1,4 @@
+// Metachan 房間的佈置：星軌。
 // The orrery room: after Eise Eisinga's living room, a blue ceiling with golden orbits.
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, cross, daybed, pouf, round, torus, tube } from './parts.js';

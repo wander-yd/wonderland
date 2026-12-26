@@ -1,3 +1,4 @@
+// Metachan 房間的佈置：天光。
 // Quiet light: pale alder, a bed in an arch under the window, a ring of light over open floor.
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, cross, daybed, pouf, round, torus, tube } from './parts.js';

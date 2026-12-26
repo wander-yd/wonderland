@@ -1,3 +1,4 @@
+// 沒有上衣的素體，在這裏加上一件打底。
 // A plain top for a base body that has none: the body's own surface, a little further out, in the colour of the shorts.
 import { unpack, bytes, text, pack } from './body.js';
 export function plainTop(data) {

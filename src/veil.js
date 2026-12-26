@@ -1,3 +1,4 @@
+// 吊燈擋在你和鏡頭中間時，暫時縮起來。
 // A lamp that hangs between you and the camera draws in to nothing while it is in the way: its corners move to the middle of the cord, which costs no drawing time. Which lamps: those on a cord (hung in src/house.js marks their vertices).
 import { FLOOR_Y } from './layout.js';
 

@@ -1,3 +1,4 @@
+// 門邊的黃銅羅盤，用來換佈置。
 // A brass compass by the door. Around it is one small sign for each look, and the needle points to the one in use.
 import * as THREE from 'three';
 import { styles, COMPASS } from './styles.js';

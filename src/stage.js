@@ -1,3 +1,4 @@
+// 捏角色時的鏡頭：站到你面前，避開選單。
 // While a page about yourself is open, the camera stands in front of you and keeps what you are changing in the part of the screen that the menu leaves free.
 //
 //   stage.open(true, 'front' | 'back' | 'face' | 'hair'), stage.show('back'), stage.fit() when the free part changed

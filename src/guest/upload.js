@@ -1,3 +1,4 @@
+// 「上傳你的模型」的按鈕，和把檔案拖進畫面。
 // Lets a player bring their own model: choose a file (or drop it on the page), and walk around as it.
 // The file is kept in this browser only (store.js). The rows sit under 「你是」 on the 角色 page of the menu.
 import { EYE } from '../camera.js';

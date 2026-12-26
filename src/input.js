@@ -1,3 +1,4 @@
+// 讀鍵盤、滑鼠和觸控。
 // Keyboard and mouse, plus two thumbs on a touch screen.
 export function createInput(el, camera, stick) {
   const down = new Set(), pointers = new Map();

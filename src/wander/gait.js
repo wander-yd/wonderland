@@ -1,3 +1,4 @@
+// 走路和跑步時，髖、膝、腳在每一刻的角度。
 // How people walk and run: hip, knee and foot angles through one stride. 0 is the moment a heel touches, 1 the next touch of the same heel.
 // The angles follow the usual gait-laboratory curves for an adult; what they mean in metres is worked out from the figure's own legs.
 const curve = points => {                            // a smooth closed curve through [part of the stride, degrees]

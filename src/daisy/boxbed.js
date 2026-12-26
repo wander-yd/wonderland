@@ -1,3 +1,4 @@
+// Daisy 房間的佈置：窗邊簾子床。
 // One way Daisy's room can look: a built-in bed behind curtains, with the west window inside it.
 import { daisyKit, herThings, no, WINE, CRIMSON, WALNUT as dk, WALNUT2 as md, BRASS } from './kit.js';
 export const id = 'boxbed', zh = '窗邊簾子床';

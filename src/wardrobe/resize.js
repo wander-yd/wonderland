@@ -1,3 +1,4 @@
+// 單件衣服的大小、長短和位置。
 // The size and place of a single piece, changed by whoever wears it: longer, looser, moved, turned, or cut off.
 // A choice of pieces keeps them as { size: { bottom: 1.2, 'bottom.wide': 1.1, 'head.turn': 15 } }; what is not named is as made.
 //   <slot>  length (a share)      .arm  length of the sleeves      .wide  looser or tighter      .all  the whole size

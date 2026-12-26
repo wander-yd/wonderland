@@ -1,3 +1,4 @@
+// 記住你上次站在哪裏、看哪個方向。
 // Remembers where you were, in this browser only.
 import { outdoors } from './layout.js';
 
