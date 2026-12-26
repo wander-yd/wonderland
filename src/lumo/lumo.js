@@ -41,7 +41,7 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
       };
       m.customProgramCacheKey = () => JSON.stringify(k);
     }
-    meshes[p.name] = attach(g, m, p.name, k.alpha ? 2 : 0);
+    meshes[p.name] = attach(g, m, p.name, k.alpha ? 2 : 0); meshes[p.name].userData.look = k;
     if (k.line) {
       const o = new THREE.MeshBasicMaterial({ color: '#7a4256', side: THREE.BackSide });
       o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${(k.line / 1000).toFixed(5)};`); };

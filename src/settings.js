@@ -1,9 +1,12 @@
 // The picture and sound pages of the menu.
 import { t } from './words.js';
+import { BRIGHT } from './bright.js';
 
-export function addSettings({ menu, quality, sound, size }) {
+export function addSettings({ menu, quality, sound, size, bright }) {
   const NOTE = { auto: '照現在的速度自動調整，變慢時才降低。', save: '每秒 30 格，省電、少發熱。', even: '每秒最多 60 格，清楚和順暢各半。', high: '最清楚，也最耗電。', custom: '逐項調，馬上看到分別。' };
   const mine = () => quality.mode === 'custom', now = k => () => quality.now[k], set = k => v => quality.set(k, v), add = item => menu.add({ tab: 'picture', ...item });
+  add({ kind: 'slider', zh: '亮度', range: () => [BRIGHT.min, BRIGHT.max, BRIGHT.step], get: () => bright.now, set: bright.set, show: () => bright.now + '%' });
+  add({ kind: 'button', zh: '亮度回到 100%', when: () => bright.now !== BRIGHT.plain, run: () => { bright.set(BRIGHT.plain); menu.refresh(); } });
   add({ kind: 'pick', zh: '模式', options: [['auto', '自動'], ['save', '省電'], ['even', '平衡'], ['high', '高'], ['custom', '自訂']], get: () => quality.mode, set: quality.choose });
   add({ kind: 'text', get: () => NOTE[quality.mode] });
   add({ kind: 'slider', zh: '解析度', when: mine, range: () => { const { min, max } = quality.range(); return [Math.round(min * 100), Math.round(max * 100), 5]; }, get: () => Math.round(quality.now.res * 100), set: v => quality.set('res', v / 100) });
