@@ -9,7 +9,7 @@ const TAIL = [1, 2, 3, 4, 5], limit = (v, m) => Math.max(-m, Math.min(m, v));
 
 export function createMove({ bones, meshes, group }, calm = 1, random = Math.random) {
   const home = bones.hips.position.y, now = {}, names = Object.keys(bones); for (const n of names) now[n] = [0, 0, 0];
-  let up = 0, squash = 1, wide = 1, slim = 0, wave = 0, beat = 0, lookY = 0, lookX = 0, tilt = 0, t = 0, flick = 9, nextFlick = 3, blink = 9, nextBlink = 2, bank = 0, pitch = 0, fast = 0, low = 0, swept = 0, gait = 0, stride = 0, going = 0;
+  let up = 0, squash = 1, wide = 1, slim = 0, wave = 0, beat = 0, lookY = 0, lookX = 0, tilt = 0, t = 0, flick = 9, nextFlick = 3, blink = 9, nextBlink = 2, bank = 0, pitch = 0, fast = 0, low = 0, swept = 0, gait = 0, stride = 0, going = 0, lead = 0;
   group.rotation.order = 'YXZ';
 
   function update(dt, me) {
@@ -31,6 +31,8 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
     for (const i of TAIL) { bones['tail' + i].rotation.y += Math.sin(beat - i * 0.75) * (1.5 + i * 2.1) * wave * D; bones['tail' + i].rotation.x += Math.sin(beat * 0.5 - i * 0.5) * 1.8 * wave * D; }
     bones.chest.rotation.y += Math.sin(beat + 0.4) * 2.6 * wave * D; bones.head.rotation.y -= Math.sin(beat + 0.2) * 2.6 * wave * D;
     if (me.pose === 'sit' || me.pose === 'lie') { const lazy = Math.max(0, Math.sin(t * 0.55)) ** 2; bones.tail4.rotation.y += Math.sin(t * 2.2) * 9 * lazy * D * calm; bones.tail5.rotation.y += Math.sin(t * 2.2 - 0.7) * 14 * lazy * D * calm; }
+    // Up or down: his nose goes first and his tail trails behind, before the rest of him moves. me.lead: 1 up, -1 down.
+    lead += ((me.lead ?? 0) - lead) * ease(6); if (Math.abs(lead) > 0.001) { bones.chest.rotation.x -= lead * 9 * D; bones.neck.rotation.x -= lead * 7 * D; for (const i of TAIL) bones['tail' + i].rotation.x -= lead * 4.5 * D; }
     // Turning bends his whole body into the curve.
     const bend = limit(me.turn, 1.6) * (1 - low); bones.chest.rotation.y += bend * 7 * D; for (const i of TAIL) bones['tail' + i].rotation.y -= bend * 5 * D;
     for (const [n, q] of [['foreL', 0], ['foreR', 2.4], ['hindL', 1.2], ['hindR', 3.4]]) bones[n].rotation.x += Math.sin(t * 1.4 + q) * 5 * D * calm * (1 - low) * (1 - gait);

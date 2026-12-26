@@ -7,7 +7,11 @@ import { roofY, SIZE, lamps, FLOOR_Y, outdoors } from '../layout.js';
 export const BEAM = 0.18;                          // how far the beams hang below the floor above
 export const HOVER = 0.85, TALL = 0.42;           // how high his paws are when he takes off, and his height with the gills
 // 可以改：你是 Lumo 時的速度，每秒幾公尺。rise 往上，sink 往下，walk、run 在地上，fly、dash 在空中。
-export const PACE = { rise: 1.3, sink: 1.5, fall: 1.9, walk: 0.55, run: 1.2, fly: 2.3, dash: 5 };       // metres per second
+export const PACE = { rise: 1.3, sink: 1.5, fall: 1.9, walk: 0.55, run: 1.2, fly: 1.6, dash: 3 };       // metres per second
+// 可以改：游動的手感。go 越小，起步越慢；stop 越小，放手後滑得越遠（距離約是速度除以 stop）；upDown 是上下的，越小越飄。
+export const FEEL = { go: 3.5, stop: 2.3, upDown: 4 };
+// 可以改：往下飛會停在離地幾公尺，再按一次往下才着地。
+export const SKIM = 0.12;
 const HALF = 0.24, STEP = 0.35, TOP = 3.5;        // half his width, the highest step he walks up, and how high he goes outdoors
 const WIDE = 0.3;                                 // a thing at least this wide is something to stand on
 const EDGE = { step: STEP + 0.02, slab: STEP + 0.02, wall: 0.07 };       // how far the edges that belong to the stairs may stick up before him while he is close to the floor
@@ -17,6 +21,7 @@ export const hanging = lamps.filter(l => !l.out && ['pendant', 'chandelier'].inc
 
 export function createFlight(p, world) {
   const f = { alt: 0, lift: HOVER, vy: 0, land: false, lying: false, rise: 0, rest: 0, slope: 0, under: 0 };
+  let sank = false;                                 // whether down was held a moment ago
   let goal = null, held = true, put = true, last = [0, 0, 0], solids = null, things = null;
   // The house can change its furniture, so the list is made again when it does.
   const all = () => { if (solids !== world.solids || things.n !== world.solids.length) { solids = world.solids; things = [...world.solids.map(b => b.kind === 'slab' ? { ...b, y0: b.y0 - BEAM } : b), ...world.blocks.filter(b => b.kind === 'step'), ...hanging]; things.n = world.solids.length; } return things; };
@@ -50,24 +55,27 @@ export function createFlight(p, world) {
   f.to = lift => { goal = lift; f.land = f.lying = false; };
   Object.defineProperties(f, { walking: { get: () => f.land && !!f.on }, over: { get: () => (f.lift - HOVER) * (1 - f.rest) } });      // over: how much higher than usual he is, for the camera
 
-  // dx, dz: which way, length 0 to 1. f.rise: 1 up, -1 down, 0 stay.
+  // dx, dz: which way, length 0 to 1. f.rise: 1 up, -1 down, 0 stay. In the air he swims: he starts softly and glides on when you let go.
   f.update = (dt, dx, dz, run, pace = Infinity) => {
     if (!(dt > 0)) return; p.met = null; if (!put && (p.y !== last[1] || Math.hypot(p.x - last[0], p.z - last[2]) > 0.5)) f.reset();
     if (put) { put = false; f.alt = p.y + HOVER; } const was = f.alt; let rise = f.rise; if (held) { if (rise) rise = 0; else held = false; }     // a key still down from getting up does not count
     const push = Math.hypot(dx, dz); if (f.lying && (push > 0.1 || rise > 0)) f.lying = false;
     if (rise > 0) { if (f.land) goal = HOVER; f.land = false; if (goal !== null && f.lift >= goal) goal = null; }
-    if (rise < 0) goal = null;
+    if (rise < 0) goal = null; const pressed = rise < 0 && !sank; sank = f.rise < 0;
 
     // Up and down first.
-    const s = under(p.x, p.z, f.alt), d = goal === null ? 0 : goal - f.lift, want = rise > 0 ? PACE.rise : rise < 0 ? -PACE.sink : f.land ? -PACE.fall : goal === null ? 0 : Math.max(-PACE.sink, Math.min(PACE.rise, d * 5)); if (goal !== null && Math.abs(d) < 0.02 && Math.abs(f.vy) < 0.05) goal = null;
-    f.vy += (want - f.vy) * (1 - Math.exp(-dt * 7)); f.on = null;
-    let y = Math.min(f.alt + f.vy * dt, lid(p.x, p.z));
+    const s = under(p.x, p.z, f.alt), d = goal === null ? 0 : goal - f.lift, gap = f.alt - s.y - SKIM;
+    if (pressed && s.firm && gap < 0.06) f.land = true;      // down once more, just above the floor
+    // Before he lands on purpose he stops just above whatever is under him, however long down is held.
+    const want = rise > 0 ? PACE.rise : f.land ? -PACE.fall : rise < 0 || goal === null && gap < 0 ? Math.max(-PACE.sink, Math.min(PACE.rise, -gap * 3)) : goal === null ? 0 : Math.max(-PACE.sink, Math.min(PACE.rise, d * 2)); if (goal !== null && Math.abs(d) < 0.02 && Math.abs(f.vy) < 0.05) goal = null;
+    f.vy += (want - f.vy) * (1 - Math.exp(-dt * (f.land ? 7 : goal !== null ? 8 : FEEL.upDown))); f.on = null;
+    let y = Math.min(f.alt + f.vy * dt, lid(p.x, p.z)); if (!f.land && f.vy < 0) { const low = Math.min(f.alt, s.y + SKIM); if (y < low) { y = low; f.vy = 0; } }
     if (f.vy > 0) for (const b of all()) if (over(b, p.x, p.z) && b.y0 >= f.alt + TALL - 0.01 && y > b.y0 - TALL) { y = Math.max(f.alt, b.y0 - TALL); f.vy = 0; }
-    if (y <= s.y + 0.002) { y = s.y; if (f.vy <= 0) { f.vy = 0; if (s.firm && (rise < 0 || f.land)) { f.land = true; f.on = s; } } }
+    if (y <= s.y + 0.002) { y = s.y; if (f.vy <= 0) { f.vy = 0; if (s.firm && f.land) f.on = s; } }
     f.alt = y; f.under = s.y;
 
     // Then ahead: in small moves, one axis at a time, so that he slides along things.
-    const top = Math.min(pace, f.on ? run ? PACE.run : PACE.walk : run ? PACE.dash : PACE.fly), ease = 1 - Math.exp(-dt * (f.on ? 12 : 8));
+    const top = Math.min(pace, f.land ? run ? PACE.run : PACE.walk : run ? PACE.dash : PACE.fly), ease = 1 - Math.exp(-dt * (f.land ? 12 : push > 0.1 ? FEEL.go : Math.max(FEEL.stop, p.speed * 1.25)));
     p.wx = dx * top; p.wz = dz * top; p.vx += (p.wx - p.vx) * ease; p.vz += (p.wz - p.vz) * ease;
     const n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / 0.06)), [x0, z0, x1, z1] = outdoors.bounds, ox = p.x, oz = p.z;
     for (let i = 0; i < n; i++) for (const [k, v, lo, hi] of [['x', 'vx', x0, x1], ['z', 'vz', z0, z1]]) {
@@ -75,7 +83,7 @@ export function createFlight(p, world) {
       const a = f.lift < 1.6 && p.meets(q.x, q.z, p.y) ? null : there(q.x, q.z); if (a === null) p[v] = 0; else { p[k] = q[k]; f.alt = a; }
     }
     p.y = floor(p.x, p.z, f.alt); f.lift = f.alt - p.y; last = [p.x, p.y, p.z]; p.vy = (f.alt - was) / dt; p.speed = Math.hypot(p.x - ox, p.z - oz) / dt;
-    if (push > 0.1) { const t = Math.atan2(dx, dz) - p.facing; p.facing += Math.atan2(Math.sin(t), Math.cos(t)) * (1 - Math.exp(-dt * (f.on ? 7 : 10))); }
+    if (push > 0.1) { const t = Math.atan2(dx, dz) - p.facing; p.facing += Math.atan2(Math.sin(t), Math.cos(t)) * (1 - Math.exp(-dt * (f.on ? 7 : 6))); }
     // On the stairs his body lies along the slope.
     const a = Math.sin(p.facing) * 0.18, b = Math.cos(p.facing) * 0.18, tilt = f.on && f.on.y < p.y + 0.01 ? Math.atan2(floor(p.x + a, p.z + b, f.alt) - floor(p.x - a, p.z - b, f.alt), 0.36) : 0;
     f.slope += ((Math.abs(tilt) < 0.75 ? tilt : 0) - f.slope) * (1 - Math.exp(-dt * 10));

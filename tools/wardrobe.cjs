@@ -9,8 +9,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const home = { Wander: 'wander', Lotus: 'home', Daisy: 'daisy', Metachan: 'metachan', Lumo: 'lumo' }, wears = who => p.evaluate(k => wonderland[k]().wears, home[who]);
   const be = async who => { const id = who.toLowerCase(); await p.evaluate(id => wonderland.cast.play(id), id); await p.waitForFunction(id => wonderland.cast.who === id, id, { timeout: 60000 }); };
   const tap = async (box, text) => { await p.evaluate(([box, text]) => { const f = [...document.querySelectorAll('#page-clothes fieldset, #page-pieces fieldset')].find(f => !f.hidden && f.querySelector('legend').textContent === box); const l = [...f.querySelectorAll('label')].find(l => l.textContent === text); l.querySelector('input').click(); }, [box, text]); await p.waitForTimeout(30); };
-  await go(); await p.evaluate(() => { Object.assign(wonderland.player, { x: 13.1, y: 3, z: 6.4 }); wonderland.step(0.016); });
-  assert.equal(await p.evaluate(() => document.querySelector('#swap').hidden ? '' : document.querySelector('#swap').firstElementChild.textContent), '打開衣櫃'); await p.evaluate(() => wonderland.useThing()); assert(await p.evaluate(() => !document.querySelector('#page-clothes').hidden && wonderland.menu.isOpen));
+  await go(); await p.evaluate(() => { Object.assign(wonderland.player, { x: 13.1, y: 3, z: 6.4, facing: -Math.PI / 2 }); wonderland.step(0.016); });
+  assert.equal(await p.evaluate(() => document.querySelector('#use').hidden ? '' : document.querySelector('#use').firstElementChild.textContent), '打開衣櫃'); await p.evaluate(() => wonderland.useThing()); assert(await p.evaluate(() => !document.querySelector('#page-clothes').hidden && wonderland.menu.isOpen));
   const { OUTFITS } = { OUTFITS: await p.evaluate(async () => Object.entries((await import('./src/wardrobe/outfits.js')).OUTFITS).filter(([, o]) => !o.single).map(([id, o]) => [id, o.zh])) };
   for (const who in home) {
     await be(who);

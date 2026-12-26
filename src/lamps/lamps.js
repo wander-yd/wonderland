@@ -47,13 +47,13 @@ export function createLamps({ parts, sources, rooms, bulbs, changed }) {
         show(); keep(off); changed?.();
       } catch (e) { console.warn('The lamps did not switch:', e); } finally { busy = false; }
     },
-    // The nearest one within reach, in the room you are in.
-    near(p) {
-      const here = roomAt(p.x, p.y + 0.5, p.z).id; let best = REACH, hit = null; const look = (x, y, z, room, s, zh) => { const d = Math.hypot(p.x - x, p.z - z); if (room === here && d < best && Math.abs(p.y - y) < 0.7) { best = d; hit = { s, zh }; } };
+    // All within reach of whoever stands at p, in the room they are in: [{ s, zh, at }].
+    reach(p) {
+      const here = roomAt(p.x, p.y + 0.5, p.z).id, hits = [], look = (x, y, z, room, s, zh) => { if (room === here && Math.hypot(p.x - x, p.z - z) < REACH && Math.abs(p.y - y) < 0.7) hits.push({ s, zh, at: [x, y, z] }); };
       for (const { s, zh, points } of spots) for (const { p: [x, y, z], room } of points) look(x, y, z, room, s, zh);
       for (const r of rooms) { const l = r.room.look.lamps, seen = l.filter(v => v.k !== 'none' || v.near);   // near: you can switch them there, though nothing hangs there
         for (const v of seen.length ? seen : l) look(v.at[0], FLOOR_Y[r.room.look.floor ?? 1], v.at[2], r.id, LOOK + r.id, '房間的燈'); }
-      return hit;
+      return hits;
     },
   };
 }
