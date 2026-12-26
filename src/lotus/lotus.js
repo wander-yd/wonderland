@@ -7,6 +7,7 @@ import { createSprings } from '../wander/springs.js';
 import { createSkirt } from './skirt.js';
 import { createLongSkirt } from './longskirt.js';
 import { createWings } from './wings.js';
+import { dressUp } from '../wardrobe/wearers.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const MANNER = { spread: 0.070, toesOut: 0.05, seatThick: 0.080, crouch: 0.0015, step: 0.035, rest: 1, pace: 1.72, lift: 0.0045, heel: 0.045, seatOut: 0.044, kneeOut: -0.16, lapOut: 0.074, lapUp: 0.108, lapOver: 0.012, lapAhead: 0.165, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 2, reachOut: 0.0, elbow: 7, swing: 0.8 };
 export const TALL = 1.595 / 1.66;                             // 158 cm and the soles of her shoes, from the 166 cm she was modeled at
@@ -18,10 +19,11 @@ export const OUTFITS = [{ id: 'uniform', zh: '校服' }, { id: 'gown', zh: '燕�
 
 // build: the folder with her own file (her.json: skeleton, head, hair) and one file for each outfit.
 export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS[0].id, build = 'six' } = {}) {
-  const wear = OUTFITS.find(o => o.id === outfit), base = new URL('./', import.meta.url).href, load = async n => { const res = await fetch(`${base}${build}/${n}.json`); if (!res.ok) throw new Error(`${n}.json ${res.status}`); return res.json(); };
-  const [her, set] = await Promise.all([load(wear.her ?? 'her'), load(outfit)]), data = resize({ ...set, size: her.size, bones: [...her.bones, ...(set.bones ?? [])], parts: [...her.parts, ...set.parts] }, TALL), { across, along } = data.size;
+  const wear = OUTFITS.find(o => o.id === outfit) ?? OUTFITS[0], base = new URL('./', import.meta.url).href, load = async n => { const res = await fetch(`${base}${build}/${n}.json`); if (!res.ok) throw new Error(`${n}.json ${res.status}`); return res.json(); };
+  const [her, set] = await Promise.all([load(wear.her ?? 'her'), load(wear.id)]), data = resize({ ...set, size: her.size, bones: [...her.bones, ...(set.bones ?? [])], parts: [...her.parts, ...set.parts] }, TALL), { across, along } = data.size;
   const manner = { ...MANNER, seatThick: MANNER.seatThick * across, kneel: 0.23 * across, lapUp: MANNER.lapUp * across + (along - 1) * 0.05, ...(along > TALL && { kneelUp: 0.064 * across }), lapOut: MANNER.lapOut * across, lapAhead: MANNER.lapAhead * along }; for (const k in wear.manner) manner[k] = (manner[k] ?? 0) + wear.manner[k];
   const fig = await buildFigure(data, base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, manner), floorLong = !!data.rows, skirt = floorLong ? createLongSkirt(fig, data.waist, data.rows, data.size) : data.waist ? createSkirt(fig, data.waist, data.size) : { update() {}, reset() {} }, wings = bones.wingL && createWings(fig);
+  const closet = dressUp(fig, 'lotus', wear.id);
   // Layers under a skirt are drawn a little further from the eye, so they never come through the cloth where it folds up.
   group.traverse(o => { const k = o.userData.look?.sink; if (!k) return; const first = o.material.onBeforeCompile; o.material.onBeforeCompile = s => { first(s); s.vertexShader = s.vertexShader.replace(/}\s*$/, `gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.toFixed(3)} / length(mvPosition.xyz)), 1.0);\n}`); }; });
   const body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(), hipInv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high';
@@ -31,7 +33,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   const clear = (gap, most) => (p, i) => {                  // most: how far forward each point of the back hair may come
     p.applyMatrix4(inv).add(at.chest); if (most) p.z = Math.min(p.z, most[i]);
     if (p.y < T.y[0] + 0.02) {
-      const w = read(T.w, p.y) + gap, z = p.z - T.z, d = (z > 0 ? read(T.f, p.y) - T.z : T.z - read(T.b, p.y)) + gap, r = Math.hypot(p.x / w, z / d);
+      const room = gap + closet.room, w = read(T.w, p.y) + room, z = p.z - T.z, d = (z > 0 ? read(T.f, p.y) - T.z : T.z - read(T.b, p.y)) + room, r = Math.hypot(p.x / w, z / d);
       if (r < 1) { if (z > 0 && !most && Math.abs(p.x) < w) p.z = T.z + d * Math.sqrt(Math.max(0, 1 - (p.x / w) ** 2)); else p.z = T.z - d * Math.sqrt(Math.max(0, 1 - (p.x / w) ** 2)); }
     }
     p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld);
@@ -72,8 +74,8 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
       share = clamp(share + (up ? -dt : dt) / SIT, 0, 1); const e = smooth(share), f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;
       if (up && share === 0) { seat = null; up = false; }
     }
-    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); group.updateMatrixWorld(true);
-    q.copy(bones.upperLegL.quaternion); const v = eye.set(0, -1, 0).applyQuaternion(q), thigh = Math.atan2(v.z, -v.y), open = clamp(thigh / (76 * D), 0, 1); skirt.update(dt, seat && seat.pose !== 'lie' ? open : 0, level === 'high' ? calm : 0, floorLong ? seat : 90 * D - thigh, seat ? 0 : motion.state.amp); wings?.update(dt, Math.max(tight, seat ? smooth(clamp(share * 1.5, 0, 1)) : 0), level === 'high' ? calm : 0);
+    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); group.updateMatrixWorld(true);
+    q.copy(bones.upperLegL.quaternion); const v = eye.set(0, -1, 0).applyQuaternion(q), thigh = Math.atan2(v.z, -v.y), open = clamp(thigh / (76 * D), 0, 1); if (closet.own) skirt.update(dt, seat && seat.pose !== 'lie' ? open : 0, level === 'high' ? calm : 0, floorLong ? seat : 90 * D - thigh, seat ? 0 : motion.state.amp); wings?.update(dt, Math.max(tight, seat ? smooth(clamp(share * 1.5, 0, 1)) : 0), level === 'high' ? calm : 0);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0);
   }
@@ -83,7 +85,8 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   const again = () => { if (seat) { up = false; motion.state.rising = false; } };      // sits back down when asked halfway up
   const place = (x, y, z, facing) => { Object.assign(body, { x, y, z, facing }); seat = null; share = 0; motion.stand(body); springs.reset(); skirt.reset(); };
   // How much work she is: high moves everything, medium keeps her front locks and drops the rest of the sway, low also stops those, the ink line and wide turns of the head.
-  function detail(l) { level = l; springs.only(l === 'high' ? null : l === 'medium' ? c => c.part !== 'wisp' : () => false); group.getObjectByName('ink').visible = l !== 'low'; }
+  function detail(l) { level = l; springs.only(l === 'high' ? null : l === 'medium' ? c => c.part !== 'wisp' : () => false); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
   let tight = 0;      // how far the wings stay folded while she stands, where there is no room for them
-  return { keepFolded(k = 0) { tight = k; }, ...fig, motion, springs, skirt, knees, gaze, body, update, sit, stand, again, place, detail, get seated() { return !!seat; }, get share() { return share; } };
+  if (outfit !== wear.id) await closet.wear(outfit);
+  return { keepFolded(k = 0) { tight = k; }, ...fig, closet, wear: closet.wear, motion, springs, skirt, knees, gaze, body, update, sit, stand, again, place, detail, get seated() { return !!seat; }, get share() { return share; } };
 }

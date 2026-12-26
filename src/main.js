@@ -27,7 +27,7 @@ import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
 import { createVisit } from './lumo/visit.js';
 import { createHome } from './lotus/home.js';
-import { OUTFITS } from './lotus/lotus.js';
+import { addCloset, byCloset } from './wardrobe/page.js';
 import { createHome as createDaisyHome, keepPlace as keepDaisysPlace } from './daisy-home/home.js';
 import { createMetachanHome } from './metachan/home.js';
 import { createHome as createWanderHome, keepPlace as keepWandersPlace } from './wander/home.js';
@@ -179,10 +179,11 @@ async function changeNear() {
 }
 // One key and one button for whatever is within reach: the fridge, or the thing that changes a room.
 const byFridge = () => !rest.seat && fridge.inReach(player);
-function useThing() { if (byFridge()) fridge.toggle(); else changeNear(); }
+const byClothes = () => !rest.seat && byCloset(player);
+function useThing() { if (byFridge()) fridge.toggle(); else if (byClothes()) wardrobe.open(); else changeNear(); }
 swapButton.addEventListener('click', () => { useThing(); view.focus(); });
 function offerSwap() {
-  if (turning) return; const r = near(), text = byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : '';
+  if (turning) return; const r = near(), text = byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : byClothes() ? t('打開衣櫃') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : '';
   if (text === swapText) return; swapText = text; swapButton.hidden = !text; if (text) swapButton.firstElementChild.textContent = text;
 }
 for (const r of rooms) menu.add({ tab: 'rooms', kind: 'pictures', zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => changeRoom(r, id), go: () => goTo(r) });
@@ -215,7 +216,6 @@ const lumoReady = createVisit(scene, lens, tracer, world, [daisysPlace.block, wa
 let home = null;
 const homeReady = createHome({ scene, lens, tracer, world, stepped, calm: quick ? 0.3 : 1 }).then(h => { home = h; h.settle(rooms.find(r => r.id === 'lotus').room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
 menu.add({ tab: 'rooms', kind: 'pick', zh: 'Lotus', when: () => npc('lotus'), options: [[true, '坐著'], [false, '站著']], get: () => home?.seated ?? true, set: v => home?.seat(v) });
-menu.add({ tab: 'rooms', kind: 'pick', zh: 'Lotus 的衣服', options: OUTFITS.map(o => [o.id, o.zh]), get: () => home?.wears ?? OUTFITS[0].id, set: async id => { await homeReady; await home?.wear(id); } });
 
 // Metachan lives in hers. Opening her wings makes her stand up first.
 let metachanHome = null;
@@ -240,6 +240,8 @@ cast.add({ id: 'daisy', zh: 'Daisy', eye: 1.48, home: daisyReady, place: daisysP
 cast.add({ id: 'metachan', zh: 'Metachan', eye: 1.6, home: metachanReady });
 cast.add({ id: 'lumo', zh: 'Lumo', eye: 1.2, up: 0.45, home: lumoReady });
 cast.settle();
+// One closet for everyone. Lotus's home remembers her clothes itself, because it needs them before she is there.
+const wardrobe = addCloset({ menu, who: () => cast.who, people: [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeReady, true], ['daisy', 'Daisy', daisyReady], ['metachan', 'Metachan', metachanReady], ['lumo', 'Lumo', lumoReady]] });
 
 let time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
@@ -281,7 +283,7 @@ function frame(now) {
   painting = paintNext() > 0;
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, step, draw: () => renderer.render(scene, lens), info: renderer.info };
+window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, step, draw: () => renderer.render(scene, lens), info: renderer.info };
 if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();

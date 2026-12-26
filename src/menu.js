@@ -7,14 +7,14 @@
 // Rows call `set` when touched and read `get` again after every change, so other ways of switching stay in step: call menu.refresh() from those.
 import { t, say, language } from './words.js';
 
-const TABS = [['rooms', '佈置'], ['picture', '畫面'], ['sound', '聲音'], ['walk', '走動'], ['guide', '操作']];
+const TABS = [['rooms', '佈置'], ['closet', '衣櫃'], ['picture', '畫面'], ['sound', '聲音'], ['walk', '走動'], ['guide', '操作']];
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 let serial = 0;
 
 const KINDS = {
   pictures(item, act, name) {
     const inputs = item.options.map(o => make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) }));
-    const box = make('fieldset', {}, say(make('legend'), item.zh), make('div', { className: 'cards' }, ...item.options.map((o, i) => make('label', {}, inputs[i], make('img', { src: o.pic, alt: '', draggable: false }), say(make('span'), o.zh)))));
+    const box = make('fieldset', {}, say(make('legend'), item.zh), make('div', { className: item.tall ? 'cards tall' : 'cards' }, ...item.options.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), say(make('span'), o.zh)))));
     if (item.go) box.append(say(make('button', { type: 'button', onclick: item.go }), '去看看'));
     return [box, () => { const v = item.get(); for (const i of inputs) { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) i.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }); } }];
   },

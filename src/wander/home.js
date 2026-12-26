@@ -32,7 +32,7 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
     felt.dir.normalize();
   }
   return {
-    him, detail: him.detail, get seated() { return sits; }, get share() { return rest.share; },
+    him, detail: him.detail, wear: him.wear, get wears() { return him.closet.wears; }, get seated() { return sits; }, get share() { return rest.share; },
     seat(on) { if (on === sits) return; sits = on; busy = 2.5; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ } },
     away(on) { mine = on; group.visible = false; if (!on) settle(); },
     spot: () => ({ ...front }),

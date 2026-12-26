@@ -5,6 +5,7 @@ import { createMind, MID } from './mind.js';
 import { FLOOR_Y } from '../layout.js';
 import { createMove } from './move.js';
 import { thin } from '../detail.js';
+import { dressLumo } from '../wardrobe/lumo.js';
 import { FIRE, sources, flame } from '../light.js';
 
 const LONG = 0.68 / 0.585;                         // 68 cm from nose to tail, from the 58.5 cm he was modeled at
@@ -15,6 +16,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   const base = new URL('./', import.meta.url).href, res = await fetch(base + 'lumo.json'); if (!res.ok) throw new Error('lumo.json ' + res.status);
   const lumo = await buildLumo(await res.json(), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
   g.scale.setScalar(LONG); scene.add(g); let wait = 0, first = true;
+  const closet = dressLumo(lumo);
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm, also }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
   move.settle(mind.me);
 
@@ -35,7 +37,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   const shapes = new Map(), outlines = []; let inked = Infinity;
   g.traverse(o => { if (o.isSkinnedMesh && !o.material.transparent) o.name.endsWith('Line') ? outlines.push(o) : shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
   function detail(level) {
-    inked = { high: Infinity, medium: 3.5, low: 0 }[level];
+    inked = { high: Infinity, medium: 3.5, low: 0 }[level]; closet.detail(level);
     for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full);
   }
 
@@ -64,5 +66,5 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     move.settle(me);
   }
   const spot = () => ({ x: mind.me.x, y: 0, z: mind.me.z, facing: mind.me.facing });
-  return { update, detail, away, spot, play, group: g, mind, move };
+  return { wear: closet.wear, get wears() { return closet.wears; }, update, detail, away, spot, play, group: g, mind, move };
 }

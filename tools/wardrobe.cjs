@@ -1,10 +1,23 @@
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-(async () => { const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
-const s = http.createServer((q, a) => fs.readFile(path.join(process.cwd(), q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }); p.on('pageerror', e => console.log('ERR', e.message)); p.on('response', r => r.status() >= 400 && console.log(r.status(), r.url()));
-const U = `http://localhost:${s.address().port}/index.html?still`, go = async () => { await p.goto(U); await p.waitForFunction('window.wonderland', null, { timeout: 60000 }); await p.evaluate(() => wonderland.homeReady); };
-await go(); const q = () => p.evaluate(() => { const l = [...document.querySelectorAll('fieldset')].find(f => f.querySelector('legend')?.textContent === 'Lotus 的衣服'); return { wears: wonderland.home().wears, checked: [...l.querySelectorAll('label')].filter(x => x.querySelector('input').checked).map(x => x.textContent), shown: wonderland.scene ? 1 : 0 }; });
-console.log(await q()); const pick = t => p.evaluate(t => [...document.querySelectorAll('fieldset label')].find(l => l.textContent === t).querySelector('input').click(), t);
-await pick('燕尾蝶禮服'); await p.waitForFunction(() => wonderland.home().wears === 'gown', null, { timeout: 60000 }); await p.waitForTimeout(300); console.log(await q());
-await go(); console.log('after reload', await q()); await pick('校服'); await pick('燕尾蝶禮服'); await pick('校服'); await p.waitForTimeout(4000); console.log('quick changes', await q());
-await b.close(); s.close(); })();
+// node tools/wardrobe.cjs [folder for pictures] : the closet page in the real house, in a browser. Everyone tries on everything; choices survive a reload; the wardrobe upstairs opens the page.
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+(async () => {
+  const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' }, out = process.argv[2], bad = [];
+  const s = http.createServer((q, a) => fs.readFile(path.join(__dirname, '..', q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+  p.on('pageerror', e => bad.push(e.message)); p.on('console', m => /error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && bad.push(m.text().slice(0, 300))); p.on('response', r => r.status() >= 400 && !/favicon/.test(r.url()) && bad.push(r.status() + ' ' + r.url()));
+  const go = async () => { await p.goto(`http://localhost:${s.address().port}/index.html?still`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 }); await p.evaluate(() => Promise.all(['homeReady', 'daisyReady', 'metachanReady', 'wanderReady', 'lumoReady'].map(k => wonderland[k]))); };
+  const home = { Wander: 'wander', Lotus: 'home', Daisy: 'daisy', Metachan: 'metachan', Lumo: 'lumo' }, wears = who => p.evaluate(k => wonderland[k]().wears, home[who]);
+  const tap = (box, text) => p.evaluate(([box, text]) => { const f = [...document.querySelectorAll('#page-closet fieldset')].find(f => !f.hidden && f.querySelector('legend').textContent === box); const l = [...f.querySelectorAll('label')].find(l => l.textContent === text); l.querySelector('input').click(); }, [box, text]);
+  await go(); await p.evaluate(() => { Object.assign(wonderland.player, { x: 13.1, y: 3, z: 6.4 }); wonderland.step(0.016); });
+  assert.equal(await p.evaluate(() => document.querySelector('#swap').hidden ? '' : document.querySelector('#swap').firstElementChild.textContent), '打開衣櫃'); await p.evaluate(() => wonderland.useThing()); assert(await p.evaluate(() => !document.querySelector('#page-closet').hidden && wonderland.menu.isOpen));
+  const { OUTFITS } = { OUTFITS: await p.evaluate(async () => Object.entries((await import('./src/wardrobe/outfits.js')).OUTFITS).map(([id, o]) => [id, o.zh])) };
+  for (const who in home) {
+    await tap('誰要換衣服', who);
+    for (const [id, zh] of OUTFITS) { await tap(who + ' 的衣服', zh); await p.waitForFunction(([k, id]) => wonderland[k]().wears === id, [home[who], id], { timeout: 60000 }); await p.evaluate(() => { wonderland.step(0.016); wonderland.draw(); }); }
+    console.log(who, 'wore', OUTFITS.length, 'outfits');
+    await tap(who + ' 的衣服', '校服'); await tap(who + ' 的衣服', '冬日大衣'); await tap(who + ' 的衣服', '蝶紋浴衣'); await p.waitForTimeout(3000); assert.equal(await wears(who), 'yukata', who + ' after quick changes');
+  }
+  if (out) { fs.mkdirSync(out, { recursive: true }); await tap('誰要換衣服', 'Lotus'); await p.waitForTimeout(1500); await p.evaluate(() => wonderland.draw()); await p.screenshot({ path: path.join(out, 'phone.png') }); }
+  await go(); await p.waitForTimeout(3000); for (const who in home) assert.equal(await wears(who), 'yukata', who + ' after a reload'); console.log('kept after a reload');
+  assert.deepEqual(bad, []); console.log('no errors'); await b.close(); s.close();
+})().catch(e => { console.error(e); process.exit(1); });

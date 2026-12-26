@@ -53,6 +53,6 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // 'low' also has a lighter shape where that does not show.
   const shapes = new Map(); group.traverse(o => { if (o.isSkinnedMesh && LIGHTER.has(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
   function detail(level) { her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
-  return { seat, away, spot, play, update, detail, get seated() { return sits; }, her };
+  return { seat, away, spot, play, update, detail, wear: her.wear, get wears() { return her.closet.wears; }, get seated() { return sits; }, her };
 }
 const LIGHTER = new Set(['hair', 'boots']);
