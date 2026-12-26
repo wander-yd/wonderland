@@ -100,6 +100,17 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 - Another face: a file like `wander.js`, a line in `DRAWN`, and `createFace` where the figure is made.
 - Tests: `node tests/face.mjs`, and `node tools/face.cjs [folder]` in a browser.
 
+## Camera motion capture
+
+A tablet or phone is the camera, and you move whoever you are: head, arms, and with Wander the face. Walking stays on the keys. The picture never leaves the tablet; it sends only numbers. It works where the house runs from the small server in `tools/live/`, not on the website.
+
+- `camera/` is the page for the tablet. `camera.js` runs the tracker (MediaPipe) in workers, tries once which way is fastest on that device, and sends the result. `track.js` turns what the tracker finds into `{ face, head, arms }`. Everything is measured from how you looked when you pressed 對正.
+- `src/live/live.js` checks what arrives, holds back small shaking, and moves the bones: `motion.live`, after walking and gestures, before a pose set by hand. The face goes to `face.drive`. How strongly each part follows is in `apply`.
+- `src/live/page.js` has the rows of 鏡頭動捕 on the 動作 page. Each part can be switched off by itself.
+- `tools/live/server.ps1` serves the house to this computer only, and to the Wi-Fi only the camera page, over https with a certificate it makes itself, because a browser gives a page the camera only over https. That is why the tablet warns once. Movement is taken only with the key in the scanned code.
+- `bash tools/live/build.sh <zip>` makes the folder for Windows from the last commit.
+- Tests: `node tests/live.mjs`, and `node tools/live.cjs` with the server running.
+
 ### Speed test for motion capture
 
 `tools/speed-test/` is a page of its own, not part of the house. It shows how many times a second a phone or tablet can follow a face, a head and arms. It follows a picture that comes with it (`person.jpg`, a NASA photo in the public domain), one part per page load, because a phone with little memory closes the page while its camera app is open. A clip filmed beforehand can be chosen instead; it stays on the phone, and the page's security rule lets it reach no other address. (A browser gives a page the live camera only over https.)

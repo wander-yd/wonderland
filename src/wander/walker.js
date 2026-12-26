@@ -84,7 +84,7 @@ export async function createWander(world, calm = 1, shape = null) {
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0 }; let eyes = null; const head = new THREE.Vector3(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   function look(dt, who) {
     eyes = null;
-    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
+    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0;
     if (who) {
       fig.bones.head.getWorldPosition(head); const dx = who.x - head.x, dz = who.z - head.z, flat = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - me.facing, side = Math.atan2(Math.sin(a), Math.cos(a));

@@ -1,2 +1,4 @@
 apps/windows/bin/
 apps/windows/obj/
+camera/mediapipe
+camera/models
