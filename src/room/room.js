@@ -11,9 +11,9 @@ import { propKit, settle, butterfly } from './kit.js';
 import { styles, PICTURE } from './styles.js';
 
 const walls = new Map();                                             // what stops light in each room
-// id: which room. sign: the thing by the door that shows and changes the look.
+// id: which room. at: the folder of its looks. sign: the thing by the door that shows and changes the look.
 const DIM = 0.22;                                                    // the small things have light of their own, worked out without the lamps' baked light
-export function createRoom({ id, sign, dark: isDark, scene, world, house, drawn, tracer, sharp }) {
+export function createRoom({ id, at, sign, dark: isDark, scene, world, house, drawn, tracer, sharp }) {
   let on = null, lit = !isDark, dayDim = DIM;
   const swap = (list, old, now) => { for (const v of old ?? []) list.splice(list.indexOf(v), 1); list.push(...now); return now; };
   const frame = sign(); scene.add(frame.group);
@@ -31,7 +31,7 @@ export function createRoom({ id, sign, dark: isDark, scene, world, house, drawn,
   function wear(look) {
     const shapes = shapesOf(look), was = on, blocks = upstairs(look.blocks), F = FLOOR_Y[look.floor ?? 1], kit = propKit(THREE, F), play = look.props(THREE, kit);
     const small = settle(THREE, kit.G, look.lamps, look.fill, F), group = new THREE.Group();
-    const main = drawShapes(shapes, sharp, look.light.own), glows = drawGlows(shapes); group.add(main, small.group, glows, drawShadows(shadowsOf(blocks, world.blocks)));
+    const main = drawShapes(shapes, sharp, look.light.own, `${at}/${look.id}`), glows = drawGlows(shapes); group.add(main, small.group, glows, drawShadows(shadowsOf(blocks, world.blocks)));
     if (was) { scene.remove(was.group); was.group.traverse(o => { o.geometry?.dispose(); if (o.userData.shared) return; for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); } }); }
     const put = furnish(blocks);
     on = { look, group, small, play, main, glows, shapes, blocks: swap(furniture, was?.blocks, blocks), seats: swap(seats, was?.seats, upstairs(look.seats)), lamps: swap(sources, was?.lamps, upstairs(look.lamps).map(asSource)) };

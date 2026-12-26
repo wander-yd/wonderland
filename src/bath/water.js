@@ -8,7 +8,7 @@
 //   baths.photograph(empty)     call it before the picture is drawn; empty(true) sends everybody out
 import * as THREE from 'three';
 import { furniture, rooms, roofY, FLOOR_Y } from '../layout.js';
-import { insetAt, outline, spoutOf } from './tub.js';
+import { insetAt, outline, spoutOf, basinOf } from './tub.js';
 import { asScreen } from '../mirror.js';
 
 const KEY = 'wonderland:baths', FILL = 9, DRAIN = 7, REACH = 0.75, BOTTOM = 0.092, SPACE = 0.13, RINGS = 6, SIDE = 128, NEAR = 7, STEAM = 18;
@@ -94,6 +94,10 @@ export function createBaths({ scene, renderer, jet: jetColour = 0x9fd0d6 }) {
         const s = rest.seat?.tub === b.id ? rest.seat : null, share = s ? rest.share : 0, wet = b.level > 0.15;
         if (s && wet) for (const [k, a, strength] of [[0.35, 0.55, 0.16], [0.6, 0.2, 0.22], [0.85, 0, 0.26]]) if ((b.in < k) !== (share < k)) splash(b, s.at[0] + Math.sin(s.facing) * a, s.at[1] + Math.cos(s.facing) * a, strength);
         if (share === 1 && wet && (b.next -= dt) < 0) { b.next = 2.5 + Math.random() * 4; const a = 0.15 + Math.random() * 0.5, o = (Math.random() - 0.5) * 0.3; splash(b, s.at[0] + Math.sin(s.facing) * a + Math.cos(s.facing) * o, s.at[1] + Math.cos(s.facing) * a - Math.sin(s.facing) * o, 0.05); }
+        // Somebody stands in it: a splash when they come in or out, and small rings from their legs as they wade.
+        const c = basinOf(b.f), stands = !s && wet && !p.flight && p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1 && p.y < b.y + b.up;
+        if (stands !== !!b.stands && !s) { if (stands || wet) splash(b, p.x, p.z, 0.3); b.stands = stands; b.walk = 0; }
+        if (stands && (b.walk += p.speed * dt) > 0.22) { b.walk = 0; splash(b, p.x, p.z, 0.16); }
         b.in = share; b.rise = 0.035 * share * b.level; if (s) b.u.body.value.set(s.at[0], s.at[1], share); else b.u.body.value.z = 0;
         lay(b); b.mesh.visible &&= b.close; b.steam.visible &&= b.close;
       }
@@ -101,7 +105,7 @@ export function createBaths({ scene, renderer, jet: jetColour = 0x9fd0d6 }) {
     },
     // One side of the room in each frame.
     photograph(empty, before = () => {}, after = () => {}) {
-      const b = queue; if (!b) return; const t = b.still ??= asScreen(new THREE.WebGLCubeRenderTarget(SIDE, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }));
+      const b = queue; if (!b || b.face > 5) return; const t = b.still ??= asScreen(new THREE.WebGLCubeRenderTarget(SIDE, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }));
       if (eye.coordinateSystem !== renderer.coordinateSystem) { eye.coordinateSystem = renderer.coordinateSystem; eye.updateCoordinateSystem(); }
       eye.position.copy(b.u.spot.value); eye.updateMatrixWorld(); const from = eye.children[b.face]; side.projectionMatrix.copy(from.projectionMatrix); side.projectionMatrixInverse.copy(from.projectionMatrixInverse); from.matrixWorld.decompose(side.position, side.quaternion, side.scale); side.updateMatrixWorld();
       const shown = [b.mesh, b.steam, b.jet].filter(o => o.visible); empty(true); for (const o of shown) o.visible = false; before(side); t.texture.generateMipmaps = b.face === 5;

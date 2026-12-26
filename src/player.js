@@ -10,6 +10,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   const p = { x: at.x, y: at.y ?? 0, z: at.z, vx: 0, vz: 0, vy: 0, facing: at.facing ?? 0, speed: 0 }, moves = p.moves = createMoves(p, world);
 
   const inside = (b, x, z) => x >= b.x0 - 1e-6 && x <= b.x1 + 1e-6 && z >= b.z0 - 1e-6 && z <= b.z1 + 1e-6;
+  const within = (b, x, z, feet) => b.hollow && feet > b.hollow.y - 0.02 && feet < b.y1 + 2 && inside(b.hollow, x, z);
   p.over = (b, x, z, half = BODY.half) => x + half > b.x0 && x - half < b.x1 && z + half > b.z0 && z - half < b.z1;
   p.rampAt = (x, z, feet) => world.ramps.find(r => { if (!inside(r, x, z)) return false; const h = heightOf(r, x, z); return Math.abs(h - feet) < 0.4; });
   const heightOf = (r, x, z) => r.yA + (r.yB - r.yA) * (r.axis === 'x' ? (x - r.x0) / (r.x1 - r.x0) : (z - r.z0) / (r.z1 - r.z0));
@@ -17,11 +18,12 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     let y = GROUND_Y;
     for (const s of world.surfaces) if (s.y > y && s.y <= feet + BODY.step && inside(s, x, z)) y = s.y;
     for (const r of world.ramps) if (inside(r, x, z)) { const h = heightOf(r, x, z); if (h > y && h <= feet + BODY.step) y = h; }
+    for (const b of world.solids) if (within(b, x, z, feet)) return b.hollow.y;                       // in a bathtub, or over it
     // On top of furniture, once a jump has brought you there. From the floor nothing changes: you walk round it.
     if (feet > y + BODY.step - 0.05) { const base = y; for (const b of world.solids) if (b.y1 > base + BODY.step && b.y1 > y && b.y1 <= feet + onto && p.over(b, x, z)) y = b.y1; }
     return y;
   };
-  p.solid = (x, z, feet, step = BODY.step, tall = BODY.tall, half = BODY.half) => world.solids.some(b => p.over(b, x, z, half) && b.y1 > feet + step && b.y0 < feet + tall);
+  p.solid = (x, z, feet, step = BODY.step, tall = BODY.tall, half = BODY.half) => world.solids.some(b => p.over(b, x, z, half) && b.y1 > feet + step && b.y0 < feet + tall && !within(b, x, z, feet));
   // Someone else is only in the way of coming closer, so that two who ended up together can always part.
   // mate: the one whose hand you hold is not in your way either.
   // through: walks through people for now, for whoever is stuck between them. met: who was in the way of the last move.
@@ -62,6 +64,10 @@ export function createPlayer(world, at = outdoors.start, me = null) {
       const was = p.y, lid = p.vy > 0 ? moves.ceiling() : Infinity; p.y += p.vy * dt - FALL * dt * dt / 2; p.vy -= FALL * dt; if (p.y > lid) { p.y = Math.max(was, lid); p.vy = Math.min(0, p.vy); }
       const floor = p.floorAt(p.x, p.z, was, 0.08); if (p.vy > 0) p.y = Math.max(p.y, floor);       // up a flight of stairs in mid-jump
       else if (p.y <= floor) { p.y = floor; moves.air = false; p.vy = 0; if (moves.stance !== 'stand') moves.stance = 'stand'; }
+    }
+    // Nobody balances on the rim of a bathtub: from there you slide in.
+    if (!moves.air && push < 0.1) for (const b of world.solids) if (b.hollow && Math.abs(p.y - b.y1) < 0.01 && p.over(b, p.x, p.z)) {
+      const h = b.hollow, dx = Math.min(h.x1, Math.max(h.x0, p.x)) - p.x, dz = Math.min(h.z1, Math.max(h.z0, p.z)) - p.z, far = Math.hypot(dx, dz), k = far ? Math.min(1, 1.4 * dt / far) : 1; p.x += dx * k; p.z += dz * k;
     }
     moves.vy = p.vy;
     p.speed = dt ? Math.hypot(p.x - ox, p.z - oz) / dt : 0;

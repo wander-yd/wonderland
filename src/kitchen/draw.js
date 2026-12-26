@@ -10,7 +10,7 @@ import { createMix, mixInto } from '../lamps/mix.js';
 const REACH = 1.5, LEAVE = 2.6, SECONDS = 0.75, BODY = 0.26;
 
 export function drawKitchen({ scene, world, house, sharp }) {
-  const { kitchen } = house, part = n => drawShapes(kitchen[n], sharp, light[n]), group = new THREE.Group();
+  const { kitchen } = house, part = n => drawShapes(kitchen[n], sharp, light[n], 'kitchen/' + n), group = new THREE.Group();
   const fixed = part('fixed'), small = part('small'), cold = part('cold'), leaf = part('door'), door = new THREE.Group();
   leaf.position.set(...fridge.hinge.map(v => -v)); door.add(leaf); door.position.set(...fridge.hinge); cold.visible = false;
   group.add(fixed, small, cold, door); scene.add(group);
