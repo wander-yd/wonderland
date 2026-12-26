@@ -17,7 +17,7 @@ export function buildHouse(world) {
   const kitchen = buildKitchen();
   decor(s); garland(festive, strings); lampShapes(s, glows, L.lamps); ground(s);
   // apart: what the house stops light with on its own; the kitchen adds its shut or open fridge
-  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive };
+  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive, marks: s.marks };
 }
 
 function walls(s, world) {
@@ -308,8 +308,16 @@ const spruce = (s, x, y, z, h) => { s.lathe(x, z, [[0.13, y], [0.16, y + 0.24], 
 function garland(s, strings) {
   for (let i = 0; i < 17; i++) { const z = 6.85 + i * 0.106; s.puff(7.42, 1.5, z - 0.08, 7.58, 1.63 + (i % 2) * 0.03, z + 0.08, 'leaf', C.pine, 2, 6); strings.push([7.6, 1.55 + (i % 3) * 0.03, z]); }
 }
-function decor(s) {
+// Switches on the wall for lamps that hang out of reach.
+function plates(s) {
   const no = { shade: false };
+  for (const { plates = [] } of L.switches) for (const [x, y, z, side] of plates) {
+    const [dx, dz] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[side], X = !dx, w = 0.042;
+    for (const [half, tall, deep, hex] of [[w, 0.062, 0.012, C.brass], [0.014, 0.024, 0.024, C.cream]]) { const c = X ? z : x, d = X ? dz : dx, a = Math.min(c - d * 0.002, c + d * deep), b = Math.max(c - d * 0.002, c + d * deep); X ? s.box(x - half, y - tall, a, x + half, y + tall, b, 'plain', hex, no) : s.box(a, y - tall, z - half, b, y + tall, z + half, 'plain', hex, no); }
+  }
+}
+function decor(s) {
+  const no = { shade: false }; plates(s);
   // candles on the mantel
   for (const z of [6.95, 7.06, 8.34, 8.45]) candle(s, 7.38, 1.56, z, 0.12 + (z * 100 % 3) * 0.03);
   candle(s, 9.2, 0.4, 7.7, 0.1); candle(s, 9.08, 0.4, 7.85, 0.07); s.box(9.05, 0.4, 7.3, 9.33, 0.43, 7.5, 'plain', 0x7a4a3c, no); s.box(9.07, 0.43, 7.31, 9.31, 0.455, 7.48, 'plain', 0xd8c9a4, no);
@@ -325,7 +333,7 @@ function decor(s) {
 export function lampShapes(s, glows, list) {
   const no = { shade: false }, bulb = (x, y, z, r) => s.puff(x - r, y - r, z - r, x + r, y + r, z + r, 'glow', 0xffd08a, 2, 7);
   for (const l of list) {
-    if (l.k === 'none') continue;
+    if (l.k === 'none') continue; const was = ['glow', 'shade'].map(m => [m, (s.groups[m]?.pos.length ?? 0) / 3]), done = () => { for (const [mat, from] of was) { const to = (s.groups[mat]?.pos.length ?? 0) / 3; if (to > from) s.marks.push({ s: l.s, mat, from, to }); } };
     const [x, h, z] = l.at, b = L.FLOOR_Y[l.f], y = b + h, top = l.k === 'chandelier' || l.f ? roofAt(x) : (z > 10 && x > 6.4 && x < 7.4 ? 2.66 : 2.8);
     const cord = (from = y + 0.1) => s.box(x - 0.008, from, z - 0.008, x + 0.008, top, z + 0.008, 'plain', C.iron, no);
     const shade = (r0, r1, dy, hgt, col = 0xf2d6a2) => s.lathe(x, z, [[r0, y + dy], [r1, y + dy + hgt]], 'shade', col, 14);
@@ -335,8 +343,8 @@ export function lampShapes(s, glows, list) {
     if (l.k === 'chandelier') {
       const n = 10; cord(y + 0.05); size = 1.3;
       for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, a2 = (i + 1) / n * Math.PI * 2, p = [x + Math.cos(a) * 0.62, z + Math.sin(a) * 0.62], q = [x + Math.cos(a2) * 0.62, z + Math.sin(a2) * 0.62]; const u = [Math.cos(a) * 0.05, Math.sin(a) * 0.05], v = [Math.cos(a2) * 0.05, Math.sin(a2) * 0.05];
-        const c = [[p[0] - u[0], p[1] - u[1]], [p[0] + u[0], p[1] + u[1]], [q[0] + v[0], q[1] + v[1]], [q[0] - v[0], q[1] - v[1]]]; s.hexa([...c.map(([m, k]) => [m, y - 0.1, k]), ...c.map(([m, k]) => [m, y, k])], 'timber', C.dark); candle(s, p[0], y, p[1], 0.12); glows.push([p[0], y + 0.16, p[1], 0.45]); }
-      s.box(x - 0.6, y - 0.06, z - 0.03, x + 0.6, y - 0.02, z + 0.03, 'timber', C.dark, no); s.box(x - 0.03, y - 0.06, z - 0.6, x + 0.03, y - 0.02, z + 0.6, 'timber', C.dark, no);
+        const c = [[p[0] - u[0], p[1] - u[1]], [p[0] + u[0], p[1] + u[1]], [q[0] + v[0], q[1] + v[1]], [q[0] - v[0], q[1] - v[1]]]; s.hexa([...c.map(([m, k]) => [m, y - 0.1, k]), ...c.map(([m, k]) => [m, y, k])], 'timber', C.dark); candle(s, p[0], y, p[1], 0.12); glows.push([p[0], y + 0.16, p[1], 0.45, l.s]); }
+      s.box(x - 0.6, y - 0.06, z - 0.03, x + 0.6, y - 0.02, z + 0.03, 'timber', C.dark, no); s.box(x - 0.03, y - 0.06, z - 0.6, x + 0.03, y - 0.02, z + 0.6, 'timber', C.dark, no); done();
       continue;
     }
     if (l.k === 'floor') { s.lathe(x, z, [[0.15, b + 0.02], [0.13, b + 0.05], [0.018, b + 0.07], [0.018, y - 0.05]], 'metal', C.brass); shade(0.22, 0.14, -0.1, 0.28); }
@@ -345,7 +353,7 @@ export function lampShapes(s, glows, list) {
     if (l.k === 'sconce') { const v = { n: [0, -1], w: [-1, 0], e: [1, 0] }[l.wall]; s.box(x + v[0] * 0.05 - 0.04, y - 0.16, z + v[1] * 0.05 - 0.04, x + v[0] * 0.05 + 0.04, y + 0.12, z + v[1] * 0.05 + 0.04, 'plain', C.iron, no); lantern(s, x, y - 0.1, z, 0.055, 0.2); }
     if (l.k === 'lantern') lantern(s, x, y - 0.24, z, 0.1, 0.34);
     if (l.k === 'candle') size = 0.4;
-    glows.push([x, y, z, size]);
+    glows.push([x, y, z, size, l.s]); done();
   }
   if (list !== L.lamps) return;
   for (const z of [6.95, 7.06, 8.34, 8.45]) glows.push([7.38, 1.75, z, 0.3]);
