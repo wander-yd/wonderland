@@ -71,6 +71,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.cards img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:#e9e1d6;outline:3px solid transparent;outline-offset:2px}
 .cards span{display:block;padding:7px 0 0;font-size:13px;line-height:1.25;text-align:center}.cards.tall img{aspect-ratio:3/5}
 .cards.small{grid-template-columns:repeat(4,minmax(0,1fr))}.cards.small img{aspect-ratio:1}.cards.small.tall img{aspect-ratio:3/5}
+#page-rooms .cards:has(>:last-child:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 #page-walk .cards img{aspect-ratio:3/4;object-position:top}
 .cards :checked~img{outline-color:var(--brick)}.cards :checked~span{color:var(--brick);font-weight:700}
 .pick :focus-visible+span,.cards :focus-visible~img{outline:3px solid var(--ink);outline-offset:2px}
