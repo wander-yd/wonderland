@@ -59,7 +59,8 @@ export function createRest(world, player, camera, seconds = 0.9) {
   r.sit = (s = r.near) => {
     if (r.seat || !s || player.moves?.air || player.moves?.prone) return false;
     player.moves?.reset();
-    r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s.pad ? lieOn(s, player) : s; r.near = null;
+    r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s.pad && s.roll === undefined ? lieOn(s, player) : s;      // roll: the place on it was chosen already
+    r.near = null;
     up = free = false; camera.steep = s.above ? 1.3 : 0; aim();
     player.vx = player.vz = player.vy = player.speed = 0;
     return true;

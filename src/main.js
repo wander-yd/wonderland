@@ -19,7 +19,7 @@ import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
 import { breathe, gently, holdSoak, pace, crawling } from './turns.js';
 import { createTracer, sources, flame, FIRE } from './light.js';
-import { fire, lamps as hanging } from './layout.js';
+import { fire, lamps as hanging, FLOOR_Y } from './layout.js';
 import { createPlayer } from './player.js';
 import { createCamera } from './camera.js';
 import { createStage } from './stage.js';
@@ -42,6 +42,8 @@ import { createBright } from './bright.js';
 import { createClear, WAYS } from './clear.js';
 import { createPrompts } from './prompts.js';
 import { createPoint } from './point.js';
+import { createHint } from './hint.js';
+import { lieOn } from './roll.js';
 import { createBeside } from './beside.js';
 import { seatBox, seatsNear, lampsNear, within, box, FAR } from './reach.js';
 import { addGuide } from './guide.js';
@@ -80,7 +82,7 @@ import { t, say, language, roomName, LANGUAGES } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
 say.page(); icon.page(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
-const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' });
 view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
 const quality = createQuality();
@@ -375,11 +377,13 @@ const here = () => cast.list().flatMap(p => {
 });
 // Pointing at things (point.js). What is in reach is listed here with what a click does; anything new joins with point.add().
 const tapOf = b => { const { at: [x, z] } = spoutOf(b.f); return [x, b.y + b.f.h + 0.08, z]; };
-const point = createPoint({ view, lens, world, frame: $('aim'), free: () => !turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden });
+// What can be lit up: everything in the scene but the people and what is outdoors.
+const hint = createHint({ scene, roots: () => { const not = new Set([figure, blob, forest.group, ...cast.list().map(p => p.body)]); return scene.children.filter(o => !not.has(o)); } });
+const point = createPoint({ view, lens, world, label: $('aim'), hint, free: () => !turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden });
 const onFeet = () => !rest.seat && !player.moves.air && !player.moves.prone;
-point.add(() => onFeet() ? seatsNear(world, player).map(s => ({ id: s, zh: lying(s) ? '躺下' : s.pose === 'lounge' ? '半躺' : '坐下', box: seatBox(s), use: () => sitOrStand(s) })) : []);
+point.add(() => onFeet() ? seatsNear(world, player).map(s => ({ id: s, zh: lying(s) ? '躺下' : s.pose === 'lounge' ? '半躺' : '坐下', box: seatBox(s), seat: s, ...s.pad && { top: FLOOR_Y[s.f] + s.h, spot: (x, z) => lieOn(s, { x, z }) }, use: sitOrStand })) : []);
 point.add(() => lampsNear(player, rooms).map(({ s, box }, i) => ({ id: s + i, zh: lamps.on(s) ? '關燈' : '開燈', box, use: () => lamps.set(s, !lamps.on(s)) })));
-point.add(() => rooms.filter(inside).flatMap(r => r.room.tiles.filter(q => q.id !== r.room.look.id && within(player, q.at)).map(q => ({ id: r.id + q.id, zh: r.set.styles.find(s => s.id === q.id).zh, box: box(q.at, q.w, q.h, 0.04), use: () => changeRoom(r, q.id) }))));
+point.add(() => rooms.filter(inside).flatMap(r => r.room.tiles.filter(q => q.id !== r.room.look.id && within(player, q.at)).map(q => ({ id: r.id + q.id, zh: r.set.styles.find(s => s.id === q.id).zh, box: box(q.at, q.w, q.h, 0.04), flat: true, use: () => changeRoom(r, q.id) }))));
 point.add(() => { const s = tvLook()?.TV; return s && inside(rooms.find(r => r.id === 'game')) && within(player, s.at, FAR.tv) ? [{ id: 'tv', zh: '換節目', box: [s.at[0] - 0.06, s.at[1] - s.h / 2, s.at[2] - s.w / 2, s.at[0] + 0.06, s.at[1] + s.h / 2, s.at[2] + s.w / 2], use: () => { tv.next(); menu.refresh(); } }] : []; });
 point.add(() => !rest.seat && fridge.inReach(player) ? [{ id: 'fridge', zh: fridge.open ? '關上冰箱' : '打開冰箱', box: fridge.box, use: () => fridge.toggle() }] : []);
 point.add(() => { const mine = byBath(); return baths.list.filter(b => b === mine || !rest.seat && Math.abs(player.y - b.y) < 0.3 && within(player, tapOf(b), FAR.lie)).map(b => ({ id: 'tap:' + b.id, zh: b.want ? '把水放掉' : '放水', box: box(tapOf(b), 0.12, 0.14), use: () => baths.toggle(b) })); });
@@ -438,7 +442,7 @@ function draw() {
   mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
   if (glass.on) { if (self && !own) { self.visible = true; blob.visible = flat; } picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own) self.visible = blob.visible = false; }
-  picture(lens, () => renderer.render(scene, lens)); scene.matrixWorldAutoUpdate = true;
+  hint.group.visible = true; picture(lens, () => renderer.render(scene, lens)); hint.group.visible = false; scene.matrixWorldAutoUpdate = true;
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -450,7 +454,7 @@ function frame(now) {
   painting = keepPainting(breathe);
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { sky, capture, unseen, baths, point, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 if (still) while (paintNext());
 else {
