@@ -13,6 +13,9 @@ const MANNER = { spread: 0.072, toesOut: 0.06, seatThick: 0.085, crouch: 0.0015,
 export const OUTFITS = { hoodie: { zh: '長外套', pieces: ['boots', 'legwear', 'hoodie'] }, base: { zh: '底層', pieces: ['boots', 'legwear'] } };
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.2;            // how close, how far round, and how many seconds sitting down takes
 
+// How much higher her hands lie on a lap of thicker cloth, in metres.
+const LAP = { uniform: 0.022, yukata: 0.060, reading: 0.060, coat: 0.066, gown: 0.075, dress: 0.075 };
+
 export async function createDaisy(ground = () => 0, calm = 1) {
   const base = new URL('./', import.meta.url).href, read = async n => { const r = await fetch(base + n + '.json'); if (!r.ok) throw new Error(n + '.json ' + r.status); return [n, await r.json()]; };
   const fig = await buildFigure(Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, MANNER), hem = createHem(fig);
@@ -75,7 +78,7 @@ export async function createDaisy(ground = () => 0, calm = 1) {
   // Without the hoodie its hood and ribbons need no work, whatever the level.
   const moves = () => springs.only(c => (outfit === 'hoodie' || c.part !== 'hood' && c.part !== 'ribbon') && (level === 'high' || c.part === 'ribbon' || level === 'medium' && c.part === 'braid'));
   // Her arms hang close and her hands lie low, as the short hoodie allows. Everything else is thicker there.
-  async function wear(name) { if (!CLOSET[name] || !await closet.wear(name)) return false; outfit = name; const bare = name === 'hoodie'; Object.assign(motion.manner, { hang: MANNER.hang + (bare ? 0 : 8), lapUp: MANNER.lapUp + (bare ? 0 : 0.036) }); moves(); return true; }
+  async function wear(name) { if (!CLOSET[name] || !await closet.wear(name)) return false; outfit = name; const bare = name === 'hoodie'; Object.assign(motion.manner, { hang: MANNER.hang + (bare ? 0 : 8), lapUp: MANNER.lapUp + (bare ? 0 : LAP[name] ?? 0.042) }); moves(); return true; }
   moves();
   function detail(l) { level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
   return { ...fig, closet, motion, springs, hem, knees, gaze, body, update, sit, stand, again, place, detail, wear, get outfit() { return outfit; }, get seated() { return !!seat; }, get share() { return share; } };

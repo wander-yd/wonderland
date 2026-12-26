@@ -8,7 +8,7 @@ const KEEP = {
   // His extension is part of him, not of his jacket.
   wander: m => HEAD.has(m.name) || m.name === 'flow' || m.name === 'skin' || (m.name === 'neck' ? (b, x, y) => y > 1.381 : m.name === 'flat' && onHead),
   lotus: m => HEAD.has(m.name) || ['flat', 'neck'].includes(m.name) || m.name === 'skin' && hand,
-  daisy: m => ['face', 'jaw', 'ear', 'scalp', 'hairback', 'front', 'under', 'hair', 'flat', 'braid', 'gold', 'leather', 'plug'].includes(m.name) || m.name === 'silver' && ((b, x, y) => y > 1.40) || m.name === 'lace' && ((b, x, y, z) => y > 1.36 && z > 0) || m.name === 'body' && ((b, x, y) => hand(b) && y < 0.99 || y > 1.385 && Math.abs(x) < 0.066),
+  daisy: m => ['face', 'ear', 'scalp', 'nape', 'hairback', 'front', 'under', 'hair', 'flat', 'braid', 'gold', 'leather'].includes(m.name) || m.name === 'silver' && ((b, x, y) => y > 1.40) || m.name === 'lace' && ((b, x, y, z) => y > 1.36 && z > 0) || m.name === 'body' && ((b, x, y) => hand(b) && y < 0.99 || y > 1.385 && Math.abs(x) < 0.066),
   metachan: m => HEAD.has(m.name) || ['flat', 'neck', 'halo', 'glow', 'wing', 'hands'].includes(m.name),
 };
 export const dressUp = (fig, who, own) => openCloset(fig, { size: BODIES[who], head: BODIES[who].head, skin: BODIES[who].skin, keep: KEEP[who], outfits: OUTFITS, own });
