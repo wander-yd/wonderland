@@ -21,6 +21,8 @@ FACES = {
 }
 SOURCES = {k: f'/mnt/project-files/humanoid-base/faces/{k}' for k in 'abc'}; READY = {'daisy': '/mnt/project-files/daisy-model/face-layers'}
 
+# How far each eye is from the middle.
+def beside(a, mid): d = np.abs(np.arange(a.shape[1]) - mid); return round(float((a.sum(0) * d).sum() / a.sum()), 1)
 def grown(m, n): return np.asarray(Image.fromarray((m * 255).astype('u1')).filter(ImageFilter.MaxFilter(2 * n + 1))) > 127
 def shrunk(m, n): return ~grown(~m, n)
 def filled(m):                                       # holes closed: what cannot be reached from the edge is inside
@@ -75,7 +77,7 @@ def main(only):
       model, face, shut, boxes = FACES[k]; img, img2 = (np.asarray(Image.open(f'{ROOT}/src/{f}').convert('RGB')) / 255 for f in (face, shut)); blank, open_, closed = img, np.zeros(img.shape[:2] + (4,)), np.zeros(img.shape[:2] + (4,)); at = []
       for b in boxes[:2]: o, blank, c = lift(blank, b, True); open_ = np.where(o[..., 3:] > 0, o, open_); at.append(c); o, _, _ = lift(img2, b, False); closed = np.where(o[..., 3:] > 0, o, closed)
       lips, blank, mouth = lift(blank, boxes[2], False); eyes = np.mean(at, 0); layers = {'blank': blank, 'eyes': open_, 'shut': closed, 'mouth': lips}
-    h, w = layers['blank'].shape[:2]; px, py, x0 = scale(model, np.array([w, h]), eyes, mouth); known[k] = {'w': w, 'h': h, 'mid': round(float(x0), 1), 'eyes': round(float(eyes[0]), 1), 'mouth': round(float(mouth[0]), 1), 'across': round(float(px)), 'down': round(float(py)), **({'bare': True} if 'bare' in layers else {})}
+    h, w = layers['blank'].shape[:2]; px, py, x0 = scale(model, np.array([w, h]), eyes, mouth); known[k] = {'w': w, 'h': h, 'mid': round(float(x0), 1), 'eyes': round(float(eyes[0]), 1), 'mouth': round(float(mouth[0]), 1), 'side': beside(layers['eyes'][..., 3], x0), 'across': round(float(px)), 'down': round(float(py)), **({'bare': True} if 'bare' in layers else {})}
     for n, a in layers.items(): save(a, f'{OUT}/{k}/{n}.webp')
     print(k, known[k])
   open(path, 'w').write('// Where the eyes and the mouth are in each face\'s pictures (src/maker/faces), in points, and how many points a metre of the face takes. Written by tools/face-layers.py.\nexport const PAINTED = ' + json.dumps(known, indent=2).replace('\n    ', ' ').replace('\n  }', ' }') + ';\n')

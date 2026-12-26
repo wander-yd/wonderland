@@ -2,7 +2,7 @@
 // each skull is measured, and what sits on one is laid on the other. Skin takes the colour of whoever wears the face, hair can be dyed.
 import { CORE, unpack, bytes, text, pack } from './body.js';
 import { PAINTED } from './faces.js';
-import { HAIR_FIT } from './look.js';
+import { HAIR_FIT, FACE_FIT } from './look.js';
 
 // chin and crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture.
 const HEADS = {
@@ -45,6 +45,8 @@ const headBones = bones => { const set = new Set(['head']); for (const b of bone
 
 // Pictures with another skin or hair colour. The address of the changed picture lasts as long as the page.
 const painted = new Map();
+// Sliders make many of them, so the oldest go.
+const spare = () => { const old = [...painted.keys()]; for (const k of old.slice(0, Math.max(0, old.length - 60))) { painted.get(k).then(URL.revokeObjectURL, () => {}); painted.delete(k); } };
 function repaint(url, key, change) {
   const k = url + key; if (!painted.has(k)) painted.set(k, (async () => {
     const img = await createImageBitmap(await (await fetch(url)).blob()), c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
@@ -66,14 +68,27 @@ const inkOf = to => to.map(v => Math.round(gam(v * 0.12) * 255)).reduce((s, v) =
 
 // The picture of a face, put together: the face of one, the eyes and the mouth of others, in the given skin colour. shut: with closed eyes.
 // Eyes and mouth go where this face has its own, as large against the head as they were.
-function portrait(who, tone, face, eyes, mouth, other, shut) {
-  const k = ['portrait', who, tone, face, eyes, mouth, other, shut].join(); if (!painted.has(k)) painted.set(k, (async () => {
-    const F = PAINTED[face], H = HEADS[face], to = hex(tone), load = async (id, n) => createImageBitmap(await (await fetch(`${base}maker/faces/${id}/${n}.webp`)).blob()), [blank, look, lips] = await Promise.all([load(face, other && F.bare ? 'bare' : 'blank'), load(eyes, shut ? 'shut' : 'eyes'), load(mouth, 'mouth')]);
+function portrait(who, tone, face, eyes, mouth, other, look, shut) {
+  const f = k => look[k] ?? FACE_FIT[k].plain, moved = Object.keys(FACE_FIT).filter(k => !k.startsWith('face')).map(f), k = ['portrait', who, tone, face, eyes, mouth, other, moved, shut].join(); if (!painted.has(k)) painted.set(k, (async () => {
+    const F = PAINTED[face], H = HEADS[face], to = hex(tone), load = async (id, n) => createImageBitmap(await (await fetch(`${base}maker/faces/${id}/${n}.webp`)).blob()), [blank, eyed, lips] = await Promise.all([load(face, other && F.bare ? 'bare' : 'blank'), load(eyes, shut ? 'shut' : 'eyes'), load(mouth, 'mouth')]);
     const c = document.createElement('canvas'); c.width = F.w; c.height = F.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(blank, 0, 0);
     if (H.drawn || tone !== H.skin) { const d = g.getImageData(0, 0, F.w, F.h), D = d.data; if (H.drawn) for (let i = 0; i < D.length; i += 4) for (let a = 0; a < 3; a++) put(D, i + a, LIN[D[i + a]] * to[a]); else reskin(hex(H.skin), to, true)(D); g.putImageData(d, 0, 0); }
-    const lay = (img, id, spot) => { const P = PAINTED[id], r = H.half / HEADS[id].half, sx = F.across * r / P.across, sy = F.down * r / P.down; g.drawImage(img, F.mid - P.mid * sx, F[spot] - P[spot] * sy, P.w * sx, P.h * sy); }; g.imageSmoothingQuality = 'high'; lay(lips, mouth, 'mouth'); lay(look, eyes, 'eyes');
+    const size = id => { const P = PAINTED[id], r = H.half / HEADS[id].half; return [P, F.across * r / P.across, F.down * r / P.down]; }; g.imageSmoothingQuality = 'high';
+    const [M, mx, my] = size(mouth), lip = f('mouth.all'); g.drawImage(lips, F.mid - M.mid * mx * lip, F.mouth - f('mouth.up') / 100 * F.down - M.mouth * my * lip, M.w * mx * lip, M.h * my * lip);
+    const [E, ex, ey] = size(eyes); for (const s of [-1, 1]) {          // each eye by itself, round its own middle
+      const x0 = s < 0 ? 0 : E.mid, w = s < 0 ? E.mid : E.w - E.mid; g.save(); g.translate(F.mid + s * (E.side * ex + f('eyes.apart') / 100 * F.across), F.eyes - f('eyes.up') / 100 * F.down); g.rotate(-s * f('eyes.tilt') * Math.PI / 180); g.scale(f('eyes.all'), f('eyes.all') * f('eyes.open'));
+      g.drawImage(eyed, x0, 0, w, E.h, (x0 - E.mid - s * E.side) * ex, -E.eyes * ey, w * ex, E.h * ey); g.restore();
+    }
     return URL.createObjectURL(await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no picture')), 'image/png')));
   })().catch(e => { painted.delete(k); throw e; })); return painted.get(k);
+}
+
+// Another shape of face: wider or narrower at the cheeks and the jaw, a longer or shorter chin, more or less pointed. The space round the face is bent, so hair, ears and glasses go along.
+const HEADY = new Set([...HAIRY, ...SKIN, 'flat', 'gold', 'silver']);
+function shapeFace(who, pieces, look) {
+  const H = HEADS[who], tall = H.crown - H.chin, middle = (H.front + H.back) / 2, deep = (H.front - H.back) / 2, [wide, jaw, chin, tip] = ['wide', 'jaw', 'chin', 'tip'].map(k => (look['face.' + k] ?? 1) - 1), hump = (h, at, w) => Math.exp(-(((h - at) / w) ** 2));
+  const bend = ([x, y, z], jaw) => { const h = (y - H.chin) / tall, f = smooth(-0.1, 0.6, (z - middle) / deep); if (h < -0.4) return [x, y, z]; return [x * (1 + wide * hump(h, 0.42, 0.3) + jaw * hump(h, 0.17, 0.13) + tip * 0.6 * hump(h, 0, 0.08) * f), y - chin * 0.16 * tall * f * (h > 0 ? 1 - smooth(0, 0.36, h) : 1 - smooth(0, 0.16, -h)), z]; };
+  for (const d of pieces) for (const p of d.parts ?? []) if (HEADY.has(p.name)) { const P = unpack(p), side = HAIRY.has(p.name) ? jaw * 0.3 : jaw; for (let i = 0; i < P.length; i += 3) { const q = bend([P[i], P[i + 1], P[i + 2]], side); for (let a = 0; a < 3; a++) P[i + a] = q[a]; } pack(p, P); }
 }
 
 // Transforms the hair: longer or shorter below the ears, fuller, cut off straight, larger, moved and turned. The fringe keeps its length, so the eyes stay free.
@@ -141,7 +156,7 @@ export async function dressHead(who, pieces, look) {
     return { out, H };
   };
   const strip = is => { skull = headBones(bones); for (const d of pieces) d.parts = (d.parts ?? []).flatMap(p => { if (flat(p)) p.main = mains(p, bones); const t = is(p, who, own); if (!t) return [p]; if (t === true) return []; const I = cut(p, (i, P, C) => !t(i, P, C), unpack(p)); return I.length ? [{ ...p, idx: text(I) }] : []; }); };
-  if (look.skin) {
+  spare(); if (look.skin) {
     const from = hex(own.skin), to = hex(tone), k = to.map((v, a) => v / from[a]);
     for (const d of pieces) for (const p of d.parts ?? []) if (SKIN.has(p.name)) { if (!p.map) tintPart(p, c => c.map((v, a) => v * k[a])); else if (p.name !== 'face') p.map = await repaint(new URL(p.map, base + own.art).href, 'skin' + tone, reskin(from, to)); } else if (flat(p)) tintPart(p, c => c[0] > 0.5 && c[0] > c[2] * 1.12 ? c.map((v, a) => v * k[a]) : c);
   }
@@ -151,11 +166,12 @@ export async function dressHead(who, pieces, look) {
     pieces[0].parts.push(...out.map(o => o.p));
   }
   const other = (look.hair ?? who) !== (look.face ?? who);          // not the hair this face was painted for
-  if (look.skin || look.face || look.eyes || look.mouth || other && PAINTED[who].bare) {
-    const face = look.face ?? who, [open, shut] = await Promise.all([false, true].map(s => portrait(who, tone, face, look.eyes ?? face, look.mouth ?? face, other, s))); blink = { from: open, to: shut };
+  if (look.skin || look.face || look.eyes || look.mouth || Object.keys(look).some(k => /^(eyes|mouth)\./.test(k)) || other && PAINTED[who].bare) {
+    const face = look.face ?? who, [open, shut] = await Promise.all([false, true].map(s => portrait(who, tone, face, look.eyes ?? face, look.mouth ?? face, other, look, s))); blink = { from: open, to: shut };
     for (const d of pieces) for (const p of d.parts ?? []) if (p.name === (look.face ? 'portrait' : 'face') && p.map) { p.map = open; p.name = 'face'; if (HEADS[face].drawn) tintPart(p, () => [1, 1, 1]); }
   }
   if (look.hair) { const { out } = await take(look.hair, isHair, 'hair'); strip(isHair); pieces[0].parts.push(...out.map(o => o.p)); }
+  if (Object.keys(look).some(k => k.startsWith('face.'))) shapeFace(who, pieces, look);
   if (Object.keys(HAIR_FIT).some(k => k in look)) shapeHair(who, pieces, look);
   if (look.dye || look.dye2) await tint(who, pieces, look);
   for (const d of pieces) for (const p of d.parts ?? []) delete p.main;

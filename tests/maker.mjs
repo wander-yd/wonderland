@@ -11,7 +11,7 @@ globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) =
 globalThis.createImageBitmap = async () => ({ width: 8, height: 8 });
 globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (o, k) => o[k] ?? (k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(256).fill(200) }) : () => ({ addColorStop() {} })) }), toBlob: f => f(new Blob()) }) };
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-const { PEOPLE, CM, SHARES, HAIR_FIT, SKINS, DYES, tidy, plain, kept: read, keep } = await import('../src/maker/look.js'), { BASES } = await import('../src/maker/bases.js'), { HAIR, FACES, EYES, MOUTHS } = await import('../src/maker/heads.js');
+const { PEOPLE, CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, kept: read, keep } = await import('../src/maker/look.js'), { BASES } = await import('../src/maker/bases.js'), { HAIR, FACES, EYES, MOUTHS } = await import('../src/maker/heads.js');
 const known = { bases: Object.keys(BASES), heads: { hair: HAIR, face: FACES, eyes: EYES, mouth: MOUTHS } }, p = new THREE.Vector3();
 
 // What is kept: only differences, inside the limits; nothing this version does not know.
@@ -27,7 +27,7 @@ const WHO = { wander: l => createWander(flat, 1, l), lotus: l => createLotus(() 
 const meshes = o => { const l = []; o.group.traverse(m => { if (m.isSkinnedMesh && m.visible) l.push(m); }); return l; };
 // node tests/maker.mjs lotus : only one of them.
 for (const who of process.argv[2] ? [process.argv[2]] : Object.keys(WHO)) {
-  const looks = [...known.bases.map(base => ({ base })), ...HAIR.map(hair => ({ hair })), ...FACES.map(face => ({ face })), { eyes: 'a', mouth: 'daisy' }, { skin: SKINS[7][0] }, { dye: DYES[4][0] }, { dye2: DYES[6][0] }, { base: 'c', hair: 'daisy', face: 'b', skin: SKINS[4][0], dye: DYES[1][0], dye2: DYES[8][0] }, ...ends, { ...ends[0], cm: CM[1], base: 'a' }, { ...ends[1], cm: CM[0], base: 'c' }, ...hairEnds];
+  const looks = [...known.bases.map(base => ({ base })), ...HAIR.map(hair => ({ hair })), ...FACES.map(face => ({ face })), { eyes: 'a', mouth: 'daisy' }, { skin: SKINS[7][0] }, { dye: DYES[4][0] }, { dye2: DYES[6][0] }, { base: 'c', hair: 'daisy', face: 'b', skin: SKINS[4][0], dye: DYES[1][0], dye2: DYES[8][0] }, ...ends, ...['min', 'max'].map(e => Object.fromEntries(Object.entries(FACE_FIT).map(([k, r]) => [k, r[e]]))), { ...ends[0], cm: CM[1], base: 'a' }, { ...ends[1], cm: CM[0], base: 'c' }, ...hairEnds];
   const own = await WHO[who]({}), crown = o => { o.group.updateMatrixWorld(true); return o.bones.head.getWorldPosition(p).y; }, high = crown(own); let n = 0;
   const step = o => { for (let i = 0; i < 20; i++) who === 'wander' ? o.update(1 / 60, { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, null, { sum: new THREE.Color(1, 1, 1), dir: new THREE.Vector3(0, 1, 0) }, new THREE.Vector3(0, 1.4, 3)) : o.update(1 / 60); };
   const whole = (o, what, k) => { for (const m of meshes(o)) for (let i = 0, I = m.geometry.index; i < I.count; i += 41) { m.getVertexPosition(I.getX(i), p); assert(Number.isFinite(p.x + p.y + p.z) && p.y > -0.12 && p.y < 2.9 * k && Math.hypot(p.x, p.z) < 1.8 * k, `${who} ${what}: ${m.name} at ${p.toArray().map(v => v.toFixed(2))}`); } };
