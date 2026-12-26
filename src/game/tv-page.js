@@ -1,0 +1,23 @@
+// The rows for the television in 選單 > 佈置, and choosing a video from the player's own device.
+import { t } from '../words.js';
+
+// here: whether the room has its television now.
+export function addTv({ menu, tv, modes, here }) {
+  let busy = false, says = ''; const film = () => here() && tv.mode === 'own' && !!tv.own;
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'video/*,.mkv,.mov,.m4v', hidden: true }); document.body.append(input);
+  input.addEventListener('change', () => { const [file] = input.files; input.value = ''; pick(file); });
+  async function pick(file) {
+    if (!file || busy) return; busy = true; says = '正在打開影片…'; menu.refresh();
+    try { await tv.pick(file); says = ''; } catch (e) { console.warn(e); says = '這個影片在這裡放不出來。MP4 或 WebM 通常可以。'; } finally { busy = false; menu.refresh(); }
+  }
+  const row = item => menu.add({ tab: 'rooms', ...item });
+  row({ kind: 'pick', zh: '電視', when: here, options: modes, get: () => tv.mode, set: m => { says = ''; if (!tv.set(m)) input.click(); } });
+  row({ kind: 'switch', zh: '頭頂銀幕', when: here, get: () => tv.over, set: on => tv.above(on) });
+  row({ kind: 'button', zh: '選一個影片檔', when: here, run: () => { if (!busy) input.click(); } });
+  row({ kind: 'text', when: () => here() && !says, get: () => film() ? tv.own.name : '影片只在這個瀏覽器裡播放，不會傳到網上。重新開啟後要再選一次。' });
+  row({ kind: 'text', when: () => here() && !!says, get: () => says });
+  row({ kind: 'switch', zh: '播放', when: film, get: () => !tv.paused, set: on => tv.pause(!on) });
+  row({ kind: 'slider', zh: '影片音量', when: film, get: () => Math.round(tv.loud * 100), set: v => tv.louder(v / 100) });
+  tv.follow(() => menu.refresh());
+  return { pick, get says() { return t(says); } };
+}

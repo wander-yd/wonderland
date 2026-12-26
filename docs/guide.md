@@ -64,7 +64,7 @@ flowchart LR
 
 1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
 2. `main.js` 蓋好屋子，請角色進來，加上選單。
-3. `src/ready.js` 讓載入畫面留到大部分東西準備好，免得一進去就卡頓。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/main.js` 的 `first`。
 4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
 
 `main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
@@ -116,7 +116,7 @@ flowchart LR
 | `src/room/` | Lotus 的房間 | `study`、`water`、`snow` |
 | `src/daisy/` | Daisy 的房間 | `den`、`boxbed`、`window` |
 | `src/meta/` | Metachan 的房間 | `halo`、`orbit`、`maple` |
-| `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`tabletop` |
+| `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`lounge`（電視和貼地沙發）、`tabletop` |
 | `src/bedroom/` | Wander 的臥室 | `maps`、`cabin` |
 
 每個資料夾都是同一個結構：`styles.js` 是清單，第一個就是預設；每種佈置一個檔案；`…-light.js` 是它的燈光；`pictures/` 是選單上的預覽圖。
@@ -145,7 +145,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 | 檔案 | 做什麼 |
 |---|---|
-| `wander.json`、`base.json` 這類 | 模型：骨架和身體各部分的形狀 |
+| `wander.json`、`base.json` 這類 | 模型：骨架和身體各部分的形狀。改完跑 `npm run pack` |
+| `wander.bin`、`base.bin` 這類 | 同一個模型的壓縮版，由 `npm run pack` 產生，木屋讀的是這個。不要直接改 |
 | `face.webp`、`hair.webp` 這類 | 貼圖，`shut.webp` 是閉眼的臉 |
 | `figure.js` | 把模型檔變成畫面上的人，Lotus 用 Wander 的那份 |
 | `walker.js`、`lotus.js`、`daisy.js`、`metachan.js` | 組好這位角色：身高、動作習慣、眨眼 |
@@ -293,6 +294,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 | 沒有錯誤，但改了沒變化 | 瀏覽器用了舊檔，按 Ctrl+F5；或者改錯了 `house-…` 資料夾；或者瀏覽器記住了舊設定 |
 | 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 佈置 > 全部開燈 |
 | 光影怪怪的 | 忘了 `npm run bake` |
+| 改了模型的 `.json`，畫面卻沒變 | 忘了 `npm run pack` |
 
 **第二步，縮小範圍。** 一次只改一件事，改完就看。不確定是哪個修改弄壞的，就還原一半，再看壞不壞。
 
@@ -351,9 +353,10 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `pose` `life` | 姿勢、日常 |
-| `game` `kitchen` `house` `lamps` `mirror` | 遊戲室、廚房、裝飾和影子、燈、鏡子 |
+| `game` `roll` `kitchen` `house` `lamps` `mirror` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子 |
 | `guest` | 上傳的模型 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
+| `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
 
 測試看不到畫面，所以全部通過之後，還是要自己打開屋子走一圈。
 

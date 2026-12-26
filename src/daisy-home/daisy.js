@@ -1,4 +1,5 @@
 // Daisy: stands, sits, walks, breathes, blinks, and turns her head to whoever comes near. She walks when you are her, not on her own. No speech.
+import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { buildFigure } from './figure.js';
 import { createMotion } from '../wander/motion.js';
@@ -10,7 +11,7 @@ import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Her own numbers; the rest of the movement is shared with Wander and Lotus.
-const MANNER = { spread: 0.072, stand: 0.062, ahead: -0.010, straight: 0.9995, toesOut: 0.06, seatThick: 0.085, crouch: 0, step: 0.03, rest: 1, pace: 1.78, lift: 0.0045, heel: 0.085, seatOut: 0.075, kneeOut: -0.05, lapOut: 0.115, lapUp: 0.150, lapOver: 0.004, lapAhead: 0.200, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.03, elbow: 7 };
+const MANNER = { casual: false, spread: 0.072, stand: 0.062, ahead: -0.010, straight: 0.9995, toesOut: 0.06, seatThick: 0.085, crouch: 0, step: 0.03, rest: 1, pace: 1.78, lift: 0.0045, heel: 0.085, seatOut: 0.075, kneeOut: -0.05, lapOut: 0.115, lapUp: 0.150, lapOver: 0.004, lapAhead: 0.200, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.03, elbow: 7 };
 // What she can wear. Every piece is a file of its own on the same skeleton; see OUTFITS.md for adding one.
 export const OUTFITS = { hoodie: { zh: '長外套', pieces: ['boots', 'legwear', 'hoodie'] }, base: { zh: '底層', pieces: ['boots', 'legwear'] } };
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.2;            // how close, how far round, and how many seconds sitting down takes
@@ -19,7 +20,7 @@ const NEAR = 3.2, SEES = 115 * D, SIT = 1.2;            // how close, how far ro
 const LAP = { uniform: 0.022, yukata: 0.060, reading: 0.060, coat: 0.066, gown: 0.075, dress: 0.075 };
 
 export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
-  const base = new URL('./', import.meta.url).href, read = async n => { const r = await fetch(base + n + '.json'); if (!r.ok) throw new Error(n + '.json ' + r.status); return [n, await r.json()]; };
+  const base = new URL('./', import.meta.url).href, read = async n => [n, await readModel(base + n + '.json')];
   const pieces = Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), made = await make('daisy', Object.values(pieces), shape), M = sized(made.manner(MANNER), made.k); if (made.k !== 1) for (const n in pieces) resize(pieces[n], made.k);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, M), hem = createHem(fig);
   fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie', made.fit), body = { x: 0, y: 0, z: 0, facing: 0 }, inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', outfit = 'hoodie';
