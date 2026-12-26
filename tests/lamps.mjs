@@ -13,8 +13,8 @@ for (const { s, points } of places()) for (const { p: [x, y, z] } of points) {
   assert(found, `no place to stand at ${s} (${x}, ${z})`);
 }
 // The lamps of a room that changes its look, in every look.
-for (const at of ['room', 'daisy', 'meta', 'game']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
-  const look = await import(`../src/${at}/${id}.js`), own = createLamps({ parts: {}, sources: [], rooms: [{ id: { room: 'lotus', daisy: 'daisy', meta: 'reserved', game: 'game' }[at], room: { look } }], bulbs() {} }), y = L.FLOOR_Y[look.floor ?? 1], w = buildWorld(), put = furnish(upstairs(look.blocks)); for (const k in put) w[k].push(...put[k]);
+for (const at of ['room', 'daisy', 'meta', 'game', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
+  const look = await import(`../src/${at}/${id}.js`), own = createLamps({ parts: {}, sources: [], rooms: [{ id: { room: 'lotus', daisy: 'daisy', meta: 'reserved', game: 'game', bedroom: 'bedroom' }[at], room: { look } }], bulbs() {} }), y = L.FLOOR_Y[look.floor ?? 1], w = buildWorld(), put = furnish(upstairs(look.blocks)); for (const k in put) w[k].push(...put[k]);
   const p = createPlayer(w); let spots = 0; for (const l of look.lamps) for (let r = 0; r < 1.15; r += 0.15) for (let a = 0; a < 6.28; a += 0.4) { const q = { x: l.at[0] + Math.cos(a) * r, y, z: l.at[2] + Math.sin(a) * r }; if (!p.blocked(q.x, q.z, y) && own.near(q)?.s.startsWith('look:')) spots++; }
   assert(spots > 5, `no place to switch the lamps of ${at}/${id}`);
 }
