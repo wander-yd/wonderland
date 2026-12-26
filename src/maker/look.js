@@ -4,8 +4,10 @@
 //   { base: 'a', hair: 'lotus', face: 'daisy', eyes: 'lotus', mouth: 'a', skin: '#cfa07c', dye: '#5b86bd', dye2: '#d98aa8', cm: 170, head: 1.05, shoulders: 1, waist: 1, arms: 1, legs: 1, build: 1 }
 //
 // Only what differs from the character's own is kept, one record for each of them: 'wonderland:look:<id>'. What this version does not know is ignored when read.
-const KEY = 'wonderland:look:';
-export const PEOPLE = { wander: { zh: 'Wander', cm: 167 }, lotus: { zh: 'Lotus', cm: 158 }, daisy: { zh: 'Daisy', cm: 160 }, metachan: { zh: 'Metachan', cm: 175 } };
+import { person } from '../people/all.js';
+import { readData, write } from '../kept.js';
+import { clamp } from '../maths.js';
+
 // 可以改：身高滑桿的最矮和最高，公分。
 export const CM = [140, 195];
 // The sliders: how far each may go, as a share of what the body has by itself. General build only.
@@ -30,10 +32,9 @@ const FITS = { ...HAIR_FIT, ...FACE_FIT };
 export const SKINS = [['', '原本的'], ['#fdeee2', '白皙'], ['#f3dccb', '淺'], ['#e6c2a6', '暖米'], ['#cfa07c', '小麥'], ['#ab897b', '淺褐'], ['#8d5f45', '褐'], ['#6a4433', '深褐'], ['#4a2f26', '黝黑']];
 export const DYES = [['', '原本的'], ['#2b2a33', '黑'], ['#6b4a3a', '棕'], ['#c9a26a', '金'], ['#e9e6ee', '銀白'], ['#b8475a', '紅'], ['#d98aa8', '粉'], ['#7d6bb0', '紫'], ['#5b86bd', '藍'], ['#5f9a86', '綠']];
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // Leaves out what is not known, out of range or no change.
 export function tidy(who, look, { bases, heads }) {
-  const out = {}, own = PEOPLE[who]; if (!own || !look || typeof look !== 'object') return out;
+  const out = {}, own = person(who); if (!own || !look || typeof look !== 'object') return out;
   if (bases.includes(look.base)) out.base = look.base;
   for (const k of ['hair', 'face', 'eyes', 'mouth']) if (heads[k].includes(look[k]) && look[k] !== (k === 'eyes' || k === 'mouth' ? out.face ?? who : who)) out[k] = look[k];
   for (const k of ['skin', 'dye', 'dye2']) if (/^#[0-9a-f]{6}$/i.test(look[k])) out[k] = look[k].toLowerCase();
@@ -44,5 +45,5 @@ export function tidy(who, look, { bases, heads }) {
 }
 export const same = (a, b) => { const k = o => JSON.stringify(Object.entries(o).sort()); return k(a) === k(b); };
 export const plain = look => !look || !Object.keys(look).length;
-export function kept(who) { try { return JSON.parse(localStorage.getItem(KEY + who)) ?? {}; } catch { return {}; } }
-export function keep(who, look) { try { if (plain(look)) localStorage.removeItem(KEY + who); else localStorage.setItem(KEY + who, JSON.stringify({ v: 1, ...look })); } catch { /* storage is off */ } }
+export const kept = who => readData('look:' + who) ?? {};
+export const keep = (who, look) => write('look:' + who, plain(look) ? null : { v: 1, ...look });

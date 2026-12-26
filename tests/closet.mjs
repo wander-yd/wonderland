@@ -2,19 +2,18 @@
 // Checks that each piece is whole and hangs on bones the wearer has, that it stays near the body when they sit, that nothing reaches through the floor,
 // that the last wish wins, and that taking everything off gives back exactly what was there.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(u))) });
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-const { OUTFITS } = await import('../src/wardrobe/wearers.js'), ids = Object.keys(OUTFITS).filter(id => !OUTFITS[id].single), { slotsOf, pieces, sizes, change, tidy, apart, recall, note } = await import('../src/wardrobe/pieces.js'), flat = { blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] };
-const { createWander } = await import('../src/wander/walker.js'), { createLotus } = await import('../src/lotus/lotus.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { createMetachan } = await import('../src/metachan/metachan.js'), { buildLumo } = await import('../src/lumo/lumo.js'), { dressLumo } = await import('../src/wardrobe/lumo.js');
+const { OUTFITS } = await import('../src/wardrobe/wearers.js'), ids = Object.keys(OUTFITS).filter(id => !OUTFITS[id].single), { slotsOf, pieces, sizes, change, tidy, apart, recall, note } = await import('../src/wardrobe/pieces.js');
+const { PEOPLE } = await import('../src/people/all.js'), { buildLumo } = await import('../src/lumo/lumo.js'), { dressLumo } = await import('../src/wardrobe/lumo.js');
 
-const WHO = { wander: () => createWander(flat, 1), lotus: () => createLotus(() => 0, 1), daisy: () => createDaisy(() => 0, 1), metachan: () => createMetachan(() => 0, 1) }, p = new THREE.Vector3();
+const WHO = Object.fromEntries(PEOPLE.map(p => [p.id, () => p.make(() => 0, 1)])), p = new THREE.Vector3();
 for (const who in WHO) {
   const her = await WHO[who](), own = her.closet.wears, meshes = () => { const l = []; her.group.traverse(o => { if (o.isSkinnedMesh) l.push(o); }); return l; }, shown = () => meshes().filter(m => m.visible).map(m => [m.name, m.geometry.index.count, m.geometry.index.array.reduce((s, v, i) => (s + v * (i % 97 + 1)) % 1e9, 0)]), before = shown(); let most = 0;
-  const step = () => who === 'wander' ? her.update(1 / 60, { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, null, { sum: new THREE.Color(1, 1, 1), dir: new THREE.Vector3(0, 1, 0) }, new THREE.Vector3(0, 1.4, 3)) : her.update(1 / 60);
+  const step = () => her.update(1 / 60);
   for (const id of ids) {
     assert(await her.wear(id), `${who}: ${id}`); assert.equal(her.closet.wears, id); assert(existsSync(new URL(`../src/wardrobe/pictures/${who}-${id}.webp`, import.meta.url)), `no picture of ${who} in ${id}`);
     for (let i = 0; i < 30; i++) step(); const tall = her.at.head.y, worn = meshes().filter(m => m.visible && (id === own || m.name === 'cloth')); assert(worn.length, id); let tris = 0;

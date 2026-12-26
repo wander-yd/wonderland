@@ -4,7 +4,8 @@
 // and the cloth goes with it: flat over the lap, on the seat below, down in front of the seat. A small lag makes it sway.
 import * as THREE from 'three';
 import { createStride } from '../stride.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, sm = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+import { clamp, mix } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const pw = (v, e) => Math.sign(v) * Math.abs(v) ** e, N = 64, FROM = -0.2;
 
 // size: how much larger she is than she was modeled.

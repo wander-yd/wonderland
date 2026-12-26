@@ -3,9 +3,8 @@
 // Whoever is on the other floor is fainter, with a mark that points up or down. Pointing at a face, or a tap on it, says who it is and what they do.
 import * as L from './layout.js';
 import { t } from './words.js';
+import { EVERYBODY, pictureOf } from './people/all.js';
 
-// The face in each picture of src/wardrobe/pictures: its middle, half its width, and the colour of the ring.
-const FACES = { wander: ['wander-jacket', 94, 47, 26, '#7d74ad'], lotus: ['lotus-uniform', 90, 66, 27, '#2f4fa3'], daisy: ['daisy-hoodie', 88, 51, 25, '#c2255c'], metachan: ['metachan-dress', 88, 38, 26, '#c79a1e'], lumo: ['lumo-own', 60, 136, 54, '#ef7f9f'] };
 const EVERY = 50, STAYS = 4000, UPSTAIRS = 1.9;      // milliseconds between two drawings, and how long a tapped name stays; from what height somebody is upstairs
 
 // Where the faces go so that none hides another, or your arrow. All in the units of the plan. list: { x, z, far }: far ones give way.
@@ -43,8 +42,8 @@ export function createMap(canvas, { label = null, people = () => [], named = () 
   // The faces, cut out once.
   const D = 64, faces = {};
   function face(id) {
-    if (faces[id]) return faces[id]; const f = FACES[id], o = faces[id] = document.createElement('canvas'), g = o.getContext('2d'); o.width = o.height = D; o.ring = f?.[4] ?? '#5b6b62'; g.fillStyle = '#efe7da'; g.beginPath(); g.arc(D / 2, D / 2, D / 2, 0, 7); g.fill(); if (!f) return o;
-    const [name, x, y, half] = f, pic = new Image(); pic.onload = () => { g.clip(); g.drawImage(pic, x - half, y - half, half * 2, half * 2, 0, 0, D, D); was = ''; }; pic.src = new URL(`./wardrobe/pictures/${name}.webp`, import.meta.url).href; return o;
+    if (faces[id]) return faces[id]; const f = EVERYBODY.find(p => p.id === id)?.face, o = faces[id] = document.createElement('canvas'), g = o.getContext('2d'); o.width = o.height = D; o.ring = f?.ring ?? '#5b6b62'; g.fillStyle = '#efe7da'; g.beginPath(); g.arc(D / 2, D / 2, D / 2, 0, 7); g.fill(); if (!f) return o;
+    const { x, y, r: half } = f, pic = new Image(); pic.onload = () => { g.clip(); g.drawImage(pic, x - half, y - half, half * 2, half * 2, 0, 0, D, D); was = ''; }; pic.src = pictureOf(id); return o;
   }
   let was = '', at = 0, shown = [], over = null, tapped = null, until = 0, r = 9;
   // Whose face is there on the page.

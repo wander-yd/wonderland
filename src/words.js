@@ -9,11 +9,12 @@
 // Menu rows need none of this: src/menu.js translates what they show. A new language is a file like src/words/en.js and a line in LANGUAGES.
 // node tests/words.mjs lists what has no translation yet. Until then people see the English, or else the Chinese.
 import en from './words/en.js';
+import { write } from './kept.js';
 
 // Each name is written in its own language, so that everyone can find theirs.
 // 加一種語言：照 words/en.js 做一個檔案，再在這裏加一行。
 export const LANGUAGES = { 'zh-Hant': { name: '繁體中文' }, en: { name: 'English', words: en } };
-const KEY = 'wonderland:language', FIRST = 'zh-Hant', page = globalThis.document?.documentElement;
+const FIRST = 'zh-Hant', page = globalThis.document?.documentElement;
 
 // index.html has already chosen, before anything loaded: ?lang=, or the last choice, or what the browser speaks.
 let now = LANGUAGES[page?.lang] ? page.lang : FIRST; if (page) page.lang = now;
@@ -21,7 +22,7 @@ const followers = new Set();
 export const language = {
   get now() { return now; },
   choose(id) {
-    if (!LANGUAGES[id]) return; try { localStorage.setItem(KEY, id); } catch { /* storage is off */ }
+    if (!LANGUAGES[id]) return; write('language', id);
     if (id === now) return; now = id; if (page) page.lang = id; for (const f of followers) f();
   },
   follow(f) { followers.add(f); f(); },                              // runs now, and after every change

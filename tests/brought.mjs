@@ -1,8 +1,7 @@
 // node tests/brought.mjs : clothes that players bring, without drawing. Opens a garment made for somebody else, finds out what each part is, and fits it to everyone.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const THREE = await import('three'); globalThis.self ??= globalThis; const web = globalThis.fetch; globalThis.fetch = async u => String(u).startsWith('file:') ? { ok: true, json: async () => JSON.parse(readFileSync(new URL(u))) } : web(u); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 const { garment, NAMES } = await import('./garment.mjs'), { openClothes, unpack, bundle } = await import('../src/wardrobe/open.js'), { sort, bring, remove, ready, mine } = await import('../src/wardrobe/brought.js'), { sizes, apart, change, recall, note } = await import('../src/wardrobe/pieces.js'), { OUTFITS } = await import('../src/wardrobe/outfits.js'), { zipSync, gzipSync, strToU8 } = await import('../vendor/three/addons/libs/fflate.module.js');
 const file = (b, name = 'Red_Dress.glb') => new File([b], name), refused = (b, name, why) => assert.rejects(openClothes(file(b, name)), e => { assert(e.says && why.test(e.says[0]), e.stack); return true; });
@@ -22,7 +21,7 @@ const unity = gzipSync(new Uint8Array(Buffer.concat([...tar, new Uint8Array(1024
 
 // Worn by everyone, at every size, and gone again.
 await ready; const warn = console.warn; console.warn = () => {}; const { id, name } = await bring([file(garment())]); console.warn = warn; assert(mine(id)); assert.equal(name, 'Red Dress'); assert.match(id, /^mine-[a-z0-9]+$/); assert.equal(recall(id), null);
-const flat = { blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] }, WHO = { wander: async () => (await import('../src/wander/walker.js')).createWander(flat, 1), lotus: async () => (await import('../src/lotus/lotus.js')).createLotus(() => 0, 1), daisy: async () => (await import('../src/daisy-home/daisy.js')).createDaisy(() => 0, 1), metachan: async () => (await import('../src/metachan/metachan.js')).createMetachan(() => 0, 1) }, v = new THREE.Vector3();
+const { PEOPLE } = await import('../src/people/all.js'), WHO = Object.fromEntries(PEOPLE.map(p => [p.id, () => p.make(() => 0, 1)])), v = new THREE.Vector3();
 for (const who in WHO) {
   const her = await WHO[who](), choice = apart(id), B = her.closet.body; assert(await her.wear(choice)); assert.deepEqual(her.closet.wears, choice);
   const box = slot => { const b = new THREE.Box3(); for (const m of her.closet.meshesOf(slot)) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).divideScalar(her.closet.scale); assert(Number.isFinite(v.x + v.y + v.z + m.geometry.attributes.normal.getX(i))); b.expandByPoint(v); } } return b; };

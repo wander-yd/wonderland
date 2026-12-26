@@ -5,6 +5,8 @@
 //   paint(g, skin, s)       draws the whole face on a canvas of SIZE. s: see REST in face.js
 //
 // The eye and the brow are written down once, for the left of the picture (his right), and mirrored.
+import { clamp, mix } from '../maths.js';
+
 export const SIZE = [1024, 1223], SKIN = 'maker/faces/wander/blank.webp';
 const MID = 512, N = 88;
 
@@ -35,7 +37,7 @@ const LIPS = {
 const LASHES = [[157, 575, 143, 591.5], [202, 592, 192.5, 611], [254, 601, 251, 621.5], [311, 601, 316, 620], [363, 590, 372.5, 605]], SMALL = [[192.5, 597, 180, 605.5], [216, 606.5, 207, 618.5], [251.5, 613.5, 245, 625.5], [281.5, 612.5, 283.5, 623.5]];
 const RAYS = [[237.5, 566, 225, 590], [247.5, 566, 237.5, 595], [256.5, 568.5, 252.5, 597.5], [267, 572.5, 267, 596], [278.5, 568.5, 281.5, 597.5], [287.5, 566, 296, 595], [297.5, 566, 309, 590]];
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const between = (a, b, k) => a.map((p, i) => [mix(p[0], b[i][0], k), mix(p[1], b[i][1], k)]);
 const along = (g, list, first = true) => { for (const [x, y] of list) { if (first) g.moveTo(x, y); else g.lineTo(x, y); first = false; } };
 const area = (g, top, low, color) => { g.beginPath(); along(g, top); along(g, [...low].reverse(), false); g.closePath(); if (color) { g.fillStyle = color; g.fill(); } };

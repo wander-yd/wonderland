@@ -1,8 +1,10 @@
 // 影音休息室的電視在播什麼：一場雙人遊戲和一段短片，都是用程式畫的。
 // What the television in the lounge shows: a game for two and a short film. Both are drawn here, and made up for this house.
 // Each is (g, w, h, t): a canvas, its size, and the time in seconds.
+import { clamp, smooth } from '../maths.js';
+
 const TAU = Math.PI * 2, rnd = i => { const v = Math.sin(i * 91.7 + 11.3) * 43758.5; return v - Math.floor(v); };
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (v, a = 0, b = 1) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); }, wrap = (v, n) => ((v % n) + n) % n;
+const wrap = (v, n) => ((v % n) + n) % n;
 const sky = (g, w, h, ...cols) => { const q = g.createLinearGradient(0, 0, 0, h); cols.forEach((c, i) => q.addColorStop(i / (cols.length - 1), c)); g.fillStyle = q; g.fillRect(0, 0, w, h); };
 const glow = (g, x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };

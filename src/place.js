@@ -3,7 +3,7 @@
 import { seats, furniture, FLOOR_Y } from './layout.js';
 import { basinOf } from './bath/tub.js';
 
-// P: { x, z, facing } of a seat downstairs. keep() holds the place, free() gives it back. Hold every place before Lumo is made: he learns once what is in his way.
+// P: { x, z, facing } of a seat downstairs, k: whose it is. keep() holds the place, free() gives it back. Hold every place before Lumo is made: he learns once what is in his way.
 export function createPlace(world, P, k) {
   const c = Math.round(Math.cos(P.facing)), s = Math.round(Math.sin(P.facing)), reach = (at, d, side) => d ? (d > 0 ? [at - 0.3, at + 0.62] : [at - 0.62, at + 0.3]) : [at - side, at + side], [x0, x1] = reach(P.x, s, 0.27), [z0, z1] = reach(P.z, c, 0.27);
   const block = { kind: 'someone', k, x0, x1, z0, z1, y0: 0, y1: 1.65, yA: 1.65, yB: 1.65, solid: true, cam: false, alongX: false }, lists = [world.blocks, world.solids];
@@ -33,6 +33,6 @@ export function createSeating(world) {
   return rest => rest?.seat ? { ...rest.seat, along: rest.seat.pose === 'lounge' ? !rest.seat.floor : rest.seat.along || bench(rest.seat), basin: rest.seat.tub ? basinOf(furniture.find(f => f.id === rest.seat.tub)) : null, x: rest.seat.at[0], z: rest.seat.at[1], y: FLOOR_Y[rest.seat.f], share: rest.share, up: rest.up, from: rest.from } : null;
 }
 // The seat a resident has in this look of her room, for when you are her.
-export const ownSeat = ({ at, y = 0, h, facing }) => ({ f: 1, at, h: y + h, facing, look: [at[0] + Math.sin(facing) * 2, FLOOR_Y[1] + 1.1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh: '自己的位子', own: true });
+export const ownSeat = ({ at, y = FLOOR_Y[1], h, facing }) => ({ f: 1, at, h: y - FLOOR_Y[1] + h, facing, look: [at[0] + Math.sin(facing) * 2, FLOOR_Y[1] + 1.1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh: '自己的位子', own: true });
 // Puts one seat in the list, or takes it out again.
 export function createOwnSeat() { let on = null; return p => { if (on) seats.splice(seats.indexOf(on), 1); on = p ? ownSeat(p) : null; if (on) seats.push(on); }; }

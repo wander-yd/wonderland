@@ -1,7 +1,6 @@
 // node tests/face.mjs : how a face moves, without drawing it.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const { createMoves, REST, FEELINGS, MOUTHS, blinkAt } = await import('../src/face/face.js');
 let seed = 5; const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, dt = 1 / 60, run = (m, s, o = {}, see = () => {}) => { let v; for (let t = 0; t < s; t += dt) see(v = m.update(dt, o)); return v; };
 

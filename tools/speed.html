@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- 量速度：同一台電腦、同一條路線，把兩個版本輪流各跑幾次，看每一格畫面要多久。 -->
+<!-- How long one picture takes, on the way of tools/route.js, for one version of the house or for two in turns, so that whatever else the computer does hits both.
+     speed.html?a=<address of a house>&b=<address of another>&runs=3        addresses: a folder on the same server, or a commit that is on GitHub
+     Start a server above this folder (python3 -m http.server 8090 in the project), open http://localhost:8090/tools/speed.html?a=949a476
+     Results stay on the page, and in window.result once window.done is true. For each stretch, in milliseconds:
+       think    the house itself: people, menu, light          draw   handing the picture to the graphics card
+       card     waiting until the card has finished            all    the three together, the middle picture (and the slow one in twenty) -->
+<meta charset="utf-8"><title>Wonderland speed</title>
+<style>body{margin:16px;font:14px system-ui;background:#fbf7f0;color:#2b2320}iframe{border:0;display:block;margin-top:12px}table{border-collapse:collapse}td,th{padding:2px 10px;text-align:right}td:first-child,th:first-child{text-align:left}</style>
+<p id="say">…</p><table id="table"></table><div id="stage"></div>
+<script type="module">
+const q = new URLSearchParams(location.search), say = t => { document.getElementById('say').textContent = t; }, SIZE = [1024, 768, 1.5], runs = +(q.get('runs') ?? 3), names = ['a', 'b'].filter(k => q.get(k));
+const at = v => /^[0-9a-f]{7,40}$/.test(v) ? `https://cdn.jsdelivr.net/gh/wander-yd/wonderland@${v}/` : new URL(v.replace(/\/?$/, '/'), location.href).href, route = await import(q.get('route') ?? './route.js');
+const tick = new MessageChannel(), waits = []; tick.port1.onmessage = () => waits.shift()?.(); const breath = () => new Promise(k => { waits.push(k); tick.port2.postMessage(0); });      // a hidden page gets no pictures from the browser, so the walk doesn't wait for them
+
+async function open(base) {
+  const f = document.createElement('iframe'); f.width = SIZE[0]; f.height = SIZE[1]; const html = (await (await fetch(base + 'index.html')).text()).replace(/<head[^>]*>|<meta charset[^>]*>/i, m => `${m}<base href="${base}">`).replace('"./vendor/three/three.module.js"', JSON.stringify(base + 'vendor/three/three.module.js')).replace('src="./src/main.js"', `src="${base}src/main.js"`);
+  // It opens like the real thing, but remembers nothing: what is kept in this browser is neither read nor changed. Once everybody is in, its own pictures stop and the walk makes them.
+  const start = performance.now(), own = `<script>{const kept=new Map;Object.defineProperty(window,'localStorage',{value:{getItem:k=>kept.get(k)??null,setItem:(k,v)=>{kept.set(k,String(v))},removeItem:k=>{kept.delete(k)},key:i=>[...kept.keys()][i]??null,get length(){return kept.size}}});localStorage.setItem('wonderland:language','zh-Hant');
+    const later=[],line=new MessageChannel;line.port1.onmessage=()=>{const t=performance.now();if(!window.stopped)for(const f of later.splice(0))f(t)};window.requestAnimationFrame=f=>{if(later.push(f)===1)setTimeout(()=>line.port2.postMessage(0),16);return 1};Object.defineProperty(Document.prototype,'hidden',{get:()=>false})}<\/script>`;
+  f.src = URL.createObjectURL(new Blob([html.replace(/<script/, () => own + '<script')], { type: 'text/html' }));
+  document.getElementById('stage').replaceChildren(f); const w = f.contentWindow; await new Promise(k => { f.onload = k; });
+  const until = async test => { for (let i = 0; !test(); i++) { if (i > 1800) throw new Error('did not open: ' + base); await new Promise(k => setTimeout(k, 100)); } }; await until(() => w.wonderland && !w.document.getElementById('loading'));
+  const h = w.wonderland, inside = (performance.now() - start) / 1000; await until(() => h.life.everyone().length === 4); await Promise.all(h.wardrobe.dressed); await new Promise(k => setTimeout(k, 1500)); w.stopped = true; return { f, w, h, seconds: inside };
+}
+async function walk(base) {
+  const { f, w, h, seconds } = await open(base), gl = h.renderer.getContext(), dot = new Uint8Array(4), out = { open: seconds, stretches: {} }; route.lucky(w); h.quality.choose('high'); h.renderer.setDrawingBufferSize(...SIZE); Object.assign(h.player, { x: 10.7, y: 0, z: 10.2, facing: Math.PI });
+  const done = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); for (let i = 0; i < 30; i++) { h.step(route.DT); h.draw(); } done();
+  const go = route.createRoute(h); for (const name in route.STRETCHES) {
+    const list = out.stretches[name] = []; for (let n = 0; ; n++) { const t0 = performance.now(); if (!go(name)) break; const t1 = performance.now(); h.draw(); const t2 = performance.now(); done(); const t3 = performance.now(); list.push([t1 - t0, t2 - t1, t3 - t2, t3 - t0]); if (n % 4 === 0) await breath(); }
+  }
+  out.lost = go.lost; out.memory = w.performance.memory && Math.round(w.performance.memory.usedJSHeapSize / 1e6); out.things = { ...h.renderer.info.memory }; out.programs = h.renderer.info.programs.length; h.renderer.dispose(); h.renderer.forceContextLoss(); f.remove(); return out;
+}
+const rank = (list, k) => { const s = [...list].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * k))]; }, two = v => Math.round(v * 100) / 100;
+// Of several runs the quickest middle one counts: what else the computer does only makes it slower.
+const sum = all => Object.fromEntries([...Object.keys(route.STRETCHES), 'whole'].map(n => { const of = r => n === 'whole' ? Object.values(r.stretches).flat() : r.stretches[n], best = i => two(Math.min(...all.map(r => rank(of(r).map(v => v[i]), 0.5)))); return [n, { think: best(0), draw: best(1), card: best(2), all: best(3), slow: two(Math.min(...all.map(r => rank(of(r).map(v => v[3]), 0.95)))) }]; }));
+const got = { a: [], b: [] };
+try {
+  for (let i = 0; i < runs; i++) for (const k of i % 2 ? [...names].reverse() : names) { say(`run ${i + 1} of ${runs}: ${q.get(k)}`); got[k].push(await walk(at(q.get(k)))); show(); }
+  say('done'); window.done = true;
+} catch (e) { say('stopped: ' + e.stack); window.error = String(e.stack); }
+function show() {
+  const has = names.filter(k => got[k].length), card = document.createElement('canvas').getContext('webgl2'); window.result = { screen: SIZE, browser: navigator.userAgent, card: card?.getParameter(card.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? card.RENDERER), ...Object.fromEntries(has.map(k => [k, { house: q.get(k), open: got[k].map(r => two(r.open)), memory: got[k].map(r => r.memory), things: got[k].at(-1).things, programs: got[k].at(-1).programs, lost: got[k][0].lost, times: sum(got[k]) }])) }; card?.getExtension('WEBGL_lose_context')?.loseContext();
+  document.getElementById('table').innerHTML = `<tr><th></th>${has.map(k => ['think', 'draw', 'card', 'all', 'slow'].map(c => `<th>${k} ${c}</th>`).join('')).join('')}</tr>` + Object.keys(window.result[has[0]].times).map(n => `<tr><td>${n}</td>${has.map(k => Object.values(window.result[k].times[n]).map(v => `<td>${v.toFixed(2)}</td>`).join('')).join('')}</tr>`).join('');
+}
+</script>

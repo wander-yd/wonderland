@@ -1,0 +1,20 @@
+// 跳、蹲、趴的按鈕和按鍵。扮演 Lumo 時，它們變成升高和下降。
+// Jumping, crouching and lying down, by key or by the round buttons on a touch screen. From a seat they all get you up.
+// Held, the first one jumps higher. Lumo goes up and down for as long as the first two are held.
+import { say } from './words.js';
+import { icon } from './icons.js';
+
+export const MOVES = { Space: 'jump', KeyX: 'crouch', KeyZ: 'prone' };
+
+// find(id): the button. stand(): gets you up. flew(): told the first time you fly.
+export function createMoveButtons({ find, input, player, rest, stand, focus, flew }) {
+  const buttons = Object.fromEntries(Object.values(MOVES).map(n => [n, find(n)])); let tapped = false, flies = null;      // tapped: the jump has begun when the finger came down
+  function move(what) { if (input.still) return; input.used = true; if (rest.seat) stand(); else if (player.flight) { if (what === 'prone') player.flight.lie(); } else if (what === 'jump') player.moves.jump(); else player.moves.take(what); }
+  for (const n in buttons) buttons[n].addEventListener('click', e => { if (n !== 'jump' || !e.detail || !tapped) move(n); tapped = false; focus(); });
+  for (const [n, way] of [['jump', 1], ['crouch', -1]]) { const b = buttons[n], off = () => { input.held = 0; }; b.addEventListener('pointerdown', e => { if (way > 0) { tapped = true; move(n); } else if (!player.flight) return; if (rest.seat) return; try { b.setPointerCapture(e.pointerId); } catch { /* gone already */ } input.held = way; }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, off); b.addEventListener('contextmenu', e => e.preventDefault()); }
+  function name() {
+    if (flies === !!player.flight) return; flies = !!player.flight; if (flies) flew();
+    for (const [n, zh, up, pic] of [['jump', '跳', '升高', 'jump'], ['crouch', '蹲下', '下降', 'sink']]) { say(buttons[n], player.flight ? up : zh, 'aria-label'); buttons[n].querySelector('svg')?.replaceWith(icon(player.flight ? pic : n)); }
+  }
+  return { move, step() { for (const n of ['crouch', 'prone']) buttons[n].setAttribute('aria-pressed', player.flight ? n === 'prone' && player.flight.lying : player.moves.stance === n); name(); } };
+}

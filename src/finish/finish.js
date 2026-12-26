@@ -6,17 +6,11 @@ import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { fray } from '../fray.js';
 import { bytes } from '../bytes.js';
+import { EVERYBODY } from '../people/all.js';
 import { TUFT } from '../lumo/fur.js';
 
 // What each part is made of, by the name of the part on its own figure. A part that is not listed stays as it was.
-const PERSON = { face: 'face', portrait: 'face', ear: 'face', neck: 'skin', skin: 'skin', hair: 'hair' };
-const MADE = {
-  wander: { ...PERSON, slit: 'hair', flow: 'locks', shirt: 'cotton', hood: 'cotton', jacket: 'canvas', sleeve: 'canvas', leg: 'canvas', bag: 'canvas', shoe: 'plain', trim: 'plain' },
-  lotus: { ...PERSON, inner: 'hair', jacket: 'wool', skirt: 'wool', shirt: 'cotton', bow: 'satin', sock: 'knit', shoe: 'leather', lining: 'plain', cloth: 'silk', longskirt: 'silk', drape: 'silk', yoke: 'plain', wine: 'silk', satin: 'plain' },
-  daisy: { ...PERSON, body: 'skin', scalp: 'skin', nape: 'skin', front: 'hair', under: 'hair', hairback: 'hair', braid: 'locks', coat: 'cotton', sleeve: 'cotton', hood: 'cotton', rib: 'cotton', top: 'cotton', shorts: 'cotton', coatin: 'plain', sleevein: 'plain', hoodin: 'plain', boot: 'plain', sole: 'plain', strap: 'plain', leather: 'leather', ribbon: 'silk' },
-  metachan: { ...PERSON, hands: 'skin', inner: 'hair', cloth: 'silk', skirt: 'silk', lining: 'plain', gold: 'metal' },
-  lumo: { body: 'velvet', gillAL: 'feather', gillAR: 'feather', gillBL: 'feather', gillBR: 'feather', gillCL: 'feather', gillCR: 'feather', gillDL: 'feather', gillDR: 'feather', padsflL: 'pad', padsflR: 'pad', padshlL: 'pad', padshlR: 'pad' },
-};
+const MADE = Object.fromEntries(EVERYBODY.map(p => [p.id, p.measures.finish]));
 // The outfits of the closet: whose parts they are made of, or their cloth when they were cut in code.
 const FROM = { jacket: 'wander', hoodie: 'daisy', uniform: 'lotus', gown: 'lotus', dress: 'metachan' }, CLOTH = { knit: 'plain', coat: 'wool', yukata: 'cotton', pyjamas: 'silk', reading: 'cotton', apron: 'cotton' };
 
@@ -114,7 +108,7 @@ const base = new URL('./', import.meta.url).href, STEP = { low: 0, medium: 1, hi
 
 // Gives a figure its finish. fig: what a figure.js returns, who: its row in MADE. It starts at step 0; detail(level) follows the performance mode.
 export function createFinish(fig, who) {
-  let step = 0; const mine = [], centre = new THREE.Vector3(), own = MADE[who] ?? {}; if (fig.at?.head?.isVector3) centre.set(0, fig.at.head.y + 0.085, fig.at.head.z + 0.01);
+  let step = 0; const mine = [], centre = new THREE.Vector3(), own = MADE[who] ?? {}, bends = EVERYBODY.find(p => p.id === who)?.measures.bends; if (fig.at?.head?.isVector3) centre.set(0, fig.at.head.y + 0.085, fig.at.head.z + 0.01);
   function put(mesh, made, edge = 0, bend = false) {
     if (!LOOK[made]) return; const m = mesh.material, g = mesh.geometry, first = m.onBeforeCompile, key = m.customProgramCacheKey(), hair = made === 'hair', feather = made === 'feather', one = { m, open: false, mesh, frays: made === 'feather' };
     const at = () => Math.min(step, one.open ? 3 : 2); mine.push(one);
@@ -135,7 +129,7 @@ export function createFinish(fig, who) {
     m.customProgramCacheKey = () => step ? `${key} ${made}` : key;
   }
   for (const n in fig.lines) if (INK[own[n]]) ink(fig.lines[n], own[n]);
-  fig.group.traverse(o => { const look = o.userData.look; if (o.isSkinnedMesh && look && !look.alpha) put(o, own[o.name], look.edge ?? 0, who === 'lotus' && o.name === 'jacket'); });
+  fig.group.traverse(o => { const look = o.userData.look; if (o.isSkinnedMesh && look && !look.alpha) put(o, own[o.name], look.edge ?? 0, o.name === bends); });
   // The folds arrive a little later, so nobody waits for them. A part whose points have changed since goes without.
   let asked = false, ready = null; const folds = () => { if (asked || who === 'lumo') return; asked = true; ready = read(who).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); };
   function set(to) { if (to === step) return; step = to; if (step > 2) folds(); for (const { m, frays } of mine) { if (frays) fray(m, step > 0); m.needsUpdate = true; } }

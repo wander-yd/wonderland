@@ -5,7 +5,8 @@
 // Everything is worked out in her own upright frame: x to her left, y up from the floor she is on, z ahead.
 import * as THREE from 'three';
 import { createStride } from '../stride.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, pw = (v, e) => Math.sign(v) * Math.abs(v) ** e, LOW = 0.014, POOL = 0.045;
+import { clamp, mix } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), pw = (v, e) => Math.sign(v) * Math.abs(v) ** e, LOW = 0.014, POOL = 0.045;
 
 export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 } = {}) {
   const N = waist.length, n = rows.length - 1, hips = at.hips, A = waist.map((_, c) => c / N * Math.PI * 2), rest = waist.map((p, c) => [V(...p).sub(hips), ...Array.from({ length: n }, (_, i) => at[`skirt${c}_${i + 1}`].clone().sub(hips))]);

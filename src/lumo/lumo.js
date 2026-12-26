@@ -6,6 +6,7 @@ import { bathe } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { turn } from '../turns.js';
 import { createGills } from './gills.js';
+import { D } from '../maths.js';
 
 // Turns are in degrees [x, y, z]: x tips the nose down, y turns to his left, z rolls. `up` lifts the hips, in metres.
 export const POSES = {
@@ -21,7 +22,6 @@ export const POSES = {
   held: { slim: true, up: 0.02, hips: [-10, 0], chest: [-8, -6], neck: [4, -16], head: [2, -22], tail1: [-10, -6], tail2: [-16, -8], tail3: [-16, -8], tail4: [-10, -6], tail5: [6, 0], foreL: [-30, 0, 6], foreR: [-22, 0, -6], hindL: [30, 0, 6], hindR: [30, 0, -6] },
   sitTailBehind: { up: -0.034, hips: [-18], chest: [-10], neck: [10], head: [18], tail1: [40], foreL: [28], foreR: [28], hindL: [12, 0, 16], hindR: [12, 0, -16], squash: 0.66 },
 };
-const D = Math.PI / 180;
 
 export async function buildLumo(data, base = './') {
   const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.75, 0.55).normalize() }, maps = {};

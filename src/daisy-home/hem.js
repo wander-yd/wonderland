@@ -2,7 +2,7 @@
 // The lower edge of the hoodie: twelve flaps round her hips. Standing they hang; when she sits, the front ones lie over her
 // thighs and the others spread on the seat instead of going through it. Runs at every detail level, because it keeps her covered.
 import * as THREE from 'three';
-const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+import { clamp, D, smooth } from '../maths.js';
 // thick: how far the raised thighs push the front of the cloth up.
 export function createHem({ bones, at, tips }, thick = 0.050, count = 12) {
   const flaps = [], w = new THREE.Vector3();

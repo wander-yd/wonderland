@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { POSES } from './lumo.js';
 import { MID } from './mind.js';
+import { turn, D, smoothstep } from '../maths.js';
 const DUTY = 0.6, STRIDE = 0.215;                              // metres for one round of his four paws: what they reach on the floor, so that they do not slide
-const D = Math.PI / 180, TAIL = [1, 2, 3, 4, 5], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), limit = (v, m) => Math.max(-m, Math.min(m, v));
+const TAIL = [1, 2, 3, 4, 5], limit = (v, m) => Math.max(-m, Math.min(m, v));
 
 export function createMove({ bones, meshes, group }, calm = 1, random = Math.random) {
   const home = bones.hips.position.y, now = {}, names = Object.keys(bones); for (const n of names) now[n] = [0, 0, 0];
@@ -37,7 +38,7 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
 
     // Head: towards what interests him, with a tilt when he is curious.
     let y = 0, x = 0;
-    if (me.look) { const dx = me.look[0] - me.x, dz = me.look[2] - me.z, dy = me.look[1] - me.y - 0.07; y = wrap(Math.atan2(dx, dz) - me.facing); if (Math.abs(y) > 2.2) y = 0; y = limit(y, 0.95); x = limit(-Math.atan2(dy, Math.hypot(dx, dz) + 0.05), me.asleep ? 0.3 : 0.6); }
+    if (me.look) { const dx = me.look[0] - me.x, dz = me.look[2] - me.z, dy = me.look[1] - me.y - 0.07; y = turn(Math.atan2(dx, dz) - me.facing); if (Math.abs(y) > 2.2) y = 0; y = limit(y, 0.95); x = limit(-Math.atan2(dy, Math.hypot(dx, dz) + 0.05), me.asleep ? 0.3 : 0.6); }
     if (!me.look && !me.asleep) y = Math.sin(t * 0.37) * Math.sin(t * 0.23) * 0.5 * (1 - Math.min(1, fast));
     if (me.asleep) { y *= 0.35; x *= 0.5; }
     lookY += (y - lookY) * ease(3); lookX += (x - lookX) * ease(3); tilt += ((me.curious ? 0.24 * Math.sign(Math.sin(t * 0.5) || 1) : 0) - tilt) * ease(2.2);
@@ -46,7 +47,7 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
     // Gills: a slow wave, swept back by speed, and now and then a quick flick.
     if ((nextFlick -= dt) < 0) { nextFlick = (me.asleep ? 9 : 4) + random() * 7; flick = 0; } flick += dt; swept += (fast - swept) * ease(2);
     for (const [i, g] of [...'ABCD'].entries()) for (const [s, k] of [['L', 1], ['R', -1]]) {
-      const f = Math.max(0, flick - i * 0.04), snap = f < 0.75 ? Math.sin(Math.min(1, f / 0.16) * Math.PI / 2) * (1 - smooth(0.16, 0.75, f)) : 0;
+      const f = Math.max(0, flick - i * 0.04), snap = f < 0.75 ? Math.sin(Math.min(1, f / 0.16) * Math.PI / 2) * (1 - smoothstep(0.16, 0.75, f)) : 0;
       const r = bones['gill' + g + s].rotation; r.x += Math.sin(t * 1.3 - i * 0.5) * 3.5 * D * calm; r.y += (Math.sin(t * 1.3 - i * 0.5 - 0.6) * 4.5 * calm + swept * 7 + snap * 20 * (0.5 + 0.5 * calm)) * D * k; r.z += (me.pose === 'curl' ? low * 16 : 0) * D * k;
     }
     // Eyes
@@ -70,14 +71,13 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
     bones.hips.rotation.y += bend * 11 * D; bones.chest.rotation.y -= bend * 21 * D; bones.neck.rotation.y += bend * 5 * D; bones.head.rotation.y += bend * 5 * D; bones.hips.rotation.z += Math.sin(turn) * 3 * D * k;
     for (const i of TAIL) bones['tail' + i].rotation.y += Math.cos(turn - i * 0.95) * (5 + i * 2.6) * D * k;
     for (const [n, q, s] of [['foreL', 0, 1], ['hindR', 0, -1], ['foreR', 0.5, -1], ['hindL', 0.5, 1]]) {
-      const at = (stride + q) % 1, down = at < DUTY, u = down ? at / DUTY : (at - DUTY) / (1 - DUTY), swing = down ? 1 - 2 * u : -1 + 2 * smooth(0, 1, u), lift = down ? 0 : Math.sin(u * Math.PI);
+      const at = (stride + q) % 1, down = at < DUTY, u = down ? at / DUTY : (at - DUTY) / (1 - DUTY), swing = down ? 1 - 2 * u : -1 + 2 * smoothstep(0, 1, u), lift = down ? 0 : Math.sin(u * Math.PI);
       bones[n].rotation.x -= swing * (n[0] === 'f' ? 34 : 30) * D * k; bones[n].rotation.z += lift * 26 * s * D * k; bones[n].scale.y *= 1 - 0.22 * lift * k;
     }
   }
-  // As in src/wander/motion.js: act and hold may have the last word over the bones.
+  // As in src/people/motion.js: act and hold may have the last word over the bones.
   const rig = { group, bones, at: jointsOf(bones) }, api = { update, rig, act: null, hold: null, paw: null, settle(me) { for (let i = 0; i < 90; i++) update(1 / 30, me); } };
   return api;
 }
 // Where every joint is in Lumo as he was modeled.
 function jointsOf(bones) { const at = {}, find = n => at[n] ??= bones[n].parent?.isBone ? bones[n].position.clone().add(find(bones[n].parent.name)) : bones[n].position.clone(); for (const n in bones) find(n); return at; }
-const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };

@@ -8,7 +8,9 @@
 //   motions.list(), motions.get(id), motions.follow(f)      f runs after every change
 //   motions.player(id, { loop })                             { apply(rig, dt), done, stop() }, for a figure's motion.act
 import * as THREE from 'three';
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), r3 = v => Math.round(v * 1000) / 1000;
+import { read, write } from '../kept.js';
+import { clamp, glide } from '../maths.js';
+const r3 = v => Math.round(v * 1000) / 1000;
 const LEGS = /^(hips|(upperLeg|lowerLeg|foot|toe)[LR])$/;
 export const LIMITS = { go: [0.1, 5], stay: [0, 5], speed: [0.25, 3] }, newId = kind => `${kind}-${(globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 13)}`;
 
@@ -19,25 +21,25 @@ const num = (v, [a, b], first) => Number.isFinite(v) ? clamp(v, a, b) : first;
 const readMotion = m => !m?.id || !Array.isArray(m.keys) ? null : { ...m, name: String(m.name ?? '').slice(0, 30), kind: m.kind === 'lumo' ? 'lumo' : 'person', pose: ['sit', 'any'].includes(m.pose) ? m.pose : 'stand', loop: m.loop !== false, speed: num(m.speed, LIMITS.speed, 1), keys: m.keys.filter(isPose).map(k => ({ ...k, go: num(k.go, LIMITS.go, 0.6), stay: num(k.stay, LIMITS.stay, 0) })) };
 
 // Another tab, or the sync between devices, may write the same list. So every change starts from what is stored now and touches one entry only.
-// Entries that read() can't use stay stored, unseen: a newer version of the house may have made them.
-function shelf(key, read) {
+// Entries that made() can't use stay stored, unseen: a newer version of the house may have made them.
+function shelf(name, made) {
   let kept = [], list = []; const followers = new Set(), waiting = new Map();      // waiting: changes that could not be stored yet, id -> entry, or null when it was removed
   const apply = (all, id, x) => { const i = all.findIndex(y => y?.id === id); return i < 0 ? x ? [...all, x] : all : x ? all.with(i, x) : all.toSpliced(i, 1); };
   function load() {
-    try { const text = localStorage.getItem(key), d = text === null ? { list: [] } : JSON.parse(text); if (Array.isArray(d?.list)) kept = d.list; } catch { /* storage is off, or holds something else */ }
-    for (const [id, x] of waiting) kept = apply(kept, id, x); list = kept.map(read).filter(Boolean);
+    try { const text = read(name), d = text === null ? { list: [] } : JSON.parse(text); if (Array.isArray(d?.list)) kept = d.list; } catch { /* storage is off, or holds something else */ }
+    for (const [id, x] of waiting) kept = apply(kept, id, x); list = kept.map(made).filter(Boolean);
   }
   const tell = () => { for (const f of followers) f(); };
   // Whether it could be stored. It works for this visit either way.
   function change(id, x) {
-    waiting.set(id, x); load(); let ok = true; try { localStorage.setItem(key, JSON.stringify({ v: 1, list: kept })); waiting.clear(); } catch { ok = false; }
+    waiting.set(id, x); load(); const ok = write(name, { v: 1, list: kept }); if (ok) waiting.clear();
     tell(); return ok;
   }
-  globalThis.addEventListener?.('storage', e => { if (e.key === key || e.key === null) { load(); tell(); } }); load();
+  globalThis.addEventListener?.('storage', e => { if (e.key === null || e.key === 'wonderland:' + name) { load(); tell(); } }); load();
   return { list: () => list, get: id => list.find(x => x.id === id), follow(f) { followers.add(f); return () => followers.delete(f); }, put: x => change(x.id, x), remove: id => change(id, null) };
 }
 export function createLibrary() {
-  const poses = shelf('wonderland:poses', p => p?.id && isPose(p) ? p : null), shelved = shelf('wonderland:motions', readMotion);
+  const poses = shelf('poses', p => p?.id && isPose(p) ? p : null), shelved = shelf('motions', readMotion);
   return {
     poses: { ...poses, add: (pose, more) => { const p = { id: newId('pose'), ...more, ...neat(pose) }; poses.put(p); return p; } },
     motions: {
@@ -81,7 +83,7 @@ export function createPlayer(m, { loop = m.loop, ease = 0.35 } = {}) {
   return {
     legs: m.pose !== 'any', get done() { return leaving && k === 0; }, get time() { return t; }, get share() { return track.total ? t % track.total / track.total : 0; }, stop() { leaving = true; },
     apply({ bones, at }, dt) {
-      if (!loop && (t - start) >= track.total) leaving = true; k = clamp(k + (leaving ? -dt : dt) / ease, 0, 1); if (k === 1 || leaving) t += dt * m.speed; const e = smooth(k); if (!e) return;
+      if (!loop && (t - start) >= track.total) leaving = true; k = clamp(k + (leaving ? -dt : dt) / ease, 0, 1); if (k === 1 || leaving) t += dt * m.speed; const e = glide(k); if (!e) return;
       const h = track.read(t, (n, q) => { const b = bones[n]; if (b && moves(n)) b.quaternion.slerp(turn.fromArray(q).normalize(), e); });
       for (const n in at) if (bones[n] && !track.names.includes(n) && PLAIN.test(n) && moves(n)) b0(bones[n], e);
       if (m.pose === 'stand' && m.kind !== 'lumo') { rest.copy(bones.hips.position); bones.hips.position.lerpVectors(rest, hip.fromArray(h).multiplyScalar(at.hips.y), e); }

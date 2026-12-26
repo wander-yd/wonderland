@@ -11,12 +11,13 @@
 import { EYE, clearShare } from './camera.js';
 import { seats } from './layout.js';
 import { createFlight } from './lumo/fly.js';
+import { read, write } from './kept.js';
 
-const KEY = 'wonderland:who', FIRST = 'wander';
+const FIRST = 'wander';
 export function createCast({ world, player, camera, rest, scene, quality, wish = null, fade = async f => f(), stepped = () => {}, changed = () => {} }) {
   const people = new Map(); let who = FIRST, asked = wish, busy = false, aside = null;
-  try { asked ??= localStorage.getItem(KEY); } catch { /* storage is off */ }
-  const keep = id => { try { localStorage.setItem(KEY, id); } catch { /* storage is off */ } };
+  asked ??= read('who');
+  const keep = id => write('who', id);
 
   function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; if (!p.flies) player.flight = null; else player.flight ??= createFlight(player, world); }
   // The nearest spot to this one where you can stand, with no wall in between.
@@ -42,7 +43,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
   const cast = {
     get who() { return who; }, get now() { return people.get(who); }, list: () => [...people.values()],
     add(p) {
-      people.set(p.id, p = { ...p, get body() { const h = this.here; return h?.figure?.group ?? h?.group ?? (h?.him ?? h?.her)?.group ?? null; } });   // body: what is drawn of them
+      people.set(p.id, p = { ...p, get body() { const h = this.here; return h?.figure?.group ?? h?.group ?? null; } });   // body: what is drawn of them
       if (p.id === asked && !p.load) { const was = people.get(who); who = p.id; asked = null; if (was && was !== p) back(was); stand(p); }
       if (p.id === who) p.place?.free();
       if (!p.load) arrive(p).catch(e => { console.warn(`${p.id} stayed away:`, e); p.lost = true; p.place?.free(); if (who === p.id && who !== FIRST) cast.play(FIRST); });

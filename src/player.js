@@ -2,7 +2,8 @@
 // Walking: input direction in, position out. No drawing here either.
 import { outdoors } from './layout.js';
 import { GROUND_Y } from './world.js';
-import { createMoves, SPEED, JUMP, FALL } from './moves.js';
+import { createMoves, SPEED, JUMP } from './moves.js';
+import { turn } from './maths.js';
 
 // 你的身體佔多大，公尺。half 是半寬，改大了會過不了窄的地方。step 是不用跳就能踏上去的高度。
 export const BODY = { half: 0.24, tall: 1.7, step: 0.35 };
@@ -77,4 +78,3 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   };
   return p;
 }
-const turn = a => Math.atan2(Math.sin(a), Math.cos(a));

@@ -5,7 +5,8 @@
 // height, as the cloth there. They are measured from what is worn, once at every change of clothes, so new and brought clothes need no numbers of their own.
 // Each frame a few points of each arm are looked up in those tubes, and the arm gives way as far as they lie inside. Where nothing touches, nothing changes.
 import * as THREE from 'three';
-const SLICES = 9, WAYS = 16, LOW = -0.2, HIGH = 1.2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+import { clamp } from '../maths.js';
+const SLICES = 9, WAYS = 16, LOW = -0.2, HIGH = 1.2, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const TUBES = [['hips', 'spine'], ['spine', 'chest'], ['chest', 'neck'], ['upperLegL', 'lowerLegL'], ['lowerLegL', 'footL'], ['upperLegR', 'lowerLegR'], ['lowerLegR', 'footR']], ARM = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff)/, FREE = /^(neck|head|wing|tail|ext|hair|back|lock|wisp|bob|braid|ribbon|foot|toe)/;
 const LINES = /^(ink|hem|underhem|halo|glow|wing)$/;                               // outlines and wings are not something to lean on
 
@@ -90,7 +91,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
     }
     return any;
   }
-  // For what swings (src/wander/springs.js): moves a point of the room out of the arms and the legs. Long hair falls beside an arm or over a lap then, not through it.
+  // For what swings (src/people/springs.js): moves a point of the room out of the arms and the legs. Long hair falls beside an arm or over a lap then, not through it.
   const limbs = { L: [V(), V(), V()], R: [V(), V(), V()] }, home = new THREE.Matrix4(), back = new THREE.Matrix4(), h = V(), f = V(), legs = tubes.filter(t => /Leg|hips/.test(t.name)); let stale = true;
   function hair(point) {
     if (!ready) return; if (stale) { stale = false; home.copy(group.matrixWorld); back.copy(home).invert(); } h.copy(point).applyMatrix4(back); let hit = false;

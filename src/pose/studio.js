@@ -1,5 +1,5 @@
 // 誰正在擺姿勢，還有復原和重做。
-// Who is being posed, and what they hold. A figure is posed through motion.hold (src/wander/motion.js), so clothes, hair and skirts follow as always.
+// Who is being posed, and what they hold. A figure is posed through motion.hold (src/people/motion.js), so clothes, hair and skirts follow as always.
 //
 //   studio.take(id)       takes hold of someone as they are now        studio.release(id)   lets them move by themselves again
 //   studio.play(id, m)    plays a motion on them                       studio.step(dt)      once a frame, before the figures move
@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { createPerson } from './person.js';
 import { createLumoBody } from './lumo.js';
 import { createPlayer } from './library.js';
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), MOST = 60;
+import { clamp } from '../maths.js';
+const MOST = 60;
 
 export function createStudio({ people, changed = () => {} }) {
   const held = new Map(), find = id => people().find(p => p.id === id)?.motion ?? null;

@@ -1,8 +1,7 @@
 // node tests/pose.mjs : posing by hand and motions, without drawing.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const kept = new Map(); globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
 const THREE = await import('three'), { createPerson, PARTS } = await import('../src/pose/person.js'), { createLumoBody, PARTS: LUMO } = await import('../src/pose/lumo.js'), { createLibrary, createTrack, lengthOf } = await import('../src/pose/library.js'), { createStudio } = await import('../src/pose/studio.js');
 const V = (...a) => new THREE.Vector3(...a), D = Math.PI / 180, read = f => JSON.parse(readFileSync(new URL('../src/' + f, import.meta.url))), joints = f => { const d = read(f); return [Object.fromEntries(d.bones.map(b => [b.name, V(...b.at)])), Object.fromEntries(d.bones.map(b => [b.name, b.parent ?? null]))]; };

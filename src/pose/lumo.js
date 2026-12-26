@@ -2,7 +2,8 @@
 // Lumo as something to pose by hand. Same shape as person.js; he has no arms or knees, so every part simply turns towards where you pull it.
 import * as THREE from 'three';
 import { anglesOf, createKept } from './angles.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+import { clamp, D } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 
 export const PARTS = [['head', '頭'], ['chest', '上身'], ['hips', '全身'], ['foreL', '左前腳'], ['foreR', '右前腳'], ['hindL', '左後腳'], ['hindR', '右後腳'], ['tail2', '尾巴中段'], ['tail5', '尾巴尖']];
 const CHAIN = { head: ['neck', 'head'], chest: ['chest'], foreL: ['foreL'], foreR: ['foreR'], hindL: ['hindL'], hindR: ['hindR'], tail2: ['tail1', 'tail2'], tail5: ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'] };

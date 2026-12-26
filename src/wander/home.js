@@ -1,59 +1,20 @@
 // Wander 在家時：坐在沙發哪裏、光照在身上多亮。
-// Wander at home, while you are someone else: his place on the sofa across from Daisy, in the light of the fire.
-// He looks at you when you come near. What else he does on his own, and when he gets up, comes from src/life.
-import { createFelt, measure } from '../around.js';
-import * as THREE from 'three';
-import { glass } from '../mirror.js';
-import { inSight } from '../unseen.js';
-import { soak } from '../turns.js';
-import { createPlace } from '../place.js';
-import { createWander } from './walker.js';
-import { renewer, dressed, discard, hairBox } from '../maker/renew.js';
+// Wander at home, while you are someone else: his place on the sofa across from Daisy, in the light of the fire. The rest is src/people/home.js.
+import { createHome as homeOf } from '../people/home.js';
+import person from './person.js';
 
-// 可以改：在家時坐的位子。x、z 要對準 layout.js 裏的一個座位，facing 是面向哪裏（0 是南，Math.PI 是北）。
-export const PLACE = { x: 9.53, y: 0, z: 9.26, facing: Math.PI }, STEP = 0.55;
-const KEY = 'wonderland:wander-sits', SIT = 1.1;
-const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
-export const keepPlace = world => createPlace(world, PLACE, 'wander');
-
-export async function createHome({ scene, lens, tracer, world, place, stepped = () => {}, calm = 1, look = null }) {
-  let him = await createWander(world, calm, look), { group, motion } = him, level = 'high'; scene.add(group); group.visible = false;
-  const front = { x: PLACE.x + Math.sin(PLACE.facing) * STEP, y: PLACE.y, z: PLACE.z + Math.cos(PLACE.facing) * STEP, facing: PLACE.facing }, body = { ...front, speed: 0 }, rest = { seat: null, share: 0, up: false, from: front };
-  let sits = kept(), mine = true, wait = 0, busy = 0, risen = false, abroad = false; const listen = () => motion.onStep(() => { if (mine) stepped(); }); listen();
-  const felt = createFelt(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3((PLACE.x + front.x) / 2, 0.8, (PLACE.z + front.z) / 2), 1.1);
-
-  function move(dt, eyes = null) {
-    const down = sits && !risen; if (down && !rest.seat) Object.assign(rest, { seat: place.seat, share: 0, up: false, from: { ...body } }); rest.up = !down;
-    if (rest.seat) {
-      rest.share = Math.min(1, Math.max(0, rest.share + (rest.up ? -dt : dt) / SIT)); const k = rest.share * rest.share * (3 - 2 * rest.share);
-      const f = rest.from; body.x = f.x + (PLACE.x - f.x) * k; body.z = f.z + (PLACE.z - f.z) * k; body.facing = f.facing + Math.atan2(Math.sin(PLACE.facing - f.facing), Math.cos(PLACE.facing - f.facing)) * k; if (rest.up && !rest.share) rest.seat = null;
-    }
-    him.update(dt, body, rest, felt, lens.position, eyes);
-  }
-  function settle() { Object.assign(body, front); Object.assign(rest, { seat: null, share: 0, up: false }); wait = 0; light(0); motion.stand(body); him.springs.reset(); soak(120, () => move(1 / 60)); group.visible = false; }
-  function light(dt) {                                       // the lamps and the fire that reach him
-    if ((wait -= dt) > 0) return; wait = 0.5; const p = [body.x, body.y + (rest.seat ? 0.85 : 1.2), body.z]; measure(tracer, p, felt);
-  }
-  const remake = renewer(async l => dressed(await createWander(world, calm, l), () => him), next => { if (him.face) { if (next.face) next.face.feel = him.face.feel; him.face.dispose(); } discard(group); him = next; ({ group, motion } = him); scene.add(group); group.visible = false; listen(); him.detail(level); if (!mine && !abroad) settle(); });
-  // Getting up from his place and going about the house on his own (src/life). rise(): he stands up, or sits down again. roam(true): from here on drive() says where he is.
-  function rise(on = true) { risen = on; busy = 4; }
-  function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (!on) { Object.assign(rest, { seat: null, share: 0, up: false }); body.speed = 0; rise(false); } return { x: body.x, y: body.y, z: body.z, facing: body.facing }; }
-  function drive(dt, { player, rest: its, seen, who = null }) { Object.assign(body, { x: player.x, y: player.y, z: player.z, facing: player.facing }); group.visible = seen; if (!seen) return; wait = Math.min(wait, 0.12); light(dt); him.update(dt, player, its, felt, lens.position, who); }
-  return {
-    // You leave him where he is, sitting or standing, and he goes on by himself (src/life). From here on drive() says where he is.
-    stay() { mine = false; risen = abroad = true; },
-    rise, roam, drive, get up() { return !rest.seat; }, get door() { return { ...front }; }, get motion() { return motion; },
-    get him() { return him; }, remake, get tall() { return him.tall; }, hairBox: () => hairBox(him), detail(to) { level = to; him.detail(to); }, wear: v => him.wear(v), get wears() { return him.closet.wears; }, get seated() { return sits; }, get share() { return rest.share; },
-    seat(on) { if (on === sits) return; sits = on; busy = 2.5; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ } },
-    away(on) { mine = on; if (!on && him.face) him.face.feel = null; risen = abroad = false; group.visible = false; if (!on) settle(); },
-    spot: () => abroad ? { x: body.x, y: body.y, z: body.z, facing: body.facing } : { ...front },
-    play(dt, { player, rest, seen, felt, eye, who = null }) { him.update(dt, player, rest, felt, eye, who); group.visible = seen; },
-    // eyes: how high yours are above your feet.
-    update(dt, player, eyes, watch) {
-      if (abroad) return; busy -= dt;
-      lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-      group.visible = inSight(world, lens, view, glass, ball); if (!group.visible && busy < 0) return;
-      light(dt); move(dt, watch !== undefined ? watch : player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null);
-    },
-  };
-}
+const { place: P } = person;
+// place: his seat of the house, held for him (createPlace in src/place.js).
+export const createHome = ({ place, ...env }) => homeOf({
+  ...person,
+  light: { own: [1, 0.96, 0.92], keep: 0.2, low: 0.36, gain: 0.72, near: 0.35, sit: 0.85, stand: 1.2, given: true }, ball: { r: 1.1, up: 0.8, at: [P.x, P.z - P.step / 2] }, sees: (room, you) => you.y < 0.6,
+  own(h) {
+    const { away, drop } = h;
+    return {
+      sitDown: () => h.her.sit({ ...h.seating({ seat: place.seat }), x: P.x, y: P.y, z: P.z }),
+      away(on) { if (!on && h.her.face) h.her.face.feel = null; away(on); },      // an expression you chose is yours, not his
+      // A new figure keeps the expression.
+      drop(old, next) { if (old.face) { if (next.face) next.face.feel = old.face.feel; old.face.dispose(); } drop(old); },
+    };
+  },
+}, env);

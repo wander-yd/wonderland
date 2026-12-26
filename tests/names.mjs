@@ -1,7 +1,6 @@
 // node tests/names.mjs : the names over the heads. When each step shows them, that no wall lets one through, that they fade, and that two never lie on each other.
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
-registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
+import './setup/bare.mjs';
 const kept = new Map(), listen = {}, tags = []; globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
 globalThis.document = { createElement: () => ({ style: {}, textContent: '' }), documentElement: {}, querySelectorAll: () => [] };
 const THREE = await import('three'), { buildWorld } = await import('../src/world.js'), { createNames, HEADS } = await import('../src/names.js');
@@ -18,5 +17,5 @@ from(15.5, 1.9, 9.9, [9, 1.4, 9.9]); people = [one('close', 7, 9.6)]; const fain
 people = [one('close', 11.8, 9.9), one('across', 10.8, 9.9)]; run(); { const y = tags.map(e => +e.style.transform.match(/,(-?[\d.]+)px/)[1]); assert(Math.abs(y[0] - y[1]) >= 18.9, 'two names lie on each other'); }
 // Through a wall: from the toilet to the game room, and to the small hall next door.
 player.x = 5.9; player.z = 1.5; from(6, 1.6, 2, [3, 1.4, 2]); people = [one('close', 4.2, 2)]; assert.equal(run().close, 0, 'a name shows through a wall');
-assert.deepEqual(HEADS.map(() => { names.next(); return names.heads.now; }), ['near', 'never', 'always']); assert.equal(kept.get('wonderland:heads'), 'always'); assert.equal(kept.get('wonderland:plan'), 'names');
+assert.deepEqual(HEADS.map(() => { names.next(); return names.heads.now; }), ['near', 'never', 'always']); assert.equal(kept.get('wonderland:heads'), 'always'); assert.equal(kept.get('wonderland:faces'), 'names');
 console.log('names: close, pointed at, everybody, never; fainter far away, never through a wall');

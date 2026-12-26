@@ -2,7 +2,8 @@
 // The tailor: makes clothes from a figure's own bones, so nothing has to be loaded. Everything is a tube or a band.
 // A tube is a stack of rings; u runs round it (0 the middle of the back, 0.25 her left, 0.5 the front, 0.75 her right), v runs along it.
 // All measures are in metres at the size the figure was modelled in; closet.js scales the result with the figure.
-export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+import { clamp, mix, smoothstep } from '../maths.js';
+
 const TAU = Math.PI * 2, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 // Reads a table of rows [key, ...values], keys in either order, smoothly in between.
@@ -54,19 +55,19 @@ export function join(list) { const o = { pos: [], uv: [], idx: [], nor: [], bone
 // The measured body of a figure: where its joints are and how wide it is, and how cloth on it follows the bones.
 export function bodyOf({ at, torso, arm, leg, foot, winged, skull, throat, grip = [-0.008, 0, 1.25] }) {
   const J = n => { const p = at[n]; return [p.x, p.y, p.z]; }, wide = table(torso), hip = J('hips')[1], thigh = J('upperLegL'), knee = J('lowerLegL')[1], waist = J('spine')[1], rib = J('chest')[1], neck = J('neck')[1];
-  const trunk = p => { const a = ease(waist - 0.05, waist + 0.05, p[1]), b = ease(rib - 0.07, rib + 0.07, p[1]), c = ease(neck - 0.015, neck + 0.04, p[1]) * 0.7; return [['hips', 1 - a], ['spine', a * (1 - b)], ['chest', a * b * (1 - c)], ['neck', a * b * c]]; };
+  const trunk = p => { const a = smoothstep(waist - 0.05, waist + 0.05, p[1]), b = smoothstep(rib - 0.07, rib + 0.07, p[1]), c = smoothstep(neck - 0.015, neck + 0.04, p[1]) * 0.7; return [['hips', 1 - a], ['spine', a * (1 - b)], ['chest', a * b * (1 - c)], ['neck', a * b * c]]; };
   // With a little of the shoulder and arm at the sides, so the cloth gives when the arm lifts.
-  const upper = p => { const x = Math.abs(p[0]), s = J('upperArmL'), k = p[0] > 0 ? 'L' : 'R', near = ease(s[0] * 0.55, s[0] * 1.15, x) * ease(s[1] - 0.13, s[1] - 0.02, p[1]); return [...trunk(p).map(([b, v]) => [b, v * (1 - near * 0.6)]), ['shoulder' + k, near * 0.35], ['upperArm' + k, near * 0.25]]; };
+  const upper = p => { const x = Math.abs(p[0]), s = J('upperArmL'), k = p[0] > 0 ? 'L' : 'R', near = smoothstep(s[0] * 0.55, s[0] * 1.15, x) * smoothstep(s[1] - 0.13, s[1] - 0.02, p[1]); return [...trunk(p).map(([b, v]) => [b, v * (1 - near * 0.6)]), ['shoulder' + k, near * 0.35], ['upperArm' + k, near * 0.25]]; };
   // In front, a hem goes along with the legs, so it does not hang through the lap of someone who sits.
-  const top = p => { const lap = 0.7 * (1 - ease(thigh[1] + 0.03, thigh[1] + 0.15, p[1])) * ease(0, 0.06, p[2]); if (p[1] < waist - 0.05 || lap > 0) { const l = ease(-0.10, 0.10, p[0]); return [...skirt(p).map(([b, v]) => [b, v * (1 - lap)]), ['upperLegL', lap * l], ['upperLegR', lap * (1 - l)]]; } return upper(p); };
-  const legs = (p, k, bend = 0.05) => { const low = 1 - ease(knee - bend, knee + bend, p[1]), up = 1 - ease(thigh[1] - 0.09, thigh[1] + 0.05, p[1]); return [['hips', 1 - up], ['upperLeg' + k, up * (1 - low)], ['lowerLeg' + k, up * low]]; };
+  const top = p => { const lap = 0.7 * (1 - smoothstep(thigh[1] + 0.03, thigh[1] + 0.15, p[1])) * smoothstep(0, 0.06, p[2]); if (p[1] < waist - 0.05 || lap > 0) { const l = smoothstep(-0.10, 0.10, p[0]); return [...skirt(p).map(([b, v]) => [b, v * (1 - lap)]), ['upperLegL', lap * l], ['upperLegR', lap * (1 - l)]]; } return upper(p); };
+  const legs = (p, k, bend = 0.05) => { const low = 1 - smoothstep(knee - bend, knee + bend, p[1]), up = 1 - smoothstep(thigh[1] - 0.09, thigh[1] + 0.05, p[1]); return [['hips', 1 - up], ['upperLeg' + k, up * (1 - low)], ['lowerLeg' + k, up * low]]; };
   // A skirt goes with both legs: each side with its own, the middle with both.
-  const skirt = p => { const l = ease(-0.10, 0.10, p[0]), a = p[1] > waist - 0.05 ? trunk(p) : null; if (a) return a; return [...legs(p, 'L', 0.12).map(([b, v]) => [b, v * l]), ...legs(p, 'R', 0.12).map(([b, v]) => [b, v * (1 - l)])]; };
+  const skirt = p => { const l = smoothstep(-0.10, 0.10, p[0]), a = p[1] > waist - 0.05 ? trunk(p) : null; if (a) return a; return [...legs(p, 'L', 0.12).map(([b, v]) => [b, v * l]), ...legs(p, 'R', 0.12).map(([b, v]) => [b, v * (1 - l)])]; };
   const limb = (names, side) => { const k = side < 0 ? -1 : 1, pts = names.map(n => { const p = J(n + 'L'); return [p[0] * k, p[1], p[2]]; }); return pts; };
   // A point on the arm: s 0 at the shoulder, 1 at the elbow, 2 at the wrist.
-  const armAt = (s, side) => { const [a, b, c] = limb(['upperArm', 'lowerArm', 'hand'], side), d1 = sub(b, a), d2 = sub(c, b), p = s <= 1 ? add(a, d1, s) : add(b, d2, s - 1), t = ease(0.75, 1.25, s), way = unit(add(unit(d1).map(v => v * (1 - t)), unit(d2), t)); return { c: p, way }; };
-  const armWeigh = side => (p, u, v, s) => { const k = side > 0 ? 'L' : 'R', a = J('upperArmL'), b = J('lowerArmL'), c = J('handL'), q = [Math.abs(p[0]), p[1], p[2]]; const d = unit(sub(c, a)), here = dot(sub(q, a), d), el = dot(sub(b, a), d), low = ease(el - 0.045, el + 0.045, here), off = 1 - ease(-0.05, 0.05, here); return [['shoulder' + k, off * 0.6], ['upperArm' + k, (1 - low) * (1 - off * 0.6)], ['lowerArm' + k, low * (1 - off * 0.6)]]; };
-  const footWeigh = side => p => { const k = side > 0 ? 'L' : 'R', a = J('footL'), t = J('toeL'), front = ease(t[2] - 0.035, t[2] + 0.02, p[2]), up = ease(a[1] + 0.01, a[1] + 0.09, p[1]); return [['toe' + k, front * (1 - up)], ['foot' + k, (1 - front) * (1 - up)], ['lowerLeg' + k, up]]; };
+  const armAt = (s, side) => { const [a, b, c] = limb(['upperArm', 'lowerArm', 'hand'], side), d1 = sub(b, a), d2 = sub(c, b), p = s <= 1 ? add(a, d1, s) : add(b, d2, s - 1), t = smoothstep(0.75, 1.25, s), way = unit(add(unit(d1).map(v => v * (1 - t)), unit(d2), t)); return { c: p, way }; };
+  const armWeigh = side => (p, u, v, s) => { const k = side > 0 ? 'L' : 'R', a = J('upperArmL'), b = J('lowerArmL'), c = J('handL'), q = [Math.abs(p[0]), p[1], p[2]]; const d = unit(sub(c, a)), here = dot(sub(q, a), d), el = dot(sub(b, a), d), low = smoothstep(el - 0.045, el + 0.045, here), off = 1 - smoothstep(-0.05, 0.05, here); return [['shoulder' + k, off * 0.6], ['upperArm' + k, (1 - low) * (1 - off * 0.6)], ['lowerArm' + k, low * (1 - off * 0.6)]]; };
+  const footWeigh = side => p => { const k = side > 0 ? 'L' : 'R', a = J('footL'), t = J('toeL'), front = smoothstep(t[2] - 0.035, t[2] + 0.02, p[2]), up = smoothstep(a[1] + 0.01, a[1] + 0.09, p[1]); return [['toe' + k, front * (1 - up)], ['foot' + k, (1 - front) * (1 - up)], ['lowerLeg' + k, up]]; };
   // Heights by joint, the same for every body: -1 the floor, 0 ankle, 1 knee, 2 top of the leg, 3 waist, 4 ribs, 5 shoulder, 6 foot of the neck.
   const marks = [0, J('footL')[1], knee, thigh[1], waist, rib, J('upperArmL')[1], neck], h = t => { const i = clamp(Math.floor(t + 1), 0, 6); return mix(marks[i], marks[i + 1], t + 1 - i); }, un = y => { let i = 0; while (i < 6 && y > marks[i + 1]) i++; return i - 1 + (y - marks[i]) / (marks[i + 1] - marks[i]); };
   return { J, wide, hip, thigh, knee, waist, rib, neck, marks, h, un, trunk, upper, top, legs, skirt, armAt, armWeigh, footWeigh, armSize: table(arm), legSize: table(leg), foot, winged, skull, throat, grip };
@@ -84,7 +85,7 @@ export function shell(B, { top, hem, loose, rows = 26, n = 56, from, to, bump, p
 }
 // A sleeve. size: table of [s, looser all round, more towards the back, more to the sides] on top of the arm; s 0 shoulder, 1 elbow, 2 wrist. It starts inside the body as a round cap.
 export function sleeve(B, side, { to = 1.93, size, rows = 30, n = 30, bump, cap = 0.62 }) {
-  const T = table(size), S = s => { const [w, f, b] = B.armSize(s), [e, g = 0, o = 0] = T(s); const n = 0.76 + 0.24 * ease(0, 0.4, s); return [(w + e + o) * n, (f + e) * n, (b + e + g) * n]; }, rings = []; for (const a of [0.12, 0.42, 0.68, 0.88]) { const [w, f, b] = S(0), h = Math.sqrt(1 - a * a) * w * cap, { c, way } = B.armAt(0, side); rings.push({ c: add(c, way, -h), w: w * a, f: f * a, b: b * a, way }); }
+  const T = table(size), S = s => { const [w, f, b] = B.armSize(s), [e, g = 0, o = 0] = T(s); const n = 0.76 + 0.24 * smoothstep(0, 0.4, s); return [(w + e + o) * n, (f + e) * n, (b + e + g) * n]; }, rings = []; for (const a of [0.12, 0.42, 0.68, 0.88]) { const [w, f, b] = S(0), h = Math.sqrt(1 - a * a) * w * cap, { c, way } = B.armAt(0, side); rings.push({ c: add(c, way, -h), w: w * a, f: f * a, b: b * a, way }); }
   for (const s of range(0, to, rows)) { const [w, f, b] = S(s), { c, way } = B.armAt(s, side); rings.push({ c, w, f, b, way }); }
   for (const r of rings) { r.x = unit(cross(Z, r.way).map(v => -v)); r.z = unit(cross(r.x, r.way)); if (r.x[0] < 0) r.x = r.x.map(v => -v); if (r.z[2] < 0) r.z = r.z.map(v => -v); r.p = 2.1; }
   const c = tube({ rings, weigh: B.armWeigh(side), n, bump }); if (side < 0) for (const q of c.uv) q[0] = 1 - q[0]; return c;
@@ -93,9 +94,9 @@ export const sleeves = (B, o) => join([sleeve(B, 1, o), sleeve(B, -1, o)]);
 // Trousers: two legs, each half the hips at the top. size: table of [joint height, looser] on top of the leg.
 export function trousers(B, { top, hem, size, loose = 0.008, rows = 40, n = 36, bump, crotch = B.thigh[1] - 0.085 }) {
   const T = tableH(B, size), S = y => { const e = T(y)[0]; return B.legSize(B.un(y)).map((v, i) => v + e * (i === 1 ? 0.75 : 1)); }, leg = side => { const rings = range(top, hem, rows).map(y => {
-    const t = clamp((B.thigh[1] - y) / (B.thigh[1] - B.knee)), low = clamp((B.knee - y) / (B.knee - B.J('footL')[1])), kn = B.J('lowerLegL'), ft = B.J('footL'), mx = y > B.knee ? mix(B.thigh[0], kn[0], t) : mix(kn[0], ft[0], low), mz = y > B.knee ? mix(B.thigh[2], kn[2], t) : mix(kn[2], ft[2], low), [w, f, b] = B.wide(y), k = ease(crotch - 0.05, crotch + 0.09, y), [o, i, g, h] = S(Math.min(y, crotch + 0.05));
+    const t = clamp((B.thigh[1] - y) / (B.thigh[1] - B.knee)), low = clamp((B.knee - y) / (B.knee - B.J('footL')[1])), kn = B.J('lowerLegL'), ft = B.J('footL'), mx = y > B.knee ? mix(B.thigh[0], kn[0], t) : mix(kn[0], ft[0], low), mz = y > B.knee ? mix(B.thigh[2], kn[2], t) : mix(kn[2], ft[2], low), [w, f, b] = B.wide(y), k = smoothstep(crotch - 0.05, crotch + 0.09, y), [o, i, g, h] = S(Math.min(y, crotch + 0.05));
     // Below, a leg; above, half of the hips: round the outside like the clothes over it, and flat in the middle.
-    const spot = u => { const a = u * TAU, sn = Math.sin(a), cs = -Math.cos(a), q = 2 / 2.3, lx = mx + (sn > 0 ? sn * o : sn * i), lz = mz + (cs > 0 ? cs * g : cs * h), hx = sn > 0 ? sn ** q * (w + loose) : -0.003, hz = Math.sign(cs) * Math.abs(cs) ** q * (cs > 0 ? f + loose : loose - b), ins = Math.max(lx, mix(-0.5, 0.0, ease(crotch - 0.05, crotch + 0.01, y))); return [mix(ins, hx, k) * side, y, mix(lz, hz, k)]; }; return { c: [mx * side, y, mz], w: o, spot }; });
+    const spot = u => { const a = u * TAU, sn = Math.sin(a), cs = -Math.cos(a), q = 2 / 2.3, lx = mx + (sn > 0 ? sn * o : sn * i), lz = mz + (cs > 0 ? cs * g : cs * h), hx = sn > 0 ? sn ** q * (w + loose) : -0.003, hz = Math.sign(cs) * Math.abs(cs) ** q * (cs > 0 ? f + loose : loose - b), ins = Math.max(lx, mix(-0.5, 0.0, smoothstep(crotch - 0.05, crotch + 0.01, y))); return [mix(ins, hx, k) * side, y, mix(lz, hz, k)]; }; return { c: [mx * side, y, mz], w: o, spot }; });
     const c = tube({ rings, n, bump, weigh: p => { if (p[1] > B.waist - 0.05) return B.trunk(p); return B.legs(p, side > 0 ? 'L' : 'R'); } }); return side > 0 ? c : mirror(c); };
   return join([leg(1), leg(-1)]);
 }
@@ -112,7 +113,7 @@ export function shoes(B, { shape, rows = 18, n = 32, to, bump }) {
 }
 // A tube round the neck. shape: table of [height, half width, front, back, how far forward].
 export function collar(B, { shape, top, low, rows = 10, n = 40, from, to, bump, weigh }) {
-  const S = table(shape); return tube({ n, from, to, bump, weigh: weigh ?? (p => { const k = ease(B.neck - 0.02, B.neck + 0.05, p[1]) * 0.75; return [['chest', 1 - k], ['neck', k]]; }), rings: range(top, low, rows).map(y => { const [w, f, b, z] = S(y); return { c: [0, y, z], x: X, z: Z, w, f, b, p: 2 }; }) });
+  const S = table(shape); return tube({ n, from, to, bump, weigh: weigh ?? (p => { const k = smoothstep(B.neck - 0.02, B.neck + 0.05, p[1]) * 0.75; return [['chest', 1 - k], ['neck', k]]; }), rings: range(top, low, rows).map(y => { const [w, f, b, z] = S(y); return { c: [0, y, z], x: X, z: Z, w, f, b, p: 2 }; }) });
 }
 // A band laid on a shell: points [u, height] on its surface.
 export function sewn(B, on, { path, wide, lift = 0.004, thick = 0.002, weigh = B.top, steps = 40, across }) { const P = table(path.map(([u, y], i) => [i, u, y])), pts = range(0, path.length - 1, steps).map(i => { const [u, y] = P(i); return on.surf(u, y); }); return band({ path: pts, wide, lift, thick, weigh, across }); }
