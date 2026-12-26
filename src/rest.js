@@ -3,19 +3,21 @@
 import { FLOOR_Y, seats } from './layout.js';
 import { clearShare, EYE } from './camera.js';
 
-const REACH = { sit: 1.15, lie: 1.7 }, UP = { sit: 0.74, lie: 0.42 };
+const REACH = { sit: 1.15, lie: 1.7, lounge: 1.75 }, UP = { sit: 0.74, lie: 0.42 };
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-export const eyeOf = s => [s.at[0], FLOOR_Y[s.f] + s.h + UP[s.pose], s.at[1]];
+// How high the eyes are over the seat. Half lying (lounge), the further back the lower.
+const upOf = s => s.pose === 'lounge' ? 0.14 + 0.6 * Math.cos(s.lean * Math.PI / 180) : UP[s.pose];
+export const eyeOf = s => [s.at[0], FLOOR_Y[s.f] + s.h + upOf(s), s.at[1]];
 // The middle of the body, for looking at yourself from outside: how far from the seat, and how high.
-const middleOf = s => s.pose === 'lie' ? { aside: [Math.sin(s.facing) * 0.7, Math.cos(s.facing) * 0.7], up: 0.25 } : { aside: [Math.sin(s.facing) * 0.15, Math.cos(s.facing) * 0.15], up: 0.48 };
+const middleOf = s => s.pose === 'lie' ? { aside: [Math.sin(s.facing) * 0.7, Math.cos(s.facing) * 0.7], up: 0.25 } : s.pose === 'lounge' ? { aside: [Math.sin(s.facing) * 0.2, Math.cos(s.facing) * 0.2], up: 0.3 } : { aside: [Math.sin(s.facing) * 0.15, Math.cos(s.facing) * 0.15], up: 0.48 };
 const smooth = t => t * t * (3 - 2 * t);
 
 // Where to look from so that the whole of you shows: from the front and a little to the side,
 // with no wall in the way, no furniture between, and the camera not inside a shelf.
 export function outsideOf(world, s, zoom, yaw) {
   const { aside, up } = middleOf(s), y = FLOOR_Y[s.f] + s.h, mid = [s.at[0] + aside[0], y + up, s.at[1] + aside[1]], f = [Math.sin(s.facing), Math.cos(s.facing)];
-  const body = s.pose === 'lie' ? [[s.at[0], y + 0.3, s.at[1]], mid, [s.at[0] + f[0] * 1.5, y + 0.25, s.at[1] + f[1] * 1.5]] : [[s.at[0], y + UP.sit, s.at[1]], mid, [s.at[0] + f[0] * 0.5, y + 0.1, s.at[1] + f[1] * 0.5]];
+  const body = s.pose === 'lie' ? [[s.at[0], y + 0.3, s.at[1]], mid, [s.at[0] + f[0] * 1.5, y + 0.25, s.at[1] + f[1] * 1.5]] : [[s.at[0], y + upOf(s), s.at[1]], mid, [s.at[0] + f[0] * 0.5, y + 0.1, s.at[1] + f[1] * 0.5]];
   const inside = (b, p, pad) => p[0] > b.x0 - pad && p[0] < b.x1 + pad && p[1] > b.y0 - pad && p[1] < b.y1 + pad && p[2] > b.z0 - pad && p[2] < b.z1 + pad;
   const things = world.blocks.filter(b => ['item', 'rail', 'banister'].includes(b.kind) && !body.some(p => inside(b, p, 0.15)));
   let best = null, most = -Infinity;
@@ -83,7 +85,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
     if (!up && camera.zoom > 0 !== out) aim();                       // the view was switched in the seat
     const was = smooth(turned), m = middleOf(s), away = camera.zoom ? k : 0; turned = Math.min(1, turned + dt / seconds);
     if (!up) { camera.yaw += turnBy[0] * (smooth(turned) - was); camera.pitch += turnBy[1] * (smooth(turned) - was); }
-    camera.eye = mix(camera.tall, s.h + (camera.zoom ? m.up : UP[s.pose]) * camera.up); camera.aside = m.aside.map(v => v * away);
+    camera.eye = mix(camera.tall, s.h + (camera.zoom ? m.up : upOf(s)) * camera.up); camera.aside = m.aside.map(v => v * away);
     if (up && r.share === 0) { r.seat = null; camera.eye = camera.tall; camera.aside = [0, 0]; return false; }
     return true;
   };

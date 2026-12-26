@@ -1,17 +1,17 @@
 // What everyone feels like doing on their own, from 0 (never) to 100 (all the time), and the ways of being you can choose for them.
 // Wander's come from the notes about him: quiet, curious, happy to wander about and think. The others' are guesses from their rooms. All of them are one tap away from being different.
 export const SMALL = [['look', '四處看看'], ['think', '想事情'], ['read', '看書'], ['drink', '喝熱飲'], ['stretch', '伸懶腰'], ['yawn', '打呵欠'], ['hair', '撥頭髮'], ['sway', '輕輕搖擺']];
-export const TRIPS = [['stroll', '在屋裡走走'], ['window', '到窗邊看雪'], ['fire', '去壁爐取暖'], ['social', '找其他人聊天']];
+export const TRIPS = [['stroll', '在屋裡走走'], ['window', '到窗邊看雪'], ['fire', '去壁爐取暖'], ['social', '找其他人聊天'], ['games', '去遊戲室玩']];
 export const YOU = [['greet', '跟你打招呼'], ['follow', '跟著你']];
 export const LUMO = [['sleep', '睡覺'], ['lie', '趴著和坐著'], ['hover', '飛來飛去'], ['visit', '來找你'], ['follow', '跟著你']];
 
-const order = ['lively', 'look', 'think', 'read', 'drink', 'stretch', 'yawn', 'hair', 'sway', 'stroll', 'window', 'fire', 'social', 'greet', 'follow'], person = (...v) => Object.fromEntries(order.map((k, i) => [k, v[i]]));
+const order = ['lively', 'look', 'think', 'read', 'drink', 'stretch', 'yawn', 'hair', 'sway', 'stroll', 'window', 'fire', 'social', 'games', 'greet', 'follow'], person = (...v) => Object.fromEntries(order.map((k, i) => [k, v[i]]));
 export const HABITS = {
-  //              lively look think read drink stretch yawn hair sway stroll window fire social greet follow
-  wander: person(45, 60, 75, 35, 30, 20, 15, 5, 5, 75, 55, 25, 15, 40, 10),
-  lotus: person(40, 30, 30, 75, 45, 10, 10, 55, 20, 35, 65, 20, 35, 50, 0),
-  daisy: person(35, 30, 20, 30, 60, 50, 60, 10, 30, 35, 20, 70, 45, 55, 0),
-  metachan: person(35, 35, 35, 40, 55, 5, 0, 15, 10, 40, 70, 25, 35, 60, 0),
+  //              lively look think read drink stretch yawn hair sway stroll window fire social games greet follow
+  wander: person(45, 60, 75, 35, 30, 20, 15, 5, 5, 75, 55, 25, 15, 40, 40, 10),
+  lotus: person(40, 30, 30, 75, 45, 10, 10, 55, 20, 35, 65, 20, 35, 25, 50, 0),
+  daisy: person(35, 30, 20, 30, 60, 50, 60, 10, 30, 35, 20, 70, 45, 55, 55, 0),
+  metachan: person(35, 35, 35, 40, 55, 5, 0, 15, 10, 40, 70, 25, 35, 30, 60, 0),
   lumo: { sleep: 50, lie: 50, hover: 50, visit: 50, follow: 0 },
 };
 export const MODES = [
@@ -27,7 +27,7 @@ export function createHabits({ store = globalThis.localStorage, first = 'own' } 
   const made = (id, mode) => {
     const own = HABITS[id]; if (mode === 'own') return own; if (mode === 'custom') return { ...own, ...of(id).custom };
     if (id === 'lumo') return { calm: { sleep: 80, lie: 70, hover: 12, visit: 15, follow: 0 }, busy: { sleep: 8, lie: 30, hover: 100, visit: 100, follow: 0 }, follow: { ...own, follow: 100 } }[mode];
-    if (mode === 'calm') return { ...own, lively: 20, stroll: 0, window: 0, fire: 0, social: 0, follow: 0 };
+    if (mode === 'calm') return { ...own, lively: 20, stroll: 0, window: 0, fire: 0, social: 0, games: 0, follow: 0 };
     if (mode === 'busy') return Object.fromEntries(Object.entries(own).map(([k, v]) => [k, k === 'lively' ? 95 : k === 'follow' ? v : clamp(v * 0.5 + 45)]));
     return { ...own, lively: Math.max(50, own.lively), follow: 100 };
   };
