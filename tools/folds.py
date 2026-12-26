@@ -13,7 +13,7 @@ for p in parts:
     i = get(p, 'idx', np.uint16 if len(v) < 65536 else np.uint32).reshape(-1, 3); n = get(p, 'nor', np.int8).reshape(-1, 3) / 127.0
     mesh.append((p['name'], v, i, n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)))
 solid = [m for m in mesh if m[0] not in SKIP]; V, F = [], []
-for _, v, i, _ in solid: F.append(i + at); V.append(v); at += len(v)
+for _, v, i, _ in solid: F.append(i.astype(np.int64) + at); V.append(v); at += len(v)
 ray = RayMeshIntersector(trimesh.Trimesh(np.vstack(V), np.vstack(F), process=False))
 k = np.arange(RAYS) + 0.5; r, a = np.sqrt(k / RAYS), k * np.pi * (3 - 5 ** 0.5); ball = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - k / RAYS)]
 out = []
