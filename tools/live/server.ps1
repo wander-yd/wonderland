@@ -93,7 +93,8 @@ public class HouseServer {
       file = Path.GetFullPath(Path.Combine(from0, name.Replace('/', Path.DirectorySeparatorChar)));
     } catch (Exception) { }
     if (file == null || !file.StartsWith(from0, StringComparison.OrdinalIgnoreCase) || !File.Exists(file)) { byte[] no = Encoding.ASCII.GetBytes("not found"); Send(net, "404 Not Found", "text/plain", no, 0, no.Length, "", head); return; }
-    byte[] data = File.ReadAllBytes(file); string type; if (!Types.TryGetValue(Path.GetExtension(file), out type)) type = "application/octet-stream";
+    byte[] data = File.ReadAllBytes(file); if (file == Path.Combine(from0, "index.html")) data = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(data).Replace("<head>", "<head><meta name=\"wonderland-live\" content=\"1\">"));      // tells the house that the camera can connect here
+    string type; if (!Types.TryGetValue(Path.GetExtension(file), out type)) type = "application/octet-stream";
     long from = 0, to = data.Length - 1;
     if (range != null && range.StartsWith("bytes=") && range.IndexOf(',') < 0 && data.Length > 0) {          // Safari on a phone asks for sound in parts
       string[] r = range.Substring(6).Split('-'); long a, b;

@@ -2,7 +2,7 @@
 // on the website there is nothing to connect to, so the rows stay away.
 import { t, say } from '../words.js';
 import { createLive } from './live.js';
-const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, KEY = 'wonderland:live', PARTS = [['face', '表情'], ['head', '轉頭'], ['arms', '手臂'], ['mirror', '像照鏡子（你的左手是角色的右手）']];
+const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, KEY = 'wonderland:live', PARTS = [['face', '表情'], ['head', '轉頭'], ['arms', '手臂'], ['hands', '手指'], ['mirror', '像照鏡子（你的左手是角色的右手）']];
 
 export function addLive({ menu, who, player, camera, rest }) {
   const live = createLive(); let offer = null, moving = null, hook = null, was = false, source = null;
@@ -24,7 +24,8 @@ export function addLive({ menu, who, player, camera, rest }) {
   // You look at them from the front, from close by, as in a video call.
   function front() { camera.yaw = rest.seat ? rest.seat.facing : player.facing; camera.pitch = 0.05; camera.zoom = 1.3; }
 
-  const own = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  // The little server puts this mark in the page it serves; no other place is asked.
+  const own = !!document.querySelector('meta[name=wonderland-live]');
   async function ask() { try { const r = await fetch('/__live/state', { cache: 'no-store' }); if (!r.ok || !/json/.test(r.headers.get('content-type'))) return null; return await r.json(); } catch { return null; } }
   async function look() { const next = await ask(); if (JSON.stringify(next) !== JSON.stringify(offer)) { offer = next ?? offer; menu.refresh(); } }
   if (own) ask().then(o => { if (!o) return; offer = o; menu.refresh(); setInterval(look, 5000); source = new EventSource('/__live/events'); source.onmessage = e => { try { live.take(JSON.parse(e.data)); } catch { /* not for us */ } }; });
