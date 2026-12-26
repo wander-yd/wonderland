@@ -185,10 +185,10 @@ const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit', 'flow', 'skin']), 
 const jacket = B => refit({ who: 'wander', art: 'wander/', bones: 'wander/wander', pieces: ['wander/wander'], pick: p => !HEAD.has(p.name) && (p.name === 'neck' ? { skin: true, test: (b, x, y) => y < 1.415 } : p.name === 'flat' ? (b, x, y) => body(b) && y < 1.446 : true),
   slot: (n, b, y) => n === 'gloss' ? 'neck' : n === 'neck' || n === 'shirt' ? 'top' : n === 'leg' || n === 'plain' ? 'bottom' : low(b, y) ?? 'outer' }, B);
 const uniform = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her', pieces: ['lotus/six/uniform'], pick: p => p.name === 'skin' ? { skin: true, test: b => !arms.test(b) } : true,
-  slot: (n, b, y) => n === 'skin' ? 'skin' : n === 'bow' ? 'neck' : n === 'sock' || /^lowerLeg/.test(b) || n !== 'skirt' && y > 0.3 && y < 0.6 ? 'legs' : n === 'skirt' ? 'bottom' : low(b, y, 0.95) ?? 'top' }, B);
+  slot: (n, b, y) => n === 'skin' ? 'skin' : n === 'bow' ? 'neck' : n === 'sock' || /^lowerLeg/.test(b) || n !== 'skirt' && y > 0.35 && y < 0.68 ? 'legs' : n === 'skirt' ? 'bottom' : low(b, y, 0.986) ?? 'top' }, B);
 // Metachan has wings already, and one pair of them is enough. The gloves cover the hands of whoever wears them, see `gloves` below.
 const gown = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her-gown', pieces: ['lotus/six/gown'], carry: B.winged ? undefined : /^(wing|tail)[LR]$/, pick: p => p.name === 'wing' ? !B.winged : p.name === 'satin' ? b => !/^hand/.test(b) : !B.winged || p.name !== 'stroke' || (b => !/^(wing|tail)/.test(b)),
-  slot: (n, b, y, set, x) => /^(wing|tail)/.test(b) ? 'back' : b === 'head' ? 'head' : /^(hand|lowerArm)/.test(b) ? side('hand', x) : /^lowerLeg/.test(b) ? 'shoes' : ['silver', 'drape', 'under'].includes(n) && b === 'hips' ? 'bottom' : low(b, y, 1.0) ?? 'top' }, B);
+  slot: (n, b, y, set, x) => /^(wing|tail)/.test(b) ? 'back' : b === 'head' ? 'head' : /^(hand|lowerArm)/.test(b) ? side('hand', x) : /^lowerLeg/.test(b) ? 'shoes' : ['silver', 'drape', 'under'].includes(n) && b === 'hips' ? 'bottom' : low(b, y, 1.027) ?? 'top' }, B);
 const dress = B => refit({ who: 'metachan', art: 'metachan/', bones: 'metachan/base', pieces: ['metachan/dress'], pick: p => p.name === 'skin' ? 'skin' : true,
   slot: (n, b, y) => n === 'skin' || /^lowerLeg/.test(b) ? 'shoes' : n === 'skirt' ? 'bottom' : low(b, y, 1.0) ?? 'top' }, B);
 // Off the shoulder on Daisy; everyone else wears a black top and leggings under it.
