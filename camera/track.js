@@ -39,13 +39,14 @@ const turnOf = points => { const l = points[11], r = points[12]; return Math.ata
 // How the upper body leans and turns: [to their left, forward, to their right side], in degrees, next to how it was at rest. body: straightened points; spot: from spotOf, now and at rest.
 const LONG = 0.55, HIGH = 0.72;       // metres from the waist to the shoulders and to the face, about: sideways the shoulders tell, ahead the size of the face
 export const spotOf = (place, flat, aspect) => { if (!place || !flat || Math.min(flat[11].visibility ?? 1, flat[12].visibility ?? 1) < 0.5) return null; const far = 0.18 * LENS / place.high, x = ((flat[11].x + flat[12].x) / 2 - 0.5) * aspect / LENS, y = (0.5 - (flat[11].y + flat[12].y) / 2) / LENS; return [x * far, y * far, -far]; };       // the middle of the shoulders, in metres from the camera; a face is about 18 cm high
+const TURNS = 1.5;       // the tracker sees less of a turn than there is, because it guesses how far away each shoulder is
 const LENS = 0.9;        // how far the camera's lens sees: the distance at which the picture is as high as what it shows. Tablets are near this.
 export function bodyOf(points, spot, rest) {
   if (!points || !rest?.turn || !rest.spot || !spot) return null;
   // What the trackers call straight ahead is the line from the camera to you, not the middle of the picture.
   const one = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, z = one(rest.spot.map(x => -x)), x = one([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], [side, , ahead] = seenFrom(axesOf(rest.turn), seenFrom([x, y, z], spot.map((v, i) => v - rest.spot[i])));
   const turn = turnOf(points) * D; if (Math.abs(turn) > 80) return null;       // taken for someone seen from behind
-  return [Math.sign(turn) * Math.max(0, Math.abs(turn) - 3) * 0.85, Math.atan(ahead / HIGH) * D, -Math.atan(side / LONG) * D].map(x => Math.round(x * 10) / 10);
+  return [Math.sign(turn) * Math.max(0, Math.abs(turn) - 2) * TURNS, Math.atan(ahead / HIGH) * D, -Math.atan(side / LONG) * D].map(x => Math.round(x * 10) / 10);
 }
 
 // Which way the upper and the lower arms point, from MediaPipe's points in metres. The body may stand askew to the camera; the arms are told from the chest.
