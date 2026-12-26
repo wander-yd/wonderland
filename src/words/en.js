@@ -68,6 +68,10 @@ export default {
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
+  '鏡頭動捕': 'Camera motion capture', '鏡頭': 'Camera', '面對面看': 'Face to face', '重新對正': 'Look straight and reset', '表情': 'Expression', '轉頭': 'Head', '手臂': 'Arms', '手指': 'Fingers', '像照鏡子（你的左手是角色的右手）': 'Like a mirror (your left hand is the right one here)',
+  '連上了，角色正在跟着你動。': 'Connected. The character moves with you.', '等待鏡頭連線……': 'Waiting for the camera…', '這台電腦沒有連上 Wi-Fi，平板找不到它。': 'This computer is not on Wi-Fi, so the tablet can’t find it.', '平板掃描用的圖': 'Code to scan with the tablet',
+  '用平板或手機掃描這張圖。瀏覽器會說「不是私人連線」，因為憑證是這台電腦自己做的：按「進階」，再按「繼續前往」。然後打開鏡頭。': 'Scan this with a tablet or phone. The browser says “not private”, because this computer made the certificate itself: press “Advanced”, then “Proceed”. Then open the camera.',
+  '你的表情': 'Your expression', '做表情': 'Make a face', '5 微笑、6 驚訝、7 難過、8 生氣、9 自然': '5 smile, 6 surprise, 7 sad, 8 angry, 9 natural', '選單「動作」的「你的表情」': '“Your expression” under “Motions” in the menu', '自然': 'Natural', '微笑': 'Smile', '驚訝': 'Surprise', '難過': 'Sad', '生氣': 'Angry',
   '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
   '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat', '牽手': 'Hold hands', '牽小手': 'Take paw', '放手': 'Let go', '抱起來': 'Pick up', '放下': 'Put down',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
@@ -116,5 +120,7 @@ export default {
   // The apps: a newer version
   '有新版本': 'New version', '下載': 'Download', '以後再說': 'Later',
   // Jumping, crouching, lying down
+  '升高': 'Go up', '下降': 'Go down', '當 Lumo 的時候': 'While you are Lumo', '按住空白鍵升高，按住 X 下降': 'Hold Space to go up, hold X to go down', '到了地面就用走的，按空白鍵再飛起來': 'On the floor Lumo walks; Space takes off again', 'Z 趴在地上': 'Z lies down on the floor',
+  '按住右邊的向上、向下按鈕升高、下降': 'Hold the up or down button at the right', '到了地面就用走的，點向上再飛起來': 'On the floor Lumo walks; tap up to take off again', '「趴下」按鈕趴在地上': 'The lie-down button lies down on the floor', '按住空白鍵升高，按住 X 下降，到了地面就用走的': 'Hold Space to go up and X to go down; on the floor Lumo walks', '按住右邊的向上、向下按鈕升降，到了地面就用走的': 'Hold the up and down buttons at the right; on the floor Lumo walks',
   '跳': 'Jump', '趴下': 'Lie face down', '蹲下、趴下': 'Crouch, lie face down', 'X 蹲下，Z 趴下，再按一次起來': 'X to crouch, Z to lie down, again to get up', '空白鍵': 'Space', '右邊的「跳」按鈕': 'The jump button at the right', '右邊的「蹲下」「趴下」按鈕，再按一次起來': 'The crouch and lie-down buttons at the right, again to get up',
 };
