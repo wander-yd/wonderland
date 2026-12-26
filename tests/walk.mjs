@@ -1,4 +1,4 @@
-// node tests/walk.mjs [number]: the house with every changing room in its first, second, third or fourth look (0 to 3)
+// node tests/walk.mjs [number]: the house with every changing room in its first to fifth look (0 to 4)
 // 1. Explores every spot a walker can reach and checks each room is among them.
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.

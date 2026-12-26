@@ -4,7 +4,7 @@
 //   tv.pick(file)      plays a video from the player's device. It is only opened here, never sent or kept: after a reload it has to be chosen again.
 import { foxes, lastTrain } from './films.js';
 
-export const MODES = [['off', '關'], ['game', '遊戲'], ['film', '電影'], ['own', '自己的影片']];
+export const MODES = [['off', '關'], ['game', '遊戲'], ['film', '電影'], ['own', '我的影片']];
 export const nameOf = mode => MODES.find(([m]) => m === mode)[1];
 const KEY = 'wonderland:tv', KEPT = ['off', 'game', 'film'], HEARD = 11;      // metres: further off than this a video waits
 

@@ -7,6 +7,8 @@ import { createMind, SPOTS } from '../src/lumo/mind.js';
 import { styles } from '../src/game/styles.js';
 import { upstairs } from '../src/room/shapes-of.js';
 import * as games from '../src/game/games.js';
+import { foxes, lastTrain, FILM } from '../src/game/films.js';
+import { createTv } from '../src/game/tv.js';
 
 const spot = SPOTS.find(s => s.id === 'pool'), world = buildWorld(), mind = createMind(world, { random: () => 0.5 }); let put = null;
 for (const { id, zh } of styles) {
@@ -20,5 +22,11 @@ for (const { id, zh } of styles) {
 }
 // The games run on numbers alone, so a canvas that writes nothing down is enough.
 const g = new Proxy({}, { get: (o, k) => k in o ? o[k] : (...a) => { for (const v of a) if (typeof v === 'number') assert(Number.isFinite(v), `${String(k)} got ${v}`); return { addColorStop() {} }; }, set: (o, k, v) => { o[k] = v; return true; } });
-for (const [name, draw] of Object.entries(games)) for (const t of [0, 0.4, 7.77, 123.4, 86400]) assert.doesNotThrow(() => draw(g, 256, 256, t), name);
-console.log(`game room: ${styles.length} looks, Lumo and the way through are fine, ${Object.keys(games).length} games play`);
+for (const [name, draw] of Object.entries({ ...games, foxes, lastTrain })) for (const t of [0, 0.4, 7.77, FILM * 0.3, FILM * 0.6, FILM * 0.99, 123.4, 86400]) assert.doesNotThrow(() => draw(g, 256, 256, t), name);
+// The television: round and round, kept for the next visit, and your own video stays on this device: it is closed for the next one, waits when you are far and is never kept.
+const kept = new Map(), store = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, clips = [], open = async f => { if (f.bad) throw new Error('no'); const c = { shut: false, video: { paused: true, volume: 1, async play() { this.paused = false; }, pause() { this.paused = true; } }, close() { this.shut = true; } }; clips.push(c); return { video: c.video, close: () => c.close() }; };
+const tv = createTv({ store, open }); assert.equal(tv.mode, 'game'); assert.deepEqual([tv.next() && tv.mode, tv.next() && tv.mode, tv.next() && tv.mode], ['film', 'off', 'game']); assert(!tv.set('own') && tv.mode === 'game', 'a video nobody chose');
+await assert.rejects(tv.pick({ name: 'x', bad: true })); assert(tv.mode === 'game' && !tv.own); await tv.pick({ name: 'trip.mp4' }); assert(tv.mode === 'own' && !clips[0].video.paused);
+tv.update({ here: true, far: 2 }); assert.equal(clips[0].video.volume, tv.loud); tv.update({ here: true, far: 8 }); assert(clips[0].video.volume < tv.loud / 2); tv.update({ here: true, far: 2, sound: false }); assert.equal(clips[0].video.volume, 0); tv.update({ here: true, far: Infinity }); assert(clips[0].video.paused, 'it plays on upstairs'); tv.update({ here: true, far: 2 }); assert(!clips[0].video.paused); tv.update({ here: false, far: 2 }); assert(clips[0].video.paused);
+await tv.pick({ name: 'two.mp4' }); assert(clips[0].shut && !clips[1].shut); tv.set('film'); assert(clips[1].video.paused); assert(![...kept.values()].join().includes('mp4')); tv.set('own'); assert.equal(createTv({ store, open }).mode, 'film');
+console.log(`game room: ${styles.length} looks, Lumo and the way through are fine, ${Object.keys(games).length} games play, the television works`);

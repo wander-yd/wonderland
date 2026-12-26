@@ -129,7 +129,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     const id = name.slice(2), c = motions()?.get(id); if (!c) return 0; a.play2(motions().player(id, { loop: false })); return c.seconds ?? 4;
   }
   function* small(r, name = chance(wants(r))) {
-    const a = acts(r), s = habits.now(r.id); if (a && name) { r.state = 'idle'; if (name === 'read') r.look = null; yield* wait(r, start(a, name)); r.look = undefined; if (name === 'play') return; }
+    const a = acts(r), s = habits.now(r.id); if (a && name) { r.state = 'idle'; if (name === 'read') r.look = null; let left = start(a, name); if (name === 'play') { while ((left -= r.dt) > 0 && watching(r.rest.seat)?.mode === 'game') yield; if (left > 0) a.stop(); return; } yield* wait(r, left); r.look = undefined; }      // the controller goes away when something else is on
     r.state = 'free'; yield* wait(r, mix(22, 3.5, s.lively / 100) * between(0.6, 1.4) / calm); r.state = 'idle';
   }
   const tripsOf = s => [['stroll', s.stroll], ['window', s.window], ['fire', s.fire], ['social', s.social], ['games', s.games], ['follow', s.follow]];
