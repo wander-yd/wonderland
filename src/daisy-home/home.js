@@ -1,12 +1,11 @@
 // Daisy at home: her place on the sofa by the fire, in the light of the room.
 // She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
-import { feel as feelSky } from '../sky/sky.js';
+import { createFelt, measure, tone, lean } from '../around.js';
 import * as THREE from 'three';
 import { glass } from '../mirror.js';
 import { inSight } from '../unseen.js';
 import { soak } from '../turns.js';
 import { thin } from '../detail.js';
-import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
 import { createPlace, createSeating } from '../place.js';
 import { createDaisy } from './daisy.js';
@@ -26,7 +25,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : PLACE.y, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y), tread: (x, z, y) => mine || abroad ? real.tread(x, z, y) : undefined, soft: (x, z, y) => mine || abroad ? real.soft(x, z, y) : 0 });
   const make = look => createDaisy(ground, calm, look), take = l => { her = l; group = l.group; scene.add(group); group.visible = false; l.motion.onStep(() => { if (mine) stepped(); }); };
   let her, group; take(await make(look));
-  const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(PLACE.x, 0.8, PLACE.z + 0.2), 1.05);
+  const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), felt = createFelt(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(PLACE.x, 0.8, PLACE.z + 0.2), 1.05);
 
   const door = () => ({ x: PLACE.x + Math.sin(PLACE.facing) * STEP, y: PLACE.y, z: PLACE.z + Math.cos(PLACE.facing) * STEP, facing: PLACE.facing }), spot = () => abroad ? { ...her.body } : door();
   function settle() { const { x, y, z, facing } = door(); her.place(x, y, z, facing); if (sits && !risen) { her.sit(PLACE); soak(120, () => her.update(1 / 60)); } }
@@ -47,13 +46,10 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // The lamps and the fire that reach her. Her colours skip the house's film look, like Wander's.
   function feel(dt) {
     if ((wait -= dt) <= 0) {
-      wait = 0.5; const p = [her.body.x, her.body.y + (her.seated ? 0.85 : 1.2), her.body.z + 0.1]; sum.setRGB(0.05, 0.05, 0.06); dir.set(0, 0.05, 0);
-      for (const [s, c] of [...sources.map(s => [s, s.c]), [flame, FIRE]]) { const e = tracer.lamp(p, null, s); if (!e) continue; sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; dir.addScaledVector(way.set(s.x - p[0], s.y - p[1], s.z - p[2]).normalize(), e); }
-      feelSky(tracer, p, sum, dir);
-      const grey = Math.max(0.02, sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11); sum.multiplyScalar(1 / grey).lerp(own, 0.72).multiplyScalar(Math.min(1, 0.56 + 0.5 * grey)); dir.normalize();
+      wait = 0.5; const p = [her.body.x, her.body.y + (her.seated ? 0.85 : 1.2), her.body.z + 0.1]; tone(measure(tracer, p, felt).sum, own, 0.25, 0.42, 0.62, 1, sum);
     }
     const k = lit ? 1 - Math.exp(-dt * 4) : 1; light.lerp(sum, k); her.setLight(light); lit = true;
-    to.copy(lens.position).sub(group.position).setY(0).normalize().multiplyScalar(0.5).add(dir); to.y = Math.max(to.y, 0.35); her.sun.value.lerp(to.normalize(), k).normalize();
+    to.copy(lens.position).sub(group.position).setY(0).normalize().multiplyScalar(0.5).add(felt.dir); to.y = Math.max(to.y, 0.35); her.sun.value.lerp(to.normalize(), k).normalize(); lean(her.sun, felt, k);
   }
   // eyes: how high yours are above your feet.
   function update(dt, player, eyes, watch) {

@@ -167,6 +167,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，畫在描邊的裏面，只在高畫質、走近時才有；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
 
+`src/around.js` 讓角色接到房間的光：算出站的地方有多亮、是甚麼顏色、從哪一邊來，所以靠壁爐的一邊會變暖，靠窗的一邊偏冷，背光時邊緣有一圈光。為了保持手繪感，明暗是一級一級的，只有顏色慢慢變，臉上不分級，描邊也會跟着沾一點光。最上面的數字可以自己調：`SIDES` 是兩側差多少，`DARK` 是暗的一邊有多暗，`STEPS` 是分幾級，`RIM` 是邊緣光多亮，`LINE` 是描邊沾多少光。改完重新整理就看得到，不用烘焙。`src/grounded.js` 畫腳下和坐着的地方的影子。
+
 `src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。
 
 ## 捏角色和衣服
@@ -386,7 +388,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `pose` `life` | 姿勢、日常 |
-| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣 |
+| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
 | `guest` | 上傳的模型 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |

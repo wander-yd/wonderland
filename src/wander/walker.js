@@ -1,6 +1,7 @@
 // Wander: puts his figure where the player is, or where he is at home (home.js), in the light of the room he stands in.
 import { readModel } from '../model.js';
 import * as THREE from 'three';
+import { tone, lean } from '../around.js';
 import { GROUND_Y } from '../world.js';
 import { FLOOR_Y } from '../layout.js';
 import { snowY } from '../house.js';
@@ -65,11 +66,11 @@ export async function createWander(world, calm = 1, shape = null) {
   const light = new THREE.Color(1, 1, 1), want = new THREE.Color(), own = new THREE.Color(1, 0.96, 0.92), to = new THREE.Vector3(); let lit = false;
   // His colours skip the house's film look, which would bleach his skin and the purple.
   // sum and dir: the lamps that reach him, as main.js already works them out.
-  function feel(dt, { sum, dir }, eye) {
-    const grey = Math.max(0.02, sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11), k = lit ? 1 - Math.exp(-dt * 4) : 1;
-    want.copy(sum).multiplyScalar(1 / grey).lerp(own, 0.55).multiplyScalar(Math.min(1, 0.36 + 0.6 * grey)); light.lerp(want, k); fig.setLight(light); lit = true;
+  function feel(dt, felt, eye) {
+    const { sum, dir } = felt, k = lit ? 1 - Math.exp(-dt * 4) : 1;
+    light.lerp(tone(sum, own, 0.2, 0.36, 0.72, 1, want), k); fig.setLight(light); lit = true;
     to.copy(eye).sub(group.position).setY(0).normalize().multiplyScalar(0.35).add(dir); to.y = Math.max(to.y, 0.35); to.normalize();      // some of it always comes from where you look
-    fig.sun.value.lerp(to, k).normalize();
+    fig.sun.value.lerp(to, k).normalize(); lean(fig.sun, felt, k);
   }
   const seating = createSeating(world);
   // How the extension can lie at this seat: beside him where the seat goes on, otherwise over the chair's back.
