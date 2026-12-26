@@ -8,6 +8,8 @@ import * as daisy from './daisy/styles.js';
 import { hangRibbons } from './daisy/ribbons.js';
 import * as metachan from './meta/styles.js';
 import { hangRings } from './meta/rings.js';
+import * as game from './game/styles.js';
+import { hangPlaque } from './game/plaque.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
@@ -70,6 +72,7 @@ const rooms = [
   { id: 'lotus', zh: 'Lotus 的臥室', set: lotus, sign: hangPicture },
   { id: 'daisy', zh: 'Daisy 的臥室', set: daisy, sign: hangRibbons },
   { id: 'reserved', zh: 'Metachan 的臥室', set: metachan, sign: hangRings },
+  { id: 'game', zh: '遊戲室', set: game, sign: hangPlaque },
 ];
 await Promise.all(rooms.map(async r => {
   const look = await r.set.load(wish.get(r.id) ?? r.set.chosen()).catch(() => r.set.load(r.set.styles[0].id));
@@ -185,7 +188,7 @@ async function changeRoom(r, id) {
     if (inside(r)) veil.classList.add('on');
     const [look] = await Promise.all([r.set.load(id), new Promise(k => setTimeout(k, quick ? 60 : veil.classList.contains('on') ? 380 : 0))]);
     if (inside(r)) rest.leave();                                     // the seat may be gone in the next look
-    r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
+    r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); if (r.id === 'game') lumo?.mind.learn(); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
   } finally { veil.classList.remove('on'); turning = false; swapText = ''; menu.refresh(); }
 }
 const near = () => rest.seat ? undefined : rooms.find(r => r.set.inReach(player));
@@ -254,7 +257,7 @@ menu.add({ tab: 'rooms', kind: 'pick', zh: 'Wander', when: () => npc('wander'), 
 
 // eye: how high the eyes are in metres, a little under the real ones, as the camera has always been for Wander.
 cast.add({ id: 'wander', zh: 'Wander', eye: 1.5, home: wanderReady, place: wandersPlace });
-cast.add({ id: 'lotus', zh: 'Lotus', eye: 1.42, home: homeReady });
+cast.add({ id: 'lotus', zh: 'Lotus', eye: 1.44, home: homeReady });
 cast.add({ id: 'daisy', zh: 'Daisy', eye: 1.48, home: daisyReady, place: daisysPlace });
 cast.add({ id: 'metachan', zh: 'Metachan', eye: 1.6, home: metachanReady });
 cast.add({ id: 'lumo', zh: 'Lumo', eye: 1.2, up: 0.45, home: lumoReady });
@@ -312,7 +315,7 @@ function step(dt) {
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  offer(); lifePage.update(); offerSwap(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time); fridge.update(dt, player, quick); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  offer(); lifePage.update(); offerSwap(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.

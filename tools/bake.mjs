@@ -12,10 +12,11 @@ import { fridge, swingPoint, swingWay } from '../src/kitchen/kitchen.js';
 import { styles as lotus } from '../src/room/styles.js';
 import { styles as daisy } from '../src/daisy/styles.js';
 import { styles as metachan } from '../src/meta/styles.js';
+import { styles as game } from '../src/game/styles.js';
 import { shapesOf } from '../src/room/shapes-of.js';
 
 // Every room that can change: the folder under src, and its looks.
-export const SETS = { room: lotus, daisy, meta: metachan };
+export const SETS = { room: lotus, daisy, meta: metachan, game };
 export const NO_LIGHT = new Set(['glass', 'glow', 'contact']);
 const pack = a => Buffer.from(a.buffer ?? a, a.byteOffset ?? 0, a.byteLength ?? a.length).toString('base64');
 export function fingerprint(groups, lamps = []) {

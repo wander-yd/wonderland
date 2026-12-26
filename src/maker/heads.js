@@ -7,7 +7,7 @@ import { HAIR_FIT, FACE_FIT } from './look.js';
 // chin and crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture.
 const HEADS = {
   wander: { files: ['wander/wander'], art: 'wander/', shut: 'shut.webp', chin: 1.4602, crown: 1.6766, half: 0.0604, back: -0.0714, front: 0.0879, skin: '#f1dccf' },
-  lotus: { files: ['lotus/six/her'], art: 'lotus/', shut: 'shut.webp', chin: 1.3858, crown: 1.6463, half: 0.0834, back: -0.1009, front: 0.1017, skin: '#fbe9da' },
+  lotus: { files: ['lotus/six/her'], art: 'lotus/', shut: 'shut.webp', chin: 1.3883, crown: 1.6227, half: 0.0751, back: -0.0952, front: 0.0872, skin: '#fbe9da' },
   daisy: { files: ['daisy-home/base'], art: 'daisy-home/', shut: 'shut.webp', chin: 1.4454, crown: 1.6298, half: 0.0699, back: -0.0737, front: 0.0860, skin: '#ab897b' },
   metachan: { files: ['metachan/base'], art: 'metachan/', shut: 'shut.webp', chin: 1.4000, crown: 1.5898, half: 0.0620, back: -0.0765, front: 0.0765, skin: '#feeedd' },
   a: { files: ['bases/a/base'], art: 'bases/a/', shut: 'face-shut.webp', chin: 1.4514, crown: 1.6500, half: 0.0725, back: -0.0782, front: 0.0908, skin: '#e6d5cd', drawn: true },
@@ -19,14 +19,18 @@ const HEADS = {
   cat: { files: ['maker/hair/cat'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   short: { files: ['maker/hair/short'], art: 'maker/hair/', chin: 1.4962, crown: 1.7496, half: 0.0914, back: -0.0995, front: 0.1277 },
   duo: { files: ['maker/hair/duo'], art: 'maker/hair/', chin: 1.6242, crown: 1.8683, half: 0.0883, back: -0.0988, front: 0.1200 },
+  curls: { files: ['maker/hair/curls'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
+  quiff: { files: ['maker/hair/quiff'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
+  waves: { files: ['maker/hair/waves'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
 };
-export const HAIR = ['wander', 'lotus', 'daisy', 'metachan', 'shino', 'twin', 'cat', 'short', 'duo'], FACES = ['wander', 'lotus', 'daisy', 'metachan', 'a', 'b', 'c'], EYES = FACES, MOUTHS = FACES;
+export const HAIR = ['wander', 'lotus', 'daisy', 'metachan', 'shino', 'twin', 'cat', 'short', 'duo', 'curls', 'quiff', 'waves'], FACES = ['wander', 'lotus', 'daisy', 'metachan', 'a', 'b', 'c'], EYES = [...FACES, 'amber', 'coral', 'blue', 'round', 'droopy', 'fierce', 'heart', 'dot'], MOUTHS = [...FACES, 'smile', 'sad', 'open', 'grin'];
 // The colours each head of hair has by itself. streak: how much a point has of the second one, by its colour (linear), or by how far down it is: 0 at the ears, 1 at the ends.
 const TINTS = {
   wander: { second: '#a99bb5', gain: 1.5, streak: ([, g, b]) => smooth(0.08, 0.3, (b - g) / (b + 1e-4)) },
   daisy: { second: '#a82f55', gain: 1.05, streak: ([r, g]) => smooth(0.1, 0.18, r) * smooth(0.7, 0.86, 1 - g / (r + 1e-4)) },
   lotus: { main: '#30303c', ends: true }, metachan: { main: '#eef0f8', ends: true },
   shino: { main: '#1e283b', ends: true }, twin: { main: '#25212b', ends: true }, short: { main: '#25202a', ends: true },
+  curls: { main: '#b5522f', ends: true }, quiff: { main: '#2b2526', ends: true }, waves: { main: '#dcb878', ends: true },
   cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smooth(0.2, 0.4, r) }, duo: { main: '#e1b8a0', second: '#7f3db2', gain: 1, streak: ([r, , b]) => smooth(0, 0.3, (b - r) / (b + 1e-4)) },
 };
 const base = new URL('../', import.meta.url).href, files = new Map();
@@ -81,7 +85,7 @@ function portrait(who, tone, face, eyes, mouth, other, look, shut) {
     const F = PAINTED[face], H = HEADS[face], to = hex(tone), load = async (id, n) => createImageBitmap(await (await fetch(`${base}maker/faces/${id}/${n}.webp`)).blob()), [blank, eyed, lips] = await Promise.all([load(face, other && F.bare ? 'bare' : 'blank'), load(eyes, shut ? 'shut' : 'eyes'), load(mouth, 'mouth')]);
     const c = document.createElement('canvas'); c.width = F.w; c.height = F.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(blank, 0, 0);
     if (H.drawn || tone !== H.skin) { const d = g.getImageData(0, 0, F.w, F.h), D = d.data; if (H.drawn) for (let i = 0; i < D.length; i += 4) for (let a = 0; a < 3; a++) put(D, i + a, LIN[D[i + a]] * to[a]); else reskin(hex(H.skin), to, true)(D); g.putImageData(d, 0, 0); }
-    const size = id => { const P = PAINTED[id], r = H.half / HEADS[id].half; return [P, F.across * r / P.across, F.down * r / P.down]; }; g.imageSmoothingQuality = 'high';
+    const size = id => { const P = PAINTED[id], r = H.half / (P.half ?? HEADS[id].half); return [P, F.across * r / P.across, F.down * r / P.down]; }; g.imageSmoothingQuality = 'high';
     const [M, mx, my] = size(mouth), lip = f('mouth.all'); g.drawImage(lips, F.mid - M.mid * mx * lip, F.mouth - f('mouth.up') / 100 * F.down - M.mouth * my * lip, M.w * mx * lip, M.h * my * lip);
     const [E, ex, ey] = size(eyes); for (const s of [-1, 1]) {          // each eye by itself, round its own middle
       const x0 = s < 0 ? 0 : E.mid, w = s < 0 ? E.mid : E.w - E.mid; g.save(); g.translate(F.mid + s * (E.side * ex + f('eyes.apart') / 100 * F.across), F.eyes - f('eyes.up') / 100 * F.down); g.rotate(-s * f('eyes.tilt') * Math.PI / 180); g.scale(f('eyes.all'), f('eyes.all') * f('eyes.open'));

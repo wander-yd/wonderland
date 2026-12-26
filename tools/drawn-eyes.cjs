@@ -32,7 +32,7 @@ const shut = e => both(() => e.shut.map((d, i) => line(d, i ? 8 : 11)).join('') 
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1024, height: 1024 } }), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eyes-')), lines = {};
   const save = async (id, name, svg) => { await p.setContent(`<style>body{margin:0}</style><svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">${svg}</svg>`); fs.mkdirSync(path.join(dir, id), { recursive: true }); await p.screenshot({ path: path.join(dir, id, name + '.png'), omitBackground: true }); };
-  const at = { w: 1024, h: 1024, mid: MID, eyes: EYES, mouth: MOUTH, side: SIDE, across: 4956, down: 4973 };
+  const at = { w: 1024, h: 1024, mid: MID, eyes: EYES, mouth: MOUTH, side: SIDE, across: 4956, down: 4973, half: 0.0725 };
   for (const [id, e] of Object.entries(EYE)) { await save(id, 'eyes', open(id, e)); await save(id, 'shut', shut(e)); lines[id] = at; }
   for (const [id, svg] of Object.entries(LIPS)) { await save(id, 'mouth', `<g transform="translate(${MID} ${MOUTH})">${svg}</g>`); lines[id] = at; }
   await b.close(); execFileSync('python3', ['-c', `

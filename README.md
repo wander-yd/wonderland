@@ -31,6 +31,14 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `src/guest/` lets players bring their own model (.vrm or .glb) and play as it. `upload.js` adds the rows on the 角色 page of the menu and puts each model in the cast (`src/cast.js`), `load.js` opens the file, `bones.js` finds a person's bones by the names common tools use, `figure.js` moves the model with `src/wander/motion.js` through a hidden skeleton, `store.js` keeps the files in the player's own browser (IndexedDB). Nothing is sent to a server. A model without a person's skeleton follows as a whole and plays its own idle, walk and run clips. `node tests/guest.mjs` checks bone names and movement.
 - `vendor/three/addons` holds the loaders of the same three.js version, and `vendor/three-vrm` is three-vrm 3.7.0 by pixiv (MIT). Both are fetched only when needed, except the glTF loader.
 
+## The game room
+
+選單 > 佈置, or the plaque with four tiles over the low bookcase (E), changes the game room: `billiards` (the pool table), `arcade`, `esports` and `tabletop`. It works like the bedrooms (`src/room/room.js` puts a look on), with these differences:
+
+- `src/game/styles.js` is the list. Each look is one file next to it, with its light in `<look>-light.js` (`node tools/bake.mjs game/arcade` makes one again) and its picture for the menu in `pictures/`. `kit.js` has the walls, the floor, `stand()` for things against a wall, glowing bars and screens.
+- The room is downstairs, so a look exports `floor` and wraps its lists in `down()`.
+- `props()` may return a function that plays what is on the screens. The games in `games.js` are made up for this house; they play by themselves.
+- Lumo flies here. After a change `mind.learn()` shows him the new way round. Keep the corner towards the living room and the pet corner free: `node tests/game.mjs` checks it.
 ## Finish
 
 `src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
@@ -47,6 +55,10 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - Clothes are chosen and sized piece by piece in `src/wardrobe/page.js`, on the same page.
 - `page.js` is the page, `frame.js` the frame that transforms a thing on the picture. `src/bases/` holds the three base bodies.
 - After painting a face again: `python3 tools/face-layers.py <id>` cuts it into blank, eyes and mouth, `node tools/maker-cards.cjs` draws the small pictures. Skin parts keep their names, and a skin part's flat colour is the skin colour.
+- The library beyond the characters' own: hairstyles in `src/maker/hair/`, eyes and mouths in `src/maker/faces/`. Each is fetched only when someone chooses it. `src/maker/CREDITS.md` says where they come from; read the licence inside a file before adding it.
+- To add a hairstyle from a VRoid model: `python3 tools/vroid-hair.py model.vrm <id>`, then put the skull it prints into `HEADS`, the id into `HAIR` and its colours into `TINTS` (`heads.js`). To change or draw one of our own, edit its function in `tools/drawn-hair.py` and run it.
+- To add eyes: `node tools/vroid-eyes.cjs model.vrm <id> <half>` takes them from a VRoid model, `node tools/drawn-eyes.cjs` draws ours (eyes and mouths are a few lines each at its top). Then the id goes into `EYES` or `MOUTHS`.
+- Every new choice also needs its name in `page.js`, its English in `src/words/en.js` and its picture from `node tools/maker-cards.cjs`.
 - Test: `node tests/maker.mjs`.
 
 ## Clothes
@@ -88,3 +100,18 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 - Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.
 
 Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
+
+## Android and Windows apps
+
+`apps/` packs the same house into an APK and an EXE. Both work without the internet; `apps/check.mjs` compares every file in them with the ones the website serves. A release is the website, the APK and the EXE from one commit:
+
+1. Raise `version` in `package.json` (1.2.0; the last two parts stay below 100). A phone refuses an APK whose number did not go up.
+2. `apps/release.sh main <folder>` makes `Wonderland-<version>-unsigned.apk` and `Wonderland-<version>.exe`.
+3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
+4. Only when Andrew says so: deploy the website, and publish the two files.
+
+- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). No internet permission. The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
+- `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
+- The website, the APK and the EXE each keep their own looks, clothes and models.
+- New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.
+- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes. It publishes nothing.

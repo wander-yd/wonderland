@@ -1,0 +1,223 @@
+package app.wonderland.home;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Shows the house, which lies in assets/house, on the whole screen. Works without a network. */
+public class HouseActivity extends Activity {
+    // Android keeps this name for pages inside an app. The settings are stored under it: never change it.
+    static final String HOST = "appassets.androidplatform.net";
+    static final String START = "https://" + HOST + "/index.html";
+    static final int FILES = 1;
+    // Closes the menu if it is open, and says whether it did.
+    static final String CLOSE_MENU = "(function(){if(!document.body.classList.contains('menu'))return false;"
+            + "dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));"
+            + "return !document.body.classList.contains('menu')})()";
+
+    private WebView web;
+    private ValueCallback<Uri[]> asked;        // the page is waiting for the files you pick
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // to sit by the fire
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        open();
+    }
+
+    private void open() {
+        web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(0x1d, 0x27, 0x36));
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);          // where you were, and the menu's choices
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setSupportZoom(false);
+        web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Files());
+        setContentView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        fillScreen();
+        web.loadUrl(START);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void fillScreen() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus) fillScreen();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web == null) open(); else web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) web.onPause();        // no drawing and no sound while you are elsewhere
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        close();
+        super.onDestroy();
+    }
+
+    private void close() {
+        answerFiles(null);
+        if (web == null) return;
+        ViewGroup parent = (ViewGroup) web.getParent();
+        if (parent != null) parent.removeView(web);
+        web.destroy();
+        web = null;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (web == null) { moveTaskToBack(true); return; }
+        web.evaluateJavascript(CLOSE_MENU, new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String closed) {
+                if (!"true".equals(closed)) moveTaskToBack(true);   // the house stays as it is for next time
+            }
+        });
+    }
+
+    // Your own model or clothes: the page asks, Android's own file picker opens, and only what you pick is handed over.
+    private class Files extends WebChromeClient {
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> answer, FileChooserParams wish) {
+            answerFiles(null);
+            asked = answer;
+            Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")   // .vrm has no type that phones know
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, wish.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            try { startActivityForResult(pick, FILES); } catch (ActivityNotFoundException none) { answerFiles(null); }
+            return true;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code == FILES) answerFiles(result == RESULT_OK ? picked(data) : null);
+        else super.onActivityResult(code, result, data);
+    }
+
+    static Uri[] picked(Intent data) {
+        if (data == null) return null;
+        ClipData many = data.getClipData();
+        if (many == null) return data.getData() == null ? null : new Uri[] {data.getData()};
+        Uri[] files = new Uri[many.getItemCount()];
+        for (int i = 0; i < files.length; i++) files[i] = many.getItemAt(i).getUri();
+        return files;
+    }
+
+    // Always answer, also with nothing: otherwise the page can never ask again.
+    private void answerFiles(Uri[] files) {
+        ValueCallback<Uri[]> answer = asked;
+        asked = null;
+        if (answer != null) answer.onReceiveValue(files);
+    }
+
+    private class Client extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (!HOST.equals(request.getUrl().getHost())) return answer(403, "Forbidden", "text/plain", new ByteArrayInputStream(new byte[0]));
+            String path = request.getUrl().getPath();
+            if (path == null || path.equals("/")) path = "/index.html";
+            try {
+                return answer(200, "OK", type(path), getAssets().open("house" + path));
+            } catch (IOException missing) {
+                return answer(404, "Not Found", "text/plain", new ByteArrayInputStream(new byte[0]));
+            }
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            if (HOST.equals(request.getUrl().getHost())) return false;
+            // The credits for the sounds open in the phone's own browser.
+            if ("https".equals(request.getUrl().getScheme())) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); } catch (ActivityNotFoundException none) { /* no browser */ }
+            }
+            return true;
+        }
+
+        // The phone may stop the page to free memory. Without this the whole app would crash.
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            if (view != web) return true;
+            close();
+            if (hasWindowFocus()) open();      // otherwise onResume opens it again
+            return true;
+        }
+    }
+
+    static WebResourceResponse answer(int code, String reason, String type, InputStream body) {
+        Map<String, String> headers = new HashMap<String, String>();
+        headers.put("Cache-Control", "no-store");   // an update of the app must show at once
+        boolean text = type.startsWith("text/") || type.equals("application/json");
+        return new WebResourceResponse(type, text ? "utf-8" : null, code, reason, headers, body);
+    }
+
+    static String type(String path) {
+        String end = path.substring(path.lastIndexOf('.') + 1);
+        if (end.equals("html")) return "text/html";
+        if (end.equals("js")) return "text/javascript";
+        if (end.equals("css")) return "text/css";
+        if (end.equals("json")) return "application/json";
+        if (end.equals("wasm")) return "application/wasm";
+        if (end.equals("webp")) return "image/webp";
+        if (end.equals("png")) return "image/png";
+        if (end.equals("jpg")) return "image/jpeg";
+        if (end.equals("svg")) return "image/svg+xml";
+        if (end.equals("mp3")) return "audio/mpeg";
+        if (end.equals("txt")) return "text/plain";
+        return "application/octet-stream";
+    }
+}
