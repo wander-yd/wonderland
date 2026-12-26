@@ -1,5 +1,6 @@
 // Draws Lumo with his own light: soft two-tone shade, pale velvet edge, thin plum outline. Loads lumo.json and its pictures.
 import * as THREE from 'three';
+import { turn } from '../turns.js';
 const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
 
 // Turns are in degrees [x, y, z]: x tips the nose down, y turns to his left, z rolls. `up` lifts the hips, in metres.
@@ -25,6 +26,7 @@ export async function buildLumo(data, base = './') {
   const skeleton = new THREE.Skeleton(list), meshes = {}, home = bones.hips.position.y;
   const attach = (g, m, name, order) => { const s = new THREE.SkinnedMesh(g, m); s.name = name; s.renderOrder = order; s.frustumCulled = false; s.bind(skeleton, new THREE.Matrix4()); group.add(s); return s; };
   for (const p of data.parts) {
+    await turn();
     const g = new THREE.BufferGeometry(), f = (k, n) => new THREE.BufferAttribute(new Float32Array(raw(p[k])), n), k = p.look;
     g.setAttribute('position', f('pos', 3)); g.setAttribute('normal', f('nor', 3)); g.setAttribute('uv', f('uv', 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw(p.col)), 3, true));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw(p.joint)), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));
@@ -41,7 +43,7 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
       };
       m.customProgramCacheKey = () => JSON.stringify(k);
     }
-    meshes[p.name] = attach(g, m, p.name, k.alpha ? 2 : 0);
+    meshes[p.name] = attach(g, m, p.name, k.alpha ? 2 : 0); meshes[p.name].userData.look = k;
     if (k.line) {
       const o = new THREE.MeshBasicMaterial({ color: '#7a4256', side: THREE.BackSide });
       o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${(k.line / 1000).toFixed(5)};`); };

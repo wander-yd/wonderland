@@ -3,6 +3,7 @@
 import { switches, lamps as fixtures, FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
 import { t } from '../words.js';
+import { turn } from '../turns.js';
 
 const KEY = 'wonderland:lamps-off', REACH = 1.15, known = new Set(switches.map(s => s.s)), LOOK = 'look:';
 export function recall(store = globalThis.localStorage) { try { const list = JSON.parse(store.getItem(KEY)); return new Set(Array.isArray(list) ? list.filter(s => known.has(s) || /^look:\w+$/.test(s)) : []); } catch { return new Set(); } }
@@ -19,7 +20,9 @@ export function places() {
 // parts: { house, fixed, small, cold, door, doorOpen, festive }, a mix (mix.js) each. bulbs(s, on) lights or darkens the lamps themselves.
 export function createLamps({ parts, sources, rooms, bulbs, changed }) {
   const off = recall(), spots = places(); let loading = null;
-  const load = () => loading ??= Promise.all([import('./house-light.js'), import('./kitchen-light.js'), import('./festive-light.js')]).then(([house, kitchen, festive]) => { parts.house.learn(house.default); parts.festive.learn(festive.default); for (const k of ['fixed', 'small', 'cold', 'door', 'doorOpen']) parts[k].learn(kitchen[k]); })
+  const load = () => loading ??= Promise.all([import('./house-light.js'), import('./kitchen-light.js'), import('./festive-light.js')]).then(async ([house, kitchen, festive]) => {
+    for (const [part, light] of [['house', house.default], ['festive', festive.default], ...['fixed', 'small', 'cold', 'door', 'doorOpen'].map(k => [k, kitchen[k]])]) { await turn(); parts[part].learn(light); }
+  })
     .catch(e => { loading = null; throw e; });
   const show = () => { for (const p of Object.values(parts)) p.switch(off); for (const s of sources) if (s.s) { s.full ??= s.p; s.p = off.has(s.s) ? 0 : s.full; } for (const { s } of switches) bulbs(s, !off.has(s)); };
   const own = s => s.startsWith(LOOK) && rooms.find(r => r.id === s.slice(LOOK.length));

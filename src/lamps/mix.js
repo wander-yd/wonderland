@@ -1,6 +1,6 @@
 // The baked light of one part of the house, and how it changes when lamps are switched or a room gets another look.
 // Light adds up, so a lamp is taken out by adding up all the others. That is done once, when something changes; drawing costs nothing extra.
-const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
+const bytes = text => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(text); const s = atob(text), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return a; };
 
 // Lamplight has about this much green for its red, and blue for its green (as roots).
 export const tint = (v, k) => Math.round(v * (k ? 0.767 : 0.8246));
