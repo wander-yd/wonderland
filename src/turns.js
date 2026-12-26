@@ -11,3 +11,10 @@ export const turn = () => performance.now() - since < share ? undefined : share 
 // From now on the picture comes first: a few milliseconds of each frame.
 export const gently = () => { share = 5; };
 export { drawn as nextPicture };
+
+// Someone who takes their place is moved ahead by a second or two, so that hair and skirt hang still. n: how many steps.
+// That happens at once, unless they are still out of sight: then the steps are held, and soaked() takes them little by little.
+let held = null;
+export const soak = (n, step) => { if (held) held.push([n, step]); else for (let i = 0; i < n; i++) step(); };
+export const holdSoak = () => { held ??= []; };
+export async function soaked() { const all = held ?? []; held = null; for (const [n, step] of all) for (let i = 0; i < n; i++) { await turn(); step(); } }

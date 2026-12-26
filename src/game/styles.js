@@ -1,7 +1,7 @@
 // The ways the game room can look, in the order the little plaque turns through them.
 // The first one is what you get until you choose. Same exports as src/room/styles.js.
 export const styles = [{ id: 'billiards', zh: '撞球室' }, { id: 'arcade', zh: '電子遊樂場' }, { id: 'esports', zh: '電競房' }, { id: 'tabletop', zh: '桌遊室' }];
-export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light }));
+export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light, dim: () => import(`./${id}-off.js`) }));
 
 const KEY = 'wonderland:game-room';
 export function chosen(store = globalThis.localStorage) {

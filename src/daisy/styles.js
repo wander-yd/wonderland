@@ -1,7 +1,7 @@
 // The ways Daisy's room can look, in the order the ribbons turn through them.
 // The first one is what you get until you choose. Same exports as src/room/styles.js.
 export const styles = [{ id: 'den', zh: '暗梅色房間' }, { id: 'boxbed', zh: '窗邊簾子床' }, { id: 'window', zh: '雙人窗邊座' }];
-export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light }));
+export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light, dim: () => import(`./${id}-off.js`) }));
 
 const KEY = 'wonderland:daisy-room';
 export function chosen(store = globalThis.localStorage) {

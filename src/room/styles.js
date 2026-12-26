@@ -1,7 +1,7 @@
 // The ways Lotus's room can look, in the order the little picture turns through them.
 // The first one is what you get until you choose.
 export const styles = [{ id: 'study', zh: '黑鳳蝶書房' }, { id: 'water', zh: '蓮花水光' }, { id: 'snow', zh: '初雪' }];
-export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light }));
+export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light, dim: () => import(`./${id}-off.js`) }));
 
 const KEY = 'wonderland:lotus-room';
 export function chosen(store = globalThis.localStorage) {
