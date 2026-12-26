@@ -49,7 +49,7 @@ export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 
       }
     }
   }
-  const stride = createStride({ bones }, now, [0.10, 0.085, 0.085, 0.07].map(v => v * across));
+  const stride = createStride({ bones }, now, [0.11, 0.12, 0.13, 0.12].map(v => v * across));
   const lag = V(), was = V(), speed = V(), here = V(), push = V(), r = V(), g = V(), q = new THREE.Quaternion(), turned = new THREE.Quaternion(), back = new THREE.Quaternion(); let fresh = true, time = 0;
   // k: 0 standing, 1 seated. seat: { h, pose } or null. walk: how far into a stride she is, 0 standing still.
   function update(dt, k, sway = 1, seat = null, walk = 0) {

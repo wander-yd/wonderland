@@ -1,7 +1,7 @@
 // node tools/maker-cards.cjs : the small pictures of the character creator, src/maker/pictures/<what>-<id>.webp. Run it again after a change to a head or a base.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), os = require('os');
 const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp' }, home = path.join(__dirname, '..'), out = fs.mkdtempSync(path.join(os.tmpdir(), 'maker-'));
-const Y = { wander: 1.56, lotus: 1.42, daisy: 1.49, metachan: 1.62 }, own = ['wander', 'lotus', 'daisy', 'metachan'], jobs = [];
+const Y = { wander: 1.56, lotus: 1.44, daisy: 1.49, metachan: 1.62 }, own = ['wander', 'lotus', 'daisy', 'metachan'], jobs = [];
 for (const id of own) jobs.push([`hair-${id}`, id, {}, { yaw: 28, y: Y[id] - (id === 'metachan' ? 0.25 : id === 'lotus' ? 0.14 : 0.03), tall: id === 'metachan' ? 1 : id === 'lotus' ? 0.75 : 0.5 }]);
 for (const id of [...own, 'a', 'b', 'c']) { const who = own.includes(id) ? id : 'lotus', look = own.includes(id) ? {} : { face: id }; jobs.push([`face-${id}`, who, look, { yaw: 18, y: Y[who] + 0.0, tall: 0.34 }]); }
 // Eyes and mouths are cut out of their own drawings.
