@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No INTERNET permission: everything is inside the APK, and nothing can be sent out. -->
+<!-- Everything is inside the APK. The internet is only for one question at the start: is there a newer version? The page itself can't reach it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.wonderland.home">
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application

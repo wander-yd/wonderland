@@ -3,6 +3,7 @@
 // player.flight.alt is how high his paws are, and lift how far that is above the floor.
 import { roofY, SIZE, lamps, FLOOR_Y, outdoors } from '../layout.js';
 
+export const BEAM = 0.18;                          // how far the beams hang below the floor above
 export const HOVER = 0.85, TALL = 0.42;           // how high his paws are when he takes off, and his height with the gills
 export const PACE = { rise: 1.3, sink: 1.5, fall: 1.9, walk: 0.55, run: 1.2, fly: 2.3, dash: 5 };       // metres per second
 const HALF = 0.24, STEP = 0.35, TOP = 3.5;        // half his width, the highest step he walks up, and how high he goes outdoors
@@ -10,13 +11,13 @@ const WIDE = 0.3;                                 // a thing at least this wide 
 const EDGE = { step: STEP + 0.02, slab: STEP + 0.02, wall: 0.07 };       // how far the edges that belong to the stairs may stick up before him while he is close to the floor
 
 // The lamps are not in the world's blocks, but he can reach them.
-const hanging = lamps.filter(l => !l.out && ['pendant', 'chandelier'].includes(l.k)).map(l => { const [x, y, z] = l.at, r = l.k === 'chandelier' ? 0.6 : 0.2, at = FLOOR_Y[l.f] + y; return { x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: at - 0.2, y1: 9 }; });
+export const hanging = lamps.filter(l => !l.out && ['pendant', 'chandelier'].includes(l.k)).map(l => { const [x, y, z] = l.at, r = l.k === 'chandelier' ? 0.6 : 0.2, at = FLOOR_Y[l.f] + y; return { x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: at - 0.2, y1: 9 }; });
 
 export function createFlight(p, world) {
   const f = { alt: 0, lift: HOVER, vy: 0, land: false, lying: false, rise: 0, rest: 0, slope: 0, under: 0 };
   let goal = null, held = true, put = true, last = [0, 0, 0], solids = null, things = null;
   // The house can change its furniture, so the list is made again when it does.
-  const all = () => { if (solids !== world.solids || things.n !== world.solids.length) { solids = world.solids; things = [...world.solids, ...world.blocks.filter(b => b.kind === 'step'), ...hanging]; things.n = world.solids.length; } return things; };
+  const all = () => { if (solids !== world.solids || things.n !== world.solids.length) { solids = world.solids; things = [...world.solids.map(b => b.kind === 'slab' ? { ...b, y0: b.y0 - BEAM } : b), ...world.blocks.filter(b => b.kind === 'step'), ...hanging]; things.n = world.solids.length; } return things; };
   const over = (b, x, z) => x + HALF > b.x0 && x - HALF < b.x1 && z + HALF > b.z0 && z - HALF < b.z1;
   const floor = (x, z, alt) => p.floorAt(x, z, alt, -99);          // the floor or the stairs, never furniture
   // The first steps ahead and the edge of the upper floor count as part of the stairs he is on.

@@ -46,7 +46,7 @@
 3. 改成 `JUMP = 6`，存檔。
 4. 回到瀏覽器，按 Ctrl+F5 重新整理，按空白鍵。
 
-`JUMP` 是離地那一刻往上的速度。玩夠了就改回 3.9。
+`JUMP` 是離地那一刻往上的速度。輕按和按住都會變高，按住會更高。玩夠了就改回 3.9。
 
 ## 從打開網頁到看見畫面
 
@@ -160,7 +160,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 **動作沒有錄製檔，全是算出來的。** `src/wander/motion.js` 是四位人形角色共用的走路和坐下，`src/wander/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
 
-Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。
+Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，只在高畫質、走近時才畫；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
 
 `src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。
 
@@ -225,7 +225,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 想改 | 開這個檔 | 找這個 | 烘焙 |
 |---|---|---|---|
 | 走路、跑步速度 | `src/moves.js` | `SPEED` | |
-| 跳多高 | `src/moves.js` | `JUMP`，往上的速度；`FALL`，往下拉的力 | |
+| 跳多高 | `src/moves.js` | `JUMP`，往上的速度；`FALL`，往下拉的力；`HOLD`，按住時往下拉的力，越小跳得越高 | |
 | 天空和霧的顏色 | `src/forest.js` | `DUSK` | |
 | 整體曝光 | `src/main.js` | `toneMappingExposure` | |
 | 家具位置、大小 | `src/layout.js` | `furniture`，座位在 `seats` | 要 |
@@ -252,6 +252,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | `src/life/habits.js` | `HABITS` | |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
+| Lumo 的毛多長、多粗、幾層 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LAYERS` | |
+| Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |

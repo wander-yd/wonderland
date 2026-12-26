@@ -14,6 +14,8 @@ const world = buildWorld(), dt = 1 / 60;
 
 { const p = createPlayer(world), run = (n, x = 0, z = 0, fast = false) => { let top = -9; for (let i = 0; i < n; i++) { p.update(dt, x, z, fast); top = Math.max(top, p.y); } return top; };
   Object.assign(p, { x: 6.2, z: 15, y: -0.12 }); run(5); assert(p.moves.jump()); const top = run(80); assert(top > 0.4 && top < 0.6 && Math.abs(p.y + 0.12) < 1e-9 && !p.moves.air, `jumped to ${top}`);
+  p.moves.held = true; p.moves.jump(); const most = run(100); assert(most > 0.85 && most < 1 && !p.moves.air, `held, jumped to ${most}`); p.moves.jump(); run(12); p.moves.held = false; const some = run(80); assert(some > top + 0.05 && some < most - 0.05, `let go half way, jumped to ${some}`); console.log(`held: ${(most + 0.12).toFixed(2)} m, let go half way ${(some + 0.12).toFixed(2)} m`);
+  Object.assign(p, { x: 15, z: 10.4, y: 0 }); p.moves.held = true; p.moves.jump(); const under = run(100); p.moves.held = false; assert(under + 1.7 < 2.62 && under > 0.7, `head at ${under + 1.7} under the beams`);
   Object.assign(p, { x: 11.4, z: 5.2, y: 0 }); p.moves.jump(); run(20, 0, -1, true); run(60, 0, -1, true); for (let i = 0; i < 6; i++) { p.moves.jump(); run(50, 0, p.z > 1.8 ? -1 : 0, true); } assert(p.y > 1.2, 'fell through the stairs');
   // Onto something you can reach, and off again.
   const low = world.solids.filter(b => b.kind === 'item' && b.y1 > 0.4 && b.y1 < 0.55 && b.y0 === 0); let on = 0;
@@ -24,7 +26,7 @@ const world = buildWorld(), dt = 1 / 60;
 for (const seed of process.argv[2] ? [+process.argv[2]] : [11, 12, 157, 19, 22, 27, 30, 39, 45, 53, 59, 110, 114]) { let n = seed; const rnd = () => ((n = (n * 1664525 + 1013904223) >>> 0) / 4294967296), [x0, z0, x1, z1] = outdoors.bounds; let jumps = 0, highest = 0, lies = 0, refused = 0;
   for (let k = 0; k < 80; k++) { const p = createPlayer(world); do { Object.assign(p, { x: rnd() * 18, z: rnd() * 17, y: rnd() < 0.5 ? 0 : 3 }); p.y = p.floorAt(p.x, p.z, p.y); } while (p.blocked(p.x, p.z, p.y) || p.y > 0.1 && p.y < 2.9); let a = 0;
     for (let i = 0; i < 1500; i++) {
-      if (i % 35 === 0) a = rnd() * 6.283; if (rnd() < 0.03 && p.moves.jump()) jumps++; if (rnd() < 0.004) p.moves.take('crouch'); if (rnd() < 0.006) p.moves.take('prone') ? lies++ : refused++;
+      if (i % 35 === 0) a = rnd() * 6.283; if (rnd() < 0.03 && p.moves.jump()) { jumps++; p.moves.held = rnd() < 0.6; } if (rnd() < 0.02) p.moves.held = false; if (rnd() < 0.004) p.moves.take('crouch'); if (rnd() < 0.006) p.moves.take('prone') ? lies++ : refused++;
       p.update(rnd() < 0.05 ? 0.1 : dt, Math.sin(a), Math.cos(a), rnd() < 0.6); highest = Math.max(highest, p.y); const m = p.moves, at = `at ${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)} with seed ${seed}`;
       assert(!p.blocked(p.x, p.z, p.y, 0.351, 0.45), 'inside something ' + at); assert(p.y > -0.121 && p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1, 'out of the world ' + at);
       if (!m.air && p.y > 0.4) assert(p.x > 0 && p.x < 18 || p.y < 1.2, 'on the roof ' + at); if (m.prone === 1 && m.stance === 'prone' && !m.busy) assert(m.lies(p.x, p.z, p.y, p.facing), 'lies in a wall ' + at);

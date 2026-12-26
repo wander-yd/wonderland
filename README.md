@@ -140,6 +140,7 @@ E near the television, or from a seat that faces it, goes round: game, film, off
 
 `src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
 
+- Lumo is furry and soft, never shiny (Andrew's rule and the design sheet). `src/lumo/gills.js` lets the tip of each gill trail behind its bone and bends the gill in the vertex shader; the `feather` look frays its edge (`src/fray.js`). `src/lumo/fur.js` draws the lighter body three times more, each a little further out, on 'high' and within 2.4 m only. `gills.update` must run right after `move.update`.
 - `finish.js`: `MADE` says what each part is made of, `LOOK` how each material is drawn. The fine grain is painted once when first needed, so there is no picture to load. 'high' uses all of it, 'medium' only the light, 'low' none.
 - `<who>.json`: one byte for each point, how open it is to the light. **Run `tools/folds.sh <who>` after the points of a model change** (needs Python with numpy, trimesh and embreex). A part whose count no longer fits is drawn without folds. Clothes from the closet have no baked folds.
 ## Character creator
@@ -228,7 +229,7 @@ A tablet or phone is the camera, and you move whoever you are: head, arms, and w
 
 ## Jumping, crouching, lying down and stairs
 
-Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
+Space jumps, higher while you hold it (0.63 m for a tap, up to 1.05 m; `JUMP` and `HOLD` in `src/moves.js`), X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
 
 - `src/moves.js` holds the rules: how high a jump goes, how fast each way of moving is, how much room it needs. Under something low nobody can stand up, and nobody lies down where there is no floor for it. `src/player.js` uses it for walls, falling and landing on furniture.
 - `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo moves in another way, see below.
@@ -261,8 +262,9 @@ The website, the APK and the EXE share one version number: `version` in `package
 3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
 4. Only when Andrew says so: deploy the website, and publish the two files.
 
-- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). No internet permission. The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
+- Both apps ask GitHub at the start (up to three times if there is no network yet) for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself still can't reach the internet, and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
+- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
 - `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
 - The website, the APK and the EXE each keep their own looks, clothes and models.
 - New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.
-- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes. It publishes nothing.
+- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes, and any commit by hand (its `commit` field). It publishes nothing.

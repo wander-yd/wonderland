@@ -128,4 +128,7 @@ export default {
   '大家的日常': 'Everyone\'s day', '動作和姿勢': 'Moves and poses', '改外形': 'Change your looks', '燈和裝飾': 'Lights and decorations', '現在': 'Right now', '你是誰': 'Who you are', '常用': 'Favourites', '打招呼': 'Greetings', '日常': 'Everyday', '跳舞和運動': 'Dance and sport', '坐和躺': 'Sit and lie', '我的': 'Mine', '自己擺': 'Pose by hand', '外形': 'Looks', '素體和膚色': 'Body and skin', '房間': 'Rooms', '自己上傳的模型不能在這裏換衣服和外形。': 'An uploaded model can\'t change its clothes or looks here.', '{name} 只能換衣服。': '{name} can only change clothes.', '第二個髮色': 'Second hair colour', '大小和位置回到原本': 'Size and place as they were', '平常': 'Normal', '姿勢 {n}': 'Pose {n}',
   '升高': 'Go up', '下降': 'Go down', '按住空白鍵升高，按住 X 下降': 'Hold Space to go up, hold X to go down', '按住空白鍵升高，按住 X 下降，到了地面就用走的': 'Hold Space to go up and X to go down; on the floor Lumo walks', '按住右邊的向上、向下按鈕升降，到了地面就用走的': 'Hold the up and down buttons at the right; on the floor Lumo walks', '飛高': 'Fly higher', '按住；在地上按一下就飛起來': 'Hold; on the ground, a press takes off', '飛低': 'Fly lower', '按住；到了地面就用走的': 'Hold; at the ground you walk', '微笑、驚訝、難過、生氣、自然': 'Smile, surprised, sad, angry, natural',
   '時間和天氣': 'Time and weather',
+  // The apps: a newer version
+  '有新版本': 'New version', '下載': 'Download', '以後再說': 'Later',
+  '按住跳得更高': 'Hold it to jump higher',
 };
