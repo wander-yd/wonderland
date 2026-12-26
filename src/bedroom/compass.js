@@ -22,5 +22,5 @@ export function hangCompass() {
     map.needsUpdate = true; needle.rotation.z = -angle(styles.findIndex(s => s.id === look.id));
     const f = look.fill.map(v => 0.45 + v); face.color.setRGB(...f); brass.color.setRGB(0.42 * f[0], 0.27 * f[1], 0.1 * f[2]); dark.color.setRGB(0.06, 0.05, 0.05); purple.color.setRGB(0.2 * f[0], 0.12 * f[1], 0.3 * f[2]);
   }
-  return { group, show };
+  return { group, show, tiles: styles.map(({ id }, i) => ({ id, at: [at[0], 3 + at[1] + Math.cos(angle(i)) * r * 0.64, at[2] - Math.sin(angle(i)) * r * 0.64], w: 0.04, h: 0.04 })) };
 }
