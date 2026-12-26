@@ -10,9 +10,12 @@ export function createTrees(meshes, fog) {
     const m = new THREE.Matrix4(), ball = mesh.geometry.boundingSphere;
     return { mesh, list: Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m); return { m: m.clone(), x: m.elements[12], z: m.elements[14], ball: ball.clone().applyMatrix4(m) }; }) };
   });
+  let reach = FOG.far, near = 16, end = 62, out = 1; const haze = () => { fog.near = Math.min(reach[0], near + (1 - out) * (Math.max(near, 11) - near)); fog.far = Math.max(fog.near + 4, Math.min(reach[1], end)); };
   const view = new THREE.Frustum(), m = new THREE.Matrix4(), was = new THREE.Matrix4(), size = new THREE.Vector3(); let far = Infinity, fresh = true;
   return {
-    reach(name) { [fog.near, fog.far] = FOG[name]; far = name === 'far' ? Infinity : fog.far; fresh = true; },
+    reach(name) { reach = FOG[name]; haze(); far = name === 'far' ? Infinity : reach[1]; fresh = true; },
+    // The weather: from where to where things fade away. Inside the house the haze keeps to the other side of the windows.
+    haze(a, b) { near = a; end = b; haze(); }, outside(on) { const v = on ? 1 : 0; if (v === out) return; out += Math.sign(v - out) * Math.min(Math.abs(v - out), 0.04); haze(); },
     // glass: the mirror that is on, if any (src/mirror.js). What it shows is drawn as well.
     update(lens, glass = null) {
       lens.updateMatrixWorld(); m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse);
