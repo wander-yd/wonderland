@@ -1,5 +1,5 @@
 // Lets a player bring their own model: choose a file (or drop it on the page), and walk around as it.
-// The file is kept in this browser only (store.js). The rows sit under 「你是」 on the walking page of the menu.
+// The file is kept in this browser only (store.js). The rows sit under 「你是」 on the 角色 page of the menu.
 import { EYE } from '../camera.js';
 import { openModel, check, Refused } from './load.js';
 import { createFigure, TALL } from './figure.js';

@@ -44,6 +44,7 @@ export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
   // Looking: the head follows within what a neck can do; when that isn't enough the chest helps a little, later than the head.
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, allow: true }, eye = new THREE.Vector3();
   function look(dt, who) {
+    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0; gaze.on = false;
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - body.facing);
@@ -71,7 +72,7 @@ export async function createDaisy(ground = () => 0, calm = 1, shape = null) {
     motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); group.updateMatrixWorld(true);
     hem.update(dt, [raised('L'), raised('R')], seat ? seat.y + seat.h : null, share, level === 'high' ? calm : 0);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
-    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0);
+    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0 || !!motion.act?.shut);
   }
   // s: { x, y, z, facing, h, back, wide, front } the middle of the seat, its floor, the cushion's height, how far behind her the back stands, and the cushion's width and front edge.
   const sit = s => { if (seat) return false; const d = 0.36; seat = { pose: 'sit', y: 0, facing: 0, wide: 0.46, front: 0.2, ...s }; seat.from = { x: seat.x + Math.sin(seat.facing) * d, y: seat.y, z: seat.z + Math.cos(seat.facing) * d, facing: seat.facing }; if (Math.hypot(body.x - seat.from.x, body.z - seat.from.z) < 0.6) seat.from = { ...body }; share = 0; up = false; return true; };

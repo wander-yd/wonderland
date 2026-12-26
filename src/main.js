@@ -14,6 +14,7 @@ import { createTracer, sources, flame, FIRE } from './light.js';
 import { fire } from './layout.js';
 import { createPlayer } from './player.js';
 import { createCamera } from './camera.js';
+import { createStage } from './stage.js';
 import { createInput } from './input.js';
 import { createMap } from './map.js';
 import { load, save } from './save.js';
@@ -23,6 +24,9 @@ import { drawKitchen } from './kitchen/draw.js';
 import { createQuality } from './quality.js';
 import { createTrees } from './detail.js';
 import { createMenu } from './menu.js';
+import { icon } from './icons.js';
+import { createPhoto } from './photo.js';
+import { createBright } from './bright.js';
 import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
 import { createVisit } from './lumo/visit.js';
@@ -35,10 +39,14 @@ import { createCast } from './cast.js';
 import { addMaker, lookOf } from './maker/page.js';
 import { createFrame } from './maker/frame.js';
 import { addGuests } from './guest/upload.js';
-import { t, say, language, roomName } from './words.js';
+import { createLife } from './life/life.js';
+import { createHabits } from './life/habits.js';
+import { addLife } from './life/page.js';
+import { addPosing } from './pose/page.js';
+import { t, say, language, roomName, LANGUAGES } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
-say.page(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
+say.page(); icon.page(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' });
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
 const quality = createQuality();
@@ -90,7 +98,7 @@ const blob = new THREE.Mesh(new THREE.CircleGeometry(0.27, 24), new THREE.MeshBa
 blob.rotation.x = -Math.PI / 2; scene.add(blob);
 
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150);
-const player = createPlayer(world), camera = createCamera(lens, world);
+const player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world);
 camera.yaw = player.facing + Math.PI;
 camera.y = player.y;
 const rest = createRest(world, player, camera, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.01 : 0.9);
@@ -115,11 +123,14 @@ const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'
 
 const trees = createTrees(forest.group.children.filter(o => o.isInstancedMesh), scene.fog);
 const resize = () => { renderer.setPixelRatio(quality.now.res); renderer.setSize(innerWidth, innerHeight, false); lens.aspect = innerWidth / innerHeight; lens.fov = lens.aspect < 1 ? 76 : 62; 
-  // With the menu open, the picture moves into the part of the screen that is still free.
-  if (document.body.classList.contains('menu')) { const b = $('menu').getBoundingClientRect(), tall = b.width > innerWidth * 0.8; lens.setViewOffset(innerWidth, innerHeight, tall ? 0 : (innerWidth - b.left) / 2, tall ? (innerHeight - b.top) / 2 : 0, innerWidth, innerHeight); } else lens.clearViewOffset();
-  lens.updateProjectionMatrix(); };
+  makeRoom(); };
+// With the menu open, the picture moves into the part of the screen that is still free: its width and height.
+const free = () => { if (!document.body.classList.contains('menu') || photo.on) return [innerWidth, innerHeight]; const b = $('menu').getBoundingClientRect(), under = menu.at === 'maker' ? 60 : 0; return b.width > innerWidth * 0.8 ? [innerWidth, b.top - under] : [b.left, innerHeight - under]; };      // under: the buttons for front, back and face
+function makeRoom() { const [w, h] = free(); if (w < innerWidth || h < innerHeight) lens.setViewOffset(innerWidth, innerHeight, (innerWidth - w) / 2, (innerHeight - h) / 2, innerWidth, innerHeight); else lens.clearViewOffset(); lens.updateProjectionMatrix(); }
+const photo = createPhoto({ view, tip: $('tip'), changed: () => { makeRoom(); stage?.fit(); } });
+let posing = null, stage = null;
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
-const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) guide.done(); if (!on || tab !== 'maker') pull.off(); if (!on) view.focus({ preventScroll: true }); } });
+const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) guide.done(); if (!on || tab !== 'maker') { pull.off(); stage?.open(false); } posing?.open(on && tab === 'pose'); resize(); if (on && tab === 'maker') stage?.open(true); if (!on) view.focus({ preventScroll: true }); }, moved: () => { makeRoom(); stage?.fit(); } });
 addEventListener('resize', () => { quality.moved(); resize(); });
 let drawnAt = 0;
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); });
@@ -133,29 +144,25 @@ const sound = createSound(world), stepped = () => sound.step({ ...player, run: p
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
 const cast = createCast({ world, player, camera, rest, scene, quality, wish: wish.get('who') ?? (still ? 'wander' : null), fade, stepped, changed: () => menu.refresh() });
-menu.add({ tab: 'walk', kind: 'pick', zh: '你是', options: () => cast.list().map(p => [p.id, p.zh, !!p.load]), get: () => cast.who, set: async id => { await cast.play(id); } });
+const portrait = p => p.load ? new URL('./guest/guest.svg', import.meta.url).href : new URL(`./wardrobe/pictures/${p.id}-${{ wander: 'jacket', lotus: 'uniform', daisy: 'hoodie', metachan: 'dress', lumo: 'own' }[p.id]}.webp`, import.meta.url).href;
+menu.add({ tab: 'walk', kind: 'pictures', tall: true, zh: '你是', options: () => cast.list().map(p => ({ id: p.id, zh: p.zh, own: true, pic: portrait(p) })), get: () => cast.who, set: async id => { await cast.play(id); } });
 const pickWho = () => { if (menu.isOpen && !$('page-walk').hidden) return menu.open(false); menu.open(true); menu.show('walk'); };
-$('who').addEventListener('click', pickWho);
+$('who').addEventListener('click', pickWho); $('eye').addEventListener('click', () => { setZoom(); view.focus(); }); $('photo').addEventListener('click', () => photo.set(true)); menu.top(icon('camera'), '攝影模式', () => photo.set(true)); $('plan').addEventListener('click', () => { setMap(); view.focus(); });
+const pickPose = () => { if (posing.on) return menu.open(false); menu.open(true); menu.show('pose'); };
 // Models that players bring themselves. The rows come right under the names.
 let lastWho = wish.get('who'); try { lastWho ??= localStorage.getItem('wonderland:who'); } catch { /* storage is off */ }
 const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0.3 : 1, asked: still ? null : lastWho, touch: matchMedia('(pointer:coarse)').matches }).catch(e => console.warn('No uploads:', e));
-menu.add({ tab: 'walk', kind: 'pick', zh: '視角', options: [[false, '跟在後面'], [true, '第一人稱']], get: () => !camera.zoom, set: setZoom });
-menu.add({ tab: 'walk', kind: 'switch', zh: '平面圖', get: () => !$('map').hidden, set: setMap });
-menu.add({ tab: 'walk', kind: 'button', zh: '回客廳', run: goHome });
+menu.add({ tab: 'general', kind: 'pick', zh: '語言', options: Object.entries(LANGUAGES).map(([id, l]) => [id, l.name, true]), get: () => language.now, set: language.choose });
+menu.add({ tab: 'general', kind: 'pick', zh: '視角', options: [[false, '跟在後面'], [true, '第一人稱']], get: () => !camera.zoom, set: setZoom });
+menu.add({ tab: 'general', kind: 'switch', zh: '平面圖', get: () => !$('map').hidden, set: setMap });
+menu.add({ tab: 'general', kind: 'button', zh: '回客廳', run: goHome });
 const guide = addGuide({ menu, hint: $('help') });
-addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') setMap(); if (e.code === 'KeyC') pickWho(); if (e.code === 'KeyF') sitOrStand(); if (e.code === 'KeyE') useThing(); } });
+addEventListener('keydown', e => { if (!e.repeat && !e.ctrlKey && !e.metaKey) { if (e.target.type === 'text') return; if (e.code === 'KeyH') return photo.toggle(); if (photo.on && /^Key[PC]$/.test(e.code)) photo.set(false); if (e.code === 'KeyP') pickPose(); if (e.code === 'KeyC') pickWho(); if (posing.on) return; if (e.code === 'KeyV') setZoom(); if (e.code === 'KeyM') setMap(); if (e.code === 'KeyF') sitOrStand(); if (e.code === 'KeyE') useThing(); } });
 
 // Sitting down and getting up, by key or by the button that appears near a seat.
 const sitButton = $('rest');
 function sitOrStand() { if (rest.seat ? rest.stand() : rest.sit()) sound.sit(); }
 sitButton.addEventListener('click', () => { sitOrStand(); view.focus(); });
-// While seated, a button to change between seeing yourself and looking through your own eyes. The choice stays for the next seat.
-const lookButton = $('look'); let looked = '';
-lookButton.addEventListener('click', () => { setZoom(); view.focus(); });
-function offerLook() {
-  const text = rest.seat && rest.share === 1 ? t(camera.zoom ? '第一人稱' : '看到自己') : ''; if (text === looked) return;
-  looked = text; lookButton.hidden = !text; if (text) lookButton.firstElementChild.textContent = text;
-}
 let offered = '';
 function offer() {
   const s = rest.seat ?? rest.near, text = !s ? '' : rest.seat ? (rest.share === 1 ? t('起身') : '') : t(s.pose === 'lie' ? '躺下・{seat}' : '坐下・{seat}', { seat: t(s.zh) });
@@ -172,7 +179,7 @@ async function changeRoom(r, id) {
     if (inside(r)) veil.classList.add('on');
     const [look] = await Promise.all([r.set.load(id), new Promise(k => setTimeout(k, quick ? 60 : veil.classList.contains('on') ? 380 : 0))]);
     if (inside(r)) rest.leave();                                     // the seat may be gone in the next look
-    r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
+    r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
   } finally { veil.classList.remove('on'); turning = false; swapText = ''; menu.refresh(); }
 }
 const near = () => rest.seat ? undefined : rooms.find(r => r.set.inReach(player));
@@ -191,7 +198,7 @@ function offerSwap() {
 }
 for (const r of rooms) menu.add({ tab: 'rooms', kind: 'pictures', zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => changeRoom(r, id), go: () => goTo(r) });
 
-const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height] });
+const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height], bright: createBright(view) });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
 // What light falls on the walker: every lamp that can see them.
@@ -245,24 +252,39 @@ cast.add({ id: 'lumo', zh: 'Lumo', eye: 1.2, up: 0.45, home: lumoReady });
 cast.settle();
 // One closet for everyone. Lotus's home remembers her clothes itself, because it needs them before she is there.
 const everyone = [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeReady, true], ['daisy', 'Daisy', daisyReady], ['metachan', 'Metachan', metachanReady], ['lumo', 'Lumo', lumoReady]];
-// Turns the picture to where the change shows.
-const lookAtMe = what => { camera.yaw = player.facing + (what === 'back' ? Math.PI : 0); camera.pitch = what === 'face' ? 0.02 : 0.1; camera.zoom = what === 'face' ? 0.95 : 2.6; };
-const maker = addMaker({ menu, cast, people: everyone, view: lookAtMe, frame: pull });
+// Turns the picture to where a change shows, and holds it there while the creator is open.
+stage = createStage({ world, player, camera, rest, lens, cast, input, free, quick, view });
+const maker = addMaker({ menu, cast, people: everyone, stage, frame: pull });
 const wardrobe = addCloset({ menu, tab: 'maker', who: () => cast.who, chosen: maker.wearing, people: everyone, frame: pull });
+
+// What the others do all day, and what you can do with them. ?still keeps them where they are.
+const residents = [{ id: 'wander', zh: 'Wander', home: () => wanderHome, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => home }, { id: 'daisy', zh: 'Daisy', home: () => daisyHome, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => metachanHome }];
+const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
+const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') ? lumo : null, habits, lens, motions, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still;
+const lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
+
+// Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
+const figures = { wander: () => wanderHome?.him.motion, lotus: () => home?.her.motion, daisy: () => daisyHome?.her.motion, metachan: () => metachanHome?.her.motion, lumo: () => lumo?.move }, homes = { wander: () => wanderHome, lotus: () => home, daisy: () => daisyHome, metachan: () => metachanHome };
+const here = () => cast.list().flatMap(p => {
+  const you = p.id === cast.who, motion = figures[p.id] ? figures[p.id]() : you ? p.here?.figure?.motion : null; if (!motion) return [];
+  if (you) return [{ id: p.id, zh: p.zh, own: !!p.load, motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 ? 'walks' : 'stands' }];
+  const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!homes[p.id]?.()?.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
+});
+posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who });
 
 let time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2);
   if (!seated) player.update(dt, go.x, go.z, go.run);
-  camera.update(dt, player);
+  posing.step(dt); stage.step(dt); camera.update(dt, posing.focus ?? stage.focus ?? player);
   walked += player.speed * dt;
   figure.position.set(player.x, camera.y + Math.abs(Math.sin(walked * 3.2)) * 0.035 * Math.min(1, player.speed), player.z);
   const pose = seated && rest.share > 0.5 ? rest.seat.pose : 'stand'; figure.pose(pose);
   if (pose === 'sit') figure.position.y += rest.seat.h;
   if (pose === 'lie') { figure.position.y += rest.seat.h + 0.22; figure.position.x += Math.sin(player.facing) * 1.5; figure.position.z += Math.cos(player.facing) * 1.5; }   // the head stays on the pillow
   figure.rotation.y = player.facing;
-  const seen = camera.dist > 0.75; figure.visible = !!cast.now.lost && seen;
+  const seen = camera.dist > (stage.focus ? 0.3 : 0.75); figure.visible = !!cast.now.lost && seen;
   blob.position.set(player.x, player.y + 0.03, player.z); blob.visible = seen && !seated;
   const r = roomAt(player.x, player.y, player.z);
   if (r.id + language.now !== place) {
@@ -271,14 +293,15 @@ function step(dt) {
   }
   time += dt; feelLight(dt); const eyes = rest.seat ? rest.seat.h + 0.72 * camera.up : camera.eye;
   if (npc('lumo')) lumo?.update(dt, player, camera, !!rest.seat);
-  if (npc('lotus')) home?.update(dt, player, camera); if (npc('metachan')) metachanHome?.update(dt, camera);
-  if (npc('daisy')) daisyHome?.update(dt, player, eyes); if (npc('wander')) wanderHome?.update(dt, player, eyes);
-  cast.update(dt, { seen, felt: feel, eye: lens.position });
+  if (alive) life.update(dt, { eyes });
+  if (npc('lotus')) home?.update(dt, player, camera, life.watch('lotus')); if (npc('metachan')) metachanHome?.update(dt, camera, life.watch('metachan'));
+  if (npc('daisy')) daisyHome?.update(dt, player, eyes, life.watch('daisy')); if (npc('wander')) wanderHome?.update(dt, player, eyes, life.watch('wander'));
+  cast.update(dt, { who: life.eyes, seen, felt: feel, eye: lens.position });
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  offer(); offerLook(); offerSwap(); for (const r of rooms) r.room.update(quick ? 0 : time); fridge.update(dt, player, quick); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
-  drawMap(player); trees.update(lens); lens.updateMatrixWorld(); pull.update();
+  offer(); lifePage.update(); offerSwap(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time); fridge.update(dt, player, quick); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  drawMap(player); trees.update(lens); lens.updateMatrixWorld(); pull.update(); posing.draw();
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -290,7 +313,7 @@ function frame(now) {
   painting = paintNext() > 0;
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, maker, pull, step, draw: () => renderer.render(scene, lens), info: renderer.info };
+window.wonderland = { life, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw: () => renderer.render(scene, lens), info: renderer.info };
 if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();

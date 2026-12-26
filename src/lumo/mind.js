@@ -19,7 +19,9 @@ export const SPOTS = [
 ];
 const TIME = { sleep: [45, 80], lie: [18, 32], sit: [14, 26], hover: [8, 15] };
 
-export function createMind(world, { random = Math.random, calm = 1, also = [] } = {}) {
+// moods: how much he feels like each thing, 1 is his own way. follow: he stays with you whenever he can. src/life changes them.
+export const MOODS = { sleep: 1, lie: 1, hover: 1, visit: 1, follow: 0 };
+export function createMind(world, { random = Math.random, calm = 1, also = [], moods = { ...MOODS } } = {}) {
   const air = createAir(world, also), between = ([a, b]) => a + (b - a) * random();
   const me = { x: 9.3, y: 1.3, z: 7.6, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2, turn: 0, speed: 0, doing: 'hover', where: 'table', pose: 'hover', look: null, asleep: false, curious: false, down: 0, eyes: 1 };
   let path = [], left = 5, energy = 0.75, wonder = 0.8, spot = SPOTS[6], nest = spot, way = 'hover', goal = null, replan = 0, been = 0, bothered = 0, still = 0, pause = 0, top = CRUISE, fresh = [], home = true, after0 = ['hover', 0];
@@ -44,10 +46,12 @@ export function createMind(world, { random = Math.random, calm = 1, also = [] } 
     return best;
   }
 
+  const near = () => [you.x + Math.sin(you.facing) * 0.5, you.y + (you.seated ? 0.85 : 1.1), you.z + Math.cos(you.facing) * 0.5];
   function start(what, s = null, w = null) {
     me.doing = what; me.curious = false; left = 1; replan = 0;
     if (what === 'travel') { spot = s; way = w; me.where = s.id; fresh = [s.id, ...fresh].slice(0, 3); pause = 0.7 + random() * 0.6; path = []; }   // he looks there first, then goes
     if (what === 'visit') { left = 6 + random() * 5; me.where = 'you'; wonder = 0; }
+    if (what === 'near') { left = 3.6; been = 0; path = []; me.where = 'you'; }
     if (what === 'along') { left = 16 + random() * 16; still = 0; me.where = 'you'; }
   }
   function choose() {
@@ -55,7 +59,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [] } 
     for (const s of SPOTS) for (const w of s.ways) {
       if (me.down && s === nest) continue;
       const p = [s.at[0], s.at[1] + (s.land ? MID + 0.62 : 0), s.at[2]]; if (!fine(p) || you && s.land && Math.hypot(you.x - s.at[0], you.z - s.at[2]) < 1) continue;
-      const want = w === 'sleep' ? 1.7 * (1 - energy) ** 2 : w === 'hover' ? 0.3 + 0.25 * energy : 0.6;
+      const want = (moods[w === 'sit' ? 'lie' : w] + 0.02) * (w === 'sleep' ? 1.7 * (1 - energy) ** 2 : w === 'hover' ? 0.3 + 0.25 * energy : 0.6);
       list.push([want * (fresh.includes(s.id) ? 0.35 : 1) * (0.55 + 0.9 * random()) - 0.012 * Math.hypot(p[0] - me.x, p[2] - me.z), s, w]);
     }
     list.sort((a, b) => b[0] - a[0]); if (list[0]) start('travel', list[0][1], list[0][2]); else { me.doing = 'hover'; left = 3; }
@@ -67,18 +71,24 @@ export function createMind(world, { random = Math.random, calm = 1, also = [] } 
     if (!(dt > 0)) return me; dt = Math.min(dt, 0.1); you = your; home = !!you && inHome(you.x, you.y, you.z) && you.y < 0.5;
     if (you && cam) { own = cam.own; for (let i = 0; i < 3; i++) { eye[i] = cam.at[i]; ahead[i] = cam.at[i] + cam.way[i] * 2.4; } head[0] = you.x; head[1] = you.y + (you.seated ? 1.05 : 1.4); head[2] = you.z; }
     const flying = me.down === 0, dist = you ? Math.hypot(you.x - me.x, you.z - me.z) : 99;
-    energy = Math.max(0, Math.min(1, energy + dt * (me.asleep ? 1 / 70 : me.down ? 1 / 400 : -1 / 170))); wonder = Math.min(1, wonder + dt / 70);
-    let to = null, fast = CRUISE, settle = 0; me.look = null; left -= dt; been += dt;
+    energy = Math.max(0, Math.min(1, energy + dt * (me.asleep ? 1 / 70 : me.down ? 1 / 400 : -1 / 170))); wonder = Math.min(1, wonder + dt / 70 * moods.visit);
+    let to = null, fast = CRUISE, settle = 0; me.look = null; me.touched = false; left -= dt; been += dt;
 
     // Out of the way first: of your eyes, and of your feet.
     const hiding = you && flying && (inTheWay(here()) || tooClose(here())); bothered = hiding ? bothered + dt : 0;
-    if (me.doing !== 'dodge' && bothered > (me.doing === 'along' ? (you.speed > 0.6 ? 1.2 : 0.3) : 0.12)) {
+    if (me.doing !== 'dodge' && me.doing !== 'near' && bothered > (me.doing === 'along' ? (you.speed > 0.6 ? 1.2 : 0.3) : 0.12)) {
       let best = null, far = 9;
       for (let i = 0; i < 16; i++) for (const d of [0.5, 0.85, 1.3, 1.9]) for (const h of [0, 0.45, -0.35, 0.9]) { const a = i * Math.PI / 8, p = [me.x + Math.sin(a) * d, me.y + h, me.z + Math.cos(a) * d], l = Math.hypot(d, h); if (l < far && fine(p) && air.clear(here(), p, TIGHT)) { far = l; best = p; } }
       if (best) { const after = me.doing; me.doing = 'dodge'; path = [best]; goal = best; after0 = [after, left]; left = 4; } bothered = 0;
     }
 
-    if (me.doing === 'dodge') { fast = BRISK; to = path[0]; if (!to || Math.hypot(to[0] - me.x, to[1] - me.y, to[2] - me.z) < 0.12 || left < 0) { const [a, rest] = after0; if (a === 'along' && home) { me.doing = a; left = rest; replan = 0; } else if (a === 'visit' && home && rest > 2) { me.doing = a; left = rest; replan = 0; goal = null; } else if (a === 'travel') start('travel', spot, way); else { me.doing = 'hover'; left = 3 + random() * 3; } if (you) me.look = [you.x, you.y + 1.4, you.z]; } }
+    if (me.doing === 'near') {                    // right in front of you, to be stroked
+      if (!you || left < 0 || dist > 3.5) { me.doing = 'hover'; left = 3; path = []; }
+      else {
+        const p = near(), d = Math.hypot(p[0] - me.x, p[1] - me.y, p[2] - me.z); me.look = d < 0.3 ? null : p; if ((replan -= dt) <= 0) { replan = 0.25; if (d < 1.1 || !go(p, BRISK)) path = [p]; } if (d < 0.2) { path = d < 0.06 ? [] : [p]; me.touched = true; me.look = [you.x, you.y + 1.3, you.z]; } else left = Math.max(left, 1.5); top = BRISK; if (been > 12) left = -1;
+      }
+    }
+    else if (me.doing === 'dodge') { fast = BRISK; to = path[0]; if (!to || Math.hypot(to[0] - me.x, to[1] - me.y, to[2] - me.z) < 0.12 || left < 0) { const [a, rest] = after0; if (a === 'along' && home) { me.doing = a; left = rest; replan = 0; } else if (a === 'visit' && home && rest > 2) { me.doing = a; left = rest; replan = 0; goal = null; } else if (a === 'travel') start('travel', spot, way); else { me.doing = 'hover'; left = 3 + random() * 3; } if (you) me.look = [you.x, you.y + 1.4, you.z]; } }
     else if (me.doing === 'travel') {
       const [x, y, z] = spot.at, above = [x, y + (spot.land ? MID + 0.62 : 0), z];
       if (pause > 0) { pause -= dt; me.look = above; settle = me.down && pause > 0.25 ? 1 : 0; if (pause <= 0 && !go(above)) choose(); }
@@ -91,7 +101,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [] } 
         me.look = [you.x, you.y + (you.seated ? 1.05 : 1.45), you.z];
         if ((replan -= dt) <= 0 && (!goal || !fine(goal) || Math.hypot(goal[0] - you.x, goal[2] - you.z) > 1.9)) { replan = 0.6; const p = beside(); if (!p || !go(p, 0.95)) { if (left < 3) choose(); } }
         if (path.length) left = Math.max(left, 4); else me.curious = true;
-        if (left < 0) random() < 0.65 && !you.seated ? start('along') : choose();
+        if (left < 0) moods.follow || random() < 0.65 && !you.seated ? start('along') : choose();
         if (me.doing === 'visit' && you.speed > 0.6 && !path.length) start('along');              // you walk on, he comes too
       }
     }
@@ -109,13 +119,14 @@ export function createMind(world, { random = Math.random, calm = 1, also = [] } 
           }
           if (p && Math.hypot(p[0] - me.x, p[1] - me.y, p[2] - me.z) > 0.3) go(p, KEEP_UP); else path = [];
         }
-        fast = KEEP_UP; if (left < 0 || still > 6) choose();
+        fast = KEEP_UP; if (moods.follow ? you.seated && still > 6 : left < 0 || still > 6) choose();
       }
     }
     else {                                        // at one of his places
       const lands = spot.land && me.doing !== 'hover'; settle = lands ? 1 : 0; if (lands && !me.down) nest = spot; me.look = spot.look;
       if (you && dist < 2.6 && me.doing !== 'sleep') me.look = [you.x, you.y + (you.seated ? 1.05 : 1.45), you.z];   // he notices you
       if (lands && you && !you.seated && dist < 0.62) { settle = 0; if (!me.down) { me.doing = 'hover'; left = 1; } else left = -1; }
+      else if (moods.follow && reach() && !you.seated && been > 1 && (dist > 2 || me.doing !== 'hover')) start('along');
       else if (home && wonder > 0.75 && reach() && me.doing !== 'sleep' && been > 6) start('visit');
       if (left < 0 && ['sleep', 'lie', 'sit', 'hover'].includes(me.doing)) { if (reach() && wonder > 0.55) start('visit'); else choose(); }
     }
@@ -150,8 +161,8 @@ export function createMind(world, { random = Math.random, calm = 1, also = [] } 
     me.asleep = me.doing === 'sleep' && me.down === 1;
     // Asleep his eyes are shut. If you come close he opens them, looks, and goes back to sleep.
     const peek = me.asleep && you && !you.seated && dist < 1.7; if (peek) me.look = [you.x, you.y + 1.2, you.z];
-    me.eyes = mix(me.eyes, me.asleep && !peek ? 0 : peek ? 0.75 : 1, 1 - Math.exp(-dt * 2.2));
+    me.eyes = mix(me.eyes, me.asleep && !peek ? 0 : me.touched ? 0.25 : peek ? 0.75 : 1, 1 - Math.exp(-dt * 2.2));
     return me;
   }
-  return { me, update, air, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } };
+  return { me, moods, update, air, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } };
 }
