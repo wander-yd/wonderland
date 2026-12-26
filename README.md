@@ -105,3 +105,18 @@ Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch
 - Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.
 
 Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
+
+## Android and Windows apps
+
+`apps/` packs the same house into an APK and an EXE. Both work without the internet; `apps/check.mjs` compares every file in them with the ones the website serves. A release is the website, the APK and the EXE from one commit:
+
+1. Raise `version` in `package.json` (1.2.0; the last two parts stay below 100). A phone refuses an APK whose number did not go up.
+2. `apps/release.sh main <folder>` makes `Wonderland-<version>-unsigned.apk` and `Wonderland-<version>.exe`.
+3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
+4. Only when Andrew says so: deploy the website, and publish the two files.
+
+- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). No internet permission. The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
+- `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
+- The website, the APK and the EXE each keep their own looks, clothes and models.
+- New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.
+- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes. It publishes nothing.
