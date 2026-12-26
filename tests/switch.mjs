@@ -24,7 +24,7 @@ globalThis.matchMedia = () => ({ matches: false }); const lumo = await (await im
 const { createCast } = await import('../src/cast.js'), cast = createCast({ world, player, camera, rest, scene, quality: { follow: f => f('high') } });
 const life = createLife({ lumo: () => cast.who === 'lumo' ? null : lumo, world, player, rest, cast, people: [{ id: 'wander', zh: 'Wander', home: () => homes.wander, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => homes.lotus }, { id: 'daisy', zh: 'Daisy', home: () => homes.daisy, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => homes.metachan }], habits, lens: null, random, screen: () => tv && on !== 'off' ? { mode: on, at: tv.at } : null });
 const by = id => life.all.find(r => r.id === id), others = () => life.all.filter(r => r.id !== cast.who); 
-for (const [id, eye, place] of [['wander', 1.5, wandersPlace], ['lotus', 1.44], ['daisy', 1.48, daisysPlace], ['metachan', 1.6], ['lumo', 1.2]]) cast.add({ id, zh: id, eye, place, home: Promise.resolve(homes[id] ?? lumo) });
+for (const [id, eye, place] of [['wander', 1.5, wandersPlace], ['lotus', 1.44], ['daisy', 1.48, daisysPlace], ['metachan', 1.6], ['lumo', 1.2]]) cast.add({ id, zh: id, eye, place, flies: id === 'lumo', home: Promise.resolve(homes[id] ?? lumo) });
 cast.house = life; await new Promise(k => setTimeout(k));
 let go = { x: 0, z: 0 }, time = 0; const inSolid = b => world.solids.some(s => b.x + 0.2 > s.x0 && b.x - 0.2 < s.x1 && b.z + 0.2 > s.z0 && b.z - 0.2 < s.z1 && s.y1 > b.y + 0.36 && s.y0 < b.y + 1.6);
 function tick(dt = 1 / 30, draw = false) {

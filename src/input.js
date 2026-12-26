@@ -1,15 +1,15 @@
 // Keyboard and mouse, plus two thumbs on a touch screen.
 export function createInput(el, camera, stick) {
   const down = new Set(), pointers = new Map();
-  const input = { stick: [0, 0], run: false, used: false, still: false, calm: false };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk
+  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk
   const typing = e => e.ctrlKey || e.metaKey || e.altKey;
   addEventListener('keydown', e => {
     if (typing(e)) return;
-    down.add(e.code); input.used = true;
+    if (e.code !== 'Space' || !e.target.closest?.('button,input')) down.add(e.code); input.used = true;
     if (/^(Arrow|Space)/.test(e.code) && !e.target.closest?.('button,input')) e.preventDefault();
   });
   addEventListener('keyup', e => down.delete(e.code));
-  const release = () => { down.clear(); for (const id of [...pointers.keys()]) end({ pointerId: id }); };
+  const release = () => { down.clear(); input.held = 0; for (const id of [...pointers.keys()]) end({ pointerId: id }); };
   addEventListener('blur', release);
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
 
@@ -42,7 +42,7 @@ export function createInput(el, camera, stick) {
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);
   el.addEventListener('wheel', e => { e.preventDefault(); camera.zoomBy(Math.sign(e.deltaY) * 0.4); }, { passive: false });
 
-  // Direction to walk in, turned to match the camera.
+  // Direction to walk in, turned to match the camera. rise: up or down, for Lumo; held: the same from a button on the screen.
   input.read = dt => {
     const on = (...k) => k.some(c => down.has(c)) ? 1 : 0;
     camera.look((on('KeyE') - on('KeyQ')) * dt * 2, 0);
@@ -51,7 +51,7 @@ export function createInput(el, camera, stick) {
     if (input.still) x = z = 0;
     const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(camera.yaw), c = Math.cos(camera.yaw);
     x /= n; z /= n;
-    return { x: x * c + z * s, z: z * c - x * s, run: !!on('ShiftLeft', 'ShiftRight') || input.run };
+    return { x: x * c + z * s, z: z * c - x * s, run: !!on('ShiftLeft', 'ShiftRight') || input.run, rise: input.still ? 0 : Math.sign(input.held + on('Space') - on('KeyX')) };
   };
   return input;
 }

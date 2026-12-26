@@ -18,7 +18,7 @@ const NEAR = 3.2, SEES = 115 * D, SIT = 1.15;           // how close, how far ro
 
 // Outfits: each is a complete dressed set. The first is what she wears by default.
 // her: her own file with the hair laid over this outfit. manner: what these clothes add to the way she holds herself.
-export const OUTFITS = [{ id: 'uniform', zh: '校服' }, { id: 'gown', zh: '燕尾蝶禮服', her: 'her-gown', manner: { lapUp: 0.037, kneelUp: 0.037, lapAhead: 0.009 } }];
+export const OUTFITS = [{ id: 'uniform', zh: '校服' }, { id: 'gown', zh: '燕尾蝶禮服', her: 'her-gown', manner: { lapAhead: 0.009 } }];
 
 // build: the folder with her own file (her.json: skeleton, head, hair) and one file for each outfit.
 export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS[0].id, build = 'six', shape = null } = {}) {
@@ -26,7 +26,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   const [her, set] = await Promise.all([load(wear.her ?? 'her'), load(wear.id)]), all = { ...set, size: her.size, bones: [...her.bones, ...(set.bones ?? [])], parts: [...her.parts, ...set.parts] }, made = await make('lotus', [all], shape), K = TALL * made.k, data = resize(all, K), across = data.size.across / made.across, along = data.size.along / made.along;
   let manner = { ...MANNER, seatThick: MANNER.seatThick * across, kneel: 0.2579 * across, lapUp: MANNER.lapUp * across + (along - 1) * 0.05, ...(along > K && { kneelUp: 0.0818 * across }), lapOut: MANNER.lapOut * across, lapAhead: MANNER.lapAhead * along }; for (const k in wear.manner) manner[k] = (manner[k] ?? 0) + wear.manner[k]; manner = made.manner(manner);
   const fig = await buildFigure(data, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, manner), floorLong = !!data.rows, skirt = floorLong ? createLongSkirt(fig, data.waist, data.rows, data.size) : data.waist ? createSkirt(fig, data.waist, data.size) : { update() {}, reset() {} }, wings = bones.wingL && createWings(fig);
-  const closet = dressUp(fig, 'lotus', wear.id, made.fit);
+  const closet = dressUp(fig, 'lotus', wear.id, made.fit, motion);
   // Layers under a skirt are drawn a little further from the eye, so they never come through the cloth where it folds up.
   group.traverse(o => { const k = o.userData.look?.sink; if (!k) return; const first = o.material.onBeforeCompile; o.material.onBeforeCompile = s => { first(s); s.vertexShader = s.vertexShader.replace(/}\s*$/, `gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.toFixed(3)} / length(mvPosition.xyz)), 1.0);\n}`); }; });
   const body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(), hipInv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high';
@@ -54,7 +54,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   // Looking: the head follows within what a neck can do, the eyes are painted, so the head does all of it.
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, on: false, allow: true }, eye = new THREE.Vector3(), q = new THREE.Quaternion();
   function look(dt, who) {
-    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
+    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0; gaze.on = false;
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - body.facing);

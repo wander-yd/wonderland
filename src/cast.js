@@ -5,9 +5,11 @@
 //   await cast.play(id), cast.remove(id), cast.who
 //   cast.house = { take(id), stay(id, was) }        who lives here by themselves (src/life): then nobody moves when you change over
 //
+// flies: gets about like Lumo, through the air and on the floor (src/lumo/fly.js).
 // eye: how high the eyes are, standing. up: how high they are over a seat, 1 for a person of Wander's size.
 import { EYE, clearShare } from './camera.js';
 import { seats } from './layout.js';
+import { createFlight } from './lumo/fly.js';
 
 const KEY = 'wonderland:who', FIRST = 'wander';
 export function createCast({ world, player, camera, rest, scene, quality, wish = null, fade = async f => f(), stepped = () => {}, changed = () => {} }) {
@@ -15,7 +17,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
   try { asked ??= localStorage.getItem(KEY); } catch { /* storage is off */ }
   const keep = id => { try { localStorage.setItem(KEY, id); } catch { /* storage is off */ } };
 
-  function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; }
+  function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; if (!p.flies) player.flight = null; else player.flight ??= createFlight(player, world); }
   // The nearest spot to this one where you can stand, with no wall in between.
   function roomFor({ x, y, z, facing }) {
     for (let r = 0; r < 2.5; r += 0.1) for (let i = 0; i < (r ? 24 : 1); i++) {
@@ -59,6 +61,8 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
           // And where the new one is.
           const seated = now?.rest ?? (now?.own ? { seat: p.place?.seat ?? seats.find(s => s.own), ...now.own, from: roomFor(spot) ?? spot } : null);
           if (seated?.seat) { stand(p); rest.take(seated.seat, seated.from, seated.share, seated.up); keep(id); return; }
+          // Lumo stays in the air just where he is, over a table too.
+          if (now?.alt !== undefined && p.flies) { stand(p); put({ x: now.x, y: now.y, z: now.z, facing: now.facing }); if (player.flight.start(now.alt)) { camera.yaw = now.facing + Math.PI; camera.pitch = 0.12; keep(id); return; } }
           const at = roomFor(spot ?? start); if (at) { put(at); if (now && id !== 'lumo' && Math.hypot(at.x - now.x, at.z - now.z) > 0.02) { aside = { x: at.x, z: at.z }; Object.assign(player, { x: now.x, z: now.z }); }      // too close to a table for you: they step aside
             if (now?.stance === 'crouch') Object.assign(player.moves, { stance: 'crouch', crouch: now.crouch }); if (spot) { camera.yaw = at.facing + Math.PI; camera.pitch = 0.12; } }
           stand(p); keep(id);

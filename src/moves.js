@@ -41,7 +41,7 @@ export function createMoves(p, world) {
     if (m.air || m.wind || m.crouch > 0.5) { asked = m.air ? 0.12 : 0; return false; }      // pressed just before landing still counts
     m.wind = WIND; return true;
   };
-  m.reset = () => { Object.assign(m, { stance: 'stand', crouch: 0, prone: 0, air: false, wind: 0, vy: 0 }); to = null; asked = 0; };
+  m.reset = () => { Object.assign(m, { stance: 'stand', crouch: 0, prone: 0, air: false, wind: 0, vy: 0 }); to = null; asked = 0; p.flight?.reset(); };
   const slide = (v, goal, by) => v < goal ? Math.min(goal, v + by) : Math.max(goal, v - by);
   m.ease = dt => {
     const low = m.stance !== 'stand' || m.prone > 0.35; m.crouch = slide(m.crouch, low ? 1 : 0, dt / TAKES.crouch);
