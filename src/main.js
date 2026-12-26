@@ -13,7 +13,7 @@ import { hangPlaque } from './game/plaque.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
-import { breathe, gently, holdSoak } from './turns.js';
+import { breathe, gently, holdSoak, pace, crawling } from './turns.js';
 import { createTracer, sources, flame, FIRE } from './light.js';
 import { fire } from './layout.js';
 import { createPlayer } from './player.js';
@@ -255,7 +255,7 @@ const daisysPlace = keepDaisysPlace(world), wandersPlace = keepWandersPlace(worl
 const npc = id => cast.who !== id;                                    // at home, because you are someone else
 // Who has to be there when the house opens: you, and those you could see from where you start. The others come one after the other once it is open, so you get in sooner.
 const first = { wander: player.y < 1.9, daisy: player.y < 1.9, lotus: player.y > 1.9, metachan: player.y > 1.9 }; let open, turnOf = new Promise(k => { open = k; }); const settled = {}, hidden = new Set();
-const me = lastWho === 'lumo' || lastWho in first ? lastWho : 'wander', soon = id => still || first[id] || id === me, coming = (id, come) => { if (soon(id)) return come(); hidden.add(id); const p = turnOf.then(() => { holdSoak(); return come(); }); turnOf = new Promise(k => { settled[id] = k; }); return p; };
+const me = lastWho === 'lumo' || lastWho in first ? lastWho : 'wander', soon = id => still || first[id] || id === me, coming = (id, come) => { if (soon(id)) return come(); hidden.add(id); const p = Promise.race([turnOf, crawling]).then(() => { holdSoak(); return come(); }); turnOf = new Promise(k => { settled[id] = k; }); return p; };
 let lumo = null;
 const lumoReady = coming('lumo', () => createVisit(scene, lens, tracer, world, [daisysPlace.block, wandersPlace.block])).then(l => { lumo = l; quality.follow(level => l.detail(level)); return l; });
 
@@ -355,7 +355,7 @@ function draw() {
 function frame(now) {
   requestAnimationFrame(frame);
   if (!quality.due(now)) return;
-  const raw = (now - last) / 1000; last = now;
+  const raw = (now - last) / 1000; last = now; pace(raw * 1000);
   const dt = Math.min(0.1, Math.max(0, raw));
   quality.frame(raw, painting); settings.frame(raw);                // painting says nothing about the speed
   step(dt); draw();
