@@ -68,6 +68,8 @@ export default {
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
+  '{name}・{what}': '{name} · {what}', '（在樓上）': ' (upstairs)', '（在樓下）': ' (downstairs)', '正牽著你的手': 'holding your hand', '在你懷裡': 'in your arms', '正在跟著你': 'following you', '正在來找你': 'coming to see you', '正要回自己的位子': 'on the way back', '正在走路': 'walking', '正在躺著': 'lying down', '正在趴著': 'lying down', '正在看電視': 'watching TV', '正在坐著': 'sitting', '正在站著': 'standing', '正在飛來飛去': 'flying around',
+  '正在看書': 'reading', '正在喝熱飲': 'having a hot drink', '正在泡熱飲': 'making a hot drink', '正在想事情': 'thinking', '正在四處看看': 'looking around', '正在伸懶腰': 'stretching', '正在打呵欠': 'yawning', '正在撥頭髮': 'touching their hair', '正在畫圖': 'drawing', '正在睡覺': 'asleep', '正在打電動': 'playing a game', '正在吃零食': 'having a snack', '正在聊天': 'chatting', '正在取暖': 'warming up', '正在看風景': 'looking at the view', '正在看書架': 'looking at the books', '正在揮手': 'waving', '正在擁抱': 'hugging',
   '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
   '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat', '牽手': 'Hold hands', '牽小手': 'Take paw', '放手': 'Let go', '抱起來': 'Pick up', '放下': 'Put down',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',

@@ -60,6 +60,8 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
   function drive(dt, now) { if (now.seen) { play(dt, { ...now, folded: true }); } else { const { x, y, z, facing } = now.player; if (her.seated && !now.rest.seat) her.place(x, y, z, facing); Object.assign(her.body, { x, y, z, facing }); group.visible = false; } }      // up while nobody looks: they have to know, or they sit down on that seat again at home
   // You become her, or she goes back to her place.
   function away(on) { mine = on; risen = abroad = false; settle({ metachan: place }); if (on) { group.visible = false; lit = false; wait = 0; } }
+  // You leave her where she is, sitting or standing, and she goes on by herself (src/life). From here on drive() says where she is.
+  function stay() { mine = false; risen = abroad = true; hers(null); stop(null); }
   const spot = () => abroad ? { ...her.body } : ({ x: group.position.x + (sits ? Math.sin(place.facing) * (place.step || 0.36) : 0), y: FLOOR, z: group.position.z + (sits ? Math.cos(place.facing) * (place.step || 0.36) : 0), facing: place.facing });
   function play(dt, { player, rest, seen, who = null, folded = false }) {
     floor = player.y; wait = Math.min(wait, 0.12); her.wings.set(wide && !folded && !rest.seat); her.update(dt, who, { player, seating: seating(rest) }); group.visible = seen; if (seen) feel(dt);
@@ -89,5 +91,5 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
   const shapes = new Map(), find = () => { shapes.clear(); group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'wing', 'inner'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); }); }; find(); let level = 'high';
   function detail(to) { level = to; her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
   const remake = renewer(async l => dressed(await make(l), () => her), next => { discard(group); take(next); find(); detail(level); lit = false; wait = 0; her.wings.set(wide, true); if (!mine) settle({ metachan: place }); });
-  return { rise, roam, drive, get up() { return !her.seated && her.wings.open < 0.05; }, get door() { return door(); }, get motion() { return her.motion; }, remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), settle, seat, wings, away, spot, play, update, detail, wear: v => her.wear(v), get wears() { return her.closet.wears; }, get seated() { return sits; }, get open() { return wide; }, get her() { return her; } };
+  return { rise, roam, drive, stay, get up() { return !her.seated && her.wings.open < 0.05; }, get door() { return door(); }, get motion() { return her.motion; }, remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), settle, seat, wings, away, spot, play, update, detail, wear: v => her.wear(v), get wears() { return her.closet.wears; }, get seated() { return sits; }, get open() { return wide; }, get her() { return her; } };
 }

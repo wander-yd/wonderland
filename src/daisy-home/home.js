@@ -32,6 +32,8 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   settle();
   // You become her, or she goes back to her place.
   function away(on) { mine = on; risen = abroad = false; group.visible = false; lit = false; wait = 0; if (!on) settle(); }
+  // You leave her where she is, sitting or standing, and she goes on by herself (src/life). From here on drive() says where she is.
+  function stay() { mine = false; risen = abroad = true; }
   function play(dt, { player, rest, seen, who = null }) { wait = Math.min(wait, 0.12); her.update(dt, who, { player, seating: seating(rest) }); group.visible = seen; if (seen) feel(dt); }
   // Getting up from her place and going about the house on her own (src/life). rise(): she stands up, or sits down again. roam(true): from here on drive() says where she is.
   function rise(on = true) { risen = on; busy = 4; if (on) her.stand(); else if (sits) her.sit(PLACE) || her.again(); }
@@ -63,6 +65,6 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   const shapes = new Map(), find = () => { shapes.clear(); group.traverse(o => { if (o.isSkinnedMesh && LIGHTER.has(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); }); }; find(); let level = 'high';
   function detail(to) { level = to; her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
   const remake = renewer(async l => dressed(await make(l), () => her), next => { discard(group); take(next); find(); detail(level); lit = false; wait = 0; if (!mine && !abroad) settle(); });
-  return { rise, roam, drive, get up() { return !her.seated; }, get door() { return door(); }, get motion() { return her.motion; }, remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), seat, away, spot, play, update, detail, wear: v => her.wear(v), get wears() { return her.closet.wears; }, get seated() { return sits; }, get her() { return her; } };
+  return { rise, roam, drive, stay, get up() { return !her.seated; }, get door() { return door(); }, get motion() { return her.motion; }, remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), seat, away, spot, play, update, detail, wear: v => her.wear(v), get wears() { return her.closet.wears; }, get seated() { return sits; }, get her() { return her; } };
 }
 const LIGHTER = new Set(['hair', 'boots']);

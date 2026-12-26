@@ -40,6 +40,8 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
   function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (!on) { Object.assign(rest, { seat: null, share: 0, up: false }); body.speed = 0; rise(false); } return { x: body.x, y: body.y, z: body.z, facing: body.facing }; }
   function drive(dt, { player, rest: its, seen, who = null }) { Object.assign(body, { x: player.x, y: player.y, z: player.z, facing: player.facing }); group.visible = seen; if (!seen) return; wait = Math.min(wait, 0.12); light(dt); him.update(dt, player, its, felt, lens.position, who); }
   return {
+    // You leave him where he is, sitting or standing, and he goes on by himself (src/life). From here on drive() says where he is.
+    stay() { mine = false; risen = abroad = true; },
     rise, roam, drive, get up() { return !rest.seat; }, get door() { return { ...front }; }, get motion() { return motion; },
     get him() { return him; }, remake, get tall() { return him.tall; }, hairBox: () => hairBox(him), detail(to) { level = to; him.detail(to); }, wear: v => him.wear(v), get wears() { return him.closet.wears; }, get seated() { return sits; }, get share() { return rest.share; },
     seat(on) { if (on === sits) return; sits = on; busy = 2.5; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ } },

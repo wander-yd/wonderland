@@ -73,6 +73,8 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   }
   // You become her, or she goes back to her place.
   function away(on) { mine = on; folded = 0; risen = abroad = false; settle({ lotus: place }); if (on) { group.visible = false; lit = false; wait = 0; } }
+  // You leave her where she is, sitting or standing, and she goes on by herself (src/life). From here on drive() says where she is.
+  function stay() { mine = false; risen = abroad = true; hers(null); clearBlock(world, 'lotus', true); }
   // Where she is, a step in front of her seat.
   const door = () => { if (!place) return null; const { at: [x, z], facing, pose } = place, d = pose === 'kneel' ? -0.17 : place.step; return { x: x + Math.sin(facing) * d, y: FLOOR + place.y, z: z + Math.cos(facing) * d, facing }; };
   const spot = () => { if (abroad) return { ...her.body }; const { at: [x, z], facing } = place, d = place.step ?? 0.4; return { x: x + Math.sin(facing) * d, y: FLOOR, z: z + Math.cos(facing) * d, facing }; };
@@ -97,5 +99,5 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
     try { for (;;) { const w = wears, next = await dressed(w); if (w === wears) return next; } } catch (e) { look = was; closet.clear(); for (const [k, v] of had) closet.set(k, v); throw e; }
   }, next => { for (const l of all) if (l.look !== look) { l.group.traverse(o => shapes.delete(o.geometry)); discard(l.group); all.delete(l); } put(next); lit = false; wait = 0; if (place && !mine) settle({ lotus: place }); });
   put(await dressed(wears).catch(e => { if (wears === OUTFITS[0].id) throw e; wears = OUTFITS[0].id; return dressed(wears); }));
-  return { rise, roam, drive, get up() { return !her.seated; }, get door() { return door(); }, get motion() { return her.motion; }, remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), settle, seat, wear, away, spot, play, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
+  return { rise, roam, drive, stay, get up() { return !her.seated; }, get door() { return door(); }, get motion() { return her.motion; }, remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), settle, seat, wear, away, spot, play, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
 }

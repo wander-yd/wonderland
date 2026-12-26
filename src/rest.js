@@ -69,6 +69,11 @@ export function createRest(world, player, camera, seconds = 0.9) {
     up = true; camera.steep = 0;
     return true;
   };
+  // You become somebody who sits or lies here already: s and from as in sit(), share how far down they are, rising whether they are getting up.
+  r.take = (s, from, share = 1, rising = false) => {
+    player.moves?.reset(); r.from = { ...from }; r.seat = s; r.near = null; r.share = share; up = rising; free = false; camera.steep = s.above && !rising ? 1.3 : 0; aim(); camera.yaw += turnBy[0]; camera.pitch += turnBy[1]; turned = 1;
+    player.y = from.y; player.vx = player.vz = player.vy = player.speed = 0; r.update(0, false);
+  };
   // At once, for when you are put somewhere else.
   r.leave = () => { camera.steep = 0; if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
   // The spot to remember: where you stood, not the seat itself.
