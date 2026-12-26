@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A walkable 3D model of a two-storey wooden chalet in a snowy forest. The visitor walks as Wander, an anime character with messy grey hair, headphones, a dark jacket and a purple ribbon, or as Lotus, Daisy, Metachan or the small flying axolotl Lumo while the others are at home, through every room, up the stairs, along an open balcony and out along a forest path. Warm lamps, a crackling fireplace, wind and falling snow at dusk. Sofas, window seats and a bed to rest on, with a small floor plan in the corner. One menu holds room looks with preview pictures, view and floor plan, and power-saving, balanced, high, automatic and custom picture modes, and sound levels, and a guide to the controls. A kitchen with an iron range, copper pans, a plate rack and a fridge that opens. A small pink flying axolotl drifts by the fire. One upstairs bedroom changes between three looks, a dark study, a tatami room lit by an aquarium and a pale snow-white room, when the visitor touches a small picture of three butterflies. Also called a walkthrough, house tour or exploration game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{color-scheme:light;--ink:#2b2723;--paper:#fbf7f1;--soft:#2b272314;--line:#2b272322;--brick:#a84b2f;--sheet:52%;--panel:min(456px,52vw);--right:max(14px,env(safe-area-inset-right));--below:max(18px,env(safe-area-inset-bottom))}
+:root{color-scheme:light;--ink:#2b2723;--paper:#fbf7f1;--soft:#2b272314;--line:#2b272322;--brick:#a84b2f;--sheet:52%;--panel:min(456px,52vw);--right:max(14px,env(safe-area-inset-right));--below:max(18px,env(safe-area-inset-bottom));--top:max(12px,env(safe-area-inset-top))}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#1d2736;color:var(--ink);font:16px/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
 [hidden]{display:none!important}
@@ -18,16 +18,16 @@ button:focus-visible{outline:3px solid #c2410c;outline-offset:2px}
 .icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5px;background:#2b272322}
 
-/* On the picture: where you are, the floor plan, what you can do here, and the three buttons in the corner */
+/* On the picture: where you are, the floor plan, what you can do here, and three small buttons at the top */
 #where{position:fixed;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));pointer-events:none;color:#fff;text-shadow:0 0 12px #000a,0 1px 3px #000}
 #zh{font-size:28px;font-weight:700;line-height:1.15}
-#plan{position:fixed;right:var(--right);top:max(14px,env(safe-area-inset-top));padding:0;min-height:0;line-height:0;background:rgba(255,255,255,.82);overflow:hidden}
-#map{width:196px;display:block}#plan .icon{display:none}#plan:has(#map[hidden]){width:48px;height:48px;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 14px #0006}#map[hidden]+.icon,#plan:has(#map[hidden]) .icon{display:block}
-#dock{position:fixed;right:var(--right);bottom:var(--below);display:grid;gap:8px}
-#dock button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;width:64px;height:60px;padding:0;border-radius:18px;background:rgba(255,255,255,.92);box-shadow:0 2px 14px #0006;font-size:12px;line-height:1.2}
-#dock [aria-pressed=true]{background:var(--brick);color:#fff}#dock kbd{position:absolute;right:4px;top:4px;margin:0;padding:0 4px;font-size:10px;line-height:15px;opacity:.75}#dock [aria-pressed=true] kbd{background:#fff3}
-#moves{display:none;position:fixed;right:calc(var(--right) + 6px);bottom:calc(var(--below) + 274px);gap:10px;justify-items:center}
-#moves button{display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;background:rgba(255,255,255,.82);box-shadow:0 2px 14px #0006}#moves [aria-pressed=true]{background:var(--brick);color:#fff}
+#plan{position:fixed;right:var(--right);top:calc(var(--top) + 52px);padding:0;min-height:0;line-height:0;background:rgba(255,255,255,.82);overflow:hidden}
+#map{width:196px;display:block}#plan .icon{display:none}#plan:has(#map[hidden]){top:var(--top);right:calc(var(--right) + 150px);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.78);box-shadow:0 1px 8px #0005}#dock .icon,#plan .icon{width:21px;height:21px}#map[hidden]+.icon,#plan:has(#map[hidden]) .icon{display:block}
+#dock{position:fixed;right:var(--right);top:var(--top);display:flex;gap:6px}
+#dock button{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;background:rgba(255,255,255,.78);box-shadow:0 1px 8px #0005}
+#dock [aria-pressed=true]{background:var(--brick);color:#fff}#dock kbd{position:absolute;right:-1px;bottom:-3px;margin:0;padding:0 4px;font-size:10px;line-height:15px;background:var(--paper)}#dock [aria-pressed=true] kbd{color:var(--ink)}
+#moves{display:none;position:fixed;right:var(--right);bottom:var(--below);gap:8px}
+#moves button{display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 1px 8px #0005}#moves [aria-pressed=true]{background:var(--brick);color:#fff}
 #acts{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 84px));translate:-50% 0;display:grid;gap:8px;justify-items:center;width:max-content;max-width:calc(100% - 180px);pointer-events:none}
 #acts button{min-height:48px;padding:6px 20px;border-radius:24px;background:rgba(255,255,255,.94);box-shadow:0 2px 14px #0006;line-height:1.25;pointer-events:auto}
 #acts button.quiet:not(:hover,:focus-visible){opacity:.6;transition:opacity 1s 2s}
@@ -94,11 +94,11 @@ dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr
 .posing #acts,.posing #plan{display:none}
 
 /* Smaller screens */
-@media(min-width:601px),(orientation:landscape){.menu #plan{right:calc(max(12px,env(safe-area-inset-right)) + var(--panel) + 12px)}.menu #acts{left:calc((100% - var(--panel) - 12px)/2);max-width:calc(100% - var(--panel) - 40px)}}
-@media(max-width:600px),(max-height:480px){#map{width:128px}#zh{font-size:23px}}
+@media(min-width:601px),(orientation:landscape){.menu #plan{top:var(--top)!important;right:calc(max(12px,env(safe-area-inset-right)) + var(--panel) + 12px)!important}.menu #acts{left:calc((100% - var(--panel) - 12px)/2);max-width:calc(100% - var(--panel) - 40px)}}
+@media(max-width:600px),(max-height:480px){#map{width:128px}#where{max-width:calc(100% - 236px);font-size:13px}#zh{font-size:19px}}
 @media(max-width:600px) and (orientation:portrait){
 #acts{bottom:max(28px,calc(env(safe-area-inset-bottom) + 14px));left:calc((100% - 78px)/2);max-width:calc(100% - 110px)}
-.menu #plan{display:none}.menu #acts{left:50%;bottom:calc(var(--sheet) + 12px);max-width:calc(100% - 32px)}
+.menu #plan{display:none!important}.menu #acts{left:50%;bottom:calc(var(--sheet) + 12px);max-width:calc(100% - 32px)}
 #menu{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--sheet);border-radius:20px 20px 0 0;flex-direction:column-reverse}
 .tabs{width:auto;flex-direction:row;gap:2px;padding:6px 6px max(6px,env(safe-area-inset-bottom));overflow:visible;border-top:1px solid var(--line)}.tabs button{flex:1 1 0;min-width:0;height:52px;font-size:12px}
 header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;position:absolute;left:50%;top:0;width:88px;height:24px;min-height:0;translate:-50% 0;padding:0;background:none;touch-action:none}.grab::before{content:"";position:absolute;left:24px;right:24px;top:7px;height:4px;border-radius:2px;background:#2b272355}
@@ -108,12 +108,15 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 .stills{display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y;margin-inline:-16px;padding-inline:16px}.stills>div{flex:0 0 76px}
 .row{gap:5px}.head .row button{padding:0 6px;font-size:14px}
 }
-@media(max-height:480px){.menu #plan{display:none}#acts{bottom:max(20px,env(safe-area-inset-bottom))}.tabs{width:68px;padding-block:6px;gap:2px}.tabs button{font-size:11.5px;gap:1px;flex-basis:54px}.tabs .icon{width:21px;height:21px}header{padding-block:4px 0}.head{padding-block:4px 8px;gap:6px}#dock{grid-template-columns:auto auto}#dock button{height:54px}.menu #stage:has(>:not([hidden])){bottom:10px}}
+@media(max-height:480px){.menu #plan{display:none!important}#acts{bottom:max(20px,env(safe-area-inset-bottom))}.tabs{width:68px;padding-block:6px;gap:2px}.tabs button{font-size:11.5px;gap:1px;flex-basis:54px}.tabs .icon{width:21px;height:21px}header{padding-block:4px 0}.head{padding-block:4px 8px;gap:6px}.menu #stage:has(>:not([hidden])){bottom:10px}}
 @media(pointer:coarse){kbd{display:none}#moves{display:grid}body:has(#help:not(.gone,[hidden])) #moves{display:none}
 /* The first visit: which thumb does what, shown where the thumbs are */
-#help{left:0;right:0;translate:none;width:auto;max-width:none;bottom:294px;gap:0}#help span{flex-direction:column;gap:6px;width:42%;margin:0 4%;font-size:15px}#help .icon{width:34px;height:34px}#help .more{width:auto;margin-top:12px;font-size:14px;flex-direction:row}}
-@media(pointer:coarse) and (max-height:480px){#moves{right:var(--right);bottom:calc(var(--below) + 126px);grid-auto-flow:column;gap:8px}#moves button{width:46px;height:46px}#help{right:90px;bottom:auto;top:96px}}
-@media(prefers-reduced-motion:reduce){#help,#veil{transition:none}#loading i::after{transition:none}}
+#help{left:0;right:0;translate:none;width:auto;max-width:none;bottom:200px;gap:0}#help span{flex-direction:column;gap:6px;width:42%;margin:0 4%;font-size:15px}#help .icon{width:34px;height:34px}#help .more{width:auto;margin-top:12px;font-size:14px;flex-direction:row}}
+@media(pointer:coarse) and (max-height:480px){#moves button{width:46px;height:46px}#help{bottom:auto;top:96px}}
+@media(prefers-reduced-motion:reduce){#help,#veil,#where,#plan,#dock,#meet{transition:none}#loading i::after{transition:none}}
+
+/* While you walk or look round, only the picture (src/clear.js) */
+#where,#plan,#dock,#meet{transition:opacity .3s}.clear :is(#where,#plan,#dock,#meet):not(:focus-visible,:has(:focus-visible)){opacity:0;pointer-events:none}.clear #meet:not(:has(:focus-visible)) button{pointer-events:none}#help.gone{transition:opacity .4s .5s}
 </style>
 </head>
 <body>
@@ -126,10 +129,9 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 <button id="prone" data-icon="prone" data-t-label="趴下"></button>
 </div>
 <div id="dock">
-<button id="who" data-icon="person"><span data-t="角色">角色</span><kbd>C</kbd></button>
-<button id="eye" data-icon="eye" data-t-label="第一人稱"><span data-t="視角">視角</span><kbd>V</kbd></button>
-<button id="photo" data-icon="camera" data-t-label="攝影模式"><span data-t="攝影">攝影</span><kbd>H</kbd></button>
-<button id="open" data-icon="menu" aria-expanded="false" aria-controls="menu"><span data-t="選單">選單</span></button>
+<button id="eye" data-icon="eye" data-t-label="第一人稱"><kbd>V</kbd></button>
+<button id="photo" data-icon="camera" data-t-label="攝影模式"><kbd>H</kbd></button>
+<button id="open" data-icon="menu" aria-expanded="false" aria-controls="menu" data-t-label="選單"></button>
 </div>
 <section id="menu" data-t-label="選單" hidden></section>
 <div id="veil"></div>
