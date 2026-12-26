@@ -7,7 +7,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); house=$(cd "$1" && pwd); name=$2; out=$(realpath -m "$3")
 IFS=. read -r a b c <<< "$name"; code=$((a * 10000 + b * 100 + c))      # must go up with every release; 1.0 was number 1
 : "${ANDROID_JAR:=$HOME/.cache/wonderland/android-all-14.jar}"
-if [ ! -f "$ANDROID_JAR" ]; then mkdir -p "$(dirname "$ANDROID_JAR")"; curl -sfL -o "$ANDROID_JAR.part" https://repo1.maven.org/maven2/org/robolectric/android-all/14-robolectric-10818077/android-all-14-robolectric-10818077.jar; mv "$ANDROID_JAR.part" "$ANDROID_JAR"; fi
+if [ ! -f "$ANDROID_JAR" ]; then mkdir -p "$(dirname "$ANDROID_JAR")"; curl -sSfL --retry 6 --retry-all-errors --retry-delay 5 -o "$ANDROID_JAR.part" https://repo1.maven.org/maven2/org/robolectric/android-all/14-robolectric-10818077/android-all-14-robolectric-10818077.jar; mv "$ANDROID_JAR.part" "$ANDROID_JAR"; fi
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/assets" "$work/classes"; cp -r "$house" "$work/assets/house"
 javac -nowarn -Xlint:-options --release 8 -cp "$ANDROID_JAR" -d "$work/classes" "$here"/java/app/wonderland/home/*.java
