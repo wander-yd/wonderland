@@ -8,6 +8,11 @@ import { turn } from './maths.js';
 // 你的身體佔多大，公尺。half 是半寬，改大了會過不了窄的地方。step 是不用跳就能踏上去的高度。
 export const BODY = { half: 0.24, tall: 1.7, step: 0.35 };
 
+// When something new stands where you are: to the nearest place that is free.
+export function stepAside(p) {
+  if (p.blocked(p.x, p.z, p.y)) for (let r = 0.05; r < 1.5; r += 0.05) for (let i = 0; i < 16; i++) { const x = p.x + r * Math.cos(i * Math.PI / 8), z = p.z + r * Math.sin(i * Math.PI / 8); if (!p.blocked(x, z, p.y)) return Object.assign(p, { x, z, vx: 0, vz: 0 }); }
+}
+
 // me: who this is, so that they are not in their own way. The others who walk about are in world.people: { id, x, y, z, r, on }.
 export function createPlayer(world, at = outdoors.start, me = null) {
   const p = { x: at.x, y: at.y ?? 0, z: at.z, vx: 0, vz: 0, vy: 0, facing: at.facing ?? 0, speed: 0 }, moves = p.moves = createMoves(p, world);

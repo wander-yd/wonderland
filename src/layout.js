@@ -119,6 +119,7 @@ export const chimney = { r: [6.5, 6.6, 0.8, 2.2], hearth: [7.3, 6.8, 0.4, 1.8] }
 // y lifts a block off its floor; flat ones (h under 0.3) can be stepped on.
 // back: the side a sofa or bed leans on. face: the side a shelf or chair opens to.
 // 可以改：r 是 [西邊的 x, 北邊的 z, 寬, 深]，h 是高，f 是樓層（0 一樓，1 二樓）。搬沙發時，下面 seats 裏的座位也要一起搬。改完跑 npm run bake。
+// This is how the house stands at Christmas. What stands there instead every day is in src/festive/everyday.js (instead).
 export const furniture = [
   // living room and entry
   { f: 0, r: [7.9, 5.7, 3.8, 4.2], h: 0.02, k: 'rug' },
@@ -132,8 +133,8 @@ export const furniture = [
   // game room: see src/game, which has four looks
   { f: 0, r: [0.12, 5.15, 3.78, 0.3], h: 1.1, k: 'shelf', face: 'ns' },
   { f: 0, r: [3.3, 7.05, 1.3, 0.8], h: 0.14, k: 'petbed' },
-  { f: 0, r: [0.12, 7.95, 4.88, 0.3], h: 2.3, k: 'shelf', face: 'ns' },
-  { f: 0, r: [0.12, 8.4, 0.35, 3.4], h: 0.75, k: 'shelf', face: 'e' },
+  { f: 0, r: [0.12, 7.95, 4.88, 0.3], h: 2.3, k: 'shelf', face: 'ns', id: 'book-wall' },
+  { f: 0, r: [0.12, 8.4, 0.35, 3.4], h: 0.75, k: 'shelf', face: 'e', id: 'low-case' },
   { f: 0, r: [2.4, 9.2, 0.9, 0.9], h: 0.42, k: 'sofa', back: 'n', wool: true },
   { f: 0, r: [3.5, 9.4, 0.45, 0.45], h: 0.55, k: 'table' },
   { f: 0, r: [2.1, 8.6, 2.5, 2.4], h: 0.02, k: 'rug' },

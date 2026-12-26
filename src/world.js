@@ -102,22 +102,23 @@ export function buildWorld() {
 
 function block(kind, x0, z0, x1, z1, y0, yA, yB = yA, o = {}) {
   return { kind, x0, z0, x1, z1, y0, y1: Math.max(yA, yB), yA, yB,
-    solid: o.solid ?? true, cam: o.cam ?? true, k: o.k, alongX: o.alongX ?? (x1 - x0 >= z1 - z0) };
+    solid: o.solid ?? true, cam: o.cam ?? true, k: o.k, line: o.line, alongX: o.alongX ?? (x1 - x0 >= z1 - z0) };
 }
 
 // The blocks and floors that furniture adds.
+// line: which piece of furniture it came from.
 export function furnish(list) {
   const blocks = [], surfaces = [], add = (...a) => blocks.push(block(...a));
   for (const p of list) {
     const [x, z, w, d] = p.r, y = L.FLOOR_Y[p.f] + (p.y ?? 0), flat = p.h < 0.3;
-    add('item', x, z, x + w, z + d, y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k });
+    add('item', x, z, x + w, z + d, y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k, line: p });
     if (p.k === 'tub') { const i = basinOf(p), e = 0.09; Object.assign(blocks.at(-1), { hollow: { x0: i.x0 + e, x1: i.x1 - e, z0: i.z0 + e, z1: i.z1 - e, y: i.y } }); }      // you can stand in it: where your middle may be, and how high the bottom is
-    if (flat) surfaces.push({ x0: x, z0: z, x1: x + w, z1: z + d, y: y + p.h });
+    if (flat) surfaces.push({ x0: x, z0: z, x1: x + w, z1: z + d, y: y + p.h, line: p });
     if (p.back && !p.low) {
       const t = p.k === 'bed' ? 0.1 : 0.22, h = p.k === 'bed' ? 1 : 0.85;
       const b = { n: [x, z, x + w, z + t], s: [x, z + d - t, x + w, z + d],
                   w: [x, z, x + t, z + d], e: [x + w - t, z, x + w, z + d] }[p.back];
-      add('item', ...b, y, y + h, y + h, { cam: false, k: p.k });
+      add('item', ...b, y, y + h, y + h, { cam: false, k: p.k, line: p });
     }
   }
   return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces };

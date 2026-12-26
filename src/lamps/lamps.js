@@ -18,11 +18,11 @@ export function places() {
   });
 }
 
-// parts: { house, fixed, small, cold, door, doorOpen, festive }, a mix (mix.js) each. bulbs(s, on) lights or darkens the lamps themselves.
+// parts: { house, fixed, small, cold, door, doorOpen, festive }, a mix (mix.js) each, or something that learns and switches like one. bulbs(s, on) lights or darkens the lamps themselves.
 export function createLamps({ parts, sources, rooms, bulbs, changed }) {
   const off = recall(), spots = places(); let loading = null;
   const load = () => loading ??= Promise.all([import('./house-light.js'), import('./kitchen-light.js'), import('./festive-light.js')]).then(async ([house, kitchen, festive]) => {
-    for (const [part, light] of [['house', house.default], ['festive', festive.default], ...['fixed', 'small', 'cold', 'door', 'doorOpen'].map(k => [k, kitchen[k]])]) { await turn(); parts[part].learn(light); }
+    for (const [part, light] of [['house', house.default], ['festive', festive.default], ...['fixed', 'small', 'cold', 'door', 'doorOpen'].map(k => [k, kitchen[k]])]) { await turn(); await parts[part].learn(light); }
   })
     .catch(e => { loading = null; throw e; });
   const show = () => { for (const p of Object.values(parts)) p.switch(off); for (const s of sources) if (s.s) { s.full ??= s.p; s.p = off.has(s.s) ? 0 : s.full; } for (const { s } of switches) bulbs(s, !off.has(s)); };
