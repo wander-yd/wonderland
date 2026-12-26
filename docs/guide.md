@@ -92,7 +92,9 @@ flowchart LR
 
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子本身沒有貼圖檔。
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
-- `src/kitchen/` 是廚房。`src/festive/` 是平時和聖誕的裝飾。
+- `src/kitchen/` 是廚房。`src/festive/` 是大家共用的房間平時和聖誕的樣子。
+
+`layout.js` 和 `house.js` 寫的是**聖誕**的樣子。**平時**的深胡桃木寫在 `src/festive/everyday.js`：`WOOD` 和 `KITCHEN` 左邊是聖誕的顏色，右邊是平時的；`instead` 說哪件家具換成什麼。各人的房間和遊戲室不受影響。加一張新沙發到 `layout.js`，平時會自動換成釘扣沙發。
 
 移動沙發時，記得連 `seats` 裏對應的座位一起移，不然會坐在空氣上。Wander 和 Daisy 平常坐的位子，在各自 `person.js` 的 `place`。
 
@@ -241,6 +243,19 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 量過、圖也看過、覺得可以，才把新數字記下來：`node tools/clipping.mjs all 新衣服 all --save`。`--save` 會蓋掉舊記錄，不要用它來讓失敗的測試變綠。
 
+### 身體和東西的接觸：怎麼檢查
+
+頭進了燈罩、躺着沒靠到枕頭、手沒碰到書，這些不用等人看到。`node tools/contact.mjs` 讓每個人在全屋站、坐、躺、拿東西，量的是畫出來的形狀，不是走路時擋人的方塊。結果按原因分：
+
+- `stairs`：雙腳在同一級，兩條腿卻都彎着。這一種必須是零。
+- `stand`：站着時身體有一部分在東西裏。`none` 是那樣東西沒有擋人的方塊，`wide` 是身體比走路用的方塊寬，`low` 是矮得可以踩上去的東西。
+- `seats`：`head` 是後腦離後面的東西多少公分，`in` 是身體陷進家具多深。
+- `hold`：`gap` 是手離拿着的東西多少公分，`in` 是手陷進去多深。
+
+只看一個人、一種：`node tools/contact.mjs lotus seats`。它會列出最嚴重的地方和位置。目前的數字記在 `tests/contact.json`，變差了 `npm test` 就失敗。加了新座位或新佈置，圖也看過、覺得可以，才用 `--save` 記下來，不要用它來讓失敗的測試變綠。
+
+它看不到：換姿勢的中間、兩個人互相碰到、飄動的頭髮和布、佈置裏 `props()` 加的小東西。
+
 ## 姿勢、動作和日常
 
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
@@ -317,12 +332,17 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 浴缸的位置和大小 | `src/layout.js` | `furniture` 裏的 `tub`，還有 `tub:` 的座位 | 要 |
 | 兩種材料貼在一起時誰在上面 | `tools/layers.mjs` | `RANK` | 跑 `node tools/layers.mjs` |
 | 吊燈多靠近視線才收起來 | `src/veil.js` | `REACH` | |
-| 木頭、布料的顏色 | `src/house.js` | 開頭的 `C` | |
+| 木頭、布料的顏色，聖誕 | `src/colours.js` | `C` | |
+| 木頭的顏色，平時 | `src/festive/everyday.js` | `WOOD`、`KITCHEN` 右邊的顏色 | |
+| 沙發的布料和靠枕，平時 | `src/festive/everyday.js` | `VELVET`、`LEATHER`、`READING`、`BLUE` | |
+| 書房的高書櫃，平時 | `src/festive/everyday.js` | `CASES` | 要 |
+| 釘扣沙發的形狀 | `src/festive/everyday-shapes.js` | `arm`、`top`、`at` | 要 |
+| 波斯地毯的花紋 | `src/paint.js` | `persian` | |
 | 木紋、石紋 | `src/paint.js` | | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |
 | 房間名稱 | `src/layout.js` | `rooms` 的 `zh`、`en` | |
-| 節日裝飾 | `src/festive/hang.js` | 清單在 `styles.js` | |
+| 第一次來時是平時還是聖誕 | `src/festive/styles.js` | 最後的 `'christmas'` | |
 | Wander、Daisy 平常坐哪裏 | 角色資料夾的 `person.js` | `place` | |
 | Lotus、Metachan 在房間裏的位置 | 該佈置檔 | `lotus` 或 `metachan` | |
 | 走路的樣子，所有人 | `src/people/motion.js` | | |
@@ -410,7 +430,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 |---|---|
 | `?who=lotus` | 直接當 Lotus |
 | `?lang=en` | 英文 |
-| `?decor=plain` | 不掛節日裝飾 |
+| `?decor=plain` | 平時的樣子（`christmas` 是聖誕） |
 | `?check` | 顯示卡的錯誤也寫進 Console，會比較慢 |
 
 在 Console 輸入 `wonderland`，可以看到整間屋子的零件。例如 `wonderland.player.x` 是你現在的位置，移動家具時很好用。
@@ -462,6 +482,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `clipping` | 手、手臂、頭髮、皮膚有沒有比上次穿得更深。失敗會寫是誰、哪套衣服、哪個動作 |
+| `contact` | 站在樓梯上腿有沒有彎，身體有沒有進到東西裏，頭有沒有靠到，手有沒有碰到拿着的東西 |
 | `pose` `life` | 姿勢、日常 |
 | `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
 | `guest` | 上傳的模型 |

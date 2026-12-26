@@ -2,26 +2,27 @@
 // The house as shapes: walls, timber, chimney, furniture and lamps.
 import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
+import { C } from './colours.js';
 import { GROUND_Y, distToPath } from './world.js';
 import { buildKitchen } from './kitchen/kitchen.js';
 import { cords } from './veil.js';
 import { tubShapes } from './bath/tub.js';
-
-// 可以改：屋子的顏色。plaster 牆面、floor 地板、beam 木樑、linen 布料、brass 黃銅。只改顏色不用重新烘焙。
-const C = {
-  plaster: 0xe6d8c0, floor: 0x9c7a5c, ceiling: 0xb99c78, siding: 0x9c7858, beam: 0x765640, rail: 0x87674c, oak: 0xa27e5c, dark: 0x5a4332,
-  stone: 0xb5a99b, cream: 0xe9dfcd, linen: 0xd9cbb4, iron: 0x3a3532, white: 0xf1ede4, brass: 0xc79a4e, green: 0x4d6a3f, pine: 0x3c5a38, red: 0x9c4434,
-  slate: 0x6d7f86, snow: 0xf4f7fb,
-};
+import { instead } from './festive/everyday.js';
 
 export function buildHouse(world) {
   const s = new Shapes(), glows = [], strings = [], festive = new Shapes();   // festive and strings: only hung up at Christmas, see src/festive
   walls(s, world); floors(s); roof(s); timber(s, world); chimney(s); stairs(s, world, strings);
-  for (const f of L.furniture) if (!f.kitchen) furnitureShapes(s, f);
+  // swaps: what does not stand here every day (src/festive/everyday.js). points and corners: where it is in each material's lists, from and to; blocks: where among the occluders.
+  const swaps = [], sizes = () => Object.fromEntries(Object.entries(s.groups).map(([m, g]) => [m, [g.pos.length / 3, g.idx.length]]));
+  for (const f of L.furniture) if (!f.kitchen) {
+    const it = instead(f), was = it && sizes(), from = s.occluders.length; furnitureShapes(s, f); if (!it) continue; const parts = [];
+    for (const [mat, [points, corners]] of Object.entries(sizes())) { const [p, c] = was[mat] ?? [0, 0]; if (points > p && (it.gone === true || it.gone.includes(mat))) parts.push({ mat, points: [p, points], corners: [c, corners] }); }
+    swaps.push({ line: f, ...it, parts, blocks: it.gone === true ? [from, s.occluders.length] : [from, from] });
+  }
   const kitchen = buildKitchen();
   decor(s); garland(festive, strings); lampShapes(s, glows, L.lamps); ground(s);
   // apart: what the house stops light with on its own; the kitchen adds its shut or open fridge
-  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive, marks: s.marks, hung: s.hung };
+  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive, swaps, marks: s.marks, hung: s.hung };
 }
 
 function walls(s, world) {
@@ -229,11 +230,12 @@ function legs(s, x, y, z, w, d, h, t, col = C.dark, o = { shade: false }) {
 }
 export function furnitureShapes(s, f) {
   const [x, z, w, d] = f.r, y = L.FLOOR_Y[f.f] + (f.y ?? 0), X = x + w, Z = z + d, h = f.h, no = { shade: false };
+  const runner = (mat, col) => s.box(x + 0.7, y + h, z - 0.01, X - 0.7, y + h + 0.008, Z + 0.01, mat, col, no);
   const side = { n: [x, z, X, z + 0.22], s: [x, Z - 0.22, X, Z], w: [x, z, x + 0.22, Z], e: [X - 0.22, z, X, Z] };
   ({
     rug: () => {
-      s.box(x, y, z, X, y + h, Z, 'wool', 0xb9a88f, no);
-      s.face([x, y + h + 0.004, Z], [X, y + h + 0.004, Z], [X, y + h + 0.004, z], [x, y + h + 0.004, z], 'rug', w > 3 ? 0xffffff : 0xe8c8b0, { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], cell: 0.24 });
+      s.box(x, y, z, X, y + h, Z, 'wool', f.edge ?? 0xb9a88f, no);
+      s.face([x, y + h + 0.004, Z], [X, y + h + 0.004, Z], [X, y + h + 0.004, z], [x, y + h + 0.004, z], f.art ?? 'rug', f.art || w > 3 ? 0xffffff : 0xe8c8b0, { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], cell: 0.24 });
     },
     sofa: () => {
       const mat = f.wool ? 'plaid' : w * d < 1.55 && f.f === 0 ? 'plaid' : 'linen', col = mat === 'plaid' ? 0xffffff : C.linen, long = f.back === 'n' || f.back === 's';
@@ -258,9 +260,10 @@ export function furnitureShapes(s, f) {
     table: () => {
       const t = h > 0.7 ? 0.09 : 0.06; legs(s, x + 0.05, y, z + 0.05, w - 0.1, d - 0.1, h - 0.05, t, C.oak); s.box(x, y + h - 0.06, z, X, y + h, Z, 'oak', C.oak);
       if (h < 0.5 && w * d > 0.6) s.box(x + 0.08, y + 0.12, z + 0.08, X - 0.08, y + 0.15, Z - 0.08, 'oak', C.oak, no);
-      if (f.runner) { s.box(x + 0.7, y + h, z - 0.01, X - 0.7, y + h + 0.008, Z + 0.01, 'plaid', 0xffffff, no); vase(s, (x + X) / 2, y + h, (z + Z) / 2); for (const e of [-0.45, 0.45]) candle(s, (x + X) / 2 + e, y + h, (z + Z) / 2); }
+      if (f.runner) { runner('plaid', 0xffffff); vase(s, (x + X) / 2, y + h, (z + Z) / 2); for (const e of [-0.45, 0.45]) candle(s, (x + X) / 2 + e, y + h, (z + Z) / 2); }
       if (h > 0.7 && !f.runner) { s.box(x + 0.3, y + h, z + 0.18, x + 0.62, y + h + 0.03, z + 0.42, 'plain', 0x7a5a48, no); s.box(x + 0.32, y + h + 0.03, z + 0.2, x + 0.6, y + h + 0.055, z + 0.4, 'plain', 0xd9cba8, no); }
     },
+    runner: () => runner('wool', f.cloth),
     pine: () => spruce(s, x + w / 2, y + 0.01, z + d / 2, h),
     bench: () => { legs(s, x, y, z, w, d, h - 0.05, 0.07); s.box(x, y + h - 0.06, z, X, y + h, Z, 'oak', C.oak); for (let i = 0; i < 4; i++) s.box(x - 0.03, y + 1.6, z + 0.12 + i * 0.28, x + 0.06, y + 1.64, z + 0.16 + i * 0.28, 'timber', C.dark, no); s.box(x - 0.04, y + 1.55, z + 0.02, x - 0.01, y + 1.7, Z - 0.02, 'timber', C.beam, no); },
     pool: () => {
@@ -272,7 +275,7 @@ export function furnitureShapes(s, f) {
     shelf: () => shelf(s, f, x, y, z, X, Z, h),
     petbed: () => { s.puff(x, y, z, X, y + 0.24, Z, 'wool', 0x9a7a5c, 5, 12); s.puff(x + 0.15, y + 0.08, z + 0.13, X - 0.15, y + 0.27, Z - 0.13, 'wool', C.cream, 5, 12); s.lathe(x - 0.35, z + 0.4, [[0.11, y], [0.13, y + 0.07], [0.1, y + 0.07], [0.09, y + 0.03]], 'plain', 0x8f5a44); },
     chair: () => { legs(s, x, y, z, w, d, h - 0.03, 0.04, C.dark); s.box(x, y + h - 0.04, z, X, y + h, Z, 'oak', C.oak, no); const b = f.face === 's' ? z : Z - 0.035; for (const a of [x + 0.02, X - 0.06]) s.box(a, y + h, b, a + 0.04, y + 0.95, b + 0.035, 'timber', C.dark, no); for (let i = 1; i < 4; i++) s.box(x + w * i / 4 - 0.012, y + h, b + 0.008, x + w * i / 4 + 0.012, y + 0.86, b + 0.026, 'timber', C.dark, no); s.box(x + 0.01, y + 0.86, b - 0.004, X - 0.01, y + 0.97, b + 0.038, 'timber', C.dark, no); },
-    windowseat: () => { s.box(x, y, z, X, y + h - 0.1, Z, 'timber', C.rail); s.puff(x, y + h - 0.12, z, X, y + h + 0.03, Z, 'wool', C.cream, 8, 14); const n = Math.max(2, Math.round(w / 0.9)); for (let i = 0; i < n; i++) { const c = x + 0.25 + (w - 0.5) * i / (n - 1); s.puff(c - 0.2, y + h, Z - 0.17, c + 0.2, y + h + 0.36, Z, i % 2 ? 'plaid' : 'wool', i % 2 ? 0xffffff : 0x8c4a38, 3.4); } },
+    windowseat: () => { s.box(x, y, z, X, y + h - 0.1, Z, 'timber', C.rail); s.puff(x, y + h - 0.12, z, X, y + h + 0.03, Z, 'wool', C.cream, 8, 14); const n = Math.max(2, Math.round(w / 0.9)); for (let i = 0; i < n; i++) { const c = x + 0.25 + (w - 0.5) * i / (n - 1); s.puff(c - 0.2, y + h, Z - 0.17, c + 0.2, y + h + 0.36, Z, !f.pillows && i % 2 ? 'plaid' : 'wool', f.pillows ? f.pillows[i % 2] : i % 2 ? 0xffffff : 0x8c4a38, 3.4); } },
     wc: () => { s.puff(x + 0.03, y, z + 0.18, X - 0.03, y + h, Z, 'plain', C.white, 3.5, 10); s.box(x + 0.02, y + 0.35, z, X - 0.02, y + 0.8, z + 0.2, 'plain', C.white, no); },
     basin: () => { s.box(x, y, z, X, y + h - 0.12, Z, 'timber', C.rail); s.puff(x + 0.02, y + h - 0.16, z + 0.02, X - 0.02, y + h + 0.03, Z - 0.02, 'plain', C.white, 6, 10); s.box(x - 0.01, y + h - 0.13, z - 0.01, X + 0.01, y + h - 0.09, Z + 0.01, 'marble', 0xe9e2d6, no); if (f.f) { s.box(x + 0.1, y + 1.2, z - 0.012, X - 0.1, y + 1.95, z + 0.012, 'timber', C.beam, no); s.box(x + 0.15, y + 1.25, z + 0.012, X - 0.15, y + 1.9, z + 0.02, 'plain', 0x9fb4bd, no); } },
     crates: () => { const n = Math.round(h / 0.5), m = Math.max(1, Math.round(Math.max(w, d) / 0.6)); for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { if (j === n - 1 && i === m - 1) continue; const a = i / m, b = (i + 1) / m - 0.03; w > d ? s.box(x + w * a, y + j * 0.5, z, x + w * b, y + j * 0.5 + 0.46, Z, 'oak', [0xa57c50, 0x8f6a45, 0xb48a5c][(i + j) % 3]) : s.box(x, y + j * 0.5, z + d * a, X, y + j * 0.5 + 0.46, z + d * b, 'oak', [0xa57c50, 0x8f6a45, 0xb48a5c][(i + j) % 3]); } },

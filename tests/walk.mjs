@@ -1,4 +1,4 @@
-// node tests/walk.mjs [number]: the house with every changing room in its first to fifth look (0 to 4)
+// node tests/walk.mjs [number] [everyday]: the house with every changing room in its first to fifth look (0 to 4), at Christmas or with the furniture of every day
 // 1. Explores every spot a walker can reach and checks each room is among them.
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.
@@ -18,7 +18,9 @@ import { shapesOf, upstairs } from '../src/room/shapes-of.js';
 
 const turn = +(process.argv[2] ?? 0), sets = await Promise.all(Object.entries(SETS).map(async ([at, list]) => ({ at, ...await import(`../src/${at}/styles.js`), looks: await Promise.all(list.map(s => import(`../src/${at}/${s.id}.js`))) })));
 const dress = looks => { const w = buildWorld(); for (const l of looks) { const f = furnish(upstairs(l.blocks)); for (const k in f) w[k].push(...f[k]); } return w; };
-const now = sets.map(s => s.looks[turn % s.looks.length]), other = sets.map((s, i) => s.looks.map(l => dress(now.map((n, j) => j === i ? l : n)))), house = buildHouse(buildWorld());       // before the rooms' things join the lists
+const now = sets.map(s => s.looks[turn % s.looks.length]), house = buildHouse(buildWorld());       // before the rooms' things join the lists
+if (process.argv[3] === 'everyday') for (const { line, gone, now: its } of house.swaps) if (gone === true) furniture.splice(furniture.indexOf(line), 1, ...its);
+const other = sets.map((s, i) => s.looks.map(l => dress(now.map((n, j) => j === i ? l : n))));
 const world = dress(now); for (const l of now) { furniture.push(...upstairs(l.blocks)); seats.push(...upstairs(l.seats)); }
 console.log(now.map(l => l.id).join(', '));
 const G = 0.1;

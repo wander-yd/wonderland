@@ -12,6 +12,8 @@ import { propKit, settle, butterfly } from './kit.js';
 import { styles, PICTURE } from './styles.js';
 
 const walls = new Map();                                             // what stops light in each room
+// Tells the tracer what stands in the house now.
+export const stops = (tracer, house) => tracer.refill([...house.occluders, ...[...walls.values()].flat()]);
 // id: which room. at: the folder of its looks. sign: the thing by the door that shows and changes the look.
 const DIM = 0.22;                                                    // the small things have light of their own, worked out without the lamps' baked light
 export function createRoom({ id, at, sign, dark: isDark, scene, world, house, drawn, tracer, sharp }) {
@@ -37,7 +39,7 @@ export function createRoom({ id, at, sign, dark: isDark, scene, world, house, dr
     const put = furnish(blocks);
     on = { look, group, small, play, main, glows, shapes, blocks: swap(furniture, was?.blocks, blocks), seats: swap(seats, was?.seats, upstairs(look.seats)), lamps: swap(sources, was?.lamps, upstairs(look.lamps).map(asSource)) };
     for (const k in put) { swap(world[k], was?.put[k], put[k]); } on.put = put;
-    walls.set(id, shapes.occluders); tracer.refill([...house.occluders, ...[...walls.values()].flat()]); lit ||= !look.unlit; shine(); scene.add(group); frame.show(look);
+    walls.set(id, shapes.occluders); stops(tracer, house); lit ||= !look.unlit; shine(); scene.add(group); frame.show(look);
   }
   return { wear, lamps, tiles: frame.tiles, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get main() { return on?.main; }, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
 }
