@@ -25,8 +25,8 @@ export function underfoot(x, y, z) {
 export function createSound(world) {
   const set = { ...usual };
   try { const s = JSON.parse(localStorage.getItem(KEY)); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = k === 'on' ? s[k] : Math.min(1, Math.max(0, s[k])); } catch { /* nothing kept, or storage is off */ }
-  let ctx = null, main, beds = {}, clips = {}, last = 0, foot = 0, wait = 0;
-  const s = { set, failed: false };
+  let blow = 1, ctx = null, main, beds = {}, clips = {}, last = 0, foot = 0, wait = 0;
+  const s = { set, failed: false, blow: v => { blow = v; } };      // blow: how hard the wind blows
 
   const load = async name => { const r = await fetch(new URL(`../sounds/${name}.mp3`, import.meta.url)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return ctx.decodeAudioData(await r.arrayBuffer()); };
   // The loops have 0.3 s to spare at both ends, because MP3 adds a little silence there.
@@ -92,7 +92,7 @@ export function createSound(world) {
     const h = heard(world, [x, eye, z]), now = ctx.currentTime, ease = (p, v) => p.setTargetAtTime(v, now, 0.35);
     main.gain.setTargetAtTime(set.on ? 1 : 0, now, 0.15);
     ease(beds.fire.gain.gain, Math.min(1.6, h.fire * set.fire * 2.2)); ease(beds.fire.tone.frequency, h.fireTone);
-    ease(beds.wind.gain.gain, h.wind * set.wind); ease(beds.wind.tone.frequency, h.windTone);
+    ease(beds.wind.gain.gain, Math.min(1.6, h.wind * set.wind * blow)); ease(beds.wind.tone.frequency, h.windTone);
     if (beds.fire.side) {                                            // the fire crackles from its own side
       const dx = fire.at[0] - x, dz = fire.at[2] - z, d = Math.hypot(dx, dz) || 1;
       ease(beds.fire.side.pan, 0.6 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d * Math.min(1, d / 1.5));

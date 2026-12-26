@@ -107,6 +107,8 @@ flowchart LR
 
 `src/lamps/` 讓你在屋子裏開關燈。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 決定，改了也要烘焙。
 
+`src/sky/` 是時間和天氣。所有數字都在 `times.js`：天空、太陽、霧、樹和雪花的顏色，雪有多大，風有多響。改完重新整理就看得到，不用烘焙。黃昏加小雪是原本的樣子；換成別的時間時，才會載入「每個角落照得到多少天光」的檔案（`light/`，由 `tools/day.mjs` 產生，`npm run bake` 會一起做）。
+
 `src/bath/` 是浴缸。`tub.js` 做挖空的缸和水龍頭，`water.js` 畫水面、水底的光紋和蒸氣。水沒有真的流動，波紋都是用算式畫的，所以不用怎麼花力氣。改水的顏色和快慢不用烘焙，改缸的大小或位置要。
 
 如果只想讓整個畫面亮一點，不用改程式：選單 > 設定 > 畫面有亮度。
@@ -229,6 +231,10 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 壁爐的亮度 | `src/layout.js` | `fire` 的 `p` | 要 |
 | 哪些燈一起開關 | `src/layout.js` | `switches`，和燈的 `s` | 要 |
 | 關燈後有多暗 | `src/lamps/mix.js` | `EYES` | 要 |
+| 早上、白天、黃昏、晚上的顏色 | `src/sky/times.js` | `TIMES` | |
+| 雪有多大、霧有多濃、風有多響 | `src/sky/times.js` | `WEATHERS` | |
+| 跟著時鐘時，幾點是什麼時間 | `src/sky/times.js` | `HOURS` | |
+| 太陽從哪裏照進來 | `src/sky/sun.js` | `SUNS` | 要 |
 | 浴缸放水、放掉要幾秒 | `src/bath/water.js` | `FILL` 和 `DRAIN` | |
 | 浴缸水的顏色 | `src/bath/water.js` | `vec3(0.11, 0.42, 0.90)` | |
 | 浴缸的位置和大小 | `src/layout.js` | `furniture` 裏的 `tub`，還有 `tub:` 的座位 | 要 |
@@ -366,7 +372,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `pose` `life` | 姿勢、日常 |
-| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸 |
+| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `sky` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、時間和天氣 |
 | `guest` | 上傳的模型 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
