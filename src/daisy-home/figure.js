@@ -2,6 +2,7 @@
 // From Lotus's figure.js, plus cut-out pictures (look.cut, look.alpha: the front hair) and an outline that keeps clear of the face (look.back).
 import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';
+import { bathe, ink as inked, REACH } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { loadLids } from '../lids.js';
 import { turn } from '../turns.js';
@@ -42,6 +43,7 @@ export async function buildFigure(pieces, base, blink = null) {
         .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (k.soft ?? 0.06)).toFixed(3)}, dot(N, sun)));` +
           (k.rim ? `\ndiffuseColor.rgb += rim * smoothstep(0.02, 0.08, diffuseColor.r) * smoothstep(0.62, 0.80, 1.0 - abs(dot(N, normalize(vE)))) * smoothstep(-0.15, 0.45, N.y + 0.35 * dot(N, sun));` : '') +      // a thin warm light along the upper edges
           (k.shine ? `\ndiffuseColor.rgb += (diffuseColor.rgb + 0.03) * smoothstep(0.35, 0.55, pow(max(dot(N, normalize(sun + vE)), 0.0), ${k.shine.toFixed(1)})) * ${(k.gloss ?? 0.8).toFixed(2)};` : ''));
+      bathe(s, sun, { face: ['face', 'portrait', 'ear', 'flat'].includes(p.name) });
     };
     m.customProgramCacheKey = () => 'tone' + JSON.stringify(k);
     const mesh = attach(g, m, p.name), entry = { p, mesh, ink: [] }; shown.push(entry); if (lids && p.map === blink.from) { lids.put(m); skins.push(m); }
@@ -54,7 +56,7 @@ export async function buildFigure(pieces, base, blink = null) {
   const line = new THREE.BufferGeometry(), set = (name, T, w, unit) => line.setAttribute(name, new THREE.BufferAttribute(new T(ink[name]), w, unit));
   set('position', Float32Array, 3); set('normal', Float32Array, 3); set('color', Float32Array, 3); set('width', Float32Array, 1); set('back', Float32Array, 1); set('skinIndex', Uint8Array, 4); set('skinWeight', Uint8Array, 4, true); 
   const o = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false });
-  o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float width, back;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * width * clamp(length((modelViewMatrix * vec4(position, 1.0)).xyz) / projectionMatrix[1][1] * 0.98, 0.45, 1.6);').replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z += back * gl_Position.w;'); };
+  o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float width, back;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * width * ${REACH};`).replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z += back * gl_Position.w;'); inked(s, sun); };
   o.customProgramCacheKey = () => 'ink'; attach(line, o, 'ink');
   const wear = on => { const all = []; for (const { p, mesh, ink } of shown) { mesh.visible = (p.piece === names[0] || on.includes(p.piece)) && !(p.under ?? []).some(n => on.includes(n)); if (mesh.visible) for (const i of ink) all.push(i); } line.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1)); };
   wear(names);
