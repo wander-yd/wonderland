@@ -251,7 +251,7 @@ const everyone = [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeRead
 // Turns the picture to where the change shows.
 const lookAtMe = what => { camera.yaw = player.facing + (what === 'back' ? Math.PI : 0); camera.pitch = what === 'face' ? 0.02 : 0.1; camera.zoom = what === 'face' ? 0.95 : 2.6; };
 const maker = addMaker({ menu, cast, people: everyone, view: lookAtMe, frame: pull });
-const wardrobe = addCloset({ menu, tab: 'maker', chosen: maker.wearing, people: everyone });
+const wardrobe = addCloset({ menu, tab: 'maker', who: () => cast.who, chosen: maker.wearing, people: everyone, frame: pull });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
 const figures = { wander: () => wanderHome?.him.motion, lotus: () => home?.her.motion, daisy: () => daisyHome?.her.motion, metachan: () => metachanHome?.her.motion, lumo: () => lumo?.move }, homes = { wander: () => wanderHome, lotus: () => home, daisy: () => daisyHome, metachan: () => metachanHome };
