@@ -100,7 +100,8 @@ function person(model, world, height, calm) {
   };
 
   const real = groundOf(world); let k = 1;                            // k: how much bigger or smaller than Wander they are
-  const ground = (x, z, y) => real(x * k, z * k, y * k) / k; ground.wall = (x, z, y) => real.wall(x * k, z * k, y * k);
+  const ground = (x, z, y) => real(x * k, z * k, y * k) / k; ground.wall = (x, z, y) => real.wall(x * k, z * k, y * k); ground.soft = (x, z, y) => real.soft(x * k, z * k, y * k) / k;
+  const scaled = t => t && { ...t, y: t.y / k, mid: t.mid / k, deep: t.deep / k, next: by => scaled(t.next(by)) }; ground.tread = (x, z, y) => scaled(real.tread(x * k, z * k, y * k));
   const motion = createMotion({ group: body, bones: rig, at }, ground, { spread: Math.min(0.2, Math.max(0.06, at.upperLegL.x + 0.01)) });
   const own = { eye: 1.5, height: 0, natural, resize(h) { own.height = h; k = h / natural * leg / LEG; group.scale.setScalar(k); own.eye = Math.max(0.2, (head.y - low + Math.min(top - head.y, 0.13 * tall) * 0.5) * h / natural); motion.state.fresh = true; } };
   own.resize(height ?? heightFor(natural));
