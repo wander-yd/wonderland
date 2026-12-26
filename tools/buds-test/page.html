@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Galaxy Buds2 頭部測試</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#1d2736;color:#2b2723;font:18px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:24px 28px 32px;background:#fbf7f1;min-height:100vh}h1{margin:0 0 8px;font-size:26px}p{margin:8px 0}
+#say{padding:14px 16px;border-radius:12px;background:#dcefd9;font-size:21px;font-weight:700}#say.bad{background:#fbe3d6}
+.row{display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin:14px 0}canvas{width:300px;height:300px;border-radius:14px;background:#e9e1d6}dl{margin:0;display:grid;grid-template-columns:auto auto;gap:6px 18px;font-size:20px}dd{margin:0;font-weight:700;min-width:7em}
+button{padding:13px 22px;border:0;border-radius:12px;background:#a84b2f;color:#fff;font:inherit;font-weight:700;cursor:pointer}button.second{background:#2b272314;color:#2b2723}textarea{width:100%;height:120px;font:inherit;font-size:15px;padding:10px;border-radius:10px;border:1px solid #2b272344}
+</style></head><body><main>
+<h1>Galaxy Buds2 頭部測試</h1><p id="say" role="status">正在連接耳機……</p>
+<p><button id="next" hidden>開始</button></p>
+<div class="row"><canvas width="600" height="600" aria-hidden="true"></canvas><dl><dt>左右轉</dt><dd id="turn">－</dd><dt>點頭</dt><dd id="nod">－</dd><dt>歪頭</dt><dd id="tilt">－</dd><dt>每秒讀到</dt><dd id="rate">－</dd></dl></div>
+<div id="result" hidden><p><b>結果（請複製或截圖給 Claude）</b></p><textarea id="text" readonly></textarea></div>
+<p><button id="copy" class="second" hidden>複製結果</button> <button id="again" class="second" hidden>再測一次</button> <button id="stop" class="second">結束</button></p>
+<p>戴上兩隻耳機。這個測試只讀耳機的轉動，不會改耳機韌體，資料也不會離開這台電腦。讀取時會打開耳機的 360 音效感應，結束時會關掉；如果你平時有用 360 音效，之後要在手機重新打開。</p>
+</main><script>
+const $ = id => document.getElementById(id), D = 180 / Math.PI, HOLD = Number(new URLSearchParams(location.search).get('hold')) || 60, say = (t, bad) => { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; };
+// Turns as four numbers [x, y, z, w].
+const times = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], back = q => [-q[0], -q[1], -q[2], q[3]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+// From one turn to another: its axis, as long as the angle in degrees.
+function since(from, to) { let d = times(to, back(from)); if (d[3] < 0) d = d.map(x => -x); const s = Math.hypot(d[0], d[1], d[2]); return s < 1e-6 ? [0, 0, 0] : d.slice(0, 3).map(x => x / s * 2 * Math.atan2(s, d[3]) * D); }
+// The two axes are learned from the person's own first turn and first nod, so it doesn't matter how the earbud sits.
+let q = null, zero = null, up = null, side = null, step = 'connect', most = [0, 0, 0], began = 0, rate = 0, counted = null, gaps = 0;
+const angles = () => { if (!zero || !up || !side) return null; const v = since(zero, q); return [dot(v, up), dot(v, side), dot(v, cross(up, side))]; };
+const deg = (v, a, b) => Math.abs(v) < 0.5 ? '0°' : `${v > 0 ? a : b} ${Math.abs(v).toFixed(0)}°`;
+function draw(a) {
+  const g = document.querySelector('canvas').getContext('2d'), [t, n, r] = (a ?? [0, 0, 0]).map(x => x / D); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 600, 600); g.translate(300, 300); g.rotate(-r); const R = 190;
+  g.fillStyle = '#e8b796'; g.beginPath(); g.ellipse(0, 0, R * 0.86, R, 0, 0, 7); g.fill();
+  const at = (x, y) => { const lon = x + -t, lat = y + n; return [Math.sin(lon) * Math.cos(lat) * R * 0.86, Math.sin(lat) * R, Math.cos(lon) * Math.cos(lat)]; }, spot = (x, y, w, h, c) => { const [px, py, z] = at(x, y); if (z < 0.05) return; g.fillStyle = c; g.beginPath(); g.ellipse(px, py, w * Math.max(0.15, z), h, 0, 0, 7); g.fill(); };
+  spot(-0.42, -0.12, 20, 27, '#40332e'); spot(0.42, -0.12, 20, 27, '#40332e'); spot(0, 0.16, 13, 20, '#cf8f70'); spot(0, 0.5, 42, 9, '#8d3f38');
+}
+function go(to) {
+  step = to; $('next').hidden = !['ready', 'home'].includes(to); most = [0, 0, 0];
+  if (to === 'ready') { say('連上了。坐直，看着正前方，然後按「開始」。'); $('next').textContent = '開始'; $('next').focus(); }
+  if (to === 'turn') { zero = q; up = side = null; say('慢慢把頭轉向左邊，再轉回正前方。'); }
+  if (to === 'nod') say('很好。現在慢慢低頭，再抬回正前方。');
+  if (to === 'free') { began = performance.now(); say('成功了！隨便轉頭，看看下面的頭有沒有跟着你動。'); }
+  if (to === 'home') { say('最後：看回正前方，像開始時一樣，然後按「我看着正前方」。'); $('next').textContent = '我看着正前方'; }
+}
+function finish() {
+  const a = angles(), off = Math.hypot(...since(zero, q)); step = 'done'; $('next').hidden = true; say(off < 6 ? '完成：幾乎沒有偏掉，可以用來控制角色的頭。' : off < 15 ? '完成：偏了一點，可以用，但有時要按一下重新對正。' : '完成：偏得比較多，需要常常重新對正。');
+  $('text').value = [`Galaxy Buds2 頭部測試`, `每秒讀到：${rate.toFixed(0)} 次`, `${HOLD} 秒後的偏差：${off.toFixed(1)}°（左右 ${a[0].toFixed(1)}°，點頭 ${a[1].toFixed(1)}°，歪頭 ${a[2].toFixed(1)}°）`, `斷線：${gaps} 次`, `軸：${up.map(x => x.toFixed(2))} / ${side.map(x => x.toFixed(2))}`].join('\n'); $('result').hidden = $('copy').hidden = $('again').hidden = false;
+}
+$('next').onclick = () => step === 'ready' ? go('turn') : finish(); $('again').onclick = () => { $('result').hidden = $('copy').hidden = $('again').hidden = true; go('ready'); };
+$('copy').onclick = () => { $('text').select(); document.execCommand('copy'); $('copy').textContent = '已複製'; };
+$('stop').onclick = async () => { step = 'over'; try { await fetch('/stop', { method: 'POST' }); } catch { } $('next').hidden = true; say('已經結束，可以關掉這一頁。'); };
+function follow() {
+  if (step === 'turn' || step === 'nod') {
+    let v = since(zero, q); if (step === 'nod') { const k = dot(v, up); v = v.map((x, i) => x - k * up[i]); } if (Math.hypot(...v) > Math.hypot(...most)) most = v;            // the furthest point, then back to the middle
+    if (Math.hypot(...most) > 15 && Math.hypot(...v) < Math.hypot(...most) * 0.4) { if (step === 'turn') { up = unit(most); go('nod'); } else { side = unit(most); go('free'); } }
+  }
+  if (step === 'free') { const left = HOLD - (performance.now() - began) / 1000; if (left <= 0) go('home'); else if (left < HOLD - 4) say(`隨便轉頭，看看有沒有跟着你動。還有 ${Math.ceil(left)} 秒。`); }
+  const a = angles(); draw(a); if (a) { $('turn').textContent = deg(a[0], '左', '右'); $('nod').textContent = deg(a[1], '低', '抬'); $('tilt').textContent = `${Math.abs(a[2]).toFixed(0)}°`; }
+}
+let lost = false;
+async function loop() {
+  while (step !== 'over') {
+    try {
+      const s = await (await fetch('/now', { cache: 'no-store' })).json(), t = performance.now(); if (step === 'over') break;
+      if (!counted || t - counted[0] > 2000) { if (counted) { rate = (s.count - counted[1]) / (t - counted[0]) * 1000; $('rate').textContent = `${rate.toFixed(0)} 次`; } counted = [t, s.count]; }
+      if (s.state !== 'reading' || !s.q) { if (step !== 'connect' && step !== 'done' && !lost) gaps++; lost = true; say(s.state === 'lost' ? `連不上耳機，正在再試。請確認耳機戴着、已經在 Windows 藍牙顯示「已連線」，而且手機的 Galaxy Wearable 沒有開着。（${s.error}）` : s.state === 'reading' ? '連上了，正在等耳機的轉動資料。請把兩隻耳機都戴好。' : '正在連接耳機……', s.state === 'lost'); }
+      else { q = s.q; if (lost && step !== 'connect' && step !== 'done') go('ready'); lost = false; if (step === 'connect') go('ready'); if (!s.worn && step !== 'done') say('耳機好像沒有戴好。請戴上兩隻耳機。', true); follow(); }
+    } catch { if (step !== 'over') say('黑色視窗已經關掉。請再雙擊「耳機測試 Buds test」。', true); await new Promise(r => setTimeout(r, 1500)); }
+    await new Promise(r => setTimeout(r, 25));
+  }
+}
+draw(); loop();
+</script></body></html>

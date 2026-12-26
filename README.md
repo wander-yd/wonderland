@@ -102,6 +102,14 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 - `python3 tools/speed-test/laptop.py <test copy> <folder> <zip>` makes the folder that starts with a double-click on Windows.
 - What to measure is the list `TESTS` in `speed.js`.
 
+### Head movement from Galaxy Buds2
+
+`tools/buds-test/` is a small test for Windows, not part of the house. `buds.ps1` reads over Bluetooth how the head turns (it needs nothing installed and changes nothing in the earbuds), and `page.html` shows the angles and how far they have drifted after a minute.
+
+- The page learns left-right and up-down from the first turn and the first nod, so it doesn't matter how the earbud sits.
+- `python3 tools/buds-test/laptop.py <zip>` makes the folder to double-click.
+- `node tools/buds.cjs <pwsh>` tests all of it with a stand-in for the earbuds (`tests/buds.py`).
+
 ## Poses and motions
 
 選單 > 姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
