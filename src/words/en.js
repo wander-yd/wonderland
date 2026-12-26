@@ -124,5 +124,7 @@ export default {
   '現成的姿勢': 'Ready poses', '現成的動作': 'Ready motions', '叉腰': 'Hands on hips', '抱胸': 'Arms folded', '思考': 'Thinking', '敬禮': 'Salute', '手放腦後': 'Hands behind head', '歡呼': 'Cheer', '張開雙手': 'Arms open', '指向前方': 'Point ahead', '害羞': 'Shy', '弓步': 'Lunge', '跳舞': 'Dance', '蹲下': 'Crouch', '單膝跪': 'On one knee', '跪坐': 'Kneel', '坐在地上': 'Sit on floor', '抱膝坐': 'Hug knees', '盤腿坐': 'Cross-legged', '躺下': 'Lie down', '托腮': 'Chin on hand', '翹腳': 'Legs crossed', '手肘撐膝': 'Lean forward', '伸直雙腿': 'Legs out', '捲起來': 'Curl up', '抬頭看': 'Look up', '舉手': 'Paw up', '滑翔': 'Glide', '搖擺舞': 'Swaying dance', '踏步舞': 'Step dance', '跳起來歡呼': 'Jump for joy', '鞠躬': 'Bow', '開合跳': 'Jumping jacks', '深蹲': 'Squats', '拍手': 'Clap', '跟著音樂搖': 'Sway to music', '晃腳': 'Swing feet', '搖尾巴': 'Wag tail', '翻筋斗': 'Somersault',
   '擺姿勢、做動作': 'Pose, make motions', 
   // Jumping, crouching, lying down
+  '升高': 'Go up', '下降': 'Go down', '按住；在地面按一下就再飛起來': 'Hold; on the floor, a tap takes off again', '按住；到了地面就用走的': 'Hold; on the floor Lumo walks',
+  '按住空白鍵升高，按住 X 下降，到了地面就用走的': 'Hold Space to go up and X to go down; on the floor Lumo walks', '按住右邊的向上、向下按鈕升降，到了地面就用走的': 'Hold the up and down buttons at the right; on the floor Lumo walks',
   '跳': 'Jump', '趴下': 'Lie face down', '空白鍵': 'Space', 
 };
