@@ -54,5 +54,7 @@ for (const [who, file] of [['Wander', 'wander/wander.json'], ['Daisy', 'daisy-ho
     begin(n, from); steps = []; go(run ? 2.4 : 4, 0, z, run); const on = steps.filter(s => s[1]); let even = 0; for (let i = 1; i < on.length; i++) { assert(on[i][0] !== on[i - 1][0], `${who}, ${n}: ${on[i][0]} steps twice`); if (Math.abs(on[i][1].n - on[i - 1][1].n) === by) even++; }
     assert(even >= on.length - 2 && on.length >= (by === 1 ? 6 : 3), `${who}, ${n}: ${on.map(s => s[0] + s[1].n)}`); report(20, -0.25); line[line.length - 1] = `${n} ${on.map(s => s[1].n).join('')}`;
   }
+  // Whatever is pressed halfway up or down, at any moment of the step, the body goes on in one piece.
+  for (const press of ['jump', 'crouch', 'prone']) for (let n = 0; n < 16; n++) { const down = n % 2, run = n % 4 > 1; begin(press + ' on the stairs', { x: 11.4, y: down ? 1.41 : 0, z: down ? 1.6 : 5.4, facing: down ? 0 : Math.PI }); go(0.7 + n * 0.045, 0, down ? 1 : -1, run); press === 'jump' ? p.moves.jump() : p.moves.take(press); go(1, 0, down ? 1 : -1, run); press === 'jump' ? p.moves.jump() : p.moves.take('stand'); go(0.7); for (const b of ENDS) assert(Number.isFinite(where(b).y), `${who} is lost`); }
   console.log(`${who}: ${line.join('; ')}`);
 }

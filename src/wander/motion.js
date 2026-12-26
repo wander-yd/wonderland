@@ -138,7 +138,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     if (st.fly < 0.3 && !st.off) { st.off = true; st.lead = feet.L.air || !feet.R.air && (feet.L.p.x - b.x) * Math.sin(b.facing) + (feet.L.p.z - b.z) * Math.cos(b.facing) > (feet.R.p.x - b.x) * Math.sin(b.facing) + (feet.R.p.z - b.z) * Math.cos(b.facing) ? 'L' : 'R'; }
     st.seated = st.rising = st.moving = false; const e = 1 - Math.exp(-dt * 13), sn = Math.sin(b.facing), cs = Math.cos(b.facing);
     for (const [s] of SIDES) {
-      const F = feet[s], { ahead, up, pitch } = airborne(b.moves.vy, st.v, s === st.lead, size), side = F.k * (M.spread + 0.015); F.air = true; F.own = F.go = F.hold = false; F.to = null; F.t = 0; F.cap = 9; F.p.x += st.sx; F.p.z += st.sz; F.p.y += st.y - was;
+      const F = feet[s], { ahead, up, pitch } = airborne(b.moves.vy, st.v, s === st.lead, size), side = F.k * (M.spread + 0.015); F.air = true; F.own = F.go = F.hold = F.sure = false; F.to = null; F.t = 0; F.cap = 9; F.p.x += st.sx; F.p.z += st.sz; F.p.y += st.y - was;
       F.p.x += (b.x + cs * side + sn * ahead - F.p.x) * e; F.p.z += (b.z - sn * side + cs * ahead - F.p.z) * e; F.p.y = Math.max(floor(F.p.x, F.p.z, b.y, b.facing), F.p.y + (b.y + up - F.p.y) * e); F.pitch += (pitch - F.pitch) * e; F.yaw += turn(b.facing + F.k * M.toesOut - F.yaw) * e;
     }
   }
