@@ -68,7 +68,7 @@ export default {
 
   // What everyone does, and what you do with them
   '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
-  '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat',
+  '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat', '牽手': 'Hold hands', '牽小手': 'Take paw', '放手': 'Let go', '抱起來': 'Pick up', '放下': 'Put down',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
   '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
   '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
