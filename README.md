@@ -13,6 +13,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while the character creator is open: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.
+- `src/ready.js` keeps the loading screen up until the characters, the painted textures and the graphics card's programs are ready, so the house does not stutter once you are in. Whatever is made at start-up and shows later belongs in the scene, or in `people`, before `getReady` is done. Shader errors are only reported with `?check` or `?still`.
 - `src/save.js` remembers your last spot and view in the browser.
 - `src/light-data.js` holds the light of every lamp, the fire and the sky, worked out ahead of time so the page stays quick. **Run `npm run bake` (about a minute) after changing the layout, furniture or lamps.** `npm test` fails if it is out of date.
 
