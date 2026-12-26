@@ -1,0 +1,16 @@
+# A character's look goes in only with the owner's yes. When this fails its message says which yes is missing, for which pictures, and to ask for it.
+name: looks
+on:
+  pull_request:
+    paths: ['src/**', 'docs/approvals.json', 'tools/approve.mjs', 'tests/approved.mjs', '.github/workflows/looks.yml']
+permissions:
+  contents: read
+jobs:
+  approved:
+    name: the owner's yes to every look
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/approved.mjs

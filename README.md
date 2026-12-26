@@ -27,6 +27,8 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `npm test` | 跑全部測試：每個房間走一遍、每個座位坐一次、每個角色動一動 |
 | `node tests/words.mjs` | 只跑一個測試，這個是檢查文字有沒有漏翻譯 |
 | `node tools/same.cjs <改之前的資料夾>` | 比較改之前和改之後：同樣走一遍，骨頭、文字、畫面有沒有不同（要有 Playwright） |
+| `node tools/approve.mjs` | 看哪個角色的樣子還缺主人點頭；點頭之後也用它記下來 |
+| `node tools/turnaround.cjs <資料夾> <模型.json>` | 不帶透視畫出一個模型的正面、側面、背面，拿來和設計圖比身材比例（要有 Playwright），做法在[加一位角色](docs/guide.md#加一位角色) |
 | `npm run bake` | 重新計算燈光，約四分鐘。改了牆、家具位置或燈之後要跑 |
 
 測試失敗時怎麼讀，寫在[講解的這一節](docs/guide.md#怎麼看測試的錯誤)。
