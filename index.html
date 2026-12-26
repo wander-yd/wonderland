@@ -63,6 +63,8 @@ header{position:relative;flex:none;display:flex;align-items:center;gap:12px;padd
 fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:8px;font-weight:700}.bare>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .inline{display:flex;align-items:center;justify-content:space-between;gap:12px}.inline>legend{float:left;margin:0;min-width:0}.inline>.pick{flex:0 1 210px}.inline>.pick span{padding:0 6px;text-align:center;line-height:1.2}
 .pick{display:flex;padding:3px;border-radius:12px;background:var(--soft)}.pick label,.cards label{flex:1;position:relative;cursor:pointer}
+fieldset>.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.many>button{min-height:44px;padding:4px 6px;line-height:1.25}.many>[aria-pressed=true]{background:var(--brick);color:#fff}
+#meet{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:100%}#meet[hidden]{display:none}#meet button{padding-inline:16px}
 .pick input,.cards input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .pick span{display:grid;place-items:center;min-height:42px;border-radius:10px;white-space:nowrap}.pick:not(.many) span{white-space:normal;text-align:center;line-height:1.2;padding:0 4px}
 .pick.many{flex-wrap:wrap;gap:6px;padding:0;background:none}.pick.many label{flex:0 0 auto}.pick.many span{min-width:48px;padding:0 14px;border-radius:22px;background:var(--soft);font-size:15px}
@@ -108,7 +110,7 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 @media(pointer:coarse){kbd{display:none}
 /* The first visit: which thumb does what, shown where the thumbs are */
 #help{left:0;right:0;translate:none;width:auto;max-width:none;bottom:294px;gap:0}#help span{flex-direction:column;gap:6px;width:42%;margin:0 4%;font-size:15px}#help .icon{width:34px;height:34px}#help .more{width:auto;margin-top:12px;font-size:14px;flex-direction:row}}
-@media(pointer:coarse) and (max-height:480px){#help{right:90px;bottom:90px}}
+@media(pointer:coarse) and (max-height:480px){#help{right:90px;bottom:auto;top:96px}}
 @media(prefers-reduced-motion:reduce){#help,#veil{transition:none}#loading i::after{animation:none;width:100%}}
 </style>
 </head>
@@ -124,7 +126,7 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 </div>
 <section id="menu" data-t-label="選單" hidden></section>
 <div id="veil"></div>
-<div id="acts"><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
+<div id="acts"><div id="meet" hidden><button id="wave" hidden><span></span><kbd>1</kbd></button><button id="talk" hidden><span></span><kbd>2</kbd></button><button id="hug" hidden><span></span><kbd>3</kbd></button><button id="along" hidden><span></span><kbd>4</kbd></button></div><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
 <div id="help" role="status"></div>
 <div id="tip" class="gone" role="status"></div>
 <div id="stick"><i></i></div>

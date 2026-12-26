@@ -2,7 +2,7 @@
 //
 //   menu.add({ tab: 'rooms', kind: 'pictures', zh: 'Daisy 的臥室', options: [{ id, zh, pic }], get: () => id, set: async id => {}, go: () => {} });
 //
-// Kinds: pictures (cards with a preview; tall or small ones side by side), colours, pick (a few words side by side), switch, slider, button, text, list (what it does, and the ways to do it), own.
+// Kinds: pictures (cards with a preview; tall or small ones side by side), colours, pick (a few words side by side), switch, slider, button, buttons (many small ones; get() is the one in use), text, list (what it does, and the ways to do it), own.
 // Write rows in Chinese; the menu shows them in the chosen language (words.js). In a pick, [value, name, true] is a name to leave as it is.
 // A slider can print its value: show: () => '110%'.
 // Rows call `set` when touched and read `get` again after every change, so other ways of switching stay in step: call menu.refresh() from those.
@@ -13,7 +13,7 @@ import { icon } from './icons.js';
 
 // id, name, icon. A list as the fourth makes a group: its pages share one tab and are chosen at the top.
 const TABS = [
-  ['walk', '角色', 'person'], ['maker', '捏角色', 'pencil'], ['pose', '姿勢', 'joints'], ['rooms', '佈置', 'house'],
+  ['walk', '角色', 'person'], ['maker', '捏角色', 'pencil'], ['acts', '動作', 'dance'], ['pose', '姿勢', 'joints'], ['rooms', '佈置', 'house'],
   ['settings', '設定', 'sliders', [['general', '一般'], ['picture', '畫面'], ['sound', '聲音'], ['guide', '操作']]],
 ];
 const PAGES = TABS.flatMap(([id, zh, , group]) => group ?? [[id, zh]]), tabOf = id => TABS.find(([own, , , group]) => own === id || group?.some(([p]) => p === id))[0];
@@ -54,6 +54,11 @@ const KINDS = {
   },
   list: item => [make('dl', {}, ...item.rows.map(([what, ways]) => make('div', {}, say(make('dt'), what), ...ways.map(w => say(make('dd'), w))))), () => {}],
   button: item => [say(make('button', { type: 'button', className: item.main ? 'main' : '', onclick: item.run }), item.zh), () => {}],
+  buttons(item, act) {                             // options: a function, [value, name] or [value, name, true] as in a pick
+    const row = make('div', { className: 'many' }); let was = ''; return [make('fieldset', {}, say(make('legend'), item.zh), row), () => {
+      const all = item.options().map(([o, zh, name]) => [o, name ? zh : t(zh)]), now = JSON.stringify(all), v = item.get?.(); if (now !== was) { was = now; row.replaceChildren(...all.map(([o, text]) => make('button', { type: 'button', textContent: text, onclick: () => act(() => item.run(o)) }))); } all.forEach(([o], i) => row.children[i].setAttribute('aria-pressed', o === v));
+    }];
+  },
   own: (item, act) => item.build(act),                    // rows of another kind: build(act) returns [element, read], and act(f) runs f and reads every row again
   text(item) { const p = make('p'); return [p, () => { if (item.html) p.innerHTML = item.html(); else p.textContent = t(item.get()); }]; },
 };
@@ -86,6 +91,8 @@ export function createMenu({ panel, button, changed = () => {}, moved = () => {}
   let pull = null;
   top.addEventListener('pointerdown', e => { if (!TALL.matches || e.button > 0 || e.target.closest('.shut')) return; pull = { id: e.pointerId, y: e.clientY, high, far: false }; top.setPointerCapture(e.pointerId); });
   top.addEventListener('pointermove', e => { if (pull?.id !== e.pointerId) return; const by = pull.y - e.clientY; if (Math.abs(by) > 6) pull.far = true; if (pull.far) setHigh(Math.max(8, Math.min(92, pull.high + by / innerHeight * 100))); });
+  // The finger's click comes after the menu has moved, and would press whatever is under it by then.
+  top.addEventListener('touchend', e => { if (TALL.matches && !e.target.closest('.shut') && e.cancelable) e.preventDefault(); });
   for (const n of ['pointerup', 'pointercancel']) top.addEventListener(n, e => {
     if (pull?.id !== e.pointerId) return; const { far, high: was } = pull; pull = null; if (!far) return n === 'pointerup' && step();
     if (high < 18) { setHigh(was); return menu.open(false); } setHigh(SHEET.reduce((a, b) => Math.abs(b - high) < Math.abs(a - high) ? b : a));
