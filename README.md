@@ -143,7 +143,7 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 - `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
 - Motions that players made themselves (`src/pose/`) get a slider for each resident, and a button for you.
 - Lumo has moods instead (`moods` in `src/lumo/mind.js`).
-- Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms.
+- Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms. `node tests/unseen.mjs`: whoever gets up while nobody looks still finds the way to their own seat.
 
 ## Jumping, crouching, lying down and stairs
 
