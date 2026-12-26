@@ -145,7 +145,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
 - `src/map.js` 是右上角的小地圖，`FACES` 是每個角色的小圓臉和外圈顏色。`src/names.js` 是「角色名字」設定（名字、圖示、隱藏，N 鍵）和頭上的名字，最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
-- `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就框起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
+- `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
+- `src/hint.js` 是那個亮光，全屋共用一份。座位會亮出你身體會在的地方，從 `seats` 裏的位置、方向、高度和姿勢算出來；其他東西用自己的外形描邊。**加新家具不用另外寫提示。** 想改顏色或粗細，改檔案最上面的 `EDGE`、`FILL`、`PX`。`node tools/hint.cjs` 會走遍全屋，有哪個能點的東西沒有提示就不通過。
 - `src/beside.js` 是點角色後，出現在旁邊的小選單。`src/prompts.js` 讓右下角的提示過幾秒就縮小。
 - `src/save.js` 記住你上次站的地方。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。

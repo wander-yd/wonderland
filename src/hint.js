@@ -83,7 +83,8 @@ export function createHint({ scene, roots }) {
   let on = null, seat = null, share = 0, left = 0;
   // What is lit for a thing: the triangles, and whether they are the thing's own. Also for the tests.
   function shapeOf(o, eye = [0, 0, 0]) {
-    if (o.seat) { const body = bodyOf(o.seat), v = inside(roots(), body.box, true); return { body, own: v.length > 0, v: v.length ? v : mat(body.box, body.y) }; }
+    if (o.seat) { const body = bodyOf(o.seat), b = body.box; if (o.spot) for (const i of [0, 2, 3, 5]) b[i] = o.box[i]; const v = inside(roots(), b, true);      // a place anywhere on something big: all of it, once
+      return { own: v.length > 0, v: v.length ? v : mat(body.box, body.y) }; }
     const v = o.flat ? [] : inside(roots(), o.box); return { own: v.length > 0, v: v.length ? v : frame(o.box, eye) };
   }
   return {
@@ -92,11 +93,12 @@ export function createHint({ scene, roots }) {
     // thing: { id, zh, box, seat, flat, word }, or null. eye: where the camera is. w, h: the size of the screen.
     show(thing, dt, eye, w, h) {
       if (thing?.word) thing = null; size.value.set(w, h); left -= dt;
-      const fresh = thing && (on?.id !== thing.id || on.zh !== thing.zh || left < 0 && !thing.seat || !!thing.seat && !same(seat, thing.seat));
-      if (fresh) {
-        const other = on?.id !== thing.id || !share, { body, v, own } = shapeOf(thing, eye); on = thing; seat = thing.seat; left = 0.25; if (other) share = 0;
-        fill(edge, body ? [] : v); fill(mask, own && !body ? v : []); fill(place, body ? v : []); if (body) { trunk.value.set(body.from, body.to, body.a, body.b); head.value = body.head ?? body.from; at.value.set(...body.at); dir.value.set(...body.dir); }
+      const other = !!thing && (on?.id !== thing.id || !share), moved = !!thing?.seat && !same(seat, thing.seat);
+      if (thing && (other || moved && !thing.spot || !thing.seat && (left < 0 || on.zh !== thing.zh))) {
+        const { v, own } = shapeOf(thing, eye), flat = !!thing.seat; left = 0.25; if (other) share = 0; fill(edge, flat ? [] : v); fill(mask, own && !flat ? v : []); fill(place, flat ? v : []);
       }
+      if (other || moved) { on = thing; seat = thing.seat; if (seat) { const b = bodyOf(seat); trunk.value.set(b.from, b.to, b.a, b.b); head.value = b.head ?? b.from; at.value.set(...b.at); dir.value.set(...b.dir); } }
+      if (thing) on = thing;
       share = Math.max(0, Math.min(1, share + (thing ? dt / 0.12 : -dt / 0.15))); grown.value = PX * share; mask.visible = edge.visible = place.visible = share > 0 && !!on; if (!thing && !share) on = seat = null;
     },
     // Bundles for what is new in the scene, one mesh at a time, so that the first look costs nothing either.

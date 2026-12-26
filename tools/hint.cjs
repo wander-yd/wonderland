@@ -27,5 +27,10 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   }
   const wrong = all.filter(o => !o.flat && (!o.own || o.count < 2 || !o.seat && o.size < 0.4)), kinds = {}; for (const o of all) (kinds[o.zh] ??= []).push(o);
   for (const [zh, l] of Object.entries(kinds)) console.log(zh, l.length, 'slowest', Math.max(...l.map(o => o.ms)), 'ms'); for (const o of wrong) console.log('no light of its own:', JSON.stringify(o));
+  // On the big floor sofa the light follows the pointer, and that is where you lie down. A finger lights it up for a moment too.
+  await p.evaluate(async () => { const { rooms, changeRoom } = wonderland; await changeRoom(rooms.find(r => r.id === 'game'), 'lounge'); }); const run = n => p.evaluate(n => { for (let i = 0; i < n; i++) wonderland.step(1 / 30); wonderland.draw(); }, n), took = [];
+  await run(90); await p.evaluate(() => { const { player, camera } = wonderland; Object.assign(player, { x: 2.55, y: 0.15, z: 2.5, facing: 3.4, vx: 0, vz: 0, speed: 0 }); Object.assign(camera, { yaw: 0.25, pitch: 0.75, zoom: 3.4, dist: 3.4 }); }); await run(40);
+  for (const at of [[380, 520], [420, 540]]) { await p.mouse.move(...at); await run(8); const lit = await p.evaluate(() => [wonderland.point.aim?.zh, wonderland.point.aim?.seat.at, wonderland.hint.on?.zh]); assert.equal(lit[0], '躺下'); assert.equal(lit[2], '躺下'); took.push(lit[1]); if (out) await p.screenshot({ path: path.join(out, 'sofa-' + at[0] + '.png') }); }
+  assert.notDeepEqual(took[0], took[1], 'the light follows the pointer'); await p.mouse.click(420, 540); await run(1); assert.deepEqual(await p.evaluate(() => wonderland.rest.seat?.at), took[1], 'you lie where it was lit');
   assert.equal(wrong.length, 0); assert(all.length > 100, 'found only ' + all.length); assert.deepEqual(bad, []); console.log(all.length, 'things light up, no errors'); await b.close(); s.close();
 })().catch(e => { console.error(e); process.exit(1); });
