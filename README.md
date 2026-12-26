@@ -84,6 +84,14 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 - Another face: a file like `wander.js`, a line in `DRAWN`, and `createFace` where the figure is made.
 - Tests: `node tests/face.mjs`, and `node tools/face.cjs [folder]` in a browser.
 
+### Speed test for motion capture
+
+`tools/speed-test/` is a page of its own, not part of the house. It shows how many times a second a phone or tablet can follow a face, a head and arms. A browser gives a page the camera only over https, so the phone films a short clip with its own camera and the page reads that; the clip stays on the phone, and the page's security rule lets it reach no other address.
+
+- `bash tools/speed-test/build.sh <folder>` fetches the tracker (MediaPipe) and its models.
+- `python3 tools/speed-test/laptop.py <test copy> <folder> <zip>` makes the folder that starts with a double-click on Windows.
+- What to measure is the list `TESTS` in `speed.js`.
+
 ## Poses and motions
 
 選單 > 姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
