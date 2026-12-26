@@ -57,6 +57,7 @@ export default {
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
+  '你的表情': 'Your expression', '做表情': 'Make a face', '5 微笑、6 驚訝、7 難過、8 生氣、9 自然': '5 smile, 6 surprise, 7 sad, 8 angry, 9 natural', '選單「動作」的「你的表情」': '“Your expression” under “Motions” in the menu', '自然': 'Natural', '微笑': 'Smile', '驚訝': 'Surprise', '難過': 'Sad', '生氣': 'Angry',
   '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
   '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Nothing leaves this device: the page may only read files of its own address, and sends no forms. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data: 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self' blob: data:; form-action 'none'">
+<title>動捕速度測試</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#1d2736;color:#2b2723;font:17px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:22px 20px 40px;background:#fbf7f1;min-height:100vh}h1{margin:0 0 6px;font-size:25px}h2{font-size:19px;margin:22px 0 6px}p{margin:8px 0}
+.go{display:block;width:100%;margin:12px 0;padding:15px;border:0;border-radius:12px;background:#a84b2f;color:#fff;font-family:inherit;font-size:18px;font-weight:700;line-height:1.4;text-align:center;cursor:pointer}.go.second{background:#2b272314;color:#2b2723}.go:focus-within,.go:focus-visible{outline:3px solid #2f6da8;outline-offset:2px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}#stage{position:relative;margin:12px 0;border-radius:12px;overflow:hidden;background:#000}#stage canvas{display:block;width:100%;max-height:56vh;object-fit:contain}
+#state{padding:12px 14px;border-radius:12px;background:#2b272314;font-weight:700}#state.bad{background:#fbe3d6}table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid #2b272322;text-align:left}td:nth-child(n+2),th:nth-child(n+2){text-align:right;white-space:nowrap;padding-left:10px}
+#verdict{padding:14px;border-radius:12px;background:#dcefd9;font-weight:700}#verdict.mid{background:#fdf0c9}#verdict.slow{background:#fbe3d6}textarea{width:100%;height:190px;font-family:inherit;font-size:14px;line-height:1.5;padding:10px;border-radius:10px;border:1px solid #2b272344}
+</style>
+</head>
+<body><main>
+<h1>動捕速度測試</h1>
+<p>看看這部手機或平板每秒能追蹤多少次臉、頭和手臂。影片<b>只在這部裝置裏處理</b>，不會傳到電腦或網上。</p>
+<div id="pick">
+  <p>1. 按下面的按鈕，用<b>前鏡頭</b>拍大約 10 秒。<br>2. 裝置放在桌上，退後到拍得到頭和兩隻手臂。<br>3. 眨眼、張嘴、轉頭、舉手，然後按確定，測試會自己開始。</p>
+  <label class="go" id="film">拍影片並測試<input type="file" accept="video/*" capture="user"></label>
+  <label class="go second">選一段已有的影片<input type="file" accept="video/*"></label>
+  <button class="go second" id="live" hidden>直接用鏡頭測試</button>
+</div>
+<p id="state" role="status">準備好了</p>
+<div id="stage" hidden><canvas></canvas></div>
+<div id="result" hidden>
+  <h2>結果</h2><p id="verdict"></p>
+  <table><thead><tr><th>追蹤什麼</th><th>每秒</th><th>每次</th><th>找到</th></tr></thead><tbody id="rows"></tbody></table>
+  <p>「每秒」是只計算追蹤的速度。30 次以上就跟得上鏡頭。</p>
+  <button class="go second" id="long">再跑 3 分鐘，看會不會變熱變慢</button>
+  <h2>給 Claude 的結果</h2><textarea id="text" readonly></textarea><button class="go" id="copy">複製結果</button>
+</div>
+</main><script type="module" src="speed.js"></script></body></html>

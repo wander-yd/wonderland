@@ -93,6 +93,33 @@ Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch
 - The body goes up stairs along a smooth slope, so the picture doesn't shake, and only the feet know the real steps. `ground.tread` in `src/wander/walker.js` says where the next step is before the foot leaves the floor. So each foot is lifted for its own step, and comes down in the middle of it. The steps set the length of the stride, running takes two at a time, and the body slows down a little.
 - `node tests/moves.mjs` checks this for everyone: no foot sinks in or hangs over a step, and no jump ends inside a wall. `node tools/moves.cjs <folder>` makes film strips.
 
+## Faces
+
+`src/face/` moves a face: each eye blinks by itself with the steps in between, the irises look about, brows and mouth make expressions, and the mouth moves with talking. So far Wander has one; the others blink with their second picture as before.
+
+- `wander.js` is his face as shapes, traced from `src/wander/face.webp` and `shut.webp`. `paint()` draws it on a canvas over his face without eyes and mouth (`src/maker/faces/wander/blank.webp`). At rest he wears the picture itself.
+- `face.js` moves it: `REST` lists everything that can move, `FEELINGS` the expressions, `MOUTHS` the mouth shapes, `WITH` what the face does with a gesture. It draws only when something changed. `face.drive = { shutL: 1, open: 0.4 }` lets something outside, such as a camera, move any part; null lets go.
+- `page.js` has the row 你的表情 on the 動作 page and the keys 5 to 9.
+- With another face, eyes, mouth or skin tone from the character creator, that picture only blinks.
+- Another face: a file like `wander.js`, a line in `DRAWN`, and `createFace` where the figure is made.
+- Tests: `node tests/face.mjs`, and `node tools/face.cjs [folder]` in a browser.
+
+### Speed test for motion capture
+
+`tools/speed-test/` is a page of its own, not part of the house. It shows how many times a second a phone or tablet can follow a face, a head and arms. A browser gives a page the camera only over https, so the phone films a short clip with its own camera and the page reads that; the clip stays on the phone, and the page's security rule lets it reach no other address.
+
+- `bash tools/speed-test/build.sh <folder>` fetches the tracker (MediaPipe) and its models.
+- `python3 tools/speed-test/laptop.py <test copy> <folder> <zip>` makes the folder that starts with a double-click on Windows.
+- What to measure is the list `TESTS` in `speed.js`.
+
+### Head movement from Galaxy Buds2
+
+`tools/buds-test/` is a small test for Windows, not part of the house. `buds.ps1` reads over Bluetooth how the head turns (it needs nothing installed and changes nothing in the earbuds), and `page.html` shows the angles and how far they have drifted after a minute.
+
+- The page learns left-right and up-down from the first turn and the first nod, so it doesn't matter how the earbud sits.
+- `python3 tools/buds-test/laptop.py <zip>` makes the folder to double-click.
+- `node tools/buds.cjs <pwsh>` tests all of it with a stand-in for the earbuds (`tests/buds.py`).
+
 ## Poses and motions
 
 選單 > 姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
