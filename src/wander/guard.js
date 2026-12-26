@@ -1,3 +1,4 @@
+// 不讓手和前臂穿進身體和衣服裏。
 // Keeps hands and forearms out of whatever somebody wears, in any gesture, pose or stance.
 //
 // The body with its clothes on is described by simple shapes: round every bone of the trunk and the legs a tube that is as wide, in each direction and at each
