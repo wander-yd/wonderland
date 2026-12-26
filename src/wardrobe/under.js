@@ -9,7 +9,7 @@ export function under(B) {
   const cut = (c, test) => { const idx = []; for (let i = 0; i < c.idx.length; i += 3) if (test(c.pos[c.idx[i]])) idx.push(c.idx[i], c.idx[i + 1], c.idx[i + 2]); return { ...c, idx }; };
   const arms = sleeves(B, { to: 1.99, size: [[0, -0.004], [2, 0.0]] }), elbow = B.J('lowerArmL')[1], bare = mix(B.J('upperArmL')[1], elbow, 0.5), legs = trousers(B, { top: B.h(2.2), hem: a - 0.02, size: [[0, -0.002], [2, -0.002]], loose: -0.002 }), knee = B.knee, below = mix(knee, B.J('footL')[1], 0.2), short = B.h(1.5), sock = B.h(0.24);
   return [
-    { zone: 'chest', color: SHIRT, draw: plain, line: 0.0011, cut: shell(B, { top: B.neck - 0.004, hem: B.h(2.5), loose: [[2, 0.010, 0.008, -0.008], [4, 0.007, 0.005, -0.006], [6, 0.004, 0.004, -0.004]] }) },
+    { zone: 'chest', color: SHIRT, draw: plain, line: 0.0011, cut: shell(B, { top: B.neck - 0.004, hem: B.h(2.5), weigh: B.upper, loose: [[2, 0.010, 0.008, -0.008], [4, 0.007, 0.005, -0.006], [6, 0.004, 0.004, -0.004]] }) },
     { zone: 'sleeve', color: SHIRT, draw: plain, line: 0.0011, cut: sleeves(B, { to: 0.62, rows: 14, size: [[0, 0.006], [0.62, 0.012]] }) },
     { zone: 'chest', skin: true, line: 0, cut: shell(B, { top: B.neck + 0.012, hem: B.h(5.4), rows: 10, loose: [[5, -0.001, -0.001, 0.001], [6, 0, 0, 0]] }) },
     { zone: 'hips', color: SHORTS, draw: plain, line: 0.0011, cut: trousers(B, { top: B.h(3) + 0.01, hem: short, size: [[1, 0.020], [2, 0.008], [3, 0.003]], loose: 0.005 }) },
