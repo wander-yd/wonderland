@@ -6,9 +6,10 @@ export { floor } from './kit.js';
 export const id = 'lounge', zh = '影音休息室';
 export const TV = { at: [4.965, 1.42, 1.5], w: 2.24, h: 1.26 };              // the middle of the screen, which faces west
 const E = Math.PI / 2, SOFA = [0.75, 1.65, 2.55], BED = [1.02, 1.98], BAGS = [[0.98, 3.95], [2.98, 3.72]], to = ([x, z]) => Math.atan2(TV.at[0] - x, TV.at[2] - z);
+// Nothing here is low enough to step on: more than BODY.step above the rug.
 export const blocks = down([
-  { r: [0.16, 0.28, 1.69, 2.74], h: 0.38, back: 'w' }, { r: [2.45, 0.52, 1.65, 1.96], h: 0.36 }, { r: [4.66, 0.2, 0.36, 2.6], h: 0.46 },
-  { r: [0.18, 3.06, 0.44, 0.44], h: 0.5 }, ...BAGS.map(([x, z]) => ({ r: [x - 0.4, z - 0.38, 0.76, 0.76], h: 0.36 })), { r: [3.62, 0.14, 0.62, 0.32], h: 1.1 }, { r: [1.95, 0.3, 2.6, 3.0], h: 0.02, k: 'rug' },
+  { r: [0.16, 0.28, 1.69, 2.74], h: 0.38, back: 'w' }, { r: [2.45, 0.52, 1.65, 1.96], h: 0.4 }, { r: [4.66, 0.2, 0.36, 2.6], h: 0.46 },
+  { r: [0.18, 3.06, 0.44, 0.44], h: 0.5 }, ...BAGS.map(([x, z]) => ({ r: [x - 0.4, z - 0.38, 0.76, 0.76], h: 0.42 })), { r: [3.62, 0.14, 0.62, 0.32], h: 1.1 }, { r: [1.95, 0.3, 2.6, 3.0], h: 0.02, k: 'rug' },
 ]);
 // tv: from here you see the television, and can switch it.
 const seat = (at, o) => ({ at, look: TV.at, pose: 'lounge', tv: true, facing: E, ...o });
