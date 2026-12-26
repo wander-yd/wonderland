@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { drawShapes } from '../draw.js';
 import { fridge, openLeaf } from './kitchen.js';
 import { relief } from './surface.js';
+import { bytes as read } from '../bytes.js';
 import * as light from './light.js';
 import { createMix, mixInto } from '../lamps/mix.js';
 
@@ -15,7 +16,7 @@ export function drawKitchen({ scene, world, house, sharp }) {
   group.add(fixed, small, cold, door); scene.add(group);
 
   // The door has its light worked out twice, shut and open. In between the two are mixed.
-  const unpack = ({ data }) => Uint8Array.from(atob(data), c => c.charCodeAt(0)), shut = unpack(light.door), bytes = unpack(light.doorOpen), into = to => createMix(to.slice(), (v, ...c) => to.set(c, v * 4), () => set(share));
+  const unpack = ({ data }) => read(data), shut = unpack(light.door), bytes = unpack(light.doorOpen), into = to => createMix(to.slice(), (v, ...c) => to.set(c, v * 4), () => set(share));
   const mixes = { fixed: mixInto(fixed.userData.lights, unpack(light.fixed)), small: mixInto(small.userData.lights, unpack(light.small)), cold: mixInto(cold.userData.lights, unpack(light.cold)), door: into(shut), doorOpen: into(bytes) };
   const spill = glow(); group.add(spill);
   let share = 0, want = 0, block = null;

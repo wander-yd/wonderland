@@ -13,7 +13,7 @@ import { hangPlaque } from './game/plaque.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
-import { breathe, gently } from './turns.js';
+import { breathe, gently, holdSoak } from './turns.js';
 import { createTracer, sources, flame, FIRE } from './light.js';
 import { fire } from './layout.js';
 import { createPlayer } from './player.js';
@@ -55,11 +55,13 @@ import { drawShadows, houseShadows } from './shadows.js';
 import { createLamps } from './lamps/lamps.js';
 import { createBaths } from './bath/water.js';
 import { getReady, bringIn } from './ready.js';
+import { reopen } from './picture.js';
 import { t, say, language, roomName, LANGUAGES } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
 say.page(); icon.page(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' });
+view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
 const quality = createQuality();
 
@@ -245,8 +247,8 @@ function feelLight(dt) {
 const daisysPlace = keepDaisysPlace(world), wandersPlace = keepWandersPlace(world);
 const npc = id => cast.who !== id;                                    // at home, because you are someone else
 // Who has to be there when the house opens: you, and those you could see from where you start. The others come one after the other once it is open, so you get in sooner.
-const first = { wander: player.y < 1.9, daisy: player.y < 1.9, lotus: player.y > 1.9, metachan: player.y > 1.9 }; let open, turnOf = new Promise(k => { open = k; });
-const me = lastWho === 'lumo' || lastWho in first ? lastWho : 'wander', soon = id => still || first[id] || id === me, coming = (id, come) => { if (soon(id)) return come(); const p = turnOf.then(come); turnOf = p.catch(() => {}); return p; };
+const first = { wander: player.y < 1.9, daisy: player.y < 1.9, lotus: player.y > 1.9, metachan: player.y > 1.9 }; let open, turnOf = new Promise(k => { open = k; }); const settled = {}, hidden = new Set();
+const me = lastWho === 'lumo' || lastWho in first ? lastWho : 'wander', soon = id => still || first[id] || id === me, coming = (id, come) => { if (soon(id)) return come(); hidden.add(id); const p = turnOf.then(() => { holdSoak(); return come(); }); turnOf = new Promise(k => { settled[id] = k; }); return p; };
 let lumo = null;
 const lumoReady = coming('lumo', () => createVisit(scene, lens, tracer, world, [daisysPlace.block, wandersPlace.block])).then(l => { lumo = l; quality.follow(level => l.detail(level)); return l; });
 
@@ -286,9 +288,10 @@ const maker = addMaker({ menu, cast, people: everyone, stage, frame: pull });
 const wardrobe = addCloset({ menu, tab: 'maker', who: () => cast.who, chosen: maker.wearing, people: everyone, frame: pull });
 
 // What the others do all day, and what you can do with them. ?still keeps them where they are.
-const residents = [{ id: 'wander', zh: 'Wander', home: () => wanderHome, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => home }, { id: 'daisy', zh: 'Daisy', home: () => daisyHome, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => metachanHome }];
+// Whoever is still out of sight has no home yet for the others.
+const residents = [{ id: 'wander', zh: 'Wander', home: () => wanderHome, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => home }, { id: 'daisy', zh: 'Daisy', home: () => daisyHome, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => metachanHome }].map(r => ({ ...r, home: () => hidden.has(r.id) ? null : r.home() }));
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
-const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') ? lumo : null, habits, lens, motions, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still;
+const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') && !hidden.has('lumo') ? lumo : null, habits, lens, motions, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still;
 const lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
@@ -356,7 +359,7 @@ window.wonderland = { baths, lamps, festive, life, live: on => { alive = on; }, 
 const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 if (still) while (paintNext());
 else {
-  everyone.forEach(([id, , ready], i) => { if (!soon(id)) bringIn({ renderer, scene, lens }, ready, wardrobe.dressed[i], bodies[id]).catch(e => console.warn(`${id} is late:`, e)); });
+  everyone.forEach(([id, , ready], i) => { if (!soon(id)) bringIn({ renderer, scene, lens }, ready, wardrobe.dressed[i], bodies[id]).catch(e => console.warn(`${id} is late:`, e)).then(() => { hidden.delete(id); settled[id](); }); });
   try {
     await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.filter((_, i) => soon(everyone[i][0])), guestsReady], progress: share => $('loading').style.setProperty('--done', share),
       faces: () => Object.values(bodies).map(f => f()) });
