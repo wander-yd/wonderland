@@ -20,10 +20,12 @@ const FIRST = [
 ];
 const GROUPS = [
   ['移動', [
-    { what: '跑步', keys: 'run', touch: '@left', note: '按住再走', tapNote: '左手拖遠一點' },
+    { what: '跑步', keys: 'run', touch: '@left', note: '按住再走', tapNote: '左手拖遠一點', not: 'lumo' },
+    { what: '跑步', keys: 'run', note: '在地上，按住再走', only: 'lumo' },
+    { what: '飛快一點', keys: 'ahead ahead', touch: '@left', note: '連按兩下，第二下按住', tapNote: '左手拖遠一點', only: 'lumo' },
     { what: '跳', keys: 'jump', touch: '@jump', note: '按住跳得更高', not: 'lumo' },
     { what: '飛高', keys: 'jump', touch: '@jump', note: '按住；在地上按一下就飛起來', only: 'lumo' },
-    { what: '飛低', keys: 'crouch', touch: '@crouch', note: '按住；到了地面就用走的', only: 'lumo' },
+    { what: '飛低', keys: 'run crouch', touch: '@crouch', note: '按住；貼近地面時再按一次就着地', only: 'lumo' },
     { what: '蹲下', keys: 'crouch', touch: '@crouch', note: '再按一次起來', not: 'lumo' },
     { what: '趴下', keys: 'prone', touch: '@prone', note: '再按一次起來' },
     { what: '起身', keys: 'use', touch: '@jump', note: '或直接走開' },
@@ -94,7 +96,7 @@ export function addGuide({ menu, hint, sheet, who = () => null, free = () => tru
   menu.add({ tab: 'guide', kind: 'pick', zh: '你用的是', options: [[false, '鍵盤'], [true, '觸控']], get: () => touch, set: v => { touch = v; } });
 
   // Every key over the picture. You can go on walking; "?", Esc or a click on it puts it away.
-  sheet.hidden = true; const show = on => { if (on === !sheet.hidden) return; const was = touch; touch = false; if (on) sheet.replaceChildren(first(), ...groups()); touch = was; sheet.hidden = !on; };
+  sheet.hidden = true; const show = on => { if (on === !sheet.hidden) return; const was = touch; touch = false; if (on) sheet.replaceChildren(make('div', 'all', first(), ...groups())); touch = was; sheet.hidden = !on; };
   sheet.addEventListener('click', () => show(false)); language.follow(() => show(false));
   addEventListener('keydown', e => {
     if (e.target.type === 'text' || e.ctrlKey || e.metaKey || e.altKey) return;

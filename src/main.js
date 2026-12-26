@@ -171,7 +171,7 @@ const guide = addGuide({ menu, hint: $('help'), sheet: $('keys'), who: () => cas
 
 // Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
 const sitting = createSitting({ rest, player, world, sound, rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
-const moving = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), flew: () => { if (!still) guide.tip('按住空白鍵升高，按住 X 下降，到了地面就用走的', '按住右邊的向上、向下按鈕升降，到了地面就用走的'); } });
+const moving = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), flew: () => { if (!still) guide.tip('按住空白鍵升高，按住 Shift 下降；貼近地面時再按一次就着地', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地'); } });
 const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'use' || use.faces() });
 // Through your own eyes you face where you look.
 const use = createUse({ button: $('use'), prompts, free: () => !posing?.on, done: () => view.focus(), you: () => ({ x: player.x, z: player.z, facing: camera.zoom ? player.facing : camera.yaw + Math.PI }),
@@ -242,7 +242,7 @@ menu.add({ place: 'stage', on: (page, part) => SHOWS[part] && page !== 'pose', k
 const veiled = createVeil(thin.value);
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
-  const go = input.read(dt);
+  input.flying = !!player.flight && !player.flight.land && !rest.seat; const go = input.read(dt);
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
   player.moves.held = go.rise > 0; if (player.flight) player.flight.rise = go.rise ?? 0;
   if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));

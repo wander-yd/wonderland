@@ -332,6 +332,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | Lumo 的毛多長、多粗，描邊多寬 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LINE` | |
 | Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
+| Lumo 起步多慢、放手後滑多遠 | `src/lumo/fly.js` | `FEEL`，數字越小越飄 | |
+| 按鍵 | `src/keys.js` | 每個動作一行，每個鍵只能出現一次 | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
 | 手陷進衣服，或浮在衣服上面 | 角色資料夾的 `measures.js` | `reach` 裏那套衣服的一行數字 | |
@@ -454,6 +456,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |
 | `fly` | 當 Lumo 時的飛和走 |
+| `keys` | 按鍵沒有重複，F 選得到每張椅子、每盞燈和每樣東西 |
 | `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |

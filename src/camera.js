@@ -45,7 +45,8 @@ export function createCamera(cam, world) {
   // p: who is in the picture. It may say how high to look with an eye of its own.
   c.update = (dt, p) => {
     const feet = p.y + (p.flight?.over ?? 0);                        // Lumo flies higher or lower than the camera takes for granted
-    const off = Math.abs(feet - c.y), rate = p.moves?.air && c.dist > 0.75 ? 2 + 12 * Math.min(1, off * off) : 14;      // from outside it lags behind a jump, so that you see how high it goes
+    const off = Math.abs(feet - c.y), swims = p.flight && !p.flight.land && !p.flight.rest;
+    const rate = c.dist < 0.75 ? 14 : swims ? 4.5 : p.moves?.air ? 2 + 12 * Math.min(1, off * off) : 14;      // from outside it lags behind a jump, so that you see how high it goes, and a little behind Lumo going up and down
     c.y = off > 1.5 ? feet : c.y + (feet - c.y) * (1 - Math.exp(-dt * rate));   // smooth the stairs
     { const m = p.moves, want = m ? 0.3 * m.crouch + 0.42 * m.prone : 0; c.low += (want - c.low) * (1 - Math.exp(-dt * 10)); if (Math.abs(want - c.low) < 1e-4) c.low = want; }
     const side = p.eye === undefined ? c.aside : [0, 0], head = [p.x + side[0], c.y + (p.eye ?? c.eye * (1 - c.low)), p.z + side[1]], cp = Math.cos(c.pitch);
