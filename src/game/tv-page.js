@@ -10,7 +10,7 @@ export function addTv({ menu, tv, modes, here }) {
     if (!file || busy) return; busy = true; says = '正在打開影片…'; menu.refresh();
     try { await tv.pick(file); says = ''; } catch (e) { console.warn(e); says = '這個影片在這裡放不出來。MP4 或 WebM 通常可以。'; } finally { busy = false; menu.refresh(); }
   }
-  const row = item => menu.add({ tab: 'rooms', ...item });
+  const row = item => menu.add({ tab: 'room-game', ...item });
   row({ kind: 'pick', zh: '電視', when: here, options: modes, get: () => tv.mode, set: m => { says = ''; if (!tv.set(m)) input.click(); } });
   row({ kind: 'switch', zh: '頭頂銀幕', when: here, get: () => tv.over, set: on => tv.above(on) });
   row({ kind: 'button', zh: '選一個影片檔', when: here, run: () => { if (!busy) input.click(); } });

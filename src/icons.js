@@ -6,6 +6,8 @@ const LINES = {
   dance: '<circle cx="13.5" cy="4" r="2.2"/><path d="M12.5 7l-1 7M5 5.5l7 3 6.5 3.5M11.5 14l4.5 2.5-1 5M11.5 14L9 21.5"/>',
   house: '<path d="M3 11.5L12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
   sliders: '<path d="M3 7h9.5M18.5 7H21M3 17h2.5M11.5 17H21"/><circle cx="15.5" cy="7" r="3"/><circle cx="8.5" cy="17" r="3"/>',
+  back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  next: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   jump: '<path d="M5 14l7-7 7 7M8 19.5h8"/>',

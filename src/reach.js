@@ -8,13 +8,13 @@ import { eyeOf } from './rest.js';
 
 const REACH = { sit: 1.9, lie: 2.2, lounge: 2.2, lamp: 2.6, sign: 3, tv: 3.6 };        // metres from you
 const round = ([x, y, z], w, h = w, d = w) => [x - w, y - h, z - d, x + w, y + h, z + d];
-const flat = (p, x, z) => Math.hypot(p.x - x, p.z - z), LONG = { sit: 0.25, lounge: 0.9, lie: 1.6 };
+const flat = (p, x, z) => Math.hypot(p.x - x, p.z - z), LONG = { sit: 0.25, lounge: 0.35, lie: 1.6 }, BACK = { sit: 0, lounge: 0.3, lie: 0 };      // how far the box of a seat reaches forwards and backwards
 
 // The seat as a box: from the hips, or the head when you lie, along the way the body points.
 export function seatBox(s) {
   const y = FLOOR_Y[s.f]; if (s.pad) return [s.pad[0], y, s.pad[1], s.pad[2], y + s.h + 0.1, s.pad[3]];
-  const long = LONG[s.pose], x = s.at[0] + Math.sin(s.facing) * long, z = s.at[1] + Math.cos(s.facing) * long, w = s.pose === 'sit' ? 0.28 : 0.32;
-  return [Math.min(s.at[0], x) - w, y, Math.min(s.at[1], z) - w, Math.max(s.at[0], x) + w, y + s.h + (s.pose === 'lie' ? 0.15 : 0.4), Math.max(s.at[1], z) + w];
+  const long = LONG[s.pose], back = BACK[s.pose], X = s.at[0] - Math.sin(s.facing) * back, Z = s.at[1] - Math.cos(s.facing) * back, x = s.at[0] + Math.sin(s.facing) * long, z = s.at[1] + Math.cos(s.facing) * long, w = s.pose === 'sit' ? 0.28 : 0.32;
+  return [Math.min(X, x) - w, y, Math.min(Z, z) - w, Math.max(X, x) + w, y + s.h + (s.pose === 'lie' ? 0.15 : 0.4), Math.max(Z, z) + w];
 }
 export function seatsNear(world, p) {
   return seats.filter(s => !s.taken && !s.flat && Math.abs(p.y - FLOOR_Y[s.f]) < 0.3 && (s.pad ? onPad(s, p) : flat(p, ...s.at) < REACH[s.pose] && clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) === 1));

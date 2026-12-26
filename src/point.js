@@ -1,12 +1,14 @@
-// Using things by pointing at them: the mouse on a lamp, a chair, a switch on the wall or somebody puts a soft frame round it and a word under it,
-// a click uses it. On a touch screen a short tap does the same. A drag still turns the view.
+// Using things by pointing at them: the mouse on a lamp, a chair, a switch on the wall or somebody lights up what a click would use (hint.js) and puts a word
+// beside the pointer; a click uses it. On a touch screen a short tap does the same. A drag still turns the view.
 // Anything can join: point.add(() => [{ id, zh, box: [x0, y0, z0, x1, y1, z1], use }]) gives what is within reach right now, in metres in the house.
-// zh is what a click does; word: true shows only that, over the thing, without the frame. It is asked again five times a second, and the pointer is only held against those few boxes, so this costs next to nothing.
+// zh is what a click does. The light is worked out from the box; seat: a line of seats lights up the place on it, spot(x, z) gives that line for where the
+// pointer is, flat: true is for something painted on a board, word: true shows only the word. use(seat) gets the seat that was lit.
+// It is asked again five times a second, and the pointer is only held against those few boxes, so this costs next to nothing.
 import * as THREE from 'three';
 import { clearShare } from './camera.js';
 import { t } from './words.js';
 
-const AGAIN = 0.2, TAP = { far: 6, finger: 10, long: 350 }, SHOWN = 2.5;                    // seconds; pixels and milliseconds; seconds the frame stays after the pointer last moved
+const AGAIN = 0.2, TAP = { far: 6, finger: 10, long: 350 }, SHOWN = 2.5;                    // seconds; pixels and milliseconds; seconds the light stays after the pointer last moved
 
 // How far along the ray from a in direction d the box is, or Infinity.
 export function hitBox(a, d, b) {
@@ -21,23 +23,23 @@ export function hitBox(a, d, b) {
 export function aimAt(world, a, d, things) {
   let best = null, far = Infinity;
   for (const o of things) { const s = hitBox(a, d, o.box); if (s < far) { far = s; best = o; } }
-  return best && clearShare(world, a, a.map((v, i) => v + d[i] * far)) * far > far - 0.3 ? best : null;      // the last bit is the thing itself, or the wall it hangs on
+  return best && clearShare(world, a, a.map((v, i) => v + d[i] * far), undefined, 0) * far > far - 0.3 ? best : null;      // the last bit is the thing itself, or the wall it hangs on
 }
 
-// free(): false while the picture is for something else (the menu, a photo, a pose).
-export function createPoint({ view, lens, world, frame, free }) {
-  const from = [], v = new THREE.Vector3(), o = new THREE.Vector3(), word = frame.firstElementChild; let things = [], late = 0, mouse = null, left = 0, aim = null, down = null;
+// free(): false while the picture is for something else (the menu, a photo, a pose). label: the word beside the pointer.
+export function createPoint({ view, lens, world, label, hint, free }) {
+  const from = [], v = new THREE.Vector3(), o = new THREE.Vector3(); let things = [], late = 0, mouse = null, finger = null, left = 0, aim = null, down = null, wide = 0;
   const gather = () => { things = from.flatMap(f => f()); late = AGAIN; };
-  function under(x, y) { o.setFromMatrixPosition(lens.matrixWorld); v.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(lens).sub(o).normalize(); return aimAt(world, o.toArray(), v.toArray(), things); }
-  // The frame lies round the eight corners as they are on the screen.
-  function show() {
-    const on = !!aim && left > 0; if (on) {
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const b = aim.box;
-      for (let i = 0; i < 8; i++) { v.set(b[i & 1 ? 3 : 0], b[i & 2 ? 4 : 1], b[i & 4 ? 5 : 2]).project(lens); if (v.z > 1) continue; const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-      x0 = Math.max(6, x0 - 5); y0 = Math.max(6, y0 - 5); x1 = Math.min(innerWidth - 6, x1 + 5); y1 = Math.min(innerHeight - 40, y1 + 5);
-      frame.style.cssText = `left:${x0}px;top:${y0}px;width:${Math.max(20, x1 - x0)}px;height:${Math.max(20, y1 - y0)}px`; const text = t(aim.zh); if (word.textContent !== text) word.textContent = text;
-    }
-    frame.classList.toggle('on', on); frame.classList.toggle('big', on && frame.offsetWidth * frame.offsetHeight > innerWidth * innerHeight * 0.4); frame.classList.toggle('word', on && !!aim.word);
+  function under(x, y) {
+    o.setFromMatrixPosition(lens.matrixWorld); v.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(lens).sub(o).normalize(); const it = aimAt(world, o.toArray(), v.toArray(), things);
+    if (it?.spot) { const far = Math.max(0, (it.top - o.y) / v.y); it.seat = it.spot(o.x + v.x * far, o.z + v.z * far); }
+    return it;
+  }
+  // The word: to the lower right of the mouse, over a finger, and always whole on the screen.
+  function show(dt = 0) {
+    const on = !!aim && left > 0; hint?.show(on ? aim : null, dt, lens.position.toArray(), innerWidth, innerHeight); label.classList.toggle('on', on); if (!on) return;
+    const text = t(aim.zh), [x, y] = mouse ?? finger ?? [innerWidth / 2, innerHeight / 2]; if (label.textContent !== text) { label.textContent = text; wide = label.offsetWidth; }
+    label.style.transform = `translate(${Math.round(Math.max(8, Math.min(innerWidth - wide - 8, mouse ? x + 16 : x - wide / 2)))}px,${Math.round(Math.max(8, Math.min(innerHeight - 36, mouse ? y + 18 : y - 64)))}px)`;
   }
   view.addEventListener('pointermove', e => {
     if (down?.id === e.pointerId && Math.hypot(e.clientX - down.x, e.clientY - down.y) > (e.pointerType === 'mouse' ? TAP.far : TAP.finger)) down = null;
@@ -48,18 +50,18 @@ export function createPoint({ view, lens, world, frame, free }) {
   view.addEventListener('pointercancel', () => { down = null; });
   view.addEventListener('pointerup', e => {
     const tap = down?.id === e.pointerId && e.timeStamp - down.at < TAP.long && free(); down = null; if (!tap) return;
-    gather(); const it = under(e.clientX, e.clientY); for (const f of point.taps) f(it); if (!it) return;
-    aim = it; left = e.pointerType === 'mouse' ? SHOWN : 0.7; show(); it.use(); late = 0;
+    finger = e.pointerType === 'mouse' ? null : [e.clientX, e.clientY]; if (finger) mouse = null; gather(); const it = under(e.clientX, e.clientY); for (const f of point.taps) f(it); if (!it) return;
+    aim = it; left = e.pointerType === 'mouse' ? SHOWN : 0.7; show(); it.use(it.seat); late = 0;
   });
   const point = {
     taps: [],                                                          // told about every tap, with what it was on or null
     add: f => { from.push(f); }, get aim() { return aim; }, get things() { return things; }, under, gather,
     step(dt) {
-      if (!free()) { aim = null; view.style.cursor = ''; return show(); }
-      if ((late -= dt) < 0) gather(); left -= dt;
+      if (!free()) { aim = null; view.style.cursor = ''; return show(dt); }
+      if ((late -= dt) < 0) { gather(); hint?.prepare(); } left -= dt;
       if (mouse) { aim = under(...mouse); view.style.cursor = aim ? 'pointer' : ''; } else if (left <= 0) { aim = null; view.style.cursor = ''; }
-      else if (aim) aim = things.find(q => q.id === aim.id) ?? null;
-      show();
+      // a finger is gone again: what it used stays lit for a moment, as it was
+      show(dt);
     },
   };
   return point;

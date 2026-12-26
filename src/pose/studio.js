@@ -34,7 +34,7 @@ export function createStudio({ people, changed = () => {} }) {
     return h;
   }
   const studio = {
-    held: id => { const h = held.get(id); return h && !h.leaving ? h : null; }, get any() { return held.size > 0; },
+    bodyFor, held: id => { const h = held.get(id); return h && !h.leaving ? h : null; }, get any() { return held.size > 0; },
     take(id) {
       const now = studio.held(id), motion = find(id); if (now?.motion === motion) return now; if (!motion?.rig) return null;
       const old = held.get(id); if (old) old.motion.hold = null; const h = seize(id, motion); h.grab(); motion.hold = h; held.set(id, h); return h;
