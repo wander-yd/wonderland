@@ -98,12 +98,26 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 
 ## The game room
 
-選單 > 佈置, or the plaque with four tiles over the low bookcase (E), changes the game room: `billiards` (the pool table), `arcade`, `esports` and `tabletop`. It works like the bedrooms (`src/room/room.js` puts a look on), with these differences:
+選單 > 佈置, or the plaque with five tiles (E), changes the game room: `billiards` (the pool table), `arcade`, `esports`, `lounge` (a television, a floor sofa to roll about on, and bean bags) and `tabletop`. It works like the bedrooms (`src/room/room.js` puts a look on), with these differences:
 
 - `src/game/styles.js` is the list. Each look is one file next to it, with its light in `<look>-light.js` (`node tools/bake.mjs game/arcade` makes one again) and its picture for the menu in `pictures/`. `kit.js` has the walls, the floor, `stand()` for things against a wall, glowing bars and screens.
 - The room is downstairs, so a look exports `floor` and wraps its lists in `down()`.
 - `props()` may return a function that plays what is on the screens. The games in `games.js` are made up for this house; they play by themselves.
 - Lumo flies here. After a change `mind.learn()` shows him the new way round. Keep the corner towards the living room and the pet corner free: `node tests/game.mjs` checks it.
+
+### The television in the lounge
+
+E near the television, or from a seat that faces it, goes round: game, film, off. 選單 > 佈置 has the same choice, and 我的影片 to pick a video from your own device.
+
+- `tv.js` keeps what is on and shows it (`show()` makes the screen and its light in the room). Your own video is opened in the browser only: it is never sent or kept, and has to be picked again after a reload. It waits when you are more than 11 m away or upstairs. What plays is what the browser can: MP4 and WebM usually.
+- The screen over the floor sofa (`OVER` in `lounge.js`) shows the same picture for whoever lies on their back, and the menu turns it off (頭頂銀幕). It is a `second()` of the first screen. `above` on a seat says what to look at there.
+- `films.js` draws the game for two (`foxes`) and the short film (`lastTrain`), both made for this house. To add a film, write a function `(g, w, h, t)` that draws the picture at `t` seconds and use it in `show()`.
+- `tv-page.js` has the rows in the menu.
+- Seats: `pose: 'lounge'` in `lounge.js` is half lying. `lean` is how far back in degrees, 0 is upright; `mirror` swaps the legs; `floor: true` puts the feet on the floor, as on a bean bag; `tv: true` makes whoever sits there watch or play. The pose itself is in `src/wander/motion.js`. With `casual: true` in a figure's `MANNER` one knee is up, otherwise the knees stay together.
+- The floor sofa: a seat with `pad: [x0, z0, x1, z1]` lets you lie down wherever you stand in that rectangle. `src/roll.js` turns the walking keys into rolling: `SPEED` and `SPIN` are how fast, `HALF` and `ROUND` how thick a body is. `src/wander/motion.js` turns the figure by `seat.roll`. Seats with `flat: true` are where the others lie down. Test: `node tests/roll.mjs`.
+- What everyone does there is `WATCH` in `src/life/life.js`: controllers for the game, popcorn and drinks for a film. How often they go is 去遊戲室玩 on the 動作 page.
+- Things that change by themselves need `userData.live = true` on their group, or `settle()` in `src/room/kit.js` bakes them into one still mesh.
+
 ## Finish
 
 `src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
