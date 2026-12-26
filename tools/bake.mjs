@@ -15,11 +15,12 @@ import { styles as lotus } from '../src/room/styles.js';
 import { styles as daisy } from '../src/daisy/styles.js';
 import { styles as metachan } from '../src/meta/styles.js';
 import { styles as game } from '../src/game/styles.js';
+import { styles as bedroom } from '../src/bedroom/styles.js';
 import { shapesOf } from '../src/room/shapes-of.js';
 
 // Every room that can change: the folder under src, and its looks.
 const NAMES = switches.map(q => q.s);
-export const SETS = { room: lotus, daisy, meta: metachan, game };
+export const SETS = { room: lotus, daisy, meta: metachan, game, bedroom };
 export const NO_LIGHT = new Set(['glass', 'glow', 'contact']);
 const pack = a => Buffer.from(a.buffer ?? a, a.byteOffset ?? 0, a.byteLength ?? a.length).toString('base64');
 const METHOD = 5;                                                     // raise it when the way of baking changes, so that everything counts as out of date

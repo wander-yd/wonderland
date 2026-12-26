@@ -103,7 +103,7 @@ flowchart LR
 
 `…-light.js` 是電腦產生的，不要用手改。
 
-`src/layout.js` 的 `lamps` 是公用空間的燈，`p` 是亮度，`k` 是燈的樣子。壁爐是 `fire`。`s` 是這盞燈歸哪個開關管，開關的清單是同一個檔案裏的 `switches`。四個可換佈置的房間，燈寫在各自的佈置檔裏。
+`src/layout.js` 的 `lamps` 是公用空間的燈，`p` 是亮度，`k` 是燈的樣子。壁爐是 `fire`。`s` 是這盞燈歸哪個開關管，開關的清單是同一個檔案裏的 `switches`。五個可換佈置的房間，燈寫在各自的佈置檔裏。
 
 `src/lamps/` 讓你在屋子裏開關燈。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 決定，改了也要烘焙。
 
@@ -117,12 +117,15 @@ flowchart LR
 | `src/daisy/` | Daisy 的房間 | `den`、`boxbed`、`window` |
 | `src/meta/` | Metachan 的房間 | `halo`、`orbit`、`maple` |
 | `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`tabletop` |
+| `src/bedroom/` | Wander 的臥室 | `maps`、`cabin` |
 
 每個資料夾都是同一個結構：`styles.js` 是清單，第一個就是預設；每種佈置一個檔案；`…-light.js` 是它的燈光；`pictures/` 是選單上的預覽圖。
 
 一個佈置檔裏，`blocks` 是會撞到的東西，`seats` 是座位，`lamps` 是燈，`build()` 蓋大件，`props()` 放小東西。換佈置的共用機器是 `src/room/room.js`。
 
-只重算一種佈置的燈光：`node tools/bake.mjs daisy/den`。
+只重算一種佈置的燈光：`node tools/bake.mjs daisy/den`。只改 `props()` 裏的小東西不用重算。
+
+Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改最上面的 `HILLS`，每一組是一座山：左右、上下、多寬、多高，都是 0 到 1。
 
 注意 `src/daisy/` 是 Daisy 的**房間**，Daisy 本人在 `src/daisy-home/`。
 

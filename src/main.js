@@ -10,6 +10,8 @@ import * as metachan from './meta/styles.js';
 import { hangRings } from './meta/rings.js';
 import * as game from './game/styles.js';
 import { hangPlaque } from './game/plaque.js';
+import * as bedroom from './bedroom/styles.js';
+import { hangCompass } from './bedroom/compass.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
@@ -82,6 +84,7 @@ const rooms = [
   { id: 'daisy', zh: 'Daisy 的臥室', set: daisy, sign: hangRibbons },
   { id: 'reserved', zh: 'Metachan 的臥室', set: metachan, sign: hangRings },
   { id: 'game', zh: '遊戲室', set: game, sign: hangPlaque },
+  { id: 'bedroom', zh: 'Wander 的臥室', set: bedroom, sign: hangCompass },
 ];
 const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.mix, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); }, changed: () => { mirrors.forget(); menu.refresh(); } });
 const loadLook = async (r, id) => { const look = await r.set.load(id); if (!lamps.on('look:' + r.id)) look.unlit = await look.dim().catch(() => null); return look; };

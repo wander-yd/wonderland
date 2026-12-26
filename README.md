@@ -38,7 +38,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/main.js` | 把所有零件接在一起，每一格畫面都從這裏開始 |
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
 | `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
-| `src/room/` `src/daisy/` `src/meta/` `src/game/` | 四個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室） |
+| `src/room/` `src/daisy/` `src/meta/` `src/game/` `src/bedroom/` | 五個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室、Wander） |
 | `src/kitchen/` `src/festive/` `src/lamps/` | 廚房、節日裝飾、開關燈 |
 | `src/maker/` `src/bases/` | 捏角色、三個素體 |
 | `src/wardrobe/` | 衣服 |
@@ -92,6 +92,15 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `src/daisy-home/` is Daisy herself (`src/daisy/` is her room). `home.js` gives her the right-hand place on the sofa north of the fire (`PLACE`), takes that seat off your list and keeps the spot free of you and Lumo (`keepPlace`, called before Lumo is made), sits her down and stands her up, lights her and follows the detail level. `hem.js` always runs. `node tests/daisy.mjs` checks her place.
 - `src/guest/` lets players bring their own model (.vrm or .glb) and play as it. `upload.js` adds the rows on the 角色 page of the menu and puts each model in the cast (`src/cast.js`), `load.js` opens the file, `bones.js` finds a person's bones by the names common tools use, `figure.js` moves the model with `src/wander/motion.js` through a hidden skeleton, `store.js` keeps the files in the player's own browser (IndexedDB). Nothing is sent to a server. A model without a person's skeleton follows as a whole and plays its own idle, walk and run clips. `node tests/guest.mjs` checks bone names and movement.
 - `vendor/three/addons` holds the loaders of the same three.js version, and `vendor/three-vrm` is three-vrm 3.7.0 by pixiv (MIT). Both are fetched only when needed, except the glTF loader.
+
+## Wander's bedroom
+
+選單 > 佈置, or the brass compass on the wall inside the door (E), changes Wander's bedroom: `maps` (the default: a map he never finishes, in his own colours) and `cabin` (the plain bedroom it was before, drawn with the furniture of the house).
+
+- `src/bedroom/` works like the other rooms: `styles.js` is the list, each look is one file with its light in `<look>-light.js` and `<look>-off.js`. After changing `build()` or the lamps of a look run `node tools/bake.mjs bedroom/maps` (about a minute); `props()` needs no bake.
+- `drawing.js` draws the map on a clear canvas over the sheets and the wall. The height lines come from the list `HILLS`; `known` says how far to the right he is sure of it.
+- `compass.js` is the compass. A new look needs a small sign in its `SIGNS`.
+- The looks follow the character: cream, warm gray and charcoal, smoky gray-purple as the one colour, toast brown only in small things.
 
 ## The game room
 
