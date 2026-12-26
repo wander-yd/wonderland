@@ -18,7 +18,7 @@ export function createGrips({ view, lens, layer = document.body }) {
 
   // Heard before the view hears it, so that taking a handle does not turn the camera or start walking.
   addEventListener('pointerdown', e => {
-    if (!list.length || e.target !== view || held || e.button > 0) return; const g = under(e.clientX, e.clientY, e.pointerType !== 'mouse'); if (!g) return;
+    if (!list.length || document.body.classList.contains('photo') || e.target !== view || held || e.button > 0) return; const g = under(e.clientX, e.clientY, e.pointerType !== 'mouse'); if (!g) return;
     e.stopPropagation(); e.preventDefault(); try { view.setPointerCapture(e.pointerId); } catch { /* the pointer is gone already */ }
     lens.getWorldDirection(way); plane.setFromNormalAndCoplanarPoint(way, g.at()); if (!point(e)) return;
     gap.copy(g.at()).sub(hit); held = { g, id: e.pointerId }; grips.pick(g.id); g.start?.();

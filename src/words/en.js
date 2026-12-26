@@ -3,8 +3,8 @@
 export default {
   // On the screen
   'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
-  '換角色': 'Character', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
-  '第一人稱': 'First person', '看到自己': 'See yourself', '起身': 'Get up', '坐下・{seat}': 'Sit · {seat}', '躺下・{seat}': 'Lie down · {seat}',
+  '換角色': 'Change character', '角色': 'Character', '視角': 'View', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
+  '第一人稱': 'First person', '起身': 'Get up', '坐下・{seat}': 'Sit · {seat}', '躺下・{seat}': 'Lie down · {seat}',
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '換佈置・{look}': 'Change to · {look}', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
   // Seats
@@ -13,7 +13,9 @@ export default {
   '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
 
   // The menu
-  '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '・使用中': ' · in use', '語言': 'Language',
+  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '拍照、藏起所有按鈕': 'Take a picture, hide all buttons', '右下角「攝影」': '“Photo” at the bottom right', '選單「設定」的「畫面」': '“Picture” under “Settings” in the menu', '調整亮度': 'Change the brightness',
+  '設定': 'Settings', '一般': 'General', '選單高度': 'Menu height', '你現在不是 {name}，所以看不到改變。': 'You aren’t {name} right now, so you won’t see the changes.', '怎麼穿': 'Dress by', '整套': 'Outfit', '單件': 'Piece',
+  '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
 
   // Rooms and who is in them
   'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room',
@@ -53,7 +55,7 @@ export default {
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // Walking, and your own model
-  '你是': 'You are', '視角': 'View', '跟在後面': 'From behind', '平面圖': 'Floor plan', '回客廳': 'Back to the living room',
+  '你是': 'You are', '跟在後面': 'From behind', '平面圖': 'Floor plan', '回客廳': 'Back to the living room',
   '上傳你的模型': 'Upload your model', '我的模型': 'My model', '正在打開「{name}」…': 'Opening “{name}”…', '身高': 'Height', '方向不對？轉 90 度': 'Facing the wrong way? Turn 90°', '移除這個模型': 'Remove this model',
   '可用 .vrm 或 .glb 檔。模型只存在這個瀏覽器，不會傳到網上，其他人看不到。': 'Takes .vrm or .glb files. The model stays in this browser. It is not sent anywhere, and nobody else can see it.',
   '{name}：{cm} 公分': '{name}: {cm} cm', '{name}：{cm} 公分。這個模型沒有認得出的人形骨架，所以會整個移動': '{name}: {cm} cm. No human skeleton was recognised in this model, so it moves as one piece',
@@ -63,12 +65,13 @@ export default {
   '不支援 KTX2 貼圖，請匯出成 PNG、JPG 或 WebP 貼圖': 'KTX2 textures aren’t supported. Please export them as PNG, JPG or WebP', '檔案裏沒有模型': 'There is no model in the file',
 
   // The guide
-  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '左手拖曳走動，右手拖曳轉視角': 'Drag on the left to walk, on the right to look around', 'WASD 走動，按住滑鼠拖曳轉視角': 'WASD to walk, hold and drag the mouse to look around', '其他操作在「選單」裏': 'Everything else is in “Menu”',
-  '選單「走動」': '“Walk” in the menu', '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右下角「選單」': '“Menu” at the bottom right', '右下角「換角色」': '“Character” at the bottom right',
-  '用自己的模型': 'Use your own model', '選單「走動」的「上傳你的模型」': '“Upload your model” under “Walk” in the menu', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
+  '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around', '選單「角色」': '“Character” in the menu', '右下角「角色」': '“Character” at the bottom right', '右下角「視角」': '“View” at the bottom right', '選單「角色」的「上傳你的模型」': '“Upload your model” under “Character” in the menu', '點右上角的平面圖': 'Tap the floor plan at the top right', '點右上角的平面圖，再點一次就打開': 'Tap the floor plan at the top right, and tap again to bring it back',
+  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '其他操作在「選單」裏': 'Everything else is in “Menu”',
+  '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右下角「選單」': '“Menu” at the bottom right', 
+  '用自己的模型': 'Use your own model', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
   '方向鍵': 'Arrow keys', '左手按住螢幕拖曳': 'Hold and drag on the left', '跑步': 'Run', '按住 Shift 走': 'Hold Shift while walking', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', 'Q、E': 'Q, E', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel', '右邊用兩指縮放': 'Pinch on the right',
-  '第一人稱、跟在後面': 'First person or from behind', '滾輪拉到最近': 'Zoom all the way in', '坐著時也能換': 'Works while seated too', '兩指拉到最近': 'Pinch all the way in', '坐著時點「第一人稱」': 'Tap “First person” while seated',
+  '第一人稱、跟在後面': 'First person or from behind', '滾輪拉到最近': 'Zoom all the way in', '兩指拉到最近': 'Pinch all the way in', 
   '坐下、躺下': 'Sit or lie down', '走近後按 F': 'Walk up to the seat and press F', '走近後點「坐下」或「躺下」': 'Walk up to the seat and tap “Sit” or “Lie down”', '直接走開': 'Just walk away', '點「起身」': 'Tap “Get up”',
   '換房間佈置': 'Change a room’s look', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前按 E': 'Press E at the butterfly picture, red ribbons or three rings by the door', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前點「換佈置」': 'Tap “Change to” at the butterfly picture, red ribbons or three rings by the door',
   '在廚房冰箱前按 E': 'Press E at the kitchen fridge', '在冰箱前點「打開冰箱」': 'Tap “Open the fridge” in front of it', '換衣服': 'Change clothes', '在二樓衣帽間的衣櫃前按 E': 'Press E at the closet in the dressing room upstairs', '在二樓衣帽間的衣櫃前點「打開衣櫃」': 'Tap “Open the closet” in the dressing room upstairs',
