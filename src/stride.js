@@ -25,15 +25,15 @@ export function createStride({ bones }, now, radii, { down = 0.88, beside = 0.6 
       for (let c = 0; c < N; c++) { const p = now[c][i], side = p.z < 0 ? -1 : 1, over = Math.max(0, side * p.z - high[side < 0 ? 1 : 0]); p.z -= side * over * lay; p.x += Math.sign(p.x) * over * 0.3 * lay; }
     }
   }
-  // amount: 0 standing still, 1 in full stride.
-  return amount => {
-    if (amount < 0.02) return sink();
+  // amount: 0 standing still, 1 in full stride. behind: the same for the back of the skirt, where something else holds up the front.
+  return (amount, behind = amount) => {
+    if (Math.max(amount, behind) < 0.02) return sink();
     place();
     for (const { side, by, next } of out) {
       for (let c = 0; c < N; c++) { by[c].fill(0); if (cos[c] * side < 0.05) continue; for (let i = 1; i <= R; i++) { const p = now[c][i], far = reach(p.x, p.y, side); if (far !== null) by[c][i] = Math.max(0, far - side * p.z); } }
       for (let c = 0; c < N; c++) { for (let i = 2; i <= R; i++) by[c][i] = Math.max(by[c][i], by[c][i - 1] * down); for (let i = R - 1; i > 0; i--) by[c][i] = Math.max(by[c][i], by[c][i + 1] * 0.45); }
       for (let i = 1; i <= R; i++) for (let pass = 0; pass < 3; pass++) { for (let c = 0; c < N; c++) next[c] = Math.max(by[c][i], beside * Math.max(by[(c + 1) % N][i], by[(c + N - 1) % N][i])); for (let c = 0; c < N; c++) by[c][i] = next[c]; }
-      for (let c = 0; c < N; c++) for (let i = 1; i <= R; i++) now[c][i].z += side * by[c][i] * amount;
+      for (let c = 0; c < N; c++) for (let i = 1; i <= R; i++) now[c][i].z += side * by[c][i] * (side > 0 ? amount : behind);
     }
     sink();
   };
