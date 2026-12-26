@@ -5,7 +5,7 @@
   python3 tools/face-layers.py lotus      one
 
 For each face: src/maker/faces/<id>/{blank,eyes,shut,mouth}.webp, on the canvas of its face.webp. blank has no eyes, brows and mouth; the others are transparent around them.
-src/maker/faces.js gets where they are. Whoever draws a face can also bring the four pictures themselves: put them in faces/<id>/ as PNG and list the id in READY.
+src/maker/faces.js gets where they are. Whoever draws a face can also bring the four pictures themselves: put them in faces/<id>/ as PNG and list the id in READY. bare, if there is one, is blank without the shadow of their own hair, for when it is worn with other hair.
 A face that is white, to be coloured by the skin, comes as its drawing (SVG) in SOURCES. Needs numpy and pillow; the drawings need node with playwright.
 """
 import base64, json, os, re, subprocess, sys
@@ -16,10 +16,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = f'{ROO
 FACES = {
   'wander': ('wander/wander', 'wander/face.webp', 'wander/shut.webp', [(.05, .315, .435, .615), (.55, .315, .945, .615), (.40, .89, .59, 1.0)]),
   'lotus': ('lotus/six/her', 'lotus/face.webp', 'lotus/shut.webp', [(.09, .34, .40, .70), (.60, .34, .91, .70), (.42, .83, .58, .94)]),
-  'daisy': ('daisy-home/base', 'daisy-home/face.webp', 'daisy-home/shut.webp', [(.15, .53, .43, .71), (.56, .53, .85, .71), (.43, .83, .57, .92)]),
+  'daisy': ('daisy-home/base', None, None, None),
   'metachan': ('metachan/base', 'metachan/face.webp', 'metachan/shut.webp', [(.10, .40, .43, .73), (.56, .40, .90, .73), (.41, .87, .59, .96)]),
 }
-SOURCES = {k: f'/mnt/project-files/humanoid-base/faces/{k}' for k in 'abc'}; READY = {}
+SOURCES = {k: f'/mnt/project-files/humanoid-base/faces/{k}' for k in 'abc'}; READY = {'daisy': '/mnt/project-files/daisy-model/face-layers'}
 
 def grown(m, n): return np.asarray(Image.fromarray((m * 255).astype('u1')).filter(ImageFilter.MaxFilter(2 * n + 1))) > 127
 def shrunk(m, n): return ~grown(~m, n)
@@ -67,12 +67,15 @@ def main(only):
     if k in SOURCES:
       model, f = f'bases/{k}/base', SOURCES[k]; layers = {'blank': drawing(f, 'face', 'blank')[..., :3], 'eyes': drawing(f, 'face', 'eyes'), 'shut': drawing(f, 'face-shut', 'eyes'), 'mouth': drawing(f, 'face', 'mouth')}
       mid = lambda a, lo=0: (lambda w: (w.min(0) + w.max(0)) / 2)(np.argwhere(a[..., 3] > .3)); s = open(f'{f}/face.svg').read(); eyes = np.array([float(re.search(r'id="iris-right"><ellipse cx="[\d.]+" cy="([\d.]+)"', s)[1]), 512]); mouth = mid(layers['mouth'])
-    elif k in READY: raise SystemExit('fill in how to read these')
+    elif k in READY: 
+      model, f = FACES[k][0], READY[k]; layers = {n: np.asarray(Image.open(f'{f}/{n}.png').convert('RGBA')) / 255 for n in ('blank', 'eyes', 'shut', 'mouth')}; blank = layers['blank'] = layers['blank'][..., :3]; a = layers['eyes']
+      iris = np.argwhere(biggest(shrunk(filled(a[..., 3] > .9), 5))); eyes = (iris.min(0) + iris.max(0)) / 2; lips = np.argwhere(layers['mouth'][..., 3] > .3); mouth = (lips.min(0) + lips.max(0)) / 2
+      skin = blank[-1, 0]; dark = blank[int(blank.shape[0] * .35), int(blank.shape[1] * .3)]; shade = grown(np.abs(blank - dark).sum(-1) < np.abs(blank - skin).sum(-1) * 1.6, 5); shade[int(eyes[0]) + blank.shape[0] // 9:] = False; bare = blank.copy(); bare[shade] = skin; layers['bare'] = bare        # without the shadow of her own hair, for other hair
     else:
       model, face, shut, boxes = FACES[k]; img, img2 = (np.asarray(Image.open(f'{ROOT}/src/{f}').convert('RGB')) / 255 for f in (face, shut)); blank, open_, closed = img, np.zeros(img.shape[:2] + (4,)), np.zeros(img.shape[:2] + (4,)); at = []
       for b in boxes[:2]: o, blank, c = lift(blank, b, True); open_ = np.where(o[..., 3:] > 0, o, open_); at.append(c); o, _, _ = lift(img2, b, False); closed = np.where(o[..., 3:] > 0, o, closed)
       lips, blank, mouth = lift(blank, boxes[2], False); eyes = np.mean(at, 0); layers = {'blank': blank, 'eyes': open_, 'shut': closed, 'mouth': lips}
-    h, w = layers['blank'].shape[:2]; px, py, x0 = scale(model, np.array([w, h]), eyes, mouth); known[k] = {'w': w, 'h': h, 'mid': round(float(x0), 1), 'eyes': round(float(eyes[0]), 1), 'mouth': round(float(mouth[0]), 1), 'across': round(float(px)), 'down': round(float(py))}
+    h, w = layers['blank'].shape[:2]; px, py, x0 = scale(model, np.array([w, h]), eyes, mouth); known[k] = {'w': w, 'h': h, 'mid': round(float(x0), 1), 'eyes': round(float(eyes[0]), 1), 'mouth': round(float(mouth[0]), 1), 'across': round(float(px)), 'down': round(float(py)), **({'bare': True} if 'bare' in layers else {})}
     for n, a in layers.items(): save(a, f'{OUT}/{k}/{n}.webp')
     print(k, known[k])
   open(path, 'w').write('// Where the eyes and the mouth are in each face\'s pictures (src/maker/faces), in points, and how many points a metre of the face takes. Written by tools/face-layers.py.\nexport const PAINTED = ' + json.dumps(known, indent=2).replace('\n    ', ' ').replace('\n  }', ' }') + ';\n')

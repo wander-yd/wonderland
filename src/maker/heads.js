@@ -23,7 +23,9 @@ const LIN = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255)), GAM = Ui
 const pale = (c, i) => (c[i * 3] / 255) ** 2 > 0.5 && c[i * 3] > c[i * 3 + 2] * 1.12;          // skin among the flat bits
 const BARE = new Set(['a', 'b', 'c']), HAIRY = new Set(['hair', 'inner', 'slit', 'braid', 'hairback', 'front']), bead = p => p.name === 'gold' && p.hi[2] < 0.03, flat = p => p.name === 'flat';
 const isHair = (p, who) => BARE.has(who) ? false : HAIRY.has(p.name) || bead(p) ? true : flat(p) ? (i, P, C) => !pale(C, i) && onHead(p, i) : false;
-const isFace = (p, who, H) => p.name === 'face' || p.name === 'ear' || p.name === 'nape' || p.name === 'gold' && !bead(p) ? true : flat(p) ? (i, P, C) => pale(C, i) : ['scalp', 'silver'].includes(p.name) || p.name === 'skin' && BARE.has(who) ? (i, P) => P[i * 3 + 1] > H.chin - 0.012 + Math.max(0, 0.06 - P[i * 3 + 2]) * 0.35 : false;
+const isFace = (p, who, H) => p.name === 'face' || p.name === 'ear' || p.name === 'gold' && !bead(p) ? true : flat(p) ? (i, P, C) => pale(C, i) : ['scalp', 'silver'].includes(p.name) || p.name === 'skin' && BARE.has(who) ? (i, P) => P[i * 3 + 1] > jaw(H, P[i * 3 + 2]) - 0.03 : false;
+// The plain faces are one piece with their neck: under this line it goes inside the wearer's own.
+const jaw = (H, z) => H.chin - 0.004 + Math.max(0, 0.06 - z) * 0.35;
 let skull = new Set(); const onHead = (p, i) => skull.has(p.main[i]);
 
 // The triangles of a part that pass, as a part of their own.
@@ -54,9 +56,9 @@ const inkOf = to => to.map(v => Math.round(gam(v * 0.12) * 255)).reduce((s, v) =
 
 // The picture of a face, put together: the face of one, the eyes and the mouth of others, in the skin of whoever wears it. shut: with closed eyes.
 // Eyes and mouth go where this face has its own, as large against the head as they were.
-function portrait(who, face, eyes, mouth, shut) {
-  const k = ['portrait', who, face, eyes, mouth, shut].join(); if (!painted.has(k)) painted.set(k, (async () => {
-    const F = PAINTED[face], H = HEADS[face], to = hex(HEADS[who].skin), load = async (id, n) => createImageBitmap(await (await fetch(`${base}maker/faces/${id}/${n}.webp`)).blob()), [blank, look, lips] = await Promise.all([load(face, 'blank'), load(eyes, shut ? 'shut' : 'eyes'), load(mouth, 'mouth')]);
+function portrait(who, face, eyes, mouth, other, shut) {
+  const k = ['portrait', who, face, eyes, mouth, other, shut].join(); if (!painted.has(k)) painted.set(k, (async () => {
+    const F = PAINTED[face], H = HEADS[face], to = hex(HEADS[who].skin), load = async (id, n) => createImageBitmap(await (await fetch(`${base}maker/faces/${id}/${n}.webp`)).blob()), [blank, look, lips] = await Promise.all([load(face, other && F.bare ? 'bare' : 'blank'), load(eyes, shut ? 'shut' : 'eyes'), load(mouth, 'mouth')]);
     const c = document.createElement('canvas'); c.width = F.w; c.height = F.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(blank, 0, 0);
     if (H.drawn || face !== who) { const d = g.getImageData(0, 0, F.w, F.h), D = d.data; if (H.drawn) for (let i = 0; i < D.length; i += 4) for (let a = 0; a < 3; a++) put(D, i + a, LIN[D[i + a]] * to[a]); else reskin(hex(H.skin), to)(D); g.putImageData(d, 0, 0); }
     const lay = (img, id, spot) => { const P = PAINTED[id], r = H.half / HEADS[id].half, sx = F.across * r / P.across, sy = F.down * r / P.down; g.drawImage(img, F.mid - P.mid * sx, F[spot] - P[spot] * sy, P.w * sx, P.h * sy); }; g.imageSmoothingQuality = 'high'; lay(lips, mouth, 'mouth'); lay(look, eyes, 'eyes');
@@ -75,6 +77,7 @@ export async function dressHead(who, pieces, look) {
     const index = src.bones.map(b => { while (b) { const i = number.get('new:' + b.name) ?? (CORE.test(b.name) ? number.get(b.name) : undefined); if (i !== undefined) return i; b = by.get(b.parent); } return number.get('head'); });
     for (const p0 of src.parts) {
       const p = { ...p0, look: { ...p0.look }, name, under: undefined }; p0.main ??= flat(p0) ? mains(p0, src.bones) : null; p.main = p0.main; const want = is(p0, from, H); if (!want) continue; const P = unpack(p0); if (want !== true) { const I = cut(p0, want, P); if (!I.length) continue; p.idx = text(I); }
+      if (H.drawn && p0.name === 'skin') for (let i = 0; i < P.length; i += 3) { const k = 1 - 0.55 * smooth(0, 0.022, jaw(H, P[i + 2]) - P[i + 1]); P[i] *= k; P[i + 2] = (P[i + 2] + 0.012) * k - 0.012; }
       for (let i = 0; i < P.length; i += 3) { const q = fit([P[i], P[i + 1], P[i + 2]]); P[i] = q[0]; P[i + 1] = q[1]; P[i + 2] = q[2]; } pack(p, P); p.joint = text(Uint8Array.from(bytes(p0.joint), j => index[j] ?? 0)); if (p.map) p.map = base + H.art + p.map; delete p.main; out.push({ p, p0 });
     }
     return { out, H };
@@ -85,8 +88,9 @@ export async function dressHead(who, pieces, look) {
     for (const { p, p0 } of out) if (p0.name === 'face') p.name = 'portrait'; else if (!['gold', 'silver'].includes(p0.name)) { if (p.map && !H.drawn) p.map = await repaint(p.map, look.face + who, reskin(from, to)); else tintPart(p, c => c.map((v, a) => v * k[a])); }
     pieces[0].parts.push(...out.map(o => o.p));
   }
-  if (look.face || look.eyes || look.mouth) {
-    const face = look.face ?? who, [open, shut] = await Promise.all([false, true].map(s => portrait(who, face, look.eyes ?? face, look.mouth ?? face, s))); blink = { from: open, to: shut };
+  const other = (look.hair ?? who) !== (look.face ?? who);          // not the hair this face was painted for
+  if (look.face || look.eyes || look.mouth || other && PAINTED[who].bare) {
+    const face = look.face ?? who, [open, shut] = await Promise.all([false, true].map(s => portrait(who, face, look.eyes ?? face, look.mouth ?? face, other, s))); blink = { from: open, to: shut };
     for (const d of pieces) for (const p of d.parts ?? []) if (p.name === (look.face ? 'portrait' : 'face') && p.map) { p.map = open; p.name = 'face'; if (HEADS[face].drawn) tintPart(p, () => [1, 1, 1]); }
   }
   if (look.hair) { const { out } = await take(look.hair, isHair, 'hair'); strip(isHair); pieces[0].parts.push(...out.map(o => o.p)); }
