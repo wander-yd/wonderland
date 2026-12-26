@@ -4,6 +4,7 @@
 // The pencil beside a line takes it back into the field, to give it to somebody else, to change the words or to delete it.
 import { t, say, language } from '../words.js';
 import { icon } from '../icons.js';
+import { keyOf } from '../keys.js';
 import { sliding } from '../menu.js';
 import { EVERYBODY, pictureOf } from '../people/all.js';
 
@@ -61,7 +62,7 @@ export function createBox({ panel, button, talk, people, opened, leave }) {
   addEventListener('keydown', e => {
     if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape' && box.isOpen) { e.preventDefault(); e.stopImmediatePropagation(); if (editing) done(); else box.open(false); }
-    else if (/^(Numpad)?Enter$/.test(e.code) && !e.repeat && !e.target.closest?.('button,input,a,select,label')) { e.preventDefault(); box.open(true); }
+    else if (keyOf(e) === 'say' && !e.repeat && !e.target.closest?.('button,input,a,select,label')) { e.preventDefault(); box.open(true); }
   }, true);
   // Over the keyboard of a phone, which lies on the page and does not make it smaller.
   const phone = globalThis.visualViewport, lift = () => { panel.style.setProperty('--keyboard', Math.max(0, innerHeight - phone.height - phone.offsetTop) + 'px'); panel.style.setProperty('--room', phone.height + 'px'); };

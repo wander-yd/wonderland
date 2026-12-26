@@ -1,11 +1,17 @@
 // 讀鍵盤、滑鼠和觸控。
-// Keyboard and mouse, plus two thumbs on a touch screen.
+// Keyboard and mouse, plus two thumbs on a touch screen. Which key is which: keys.js.
+import { KEYS, keyOf } from './keys.js';
+
 export function createInput(el, camera, stick) {
   const down = new Set(), pointers = new Map();
-  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk
+  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false, flying: false };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk. flying: Lumo in the air, where Shift goes down and ahead twice goes faster
+  // sinks: the Shift that is down was pressed in the air, so it never makes him run when he lands, and one from running doesn't pull him down when he takes off.
+  const AGAIN = 300; let sinks = false, dash = false, ahead = -AGAIN;             // AGAIN: milliseconds between two taps
   const typing = e => e.ctrlKey || e.metaKey || e.altKey;
   addEventListener('keydown', e => {
-    if (typing(e)) return;
+    if (typing(e)) return; const key = keyOf(e);
+    if (key === 'run' && !e.repeat) sinks = input.flying;
+    if (key === 'ahead' && !e.repeat) { dash = e.timeStamp - ahead < AGAIN; ahead = e.timeStamp; }
     if (e.code !== 'Space' || !e.target.closest?.('button,input')) down.add(e.code); input.used = true;
     if (/^(Arrow|Space)/.test(e.code) && !e.target.closest?.('button,input')) e.preventDefault();
   });
@@ -45,14 +51,14 @@ export function createInput(el, camera, stick) {
 
   // Direction to walk in, turned to match the camera. rise: up or down, for Lumo; held: the same from a button on the screen.
   input.read = dt => {
-    const on = (...k) => k.some(c => down.has(c)) ? 1 : 0;
-    camera.look((on('KeyE') - on('KeyQ')) * dt * 2, 0);
-    let x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + input.stick[0];
-    let z = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp') + input.stick[1];
+    const on = name => KEYS[name].some(c => down.has(c)) ? 1 : 0;
+    camera.look((on('turnRight') - on('turnLeft')) * dt * 2, 0);
+    let x = on('right') - on('left') + input.stick[0];
+    let z = on('back') - on('ahead') + input.stick[1];
     if (input.still) x = z = 0;
     const n = Math.max(1, Math.hypot(x, z)), s = Math.sin(camera.yaw), c = Math.cos(camera.yaw);
     x /= n; z /= n;
-    return { x: x * c + z * s, z: z * c - x * s, run: !!on('ShiftLeft', 'ShiftRight') || input.run, rise: input.still ? 0 : Math.sign(input.held + on('Space') - on('KeyX')) };
+    return { x: x * c + z * s, z: z * c - x * s, run: !!on('run') && !sinks || input.flying && dash && !!on('ahead') || input.run, rise: input.still ? 0 : Math.sign(input.held + on('jump') - (on('crouch') || input.flying && sinks && on('run'))) };
   };
   return input;
 }

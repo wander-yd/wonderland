@@ -9,16 +9,16 @@ const names = L.switches.map(q => q.s); assert.equal(new Set(names).size, names.
 const off = new Map(); globalThis.localStorage = { getItem: k => off.get(k) ?? null, setItem: (k, v) => off.set(k, v) };
 const lamps = createLamps({ parts: {}, sources: [], rooms: [], bulbs() {} });
 for (const { s, points } of places()) for (const { p: [x, y, z] } of points) {
-  let found = false; for (let r = 0.1; r < 1.15 && !found; r += 0.1) for (let a = 0; a < 6.28 && !found; a += 0.26) { const q = { x: x + Math.cos(a) * r, y, z: z + Math.sin(a) * r }; found = !player.blocked(q.x, q.z, y) && lamps.near(q)?.s === s; }
+  let found = false; for (let r = 0.1; r < 1.15 && !found; r += 0.1) for (let a = 0; a < 6.28 && !found; a += 0.26) { const q = { x: x + Math.cos(a) * r, y, z: z + Math.sin(a) * r }; found = !player.blocked(q.x, q.z, y) && lamps.reach(q).some(o => o.s === s); }
   assert(found, `no place to stand at ${s} (${x}, ${z})`);
 }
 // The lamps of a room that changes its look, in every look.
 for (const at of ['room', 'daisy', 'meta', 'game', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
   const look = await import(`../src/${at}/${id}.js`), own = createLamps({ parts: {}, sources: [], rooms: [{ id: { room: 'lotus', daisy: 'daisy', meta: 'reserved', game: 'game', bedroom: 'bedroom' }[at], room: { look } }], bulbs() {} }), y = L.FLOOR_Y[look.floor ?? 1], w = buildWorld(), put = furnish(upstairs(look.blocks)); for (const k in put) w[k].push(...put[k]);
-  const p = createPlayer(w); let spots = 0; for (const l of look.lamps) for (let r = 0; r < 1.15; r += 0.15) for (let a = 0; a < 6.28; a += 0.4) { const q = { x: l.at[0] + Math.cos(a) * r, y, z: l.at[2] + Math.sin(a) * r }; if (!p.blocked(q.x, q.z, y) && own.near(q)?.s.startsWith('look:')) spots++; }
+  const p = createPlayer(w); let spots = 0; for (const l of look.lamps) for (let r = 0; r < 1.15; r += 0.15) for (let a = 0; a < 6.28; a += 0.4) { const q = { x: l.at[0] + Math.cos(a) * r, y, z: l.at[2] + Math.sin(a) * r }; if (!p.blocked(q.x, q.z, y) && own.reach(q).some(o => o.s.startsWith('look:'))) spots++; }
   assert(spots > 5, `no place to switch the lamps of ${at}/${id}`);
 }
-assert.equal(lamps.near({ x: 9, y: 0, z: 4.6 }), null);
+assert.deepEqual(lamps.reach({ x: 9, y: 0, z: 4.6 }), []);
 // Plates hang on a wall, clear of doors.
 for (const { s, plates = [] } of L.switches) for (const [x, y, z, side] of plates) { const X = side === 'n' || side === 's', q = X ? z : x, c = X ? x : z; assert(world.blocks.some(b => b.kind === 'wall' && b.x0 - 0.01 <= x && b.x1 + 0.01 >= x && b.z0 - 0.01 <= z && b.z1 + 0.01 >= z && b.y0 < y && b.y1 > y), `${s}: no wall behind the plate`); assert(!world.doors.some(d => d.alongX === X && Math.abs(d.fix - q) < 0.2 && c > d.p - 0.15 && c < d.q + 0.15), `${s}: the plate is in a door`); }
 
