@@ -33,7 +33,7 @@ export function drawKitchen({ scene, world, house, sharp }) {
   };
   const far = p => Math.abs(p.y) > 0.5 ? Infinity : Math.hypot(p.x - fridge.front[0], p.z - fridge.front[1]);
   return {
-    group, mixes,
+    group, mixes, daylit: { fixed, small, door: leaf },
     detail: on => { small.visible = on; }, relief: on => { relief.value = on ? 1 : 0; },
     fridge: {
       set, get open() { return want === 1; },
