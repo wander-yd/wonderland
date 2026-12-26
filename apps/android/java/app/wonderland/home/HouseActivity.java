@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -26,8 +27,13 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Shows the house, which lies in assets/house, on the whole screen. Works without a network. */
 public class HouseActivity extends Activity {
@@ -35,11 +41,13 @@ public class HouseActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     static final String START = "https://" + HOST + "/index.html";
     static final int FILES = 1;
+    static final String RELEASES = "https://github.com/wander-yd/wonderland/releases/latest";
     // Closes the menu if it is open, and says whether it did.
     static final String CLOSE_MENU = "(function(){if(!document.body.classList.contains('menu'))return false;"
             + "dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));"
             + "return !document.body.classList.contains('menu')})()";
 
+    private volatile String latest;            // the newest version there is, once GitHub has answered
     private WebView web;
     private ValueCallback<Uri[]> asked;        // the page is waiting for the files you pick
 
@@ -47,8 +55,48 @@ public class HouseActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);   // to sit by the fire
-        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        String releases = RELEASES;
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            WebView.setWebContentsDebuggingEnabled(true);
+            if (getIntent().getStringExtra("releases") != null) releases = getIntent().getStringExtra("releases");   // tests
+        }
+        look(releases);
         open();
+    }
+
+    // Is there a newer version? GitHub answers the address of the newest release by sending you on to .../tag/v1.2.0.
+    // Only that is read. Nothing waits for it. A phone may still be finding its network, so it tries three times;
+    // without one there is simply no answer. src/news.js shows it.
+    private void look(final String releases) {
+        new Thread("releases") {
+            @Override
+            public void run() {
+                for (int i = 0; i < 3 && latest == null; i++) try {
+                    if (i > 0) Thread.sleep(20000);
+                    HttpURLConnection c = (HttpURLConnection) new URL(releases).openConnection();
+                    c.setRequestMethod("HEAD");
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(8000);
+                    c.setReadTimeout(8000);
+                    c.setRequestProperty("User-Agent", "Wonderland");
+                    latest = version(c.getHeaderField("Location"));
+                    boolean answered = c.getResponseCode() > 0;
+                    c.disconnect();
+                    if (answered) return;
+                } catch (IOException | RuntimeException offline) { /* try again */ } catch (InterruptedException end) { return; }
+            }
+        }.start();
+    }
+
+    static String version(String address) {
+        Matcher m = Pattern.compile("/releases/tag/v(\\d+\\.\\d+\\.\\d+)$").matcher(address == null ? "" : address);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private String versions() {
+        String now = "";
+        try { now = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException never) { /* it is this app */ }
+        return "{\"now\":\"" + now + "\",\"latest\":" + (latest == null ? "null" : "\"" + latest + "\"") + "}";
     }
 
     private void open() {
@@ -171,6 +219,7 @@ public class HouseActivity extends Activity {
             if (!HOST.equals(request.getUrl().getHost())) return answer(403, "Forbidden", "text/plain", new ByteArrayInputStream(new byte[0]));
             String path = request.getUrl().getPath();
             if (path == null || path.equals("/")) path = "/index.html";
+            if (path.equals("/app/version.json")) return answer(200, "OK", "application/json", new ByteArrayInputStream(versions().getBytes(StandardCharsets.UTF_8)));
             try {
                 return answer(200, "OK", type(path), getAssets().open("house" + path));
             } catch (IOException missing) {
