@@ -1,30 +1,110 @@
-// The guide page of the menu, and a short hint the first time you come in.
+// The guide page of the menu, the same keys over the picture with "?", and a short hint the first time you come in.
+// Change a line here when a control changes:
+//
+//   { what: '跳', keys: '空白鍵', touch: '@jump', note: '…' }
+//
+// keys and touch are what to press: keys with spaces between, or @name for a drawing from icons.js. Leave one out where that device has no such thing.
+// note is a few words under the name; tapNote (and tapWhat for the name) is said on touch screens instead. not: 'lumo' or only: 'lumo' is for controls that differ for one character.
 import { t, language } from './words.js';
 import { icon } from './icons.js';
 
-const KEYS = [
-  ['換角色', ['C', '選單「角色」']], ['捏角色', ['選單「捏角色」']], ['用自己的模型', ['選單「角色」的「上傳你的模型」', '把 .vrm 或 .glb 檔拖進畫面']], ['走動', ['W A S D', '方向鍵']], ['跑步', ['按住 Shift 走']], ['跳', ['空白鍵']], ['蹲下、趴下', ['X 蹲下，Z 趴下，再按一次起來']], ['當 Lumo 的時候', ['按住空白鍵升高，按住 X 下降', '到了地面就用走的，按空白鍵再飛起來', 'Z 趴在地上']], ['轉視角', ['按住滑鼠拖曳', 'Q、E']], ['拉近、拉遠', ['滾輪']], ['第一人稱、跟在後面', ['V', '右上角的眼睛', '滾輪拉到最近']],
-  ['坐下、躺下', ['走近後按 F']], ['起身', ['F', '直接走開']], ['在地板沙發上滾來滾去', ['躺下後按 W A S D 或方向鍵，按 F 起身']], ['和角色互動', ['走近後按 1 揮手、2 聊天、3 擁抱或摸摸、4 叫對方跟著你']], ['做表情', ['5 微笑、6 驚訝、7 難過、8 生氣、9 自然', '選單「動作」']], ['更多動作和日常模式', ['選單「動作」']], ['換房間佈置', ['在門邊的蝴蝶畫框、紅絲帶或三個圓環前按 E', '選單「佈置」']], ['打開冰箱', ['在廚房冰箱前按 E']], ['開關燈', ['走近燈或牆上的開關按 E', '選單「佈置」可以全部打開']], ['換時間和天氣', ['選單「佈置」']], ['浴缸放水', ['在浴缸旁邊按 E', '坐進去後也可以']], ['換衣服', ['在二樓衣帽間的衣櫃前按 E', '選單「捏角色」']], ['擺姿勢、做動作', ['P', '選單「姿勢」，拖曳身上的圓點']], ['拍照、藏起所有按鈕', ['H', '右上角的相機']], ['調整亮度', ['選單「設定」的「畫面」']], ['走動時藏起的按鈕', ['停下來', '點一下畫面', '選單「設定」可以改成一直顯示']], ['平面圖', ['M', '右上角的平面圖']], ['角色名字、圖示、隱藏', ['N', '選單「設定」的「角色名字」']], ['看誰在哪裡', ['滑鼠移到平面圖的小圓臉上']], ['打開、關閉選單', ['Esc', '右上角的三條線']],
+// What everyone needs, as cards.
+const FIRST = [
+  { what: '走動', keys: 'W A S D', touch: '@left', note: '或方向鍵', tapNote: '左手拖曳' },
+  { what: '轉視角', keys: '@mouse', touch: '@right', note: '按住滑鼠拖曳', tapNote: '右手拖曳' },
+  { what: '坐下、躺下', keys: 'F', touch: '@seat', note: '走近椅子或床', tapNote: '走近椅子或床' },
+  { what: '選單', keys: 'Esc', touch: '@menu', note: '或右上角的三條線', tapNote: '右上角' },
 ];
-const TOUCH = [
-  ['換角色', ['選單「角色」']], ['捏角色', ['選單「捏角色」']], ['用自己的模型', ['選單「角色」的「上傳你的模型」']], ['走動', ['左手按住螢幕拖曳']], ['跑步', ['左手拖遠一點']], ['跳', ['右邊的「跳」按鈕']], ['蹲下、趴下', ['右邊的「蹲下」「趴下」按鈕，再按一次起來']], ['當 Lumo 的時候', ['按住右邊的向上、向下按鈕升高、下降', '到了地面就用走的，點向上再飛起來', '「趴下」按鈕趴在地上']], ['轉視角', ['右手拖曳']], ['拉近、拉遠', ['右邊用兩指縮放']], ['第一人稱、跟在後面', ['右上角的眼睛', '兩指拉到最近']],
-  ['坐下、躺下', ['走近後點「坐下」或「躺下」']], ['起身', ['點「起身」', '直接走開']], ['在地板沙發上滾來滾去', ['躺下後左手拖曳，點「起身」起來']], ['和角色互動', ['走近後點「揮手」「聊天」「擁抱」「跟我來」']], ['做表情', ['選單「動作」的「你的表情」']], ['更多動作和日常模式', ['選單「動作」']], ['換房間佈置', ['在門邊的蝴蝶畫框、紅絲帶或三個圓環前點「換佈置」', '選單「佈置」']], ['打開冰箱', ['在冰箱前點「打開冰箱」']], ['開關燈', ['走近燈或牆上的開關，點「關燈」或「開燈」', '選單「佈置」可以全部打開']], ['換時間和天氣', ['選單「佈置」']], ['浴缸放水', ['在浴缸旁邊點「放水」', '坐進去後也可以']], ['換衣服', ['在二樓衣帽間的衣櫃前點「打開衣櫃」', '選單「捏角色」']], ['擺姿勢、做動作', ['選單「姿勢」，拖曳身上的圓點']], ['拍照、藏起所有按鈕', ['右上角的相機']], ['調整亮度', ['選單「設定」的「畫面」']], ['走動時藏起的按鈕', ['停下來', '點一下畫面', '選單「設定」可以改成一直顯示']], ['平面圖', ['右上角的平面圖，點一下打開或收起']], ['角色名字、圖示、隱藏', ['選單「設定」的「角色名字」']], ['看誰在哪裡', ['點平面圖上的小圓臉']], ['打開選單', ['右上角的三條線']],
+const GROUPS = [
+  ['移動', [
+    { what: '跑步', keys: 'Shift', touch: '@left', note: '按住再走', tapNote: '左手拖遠一點' },
+    { what: '跳', keys: '空白鍵', touch: '@jump', note: '按住跳得更高', not: 'lumo' },
+    { what: '飛高', keys: '空白鍵', touch: '@jump', note: '按住；在地上按一下就飛起來', only: 'lumo' },
+    { what: '飛低', keys: 'X', touch: '@crouch', note: '按住；到了地面就用走的', only: 'lumo' },
+    { what: '蹲下', keys: 'X', touch: '@crouch', note: '再按一次起來', not: 'lumo' },
+    { what: '趴下', keys: 'Z', touch: '@prone', note: '再按一次起來' },
+    { what: '起身', keys: 'F', touch: '@jump', note: '或直接走開' },
+    { what: '在地板沙發上滾', keys: 'W A S D', touch: '@left', note: '先躺下' },
+  ]],
+  ['看', [
+    { what: '拉近、拉遠', keys: '@wheel', touch: '@pinch', note: '滾輪', tapNote: '右邊用兩指' },
+    { what: '第一人稱', keys: 'V', touch: '@eye', note: '再按一次回到後面' },
+    { what: '用鍵盤轉視角', keys: 'Q E' },
+    { what: '平面圖', keys: 'M', touch: '@map', note: '指到小圓臉，看是誰、在做什麼', tapNote: '點小圓臉，看是誰、在做什麼' },
+    { what: '角色名字', keys: 'N', note: '名字、圖示、隱藏' },
+  ]],
+  ['和別人', [
+    { what: '打開互動選單', keys: 'T @click', touch: '@tap', note: '走近後按 T，或點對方', tapNote: '走近後點對方' },
+    { what: '揮手', keys: '1', touch: '@wave' },
+    { what: '聊天', keys: '2', touch: '@chat', not: 'lumo' },
+    { what: '擁抱、摸摸', keys: '3', touch: '@heart', not: 'lumo' },
+    { what: '摸摸', keys: '3', touch: '@heart', only: 'lumo' },
+    { what: '跟我來', keys: '4', touch: '@steps', note: '再按一次就不用跟了' },
+    { what: '做表情', keys: '5 – 9', note: '微笑、驚訝、難過、生氣、自然' },
+    { what: '牽手、放手', keys: 'G', touch: '@hand' },
+    { what: '抱起 Lumo、放下', keys: '2', touch: '@carry', not: 'lumo' },
+  ]],
+  ['房間和家具', [
+    { what: '用滑鼠點', keys: '@click', touch: '@tap', note: '燈、開關、椅子、電視、冰箱', tapWhat: '直接點東西', tapNote: '燈、開關、椅子、電視、冰箱' },
+    { what: '開關燈', keys: 'E', touch: '@lamp', note: '走近燈或牆上的開關' },
+    { what: '打開冰箱', keys: 'E', touch: '@fridge', note: '在廚房' },
+    { what: '浴缸放水', keys: 'E', touch: '@water', note: '坐進去後也可以' },
+    { what: '換衣服', keys: 'E', touch: '@hanger', note: '在二樓的衣帽間' },
+    { what: '換這個房間的佈置', keys: '@click', touch: '@tap', note: '點門邊牆上的小圖示' },
+    { what: '換電視節目', keys: 'E', touch: '@tv', note: '遊戲室擺成電視房時' },
+  ]],
+  ['創作和拍照', [
+    { what: '擺姿勢、做動作', keys: 'P', note: '拖曳身上的圓點' },
+    { what: '藏起所有按鈕來拍照', keys: 'H', touch: '@camera', note: '再按一次就回來', tapNote: '點一下畫面就回來' },
+    { what: '換角色', keys: 'C' },
+  ]],
+];
+// What is only a page of the menu: a button that goes there. [name, page, drawing]
+const PAGES = [
+  ['換角色', 'walk', 'person'], ['捏角色', 'maker', 'pencil'], ['上傳你的模型', 'walk', 'person'], ['表情、動作和日常', 'acts', 'dance'],
+  ['擺姿勢', 'pose', 'joints'], ['換房間佈置', 'rooms', 'house'], ['換時間和天氣', 'rooms', 'house'], ['調整亮度', 'picture', 'sliders'], ['角色名字', 'general', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
 ];
 const SEEN = 'wonderland:hint';
 
-export function addGuide({ menu, hint }) {
-  let touch = matchMedia('(pointer:coarse)').matches;
-  // Start on what this device has; the other list is one tap away, for a tablet with a keyboard.
-  menu.add({ tab: 'guide', kind: 'pick', zh: '你用的是', options: [[false, '鍵盤和滑鼠'], [true, '觸控']], get: () => touch, set: v => { touch = v; } });
-  menu.add({ tab: 'guide', kind: 'list', when: () => !touch, rows: KEYS });
-  menu.add({ tab: 'guide', kind: 'list', when: () => touch, rows: TOUCH });
+const make = (tag, className, ...kids) => { const e = document.createElement(tag); e.className = className; e.append(...kids); return e; };
+const cap = key => key[0] === '@' ? make('span', 'cap pic', icon(key.slice(1))) : make('kbd', key.length > 1 ? 'cap wide' : 'cap', t(key));
+
+// who(): the character you are. sheet: the element for the keys over the picture. free(): false while something else has the screen.
+export function addGuide({ menu, hint, sheet, who = () => null, free = () => true }) {
+  const device = matchMedia('(pointer:coarse)').matches; let touch = device;
+  const press = row => touch ? row.touch : row.keys, fits = row => press(row) && row.not !== who() && (!row.only || row.only === who());
+  const caps = row => make('span', 'caps', ...press(row).split(' ').map(cap));
+  const name = row => { const note = touch && row.tapNote || row.note; return make('span', 'what', t(touch && row.tapWhat || row.what), ...(note ? [make('small', '', t(note))] : [])); };
+  const first = () => make('div', 'first', ...FIRST.map(row => { const e = make('div', 'card', caps(row), name(row)); if (press(row) === 'W A S D') e.classList.add('cross'); return e; }));
+  const groups = () => GROUPS.map(([zh, rows]) => make('section', 'group', make('h3', '', t(zh)), ...rows.filter(fits).map(row => make('div', 'way', name(row), caps(row)))));
+
+  menu.add({ tab: 'guide', kind: 'own', build() {
+    const box = make('div', 'guide'); let drawn = '';
+    return [box, () => {
+      const now = [touch, who(), language.now].join(); if (now === drawn) return; drawn = now;
+      const pages = make('section', 'group', make('h3', '', t('在選單裏')), make('div', 'pages', ...PAGES.map(([zh, page, pic]) => { const b = make('button', '', icon(pic), make('span', '', t(zh))); b.type = 'button'; b.addEventListener('click', () => menu.show(page)); return b; })));
+      box.replaceChildren(first(), ...(touch ? [] : [make('p', 'ask', cap('?'), t('走動時按一下，所有按鍵就會出現在畫面上'))]), ...groups(), pages);
+    }];
+  } });
+  // It starts on what this device has; the other list is one tap away, for a tablet with a keyboard.
+  menu.add({ tab: 'guide', kind: 'pick', zh: '你用的是', options: [[false, '鍵盤'], [true, '觸控']], get: () => touch, set: v => { touch = v; } });
+
+  // Every key over the picture. You can go on walking; "?", Esc or a click on it puts it away.
+  sheet.hidden = true; const show = on => { if (on === !sheet.hidden) return; const was = touch; touch = false; if (on) sheet.replaceChildren(first(), ...groups()); touch = was; sheet.hidden = !on; };
+  sheet.addEventListener('click', () => show(false)); language.follow(() => show(false));
+  addEventListener('keydown', e => {
+    if (e.target.type === 'text' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Escape' && !sheet.hidden) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) show(false); }
+    else if ((e.key === '?' || e.code === 'Slash') && !e.repeat) { e.preventDefault(); if (!sheet.hidden) show(false); else if (free()) { show(true); done(); } }
+  }, true);
 
   let seen = false, away = 0; try { seen = !!localStorage.getItem(SEEN); } catch { /* storage is off */ }
-  language.follow(() => hint.replaceChildren(...(touch ? [['walk', '左手拖曳走動'], ['look', '右手拖曳轉視角'], ['menu', '其他操作在右上角的選單', 'more']] : [['walk', 'WASD 走動'], ['look', '按住滑鼠拖曳轉視角'], ['menu', '其他操作在右上角的選單']]).map(([pic, zh, name = '']) => { const e = document.createElement('span'); e.className = name; if (pic) e.append(icon(pic)); e.append(t(zh)); return e; }))); hint.hidden = seen;
+  language.follow(() => hint.replaceChildren(...(device ? [['walk', '左手拖曳走動'], ['look', '右手拖曳轉視角'], ['menu', '其他操作在右上角的選單', 'more']] : [['walk', 'WASD 走動'], ['look', '按住滑鼠拖曳轉視角'], ['', '按 ? 看所有按鍵']]).map(([pic, zh, name = '']) => { const e = make('span', name); if (pic) e.append(icon(pic)); e.append(t(zh)); return e; }))); hint.hidden = seen;
   // Fades once you have moved or opened the menu, and stays away on later visits.
+  function done() { if (seen) return; seen = true; hint.classList.add('gone'); try { localStorage.setItem(SEEN, '1'); } catch { /* storage is off */ } }
   return {
+    done, close: () => show(false),
     // One line in the same place, for something you would not guess.
-    tip(keys, fingers) { const e = document.createElement('span'); e.append(t(touch ? fingers : keys)); hint.replaceChildren(e); hint.hidden = false; hint.classList.remove('gone'); clearTimeout(away); away = setTimeout(() => hint.classList.add('gone'), 6000); },
-    done() { if (seen) return; seen = true; hint.classList.add('gone'); try { localStorage.setItem(SEEN, '1'); } catch { /* storage is off */ } },
+    tip(keys, fingers) { const e = make('span', '', t(device ? fingers : keys)); hint.replaceChildren(e); hint.hidden = false; hint.classList.remove('gone'); clearTimeout(away); away = setTimeout(() => hint.classList.add('gone'), 6000); },
   };
 }

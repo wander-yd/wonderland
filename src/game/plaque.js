@@ -26,5 +26,5 @@ export function hangPlaque() {
     });
     map.needsUpdate = true;
   }
-  return { group, show };
+  return { group, show, tiles: styles.map(({ id }, i) => ({ id, at: [at[0] - ((i + 0.5) / styles.length - 0.5) * w, at[1], at[2]], w: w / styles.length / 2 - 0.004, h: h / 2 })) };
 }

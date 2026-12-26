@@ -11,6 +11,7 @@ import { createMove } from './move.js';
 import { thin } from '../detail.js';
 import { dressLumo } from '../wardrobe/lumo.js';
 import { createFinish } from '../finish/finish.js';
+import { createFur } from './fur.js';
 import { FIRE, sources, flame } from '../light.js';
 
 const LONG = 0.68 / 0.585;                         // 68 cm from nose to tail, from the 58.5 cm he was modeled at
@@ -20,7 +21,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   const base = new URL('./', import.meta.url).href;
   const lumo = await buildLumo(await readModel(base + 'lumo.json'), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
   g.scale.setScalar(LONG); g.visible = false; scene.add(g); let wait = 0, first = true;
-  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo);
+  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo), fur = createFur(lumo, lumo.skin, finish);
   await turn();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm, also }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
   move.settle(mind.me); await turn();
@@ -40,21 +41,25 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   }
 
   // 'medium' draws his thin outline only from close by, 'low' leaves it out and has a lighter body too.
-  const shapes = new Map(), outlines = []; let inked = Infinity;
+  const shapes = new Map(), outlines = []; let inked = Infinity, furry = 0;      // furry: from how near his fur is drawn, in metres
   g.traverse(o => { if (o.isSkinnedMesh && !o.material.transparent) o.name.endsWith('Line') ? outlines.push(o) : shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
   function detail(level) {
-    inked = { high: Infinity, medium: 3.5, low: 0 }[level]; closet.detail(level); finish.detail(level);
+    inked = { high: Infinity, medium: 3.5, low: 0 }[level]; closet.detail(level); finish.detail(level); furry = level === 'high' ? 2.4 : 0; if (furry) fur.make(); else fur.show(0);
     for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full);
   }
+
+  // Soft gills and fur have no drawn edge: there the shape itself frays.
+  const fluff = far => Math.max(0, Math.min(1, (furry - far) / 0.6));      // it grows in as you come closer
+  function draw(line, near) { for (const o of outlines) o.visible = line && !(finish.step && o.name.startsWith('gill')) && !(near > 0.5 && o.name === 'bodyLine'); fur.show(near); }
 
   function update(dt, player, camera, seated) {
     lens.updateMatrixWorld(); lens.getWorldDirection(way);
     Object.assign(your, { x: player.x, y: player.y, z: player.z, facing: player.facing, speed: seated ? 0 : player.speed, seated }); cam.at[0] = lens.position.x; cam.at[1] = lens.position.y; cam.at[2] = lens.position.z; cam.way[0] = way.x; cam.way[1] = way.y; cam.way[2] = way.z; cam.own = camera.dist < 0.75;
-    const me = move.hold ? mind.me : mind.update(dt, your, cam); move.update(dt, me);      // posed by hand, he waits where he is
+    const me = move.hold ? mind.me : mind.update(dt, your, cam); move.update(dt, me); lumo.gills.update(dt, calm);      // posed by hand, he waits where he is
     ball.center.set(me.x, me.y, me.z); eye.copy(lens.position);
     view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
     g.visible = eye.distanceTo(ball.center) > 0.45 && (view.intersectsSphere(ball) || glass.sees(ball));
-    if (g.visible) { const near = eye.distanceTo(ball.center) < inked; for (const o of outlines) o.visible = near; feel(dt, me.x, me.y + 0.05, me.z); }
+    if (g.visible) { const far = eye.distanceTo(ball.center); draw(far < inked, fluff(far)); feel(dt, me.x, me.y + 0.05, me.z); }
   }
   // While you are him: he flies where you go, walks once he is on the floor (fly.js), settles on seats, and curls up on a bed.
   // shift: from where he was to where you stand, on the first moments as him.
@@ -66,7 +71,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     { const by = (y - own.y) * (1 - Math.exp(-dt * (walks ? 16 : 7))), top = (shift.t -= dt) > 0 ? 2.4 * dt : Infinity; own.y = far ? y : own.y + Math.max(-top, Math.min(top, by)); } own.x = player.x; own.z = player.z; own.facing = player.facing; begun = true;
     const e = 1 - Math.exp(-dt * 8); own.vx = s ? 0 : player.vx; own.vz = s ? 0 : player.vz; own.vy += ((far || !dt ? 0 : (own.y - was) / dt) - own.vy) * e; own.turn += ((far || !dt ? 0 : Math.max(-2.6, Math.min(2.6, turned / dt))) - own.turn) * e; own.speed = s ? 0 : player.speed;
     own.pose = k > 0.35 ? (s.pose === 'lie' ? 'curl' : 'sit') : walks ? (f.lying ? 'lie' : 'walk') : own.speed > 0.4 ? 'glide' : 'hover'; own.slope = walks ? f.slope : 0; own.asleep = s?.pose === 'lie' && rest.share === 1; own.eyes += ((own.asleep ? 0 : 1) - own.eyes) * (1 - Math.exp(-dt * 2.2));
-    own.x += shift.x; own.z += shift.z; move.update(dt, own); own.x = player.x; own.z = player.z; g.visible = seen; if (seen) { for (const o of outlines) o.visible = inked > 0; feel(dt, own.x, own.y + 0.05, own.z); }
+    own.x += shift.x; own.z += shift.z; move.update(dt, own); own.x = player.x; own.z = player.z; lumo.gills.update(dt, calm); g.visible = seen; if (seen) { const far = lens.getWorldPosition(eye).distanceTo(g.position); draw(inked > 0, fluff(far)); feel(dt, own.x, own.y + 0.05, own.z); }
   }
   // You become him, or he goes back to doing as he likes, from where you left him if that is somewhere he goes.
   // stay: you leave him where he is, and life.js shows him the way if he does not fly there by himself.
@@ -77,5 +82,5 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     move.settle(me);
   }
   const spot = () => ({ x: mind.me.x, y: 0, z: mind.me.z, facing: mind.me.facing });      // the floor below him; alt, from life.js, is how high he is himself
-  return { wear: closet.wear, get wears() { return closet.wears; }, update, detail, away, spot, play, group: g, mind, move };
+  return { wear: closet.wear, get wears() { return closet.wears; }, update, detail, away, spot, play, group: g, mind, move, fur };
 }

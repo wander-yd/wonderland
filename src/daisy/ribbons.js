@@ -20,5 +20,5 @@ export function hangRibbons() {
   function show(look) {
     for (const { id, star } of stars) { const mine = id === look.id; star.material.color.set(mine ? 0xffd89a : 0x6d5a50); star.scale.setScalar(mine ? 1.2 : 0.9); if (mine) halo.position.set(star.position.x, star.position.y, 0.075); }
   }
-  return { group, show };
+  return { group, show, tiles: styles.map(({ id }, i) => ({ id, at: [x + (i - 1) * 0.19, 3 + y - 0.25, z], w: 0.085, h: 0.3 })) };
 }

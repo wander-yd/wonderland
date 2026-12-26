@@ -338,9 +338,9 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // Who you could do something with.
   function look() {
-    let best = null, far = NEAR; const e = eyesOf(); const small = cast.who === 'lumo'; if (small && player.flight?.lift > 1.7) { near = null; return; }        // too high up to reach
-    for (const r of all) { if (!here(r) || !acts(r) || r.home().motion.hold) continue; const p = where(r), d = flat(p, player) - (near?.id === r.id ? 0.25 : 0); if (d < far && Math.abs(p.y - player.y) < 0.8 && sees(e, [p.x, p.y + (seated(r) ? 0.95 : 1.25), p.z])) { best = r; far = d; } }
-    const l = !small && !best && lumo(); if (l) { const p = l.mind.me; if (Math.hypot(p.x - player.x, p.z - player.z) < NEAR + 0.6 && Math.abs(p.y - player.y - 0.9) < 1.6 && sees(e, [p.x, p.y, p.z])) best = { id: 'lumo', zh: 'Lumo' }; }
+    if (prefer && cast.who === prefer) prefer = null; let best = null, far = NEAR; const e = eyesOf(); const small = cast.who === 'lumo'; if (small && player.flight?.lift > 1.7) { near = null; return; }        // too high up to reach
+    for (const r of all) { if (!here(r) || !acts(r) || r.home().motion.hold) continue; const p = where(r), d = flat(p, player) - (prefer === r.id ? 9 : near?.id === r.id ? 0.25 : 0); if (d < far && Math.abs(p.y - player.y) < 0.8 && sees(e, [p.x, p.y + (seated(r) ? 0.95 : 1.25), p.z])) { best = r; far = d; } }
+    const l = !small && (!best || prefer === 'lumo') && lumo(); if (l) { const p = l.mind.me; if (Math.hypot(p.x - player.x, p.z - player.z) < NEAR + 0.6 && Math.abs(p.y - player.y - 0.9) < 1.6 && sees(e, [p.x, p.y, p.z])) best = { id: 'lumo', zh: 'Lumo' }; }
     near = best;
   }
   const size = () => cast.now?.eye ?? 1.5, still = () => !rest.seat && player.speed < 0.6;
@@ -354,10 +354,21 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     if (!a) return; if (!on) { if (holding && a.name === 'play') a.stop(); holding = null; } else if (!a.busy) { a.play('play', { long: Infinity }); holding = a; yours = null; }
   }
 
+  // Everyone within reach, with a box round each, for pointing at them.
+  let prefer = null;
+  const around = () => {
+    const out = [], e = eyesOf(), small = cast.who === 'lumo';
+    for (const r of all) if (here(r) && acts(r) && !r.home().motion.hold) { const p = where(r), up = seated(r) ? 1.35 : 1.7; if (flat(p, player) < NEAR && Math.abs(p.y - player.y) < 0.8 && sees(e, [p.x, p.y + up - 0.4, p.z])) out.push({ id: r.id, box: [p.x - 0.24, p.y + 0.1, p.z - 0.24, p.x + 0.24, p.y + up, p.z + 0.24] }); }
+    const l = !small && lumo(); if (l) { const p = l.mind.me; if (Math.hypot(p.x - player.x, p.z - player.z) < NEAR + 0.6 && Math.abs(p.y - player.y - 0.9) < 1.6 && sees(e, [p.x, p.y, p.z])) out.push({ id: 'lumo', box: [p.x - 0.25, p.y - 0.15, p.z - 0.25, p.x + 0.25, p.y + 0.25, p.z + 0.25] }); }
+    return out;
+  };
   // Lumo comes to your hand, or into your arms.
   function hold(kind) { const l = lumo(); if (hands.tie?.r) letGo(); begin()?.stop(); hands.begin(kind); if (player.moves.stance === 'prone') player.moves.take('stand'); l.mind.led = (dt, me) => hands.lead(dt, me); }
 
   const life = {
+    around, head: (id, out) => { if (id === 'lumo') { const l = lumo(); return l ? out.copy(l.group.position) : null; } const r = byId(id); return r && headOf(r.home()?.motion, out); },
+    // The one you clicked on stays the one you do something with, also when someone else is closer. null: whoever is closest again.
+    pick(id) { prefer = id; look(); return near?.id === id; },
     nav, all, habits, made, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging; },
     out: id => !!byId(id)?.abroad, seated: id => { const r = byId(id); return r && here(r) ? seated(r) : undefined; }, watch: id => { const r = byId(id); return r && !r.abroad ? gaze(r) : undefined; },
     // What you look at while you are with someone.
@@ -399,7 +410,6 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     get doing() { return mine()?.busy ? yours : null; },
     // Shows one movement of someone's, for a slider that is being moved.
     show(id, name) { const r = byId(id); if (!r || !here(r)) return; const a = acts(r); if (a && !lies(r) && !['you', 'talk'].includes(r.state) && a.name !== name && ACTS[name] && !(name === 'sway' && seated(r))) a.play(name); },
-    head: (id, out) => { if (id === 'lumo') { const l = lumo(); return l ? out.copy(l.group.position) : null; } const r = byId(id); return r && headOf(r.home()?.motion, out); },
     // You are about to be this one (src/cast.js): where they are and how they sit, before anything changes. own: in their own seat, at home.
     take(id) {
       letGo(); endChat(); hugging = null; stroke = 0; yours = null; near = null; const r = byId(id), l = id === 'lumo' && lumo(); if (l) { const { me } = l.mind; l.mind.led = null; return { x: me.x, y: player.floorAt(me.x, me.z, me.y - MID, -99), z: me.z, facing: me.facing, alt: me.y - MID }; }
