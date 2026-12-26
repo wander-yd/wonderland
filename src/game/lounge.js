@@ -10,7 +10,7 @@ const PAD = { x0: 0.16, z0: 0.24, x1: 3.56, z1: 3.32, h: 0.15 };
 // The pad is low enough to walk on. All the rest is more than BODY.step above it, so nobody climbs on by accident.
 export const blocks = down([
   { r: [PAD.x0, PAD.z0, PAD.x1 - PAD.x0, PAD.z1 - PAD.z0], h: PAD.h, k: 'pad' }, { r: [0.16, 0.28, 0.44, 3.0], h: 0.62, back: 'w' }, { r: [4.66, 0.2, 0.36, 2.6], h: 0.46 },
-  { r: [0.16, 3.4, 0.44, 0.44], h: 0.56 }, { r: [1.88, 3.54, 0.4, 0.4], h: 0.56 }, ...BAGS.map(([x, z]) => ({ r: [x - 0.38, z - 0.38, 0.76, 0.76], h: 0.56 })), { r: [3.62, 0.14, 0.62, 0.32], h: 1.1 },
+  { r: [0.16, 3.4, 0.44, 0.44], h: 0.56 }, { r: [2.12, 3.56, 0.4, 0.4], h: 0.56 }, ...BAGS.map(([x, z]) => ({ r: [x - 0.38, z - 0.38, 0.76, 0.76], h: 0.56 })), { r: [3.62, 0.14, 0.62, 0.32], h: 1.1 },
 ]);
 // flat: where the others lie down; you lie down on the pad instead, anywhere.
 // tv: from here you see the television, and can switch it. pad: where one can roll about (src/roll.js).
@@ -47,7 +47,7 @@ export function build(s) {
   // the small round table with the lamp
   s.lathe(0.4, 3.62, [[0.13, 0.012], [0.13, 0.03], [0.02, 0.04], [0.02, 0.46], [0.22, 0.47], [0.22, 0.5], [0.001, 0.5]], 'timber', walnut, 28);
   // a stool for the popcorn, between the bean bags
-  s.lathe(2.08, 3.74, [[0.17, 0.012], [0.19, 0.05], [0.19, 0.27], [0.2, 0.28], [0.2, 0.305], [0.001, 0.305]], 'timber', walnut, 28);
+  s.lathe(2.32, 3.76, [[0.17, 0.012], [0.19, 0.05], [0.19, 0.27], [0.2, 0.28], [0.2, 0.305], [0.001, 0.305]], 'timber', walnut, 28);
   // a narrow case with games beside the window
   { const c = stand(3.93, 0.14, 0); c.box(-0.31, 0, 0, 0.31, 1.1, 0.02, 'timber', dark); for (const u of [-0.31, 0.285]) c.box(u, 0, 0, u + 0.025, 1.1, 0.32, 'timber', walnut); for (let j = 0; j < 4; j++) c.box(-0.31, j * 0.358, 0, 0.31, j * 0.358 + 0.026, 0.325, 'timber', walnut, no); const COL = [0xb2603c, 0x3f6f73, 0xc9973f, 0xe6dccb, 0x6b4a78, 0x38445f]; for (let j = 0; j < 3; j++) { let u = -0.275; while (u < (j === 1 ? 0.02 : 0.22)) { const t = 0.018 + s.rnd() * 0.012, h = 0.2 + s.rnd() * 0.05; c.box(u, j * 0.358 + 0.026, 0.07, u + t, j * 0.358 + 0.026 + h, 0.29, 'plain', COL[Math.floor(s.rnd() * 6)], no); u += t + 0.002; } } }
   // heavy curtains, half drawn
@@ -65,7 +65,7 @@ export function props(T, k) {
   add(new T.BoxGeometry(0.09, 0.065, 1.1), grey, 4.83, 0.4935, Z); add(new T.BoxGeometry(0.004, 0.045, 1.06), ink, 4.783, 0.4935, Z); add(new T.BoxGeometry(0.2, 0.06, 0.34), white, 4.8, 0.152, Z - 0.1); add(new T.BoxGeometry(0.202, 0.012, 0.342), ink, 4.8, 0.152, Z - 0.1); L.bar(4.697, 0.152, Z + 0.02, 0.004, 0.006, 0.05, [0.5, 1.4, 2]); add(new T.BoxGeometry(0.18, 0.07, 0.22), grey, 4.8, 0.157, Z + 0.25);
   pad(4.76, 0.46, 0.72, white, -E + 0.3); pad(4.77, 0.46, 0.55, mat(0xb2603c), -E - 0.25); cyl(4.83, 0.46, 2.6, 0.06, 0.075, 0.12, white); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.04 + (i % 3) * 0.025, q = ball(4.83 + Math.cos(a) * r, 0.66 + (i % 4) * 0.035, 2.6 + Math.sin(a) * r, 0.02, 0.085, 0.045, mat(i % 2 ? 0x4f7a55 : 0x3c6347)); q.rotation.set(Math.sin(a) * 0.5, a, -Math.cos(a) * 0.5); }
   // on the stool: popcorn and two cups
-  { const x = 2.06, z = 3.74, y = 0.291; cyl(x - 0.06, y + 0.014, z, 0.055, 0.088, 0.085, mat(0xc24a3c)); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 0.078 * Math.sqrt(i / 46); ball(x - 0.06 + Math.cos(a) * r, y + 0.1 + 0.032 * (1 - (r / 0.08) ** 2) + (i % 3) * 0.004, z + Math.sin(a) * r, 0.013, 0.011, 0.013, mat(i % 3 ? 0xfff0c8 : 0xf2d58a)); } cup(x + 0.12, y + 0.014, z + 0.07, mat(0x3f6f73)); cup(x + 0.11, y + 0.014, z - 0.06, mat(0xc9973f)); }
+  { const x = 2.3, z = 3.76, y = 0.291; cyl(x - 0.06, y + 0.014, z, 0.055, 0.088, 0.085, mat(0xc24a3c)); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 0.078 * Math.sqrt(i / 46); ball(x - 0.06 + Math.cos(a) * r, y + 0.1 + 0.032 * (1 - (r / 0.08) ** 2) + (i % 3) * 0.004, z + Math.sin(a) * r, 0.013, 0.011, 0.013, mat(i % 3 ? 0xfff0c8 : 0xf2d58a)); } cup(x + 0.12, y + 0.014, z + 0.07, mat(0x3f6f73)); cup(x + 0.11, y + 0.014, z - 0.06, mat(0xc9973f)); }
 add(new T.BoxGeometry(0.042, 0.016, 0.15), ink, 4.77, 0.468, 2.32).rotation.y = 0.3;
   // the lamp on the round table, with a cup beside it
   cyl(0.4, 0.5, 3.62, 0.06, 0.045, 0.025, brass); cyl(0.4, 0.52, 3.62, 0.008, 0.008, 0.24, brass); add(new T.CylinderGeometry(0.075, 0.13, 0.17, 32, 1, true), new T.MeshBasicMaterial({ color: new T.Color(1.7, 1.02, 0.5), side: T.DoubleSide }), 0.4, 0.82, 3.62); L.halo(0.42, 0.82, 3.62, 1.1, 1.1, E, [0.2, 0.11, 0.045]);
