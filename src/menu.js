@@ -4,14 +4,14 @@
 //
 // Kinds: pictures (cards with a preview), pick (a few words side by side), switch, slider, button, text, list (what it does, and the ways to do it).
 // Rows call `set` when touched and read `get` again after every change, so other ways of switching stay in step: call menu.refresh() from those.
-const TABS = [['rooms', '佈置'], ['picture', '畫面'], ['sound', '聲音'], ['walk', '走動'], ['guide', '操作']];
+const TABS = [['rooms', '佈置'], ['closet', '衣櫃'], ['picture', '畫面'], ['sound', '聲音'], ['walk', '走動'], ['guide', '操作']];
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 let serial = 0;
 
 const KINDS = {
   pictures(item, act, name) {
     const inputs = item.options.map(o => make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) }));
-    const box = make('fieldset', {}, make('legend', { textContent: item.zh }), make('div', { className: 'cards' }, ...item.options.map((o, i) => make('label', {}, inputs[i], make('img', { src: o.pic, alt: '', draggable: false }), make('span', { textContent: o.zh })))));
+    const box = make('fieldset', {}, make('legend', { textContent: item.zh }), make('div', { className: item.tall ? 'cards tall' : 'cards' }, ...item.options.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), make('span', { textContent: o.zh })))));
     if (item.go) box.append(make('button', { type: 'button', textContent: '去看看', onclick: item.go }));
     return [box, () => { const v = item.get(); for (const i of inputs) { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) i.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }); } }];
   },

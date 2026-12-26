@@ -205,5 +205,5 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y;
   }
   const seen = { y: 0 };
-  return { update: advance, stand, feet, state: st, onStep: f => { st.onStep = f; } };
+  return { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; } };
 }
