@@ -14,10 +14,11 @@ let serial = 0;
 
 const KINDS = {
   pictures(item, act, name) {
-    const inputs = item.options.map(o => make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) }));
-    const box = make('fieldset', {}, say(make('legend'), item.zh), make('div', { className: 'cards' + (item.small ? ' small' : '') + (item.tall ? ' tall' : '') }, ...item.options.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), say(make('span'), o.zh)))));
+    const cards = make('div', { className: 'cards' + (item.small ? ' small' : '') + (item.tall ? ' tall' : '') }), box = make('fieldset', {}, say(make('legend'), item.zh), cards), all = () => typeof item.options === 'function' ? item.options() : item.options; let inputs = [], drawn = '';
+    // Options may be a function, for a list that grows. own: the name is somebody's own, leave it as it is.
+    const fill = () => { const list = all(), key = list.map(o => [t(o.zh), o.id, o.pic]).join(); if (key === drawn) return; drawn = key; inputs = list.map(o => make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) })); cards.replaceChildren(...list.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), make('span', { textContent: o.own ? o.zh : t(o.zh) })))); };
     if (item.go) box.append(say(make('button', { type: 'button', onclick: item.go }), '去看看'));
-    return [box, () => { const v = item.get(); for (const i of inputs) { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) i.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }); } }];
+    return [box, () => { fill(); const v = item.get(); for (const i of inputs) { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) i.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }); } }];
   },
   pick(item, act, name) {                          // options may be a function, for a list that grows
     const row = make('div', { className: 'pick' }), all = () => typeof item.options === 'function' ? item.options() : item.options; let options = [], inputs = [];
@@ -27,9 +28,10 @@ const KINDS = {
       options.forEach(([o], i) => { inputs[i].checked = o === v; });
     }];
   },
-  colours(item, act, name) {                       // options: [value, name]; '' is no colour of its own
+  colours(item, act, name) {                       // options: [value, name]; '' is no colour of its own. The last dot mixes any other
     const inputs = item.options.map(([v]) => make('input', { type: 'radio', name, onchange: () => act(() => item.set(v)) }));
-    return [make('fieldset', {}, say(make('legend'), item.zh), make('div', { className: 'colours' }, ...item.options.map(([v, zh], i) => { const dot = make('span'); if (v) dot.style.background = v; else dot.className = 'none'; say(inputs[i], zh, 'aria-label'); return say(make('label', {}, inputs[i], dot), zh, 'title'); }))), () => { const v = item.get(); item.options.forEach(([o], i) => { inputs[i].checked = o === v; }); }];
+    const well = make('input', { type: 'color', onchange: () => act(() => item.set(well.value)) }), drop = make('span', { className: 'any' }), any = say(make('label', {}, say(well, '自己調', 'aria-label'), drop), '自己調', 'title');
+    return [make('fieldset', {}, say(make('legend'), item.zh), make('div', { className: 'colours' }, ...item.options.map(([v, zh], i) => { const dot = make('span'); if (v) dot.style.background = v; else dot.className = 'none'; say(inputs[i], zh, 'aria-label'); return say(make('label', {}, inputs[i], dot), zh, 'title'); }), any)), () => { const v = item.get(), own = !!v && !item.options.some(([o]) => o === v); item.options.forEach(([o], i) => { inputs[i].checked = o === v; }); any.classList.toggle('on', own); drop.style.background = own ? v : ''; if (v) well.value = v; }];
   },
   switch(item, act) { const i = make('input', { type: 'checkbox', onchange: () => act(() => item.set(i.checked)) }); i.setAttribute('role', 'switch'); return [make('label', { className: 'line' }, say(make('span'), item.zh), i), () => { i.checked = item.get(); }]; },
   slider(item, act) {

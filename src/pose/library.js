@@ -17,16 +17,23 @@ const list4 = q => Array.isArray(q) && q.length === 4 && q.every(Number.isFinite
 const num = (v, [a, b], first) => Number.isFinite(v) ? clamp(v, a, b) : first;
 const readMotion = m => !m?.id || !Array.isArray(m.keys) ? null : { ...m, name: String(m.name ?? '').slice(0, 30), kind: m.kind === 'lumo' ? 'lumo' : 'person', pose: ['sit', 'any'].includes(m.pose) ? m.pose : 'stand', loop: m.loop !== false, speed: num(m.speed, LIMITS.speed, 1), keys: m.keys.filter(isPose).map(k => ({ ...k, go: num(k.go, LIMITS.go, 0.6), stay: num(k.stay, LIMITS.stay, 0) })) };
 
+// Another tab, or the sync between devices, may write the same list. So every change starts from what is stored now and touches one entry only.
+// Entries that read() can't use stay stored, unseen: a newer version of the house may have made them.
 function shelf(key, read) {
-  let list = []; const followers = new Set(); try { const d = JSON.parse(localStorage.getItem(key)); if (Array.isArray(d?.list)) list = d.list.map(read).filter(Boolean); } catch { /* storage is off, or holds something else */ }
-  const s = {
-    list: () => list, get: id => list.find(x => x.id === id), follow(f) { followers.add(f); return () => followers.delete(f); },
-    // Resolves to whether it could be kept. It works for this visit either way.
-    put(x) { const i = list.findIndex(y => y.id === x.id); list = i < 0 ? [...list, x] : list.with(i, x); return keep(); },
-    remove(id) { list = list.filter(x => x.id !== id); return keep(); },
-  };
-  function keep() { let ok = true; try { localStorage.setItem(key, JSON.stringify({ v: 1, list })); } catch { ok = false; } for (const f of followers) f(); return ok; }
-  return s;
+  let kept = [], list = []; const followers = new Set(), waiting = new Map();      // waiting: changes that could not be stored yet, id -> entry, or null when it was removed
+  const apply = (all, id, x) => { const i = all.findIndex(y => y?.id === id); return i < 0 ? x ? [...all, x] : all : x ? all.with(i, x) : all.toSpliced(i, 1); };
+  function load() {
+    try { const text = localStorage.getItem(key), d = text === null ? { list: [] } : JSON.parse(text); if (Array.isArray(d?.list)) kept = d.list; } catch { /* storage is off, or holds something else */ }
+    for (const [id, x] of waiting) kept = apply(kept, id, x); list = kept.map(read).filter(Boolean);
+  }
+  const tell = () => { for (const f of followers) f(); };
+  // Whether it could be stored. It works for this visit either way.
+  function change(id, x) {
+    waiting.set(id, x); load(); let ok = true; try { localStorage.setItem(key, JSON.stringify({ v: 1, list: kept })); waiting.clear(); } catch { ok = false; }
+    tell(); return ok;
+  }
+  globalThis.addEventListener?.('storage', e => { if (e.key === key || e.key === null) { load(); tell(); } }); load();
+  return { list: () => list, get: id => list.find(x => x.id === id), follow(f) { followers.add(f); return () => followers.delete(f); }, put: x => change(x.id, x), remove: id => change(id, null) };
 }
 export function createLibrary() {
   const poses = shelf('wonderland:poses', p => p?.id && isPose(p) ? p : null), shelved = shelf('wonderland:motions', readMotion);
