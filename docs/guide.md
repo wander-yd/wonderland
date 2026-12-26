@@ -116,7 +116,7 @@ flowchart LR
 | `src/room/` | Lotus 的房間 | `study`、`water`、`snow` |
 | `src/daisy/` | Daisy 的房間 | `den`、`boxbed`、`window` |
 | `src/meta/` | Metachan 的房間 | `halo`、`orbit`、`maple` |
-| `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`tabletop` |
+| `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`lounge`（電視和貼地沙發）、`tabletop` |
 
 每個資料夾都是同一個結構：`styles.js` 是清單，第一個就是預設；每種佈置一個檔案；`…-light.js` 是它的燈光；`pictures/` 是選單上的預覽圖。
 
@@ -350,7 +350,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `pose` `life` | 姿勢、日常 |
-| `game` `kitchen` `house` `lamps` `mirror` | 遊戲室、廚房、裝飾和影子、燈、鏡子 |
+| `game` `roll` `kitchen` `house` `lamps` `mirror` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子 |
 | `guest` | 上傳的模型 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
