@@ -1,5 +1,7 @@
 // Keeps uploaded models in this browser (IndexedDB) so they are there next time. Nothing is sent anywhere.
 // The files lie apart from what is known about them, so a new height does not write a large file again.
+import { gone } from '../library/gone.js';
+
 const NAME = 'wonderland-guests', wait = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
 
 export async function openStore(factory = globalThis.indexedDB) {
@@ -13,6 +15,7 @@ export async function openStore(factory = globalThis.indexedDB) {
     // Returns whether it will still be here next time.
     async add(row, file) { if (db) try { await run('readwrite', (rows, files) => { files.put(file, row.id); return rows.put(row); }); navigator.storage?.persist?.().catch(() => {}); return true; } catch { /* no room left */ } spare.set(row.id, file); return false; },
     async change(row) { if (db && !spare.has(row.id)) await run('readwrite', rows => rows.put({ ...row })); },
-    async remove(id) { if (!spare.delete(id) && db) await run('readwrite', (rows, files) => { files.delete(id); return rows.delete(id); }); },
+    // chosen: the player deleted it, so it goes from their account too (src/library/).
+    async remove(id, chosen = true) { if (chosen) gone(id); if (!spare.delete(id) && db) await run('readwrite', (rows, files) => { files.delete(id); return rows.delete(id); }); },
   };
 }
