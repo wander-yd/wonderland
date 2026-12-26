@@ -39,7 +39,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
 | `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
 | `src/room/` `src/daisy/` `src/meta/` `src/game/` | 四個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室） |
-| `src/kitchen/` `src/festive/` `src/lamps/` | 廚房、節日裝飾、開關燈 |
+| `src/kitchen/` `src/festive/` `src/lamps/` `src/bath/` | 廚房、節日裝飾、開關燈、浴缸 |
 | `src/maker/` `src/bases/` | 捏角色、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
