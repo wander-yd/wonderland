@@ -33,7 +33,9 @@ export function createHabits({ store = globalThis.localStorage, first = 'own' } 
   };
   const h = {
     mode: id => known(all[id]?.mode) ? all[id].mode : first,
-    choose(id, mode) { if (!known(mode)) return; if (mode === 'custom' && !of(id).custom) of(id).custom = { ...made(id, h.mode(id)) }; of(id).mode = mode; cache.clear(); keep(); },      // your own mix starts from how they were
+    choose(id, mode) { if (!known(mode)) return; if (mode === 'custom' && !of(id).custom) of(id).custom = { ...made(id, h.mode(id)) }; if (mode === 'follow' && h.mode(id) !== 'follow') of(id).before = h.mode(id); of(id).mode = mode; cache.clear(); keep(); },      // your own mix starts from how they were
+    // Comes along with you, or goes back to how they were before that.
+    along(id, on = h.mode(id) !== 'follow') { const was = all[id]?.before; h.choose(id, on ? 'follow' : known(was) && was !== 'follow' ? was : first === 'follow' ? 'own' : first); return on; },
     // All the numbers that count now.
     now(id) { if (!cache.has(id)) cache.set(id, made(id, h.mode(id))); return cache.get(id); },
     get: (id, what) => h.now(id)[what] ?? 0,

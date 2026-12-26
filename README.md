@@ -65,7 +65,7 @@ The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/
 Whoever you are not lives in the house by themselves, and you can wave, chat and hug (`src/life/`). No chat model and no service: a few simple rules and some chance.
 
 - `acts.js` holds the gestures. Each says where the hands go, measured on the figure, so it fits everyone; one line in `ACTS` adds another. Look at it with `node tools/closet.cjs <folder> lotus::act=wave,1.2,stand+read,3,sit`.
-- `habits.js` says how much of each thing everyone does, from 0 to 100, and the modes in 選單 > 動作: 自己的個性, 安靜, 活潑, 跟著你, 自訂. Kept in the browser as `wonderland:life`. Wander's habits come from the notes about him, the others' are guesses.
+- `habits.js` says how much of each thing everyone does, from 0 to 100, and the modes in 選單 > 動作: 自己的個性, 安靜, 活潑, 跟著你, 自訂. 「跟我來」 next to someone (key 4) turns 跟著你 on and off for them alone. Kept in the browser as `wonderland:life`. Wander's habits come from the notes about him, the others' are guesses.
 - `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
 - Motions that players made themselves (`src/pose/`) get a slider for each resident, and a button for you.
 - Lumo has moods instead (`moods` in `src/lumo/mind.js`).

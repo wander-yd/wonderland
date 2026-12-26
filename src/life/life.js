@@ -176,6 +176,9 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       } else if (rest.seat && rest.share === 1 && !r.rest.seat) {
         const s = freeSeats(s => Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && Math.hypot(s.at[0] - player.x, s.at[1] - player.z) < 3.4).sort((a, b) => Math.hypot(a.at[0] - player.x, a.at[1] - player.z) - Math.hypot(b.at[0] - player.x, b.at[1] - player.z))[0]; if (s && (r.tired = (r.tired ?? 0) - r.dt) < 0) { r.tired = (yield* sitOn(r, s)) ? 0 : 2; r.state = 'follow'; yield; continue; }
       }
+      if (!r.rest.seat && player.speed < 0.3 && (r.crowd = (r.crowd ?? 0) - r.dt) < 0 && others(r).some(q => flat(q, r.body) < 0.6 && Math.abs(q.y - r.body.y) < 0.5)) {      // too close to somebody else who came along: to a free place around you
+        r.crowd = between(1, 2.5); const s = beside({ id: r.id, abroad: true, body: player }, 1.15); if (s) { r.body.through = true; yield* walk(r, s, { until: () => player.speed > 0.6 }); r.body.through = false; r.state = 'follow'; yield; continue; }
+      }
       if (!r.rest.seat) r.face = Math.abs(turn(towards(r.body, player) - r.body.facing)) > 0.9 && player.speed < 0.3 ? towards(r.body, player) : r.face;
       if ((next -= r.dt) < 0) { const a = acts(r), name = chance(wants(r)); next = mix(22, 5, habits.get(r.id, 'lively') / 100) * between(0.7, 1.4); if (a && name) next += start(a, name); }
       if (player.speed > 0.8 && acts(r)?.still) acts(r).stop();
@@ -287,6 +290,11 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       if (near?.id === 'lumo') lumo().mind.start('visit'); return true;
     },
     chat() { if (chat) return endChat(); const r = near && byId(near.id); if (!r || cast.who === 'lumo') return; begin(); chat = r; ask(r, chatting(r)); },
+    // 「跟我來」 to whoever is near, and again to let them go their own way.
+    along() {
+      if (!near || hugging || stroke) return; const { id } = near, on = habits.along(id); if (chat) endChat(); if (id === 'lumo') { if (on) lumo().mind.start('along'); return on; }
+      const r = byId(id); if (on) ask(r, follow(r)); if (acts(r) && !r.home().motion.hold) acts(r).play('nod'); return on;
+    },
     // A friendly hug. For Lumo, or while you are him: a stroke over the head.
     hug() {
       if (!near || hugging || stroke) return; endChat(); if (rest.seat && (near.id !== 'lumo')) rest.stand();
