@@ -62,7 +62,7 @@ export async function refit({ who, art, bones, pieces, pick, sleeve, carry, slot
     const idx = []; for (let i = 0; i < I.length; i += 3) if (ok[I[i]] && ok[I[i + 1]] && ok[I[i + 2]]) idx.push(I[i], I[i + 1], I[i + 2]); if (!idx.length) return;
     // Loose pieces of one part can belong to different slots: a buckle on the shoe, one on the belt.
     const kinds = new Map(); for (const t of slot ? loose(at0, idx) : [idx]) { const vote = new Map(); let y = 0, x = 0; for (const i of t) { y += at0[i][1]; x += at0[i][0]; vote.set(mains[i], (vote.get(mains[i]) ?? 0) + 1); } const k = slot?.(p.name, [...vote].sort((a, b) => b[1] - a[1])[0][0], y / t.length, n, x / t.length); if (!kinds.has(k)) kinds.set(k, []); const l = kinds.get(k); for (const i of t) l.push(i); }
-    for (const [k, idx] of kinds) out.push({ slot: k, cut: { pos, bone, idx, nor: Array.from({ length: count }, (_, i) => [N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127]), uv: Array.from({ length: count }, (_, i) => [U[i * 2] / 65535, U[i * 2 + 1] / 65535]), col: skin ? null : Float32Array.from(C, v => (v / 255) ** 2) }, look: p.look, map: p.map && base + art + p.map, skin });
+    for (const [k, idx] of kinds) out.push({ slot: k, cut: { pos, bone, idx, nor: Array.from({ length: count }, (_, i) => [N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127]), uv: Array.from({ length: count }, (_, i) => [U[i * 2] / 65535, U[i * 2 + 1] / 65535]), col: skin ? null : Float32Array.from(C, v => (v / 255) ** 2) }, look: p.look, name: p.name, map: p.map && base + art + p.map, skin });
   }));
   if (carry) out.bones = list.filter(b => carry.test(b.name)).map(b => ({ name: b.name, parent: b.parent, at: move(b.at, 'chest') }));
   return out;
