@@ -164,7 +164,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 **動作沒有錄製檔，全是算出來的。** `src/wander/motion.js` 是四位人形角色共用的走路和坐下，`src/wander/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
 
-Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，只在高畫質、走近時才畫；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
+Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，畫在描邊的裏面，只在高畫質、走近時才有；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
 
 `src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。
 
@@ -258,7 +258,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | `src/life/habits.js` | `HABITS` | |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
-| Lumo 的毛多長、多粗、幾層 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LAYERS` | |
+| Lumo 的毛多長、多粗，描邊多寬 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LINE` | |
 | Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |

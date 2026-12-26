@@ -21,7 +21,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   const base = new URL('./', import.meta.url).href;
   const lumo = await buildLumo(await readModel(base + 'lumo.json'), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
   g.scale.setScalar(LONG); g.visible = false; scene.add(g); let wait = 0, first = true;
-  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo), fur = createFur(lumo, lumo.skin, finish);
+  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo), fur = createFur(lumo);
   await turn();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm, also }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
   move.settle(mind.me); await turn();
@@ -48,9 +48,9 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full);
   }
 
-  // Soft gills and fur have no drawn edge: there the shape itself frays.
   const fluff = far => Math.max(0, Math.min(1, (furry - far) / 0.6));      // it grows in as you come closer
-  function draw(line, near) { for (const o of outlines) o.visible = line && !(finish.step && o.name.startsWith('gill')) && !(near > 0.5 && o.name === 'bodyLine'); fur.show(near); }
+  // With a finish, his gills draw their own edge.
+  function draw(line, near) { for (const o of outlines) o.visible = line && !(finish.step && o.name.startsWith('gill')); fur.show(near); }
 
   function update(dt, player, camera, seated) {
     lens.updateMatrixWorld(); lens.getWorldDirection(way);
