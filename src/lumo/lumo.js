@@ -15,6 +15,7 @@ export const POSES = {
   sit: { up: -0.034, hips: [-18], chest: [-10], neck: [10], head: [18], tail1: [30, 58], tail2: [6, 28], tail3: [10, 2], tail4: [-10, -8], tail5: [-22, -10], foreL: [28], foreR: [28], hindL: [12, 0, 16], hindR: [12, 0, -16], squash: 0.66 },
   lie: { up: -0.052, hips: [2], chest: [2], neck: [10], head: [-4], tail1: [4, 14], tail2: [2, 20], tail3: [-4, 18], tail4: [-8, 12], tail5: [-6, 8], foreL: [-66, 0, 14], foreR: [-66, 0, -14], hindL: [-10, 0, 20], hindR: [-10, 0, -20], squash: 0.45 },
   curl: { up: -0.056, slim: true, hips: [2, 0, 0], chest: [7, -34], neck: [20, -30], head: [6, -24, -8], tail1: [3, 62], tail2: [0, 52], tail3: [0, 36], tail4: [0, 24], tail5: [0, 14], foreL: [-60, 0, 8], foreR: [-60, 0, -8], hindL: [-10, 0, 14], hindR: [-10, 0, -14], squash: 0.45 },
+  held: { slim: true, up: 0.02, hips: [-10, 0], chest: [-8, -6], neck: [4, -16], head: [2, -22], tail1: [-10, -6], tail2: [-16, -8], tail3: [-16, -8], tail4: [-10, -6], tail5: [6, 0], foreL: [-30, 0, 6], foreR: [-22, 0, -6], hindL: [30, 0, 6], hindR: [30, 0, -6] },
   sitTailBehind: { up: -0.034, hips: [-18], chest: [-10], neck: [10], head: [18], tail1: [40], foreL: [28], foreR: [28], hindL: [12, 0, 16], hindR: [12, 0, -16], squash: 0.66 },
 };
 const D = Math.PI / 180;

@@ -107,6 +107,8 @@ flowchart LR
 
 `src/lamps/` 讓你在屋子裏開關燈。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 決定，改了也要烘焙。
 
+`src/bath/` 是浴缸。`tub.js` 做挖空的缸和水龍頭，`water.js` 畫水面、水底的光紋和蒸氣。水沒有真的流動，波紋都是用算式畫的，所以不用怎麼花力氣。改水的顏色和快慢不用烘焙，改缸的大小或位置要。
+
 如果只想讓整個畫面亮一點，不用改程式：選單 > 設定 > 畫面有亮度。
 
 ## 可以換佈置的房間
@@ -223,6 +225,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 壁爐的亮度 | `src/layout.js` | `fire` 的 `p` | 要 |
 | 哪些燈一起開關 | `src/layout.js` | `switches`，和燈的 `s` | 要 |
 | 關燈後有多暗 | `src/lamps/mix.js` | `EYES` | 要 |
+| 浴缸放水、放掉要幾秒 | `src/bath/water.js` | `FILL` 和 `DRAIN` | |
+| 浴缸水的顏色 | `src/bath/water.js` | `vec3(0.11, 0.42, 0.90)` | |
+| 浴缸的位置和大小 | `src/layout.js` | `furniture` 裏的 `tub`，還有 `tub:` 的座位 | 要 |
 | 木頭、布料的顏色 | `src/house.js` | 開頭的 `C` | |
 | 木紋、石紋 | `src/paint.js` | | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
@@ -353,7 +358,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `pose` `life` | 姿勢、日常 |
-| `game` `roll` `kitchen` `house` `lamps` `mirror` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子 |
+| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸 |
 | `guest` | 上傳的模型 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
