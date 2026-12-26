@@ -9,7 +9,7 @@
 //           elbow: which way it points. twist: turns the palm, 90 makes a raised palm face forward, -90 makes a palm in front face up.
 //   The third argument is the figure's own manner; raise says how high its clothes let the arms go in a stretch, 1 is all the way up.
 //           then: { on, to, k } goes a share k of the way to a second spot.
-//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup' or 'pad'.
+//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad' or 'pencil'.
 import * as THREE from 'three';
 const D = Math.PI / 180, SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = (v, a = 0, b = 1) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -42,6 +42,12 @@ export const ACTS = {
   warm: { long: 12, still: true, pose: t => { const arm = { on: 'chest', to: [0.10, -0.01 + 0.008 * osc(t, 0.5), 0.34], elbow: OUT, twist: 75, wrist: [0, 0, 50] }, rub = bump(t % 6, 3.4, 4, 5.2, 5.8), near = s => ({ ...arm, to: mixed(arm.to, [0.022, 0, 0.25 + s * 0.02 * osc(t, 2.2)], rub), wrist: mixed(arm.wrist, [-8, 0, 0], rub), twist: 75 * (1 - rub) }); return { L: near(1), R: near(-1), head: [7, 0, 0], chest: [3, 0, 0] }; } },
   gaze: { long: 14, pose: t => ({ L: { on: 'chest', to: [0.012, -0.235, 0.165], elbow: OUT, twist: 20 }, R: { on: 'chest', to: [0.02, -0.215, 0.185], elbow: OUT, twist: 20 }, head: [-3 + 2 * osc(t, 0.1), 10 * osc(t, 0.07), 3] }) },
   browse: { long: 9, pose: t => { const y = 0.12 + 0.22 * osc(t, 0.14); return { R: { on: 'arm', to: [-0.12 - 0.22 * osc(t, 0.21), y, 0.74], elbow: OUT, twist: 45 }, head: [-6 - 10 * osc(t, 0.14), 12 * osc(t, 0.21), 5] }; } },
+  // At a desk, with a pencil: a line, a pause to look at it, the next line. o.on: the middle of the sheet, a real point.
+  draw: { long: 26, still: true, pose: (t, { on = [0, 0, 0] }) => {
+    const k = bump(t % 8.5, 0.3, 0.9, 6.2, 7), x = 0.05 * osc(t, 0.21) + 0.016 * osc(t, 0.9), z = 0.03 * osc(t, 0.13) + 0.012 * osc(t, 1.1, 0.25), at = (dx, dy, dz) => V(on[0] + dx, on[1] + dy, on[2] + dz), arm = { on: 'world', elbow: [0.9, -0.45, -0.1], twist: 0, wrist: [-25, 0, 0] };
+    return { R: { ...arm, to: at(-0.04 + x * k, 0.062 + 0.025 * (1 - k), -0.11 + z * k) }, L: { ...arm, to: at(0.13, 0.04, -0.13) }, head: [12 + 6 * k, -4 * k, 3 - 7 * (1 - k)], chest: [9 + 4 * k, 0, 0], holds: 'pencil' };
+  } },
+  doze: { long: 45, still: true, pose: t => ({ shut: t > 0.8 }) },
   brew: { long: 9, pose: t => ({ R: { on: 'arm', to: [-0.2 + 0.05 * osc(t, 0.9), -0.5, 0.58 + 0.05 * osc(t, 0.9, 0.25)], elbow: OUT, twist: 20 }, L: { on: 'arm', to: [-0.05, -0.55, 0.52], elbow: OUT, twist: 0 }, head: [17, 0, 2], chest: [4, 0, 0] }) },
   // On the seats before the television (src/game/lounge.js): a controller in both hands, popcorn, and joy over a good round.
   play: { long: 24, still: true, pose: t => { const lean = 5 * osc(t, 0.13) * Math.max(0, osc(t, 0.05)), jog = 0.006 * osc(t, 2.3) * Math.max(0, osc(t, 0.31)), hand = s => ({ on: 'chest', to: [0.094, -0.135 + s * jog, 0.215], elbow: [0.7, -0.75, -0.1], twist: -48, wrist: [-8 + 5 * osc(t, 1.9, s * 0.2) * Math.max(0, osc(t, 0.23, s * 0.1)), 0, 6] }); return { L: hand(1), R: hand(-1), head: [1.5 * osc(t, 0.17), 0, lean], chest: [1, 0, lean * 0.4], holds: 'pad' }; } },
@@ -112,6 +118,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner }) {
     const spot = s => { const o = bones['hand' + s], w = V(0, -0.075 * size, 0.012 * size); for (let b = o; b && b !== group; b = b.parent) { b.updateMatrix(); w.applyMatrix4(b.matrix); } return w; }, R = spot('R');
     if (prop === 'book') { const L = spot('L'); g.position.copy(L).add(R).multiplyScalar(0.5); if (hand.L.to.x - hand.R.to.x < 0.2 * size) g.position.x = L.x - 0.1 * size; g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
     else if (prop === 'pad') { g.position.copy(R).add(spot('L')).multiplyScalar(0.5); g.rotation.set(bones.hips.rotation.x + bones.spine.rotation.x + bones.chest.rotation.x + 0.5, 0, 0); }
+    else if (prop === 'pencil') { g.position.copy(R); g.position.x += 0.012 * size; g.position.z += 0.02 * size; g.rotation.set(-0.5, 0, 0.35); }
     else { g.position.copy(R); g.position.x += 0.035 * size; g.position.z += 0.01 * size; g.rotation.set(-0.5 * smooth(-head[0], 0, 7), 0, 0); }
   }
   return acts;
@@ -134,6 +141,7 @@ const PROPS = {
     }
     return g;
   },
+  pencil() { const g = new THREE.Group(), wood = new THREE.Mesh(new THREE.CylinderGeometry(0.0038, 0.0038, 0.13, 8), flat(0x766c80)), tip = new THREE.Mesh(new THREE.ConeGeometry(0.0038, 0.014, 8), flat(0x2c2a2e)); wood.position.y = 0.04; tip.position.y = -0.032; tip.rotation.x = Math.PI; g.add(wood, tip); return g; },
   cup() {
     const g = new THREE.Group(), white = flat(0x55717c), tea = flat(0x7a4526), side = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.027, 0.068, 20, 1, true), white), under = new THREE.Mesh(new THREE.CircleGeometry(0.027, 20), white), top = new THREE.Mesh(new THREE.CircleGeometry(0.030, 20), tea), ear = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0045, 8, 16), white);
     white.side = THREE.DoubleSide; under.rotation.x = Math.PI / 2; under.position.y = -0.034; top.rotation.x = -Math.PI / 2; top.position.y = 0.024; ear.position.x = -0.040; g.add(side, under, top, ear); return g;
