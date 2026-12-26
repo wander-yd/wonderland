@@ -109,7 +109,11 @@ flowchart LR
 
 `src/sky/` 是時間和天氣。所有數字都在 `times.js`：天空、太陽、霧、樹和雪花的顏色，雪有多大，風有多響。改完重新整理就看得到，不用烘焙。黃昏加小雪是原本的樣子；換成別的時間時，才會載入「每個角落照得到多少天光」的檔案（`light/`，由 `tools/day.mjs` 產生，`npm run bake` 會一起做）。
 
-`src/bath/` 是浴缸。`tub.js` 做挖空的缸和水龍頭，`water.js` 畫水面、水底的光紋和蒸氣。水沒有真的流動，波紋都是用算式畫的，所以不用怎麼花力氣。改水的顏色和快慢不用烘焙，改缸的大小或位置要。
+`src/bath/` 是浴缸。`tub.js` 做挖空的缸和水龍頭，`water.js` 畫水面、水底的光紋和蒸氣。水沒有真的流動，波紋都是用算式畫的，所以不用怎麼花力氣。改水的顏色和快慢不用烘焙，改缸的大小或位置要。跳進浴缸就會站在缸底：`src/world.js` 給浴缸一個 `hollow`，說人可以站在哪裏、缸底多高。
+
+`src/layers.js` 防止**閃爍**。兩個面貼在同一個平面上時（欄杆上的雪、地板上的地毯），顯示卡分不出誰在前面，畫面就會閃。`tools/layers.mjs` 會找出全屋所有這種地方，決定誰在上面，每一層畫的時候往外 1 毫米。東西沒有真的移動，所以燈光不用重算。改了形狀之後跑 `node tools/layers.mjs`（5 秒，`npm run bake` 也會跑）。想看有哪些地方，跑 `node tools/layers.mjs list`。誰贏由那個檔案的 `RANK` 決定，越後面越上面。
+
+`src/veil.js` 讓擋在你和鏡頭中間的吊燈收起來。
 
 如果只想讓整個畫面亮一點，不用改程式：選單 > 設定 > 畫面有亮度。
 
@@ -240,6 +244,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 浴缸放水、放掉要幾秒 | `src/bath/water.js` | `FILL` 和 `DRAIN` | |
 | 浴缸水的顏色 | `src/bath/water.js` | `vec3(0.11, 0.42, 0.90)` | |
 | 浴缸的位置和大小 | `src/layout.js` | `furniture` 裏的 `tub`，還有 `tub:` 的座位 | 要 |
+| 兩種材料貼在一起時誰在上面 | `tools/layers.mjs` | `RANK` | 跑 `node tools/layers.mjs` |
+| 吊燈多靠近視線才收起來 | `src/veil.js` | `REACH` | |
 | 木頭、布料的顏色 | `src/house.js` | 開頭的 `C` | |
 | 木紋、石紋 | `src/paint.js` | | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
@@ -317,6 +323,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 | 沒有錯誤，但改了沒變化 | 瀏覽器用了舊檔，按 Ctrl+F5；或者改錯了 `house-…` 資料夾；或者瀏覽器記住了舊設定 |
 | 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 佈置 > 全部開燈 |
 | 光影怪怪的 | 忘了 `npm run bake` |
+| 有地方在閃 | 新加的東西和別的面貼在一起，跑 `node tools/layers.mjs` |
 | 改了模型的 `.json`，畫面卻沒變 | 忘了 `npm run pack` |
 
 **第二步，縮小範圍。** 一次只改一件事，改完就看。不確定是哪個修改弄壞的，就還原一半，再看壞不壞。
@@ -378,7 +385,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `pose` `life` | 姿勢、日常 |
-| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `sky` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、時間和天氣 |
+| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣 |
 | `guest` | 上傳的模型 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |

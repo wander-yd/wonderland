@@ -6,12 +6,15 @@ import { RANGE } from './light.js';
 import { bytes as unpack } from './bytes.js';
 import { mixInto } from './lamps/mix.js';
 import data, { count } from './light-data.js';
+import { MOST } from './veil.js';
+import { layered, spread, veil } from './layers.js';
+import LAYERS from './layers-data.js';
 
 const DARK = new Set(['glass', 'glow', 'contact']), made = new Map();
-const material = (name, sharp) => isSkin(name) ? skin(name, sharp) : made.get(name) ?? made.set(name, createMaterial(name, RANGE, sharp)).get(name);   // one of each, shared
+const material = (name, sharp) => made.get(name) ?? made.set(name, layered(isSkin(name) ? skin(name, sharp) : createMaterial(name, RANGE, sharp))).get(name);   // one of each, shared
 
-// light: { data, count }, four bytes for each vertex.
-export function drawShapes({ groups }, sharp, { data, count }) {
+// light: { data, count }, four bytes for each vertex. layers: a name in src/layers-data.js, for which surface lies on which.
+export function drawShapes({ groups, hung = [] }, sharp, { data, count }, layers) {
   const group = new THREE.Group(), bytes = unpack(data), lights = [];
   const total = Object.entries(groups).reduce((n, [k, g]) => n + (DARK.has(k) ? 0 : g.pos.length / 3), 0), fits = total === count;
   if (!fits) console.warn('The light is out of date. Run "npm run bake".');
@@ -26,6 +29,7 @@ export function drawShapes({ groups }, sharp, { data, count }) {
       const a = new THREE.BufferAttribute(fits ? bytes.slice(at * 4, (at + n) * 4) : new Uint8Array(n * 4).fill(90), 4, true);
       b.setAttribute('light', a); lights.push({ a, from: at, to: at + n }); at += n;
     }
+    b.setAttribute('layer', new THREE.BufferAttribute(spread(LAYERS[layers]?.[name] ?? [], g.nor, hung.filter(h => h.mat === name)), 4));
     b.setIndex(g.idx);
     const m = new THREE.Mesh(b, material(name, sharp)); m.name = name; m.userData.shared = true;
     if (name === 'glass') m.renderOrder = 2;
@@ -37,7 +41,7 @@ export function drawShapes({ groups }, sharp, { data, count }) {
 const BIG = new Set(['plaster', 'ceiling', 'floor']);      // drawn first, because they cover the most
 // The house, and a way to change its light: relight for a room's look, mix.switch for the lamps.
 export function drawHouse(house, sharp) {
-  const group = drawShapes(house, sharp, { data, count }), mix = mixInto(group.userData.lights, unpack(data));
+  const group = drawShapes(house, sharp, { data, count }, 'house'), mix = mixInto(group.userData.lights, unpack(data));
   for (const m of group.children) if (BIG.has(m.name)) m.renderOrder = -2;
   return { group, mix, relight: mix.relight };
 }
@@ -57,8 +61,8 @@ export function drawGlows(house) {
     if (!list.length) return;
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap(p => p.slice(0, 3)), 3)); b.setAttribute('size', new THREE.Float32BufferAttribute(list.map(p => p[3] ?? size), 1));
     const m = new THREE.PointsMaterial({ map, size: 1, color: new THREE.Color(1 * k, 0.6 * k, 0.26 * k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
-    m.onBeforeCompile = s => { s.uniforms.dots = clock.dots; s.vertexShader = s.vertexShader.replace('uniform float size;', 'attribute float size; uniform float dots;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz *= 1.0 - min(0.5, (0.12 + size * 0.2) / max(0.3, -mvPosition.z)); gl_Position = projectionMatrix * mvPosition;').replace('#include <logdepthbuf_vertex>', 'gl_PointSize *= dots;\n#include <logdepthbuf_vertex>'); };
+    m.onBeforeCompile = s => { s.uniforms.dots = clock.dots; s.uniforms.veil = veil; s.vertexShader = s.vertexShader.replace('uniform float size;', `attribute float size; uniform float dots; uniform vec3 veil[${MOST}];`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz *= 1.0 - min(0.5, (0.12 + size * 0.2) / max(0.3, -mvPosition.z)); gl_Position = projectionMatrix * mvPosition;').replace('#include <logdepthbuf_vertex>', `gl_PointSize *= dots; for (int i = 0; i < ${MOST}; i++) if (distance(position.xz, veil[i].xy) < 0.1) gl_PointSize *= 1.0 - veil[i].z;\n#include <logdepthbuf_vertex>`); };
     const p = new THREE.Points(b, m); p.renderOrder = 3; group.add(p);
   };
   // Each glow knows its lamp. One that is off waits far below.

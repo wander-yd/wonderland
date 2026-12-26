@@ -3,6 +3,7 @@ import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
 import { GROUND_Y, distToPath } from './world.js';
 import { buildKitchen } from './kitchen/kitchen.js';
+import { cords } from './veil.js';
 import { tubShapes } from './bath/tub.js';
 
 const C = {
@@ -18,7 +19,7 @@ export function buildHouse(world) {
   const kitchen = buildKitchen();
   decor(s); garland(festive, strings); lampShapes(s, glows, L.lamps); ground(s);
   // apart: what the house stops light with on its own; the kitchen adds its shut or open fridge
-  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive, marks: s.marks };
+  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive, marks: s.marks, hung: s.hung };
 }
 
 function walls(s, world) {
@@ -334,7 +335,7 @@ function decor(s) {
 export function lampShapes(s, glows, list) {
   const no = { shade: false }, bulb = (x, y, z, r) => s.puff(x - r, y - r, z - r, x + r, y + r, z + r, 'glow', 0xffd08a, 2, 7);
   for (const l of list) {
-    if (l.k === 'none') continue; const was = ['glow', 'shade'].map(m => [m, (s.groups[m]?.pos.length ?? 0) / 3]), done = () => { for (const [mat, from] of was) { const to = (s.groups[mat]?.pos.length ?? 0) / 3; if (to > from) s.marks.push({ s: l.s, mat, from, to }); } };
+    if (l.k === 'none') continue; const was = ['glow', 'shade'].map(m => [m, (s.groups[m]?.pos.length ?? 0) / 3]), done = () => { for (const [mat, from] of was) { const to = (s.groups[mat]?.pos.length ?? 0) / 3; if (to > from) s.marks.push({ s: l.s, mat, from, to }); } if (cords(l)) for (const mat in s.groups) { const to = s.groups[mat].pos.length / 3, from = all[mat] ?? 0; if (to > from) s.hung.push({ mat, from, to }); } }, all = Object.fromEntries(Object.entries(s.groups).map(([m, g]) => [m, g.pos.length / 3]));
     const [x, h, z] = l.at, b = L.FLOOR_Y[l.f], y = b + h, top = l.k === 'chandelier' || l.f ? roofAt(x) : (z > 10 && x > 6.4 && x < 7.4 ? 2.66 : 2.8);
     const cord = (from = y + 0.1) => s.box(x - 0.008, from, z - 0.008, x + 0.008, top, z + 0.008, 'plain', C.iron, no);
     const shade = (r0, r1, dy, hgt, col = 0xf2d6a2) => s.lathe(x, z, [[r0, y + dy], [r1, y + dy + hgt]], 'shade', col, 14);
