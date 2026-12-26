@@ -3,7 +3,7 @@ import { t } from './words.js';
 import { BRIGHT } from './bright.js';
 
 export function addSettings({ menu, quality, sound, size, bright }) {
-  const NOTE = { auto: '照現在的速度自動調整，變慢時才降低。', save: '每秒 30 格，省電、少發熱。', even: '每秒最多 60 格，清楚和順暢各半。', high: '最清楚，也最耗電。', custom: '逐項調，馬上看到分別。' };
+  const NOTE = { auto: '跟著速度自動調整。走動時不夠順就柔一點，站定後變回最清楚。', save: '每秒 30 格，省電、少發熱。', even: '每秒最多 60 格，清楚和順暢各半。', high: '最清楚，也最耗電。', custom: '逐項調，馬上看到分別。' };
   const mine = () => quality.mode === 'custom', now = k => () => quality.now[k], set = k => v => quality.set(k, v), add = item => menu.add({ tab: 'picture', ...item });
   add({ kind: 'slider', zh: '亮度', range: () => [BRIGHT.min, BRIGHT.max, BRIGHT.step], get: () => bright.now, set: bright.set, show: () => bright.now + '%' });
   add({ kind: 'button', zh: '亮度回到 100%', when: () => bright.now !== BRIGHT.plain, run: () => { bright.set(BRIGHT.plain); menu.refresh(); } });
