@@ -49,7 +49,8 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   }
 
   const fluff = far => Math.max(0, Math.min(1, (furry - far) / 0.6));      // it grows in as you come closer
-  function draw(line, near) { for (const o of outlines) o.visible = line; fur.show(near); }
+  // With a finish, his gills draw their own edge.
+  function draw(line, near) { for (const o of outlines) o.visible = line && !(finish.step && o.name.startsWith('gill')); fur.show(near); }
 
   function update(dt, player, camera, seated) {
     lens.updateMatrixWorld(); lens.getWorldDirection(way);
