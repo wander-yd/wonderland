@@ -249,6 +249,19 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 量過、圖也看過、覺得可以，才把新數字記下來：`node tools/clipping.mjs all 新衣服 all --save`。`--save` 會蓋掉舊記錄，不要用它來讓失敗的測試變綠。
 
+### 身體和東西的接觸：怎麼檢查
+
+頭進了燈罩、躺着沒靠到枕頭、手沒碰到書，這些不用等人看到。`node tools/contact.mjs` 讓每個人在全屋站、坐、躺、拿東西，量的是畫出來的形狀，不是走路時擋人的方塊。結果按原因分：
+
+- `stairs`：雙腳在同一級，兩條腿卻都彎着。這一種必須是零。
+- `stand`：站着時身體有一部分在東西裏。`none` 是那樣東西沒有擋人的方塊，`wide` 是身體比走路用的方塊寬，`low` 是矮得可以踩上去的東西。
+- `seats`：`head` 是後腦離後面的東西多少公分，`in` 是身體陷進家具多深。
+- `hold`：`gap` 是手離拿着的東西多少公分，`in` 是手陷進去多深。
+
+只看一個人、一種：`node tools/contact.mjs lotus seats`。它會列出最嚴重的地方和位置。目前的數字記在 `tests/contact.json`，變差了 `npm test` 就失敗。加了新座位或新佈置，圖也看過、覺得可以，才用 `--save` 記下來，不要用它來讓失敗的測試變綠。
+
+它看不到：換姿勢的中間、兩個人互相碰到、飄動的頭髮和布、佈置裏 `props()` 加的小東西。
+
 ## 姿勢、動作和日常
 
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
@@ -473,6 +486,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `clipping` | 手、手臂、頭髮、皮膚有沒有比上次穿得更深。失敗會寫是誰、哪套衣服、哪個動作 |
+| `contact` | 站在樓梯上腿有沒有彎，身體有沒有進到東西裏，頭有沒有靠到，手有沒有碰到拿着的東西 |
 | `pose` `life` | 姿勢、日常 |
 | `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
 | `guest` | 上傳的模型 |
