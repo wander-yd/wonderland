@@ -1,6 +1,6 @@
 // The new outfits. make(B) cuts one for any body (see bodyOf in tailor.js); heights are given by joint: -1 floor, 0 ankle, 1 knee, 2 top of the leg, 3 waist, 4 ribs, 5 shoulder, 6 neck.
 import { createWings } from '../lotus/wings.js';
-import { shell, sleeves, trousers, skirt, shoes, collar, sewn, tube, band, lump, join, ease, mix, add, range, X, Z, TAU } from './tailor.js';
+import { shell, sleeves, trousers, skirt, shoes, collar, sewn, tube, band, lump, join, ease, mix, add, sub, unit, range, X, Z, TAU } from './tailor.js';
 import { shade, light } from './paint.js';
 import { refit } from './refit.js';
 
@@ -162,9 +162,25 @@ function apron(B) {
   ];
 }
 
+// Small things from Andrew's pictures: a thin headband with two feelers, a plain choker, and the gown's heels with lacing round a bare ankle.
+async function butterfly(B) {
+  const black = '#2a2730', weigh = () => [['head', 1]], [x0, y0, z0] = B.J('head'), [high, half, wide = half * 1.1] = B.skull, mid = high * 0.42, W = wide + 0.002, H = high - mid + 0.003;
+  const arc = a => [[x0 + Math.sin(a) * W, y0 + mid + Math.cos(a) * H, z0 - 0.004 + 0.012 * Math.cos(a)], unit([Math.sin(a) / W, Math.cos(a) / H, 0])], hoop = band({ path: range(-1.72, 1.72, 48).map(arc), wide: t => 0.013 - 0.007 * Math.abs(t * 2 - 1) ** 3, lift: 0.001, thick: 0.004, weigh });
+  // Up and to the side, then forward, thinner to the tip.
+  const feeler = s => { const [[px, py, pz]] = arc(0.13 * s), at = t => [px + s * (0.012 * t + 0.078 * t * t), py + 0.085 * Math.sin(t * 1.9), pz + 0.020 * t + 0.070 * t * t]; return tube({ n: 8, weigh, rings: range(0, 1, 16).map(t => { const way = unit(sub(at(Math.min(1, t + 0.02)), at(t - 0.02))), z = unit([-way[2], 0, way[0]]), x = [way[1] * z[2] - way[2] * z[1], way[2] * z[0] - way[0] * z[2], way[0] * z[1] - way[1] * z[0]], r = 0.0026 - 0.0018 * t; return { c: at(t), x, z, w: r, f: r, b: r, p: 2 }; }) }); };
+  const T = B.throat ?? B.wide(B.neck).map(v => v * 0.75), y = B.neck + 0.030, choker = collar(B, { top: y + 0.0085, low: y - 0.0085, rows: 4, shape: [[y - 0.01, T[0] + 0.003, T[1] + 0.003, -T[2] + 0.003, 0], [y + 0.01, T[0] + 0.0025, T[1] + 0.0025, -T[2] + 0.0025, 0]], weigh: () => [['neck', 0.8], ['chest', 0.2]] });
+  const a = B.J('footL'), kn = B.J('lowerLegL'), up = B.h(0.36), low = a[1] + 0.004, { w, f, b } = B.foot;
+  const lace = (side, path, wide = 0.0085) => band({ path: path.map(([u, y]) => { const k = (y - a[1]) / (kn[1] - a[1]), [o, i, g, h] = B.legSize(Math.max(0, k)), s = Math.sin(u), c = Math.cos(u); return [[(mix(a[0], kn[0], k) + s * ((s > 0 ? o : i) + 0.002)) * side, y, mix(a[2], kn[2], k) + c * ((c > 0 ? g : h) + 0.002)], unit([s * side, 0, c])]; }), wide, lift: 0.001, thick: 0.0015, weigh: B.footWeigh(side) });
+  const laces = join([1, -1].flatMap(s => [lace(s, range(0, TAU, 33).map(u => [u, up]), 0.011), ...[0, Math.PI].flatMap(turn => [1, -1].map(d => lace(s, range(-1, 1, 25).map(t => [turn + d * t * 1.45, mix(low, up, (t + 1) / 2)]))))]));
+  const skin = { skin: true, line: 0.0011, ink: 0x4a2f2c, under: 0.003, cut: shoes(B, { to: B.h(0.45), shape: [[0.004, w * 0.80, f - 0.014, b - 0.010], [a[1] * 0.45, w * 0.80, f * 0.70, b - 0.008], [a[1], w * 0.72, f * 0.34, b * 0.80], ...[0.12, 0.45].map(t => { const l = B.legSize(t); return [B.h(t), Math.max(l[0], l[1]) - 0.001, l[2] - 0.001, l[3] - 0.001]; })] }) };
+  const pumps = await refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her-gown', pieces: ['lotus/six/gown'], pick: p => (p.name === 'satin' || p.name === 'silver') && (b => /^(foot|toe)/.test(b)), slot: () => 'shoes' }, B);
+  return [...as('head', { cut: hoop, color: black, line: 0.0008 }, { cut: join([feeler(1), feeler(-1)]), color: black, line: 0 }), ...as('neck', { cut: choker, color: black, line: 0.0009 }), ...as('shoes', skin, { cut: laces, color: black, line: 0 }), ...pumps];
+}
+
 // Modelled outfits, altered to fit whoever wears them ----------------------------------------------------------------------
-// slot(part, bone, y): where each loose piece of a part goes, by the bone most of it hangs on and how high its middle is.
+// slot(part, bone, y, set, x): where each loose piece of a part goes, by the bone most of it hangs on and where its middle is.
 const low = (bone, y, hips = 0.88) => /^(foot|toe)/.test(bone) ? 'shoes' : /^(upperLeg|lowerLeg|skirt)/.test(bone) || bone === 'hips' && y < hips ? 'bottom' : null;
+const side = (slot, x) => slot + (x > 0 ? 'L' : 'R');
 const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit', 'flow', 'skin']), arms = /^(hand|lowerArm|upperArm)/, body = b => !/^(head|hair|ahoge)/.test(b);
 const jacket = B => refit({ who: 'wander', art: 'wander/', bones: 'wander/wander', pieces: ['wander/wander'], pick: p => !HEAD.has(p.name) && (p.name === 'neck' ? { skin: true, test: (b, x, y) => y < 1.47 } : p.name === 'flat' ? (b, x, y) => body(b) && y < 1.5 : true),
   slot: (n, b, y) => n === 'gloss' ? 'neck' : n === 'neck' || n === 'shirt' ? 'top' : n === 'leg' || n === 'plain' ? 'bottom' : low(b, y) ?? 'outer' }, B);
@@ -172,24 +188,26 @@ const uniform = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her'
   slot: (n, b, y) => n === 'skin' ? 'skin' : n === 'bow' ? 'neck' : n === 'sock' || /^lowerLeg/.test(b) ? 'legs' : n === 'skirt' ? 'bottom' : low(b, y, 0.95) ?? 'top' }, B);
 // Metachan has wings already, and one pair of them is enough. The gloves cover the hands of whoever wears them, see `gloves` below.
 const gown = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her-gown', pieces: ['lotus/six/gown'], carry: B.winged ? undefined : /^(wing|tail)[LR]$/, pick: p => p.name === 'wing' ? !B.winged : p.name === 'satin' ? b => !/^hand/.test(b) : !B.winged || p.name !== 'stroke' || (b => !/^(wing|tail)/.test(b)),
-  slot: (n, b, y) => /^(wing|tail)/.test(b) ? 'back' : b === 'head' ? 'head' : /^(hand|lowerArm)/.test(b) ? 'hands' : /^lowerLeg/.test(b) ? 'shoes' : ['silver', 'drape', 'under'].includes(n) && b === 'hips' ? 'bottom' : low(b, y, 1.0) ?? 'top' }, B);
+  slot: (n, b, y, set, x) => /^(wing|tail)/.test(b) ? 'back' : b === 'head' ? 'head' : /^(hand|lowerArm)/.test(b) ? side('hand', x) : /^lowerLeg/.test(b) ? 'shoes' : ['silver', 'drape', 'under'].includes(n) && b === 'hips' ? 'bottom' : low(b, y, 1.0) ?? 'top' }, B);
 const dress = B => refit({ who: 'metachan', art: 'metachan/', bones: 'metachan/base', pieces: ['metachan/dress'], pick: p => p.name === 'skin' ? 'skin' : true,
   slot: (n, b, y) => n === 'skin' || /^lowerLeg/.test(b) ? 'shoes' : n === 'skirt' ? 'bottom' : low(b, y, 1.0) ?? 'top' }, B);
 // Off the shoulder on Daisy; everyone else wears a black top and leggings under it.
-const hoodie = async B => [...as('top', { cut: shell(B, { top: top(B) - 0.004, hem: B.h(2.2), loose: [[2, 0.003, 0.003, -0.003], [6, 0.003, 0.004, -0.003]] }), color: '#2b2530', under: 0.006, line: 0.0012 }, roll(B, '#2b2530', 0.016, 0)), ...as('legs', tights(B, '#2b2530')), ...await refit({ who: 'daisy', art: 'daisy-home/', bones: 'daisy-home/base', pieces: ['daisy-home/hoodie', 'daisy-home/legwear', 'daisy-home/boots'], sleeve: 'sleeve', pick: p => p.name === 'net' ? false : p.name === 'lace' ? (b, x, y) => y < 0.5 : true,
-  slot: (n, b, y, set) => set === 1 ? 'legs' : set === 2 ? 'shoes' : 'outer' }, B)];
+const hoodie = async B => [...as('top', { cut: shell(B, { top: top(B) - 0.004, hem: B.h(2.2), loose: [[2, 0.003, 0.003, -0.003], [6, 0.003, 0.004, -0.003]] }), color: '#2b2530', under: 0.006, line: 0.0012 }, roll(B, '#2b2530', 0.016, 0)), ...as('legs', tights(B, '#2b2530')), ...await refit({ who: 'daisy', art: 'daisy-home/', bones: 'daisy-home/base', pieces: ['daisy-home/hoodie', 'daisy-home/legwear', 'daisy-home/boots'], sleeve: 'sleeve', pick: p => p.name === 'lace' ? (b, x, y) => y < 0.5 : true,
+  slot: (n, b, y, set, x) => set === 1 ? side('leg', x) : set === 2 ? 'shoes' : 'outer' }, B)];
 
 // The closet, in the order of the menu. slots: the names of its pieces, by slot. also: other slots that a piece fills. room: how far hair keeps off beyond the body. moves: what makes bones of its own move, given { bones, at }: { update(dt, folded, calm) }. gloves: their colour, drawn over the wearer's own hands.
 export const OUTFITS = {
-  jacket: { zh: '機能外套', slots: { neck: '耳罩耳機', outer: '機能外套', top: '條紋背心', bottom: '工裝褲', shoes: '厚底球鞋' }, room: 0.030, make: jacket },
-  hoodie: { zh: '長版連帽外套', slots: { outer: '長版連帽外套', top: '黑色內搭', legs: '黑色褲襪', shoes: '厚底短靴' }, room: 0.030, make: hoodie },
-  uniform: { zh: '校服', slots: { neck: '藍色蝴蝶結', top: '西裝外套與襯衫', bottom: '百褶裙', legs: '及膝襪', shoes: '樂福鞋' }, room: 0, make: uniform },
-  gown: { zh: '燕尾蝶禮服', slots: { head: '觸角髮箍', top: '蝴蝶馬甲', bottom: '燕尾長裙', shoes: '蝴蝶高跟鞋', hands: '黑色長手套', back: '蝴蝶翅膀' }, room: 0.010, gloves: '#2c2a30', moves: fig => fig.bones.wingL && createWings(fig), make: gown },
-  dress: { zh: '白裙與短披肩', slots: { top: '白色短披肩', bottom: '白色長裙', shoes: '金邊涼鞋' }, room: 0.030, make: dress },
-  knit: { zh: '居家毛衣', slots: { top: '粗針毛衣', bottom: '居家長褲', shoes: '毛氈拖鞋' }, room: 0.016, make: knit },
-  coat: { zh: '冬日大衣', slots: { neck: '紫色圍巾', outer: '羊毛大衣', bottom: '窄管褲', shoes: '綁帶長靴' }, room: 0.026, make: coat },
-  yukata: { zh: '蝶紋浴衣', slots: { top: '蝶紋浴衣', shoes: '足袋與草履' }, also: { top: ['bottom'] }, room: 0.012, make: yukata },
-  pyjamas: { zh: '星月睡衣', slots: { top: '星月睡衣', bottom: '星月睡褲', shoes: '毛毛拖鞋' }, room: 0.014, make: pyjamas },
-  reading: { zh: '開襟衫與長裙', slots: { neck: '酒紅領結', outer: '開襟衫', top: '白襯衫', bottom: '格紋長裙', legs: '深色褲襪', shoes: '瑪莉珍鞋' }, room: 0.018, make: reading },
-  apron: { zh: '廚房圍裙', slots: { outer: '亞麻圍裙', top: '格子襯衫', bottom: '牛仔褲', shoes: '室內鞋' }, room: 0.018, make: apron },
+  jacket: { zh: '機能外套', slots: { neck: '耳罩耳機', outer: '機能外套', top: '條紋背心', bottom: '工裝褲', shoes: '厚底球鞋' }, shape: { outer: { hem: 1.86, arm: true }, top: { hem: 1.79 }, bottom: { hem: 0.08, legs: true } }, room: 0.030, make: jacket },
+  hoodie: { zh: '長版連帽外套', slots: { outer: '長版連帽外套', top: '黑色內搭', legs: '黑色褲襪', legL: '綁帶與護膝', legR: '綁帶、護膝與網襪', shoes: '厚底短靴' }, shape: { outer: { hem: 0.11, arm: true }, top: { hem: 2.2 }, legs: { hem: -0.28, legs: true } }, room: 0.030, make: hoodie },
+  uniform: { zh: '校服', slots: { neck: '藍色蝴蝶結', top: '西裝外套與襯衫', bottom: '百褶裙', legs: '及膝襪', shoes: '樂福鞋' }, shape: { top: { hem: 2.17, arm: true }, bottom: { hem: 0.96 }, legs: { sock: 0.83 } }, room: 0, make: uniform },
+  gown: { zh: '燕尾蝶禮服', slots: { head: '觸角髮箍', top: '蝴蝶馬甲', bottom: '燕尾長裙', shoes: '蝴蝶高跟鞋', handL: '黑色長手套', handR: '黑色長手套', back: '蝴蝶翅膀' }, shape: { top: { hem: 2.71 }, bottom: { hem: -0.8 } }, room: 0.010, gloves: '#2c2a30', moves: fig => fig.bones.wingL && createWings(fig), make: gown },
+  dress: { zh: '白裙與短披肩', slots: { top: '白色短披肩', bottom: '白色長裙', shoes: '金邊涼鞋' }, shape: { top: { hem: 2.14 }, bottom: { hem: 0.06 } }, room: 0.030, make: dress },
+  knit: { zh: '居家毛衣', slots: { top: '粗針毛衣', bottom: '居家長褲', shoes: '毛氈拖鞋' }, shape: { top: { hem: 2.24, arm: true }, bottom: { hem: 0, legs: true } }, room: 0.016, make: knit },
+  coat: { zh: '冬日大衣', slots: { neck: '紫色圍巾', outer: '羊毛大衣', bottom: '窄管褲', shoes: '綁帶長靴' }, shape: { outer: { hem: 0.82, arm: true }, bottom: { hem: 0.33, legs: true } }, room: 0.026, make: coat },
+  yukata: { zh: '蝶紋浴衣', slots: { top: '蝶紋浴衣', shoes: '足袋與草履' }, also: { top: ['bottom'] }, shape: { top: { hem: 0.06, arm: true } }, room: 0.012, make: yukata },
+  pyjamas: { zh: '星月睡衣', slots: { top: '星月睡衣', bottom: '星月睡褲', shoes: '毛毛拖鞋' }, shape: { top: { hem: 2.2, arm: true }, bottom: { hem: -0.17, legs: true } }, room: 0.014, make: pyjamas },
+  reading: { zh: '開襟衫與長裙', slots: { neck: '酒紅領結', outer: '開襟衫', top: '白襯衫', bottom: '格紋長裙', legs: '深色褲襪', shoes: '瑪莉珍鞋' }, shape: { outer: { hem: 2.13, arm: true }, top: { hem: 2.9 }, bottom: { hem: 0.42 }, legs: { hem: -0.28, legs: true } }, room: 0.018, make: reading },
+  apron: { zh: '廚房圍裙', slots: { outer: '亞麻圍裙', top: '格子襯衫', bottom: '牛仔褲', shoes: '室內鞋' }, shape: { outer: { hem: 1.25 }, top: { hem: 2.3, arm: true }, bottom: { hem: -0.06, legs: true } }, room: 0.018, make: apron },
+  // Not a whole outfit: single pieces only.
+  butterfly: { zh: '蝴蝶配件', single: true, slots: { head: '觸角細髮箍', neck: '黑色頸圈', shoes: '綁帶蝴蝶高跟鞋' }, make: butterfly },
 };

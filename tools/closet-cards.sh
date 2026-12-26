@@ -9,3 +9,12 @@ os.makedirs('src/wardrobe/pictures', exist_ok=True)
 for f in glob.glob(sys.argv[1] + '/*.jpg'):
     who, outfit, _ = os.path.basename(f).split('-'); Image.open(f).resize((180, 300), Image.LANCZOS).save(f'src/wardrobe/pictures/{who}-{outfit}.webp', quality=78, method=6)
 P
+# One picture of each piece on its own: src/wardrobe/pictures/pieces/<slot>-<outfit>.webp.
+rm -f "$out"/*
+node tools/closet.cjs "$out" lotus:pieces > /dev/null && python3 - "$out" <<'P'
+import sys, glob, os, re
+from PIL import Image
+os.makedirs('src/wardrobe/pictures/pieces', exist_ok=True)
+for f in glob.glob(sys.argv[1] + '/*.jpg'):
+    slot, outfit = re.match(r'lotus-(\w+)=(.+)-\w+\.jpg', os.path.basename(f)).groups(); Image.open(f).resize((180, 180), Image.LANCZOS).save(f'src/wardrobe/pictures/pieces/{slot}-{outfit}.webp', quality=78, method=6)
+P

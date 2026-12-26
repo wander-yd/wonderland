@@ -1,16 +1,16 @@
 // The measures clothes are made to, for each figure: taken from its own model, at the size it was modelled in.
 // torso: [height, half width, front, back]. arm: [0 shoulder .. 2 wrist, half width, front, back]. leg: [0 ankle .. 2 top, out, in, front, back].
-// head: how high the head bone is in the model. skull: how high the top of the hair is above it, and half its width there. winged: has wings of its own. skin: the colour of its skin. foot: half width, length in front of the ankle and behind it.
+// head: how high the head bone is in the model. skull: how high the top of the hair is above it, half its width there, and half its width beside the ears. throat: half width, front and back of the neck, 3 cm above its foot. winged: has wings of its own. skin: the colour of its skin. foot: half width, length in front of the ankle and behind it.
 const ARM = [[0, 0.036, 0.040, 0.042], [0.5, 0.030, 0.034, 0.034], [1, 0.027, 0.029, 0.030], [1.4, 0.027, 0.029, 0.030], [2, 0.019, 0.022, 0.022]];
 const LEG = [[0, 0.030, 0.027, 0.030, 0.036], [0.4, 0.040, 0.029, 0.024, 0.052], [0.7, 0.047, 0.033, 0.030, 0.058], [1, 0.041, 0.038, 0.046, 0.044], [1.5, 0.055, 0.050, 0.067, 0.048], [2, 0.063, 0.060, 0.075, 0.068]];
 const wider = (rows, k) => rows.map(([a, ...r]) => [a, ...r.map(v => v * k)]);
 export const BODIES = {
-  wander: { head: 1.529, skull: [0.238, 0.123], skin: '#edd1c2', arm: wider(ARM, 1.22), leg: wider(LEG, 1.16), foot: { w: 0.046, f: 0.180, b: 0.072 },
+  wander: { head: 1.529, skull: [0.238, 0.123, 0.134], throat: [0.039, 0.021, -0.050], skin: '#edd1c2', arm: wider(ARM, 1.22), leg: wider(LEG, 1.16), foot: { w: 0.046, f: 0.180, b: 0.072 },
     torso: [[1.485, 0.058, 0.020, -0.085], [1.455, 0.080, 0.030, -0.100], [1.43, 0.135, 0.045, -0.112], [1.40, 0.166, 0.060, -0.120], [1.35, 0.168, 0.078, -0.124], [1.24, 0.160, 0.095, -0.120], [1.12, 0.150, 0.096, -0.110], [1.00, 0.148, 0.096, -0.108], [0.92, 0.155, 0.096, -0.116], [0.84, 0.160, 0.094, -0.114], [0.78, 0.160, 0.088, -0.106]] },
-  lotus: { head: 1.411, skull: [0.249, 0.118], skin: '#f8e1d2', arm: ARM, leg: LEG, foot: { w: 0.036, f: 0.148, b: 0.050 },
+  lotus: { head: 1.411, skull: [0.249, 0.118, 0.139], throat: [0.031, 0.029, -0.024], skin: '#f8e1d2', arm: ARM, leg: LEG, foot: { w: 0.036, f: 0.148, b: 0.050 },
     torso: [[1.385, 0.042, 0.032, -0.045], [1.36, 0.066, 0.042, -0.055], [1.335, 0.112, 0.060, -0.062], [1.31, 0.133, 0.080, -0.068], [1.26, 0.125, 0.110, -0.072], [1.20, 0.118, 0.126, -0.070], [1.12, 0.108, 0.113, -0.062], [1.05, 0.116, 0.111, -0.070], [0.98, 0.138, 0.114, -0.090], [0.90, 0.150, 0.114, -0.100], [0.82, 0.152, 0.108, -0.098]] },
-  daisy: { head: 1.451, skull: [0.206, 0.092], skin: '#a38073', arm: ARM, leg: LEG, foot: { w: 0.043, f: 0.142, b: 0.072 },
+  daisy: { head: 1.451, skull: [0.206, 0.092, 0.127], throat: [0.026, 0.019, -0.034], skin: '#a38073', arm: ARM, leg: LEG, foot: { w: 0.043, f: 0.142, b: 0.072 },
     torso: [[1.425, 0.036, 0.030, -0.045], [1.40, 0.062, 0.038, -0.052], [1.375, 0.098, 0.050, -0.058], [1.35, 0.116, 0.064, -0.061], [1.30, 0.108, 0.098, -0.063], [1.25, 0.101, 0.115, -0.060], [1.18, 0.088, 0.102, -0.050], [1.12, 0.086, 0.100, -0.044], [1.05, 0.106, 0.104, -0.052], [0.97, 0.127, 0.099, -0.070], [0.90, 0.130, 0.095, -0.066]] },
-  metachan: { winged: true, head: 1.415, skull: [0.186, 0.089], skin: '#fae3d1', arm: ARM, leg: LEG, foot: { w: 0.035, f: 0.137, b: 0.045 },
+  metachan: { winged: true, head: 1.415, skull: [0.186, 0.089, 0.098], throat: [0.026, 0.023, -0.024], skin: '#fae3d1', arm: ARM, leg: LEG, foot: { w: 0.035, f: 0.137, b: 0.045 },
     torso: [[1.41, 0.036, 0.030, -0.038], [1.385, 0.058, 0.038, -0.048], [1.355, 0.098, 0.052, -0.060], [1.32, 0.127, 0.073, -0.070], [1.27, 0.125, 0.110, -0.072], [1.21, 0.119, 0.124, -0.070], [1.12, 0.101, 0.109, -0.062], [1.04, 0.103, 0.108, -0.062], [0.96, 0.127, 0.110, -0.085], [0.88, 0.147, 0.110, -0.100], [0.80, 0.150, 0.106, -0.098]] },
 };

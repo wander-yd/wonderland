@@ -1,20 +1,22 @@
-// What is worn under pieces from the closet: a plain top, shorts and socks, always there and never see-through, and the skin of arms and legs.
+// What is worn under pieces from the closet: a T-shirt, shorts and socks, always there and never see-through, and the skin of arms and legs.
 // It is cut in zones, so that closet.js can leave out what is covered.
 import { shell, sleeves, trousers, shoes, mix } from './tailor.js';
 
-const COTTON = '#e9e4dc', plain = () => {};
+const SHIRT = '#8792a8', SHORTS = '#3d4356', SOCK = '#e9e4dc', plain = () => {};
 export function under(B) {
-  const a = B.h(0), { w, f, b } = B.foot, l = B.legSize(0.3), arm = size => ({ skin: true, size });
+  const a = B.h(0), { w, f, b } = B.foot, l = B.legSize(0.3);
   // Arms and legs are one tube each, cut across: a zone ends where the next begins.
   const cut = (c, test) => { const idx = []; for (let i = 0; i < c.idx.length; i += 3) if (test(c.pos[c.idx[i]])) idx.push(c.idx[i], c.idx[i + 1], c.idx[i + 2]); return { ...c, idx }; };
-  const arms = sleeves(B, { to: 1.99, size: [[0, -0.004], [2, 0.0]] }), elbow = B.J('lowerArmL')[1], legs = trousers(B, { top: B.h(2.2), hem: a - 0.02, size: [[0, -0.002], [2, -0.002]], loose: -0.002 }), knee = B.knee, short = B.h(1.62);
+  const arms = sleeves(B, { to: 1.99, size: [[0, -0.004], [2, 0.0]] }), elbow = B.J('lowerArmL')[1], bare = mix(B.J('upperArmL')[1], elbow, 0.5), legs = trousers(B, { top: B.h(2.2), hem: a - 0.02, size: [[0, -0.002], [2, -0.002]], loose: -0.002 }), knee = B.knee, short = B.h(1.5), sock = B.h(0.24);
   return [
-    { zone: 'chest', color: COTTON, draw: plain, line: 0.0011, cut: shell(B, { top: B.h(5.72), hem: B.h(2.5), loose: [[2, 0.002, 0.002, -0.002], [6, 0.002, 0.002, -0.002]] }) },
+    { zone: 'chest', color: SHIRT, draw: plain, line: 0.0011, cut: shell(B, { top: B.neck - 0.004, hem: B.h(2.5), loose: [[2, 0.010, 0.008, -0.008], [4, 0.007, 0.005, -0.006], [6, 0.004, 0.004, -0.004]] }) },
+    { zone: 'sleeve', color: SHIRT, draw: plain, line: 0.0011, cut: sleeves(B, { to: 0.62, rows: 14, size: [[0, 0.006], [0.62, 0.012]] }) },
     { zone: 'chest', skin: true, line: 0, cut: shell(B, { top: B.neck + 0.012, hem: B.h(5.4), rows: 10, loose: [[5, -0.001, -0.001, 0.001], [6, 0, 0, 0]] }) },
-    { zone: 'hips', color: COTTON, shade: [0.72, 0.70, 0.76], draw: plain, line: 0.0011, cut: trousers(B, { top: B.h(3) + 0.01, hem: short, size: [[1, 0.006], [2, 0.004], [3, 0.002]], loose: 0.003 }) },
-    { zone: 'upperArm', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(arms, p => p[1] >= elbow) }, { zone: 'lowerArm', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(arms, p => p[1] < elbow) },
-    { zone: 'thigh', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] >= knee) }, { zone: 'calf', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] < knee) },
-    { zone: 'foot', color: COTTON, draw: plain, line: 0.0011, cut: shoes(B, { to: B.h(0.3), shape: [[0, w * 0.86, f - 0.012, b - 0.008], [mix(0, a, 0.45), w * 0.86, f * 0.74, b - 0.004], [a, w * 0.76, f * 0.35, b * 0.84], [B.h(0.3), l[0] + 0.002, l[2] + 0.002, l[3] + 0.002]] }) },
+    { zone: 'hips', color: SHORTS, draw: plain, line: 0.0011, cut: trousers(B, { top: B.h(3) + 0.01, hem: short, size: [[1, 0.020], [2, 0.008], [3, 0.003]], loose: 0.005 }) },
+    { zone: 'upperArm', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(arms, p => p[1] >= elbow && p[1] < bare) }, { zone: 'shoulder', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(arms, p => p[1] >= bare) }, { zone: 'lowerArm', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(arms, p => p[1] < elbow) },
+    { zone: 'lap', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] >= short + 0.02 && p[1] < B.h(1.95)) },
+    { zone: 'thigh', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] >= knee && p[1] < short + 0.03) }, { zone: 'calf', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] < knee && p[1] >= sock) }, { zone: 'ankle', skin: true, line: 0.0011, ink: 0x4a2f2c, cut: cut(legs, p => p[1] < sock) },
+    { zone: 'foot', color: SOCK, draw: plain, line: 0.0011, cut: shoes(B, { to: B.h(0.3), shape: [[0, w * 0.86, f - 0.012, b - 0.008], [mix(0, a, 0.45), w * 0.86, f * 0.74, b - 0.004], [a, w * 0.76, f * 0.35, b * 0.84], [B.h(0.3), l[0] + 0.002, l[2] + 0.002, l[3] + 0.002]] }) },
   ];
 }
 
@@ -31,4 +33,9 @@ export function covered(B, cuts) {
   }); } }
   const full = (z, n = SLICES * WAYS) => (seen.get(z)?.size ?? 0) >= n * 0.92, out = new Set(['chest', 'hips', 'upperArm', 'lowerArm', 'thigh', 'calf'].filter(z => full(z)));
   if (full('skirt')) out.add('thigh'); if (full('long')) out.add('calf'); if (full('foot', WAYS)) out.add('foot'); return out;
+}
+// Which zones show, given the zones that are covered and whether what is worn below brings its own lining.
+export function shown(covers, lined) {
+  const out = new Set(['chest', 'sleeve', 'hips', 'upperArm', 'lowerArm', 'thigh', 'calf', 'foot'].filter(z => !covers.has(z)));
+  if (!out.has('chest') || !out.has('upperArm')) out.delete('sleeve'); if (out.has('upperArm') && !out.has('sleeve')) out.add('shoulder'); if (out.has('calf') && !out.has('foot')) out.add('ankle'); if (covers.has('hips') && !covers.has('thigh')) { if (lined) out.add('lap'); else out.add('hips'); } return out;
 }
