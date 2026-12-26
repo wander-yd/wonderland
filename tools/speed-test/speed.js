@@ -31,7 +31,28 @@ function draw(face, pose) {
 let clock = 0; const now = () => (clock = Math.max(clock + 1, Math.round(performance.now())));
 const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
+// Two trackers at the same moment, each in a worker of its own, so that a phone with several cores needn't take them in turn.
+// A worker made from text keeps this page's security rule; one loaded from an address would not.
+const WORKER = `const load = import(BASE + 'mediapipe/vision_bundle.mjs');
+onmessage = async ({ data }) => { try {
+  if (data.kind) { const { FilesetResolver, FaceLandmarker, PoseLandmarker } = await load, files = await FilesetResolver.forVisionTasks(BASE + 'mediapipe'), base = { runningMode: 'VIDEO', baseOptions: { modelAssetPath: BASE + 'models/' + data.kind + '.task', delegate: 'CPU' } };
+    self.t = data.kind === 'face' ? await FaceLandmarker.createFromOptions(files, { ...base, numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true }) : await PoseLandmarker.createFromOptions(files, { ...base, numPoses: 1 }); postMessage({ ready: true }); return; }
+  const a = performance.now(), r = self.t.detectForVideo(data.picture, data.at); data.picture.close(); postMessage({ ms: performance.now() - a, faceLandmarks: r.faceLandmarks, landmarks: r.landmarks });
+} catch (e) { postMessage({ error: String(e.message ?? e) }); } };`;
+async function together(name, kinds, seconds) {
+  say(`第 ${list.length + 1} 項，共 ${TESTS.length} 項。正在準備：${name}……第一次要等一會，請不要離開`); const url = URL.createObjectURL(new Blob([`const BASE = ${JSON.stringify(new URL('.', import.meta.url).href)};${WORKER}`], { type: 'text/javascript' })), all = [];
+  try {
+    const ask = (w, m, move = []) => new Promise((yes, no) => { w.onmessage = ({ data }) => data.error ? no(new Error(data.error)) : yes(data); w.onerror = e => no(new Error(e.message || 'worker')); w.postMessage(m, move); });
+    for (const kind of kinds) { const w = new Worker(url); all.push(w); await ask(w, { kind }); }
+    const got = {}, sums = {}; let over = false; const from = performance.now() + 700;                                                 // the first ones don't count
+    const clocked = async (w, kind) => { const s = sums[kind] = { n: 0, found: 0, times: [] }; while (!over) { const picture = await createImageBitmap(small), r = await ask(w, { picture, at: now() }, [picture]); got[kind] = r; if (performance.now() < from) continue; s.n++; s.times.push(r.ms); const p = r.landmarks?.[0]; if (kind === 'face' ? r.faceLandmarks.length : p && (still ? [11, 12] : [11, 12, 13, 14]).every(i => p[i].visibility > 0.5)) s.found++; } };
+    grab(); const work = all.map((w, i) => clocked(w, kinds[i])), fail = Promise.all(work); fail.catch(() => { over = true; }); let told = -1;
+    while (!over && performance.now() - from < seconds * 1000) { if (document.hidden) { over = true; throw new Error('hidden'); } await tick(); grab(); draw(got.face, got.pose); const left = Math.ceil(seconds - (performance.now() - from) / 1000); if (left !== told) { told = left; say(`第 ${list.length + 1} 項，共 ${TESTS.length} 項。${name}：還有 ${Math.max(0, Math.min(seconds, left))} 秒`); } }
+    const real = (performance.now() - from) / 1000; over = true; await fail; return kinds.map(k => ({ name: `${name}：${k === 'face' ? '臉和頭' : '手臂'}`, ms: middle(sums[k].times), rate: sums[k].n / real, found: sums[k].found / sums[k].n, real: sums[k].n / real }));
+  } finally { for (const w of all) w.terminate(); URL.revokeObjectURL(url); }
+}
 async function run(name, kinds, delegate, seconds, each) {
+  if (delegate === 'side by side') { const [face, pose] = await together(name, kinds, seconds); return { ...face, name, rate: Math.min(face.rate, pose.rate), found: Math.min(face.found, pose.found), both: [face, pose] }; }
   say(`${each ? '' : `第 ${list.length + 1} 項，共 ${TESTS.length} 項。`}正在準備：${name}……第一次要等一會，請不要離開`); await tick(); const by = {}; for (const k of kinds) by[k] = await tracker(k, delegate);
   for (let i = 0; i < 5; i++) { await tick(); grab(); for (const k of kinds) by[k].detectForVideo(small, now()); }                          // the first ones are always slow
   const times = [], from = performance.now(); let found = 0, told = 0, part = [];
@@ -42,14 +63,14 @@ async function run(name, kinds, delegate, seconds, each) {
   }
   const ms = middle(times); return { name, ms, rate: 1000 / ms, found: found / times.length, real: times.length / seconds };
 }
-const TESTS = [['臉和頭', ['face'], 'GPU'], ['手臂', ['pose'], 'GPU'], ['臉、頭和手臂', ['face', 'pose'], 'GPU'], ['臉、頭和手臂（不用顯示晶片）', ['face', 'pose'], 'CPU'], ['臉和頭（不用顯示晶片）', ['face'], 'CPU']];
+const TESTS = [['臉和頭', ['face'], 'GPU'], ['手臂', ['pose'], 'GPU'], ['臉、頭和手臂', ['face', 'pose'], 'GPU'], ['臉、頭和手臂（不用顯示晶片）', ['face', 'pose'], 'CPU'], ['臉和頭（不用顯示晶片）', ['face'], 'CPU'], ['手臂（不用顯示晶片）', ['pose'], 'CPU'], ['臉和手臂同時跑', ['face', 'pose'], 'side by side']];
 const list = []; let heat = [], source = '';
 function show() {
-  $('rows').replaceChildren(...list.map(r => { const tr = document.createElement('tr'); for (const t of r.bad ? [r.name, '不能用', '', ''] : [r.name, `${r.rate.toFixed(0)} 次`, `${(r.ms / 1000).toFixed(2)} 秒`, `${Math.round(r.found * 100)}%`]) tr.append(Object.assign(document.createElement('td'), { textContent: t })); return tr; }));
-  const both = Math.max(0, ...list.slice(2, 4).map(r => r.rate ?? 0)), v = $('verdict'), lost = list.every(r => !(r.found >= 0.5)); v.className = both >= 25 && !lost ? '' : both >= 14 && !lost ? 'mid' : 'slow';
+  $('rows').replaceChildren(...list.map(r => { const tr = document.createElement('tr'); for (const t of r.bad ? [r.name, '不能用', '', ''] : r.both ? [r.name, r.both.map(b => b.rate.toFixed(0)).join('／') + ' 次', '', `${Math.round(r.found * 100)}%`] : [r.name, `${r.rate.toFixed(0)} 次`, `${(r.ms / 1000).toFixed(2)} 秒`, `${Math.round(r.found * 100)}%`]) tr.append(Object.assign(document.createElement('td'), { textContent: t })); return tr; }));
+  const both = Math.max(0, ...list.filter((r, i) => TESTS[i][1].length > 1).map(r => r.rate ?? 0)), v = $('verdict'), lost = list.every(r => !(r.found >= 0.5)); v.className = both >= 25 && !lost ? '' : both >= 14 && !lost ? 'mid' : 'slow';
   v.textContent = lost && source !== OWN ? '影片裏大多找不到臉或手臂，所以這次的速度不準。請再拍一次：光亮一點，退後一點，拍到頭和兩隻手臂。' : both >= 25 ? '很順：可以同時追蹤臉、頭和手臂。' : both >= 14 ? '可以用：會有一點延遲，可以靠補間變順。' : '太慢：只適合追蹤其中一樣，或者改用另一部裝置。';
   const gl = document.createElement('canvas').getContext('webgl'), info = gl?.getExtension('WEBGL_debug_renderer_info'), chip = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '?'; gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  $('text').value = [`動捕速度測試（第 3 版）`, `裝置：${navigator.userAgent.match(/\(([^)]*)\)/)?.[1] ?? '?'}；${chip}；${navigator.hardwareConcurrency} 核心`, `影片：${source}`, ...list.map(r => r.bad ? `${r.name}：不能用（${r.bad}）` : `${r.name}：每秒 ${r.rate.toFixed(1)} 次，每次 ${r.ms.toFixed(1)} 毫秒，找到 ${Math.round(r.found * 100)}%，畫面實際 ${r.real.toFixed(1)} 次`), ...heat.length ? [`3 分鐘：${heat.map(([s, ms]) => `${s} 秒 ${(1000 / ms).toFixed(0)}`).join('，')}`] : []].join('\n');
+  $('text').value = [`動捕速度測試（第 4 版）`, `裝置：${navigator.userAgent.match(/\(([^)]*)\)/)?.[1] ?? '?'}；${chip}；${navigator.hardwareConcurrency} 核心`, `影片：${source}`, ...list.flatMap(r => r.both ?? r).map(r => r.bad ? `${r.name}：不能用（${r.bad}）` : `${r.name}：每秒 ${r.rate.toFixed(1)} 次，每次 ${r.ms.toFixed(1)} 毫秒，找到 ${Math.round(r.found * 100)}%，畫面實際 ${r.real.toFixed(1)} 次`), ...heat.length ? [`3 分鐘：${heat.map(([s, ms]) => `${s} 秒 ${(1000 / ms).toFixed(0)}`).join('，')}`] : []].join('\n');
   $('result').hidden = false; $('whole').hidden = list.length < TESTS.length; $('verdict').hidden = list.length < TESTS.length;      // half a result is easily taken for the whole
 }
 let busy = false, lock = null;
