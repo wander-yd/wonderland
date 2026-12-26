@@ -14,9 +14,10 @@ import wander from '../wander/person.js';
 import lotus from '../lotus/person.js';
 import daisy from '../daisy-home/person.js';
 import metachan from '../metachan/person.js';
+import coco from '../coco/person.js';
 import lumo from '../lumo/person.js';
 
-export const PEOPLE = [wander, lotus, daisy, metachan];
+export const PEOPLE = [wander, lotus, daisy, metachan, coco];
 // With Lumo, who is built another way: he has no body, clothes or looks like theirs, but a home, habits, an outfit and a face on the map.
 export const EVERYBODY = [...PEOPLE, lumo];
 export const person = id => PEOPLE.find(p => p.id === id);

@@ -1,0 +1,73 @@
+// Coco 本人：載入模型，坐、站、走、眨眼、看人。頭髮、嫩芽、裙子、外套和布袋會跟着擺動。
+// Coco: stands, sits, walks, breathes, blinks, and turns to whoever comes near. Hair, sprout, skirt, cardigan and bag swing along.
+import { readModel } from '../model.js';
+import { buildFigure } from '../people/figure.js';
+import { createMotion } from '../people/motion.js';
+import { resize, sized, createKnees } from '../shape.js';
+import { createSprings } from '../people/springs.js';
+import { createBody, raised, chain, roomIn } from '../people/body.js';
+import { createSkirt } from '../lotus/skirt.js';
+import { createHem } from '../daisy-home/hem.js';
+import { dressUp } from '../wardrobe/wearers.js';
+import { make } from '../maker/make.js';
+import { hairChains } from '../maker/heads.js';
+import { D, clamp, glide } from '../maths.js';
+// 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/people/motion.js 的 MANNER 上面。
+const MANNER = { casual: false, spread: 0.067, toesOut: 0.05, seatThick: 0.088, crouch: 0.0015, step: 0.033, rest: 1, pace: 1.66, lift: 0.0045, heel: 0.05, seatOut: 0.045, kneeOut: -0.14, lapOut: 0.072, lapUp: 0.128, lapOver: 0.010, lapAhead: 0.150, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 3, reachOut: 0.0, elbow: 8, swing: 0.75 };
+// 身高的比例，1 是模型原本的大小：赤腳 153 公分，鞋底 4.5 公分。
+export const TALL = 1;
+// What Coco can wear. Every piece is a file of its own on the skeleton of base.json.
+export const OUTFITS = { cardigan: { zh: '藍色針織外套', pieces: ['blouse', 'skirt', 'cardigan', 'shoes', 'bag'] } };
+
+export async function createCoco(ground = () => 0, calm = 1, { shape = null } = {}) {
+  const base = new URL('./', import.meta.url).href, load = async n => [n, await readModel(base + n + '.json')], { pieces: worn } = OUTFITS.cardigan;
+  const pieces = Object.fromEntries(await Promise.all(['base', ...worn].map(load))), made = await make('coco', Object.values(pieces), shape), K = TALL * made.k; if (K !== 1) for (const n in pieces) resize(pieces[n], K);
+  const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K));
+  const skirt = createSkirt(fig, pieces.base.waist, { across: 1.06 * K * made.across, along: 0.97 * K * made.along, rump: 0.01, lap: 0.01 }), hem = createHem(fig, 0.055 * K, 12, 0.38), closet = dressUp(fig, 'coco', 'cardigan', made.fit, motion), room = roomIn(closet);
+  const her = createBody(fig, { motion, knees, closet, calm, long: 1.25, gaze: { most: 50, neck: 0.34 } });
+
+  for (const [c, f] of hem.flaps.entries()) { const d = tips['hem' + c].clone().sub(at['hem' + c]); f.rest = Math.atan2(Math.hypot(d.x, d.z), -d.y); }
+
+  // Hair stays outside the body and what is on it, off the seat, and behind the shoulders where it was made to be.
+  const outside = (gap, behind = null) => (p, i) => {
+    p.applyMatrix4(her.inv).add(at.chest); if (behind) p.z = Math.min(p.z, behind[i]);
+    const [wide, front, back] = room(p.y); if (wide) { const own = closet.own ? (behind ? 0.042 : 0.03) * K : 0, w = wide + gap + own, ahead = p.z > 0 && !behind, d = (ahead ? front : -back) + gap + own, r = Math.hypot(p.x / w, p.z / d); if (r < 1) p.z = (ahead ? d : -d) * Math.sqrt(Math.max(0, 1 - (p.x / w) ** 2)); }
+    p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); const { seat, share } = her; if (seat && share > 0.4 && p.y < seat.y + seat.h + 0.03) p.y = seat.y + seat.h + 0.03;
+  };
+  const back = n => outside(0.024 * K, Array.from({ length: 4 }, (_, i) => (at[n + (i + 1)] ?? tips[n + i]).z + 0.02 * K));
+  // The tails of the bow stay on the blouse.
+  const front = (p, i) => { p.applyMatrix4(her.inv).add(at.chest); p.z = Math.max(p.z, (at['tie' + (i + 1)] ?? tips['tie' + i]).z); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };
+  // The bag hangs from the shoulder. On a seat it lies beside her, on the ground it stands.
+  const beside = p => {
+    p.applyMatrix4(her.inv).add(at.chest); p.x = Math.min(p.x, -0.335 * K); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld);
+    const { seat, share } = her, k = Math.max(ground(p.x, p.z, her.body.y), seat && share > 0.3 ? seat.y + seat.h * glide(clamp((share - 0.3) / 0.6, 0, 1)) : -9) + 0.012; p.y = Math.max(p.y, k);
+  };
+  const springs = createSprings(fig, [
+    ...(made.hair ? hairChains(made.hair, fig, { calm, room, seat: () => her.seat && { ...her.seat, share: her.share } }) : [
+      ...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', along: 0.65, stiff: 3.2, drag: 0.16, fall: 1.0, sway: 0.16 * calm, limit: 0.7, keep: back('back' + c) })),
+      ...['L', 'R'].map(s => ({ names: chain('lock' + s, 3), part: 'lock', along: 0.65, stiff: 3.6, drag: 0.18, fall: 1.3, sway: 0.12 * calm, limit: 0.6, keep: outside(0.020 * K) })),
+      ...['L', 'R'].map(s => ({ names: chain('wisp' + s, 3), part: 'wisp', along: 0.65, stiff: 2.6, drag: 0.14, fall: 0.8, sway: 0.28 * calm, limit: 0.7 })) ]),
+    { names: ['sprout'], part: 'sprout', along: 0.3, stiff: 11, drag: 0.09, fall: 0, sway: 0.9 * calm, limit: 0.5 },
+    { names: chain('tie', 2), part: 'tie', along: 0.6, stiff: 4, drag: 0.2, fall: 0.8, sway: 0.1 * calm, limit: 0.35, keep: front },
+    { names: ['bag'], part: 'bag', along: 0.6, stiff: 0.5, drag: 0.10, fall: 5, sway: 0, limit: 0.9, keep: beside },
+    { names: chain('trail', 3), part: 'creeper', along: 0.7, stiff: 5, drag: 0.2, fall: 0.6, sway: 0.1 * calm, limit: 0.5 },
+  ]);
+  springs.guard = motion.guard;
+
+  const least = new Float32Array(12);
+  her.springs = springs; her.reset = () => { skirt.reset(); hem.reset(); };
+  her.cloth = dt => {
+    if (!closet.own) return; const { seat, share } = her, up = s => raised(bones, s), free = motion.free && !seat, low = free ? Math.max(motion.state.crouch, Math.min(1, motion.state.fly * 2.5)) : 0, side = s => { const a = up(s); return { k: glide(clamp((a - 0.2) / 1.1, 0, 1)), lap: 90 * D - a }; };
+    const thigh = free ? Math.min(up('L'), up('R')) + low * Math.abs(up('L') - up('R')) / 2 : up('L'), open = free ? glide(clamp((thigh - 0.2) / 1.1, 0, 1)) : clamp(thigh / (76 * D), 0, 1), sway = her.level === 'high' ? calm : 0;
+    skirt.update(dt, free || seat && seat.pose !== 'lie' ? open : 0, sway, 90 * D - thigh, free ? 1 - low : seat ? 0 : motion.state.amp, low ? { w: low, L: side('L'), R: side('R') } : null);
+    // The cardigan hangs outside the skirt: each of its flaps stands out as far as the column of cloth under it.
+    hem.flaps.forEach((f, c) => { const o = c / 12 * 2 * Math.PI, sn = Math.sin(o), cs = Math.cos(o), at = f.bone.position, far = p => { const out = (p.x - at.x) * sn + (p.z - at.z) * cs + 0.022 * K, down = at.y - p.y; return down > 0.03 ? Math.atan2(out, down) : 0; }; least[c] = seat ? 0 : clamp(Math.max(far(skirt.now[c][2]), far(skirt.now[c][3])) - f.rest, 0, 1.2); });
+    hem.update(dt, ['L', 'R'].map(s => Math.max(0, up(s))), seat ? seat.y + seat.h : null, share, sway, least);
+  };
+  // How much work this is: high moves everything, medium keeps the front locks, the bag and the sprout, low also stops those, the ink line and wide turns of the head.
+  // The bow, the bag and the vine rest while other clothes are worn.
+  const OWN = new Set(['tie', 'bag']), STILL = new Set(['back', 'wisp', 'tie']), moves = () => springs.only(c => (closet.own || !OWN.has(c.part)) && (her.level === 'high' || her.level === 'medium' && !STILL.has(c.part)));
+  function detail(l) { her.level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
+  async function wear(what) { const on = await closet.wear(what); if (on) moves(); return on; }
+  moves(); return Object.assign(her, fig, { tall: made.k, closet, skirt, hem, knees, detail, wear });
+}
