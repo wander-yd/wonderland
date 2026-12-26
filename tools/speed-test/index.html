@@ -30,7 +30,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}#stage{positio
   <h2>結果</h2><p id="verdict"></p>
   <table><thead><tr><th>追蹤什麼</th><th>每秒</th><th>每次</th><th>找到</th></tr></thead><tbody id="rows"></tbody></table>
   <p>「每秒」是只計算追蹤的速度。30 次以上就跟得上鏡頭。</p>
-  <button class="go second" id="long">再跑 3 分鐘，看會不會變熱變慢</button>
-  <h2>給 Claude 的結果</h2><textarea id="text" readonly></textarea><button class="go" id="copy">複製結果</button>
+  <div id="whole" hidden><button class="go second" id="long">再跑 3 分鐘，看會不會變熱變慢</button>
+  <h2>給 Claude 的結果</h2><textarea id="text" readonly></textarea><button class="go" id="copy">複製結果</button></div>
 </div>
 </main><script type="module" src="speed.js"></script></body></html>

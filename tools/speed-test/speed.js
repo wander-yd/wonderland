@@ -32,13 +32,13 @@ let clock = 0; const now = () => (clock = Math.max(clock + 1, Math.round(perform
 const middle = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 async function run(name, kinds, delegate, seconds, each) {
-  say(`正在準備：${name}……第一次要等一會`); await tick(); const by = {}; for (const k of kinds) by[k] = await tracker(k, delegate);
+  say(`${each ? '' : `第 ${list.length + 1} 項，共 ${TESTS.length} 項。`}正在準備：${name}……第一次要等一會，請不要離開`); await tick(); const by = {}; for (const k of kinds) by[k] = await tracker(k, delegate);
   for (let i = 0; i < 5; i++) { await tick(); grab(); for (const k of kinds) by[k].detectForVideo(small, now()); }                          // the first ones are always slow
   const times = [], from = performance.now(); let found = 0, told = 0, part = [];
   while (performance.now() - from < seconds * 1000) {
     if (document.hidden) throw new Error('hidden'); await tick(); const a = performance.now(); grab(); const got = {}; for (const k of kinds) got[k] = by[k].detectForVideo(small, now()); const ms = performance.now() - a; times.push(ms); part.push(ms);
     const p = got.pose?.landmarks[0]; if ((!got.face || got.face.faceLandmarks.length) && (!got.pose || p && (still ? [11, 12] : [11, 12, 13, 14]).every(i => p[i].visibility > 0.5))) found++;
-    draw(got.face, got.pose); const s = Math.floor((performance.now() - from) / 1000); if (s !== told) { told = s; say(`${name}：還有 ${Math.max(0, Math.ceil(seconds - s))} 秒`); if (each && s % 15 === 0) { each(s, middle(part)); part = []; } }
+    draw(got.face, got.pose); const s = Math.floor((performance.now() - from) / 1000); if (s !== told) { told = s; say(`${each ? '' : `第 ${list.length + 1} 項，共 ${TESTS.length} 項。`}${name}：還有 ${Math.max(0, Math.ceil(seconds - s))} 秒`); if (each && s % 15 === 0) { each(s, middle(part)); part = []; } }
   }
   const ms = middle(times); return { name, ms, rate: 1000 / ms, found: found / times.length, real: times.length / seconds };
 }
@@ -49,8 +49,8 @@ function show() {
   const both = Math.max(0, ...list.slice(2, 4).map(r => r.rate ?? 0)), v = $('verdict'), lost = list.every(r => !(r.found >= 0.5)); v.className = both >= 25 && !lost ? '' : both >= 14 && !lost ? 'mid' : 'slow';
   v.textContent = lost && source !== OWN ? '影片裏大多找不到臉或手臂，所以這次的速度不準。請再拍一次：光亮一點，退後一點，拍到頭和兩隻手臂。' : both >= 25 ? '很順：可以同時追蹤臉、頭和手臂。' : both >= 14 ? '可以用：會有一點延遲，可以靠補間變順。' : '太慢：只適合追蹤其中一樣，或者改用另一部裝置。';
   const gl = document.createElement('canvas').getContext('webgl'), info = gl?.getExtension('WEBGL_debug_renderer_info'), chip = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '?'; gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  $('text').value = [`動捕速度測試`, `裝置：${navigator.userAgent.match(/\(([^)]*)\)/)?.[1] ?? '?'}；${chip}；${navigator.hardwareConcurrency} 核心`, `影片：${source}`, ...list.map(r => r.bad ? `${r.name}：不能用（${r.bad}）` : `${r.name}：每秒 ${r.rate.toFixed(1)} 次，每次 ${r.ms.toFixed(1)} 毫秒，找到 ${Math.round(r.found * 100)}%，畫面實際 ${r.real.toFixed(1)} 次`), ...heat.length ? [`3 分鐘：${heat.map(([s, ms]) => `${s} 秒 ${(1000 / ms).toFixed(0)}`).join('，')}`] : []].join('\n');
-  $('result').hidden = false;
+  $('text').value = [`動捕速度測試（第 3 版）`, `裝置：${navigator.userAgent.match(/\(([^)]*)\)/)?.[1] ?? '?'}；${chip}；${navigator.hardwareConcurrency} 核心`, `影片：${source}`, ...list.map(r => r.bad ? `${r.name}：不能用（${r.bad}）` : `${r.name}：每秒 ${r.rate.toFixed(1)} 次，每次 ${r.ms.toFixed(1)} 毫秒，找到 ${Math.round(r.found * 100)}%，畫面實際 ${r.real.toFixed(1)} 次`), ...heat.length ? [`3 分鐘：${heat.map(([s, ms]) => `${s} 秒 ${(1000 / ms).toFixed(0)}`).join('，')}`] : []].join('\n');
+  $('result').hidden = false; $('whole').hidden = list.length < TESTS.length; $('verdict').hidden = list.length < TESTS.length;      // half a result is easily taken for the whole
 }
 let busy = false, lock = null;
 async function guarded(work) {
