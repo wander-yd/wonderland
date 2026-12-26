@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/walk.mjs 0 && node tests/walk.mjs 1 && node tests/walk.mjs 2 && node tests/walk.mjs 3 && node tests/game.mjs && node tests/lumo.mjs && node tests/wander.mjs && node tests/cast.mjs && node tests/lotus.mjs && node tests/daisy.mjs && node tests/metachan.mjs && node tests/closet.mjs && node tests/maker.mjs && node tests/brought.mjs && node tests/quality.mjs && node tests/ready.mjs && node tests/kitchen.mjs && node tests/guest.mjs && node tests/words.mjs && node tests/pose.mjs && node tests/moves.mjs && node tests/life.mjs 0 && node tests/life.mjs 1 && node tests/life.mjs 2 && node tests/mirror.mjs",
+    "test": "node tests/walk.mjs 0 && node tests/walk.mjs 1 && node tests/walk.mjs 2 && node tests/walk.mjs 3 && node tests/game.mjs && node tests/lumo.mjs && node tests/wander.mjs && node tests/cast.mjs && node tests/lotus.mjs && node tests/daisy.mjs && node tests/metachan.mjs && node tests/closet.mjs && node tests/maker.mjs && node tests/brought.mjs && node tests/quality.mjs && node tests/ready.mjs && node tests/kitchen.mjs && node tests/guest.mjs && node tests/words.mjs && node tests/pose.mjs && node tests/moves.mjs && node tests/life.mjs 0 && node tests/life.mjs 1 && node tests/life.mjs 2 && node tests/mirror.mjs && node tests/house.mjs && node tests/lamps.mjs",
     "bake": "node tools/bake.mjs",
     "start": "python3 -m http.server 8080"
   }

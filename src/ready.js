@@ -6,7 +6,7 @@
 // while you already walk around, a little in every frame, and show once they are complete (bringIn).
 import * as THREE from 'three';
 import { paintAll } from './painting.js';
-import { breathe, nextPicture } from './turns.js';
+import { breathe, nextPicture, turn, soaked } from './turns.js';
 
 const PEOPLE = 15000, PROGRAMS = 15000;              // the longest to wait, in milliseconds: better a stutter than no house
 const atMost = (ms, promise) => Promise.race([promise, new Promise(k => setTimeout(k, ms))]);
@@ -18,9 +18,14 @@ export function texturesOf(scene) {
 }
 // Sends the pictures of all this to the card, one at a time, the closed eyes too.
 async function upload(renderer, thing, faces, between) {
-  const sent = new Set(), all = async () => { for (const t of texturesOf(thing)) if (!sent.has(t)) { sent.add(t); renderer.initTexture(t); await between(); } }, shut = on => { for (const f of faces) f?.shut?.(on); };
-  await all(); shut(true); const lids = texturesOf(thing); shut(false);
-  for (const t of lids) if (!sent.has(t)) { sent.add(t); renderer.initTexture(t); await between(); }
+  const shut = on => { for (const f of faces) f?.shut?.(on); }, all = texturesOf(thing); shut(true); for (const t of texturesOf(thing)) all.add(t); shut(false);
+  for (const t of all) { renderer.initTexture(t); await between(); }
+}
+
+// Asks each program once what it wants to be told. three.js does that at the first drawing, for all of them in a row.
+async function meet(renderer, thing) {
+  const all = new Set(); thing.traverse(o => { for (const m of [o.material].flat()) if (m) for (const p of renderer.properties.get(m).programs?.values() ?? []) all.add(p); });      // a see-through one may have two
+  for (const p of all) { await turn(); p.getUniforms(); p.getAttributes(); }
 }
 
 // Draws every single thing once, also what is hidden or out of view. Only one point of the screen is filled, so it is quick.
@@ -48,10 +53,11 @@ export async function getReady({ renderer, scene, lens, people = [], faces = () 
 // Someone who comes later. They wait out of sight until the card has everything of theirs.
 // person: a promise of their home. dressed: a promise that settles once they wear their clothes. figure: gives their figure, once they are there.
 export async function bringIn({ renderer, scene, lens }, person, dressed, figure) {
-  await person; const wings = new THREE.Group(); wings.visible = false; scene.add(wings);
+  try { await person; } catch (e) { await soaked(); throw e; }
+  const wings = new THREE.Group(); wings.visible = false; scene.add(wings);
   const hide = () => { const g = figure().group; if (g.parent !== wings) wings.add(g); return g; }; hide();
   try {
-    await dressed; const g = hide(); await figure().finish?.ready;
-    await atMost(PROGRAMS, renderer.compileAsync(g, lens, scene)); await upload(renderer, g, [figure()], nextPicture);
+    await dressed; await soaked(); const g = hide(); await figure().finish?.ready;
+    await atMost(PROGRAMS, renderer.compileAsync(g, lens, scene)); await upload(renderer, g, [figure()], nextPicture); await meet(renderer, g);
   } finally { for (const g of [...wings.children]) scene.add(g); scene.remove(wings); }
 }

@@ -9,6 +9,7 @@ export const rgb = hex => [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(v => 
 export class Shapes {
   groups = {};
   occluders = [];                 // boxes that stop light
+  marks = [];                     // which vertices belong to which lamp: { s, mat, from, to }
   seed = 7;
   rnd() { return (this.seed = (this.seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
