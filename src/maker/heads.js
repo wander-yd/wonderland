@@ -13,13 +13,25 @@ const HEADS = {
   a: { files: ['bases/a/base'], art: 'bases/a/', shut: 'face-shut.webp', chin: 1.4514, crown: 1.6500, half: 0.0725, back: -0.0782, front: 0.0908, skin: '#e6d5cd', drawn: true },
   b: { files: ['bases/b/base'], art: 'bases/b/', shut: 'face-shut.webp', chin: 1.4239, crown: 1.6700, half: 0.0901, back: -0.1001, front: 0.1055, skin: '#eed9cf', drawn: true },
   c: { files: ['bases/c/base'], art: 'bases/c/', shut: 'face-shut.webp', chin: 1.3933, crown: 1.6500, half: 0.0951, back: -0.1036, front: 0.1085, skin: '#ebd7cc', drawn: true },
+  // Hair by itself, from free models (CREDITS.md). It is fetched when someone chooses it.
+  shino: { files: ['maker/hair/shino'], art: 'maker/hair/', chin: 1.3833, crown: 1.6250, half: 0.0931, back: -0.1162, front: 0.1080 },
+  twin: { files: ['maker/hair/twin'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
+  cat: { files: ['maker/hair/cat'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
+  short: { files: ['maker/hair/short'], art: 'maker/hair/', chin: 1.4962, crown: 1.7496, half: 0.0914, back: -0.0995, front: 0.1277 },
+  duo: { files: ['maker/hair/duo'], art: 'maker/hair/', chin: 1.6242, crown: 1.8683, half: 0.0883, back: -0.0988, front: 0.1200 },
+  curls: { files: ['maker/hair/curls'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
+  quiff: { files: ['maker/hair/quiff'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
+  waves: { files: ['maker/hair/waves'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
 };
-export const HAIR = ['wander', 'lotus', 'daisy', 'metachan'], FACES = ['wander', 'lotus', 'daisy', 'metachan', 'a', 'b', 'c'], EYES = FACES, MOUTHS = FACES;
+export const HAIR = ['wander', 'lotus', 'daisy', 'metachan', 'shino', 'twin', 'cat', 'short', 'duo', 'curls', 'quiff', 'waves'], FACES = ['wander', 'lotus', 'daisy', 'metachan', 'a', 'b', 'c'], EYES = [...FACES, 'amber', 'coral', 'blue', 'round', 'droopy', 'fierce', 'heart', 'dot'], MOUTHS = [...FACES, 'smile', 'sad', 'open', 'grin'];
 // The colours each head of hair has by itself. streak: how much a point has of the second one, by its colour (linear), or by how far down it is: 0 at the ears, 1 at the ends.
 const TINTS = {
   wander: { second: '#a99bb5', gain: 1.5, streak: ([, g, b]) => smooth(0.08, 0.3, (b - g) / (b + 1e-4)) },
   daisy: { second: '#a82f55', gain: 1.05, streak: ([r, g]) => smooth(0.1, 0.18, r) * smooth(0.7, 0.86, 1 - g / (r + 1e-4)) },
   lotus: { main: '#30303c', ends: true }, metachan: { main: '#eef0f8', ends: true },
+  shino: { main: '#1e283b', ends: true }, twin: { main: '#25212b', ends: true }, short: { main: '#25202a', ends: true },
+  curls: { main: '#b5522f', ends: true }, quiff: { main: '#2b2526', ends: true }, waves: { main: '#dcb878', ends: true },
+  cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smooth(0.2, 0.4, r) }, duo: { main: '#e1b8a0', second: '#7f3db2', gain: 1, streak: ([r, , b]) => smooth(0, 0.3, (b - r) / (b + 1e-4)) },
 };
 const base = new URL('../', import.meta.url).href, files = new Map();
 const read = f => { if (!files.has(f)) files.set(f, fetch(base + f + '.json').then(r => { if (!r.ok) throw new Error(`${f}.json ${r.status}`); return r.json(); }).catch(e => { files.delete(f); throw e; })); return files.get(f); };
@@ -73,7 +85,7 @@ function portrait(who, tone, face, eyes, mouth, other, look, shut) {
     const F = PAINTED[face], H = HEADS[face], to = hex(tone), load = async (id, n) => createImageBitmap(await (await fetch(`${base}maker/faces/${id}/${n}.webp`)).blob()), [blank, eyed, lips] = await Promise.all([load(face, other && F.bare ? 'bare' : 'blank'), load(eyes, shut ? 'shut' : 'eyes'), load(mouth, 'mouth')]);
     const c = document.createElement('canvas'); c.width = F.w; c.height = F.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(blank, 0, 0);
     if (H.drawn || tone !== H.skin) { const d = g.getImageData(0, 0, F.w, F.h), D = d.data; if (H.drawn) for (let i = 0; i < D.length; i += 4) for (let a = 0; a < 3; a++) put(D, i + a, LIN[D[i + a]] * to[a]); else reskin(hex(H.skin), to, true)(D); g.putImageData(d, 0, 0); }
-    const size = id => { const P = PAINTED[id], r = H.half / HEADS[id].half; return [P, F.across * r / P.across, F.down * r / P.down]; }; g.imageSmoothingQuality = 'high';
+    const size = id => { const P = PAINTED[id], r = H.half / (P.half ?? HEADS[id].half); return [P, F.across * r / P.across, F.down * r / P.down]; }; g.imageSmoothingQuality = 'high';
     const [M, mx, my] = size(mouth), lip = f('mouth.all'); g.drawImage(lips, F.mid - M.mid * mx * lip, F.mouth - f('mouth.up') / 100 * F.down - M.mouth * my * lip, M.w * mx * lip, M.h * my * lip);
     const [E, ex, ey] = size(eyes); for (const s of [-1, 1]) {          // each eye by itself, round its own middle
       const x0 = s < 0 ? 0 : E.mid, w = s < 0 ? E.mid : E.w - E.mid; g.save(); g.translate(F.mid + s * (E.side * ex + f('eyes.apart') / 100 * F.across), F.eyes - f('eyes.up') / 100 * F.down); g.rotate(-s * f('eyes.tilt') * Math.PI / 180); g.scale(f('eyes.all'), f('eyes.all') * f('eyes.open'));
@@ -183,7 +195,7 @@ const CHAINS = {
   wander: { solo: ['hairF', 'hairB', 'hairL', 'hairR'], ahoge: 1 }, lotus: { back: [5, 3], lock: 2, wisp: 3 }, daisy: { bob: 6, braid: 3 }, metachan: { back: [5, 4], lock: 2 },
 };
 export function hairChains(from, fig, { calm = 1, room, seat = () => null }) {
-  const { bones, at, tips } = fig, C = CHAINS[from], list = [], inv = bones.chest.matrixWorld.clone(), run = (n, k) => Array.from({ length: k }, (_, i) => 'new:' + n + i);
+  const { bones, at, tips } = fig, C = CHAINS[from] ?? {}, list = [], inv = bones.chest.matrixWorld.clone(), run = (n, k) => Array.from({ length: k }, (_, i) => 'new:' + n + i);
   const clear = (names, gap, back) => (p, i) => {
     p.applyMatrix4(inv.copy(bones.chest.matrixWorld).invert()).add(at.chest); if (back) p.z = Math.min(p.z, (at[names[i + 1]] ?? tips[names[i]]).z + 0.02);
     const [w0, f, b] = room(p.y); if (w0) { const w = w0 + gap, d = (p.z > 0 ? f : -b) + gap, r = Math.hypot(p.x / w, p.z / d); if (r < 1 && Math.abs(p.x) < w) p.z = (p.z > 0 && !back ? d : -(-b + gap)) * Math.sqrt(Math.max(0, 1 - (p.x / w) ** 2)); }
@@ -196,6 +208,8 @@ export function hairChains(from, fig, { calm = 1, room, seat = () => null }) {
   for (const s of ['L', 'R']) { if (C.lock) add(run('lock' + s, C.lock), 'lock', { stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.1 * calm, limit: 0.7 }); if (C.wisp) add(run('wisp' + s, C.wisp), 'wisp', { stiff: 2.2, drag: 0.12, fall: 0.8, sway: 0.34 * calm, limit: 0.8 }, 0.022, true); }
   for (let i = 0; i < (C.bob ?? 0); i++) add(['new:bob' + i], 'bob', { stiff: 5.5, drag: 0.2, fall: 0.5, sway: 0.16 * calm, limit: 0.35, along: 0.5 }, null);
   if (C.braid) add(run('braid', C.braid), 'braid', { stiff: 3.4, drag: 0.22, fall: 0.8, sway: 0.08 * calm, limit: 0.7, along: 0.5 }, 0.02, true);
+  // Hair of its own file says by its bones what swings: sway<B behind, S at the side><number>_<bone>.
+  for (const n of Object.keys(bones)) if (/^new:sway.\d+_0$/.test(n)) { const names = [n], behind = n[8] === 'B'; for (let i = 1; bones[n.slice(0, -1) + i]; i++) names.push(n.slice(0, -1) + i); add(names, behind ? 'back' : 'lock', behind ? { stiff: 3.1, drag: 0.16, fall: 1, sway: 0.15 * calm, limit: 0.8 } : { stiff: 3.4, drag: 0.18, fall: 1.2, sway: 0.12 * calm, limit: 0.7 }, behind ? 0.022 : 0.018, behind); }
   return list;
 }
 // The colour of bare skin beside the clothes (skin: what it is by itself), for someone with another skin colour.
