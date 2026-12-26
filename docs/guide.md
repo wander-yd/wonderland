@@ -138,6 +138,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
+- `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就框起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
+- `src/beside.js` 是點角色後，出現在旁邊的小選單。`src/prompts.js` 讓右下角的提示過幾秒就縮小。
 - `src/save.js` 記住你上次站的地方。
 - `src/cast.js` 管你現在是誰。沒被選中的角色就待在家裏。
 
@@ -247,7 +249,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 選單的分頁 | `src/menu.js` | `TABS` | |
 | 按鈕和文字的英文 | `src/words/en.js` | | |
-| 操作說明 | `src/guide.js` | | |
+| 操作說明 | `src/guide.js` | `FIRST`、`GROUPS`、`PAGES` | |
+| 多遠可以點到東西 | `src/reach.js` | `REACH` | |
+| 提示的字留多久 | `src/prompts.js` | `NAMED` | |
 | 按鈕顏色、字型、版面 | `index.html` | 開頭的 `:root` 和 `<style>` | |
 | 第一次來的音量 | `src/sound.js` | `usual` | |
 | 換模型、貼圖、聲音 | [素材說明](assets.md) | | |

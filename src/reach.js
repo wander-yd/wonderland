@@ -1,0 +1,31 @@
+// What in the house can be used by pointing at it, and from how far: seats, lamps and their switches, the television, the fridge, the closet, the switches by the
+// doors that change a room, and whoever is near. point.js finds which one the pointer is on.
+import { FLOOR_Y, seats, switches, lamps as fixtures } from './layout.js';
+import { roomAt } from './world.js';
+import { clearShare, EYE } from './camera.js';
+import { onPad } from './roll.js';
+import { eyeOf } from './rest.js';
+
+const REACH = { sit: 1.9, lie: 2.2, lounge: 2.2, lamp: 2.6, sign: 3, tv: 3.6 };        // metres from you
+const round = ([x, y, z], w, h = w, d = w) => [x - w, y - h, z - d, x + w, y + h, z + d];
+const flat = (p, x, z) => Math.hypot(p.x - x, p.z - z), LONG = { sit: 0.25, lounge: 0.9, lie: 1.6 };
+
+// The seat as a box: from the hips, or the head when you lie, along the way the body points.
+export function seatBox(s) {
+  const y = FLOOR_Y[s.f]; if (s.pad) return [s.pad[0], y, s.pad[1], s.pad[2], y + s.h + 0.1, s.pad[3]];
+  const long = LONG[s.pose], x = s.at[0] + Math.sin(s.facing) * long, z = s.at[1] + Math.cos(s.facing) * long, w = s.pose === 'sit' ? 0.28 : 0.32;
+  return [Math.min(s.at[0], x) - w, y, Math.min(s.at[1], z) - w, Math.max(s.at[0], x) + w, y + s.h + (s.pose === 'lie' ? 0.15 : 0.4), Math.max(s.at[1], z) + w];
+}
+export function seatsNear(world, p) {
+  return seats.filter(s => !s.taken && !s.flat && Math.abs(p.y - FLOOR_Y[s.f]) < 0.3 && (s.pad ? onPad(s, p) : flat(p, ...s.at) < REACH[s.pose] && clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) === 1));
+}
+// Every lamp and every switch plate in the room you are in, with what it switches.
+export function lampsNear(p, rooms) {
+  const here = roomAt(p.x, p.y + 0.5, p.z).id, out = [], near = (s, x, y, z, w, floor) => { if (Math.abs(p.y - floor) < 0.7 && flat(p, x, z) < REACH.lamp && roomAt(x, floor + 1, z).id === here) out.push({ s, box: round([x, y, z], w) }); };
+  for (const l of fixtures) if (l.s && l.k !== 'none') near(l.s, l.at[0], FLOOR_Y[l.f] + l.at[1], l.at[2], l.k === 'chandelier' ? 0.5 : 0.2, FLOOR_Y[l.f]);
+  for (const { s, plates = [] } of switches) for (const [x, y, z, side] of plates) { const [dx, dz] = { e: [0.1, 0], w: [-0.1, 0], s: [0, 0.1], n: [0, -0.1] }[side] ?? [0, 0], floor = y > 3 ? 3 : 0; if (roomAt(x + dx, floor + 1, z + dz).id === here && Math.abs(p.y - floor) < 0.7 && flat(p, x, z) < REACH.lamp) out.push({ s, box: round([x, y, z], 0.08) }); }
+  for (const r of rooms) if (r.id === here) for (const l of r.room.look.lamps) if (l.k !== 'none') near('look:' + r.id, l.at[0], FLOOR_Y[r.room.look.floor ?? 1] + l.at[1], l.at[2], 0.2, FLOOR_Y[r.room.look.floor ?? 1]);
+  return out;
+}
+export const within = (p, [x, y, z], far = REACH.sign) => flat(p, x, z) < far && Math.abs(p.y + 1.2 - y) < 1.6;
+export const box = round, FAR = REACH;

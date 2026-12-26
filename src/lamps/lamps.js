@@ -2,7 +2,6 @@
 // Which lamps belong together is in src/layout.js (switches). A bedroom's own lamps go on and off together, as `look:<room>`.
 import { switches, lamps as fixtures, FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
-import { t } from '../words.js';
 import { turn } from '../turns.js';
 
 const KEY = 'wonderland:lamps-off', REACH = 1.15, known = new Set(switches.map(s => s.s)), LOOK = 'look:';
@@ -46,6 +45,5 @@ export function createLamps({ parts, sources, rooms, bulbs, changed }) {
         for (const v of seen.length ? seen : l) look(v.at[0], FLOOR_Y[r.room.look.floor ?? 1], v.at[2], r.id, LOOK + r.id, '房間的燈'); }
       return hit;
     },
-    words: ({ s, zh }) => t(off.has(s) ? '開燈・{lamp}' : '關燈・{lamp}', { lamp: t(zh) }),
   };
 }
