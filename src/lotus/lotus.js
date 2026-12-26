@@ -11,7 +11,7 @@ import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
-const MANNER = { spread: 0.0593, toesOut: 0.05, seatThick: 0.0796, crouch: 0.0015, step: 0.035, rest: 1, pace: 1.72, lift: 0.0045, heel: 0.045, seatOut: 0.0373, kneeOut: -0.16, lapOut: 0.0660, lapUp: 0.1390, lapOver: 0.012, lapAhead: 0.1387, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 2, reachOut: 0.0, elbow: 7, swing: 0.8 };
+const MANNER = { spread: 0.0593, toesOut: 0.05, seatThick: 0.0796, crouch: 0.0015, step: 0.035, rest: 1, pace: 1.72, lift: 0.0045, heel: 0.045, seatOut: 0.0373, kneeOut: -0.16, lapOut: 0.0660, lapUp: 0.1390, lapOver: 0.012, lapAhead: 0.1387, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 2, reachOut: 0.0, level: 0, elbow: 7, swing: 0.8 };
 export const TALL = 1.595 / 1.636;                            // 158 cm and the soles of her shoes, from the 162 cm she was modeled at
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.15;           // how close, how far round, and how many seconds sitting down takes
 
