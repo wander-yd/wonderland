@@ -1,3 +1,4 @@
+// 頭髮的光澤、皮膚和布料的質感。
 // A richer surface for a finished figure: hair with a ring of light and strands, skin that warms where shade begins, cloth with a weave.
 // It adds to the materials figure.js made, so the figures and their pictures stay as they are.
 // Steps: 0 as it was, 1 light only, 2 light and grain, 3 also the baked folds (finish/<who>.json, made by tools/folds.sh).

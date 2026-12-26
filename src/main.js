@@ -1,3 +1,6 @@
+// 把所有零件接在一起：蓋屋子、請角色進來、加上選單，再一格一格畫出來。想改某樣東西，多半是改它自己的檔案，不是這裏。
+// Joins everything: builds the house, brings in the characters, adds the menu, and draws one picture after another.
+// step(dt) moves the world on by dt seconds, frame() is one picture. window.wonderland opens all of it to the console.
 import * as THREE from 'three';
 import { buildWorld, roomAt } from './world.js';
 import { buildHouse } from './house.js';
@@ -65,6 +68,7 @@ view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
 const quality = createQuality();
 
+// 可以改：toneMappingExposure 是整體曝光，越大越亮。只想自己看得亮一點，用選單的亮度就好。
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 
 const scene = new THREE.Scene();
@@ -254,6 +258,7 @@ function feelLight(dt) {
 const daisysPlace = keepDaisysPlace(world), wandersPlace = keepWandersPlace(world);
 const npc = id => cast.who !== id;                                    // at home, because you are someone else
 // Who has to be there when the house opens: you, and those you could see from where you start. The others come one after the other once it is open, so you get in sooner.
+// 誰要在載入畫面結束前準備好：和你同一層樓的人。其他人之後才出現，這樣可以早點進屋。
 const first = { wander: player.y < 1.9, daisy: player.y < 1.9, lotus: player.y > 1.9, metachan: player.y > 1.9 }; let open, turnOf = new Promise(k => { open = k; }); const settled = {}, hidden = new Set();
 const me = lastWho === 'lumo' || lastWho in first ? lastWho : 'wander', soon = id => still || first[id] || id === me, coming = (id, come) => { if (soon(id)) return come(); hidden.add(id); const p = turnOf.then(() => { holdSoak(); return come(); }); turnOf = new Promise(k => { settled[id] = k; }); return p; };
 let lumo = null;

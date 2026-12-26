@@ -1,3 +1,4 @@
+// 屋子的平面圖：房間、牆、家具、座位、燈。想搬東西就改這裏，改完跑 npm run bake。
 // The house, described once. Everything else (visible walls, collision, camera
 // blocking, the map) is generated from this file.
 //
@@ -117,6 +118,7 @@ export const chimney = { r: [6.5, 6.6, 0.8, 2.2], hearth: [7.3, 6.8, 0.4, 1.8] }
 // Furniture as plain blocks: r = [x, z, width, depth], h = height.
 // y lifts a block off its floor; flat ones (h under 0.3) can be stepped on.
 // back: the side a sofa or bed leans on. face: the side a shelf or chair opens to.
+// 可以改：r 是 [西邊的 x, 北邊的 z, 寬, 深]，h 是高，f 是樓層（0 一樓，1 二樓）。搬沙發時，下面 seats 裏的座位也要一起搬。改完跑 npm run bake。
 export const furniture = [
   // living room and entry
   { f: 0, r: [7.9, 5.7, 3.8, 4.2], h: 0.02, k: 'rug' },
@@ -196,6 +198,7 @@ export const posts = [[6.5, 3], [12, 5.3]];
 // Lamps: where the light is, how strong, and what it looks like.
 // s is what switches it, see switches below; without one it always burns.
 // y counts from that floor. kinds: pendant, floor, table, sconce, lantern, paper, candle, pool, chandelier.
+// 可以改：p 是亮度，at 是 [x, 離地高度, z]，s 是歸哪個開關管。改完跑 npm run bake，不然光不會變。
 export const lamps = [
   { f: 0, at: [9.4, 4.3, 7.7], p: 9, k: 'chandelier', s: 'living' },
   { f: 0, at: [11.1, 1.45, 5.75], p: 2.6, k: 'floor', s: 'living-floor' },
@@ -240,6 +243,7 @@ export const switches = [
   { s: 'private', zh: '吊燈' }, { s: 'private-floor', zh: '立燈' }, { s: 'dressing', zh: '衣帽間的燈' }, { s: 'ensuite', zh: '浴室燈' }, { s: 'bed-west', zh: '床頭燈' }, { s: 'bed-east', zh: '床頭燈' },
   { s: 'porch', zh: '門口的燈' }, { s: 'yard', zh: '門口的燈' }, { s: 'lanterns', zh: '雪地提燈' },
 ];
+// 可以改：壁爐的位置和亮度 p。改完跑 npm run bake。
 export const fire = { at: [7.55, 0.42, 7.7], p: 7 };
 
 // Mirrors that reflect: the wall side they look to ('e' or 's'), where the glass is along that way (x or z),

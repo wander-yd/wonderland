@@ -1,3 +1,4 @@
+// 四位人形角色共用的動作：站、走、跑、上樓梯、坐、躺。改這裏會影響所有人。
 // Moves a figure: standing, walking, running, stairs, sitting, lying down and getting up. No recorded animation:
 // the feet are planted on the real floor and the rest of the body follows them.
 // Measured from the figure's own skeleton, so another character with the same bone names moves without changes.
@@ -9,6 +10,10 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), SIDES = [['L', 1], ['R', -1]];
 
 // How far each of these may differ between people. Wander's numbers are the default; the others keep theirs in MANNER in their own files.
+// 可以改：Wander 走路和坐下的樣子，也是其他人的預設值。長度是公尺，角度是度，除非另外寫明。
+// 走路：spread 兩腳離中線多遠，toesOut 腳尖外開（弧度），crouch 站着時膝蓋彎多少，swing 手臂擺動幅度（1 是正常），hang 手臂垂下時離身體多開，elbow 手肘平常彎幾度。
+// 坐下：seatThick 臀部比座面高多少，seatOut 兩腳分開，kneeOut 膝蓋往外的程度（沒有單位），lapOut、lapUp、lapAhead 手放在腿上的位置（往外、往上、往前），palm 手掌轉幾度。
+// seatThick 太小，身體會陷進椅子；lapUp 太小，手會穿進腿裏。改完要看站、走、坐三種樣子。
 export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick: 0.17, swing: 1, crouch: 0.012,
   heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9 };
 

@@ -1,3 +1,4 @@
+// Lotus 房間的佈置：蓮花水光。
 // One way the room can look: water. Loaded only while it is in use.
 import { shapeKit, no } from './kit.js';
 

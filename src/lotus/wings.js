@@ -1,3 +1,4 @@
+// 燕尾蝶翅膀：站着時張開，坐下時收起。
 // The swallowtail wings: open while she stands, moving slowly as if breathing; folded upright and flat behind her back when she sits.
 const D = Math.PI / 180, mix = (a, b, k) => a + (b - a) * k;
 export function createWings({ bones, at }) {

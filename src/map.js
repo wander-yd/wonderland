@@ -1,3 +1,4 @@
+// 右上角的小地圖。
 // The small floor plan in the corner, drawn from the same layout.
 import * as L from './layout.js';
 

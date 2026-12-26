@@ -1,3 +1,4 @@
+// 把費時的工作切成小塊，和畫面輪流做。
 // Lets long work take turns with the picture. `await turn()` between two pieces of it goes straight on while there is time left, and otherwise waits for its next turn.
 let share = 40, since = 0;
 const line = new MessageChannel(), next = []; line.port1.onmessage = () => { since = performance.now(); next.shift()?.(); if (!next.length) line.port1.unref?.(); };

@@ -1,3 +1,4 @@
+// 選單的「捏角色」頁。
 // The page where everyone can be changed: which body they stand on, how tall and how broad, whose hair, face, eyes and mouth, and what they wear.
 // Every choice shows at once, is kept for each of them, and there is one button back to how they were made.
 import { t } from '../words.js';

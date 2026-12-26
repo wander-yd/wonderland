@@ -1,3 +1,4 @@
+// 把 Lumo 畫出來，和每種姿勢的角度。
 // Draws Lumo with his own light: soft two-tone shade, pale velvet edge, thin plum outline. Loads lumo.json and its pictures.
 import { raw } from '../bytes.js';
 import * as THREE from 'three';

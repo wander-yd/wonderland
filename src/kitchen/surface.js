@@ -1,3 +1,4 @@
+// 廚房的表面近看是什麼樣子：反光和凹凸。
 // How the kitchen's surfaces look up close. The brightness still comes from the baked
 // light; this adds the grain, joints and weave as real relief, and a soft shine that
 // mirrors the lamps and the two windows. No image files: every texture is painted here.

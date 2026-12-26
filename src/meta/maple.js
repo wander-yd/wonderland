@@ -1,3 +1,4 @@
+// Metachan 房間的佈置：楓庭茶室。
 // Maple tea room: an indoor maple, plants, and a small table with cake for two.
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, daybed, pouf, round, tube } from './parts.js';

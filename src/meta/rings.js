@@ -1,3 +1,4 @@
+// 木牌上的三個圓環，用來換佈置。
 // Three rings on a small walnut board. The one that glows is how the room looks now.
 import * as THREE from 'three';
 import { styles, PICTURE } from './styles.js';

@@ -1,3 +1,4 @@
+// Lumo 可以飛到哪裏，怎麼繞過東西。
 // Where Lumo can fly: the open rooms downstairs and the tall space of the living room. No drawing here, so the tests can use it.
 // Bedrooms, bathrooms, the storage and the stairs are not his.
 import { roofY, lamps } from '../layout.js';

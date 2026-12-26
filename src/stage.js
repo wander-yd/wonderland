@@ -1,3 +1,4 @@
+// 捏角色時的鏡頭：站到你面前，避開選單。
 // While the character creator is open, the camera stands in front of you and keeps what you are changing in the part of the screen that the menu leaves free.
 //
 //   stage.open(true), stage.show('front' | 'back' | 'face' | 'hair'), stage.fit() when the free part changed

@@ -1,3 +1,4 @@
+// 選單的「動作」頁，和走近角色時出現的按鈕。
 // What you can do with someone who is near, as buttons over the picture and as keys, and the page in the menu: your own gestures, and how everyone spends the day.
 import { t, language } from '../words.js';
 import { MODES, SMALL, TRIPS, YOU, LUMO } from './habits.js';

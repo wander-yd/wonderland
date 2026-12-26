@@ -1,3 +1,4 @@
+// 把模型檔變成畫面上的人：骨架、貼圖、陰影、描邊。Lotus 也用這一份。
 // Draws a figure with a skeleton from the file that rig/reduce.mjs writes: flat tones, tinted shade, one ink outline for everything.
 import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';

@@ -1,3 +1,4 @@
+// 現成的姿勢和動作。想加一個，照着寫一行就好。
 // Ready poses and motions, to use as they are or to start from.
 //
 // They are written as directions, not as turns: "the hand on the hip". So they are worked out on whoever takes them, and fit long arms and short legs alike.
@@ -34,6 +35,7 @@ export const solveMotion = (body, m, how) => m.keys.map(({ go, stay = 0, ...k })
 
 const fold = k => { k.hand('L', 'chest', [-0.13, -0.01, 0.13], { elbow: -35 }); k.hand('R', 'chest', [-0.13, 0.05, 0.17], { elbow: -35 }); }, onHips = (k, sides = 'LR') => k.hand(sides, 'hips', [0.17, 0.1, 0], { elbow: -60, y: 40 });
 // in: 'stand', 'floor' (from standing, down to the floor), 'sit' (on a seat) or 'lumo'.
+// 加一個姿勢：複製一行，換 id 和 zh，改裏面的數字。zh 的英文要加到 src/words/en.js。
 export const POSES = [
   { id: 'akimbo', zh: '叉腰', in: 'stand', run(k) { k.foot('LR', [0.05, 0, 0]); k.trunk(-4); onHips(k); } },
   { id: 'folded', zh: '抱胸', in: 'stand', run(k) { k.foot('LR', [0.03, 0, 0]); fold(k); k.head(4, 0, 6); } },

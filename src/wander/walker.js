@@ -1,3 +1,4 @@
+// Wander 本人：載入模型，坐、站、走、眨眼、看人。
 // Wander: puts his figure where the player is, or where he is at home (home.js), in the light of the room he stands in.
 import * as THREE from 'three';
 import { GROUND_Y } from '../world.js';
@@ -12,6 +13,7 @@ import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 
+// 身高的比例，1 是模型原本的大小。
 export const TALL = 1;                                         // he is modeled at his real size: 167 cm and the soles of his shoes
 // The top of what a foot at x, z would land on, when the body is at height y. Real stair treads, not the slope the player glides on.
 export const groundOf = world => {

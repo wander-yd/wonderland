@@ -1,3 +1,4 @@
+// 每位角色的習慣：多常做什麼，0 到 100。
 // What everyone feels like doing on their own, from 0 (never) to 100 (all the time), and the ways of being you can choose for them.
 // Wander's come from the notes about him: quiet, curious, happy to wander about and think. The others' are guesses from their rooms. All of them are one tap away from being different.
 export const SMALL = [['look', '四處看看'], ['think', '想事情'], ['read', '看書'], ['drink', '喝熱飲'], ['stretch', '伸懶腰'], ['yawn', '打呵欠'], ['hair', '撥頭髮'], ['sway', '輕輕搖擺']];
@@ -6,6 +7,7 @@ export const YOU = [['greet', '跟你打招呼'], ['follow', '跟著你']];
 export const LUMO = [['sleep', '睡覺'], ['lie', '趴著和坐著'], ['hover', '飛來飛去'], ['visit', '來找你'], ['follow', '跟著你']];
 
 const order = ['lively', 'look', 'think', 'read', 'drink', 'stretch', 'yawn', 'hair', 'sway', 'stroll', 'window', 'fire', 'social', 'greet', 'follow'], person = (...v) => Object.fromEntries(order.map((k, i) => [k, v[i]]));
+// 可以改：每一行是一位角色，數字的順序和下面的英文標題一樣。0 是從不，100 是常常。
 export const HABITS = {
   //              lively look think read drink stretch yawn hair sway stroll window fire social greet follow
   wander: person(45, 60, 75, 35, 30, 20, 15, 5, 5, 75, 55, 25, 15, 40, 10),

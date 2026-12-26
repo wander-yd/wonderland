@@ -1,3 +1,4 @@
+// 牆上四格的小牌子，用來換佈置。
 // Four small tiles: a ball, a joystick, a gamepad and a die. The one that is lit is how the room looks now.
 import * as THREE from 'three';
 import { styles, PLAQUE } from './styles.js';

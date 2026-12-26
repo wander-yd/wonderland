@@ -1,3 +1,4 @@
+// 把 Lumo 的想法、動作和畫面接在一起。
 // Lumo at home: his mind (mind.js) says where he is and what he does, move.js moves his body, and this file lights and draws him.
 import * as THREE from 'three';
 import { turn } from '../turns.js';

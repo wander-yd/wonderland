@@ -1,3 +1,4 @@
+// 按鈕上的小圖示，每個是幾條線。
 // The small drawings on buttons: lines in the colour of the text around them.
 const LINES = {
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.4-4.6 3.6-7 8-7s7.6 2.4 8 7"/>',

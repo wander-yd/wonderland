@@ -1,8 +1,10 @@
+// 戶外：黃昏的天空、松樹、飄雪和雪人。
 // The dusk sky, snow-laden pines, falling snow and the snowman.
 import * as THREE from 'three';
 import * as L from './layout.js';
 import { snowY } from './house.js';
 
+// 可以改：遠處霧的顏色。天空的顏色是它下面的 dome，每個 vec3(紅, 綠, 藍) 由 0 到 1；兩邊差太多，樹林和天空的交界會很明顯。
 export const DUSK = 0x5d7391;
 const dome = `vec3 dusk(vec3 d){ float y = max(d.y, 0.0); vec3 c = mix(vec3(0.36,0.42,0.54), vec3(0.12,0.2,0.38), smoothstep(0.0, 0.35, y)); c = mix(c, vec3(0.03,0.07,0.17), smoothstep(0.25, 0.95, y));
   float w = max(dot(normalize(d.xz + 1e-4), vec2(-0.85, 0.53)), 0.0); return c + vec3(0.5,0.22,0.12) * pow(w, 5.0) * exp(-y * 7.0) * 0.6; }`;
@@ -35,6 +37,7 @@ export function drawForest(world) {
   for (const s of [-1, 1]) solid(new THREE.CylinderGeometry(0.014, 0.022, 0.7, 5).rotateZ(s * -1.0), 0x4a3323, s * 0.6, 1.32, 0);
 
   // Falling snow follows the camera and stays out of the house.
+  // 可以改：n 是雪花的數量，越多越吃力。飄落的速度在下面的 time * (0.55 + 0.5 * k)。
   const n = 2600, box = 26, p = new Float32Array(n * 3).map(() => Math.random() * box), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const u = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, px: { value: 600 } };
   const flakes = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,

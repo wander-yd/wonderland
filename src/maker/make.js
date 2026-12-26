@@ -1,3 +1,4 @@
+// 捏角色的總入口：角色出現之前，先照玩家的選擇改好模型。
 // The one door every character goes through before their figure is built: turns their files into what the player made of them.
 import { BODIES } from '../wardrobe/bodies.js';
 import { plain } from './look.js';

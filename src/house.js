@@ -1,9 +1,11 @@
+// 屋子的樣子：牆、木樑、煙囪、家具和燈，全部用簡單的形狀拼出來。
 // The house as shapes: walls, timber, chimney, furniture and lamps.
 import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
 import { GROUND_Y, distToPath } from './world.js';
 import { buildKitchen } from './kitchen/kitchen.js';
 
+// 可以改：屋子的顏色。plaster 牆面、floor 地板、beam 木樑、linen 布料、brass 黃銅。只改顏色不用重新烘焙。
 const C = {
   plaster: 0xe6d8c0, floor: 0x9c7a5c, ceiling: 0xb99c78, siding: 0x9c7858, beam: 0x765640, rail: 0x87674c, oak: 0xa27e5c, dark: 0x5a4332,
   stone: 0xb5a99b, cream: 0xe9dfcd, linen: 0xd9cbb4, iron: 0x3a3532, white: 0xf1ede4, brass: 0xc79a4e, green: 0x4d6a3f, pine: 0x3c5a38, red: 0x9c4434,

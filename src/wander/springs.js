@@ -1,3 +1,4 @@
+// 頭髮和飾品的擺動。
 // Loose things that swing: hair, the charm, the purple extension. The same rule as VRM "spring bones":
 // each bone's tip keeps going, is pulled back towards its place, falls a little, and stays at its own length.
 import * as THREE from 'three';

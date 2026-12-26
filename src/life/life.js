@@ -1,3 +1,4 @@
+// 其他角色的日常：走動、坐下、聊天、跟着你。
 // The life of everyone in the house who is not you: small movements where they are, getting up, walking to other places, meeting each other, and what they do with you.
 // A few simple rules and some chance, no more. How much of each comes from habits.js; how a gesture looks from acts.js; the way there from nav.js.
 // No drawing here, so the tests can let them live for hours.
@@ -16,8 +17,10 @@ import { ACTS, actsOf } from './acts.js';
 import { createNav } from './nav.js';
 import { SMALL } from './habits.js';
 
+// 可以改：PACE 是自己走動時的速度（每秒公尺），SIT 是坐下要幾秒，NEAR 是離多近才會出現揮手、聊天的按鈕。N、S、E、W 是北、南、東、西。
 const N = Math.PI, S = 0, E = Math.PI / 2, W = -E, PACE = 1.2, SIT = 1.1, NEAR = 2.2;
 // Where they go. acts: what they do there, one of each group. The rooms that are somebody's own, the bathrooms and yours are left alone.
+// 可以改：大家會去的地方。at 是 [x, 樓層高度, z]，二樓是 3。站的位置不能在家具裏面，改完跑 node tests/life.mjs 0。
 export const SPOTS = [
   { kind: 'fire', at: [8.18, 0, 7.95], facing: W, acts: [['warm'], ['gaze', 'warm', 'drink']] },
   { kind: 'fire', at: [8.18, 0, 8.6], facing: W, acts: [['warm'], ['warm', 'think']] },

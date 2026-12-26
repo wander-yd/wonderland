@@ -1,3 +1,4 @@
+// 百褶長裙怎麼擺動。
 // Her long pleated skirt: a net of columns with knots down each, hung from the hips.
 // It hangs round a line that runs down the middle of both legs. When she sits, that line bends at the hips and the knees,
 // and the cloth goes with it: flat over the lap, on the seat below, down in front of the seat. A small lag makes it sway.

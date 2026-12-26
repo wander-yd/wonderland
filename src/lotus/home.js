@@ -1,3 +1,4 @@
+// Lotus 在家時：在房間哪裏、光照在身上多亮。
 // Lotus at home: puts her at her place in each look of her room, in the light of that room.
 // She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
 import * as THREE from 'three';

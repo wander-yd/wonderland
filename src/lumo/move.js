@@ -1,3 +1,4 @@
+// Lumo 的身體怎麼動。
 // How Lumo moves: every joint eases towards the pose of the moment, and on top of that he swims, breathes, blinks, looks and flicks his gills.
 import { POSES } from './lumo.js';
 import { MID } from './mind.js';

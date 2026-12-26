@@ -1,3 +1,4 @@
+// 怎麼用手擺 Lumo 的姿勢。
 // Lumo as something to pose by hand. Same shape as person.js; he has no arms or knees, so every part simply turns towards where you pull it.
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));

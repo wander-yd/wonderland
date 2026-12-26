@@ -1,3 +1,4 @@
+// 可換佈置的房間共用的家具和小物。
 // Shared by every way the room can look: furniture helpers, small-prop helpers,
 // and the light that falls on the props.
 // F: the floor of the room, 3 upstairs and 0 downstairs.

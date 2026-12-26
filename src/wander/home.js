@@ -1,3 +1,4 @@
+// Wander 在家時：坐在沙發哪裏、光照在身上多亮。
 // Wander at home, while you are someone else: his place on the sofa across from Daisy, in the light of the fire.
 // He looks at you when you come near. What else he does on his own, and when he gets up, comes from src/life.
 import * as THREE from 'three';
@@ -9,6 +10,7 @@ import { createPlace } from '../place.js';
 import { createWander } from './walker.js';
 import { renewer, dressed, discard, hairBox } from '../maker/renew.js';
 
+// 可以改：在家時坐的位子。x、z 要對準 layout.js 裏的一個座位，facing 是面向哪裏（0 是南，Math.PI 是北）。
 export const PLACE = { x: 9.53, y: 0, z: 9.26, facing: Math.PI }, STEP = 0.55;
 const KEY = 'wonderland:wander-sits', SIT = 1.1, SHUT = new Set(['toilet', 'storage', 'closet', 'bath', 'ensuite', 'dressing']);      // rooms he can't be seen from
 const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };

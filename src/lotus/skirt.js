@@ -1,3 +1,4 @@
+// 制服的裙子和外套下擺怎麼擺動。
 // Her skirt and the hem of her jacket: a net of 12 columns with 3 knots each, hung from the hips.
 // Standing, every knot is where it was modeled. When she sits, the front lies over the lap, the sides come down round the thighs
 // and the back goes under her, so nothing opens. In between, each column turns about the waist. A small lag makes it sway.

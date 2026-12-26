@@ -1,3 +1,4 @@
+// 打底的 T 恤、短褲和襪子，永遠在。
 // What is worn under pieces from the closet: a T-shirt, shorts and socks, always there and never see-through, and the skin of arms and legs.
 // It is cut in zones, so that closet.js can leave out what is covered.
 import { shell, sleeves, trousers, shoes, mix } from './tailor.js';

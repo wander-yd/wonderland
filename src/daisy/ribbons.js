@@ -1,3 +1,4 @@
+// 門邊的紅絲帶，用來換佈置。
 // Three red ribbons, each with a small four-pointed star, both from Daisy's hoodie.
 // The star that shines is how the room looks now.
 import * as THREE from 'three';

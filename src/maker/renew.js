@@ -1,3 +1,4 @@
+// 捏好之後，把舊的身體換成新的。
 // Swaps someone's figure for one with another look, while they are at home or being played.
 // build(look): makes the new figure. put(figure): takes it in, in place of the old one. Returns remake(look): asks that come while one is being made wait, and only the last of them counts.
 export function renewer(build, put) {

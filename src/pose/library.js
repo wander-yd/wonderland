@@ -1,3 +1,4 @@
+// 存下玩家自己做的姿勢和動作。
 // Saved poses, and motions made of poses. Kept in the player's own browser, and small: only turns and numbers.
 //
 // A pose: { id, kind: 'person' | 'lumo', sit, hip, q } (see person.js). A motion: { id, name, kind, pose, loop, speed, keys: [{ go, stay, hip, q }] }.

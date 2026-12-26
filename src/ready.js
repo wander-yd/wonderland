@@ -1,3 +1,4 @@
+// 載入畫面留到東西準備好，免得一進去就卡頓。
 // Gets everything ready before it shows, so that the house runs smoothly from the first moment you see it.
 // The graphics card has to translate a small program for every kind of surface, and receive every picture and shape.
 // Left to itself, that happens the first time something comes into view, and the picture stands still meanwhile.
@@ -8,6 +9,7 @@ import * as THREE from 'three';
 import { paintAll } from './painting.js';
 import { breathe, nextPicture, turn, soaked } from './turns.js';
 
+// 可以改：載入畫面最多等多久，15000 是 15 秒。
 const PEOPLE = 15000, PROGRAMS = 15000;              // the longest to wait, in milliseconds: better a stutter than no house
 const atMost = (ms, promise) => Promise.race([promise, new Promise(k => setTimeout(k, ms))]);
 

@@ -1,3 +1,4 @@
+// 姿勢卡片上的小火柴人。
 // A small drawing of a pose, for the cards in the menu. Made from the pose itself, so nothing has to be stored for it.
 import * as THREE from 'three';
 const SVG = 'http://www.w3.org/2000/svg', LINES = { person: [['hips', 'chest', 'neck'], ...['R', 'L'].flatMap(s => [['upperLeg' + s, 'lowerLeg' + s, 'foot' + s, 'toe' + s], ['upperArm' + s, 'lowerArm' + s, 'hand' + s]])], lumo: [['tail5', 'tail4', 'tail3', 'tail2', 'tail1', 'hips', 'chest', 'neck', 'head']] };

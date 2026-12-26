@@ -1,3 +1,4 @@
+// 調整角色的身高，並讓膝蓋彎曲時不變形。
 // What every figure gets when it is loaded: its real height, and knees that keep their shape when they bend.
 import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ONE = new THREE.Quaternion();

@@ -1,3 +1,4 @@
+// 選單裏選衣服的部分。
 // The clothes in the menu: a whole outfit at once, or piece by piece. Everyone can wear everything in it, and each choice is kept.
 // It also opens at the wardrobe in the dressing room upstairs.
 import { t } from '../words.js';

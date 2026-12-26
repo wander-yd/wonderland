@@ -1,8 +1,10 @@
+// 坐下、躺下和起身。
 // Sitting and lying down. Decides when a seat is close enough, and moves you
 // and your eyes there and back. No drawing here, so the tests can use it.
 import { FLOOR_Y, seats } from './layout.js';
 import { clearShare, EYE } from './camera.js';
 
+// 可以改：REACH 是離座位幾公尺內可以坐下或躺下。UP 是坐下後，眼睛比座位高多少。
 const REACH = { sit: 1.15, lie: 1.7 }, UP = { sit: 0.74, lie: 0.42 };
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 

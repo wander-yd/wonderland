@@ -1,3 +1,4 @@
+// 把節日裝飾掛上去、拿下來。
 // Puts the decorations up and takes them down. They have baked light of their own,
 // so the house looks the same with and without them.
 import { drawShapes, drawGlows } from '../draw.js';

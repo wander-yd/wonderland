@@ -1,3 +1,4 @@
+// 螢幕上自己會動的小遊戲。
 // The little games that play by themselves on the screens. All of them are made up for this house.
 const TAU = Math.PI * 2, rnd = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5; return v - Math.floor(v); };
 const blit = (g, rows, x, y, k, col) => { g.fillStyle = col; rows.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') g.fillRect(Math.round(x + (i - r.length / 2) * k), Math.round(y + (j - rows.length / 2) * k), k, k); })); };

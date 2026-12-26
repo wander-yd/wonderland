@@ -1,6 +1,8 @@
+// 看不到的樹就不畫，遠的東西畫簡單一點，讓畫面順暢。
 // Draws less where it hardly shows: trees out of sight, and lighter shapes for characters.
 import * as THREE from 'three';
 
+// 可以改：霧從幾公尺開始、到幾公尺完全看不見。far、middle、near 是選單裏的看多遠。main.js 裏的霧會被這裏的數字蓋過。
 export const FOG = { far: [16, 62], middle: [16, 50], near: [14, 38] };
 
 // Trees outside the picture are never sent to be drawn. With a shorter view, far ones shrink away inside the haze.

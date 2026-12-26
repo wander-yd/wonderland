@@ -1,3 +1,4 @@
+// Daisy 房間三種佈置共用的零件。
 // Shared by the three looks of Daisy's room. Inside: x 0.12 to 5.03, z 0.12 to 3.53.
 // Windows: north x 1.6 to 3.4, west z 1.0 to 2.6. Door: east, z 1.75 to 2.65.
 import { shapeKit, no } from '../room/kit.js';

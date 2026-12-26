@@ -1,3 +1,4 @@
+// 跳起來和趴下時，身體的形狀。
 // The shapes of a jump and of lying face down, as numbers. motion.js puts the bones there.
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, smooth = (v, a = 0, b = 1) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 

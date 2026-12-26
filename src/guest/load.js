@@ -1,3 +1,4 @@
+// 打開 .vrm 或 .glb 檔，並檢查能不能用。
 // Opens a .vrm or .glb file. The file is read here in the browser and goes nowhere; links inside it to other addresses are not followed.
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/three/addons/loaders/GLTFLoader.js';

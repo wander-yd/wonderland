@@ -1,3 +1,4 @@
+// 把廚房放進畫面，並開關冰箱門。
 // Puts the kitchen in the scene, and opens and shuts the fridge.
 import * as THREE from 'three';
 import { drawShapes } from '../draw.js';

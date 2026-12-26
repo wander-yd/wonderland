@@ -1,3 +1,4 @@
+// 選單的「畫面」和「聲音」頁。
 // The picture and sound pages of the menu.
 import { t } from './words.js';
 import { BRIGHT } from './bright.js';

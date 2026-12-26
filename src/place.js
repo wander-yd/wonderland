@@ -1,3 +1,4 @@
+// 替在家的角色留住座位，不讓別人坐。
 // A place someone has in the house while you are not them: nobody else sits there, and nobody walks through them.
 import { seats, FLOOR_Y } from './layout.js';
 

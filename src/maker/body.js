@@ -1,3 +1,4 @@
+// 捏角色：改身高、腿長、肩寬。先移動關節，身上的點再跟着走。
 // Gives a character another build, before the figure is made: another base, longer legs, wider shoulders, another height.
 // The joints move first; then every point of the model goes along, the way src/wardrobe/refit.js carries clothes from one body to another.
 // So their own clothes, skirts, wings and hair stay theirs and keep moving, and the closet cuts its clothes to the new measures.
