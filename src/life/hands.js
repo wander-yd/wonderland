@@ -67,7 +67,7 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
       sides(t, dt, x, wide, 0.24); const [sx, sz] = out(player, ...slot(t, dt, wide, 0.24)), dx = player.x + sx - body.x, dz = player.z + sz - body.z, off = t.off = Math.hypot(dx, dz);
       let vx = player.vx + dx * 6, vz = player.vz + dz * 6; const v = Math.hypot(vx, vz), top = Math.max(1.4, player.speed * 1.25 + 0.6), go = Math.min(v, top); if (go < 0.06 || off < 0.03 && player.speed < 0.1) vx = vz = 0;
       r.go.x = v && vx / v; r.go.z = v && vz / v; if (!vx && !vz) r.go.x = r.go.z = 0; r.go.pace = go; r.held = player.facing; t.late = off > 0.6 ? t.late + dt : Math.max(0, t.late - dt); t.swing += dt * Math.min(player.speed, 2.6) * 2.4;
-      const { stance, wind } = player.moves, its = body.moves; if (stance !== 'prone' && its.stance !== stance && !its.air) its.take(stance === 'stand' ? its.stance : stance); if (wind && !t.jumped) its.jump(); t.jumped = !!wind;
+      const { stance, wind } = player.moves, its = body.moves; if (stance !== 'prone' && its.stance !== stance && !its.air) its.take(stance === 'stand' ? its.stance : stance); its.held = player.moves.held; if (wind && !t.jumped) its.jump(); t.jumped = !!wind;
       t.on = off < 0.45;
     },
     // Where the hands meet. Called when both bodies stand where they are in this picture.

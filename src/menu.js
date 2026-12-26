@@ -2,7 +2,7 @@
 //
 //   menu.add({ tab: 'rooms', kind: 'pictures', zh: 'Daisy 的臥室', options: [{ id, zh, pic }], get: () => id, set: async id => {}, go: () => {} });
 //
-// Kinds: pictures (cards with a preview; tall or small ones side by side), colours, pick (a few words side by side), switch, slider, button, buttons (many small ones; get() is the one in use), text, list (what it does, and the ways to do it), own.
+// Kinds: pictures (cards with a preview; tall or small ones side by side), colours, pick (a few words side by side), switch, slider, button, buttons (many small ones; get() is the one in use), text, own.
 // Write rows in Chinese; the menu shows them in the chosen language (words.js). In a pick, [value, name, true] is a name to leave as it is.
 // A slider can print its value: show: () => '110%'.
 // Rows call `set` when touched and read `get` again after every change, so other ways of switching stay in step: call menu.refresh() from those.
@@ -52,7 +52,6 @@ const KINDS = {
     const value = make('output'), line = make('label', { className: 'line' }, say(make('span'), item.zh), i); if (item.show) line.append(value);
     return [line, () => { const [min, max, step] = item.range?.() ?? [0, 100, 1]; Object.assign(i, { min, max, step }); i.value = item.get(); if (item.show) { value.textContent = item.show(); i.setAttribute('aria-valuetext', value.textContent); } }];
   },
-  list: item => [make('dl', {}, ...item.rows.map(([what, ways]) => make('div', {}, say(make('dt'), what), ...ways.map(w => say(make('dd'), w))))), () => {}],
   button: item => [say(make('button', { type: 'button', className: item.main ? 'main' : '', onclick: item.run }), item.zh), () => {}],
   buttons(item, act) {                             // options: a function, [value, name] or [value, name, true] as in a pick
     const row = make('div', { className: 'many' }); let was = ''; return [make('fieldset', {}, say(make('legend'), item.zh), row), () => {
