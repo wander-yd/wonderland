@@ -1,7 +1,7 @@
 // The page where everyone can be changed: which body they stand on, how tall and how broad, whose hair, face, eyes and mouth, and what they wear.
 // Every choice shows at once, is kept for each of them, and there is one button back to how they were made.
 import { t } from '../words.js';
-import { PEOPLE, CM, SHARES, HAIR_FIT, DYES, tidy, plain, kept, keep } from './look.js';
+import { PEOPLE, CM, SHARES, HAIR_FIT, SKINS, DYES, tidy, plain, kept, keep } from './look.js';
 import { BASES } from './bases.js';
 import { HAIR, FACES, EYES, MOUTHS } from './heads.js';
 
@@ -41,14 +41,16 @@ export function addMaker({ menu, cast, people, view, frame }) {
 
   of = 'body';
   row({ kind: 'pictures', small: true, tall: true, zh: '素體', options: [{ id: 'own', zh: '原本的', pic: picture('base', 'own') }, ...KNOWN.bases.map(id => ({ id, zh: BASES[id].zh, pic: picture('base', id) }))], get: () => look().base ?? 'own', set: id => change({ base: id }) });
+  row({ kind: 'colours', zh: '膚色', options: SKINS, get: () => look().skin ?? '', set: skin => change({ skin }) });
   row({ kind: 'slider', zh: '身高', range: () => [...CM, 1], get: () => look().cm ?? PEOPLE[now()].cm, set: cm => change({ cm }), show: () => t('{cm} 公分', { cm: look().cm ?? PEOPLE[now()].cm }) });
   for (const [k, s] of Object.entries(SHARES)) slider(k, { zh: s.zh, min: s.least, max: s.most, step: 0.01, plain: 1 }, percent);
   const without = test => change(Object.fromEntries(Object.keys(look()).filter(test).map(k => [k, undefined])));
-  row({ kind: 'button', zh: '身材回到原本', when: () => Object.keys(look()).some(k => k in SHARES || k === 'cm' || k === 'base'), run: () => without(k => k in SHARES || k === 'cm' || k === 'base') });
+  row({ kind: 'button', zh: '身材回到原本', when: () => Object.keys(look()).some(k => k in SHARES || ['cm', 'base', 'skin'].includes(k)), run: () => without(k => k in SHARES || ['cm', 'base', 'skin'].includes(k)) });
 
   of = 'hair';
   cards('hair', '髮型', HAIR, HAIRS);
   row({ kind: 'colours', zh: '髮色', options: DYES, get: () => look().dye ?? '', set: dye => change({ dye }) });
+  row({ kind: 'colours', zh: '第二個髮色（挑染、內層、髮尾）', options: DYES, get: () => look().dye2 ?? '', set: dye2 => change({ dye2 }) });
   let fine = false; const hair = { box: () => homes.get(now())?.hairBox?.(), get: k => look()['hair.' + k] ?? HAIR_FIT['hair.' + k].plain, set: o => { change(Object.fromEntries(Object.entries(o).map(([k, v]) => ['hair.' + k, v]))); menu.refresh(); }, limits: k => HAIR_FIT['hair.' + k] };
   if (frame) row({ kind: 'switch', zh: '用框直接拉頭髮', when: me, get: () => frame.on(hair), set: on => { if (on) { frame.show(hair); view('front'); } else frame.off(); } });
   const unit = k => /all|long|wide/.test(k) ? percent : /crop/.test(k) ? v => Math.round(v * 100) + '%' : /tilt|nod|turn/.test(k) ? v => signed(v, '°') : v => t('{cm} 公分', { cm: signed(v, '') });
