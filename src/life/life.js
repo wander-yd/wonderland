@@ -35,7 +35,7 @@ export const SPOTS = [
 const OPEN = new Set(['living', 'books', 'dining', 'balcony', 'game']), PRIVATE = new Set(['toilet', 'bath', 'ensuite', 'dressing', 'closet', 'storage']);
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, smooth = t => t * t * (3 - 2 * t), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), towards = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 // Clothes whose sleeves are not made to go all the way up: then a stretch goes forward.
-const LOW = new Set(['hoodie', 'dress', 'gown']);
+const LOW = new Set(['hoodie', 'dress', 'gown']), raise = w => (typeof w === 'string' ? LOW.has(w) : ['outer', 'top'].some(s => LOW.has(w?.[s]?.id ?? w?.[s]))) ? -0.1 : 1;
 
 // people: [{ id, zh, home: () => home or null, place }]. lumo: () => Lumo at home, or null. motions: () => what others have made to move to (src/pose), or null. release: called before you make a gesture.
 export function createLife({ world, player, rest, cast, people, lumo = () => null, habits, lens = null, motions = () => null, release = () => {}, calm = 1, random = Math.random }) {
@@ -244,7 +244,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     ball.center.set(x, y + 0.85, z); if (!view.intersectsSphere(ball)) return false; const room = roomAt(player.x, player.y + 0.5, player.z).id; return !PRIVATE.has(room) || d < 3;
   }
   function step(r, dt) {
-    const h = r.home(); r.dt = dt; r.greeted -= dt; const a = acts(r); if (a) { const w = h.wears ?? h.her?.closet?.wears; h.motion.manner.raise = LOW.has(w) ? -0.1 : 1; }
+    const h = r.home(); r.dt = dt; r.greeted -= dt; const a = acts(r); if ((r.clothes = (r.clothes ?? 0) - dt) < 0 && a) { r.clothes = 1; h.motion.manner.raise = raise(h.wears); }
     if (h.motion?.hold) { r.go.x = r.go.z = 0; }     // posed by hand (src/pose): they stay as they are
     else { if (r.state === 'free' || r.state === 'idle') r.sat = (r.sat ?? 0) + dt / until(habits.now(r.id)); r.run ??= living(r); if (r.run.next().done) r.run = null; greet(r); }
     if (!r.abroad) { r.person.on = false; return; }
@@ -273,7 +273,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   const size = () => cast.now?.eye ?? 1.5, still = () => !rest.seat && player.speed < 0.6;
   // Sets you free for a gesture: whatever holds you in a pose lets go.
-  const begin = () => { release(cast.who); const a = mine(); if (a) { const w = cast.now.here.wears; cast.now.here.motion.manner.raise = LOW.has(w) ? -0.1 : 1; } return a; };
+  const begin = () => { release(cast.who); const a = mine(); if (a) cast.now.here.motion.manner.raise = raise(cast.now.here.wears); return a; };
 
   const life = {
     nav, all, habits, made, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging; },

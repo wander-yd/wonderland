@@ -54,6 +54,17 @@ One closet for everyone (`src/wardrobe/`): every character can wear every outfit
 
 The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/lotus.js`, files in `src/lotus/six/`, `longskirt.js` for the floor-length skirt, `wings.js`); everything else goes over the first. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room.
 
+## What everyone does
+
+Whoever you are not lives in the house by themselves, and you can wave, chat and hug (`src/life/`). No chat model and no service: a few simple rules and some chance.
+
+- `acts.js` holds the gestures. Each says where the hands go, measured on the figure, so it fits everyone; one line in `ACTS` adds another. Look at it with `node tools/closet.cjs <folder> lotus::act=wave,1.2,stand+read,3,sit`.
+- `habits.js` says how much of each thing everyone does, from 0 to 100, and the modes in 選單 > 動作: 自己的個性, 安靜, 活潑, 跟著你, 自訂. Kept in the browser as `wonderland:life`. Wander's habits come from the notes about him, the others' are guesses.
+- `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
+- Motions that players made themselves (`src/pose/`) get a slider for each resident, and a button for you.
+- Lumo has moods instead (`moods` in `src/lumo/mind.js`).
+- Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms.
+
 ## Poses and motions
 
 選單 > 姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
@@ -64,3 +75,4 @@ The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/
 - `motion.act` and `motion.hold` (`src/wander/motion.js`, `src/lumo/move.js`) take over after the usual movement: each is null or `{ apply(rig, dt), legs }`. `act` is for gestures, `hold` for a pose set by hand, which wins.
 - From other code: `wonderland.motions` has `list`, `get`, `follow` and `player(id, { loop })`, which gives something to put in `motion.act`. `wonderland.pose.release(id)` lets go of someone.
 - Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.
+Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
