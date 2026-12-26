@@ -60,7 +60,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // Getting up from her place and going about the house on her own (src/life). rise(): she stands up, or sits down again. roam(true): from here on drive() says where she is.
   function rise(on = true) { risen = on; busy = 4; if (on) her.stand(); else if (sits && place) sitDown() || her.again(); }
   function roam(on) { abroad = on; folded = place?.tight ?? 0; wait = Math.min(wait, 0.1); clearBlock(world, 'lotus', on); if (!on && place) { floor = FLOOR + place.y; her.keepFolded(place.tight); rise(false); } return { ...her.body }; }
-  function drive(dt, now) { if (now.seen) play(dt, now); else { Object.assign(her.body, { x: now.player.x, y: now.player.y, z: now.player.z, facing: now.player.facing }); group.visible = false; } }
+  function drive(dt, now) { if (now.seen) play(dt, now); else { const { x, y, z, facing } = now.player; if (her.seated && !now.rest.seat) her.place(x, y, z, facing); Object.assign(her.body, { x, y, z, facing }); group.visible = false; } }      // up while nobody looks: they have to know, or they sit down on that seat again at home
   // The lamps that reach her. Her colours skip the house's film look, like Wander's.
   function feel(dt) {
     if ((wait -= dt) <= 0) {

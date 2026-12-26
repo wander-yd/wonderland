@@ -57,7 +57,7 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
   // Getting up from her place and going about the house on her own (src/life). rise(): she stands up, or sits down again. roam(true): from here on drive() says where she is.
   function rise(on = true) { risen = on; busy = 4; if (on) { her.wings.set(false); her.stand(place.stand && sits ? door() : null); } else if (sits && place) her.sit(seatOf()) || her.again(); }
   function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (on) stop(null); else if (place) { floor = FLOOR + place.y; if (!place.stand || sits) stop(place.block); else stop([place.stand.at[0] - 0.3, place.stand.at[1] - 0.3, 0.6, 0.6]); rise(false); } return { ...her.body }; }
-  function drive(dt, now) { if (now.seen) { play(dt, { ...now, folded: true }); } else { Object.assign(her.body, { x: now.player.x, y: now.player.y, z: now.player.z, facing: now.player.facing }); group.visible = false; } }
+  function drive(dt, now) { if (now.seen) { play(dt, { ...now, folded: true }); } else { const { x, y, z, facing } = now.player; if (her.seated && !now.rest.seat) her.place(x, y, z, facing); Object.assign(her.body, { x, y, z, facing }); group.visible = false; } }      // up while nobody looks: they have to know, or they sit down on that seat again at home
   // You become her, or she goes back to her place.
   function away(on) { mine = on; risen = abroad = false; settle({ metachan: place }); if (on) { group.visible = false; lit = false; wait = 0; } }
   const spot = () => abroad ? { ...her.body } : ({ x: group.position.x + (sits ? Math.sin(place.facing) * (place.step || 0.36) : 0), y: FLOOR, z: group.position.z + (sits ? Math.cos(place.facing) * (place.step || 0.36) : 0), facing: place.facing });

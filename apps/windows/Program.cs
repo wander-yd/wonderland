@@ -75,14 +75,17 @@ namespace Wonderland {
     }
 
     // Is there a newer version? GitHub answers the address of the newest release by sending you on to .../tag/v1.2.0.
-    // Only that is read. Nothing waits for it, and without a network there is simply no answer. src/news.js shows it.
-    void Look() {
-      try {
+    // Only that is read. Nothing waits for it. The network may still be coming up, so it tries three times;
+    // without one there is simply no answer. src/news.js shows it.
+    async Task Look() {
+      for (var i = 0; i < 3; i++) try {
+        if (i > 0) await Task.Delay(20000);
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         var r = (HttpWebRequest)WebRequest.Create(Environment.GetEnvironmentVariable("WONDERLAND_RELEASES") ?? "https://github.com/wander-yd/wonderland/releases/latest");      // tests ask elsewhere
         r.Method = "HEAD"; r.AllowAutoRedirect = false; r.Timeout = 8000; r.UserAgent = "Wonderland";
         using (var a = r.GetResponse()) { var m = Regex.Match(a.Headers["Location"] ?? "", @"/releases/tag/v(\d+\.\d+\.\d+)$"); if (m.Success) latest = m.Groups[1].Value; }
-      } catch (Exception) { /* offline: next time */ }
+        return;
+      } catch (Exception) { /* offline: try again */ }
     }
 
     string Versions() => "{\"now\":\"" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + "\",\"latest\":" + (latest == null ? "null" : "\"" + latest + "\"") + "}";

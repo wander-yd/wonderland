@@ -36,7 +36,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // Getting up from her place and going about the house on her own (src/life). rise(): she stands up, or sits down again. roam(true): from here on drive() says where she is.
   function rise(on = true) { risen = on; busy = 4; if (on) her.stand(); else if (sits) her.sit(PLACE) || her.again(); }
   function roam(on) { abroad = on; wait = Math.min(wait, 0.1); if (!on) rise(false); return { ...her.body }; }
-  function drive(dt, now) { if (now.seen) play(dt, now); else { Object.assign(her.body, { x: now.player.x, y: now.player.y, z: now.player.z, facing: now.player.facing }); group.visible = false; } }
+  function drive(dt, now) { if (now.seen) play(dt, now); else { const { x, y, z, facing } = now.player; if (her.seated && !now.rest.seat) her.place(x, y, z, facing); Object.assign(her.body, { x, y, z, facing }); group.visible = false; } }      // up while nobody looks: they have to know, or they sit down on that seat again at home
   function seat(on) {
     if (on === sits) return; sits = on; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ }
     if (mine || risen) return; busy = 2.5; if (on) her.sit(PLACE) || her.again(); else her.stand();

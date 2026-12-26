@@ -65,12 +65,14 @@ public class HouseActivity extends Activity {
     }
 
     // Is there a newer version? GitHub answers the address of the newest release by sending you on to .../tag/v1.2.0.
-    // Only that is read. Nothing waits for it, and without a network there is simply no answer. src/news.js shows it.
+    // Only that is read. Nothing waits for it. A phone may still be finding its network, so it tries three times;
+    // without one there is simply no answer. src/news.js shows it.
     private void look(final String releases) {
         new Thread("releases") {
             @Override
             public void run() {
-                try {
+                for (int i = 0; i < 3 && latest == null; i++) try {
+                    if (i > 0) Thread.sleep(20000);
                     HttpURLConnection c = (HttpURLConnection) new URL(releases).openConnection();
                     c.setRequestMethod("HEAD");
                     c.setInstanceFollowRedirects(false);
@@ -78,8 +80,10 @@ public class HouseActivity extends Activity {
                     c.setReadTimeout(8000);
                     c.setRequestProperty("User-Agent", "Wonderland");
                     latest = version(c.getHeaderField("Location"));
+                    boolean answered = c.getResponseCode() > 0;
                     c.disconnect();
-                } catch (IOException | RuntimeException offline) { /* next time */ }
+                    if (answered) return;
+                } catch (IOException | RuntimeException offline) { /* try again */ } catch (InterruptedException end) { return; }
             }
         }.start();
     }

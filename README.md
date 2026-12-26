@@ -103,6 +103,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `src/bedroom/` works like the other rooms: `styles.js` is the list, each look is one file with its light in `<look>-light.js` and `<look>-off.js`. After changing `build()` or the lamps of a look run `node tools/bake.mjs bedroom/maps` (about a minute); `props()` needs no bake.
 - `drawing.js` draws the map on a clear canvas over the sheets and the wall. The height lines come from the list `HILLS`; `known` says how far to the right he is sure of it.
 - `compass.js` is the compass. A new look needs a small sign in its `SIGNS`.
+- While you are someone else, Wander comes here alone (回自己的房間 on the 動作 page). What Wander does on a seat is `does` in the seats of the look, as [gesture, how often]; `sheet` is where the pencil goes. In any bed Wander dozes, and gets up when you talk to them.
 - The looks follow the character: cream, warm gray and charcoal, smoky gray-purple as the one colour, toast brown only in small things.
 
 ## The game room
@@ -170,11 +171,11 @@ Whoever you are not lives in the house by themselves, and you can wave, chat, hu
 
 - `acts.js` holds the gestures. Each says where the hands go, measured on the figure, so it fits everyone; one line in `ACTS` adds another. Look at it with `node tools/closet.cjs <folder> lotus::act=wave,1.2,stand+read,3,sit`.
 - `habits.js` says how much of each thing everyone does, from 0 to 100, and the modes in 選單 > 動作: 自己的個性, 安靜, 活潑, 跟著你, 自訂. 「跟我來」 next to someone (key 4) turns 跟著你 on and off for them alone. Kept in the browser as `wonderland:life`. Wander's habits come from the notes about him, the others' are guesses.
-- `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
+- `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `ROOM` in `habits.js` says whose room 回自己的房間 means; only Wander has one, because the others already live in theirs. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
 - Motions that players made themselves (`src/pose/`) get a slider for each resident, and a button for you.
 - Lumo has moods instead (`moods` in `src/lumo/mind.js`).
 - `hands.js` is walking hand in hand (key G). It steers whoever you hold beside you, behind you where a door or the stairs are narrow, and gives both arms one point to reach for, `acts.link`, so it fits any two heights. `WIDE` is the room between two shoulders, `RUN` how fast you can run together. Lumo takes your hand with a paw (G) or lies in your arms (2); while he does, `mind.led` in `src/lumo/mind.js` says where he is.
-- Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms. `node tests/hands.mjs` walks every pair about, up and down the stairs, and measures how far apart the palms are; `node tests/hands.mjs 7 pets` does Lumo only.
+- Tests: `node tests/life.mjs [0..2] [seed]`, a long busy time in each set of looks of the rooms. `node tests/unseen.mjs`: whoever gets up while nobody looks still finds the way to their own seat. `node tests/hands.mjs` walks every pair about, up and down the stairs, and measures how far apart the palms are; `node tests/hands.mjs 7 pets` does Lumo only.
 
 ## Jumping, crouching, lying down and stairs
 
@@ -210,7 +211,7 @@ The website, the APK and the EXE share one version number: `version` in `package
 3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
 4. Only when Andrew says so: deploy the website, and publish the two files.
 
-- Both apps ask GitHub once, at the start, for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself still can't reach the internet, and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
+- Both apps ask GitHub at the start (up to three times if there is no network yet) for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself still can't reach the internet, and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
 - `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
 - `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
 - The website, the APK and the EXE each keep their own looks, clothes and models.

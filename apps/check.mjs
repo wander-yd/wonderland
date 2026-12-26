@@ -27,10 +27,10 @@ console.log('started after', sec(), JSON.stringify(here)); for (const k of ['dai
 // A newer version: the app was told to look at another project's releases, whose newest is far above ours.
 if (process.env.RELEASES) {
   const real = (await fetch(process.env.RELEASES, { method: 'HEAD', redirect: 'manual' })).headers.get('location')?.match(/\/tag\/v(\d+\.\d+\.\d+)$/)?.[1];
-  let v = {}; for (let i = 0; i < 20 && !v.latest; i++) { v = await ask('return (await fetch("/app/version.json")).json()'); if (!v.latest) await wait(1000); }
+  let v = {}; for (let i = 0; i < 80 && !v.latest; i++) { v = await ask('return (await fetch("/app/version.json")).json()'); if (!v.latest) await wait(1000); }
   console.log('versions', JSON.stringify(v), 'newest there', real); if (!real || v.latest !== real || !/^\d+\.\d+\.\d+$/.test(v.now)) bad.push('the newest version was not found');
   if (turn === 'first') {
-    let seen; for (let i = 0; i < 40 && !seen; i++) { seen = await ask('return document.querySelector("#news")?.innerText'); if (!seen) await wait(1000); }
+    let seen; for (let i = 0; i < 90 && !seen; i++) { seen = await ask('return document.querySelector("#news")?.innerText'); if (!seen) await wait(1000); }
     console.log('notice:', JSON.stringify(seen)); if (!seen?.includes(real)) bad.push('no notice of the newer version'); else { await wait(1000); await picture1(); await ask('document.querySelector("#news button").click()'); }
   } else { await wait(12000); if (await ask('return !!document.querySelector("#news")')) bad.push('"later" was forgotten'); else console.log('it does not ask twice'); }
 }
