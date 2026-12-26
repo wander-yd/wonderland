@@ -1,0 +1,58 @@
+// English. Left: the sentence as it stands in the code. Right: what people read. {names} are filled in and must stay.
+// Words in quotes are names of buttons and pages, so keep them the same as those.
+export default {
+  // On the screen
+  'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
+  '換角色': 'Character', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
+  '第一人稱': 'First person', '看到自己': 'See yourself', '起身': 'Get up', '坐下・{seat}': 'Sit · {seat}', '躺下・{seat}': 'Lie down · {seat}',
+  '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '換佈置・{look}': 'Change to · {look}', '沒換成，請再試一次': 'That didn’t work. Please try again',
+
+  // Seats
+  '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
+  '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',
+  '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
+
+  // The menu
+  '佈置': 'Rooms', '衣櫃': 'Closet', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '・使用中': ' · in use', '語言': 'Language',
+
+  // Rooms and who is in them
+  'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room',
+  '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
+  '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
+  '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
+
+  // Clothes
+  '誰要換衣服': 'Who is changing', 'Wander 的衣服': 'Wander’s clothes', 'Lotus 的衣服': 'Lotus’s clothes', 'Daisy 的衣服': 'Daisy’s clothes', 'Metachan 的衣服': 'Metachan’s clothes', 'Lumo 的衣服': 'Lumo’s clothes',
+  '不穿': 'Nothing', '校服': 'School uniform', '燕尾蝶禮服': 'Swallowtail gown', '機能外套': 'Techwear jacket', '長版連帽外套': 'Long hoodie', '白裙與短披肩': 'White dress and capelet', '居家毛衣': 'Cosy sweater',
+  '冬日大衣': 'Winter coat', '蝶紋浴衣': 'Butterfly yukata', '星月睡衣': 'Moon and star pyjamas', '開襟衫與長裙': 'Cardigan and long skirt', '廚房圍裙': 'Kitchen apron', '長外套': 'Long coat', '底層': 'Base layer',
+
+  // Picture and sound
+  '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
+  '照現在的速度自動調整，變慢時才降低。': 'Adjusts to the current speed, and only lowers the quality when things slow down.', '每秒 30 格，省電、少發熱。': '30 frames a second. Saves power and stays cooler.',
+  '每秒最多 60 格，清楚和順暢各半。': 'Up to 60 frames a second. A balance of sharp and smooth.', '最清楚，也最耗電。': 'The sharpest, and uses the most power.', '逐項調，馬上看到分別。': 'Set each item yourself and see the difference right away.',
+  '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
+  '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
+  '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
+
+  // Walking, and your own model
+  '你是': 'You are', '視角': 'View', '跟在後面': 'From behind', '平面圖': 'Floor plan', '回客廳': 'Back to the living room',
+  '上傳你的模型': 'Upload your model', '我的模型': 'My model', '正在打開「{name}」…': 'Opening “{name}”…', '身高': 'Height', '方向不對？轉 90 度': 'Facing the wrong way? Turn 90°', '移除這個模型': 'Remove this model',
+  '可用 .vrm 或 .glb 檔。模型只存在這個瀏覽器，不會傳到網上，其他人看不到。': 'Takes .vrm or .glb files. The model stays in this browser. It is not sent anywhere, and nobody else can see it.',
+  '{name}：{cm} 公分': '{name}: {cm} cm', '{name}：{cm} 公分。這個模型沒有認得出的人形骨架，所以會整個移動': '{name}: {cm} cm. No human skeleton was recognised in this model, so it moves as one piece',
+  '這個瀏覽器存不下這個檔案，關閉頁面後要再上傳一次': 'This browser can’t keep the file, so you will need to upload it again after closing the page', '這個檔案打不開，可能已損壞，請重新匯出再試': 'This file can’t be opened and may be damaged. Please export it again and retry',
+  '上次的模型打不開，請再上傳一次': 'Your last model can’t be opened. Please upload it again', '檔案太大，最多 {mb} MB': 'The file is too large. The limit is {mb} MB', '這個 GLB 版本太舊，請重新匯出成 glTF 2.0': 'This GLB version is too old. Please export it again as glTF 2.0',
+  '暫時不支援 FBX，請用 Blender 匯出成 GLB': 'FBX isn’t supported yet. Please export it as GLB with Blender', '不支援 {kind} 檔，請用 .vrm 或 .glb': '{kind} files aren’t supported. Please use .vrm or .glb', '這不是 .vrm 或 .glb 模型檔': 'This isn’t a .vrm or .glb model file',
+  '不支援 KTX2 貼圖，請匯出成 PNG、JPG 或 WebP 貼圖': 'KTX2 textures aren’t supported. Please export them as PNG, JPG or WebP', '檔案裏沒有模型': 'There is no model in the file',
+
+  // The guide
+  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '左手拖曳走動，右手拖曳轉視角': 'Drag on the left to walk, on the right to look around', 'WASD 走動，按住滑鼠拖曳轉視角': 'WASD to walk, hold and drag the mouse to look around', '其他操作在「選單」裏': 'Everything else is in “Menu”',
+  '選單「走動」': '“Walk” in the menu', '選單「佈置」': '“Rooms” in the menu', '選單「衣櫃」': '“Closet” in the menu', '右下角「選單」': '“Menu” at the bottom right', '右下角「換角色」': '“Character” at the bottom right',
+  '用自己的模型': 'Use your own model', '選單「走動」的「上傳你的模型」': '“Upload your model” under “Walk” in the menu', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
+  '方向鍵': 'Arrow keys', '左手按住螢幕拖曳': 'Hold and drag on the left', '跑步': 'Run', '按住 Shift 走': 'Hold Shift while walking', '左手拖遠一點': 'Drag further on the left',
+  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', 'Q、E': 'Q, E', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel', '右邊用兩指縮放': 'Pinch on the right',
+  '第一人稱、跟在後面': 'First person or from behind', '滾輪拉到最近': 'Zoom all the way in', '坐著時也能換': 'Works while seated too', '兩指拉到最近': 'Pinch all the way in', '坐著時點「第一人稱」': 'Tap “First person” while seated',
+  '坐下、躺下': 'Sit or lie down', '走近後按 F': 'Walk up to the seat and press F', '走近後點「坐下」或「躺下」': 'Walk up to the seat and tap “Sit” or “Lie down”', '直接走開': 'Just walk away', '點「起身」': 'Tap “Get up”',
+  '換房間佈置': 'Change a room’s look', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前按 E': 'Press E at the butterfly picture, red ribbons or three rings by the door', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前點「換佈置」': 'Tap “Change to” at the butterfly picture, red ribbons or three rings by the door',
+  '在廚房冰箱前按 E': 'Press E at the kitchen fridge', '在冰箱前點「打開冰箱」': 'Tap “Open the fridge” in front of it', '換衣服': 'Change clothes', '在二樓衣帽間的衣櫃前按 E': 'Press E at the closet in the dressing room upstairs', '在二樓衣帽間的衣櫃前點「打開衣櫃」': 'Tap “Open the closet” in the dressing room upstairs',
+  '打開、關閉選單': 'Open and close the menu', '打開選單': 'Open the menu',
+};
