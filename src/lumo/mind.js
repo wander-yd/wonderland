@@ -2,7 +2,7 @@
 // No drawing here, so the tests can let him live for hours.
 import { createAir, inHome, TIGHT } from './air.js';
 
-export const MID = 0.17;                          // his middle above his feet
+export const MID = 0.2;                           // his middle above his feet
 const CRUISE = 0.5, BRISK = 1.15, KEEP_UP = 3; // metres per second
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a, b, k) => a + (b - a) * k;
 
@@ -19,8 +19,8 @@ export const SPOTS = [
 ];
 const TIME = { sleep: [45, 80], lie: [18, 32], sit: [14, 26], hover: [8, 15] };
 
-export function createMind(world, { random = Math.random, calm = 1 } = {}) {
-  const air = createAir(world), between = ([a, b]) => a + (b - a) * random();
+export function createMind(world, { random = Math.random, calm = 1, also = [] } = {}) {
+  const air = createAir(world, also), between = ([a, b]) => a + (b - a) * random();
   const me = { x: 9.3, y: 1.3, z: 7.6, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2, turn: 0, speed: 0, doing: 'hover', where: 'table', pose: 'hover', look: null, asleep: false, curious: false, down: 0, eyes: 1 };
   let path = [], left = 5, energy = 0.75, wonder = 0.8, spot = SPOTS[6], nest = spot, way = 'hover', goal = null, replan = 0, been = 0, bothered = 0, still = 0, pause = 0, top = CRUISE, fresh = [], home = true, after0 = ['hover', 0];
   const here = () => [me.x, me.y, me.z];

@@ -1,19 +1,22 @@
-// Metachan at home: stands, sits, breathes, blinks, folds and opens her wings, and turns her head to whoever comes near.
+// Metachan: stands, sits, walks, breathes, blinks, folds and opens her wings, and turns her head to whoever comes near. She walks when you are her.
 import * as THREE from 'three';
 import { buildFigure } from './figure.js';
-import { createMotion } from './motion.js';
+import { createMotion } from '../wander/motion.js';
+import { resize, sized, createKnees } from '../shape.js';
 import { createSprings } from '../wander/springs.js';
 import { createSkirt } from './skirt.js';
 import { createWings } from './wings.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
-const MANNER = { spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0 };
+const MANNER = { spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0, elbow: 7, swing: 0.6 };
+export const TALL = 1.76 / 1.6;                               // 175 cm and the soles of her shoes, from the 160 cm she was modeled at
 // What she can wear. Every piece is a file of its own on the same skeleton as base.json. The layer the dress hides stays with her model (characters/metatron/moving), so the house needn't fetch it.
 export const OUTFITS = { dress: { zh: '白裙與短披肩', pieces: ['dress'] } };
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.5;            // how close, how far round, and how many seconds sitting down takes
 
 export async function createMetachan(ground = () => 0, calm = 1, outfit = 'dress') {
   const base = new URL('./', import.meta.url).href, load = async n => { const r = await fetch(base + n + '.json'); if (!r.ok) throw new Error(n + '.json ' + r.status); return [n, await r.json()]; };
-  const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS[outfit].pieces].map(load))), data = pieces.base, fig = await buildFigure(pieces, base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, motion = createMotion(fig, ground, MANNER), skirt = createSkirt(fig, data.waist, data.rows), wings = createWings(fig, data.wings);
+  const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS[outfit].pieces].map(load))), data = pieces.base; for (const n in pieces) resize(pieces[n], TALL);
+  const fig = await buildFigure(pieces, base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(MANNER, TALL)), skirt = createSkirt(fig, data.waist, data.rows, TALL), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
   const body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', time = 0;
 
@@ -35,9 +38,9 @@ export async function createMetachan(ground = () => 0, calm = 1, outfit = 'dress
     if (ahead < 0.5 && p.y < top && side < 0.18) { const d = (0.18 - side) * e * Math.min(1, (top - p.y) / 0.05); p.x += c0 * d * k; p.z -= s0 * d * k; } if (p.y < seat.y + seat.h + 0.01 && ahead < 0.24 && side < (seat.wide ?? 0.5) / 2 + 0.01) p.y = seat.y + seat.h + 0.01;
   };
   const springs = createSprings(fig, [
-    ...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', stiff: 3.0, drag: 0.16, fall: 1.0, sway: 0.13 * calm, limit: 0.8, keep: back('back' + c, 4) })),
-    ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.08 * calm, limit: 0.7, keep: clear(0.006) })),
-    ...['L', 'R'].map(s => ({ names: chain('cuff' + s, 2), part: 'cuff', stiff: 0.5, drag: 0.2, fall: 3.2, sway: 0.06 * calm, limit: 1.9, keep: cuff(s === 'L' ? 1 : -1) })),
+    ...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', along: 0.7, stiff: 3.0, drag: 0.16, fall: 1.0, sway: 0.13 * calm, limit: 0.8, keep: back('back' + c, 4) })),
+    ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', along: 0.7, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.08 * calm, limit: 0.7, keep: clear(0.006) })),
+    ...['L', 'R'].map(s => ({ names: chain('cuff' + s, 2), part: 'cuff', along: 0.6, stiff: 0.5, drag: 0.2, fall: 3.2, sway: 0.06 * calm, limit: 1.9, keep: cuff(s === 'L' ? 1 : -1) })),
   ]);
 
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, on: false, allow: true }, eye = new THREE.Vector3(), v = new THREE.Vector3();
@@ -51,18 +54,25 @@ export async function createMetachan(ground = () => 0, calm = 1, outfit = 'dress
     bones.neck.rotation.y += gaze.yaw * 0.32; bones.head.rotation.y += gaze.yaw * 0.68; bones.neck.rotation.x += gaze.pitch * 0.3; bones.head.rotation.x += gaze.pitch * 0.7;
   }
 
+  // While you are her, the player's own walking and sitting move her.
+  function follow(dt, { player, seating }) {
+    if (Math.hypot(player.x - body.x, player.z - body.z) > 0.9 || Math.abs(player.y - body.y) > 1) { springs.reset(); skirt.reset(); }
+    const { x, y, z, facing, vx, vz, wx, wz } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz }); seat = seating; share = seating?.share ?? 0; up = !!seating?.up;
+  }
+
   let next = 2.6, blink = 0; const spot = { y: 0, z: 0, wide: 0 };
-  // who: the player's eyes in the world, or null.
-  function update(dt, who = null) {
+  // who: the player's eyes in the world, or null. drive: { player, seating } while you are her.
+  function update(dt, who = null, drive = null) {
     time += dt;
-    if (seat) {
+    if (drive) follow(dt, drive);
+    else if (seat) {
       share = clamp(share + (up ? -dt : dt) / SIT, 0, 1); const e = smooth(share), f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;
       if (up && share === 0) { seat = null; up = false; }
     }
-    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? smooth(share) : 0); group.updateMatrixWorld(true);
+    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? smooth(share) : 0); group.updateMatrixWorld(true);
     v.set(0, -1, 0).applyQuaternion(bones.upperLegL.quaternion); const bent = clamp(Math.atan2(v.z, -v.y) / (76 * D), 0, 1);
     if (seat) { const h = bones.hips.position; spot.y = seat.h - h.y + 0.006; spot.z = (seat.deep ?? 0.44) / 2 - h.z + 0.012; spot.wide = (seat.wide ?? 0.5) / 2; }
-    skirt.update(dt, seat ? bent : 0, level === 'high' ? calm : 0, seat && share > 0.85 ? spot : null);
+    const sat = seat && seat.pose !== 'lie'; skirt.update(dt, sat ? bent : 0, level === 'high' ? calm : 0, sat && share > 0.85 ? spot : null, seat ? 0 : motion.state.amp);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
     if ((next -= dt) < 0) { blink = 0.14; next = Math.random() < 0.12 ? 0.3 : 2.8 + Math.random() * 4; } blink -= dt; fig.shut(blink > 0);
   }
@@ -73,5 +83,5 @@ export async function createMetachan(ground = () => 0, calm = 1, outfit = 'dress
   const place = (x, y, z, facing) => { Object.assign(body, { x, y, z, facing }); seat = null; share = 0; motion.stand(body); springs.reset(); skirt.reset(); };
   // high moves everything; medium keeps cuffs, front locks and back hair but stills the skirt; low also stops the hair, the ink line and wide turns of the head. The cuffs always hang, or they would stand out stiffly.
   function detail(l) { level = l; springs.only(l === 'low' ? c => c.part === 'cuff' : null); group.getObjectByName('ink').visible = l !== 'low'; }
-  return { ...fig, motion, springs, skirt, wings, gaze, body, update, sit, stand, again, place, detail, get seated() { return !!seat; }, get leaving() { return up; }, get share() { return share; } };
+  return { ...fig, motion, springs, skirt, knees, wings, gaze, body, update, sit, stand, again, place, detail, get seated() { return !!seat; }, get leaving() { return up; }, get share() { return share; } };
 }

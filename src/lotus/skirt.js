@@ -2,6 +2,7 @@
 // Standing, every knot is where it was modeled. When she sits, the front lies over the lap, the sides come down round the thighs
 // and the back goes under her, so nothing opens. In between, each column turns about the waist. A small lag makes it sway.
 import * as THREE from 'three';
+import { createStride } from '../stride.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PX = 0.00235, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k;
 
 export function createSkirt({ bones, at, group }, waist, { across = 1, along = 1 } = {}) {
@@ -28,10 +29,12 @@ export function createSkirt({ bones, at, group }, waist, { across = 1, along = 1
       const lack = (mix(0.082, 0.062, f) + 0.02 * clamp(1 - s / 0.2, 0, 1)) * across * Math.sqrt(1 - (x / wide) ** 2) - E.dot(l.up); if (lack > 0) for (const [c, i, w] of k) now[c][i].addScaledVector(l.up, lack * w / sum);
     }
   }
+  const stride = createStride({ bones }, now, [0.108, 0.090, 0.06, 0.05].map(v => v * across));
   const lag = V(), was = V(), speed = V(), q = new THREE.Quaternion(), dir0 = V(), dir1 = V(), here = V(); const turned = new THREE.Quaternion(); let fresh = true, time = 0;
   // k: 0 standing, 1 sitting. sway: how lively the cloth is, 0 for still. floor: height of the seat in the world, or null.
   // lap: which way the thighs run, 0 straight ahead, positive when the knees are lower than the hips.
-  function update(dt, k, sway = 1, lap = 0) {
+  // walk: how far into a stride she is, 0 standing still.
+  function update(dt, k, sway = 1, lap = 0, walk = 0) {
     turned.setFromAxisAngle(ACROSS, lap);
     time += dt; bones.hips.updateWorldMatrix(true, false); here.setFromMatrixPosition(bones.hips.matrixWorld);
     if (fresh || here.distanceTo(was) > 0.5) { was.copy(here); lag.set(0, 0, 0); speed.set(0, 0, 0); fresh = false; }
@@ -43,7 +46,7 @@ export function createSkirt({ bones, at, group }, waist, { across = 1, along = 1
       p.multiplyScalar(mix(la, lb, k)).add(top[c]);
       const free = sway * (i / 3) ** 1.5 * (1 - 0.92 * k), breeze = 0.0035 * Math.sin(time * 1.1 - c * 0.52 - i * 0.5) * free, out = c / N * Math.PI * 2; p.addScaledVector(push, free); p.x += Math.sin(out) * breeze; p.z += Math.cos(out) * breeze;
     }
-    if (k > 0.02) hold();
+    if (k > 0.02) hold(); else stride(walk);
     for (let c = 0; c < N; c++) for (let i = 1; i < 4; i++) { const b = bones[`skirt${c}_${i}`]; b.position.copy(now[c][i]); b.quaternion.copy(basis(now, c, i)).multiply(flat[c][i]); }
   }
   return { update, reset() { fresh = true; }, now, sit, rest };

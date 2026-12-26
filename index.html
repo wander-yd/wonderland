@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Wonderland 雪地木屋</title>
-<meta name="claude:search" content="A walkable 3D model of a two-storey wooden chalet in a snowy forest. The visitor walks as Wander, an anime character with messy grey hair, headphones, a dark jacket and a purple ribbon, through every room, up the stairs, along an open balcony and out along a forest path. Warm lamps, a crackling fireplace, wind and falling snow at dusk. Sofas, window seats and a bed to rest on, with a small floor plan in the corner. One menu holds room looks with preview pictures, view and floor plan, and power-saving, balanced, high, automatic and custom picture modes, and sound levels, and a guide to the controls. A kitchen with an iron range, copper pans, a plate rack and a fridge that opens. A small pink flying axolotl drifts by the fire. One upstairs bedroom changes between three looks, a dark study, a tatami room lit by an aquarium and a pale snow-white room, when the visitor touches a small picture of three butterflies. Also called a walkthrough, house tour or exploration game.">
+<meta name="claude:search" content="A walkable 3D model of a two-storey wooden chalet in a snowy forest. The visitor walks as Wander, an anime character with messy grey hair, headphones, a dark jacket and a purple ribbon, or as Lotus, Daisy, Metachan or the small flying axolotl Lumo while the others are at home, through every room, up the stairs, along an open balcony and out along a forest path. Warm lamps, a crackling fireplace, wind and falling snow at dusk. Sofas, window seats and a bed to rest on, with a small floor plan in the corner. One menu holds room looks with preview pictures, view and floor plan, and power-saving, balanced, high, automatic and custom picture modes, and sound levels, and a guide to the controls. A kitchen with an iron range, copper pans, a plate rack and a fridge that opens. A small pink flying axolotl drifts by the fire. One upstairs bedroom changes between three looks, a dark study, a tatami room lit by an aquarium and a pale snow-white room, when the visitor touches a small picture of three butterflies. Also called a walkthrough, house tour or exploration game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:light}
@@ -25,10 +25,11 @@ button{touch-action:manipulation}#stick.run{background:rgba(255,190,110,.55)}but
 #veil{position:fixed;inset:0;background:#0b0908;opacity:0;pointer-events:none;transition:opacity .35s}#veil.on{opacity:1}
 #acts{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 84px));translate:-50% 0;display:grid;gap:8px;justify-items:center;pointer-events:none}
 #acts:has(#look:not([hidden])){grid-auto-flow:column}
-#acts button,#open{min-height:48px;padding:0 20px;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 2px 14px #0006;white-space:nowrap;pointer-events:auto}
+#acts button,#open,#who{min-height:48px;padding:0 20px;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:0 2px 14px #0006;white-space:nowrap;pointer-events:auto}
 #acts button.quiet:not(:hover,:focus-visible){opacity:.45;transition:opacity 1s 2s}
 kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5px;background:#2b272322}
-#open{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}.menu #open{display:none}
+#open{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom))}.menu #open,.menu #who{display:none}
+#who{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(22px,env(safe-area-inset-bottom)) + 58px)}
 #menu{position:fixed;z-index:1;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));width:min(372px,48vw);display:flex;flex-direction:column;overflow:hidden;border-radius:16px;background:#fbf7f1;box-shadow:0 4px 30px #0007;touch-action:manipulation}
 #menu button{background:#2b272314}#menu button:hover{background:#2b272322}
 .tabs{display:flex;gap:4px;padding:10px;border-bottom:1px solid #2b272322}.tabs button{flex:1;min-height:48px;padding:0 4px;white-space:nowrap}#menu .tabs button:not([aria-selected=true]):not(.shut){background:none}#menu .tabs [aria-selected=true],.pick :checked+span{background:#a84b2f;color:#fff}
@@ -37,6 +38,7 @@ kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5p
 fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:6px;font-weight:700}
 .pick{display:flex;border-radius:10px;background:#2b272314}.pick label,.cards label{flex:1;position:relative;cursor:pointer}
 .pick input,.cards input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick.many{display:grid;grid-template-columns:repeat(3,1fr)}
 .pick span{display:grid;place-items:center;min-height:48px;border-radius:10px;white-space:nowrap}
 .cards{display:grid;gap:10px;margin-bottom:10px}.cards img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;outline:3px solid transparent;outline-offset:2px}
 .cards :checked~img{outline-color:#a84b2f}.cards span{display:block;padding:6px 2px 2px}.cards :checked~span{color:#a84b2f;font-weight:700}.cards :checked~span::after{content:"・使用中"}
@@ -57,6 +59,7 @@ dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,9.2em) minmax(0,1
 <canvas id="view" tabindex="0" aria-label="可走動的房屋模型"></canvas>
 <div id="where"><div id="zh"></div><span id="floor"></span> <span id="en"></span></div>
 <canvas id="map" aria-label="平面圖，北方在上"></canvas>
+<button id="who">換角色<kbd>C</kbd></button>
 <button id="open" aria-expanded="false" aria-controls="menu">選單</button>
 <section id="menu" aria-label="選單" hidden></section>
 <div id="veil"></div>

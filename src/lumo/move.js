@@ -1,5 +1,6 @@
 // How Lumo moves: every joint eases towards the pose of the moment, and on top of that he swims, breathes, blinks, looks and flicks his gills.
 import { POSES } from './lumo.js';
+import { MID } from './mind.js';
 const D = Math.PI / 180, TAIL = [1, 2, 3, 4, 5], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), limit = (v, m) => Math.max(-m, Math.min(m, v));
 
 export function createMove({ bones, meshes, group }, calm = 1, random = Math.random) {
@@ -49,7 +50,7 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
     const shut = blink < 0.13 || me.eyes < 0.4; for (const s of 'LR') { meshes['eye' + s].visible = !shut; meshes['lid' + s].visible = shut; }
 
     const level = Math.hypot(me.vx, me.vz); pitch += (limit(-Math.atan2(me.vy, level + 0.35) * 0.55, 0.5) * (1 - low) - pitch) * ease(3); bank += (limit(-me.turn * 0.16 * Math.min(1, level * 2), 0.35) - bank) * ease(3);
-    group.position.set(me.x, me.y - 0.17, me.z); group.rotation.set(pitch, me.facing, bank);
+    group.position.set(me.x, me.y - MID, me.z); group.rotation.set(pitch, me.facing, bank);
   }
   return { update, settle(me) { for (let i = 0; i < 90; i++) update(1 / 30, me); } };
 }

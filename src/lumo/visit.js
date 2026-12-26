@@ -1,16 +1,21 @@
 // Lumo at home: his mind (mind.js) says where he is and what he does, move.js moves his body, and this file lights and draws him.
 import * as THREE from 'three';
 import { buildLumo } from './lumo.js';
-import { createMind } from './mind.js';
+import { createMind, MID } from './mind.js';
+import { FLOOR_Y } from '../layout.js';
 import { createMove } from './move.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
 
-export async function createVisit(scene, lens, tracer, world) {
+const LONG = 0.68 / 0.585;                         // 68 cm from nose to tail, from the 58.5 cm he was modeled at
+const HOVER = 1.05;                               // how high he flies while you are him
+
+// also: places that are someone's, even while they are out.
+export async function createVisit(scene, lens, tracer, world, also = []) {
   const base = new URL('./', import.meta.url).href, res = await fetch(base + 'lumo.json'); if (!res.ok) throw new Error('lumo.json ' + res.status);
   const lumo = await buildLumo(await res.json(), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), dir = new THREE.Vector3(), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
-  scene.add(g); let wait = 0, first = true;
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
+  g.scale.setScalar(LONG); scene.add(g); let wait = 0, first = true;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm, also }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
   move.settle(mind.me);
 
   function feel(dt, x, y, z) {                    // the lamps and the fire that reach him
@@ -43,5 +48,21 @@ export async function createVisit(scene, lens, tracer, world) {
     g.visible = eye.distanceTo(ball.center) > 0.45 && view.intersectsSphere(ball);
     if (g.visible) { const near = eye.distanceTo(ball.center) < inked; for (const o of outlines) o.visible = near; feel(dt, me.x, me.y + 0.05, me.z); }
   }
-  return { update, detail, group: g, mind, move };
+  // While you are him: he flies where you go, settles on seats, and curls up on a bed.
+  const own = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, turn: 0, speed: 0, pose: 'hover', look: null, asleep: false, curious: false, eyes: 1 }; let begun = false;
+  function play(dt, { player, rest, seen }) {
+    const s = rest.seat, k = s ? rest.share * rest.share * (3 - 2 * rest.share) : 0, seatY = s ? FLOOR_Y[s.f] + s.h + MID : 0, up = player.y + HOVER, y = up + (seatY - up) * k, far = !begun || Math.hypot(player.x - own.x, player.z - own.z) > 0.9, was = own.y, turned = Math.atan2(Math.sin(player.facing - own.facing), Math.cos(player.facing - own.facing));
+    own.y = far ? y : own.y + (y - own.y) * (1 - Math.exp(-dt * 7)); own.x = player.x; own.z = player.z; own.facing = player.facing; begun = true;
+    const e = 1 - Math.exp(-dt * 8); own.vx = s ? 0 : player.vx; own.vz = s ? 0 : player.vz; own.vy += ((far || !dt ? 0 : (own.y - was) / dt) - own.vy) * e; own.turn += ((far || !dt ? 0 : Math.max(-2.6, Math.min(2.6, turned / dt))) - own.turn) * e; own.speed = s ? 0 : player.speed;
+    own.pose = k > 0.35 ? (s.pose === 'lie' ? 'curl' : 'sit') : own.speed > 0.4 ? 'glide' : 'hover'; own.asleep = s?.pose === 'lie' && rest.share === 1; own.eyes += ((own.asleep ? 0 : 1) - own.eyes) * (1 - Math.exp(-dt * 2.2));
+    move.update(dt, own); g.visible = seen; if (seen) { for (const o of outlines) o.visible = inked > 0; feel(dt, own.x, own.y + 0.05, own.z); }
+  }
+  // You become him, or he goes back to doing as he likes, from where you left him if that is somewhere he goes.
+  function away(on) {
+    g.visible = false; begun = false; first = true; if (on) return; const { me, air } = mind;
+    if (own.x || own.z) { const at = air.free(own.x, own.y, own.z) ? own : { x: 9.3, y: 1.3, z: 7.6 }; Object.assign(me, { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, down: 0 }); mind.start('hover'); }
+    move.settle(me);
+  }
+  const spot = () => ({ x: mind.me.x, y: 0, z: mind.me.z, facing: mind.me.facing });
+  return { update, detail, away, spot, play, group: g, mind, move };
 }

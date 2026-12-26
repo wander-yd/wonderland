@@ -11,7 +11,7 @@ THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 const { PLACE: P, STEP, keepPlace } = await import('../src/daisy-home/home.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { buildWorld } = await import('../src/world.js'), { seats } = await import('../src/layout.js');
 const { SPOTS } = await import('../src/lumo/mind.js'), { createAir } = await import('../src/lumo/air.js'), { seatNear } = await import('../src/rest.js'), { createPlayer } = await import('../src/player.js');
 
-const world = buildWorld(), items = world.blocks.filter(b => b.kind !== 'slab' && b.y1 > 0.2 && b.y0 < 1.7), all = seats.length, give = keepPlace(world), hers = world.blocks.at(-1);
+const world = buildWorld(), items = world.blocks.filter(b => b.kind !== 'slab' && b.y1 > 0.2 && b.y0 < 1.7), all = seats.length, place = keepPlace(world), hers = place.block;
 assert(seats.length === all - 1 && seats.every(s => s.f || Math.hypot(s.at[0] - P.x, s.at[1] - P.z) > 0.6), 'you can sit on her');
 for (const s of SPOTS) assert(Math.hypot(Math.max(hers.x0 - s.at[0], 0, s.at[0] - hers.x1), Math.max(hers.z0 - s.at[2], 0, s.at[2] - hers.z1)) > 0.5, `Lumo's ${s.id} is hers`);
 const air = createAir(world); for (const s of SPOTS) assert(air.free(s.at[0], s.at[1] + (s.land ? 0.79 : 0), s.at[2]), `Lumo can't get to ${s.id}`);
@@ -39,4 +39,4 @@ for (const level of ['high', 'medium', 'low']) {
   assert(her.sit(P)); run(3, eye); her.stand(); run(0.5, eye); her.again(); run(2); assert(her.share === 1); her.stand(); run(2); assert(!her.seated);
   assert(jump < 4, `${level}: ${jump.toFixed(1)} m/s`); console.log(`Daisy, ${level}: stands, looks, sits and gets up, fastest ${jump.toFixed(1)} m/s`);
 }
-give(); assert(seats.length === all && !world.blocks.includes(hers) && !world.solids.includes(hers), 'her place is not given back');
+place.free(); assert(seats.length === all && !world.blocks.includes(hers) && !world.solids.includes(hers), 'her place is not given back');

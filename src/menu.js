@@ -15,10 +15,13 @@ const KINDS = {
     if (item.go) box.append(make('button', { type: 'button', textContent: '去看看', onclick: item.go }));
     return [box, () => { const v = item.get(); for (const i of inputs) { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) i.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }); } }];
   },
-  pick(item, act, name) {
-    const inputs = item.options.map(([v]) => make('input', { type: 'radio', name, onchange: () => act(() => item.set(v)) }));
-    return [make('fieldset', {}, make('legend', { textContent: item.zh }), make('div', { className: 'pick' }, ...item.options.map(([, zh], i) => make('label', {}, inputs[i], make('span', { textContent: zh }))))),
-      () => { const v = item.get(); item.options.forEach(([o], i) => { inputs[i].checked = o === v; }); }];
+  pick(item, act, name) {                          // options may be a function, for a list that grows
+    const row = make('div', { className: 'pick' }), all = () => typeof item.options === 'function' ? item.options() : item.options; let options = [], inputs = [];
+    return [make('fieldset', {}, make('legend', { textContent: item.zh }), row), () => {
+      const news = all(), v = item.get();
+      if (JSON.stringify(news) !== JSON.stringify(options)) { options = news; row.classList.toggle('many', news.length > 3); inputs = news.map(([o]) => make('input', { type: 'radio', name, onchange: () => act(() => item.set(o)) })); row.replaceChildren(...news.map(([, zh], i) => make('label', {}, inputs[i], make('span', { textContent: zh })))); }
+      options.forEach(([o], i) => { inputs[i].checked = o === v; });
+    }];
   },
   switch(item, act) { const i = make('input', { type: 'checkbox', onchange: () => act(() => item.set(i.checked)) }); i.setAttribute('role', 'switch'); return [make('label', { className: 'line' }, make('span', { textContent: item.zh }), i), () => { i.checked = item.get(); }]; },
   slider(item, act) {

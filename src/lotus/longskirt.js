@@ -3,6 +3,7 @@
 // Kneeling, it goes over the lap and round her feet, and what is left lies on the floor around her. So her legs are covered in every pose.
 // Everything is worked out in her own upright frame: x to her left, y up from the floor she is on, z ahead.
 import * as THREE from 'three';
+import { createStride } from '../stride.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, pw = (v, e) => Math.sign(v) * Math.abs(v) ** e, LOW = 0.014, POOL = 0.045;
 
 export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 } = {}) {
@@ -48,9 +49,11 @@ export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 
       }
     }
   }
+  const stride = createStride({ bones }, now, [0.10, 0.085, 0.085, 0.07].map(v => v * across));
   const lag = V(), was = V(), speed = V(), here = V(), push = V(), r = V(), g = V(), q = new THREE.Quaternion(), turned = new THREE.Quaternion(), back = new THREE.Quaternion(); let fresh = true, time = 0;
-  // k: 0 standing, 1 seated. seat: { h, pose } or null.
-  function update(dt, k, sway = 1, seat = null) {
+  // k: 0 standing, 1 seated. seat: { h, pose } or null. walk: how far into a stride she is, 0 standing still.
+  function update(dt, k, sway = 1, seat = null, walk = 0) {
+    const hang = seat?.pose === 'lie' ? 0 : 0.75;                // lying down, the cloth lies along her legs instead of hanging
     time += dt; inv.copy(group.matrixWorld).invert(); here.setFromMatrixPosition(bones.hips.matrixWorld); hipP.copy(bones.hips.position); hipQ.copy(bones.hips.quaternion); back.copy(hipQ).invert();
     if (fresh || here.distanceTo(was) > 0.5) { was.copy(here); lag.set(0, 0, 0); speed.set(0, 0, 0); fresh = false; }
     if (dt > 0) { const m = Math.max(1, Math.ceil(dt * 120)), h = dt / m; lag.sub(g.subVectors(here, was).multiplyScalar(0.7)); was.copy(here); for (let i = 0; i < m; i++) { speed.addScaledVector(lag, -60 * h).multiplyScalar(Math.exp(-6 * h)); lag.addScaledVector(speed, h); } if (lag.length() > 0.05) lag.setLength(0.05); }
@@ -63,7 +66,7 @@ export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 
     for (let c = 0; c < N; c++) {
       const sn = Math.sin(A[c]), cs = Math.cos(A[c]);
       for (let i = 1; i <= n; i++) {
-        const p = now[c][i], free = sway * (i / n) ** 1.5 * (1 - 0.95 * k), breeze = 0.005 * Math.sin(time * 1.1 - c * 0.52 - i * 0.4) * free; r.copy(rest[c][i]).applyQuaternion(q.copy(hipQ).slerp(turned.identity(), 0.75 * i / n)).add(hipP);
+        const p = now[c][i], free = sway * (i / n) ** 1.5 * (1 - 0.95 * k), breeze = 0.005 * Math.sin(time * 1.1 - c * 0.52 - i * 0.4) * free; r.copy(rest[c][i]).applyQuaternion(q.copy(hipQ).slerp(turned.identity(), hang * i / n)).add(hipP);
         if (on) { r.sub(now[c][0]); g.copy(goal[c][i]).sub(now[c][0]); const la = r.length(), lb = Math.max(g.length(), 1e-4); r.divideScalar(la); g.divideScalar(lb); const w = Math.acos(clamp(r.dot(g), -1, 1)), s = Math.sin(w); if (s < 1e-3) p.copy(k > 0.5 ? g : r); else p.copy(r).multiplyScalar(Math.sin((1 - k) * w) / s).addScaledVector(g, Math.sin(k * w) / s); p.multiplyScalar(mix(la, lb, k)).add(now[c][0]); } else p.copy(r);
         p.x += push.x * free + sn * breeze; p.z += push.z * free + cs * breeze;
         const least = seat?.pose === 'kneel' ? mix(LOW, POOL + 0.02 * Math.max(0, Math.cos(A[c])) ** 2 - 0.024 * (i / n) ** 4, k) : LOW; if (p.y < least) { const lack = least - p.y; p.y = least; p.x += sn * lack * 0.5; p.z += cs * lack * 0.5; }
@@ -71,6 +74,7 @@ export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 
     }
     if (on) { seat.pose === 'kneel' ? hold(0.12, 0.12) : (hold(0.115, 0.095), hold(0.075, 0.09, 0.09, 0.06, 1)); if (seat.pose === 'kneel') for (let c = 0; c < N; c++) for (let i = 1; i <= n; i++) now[c][i].y = Math.max(now[c][i].y, mix(LOW, POOL + 0.02 * Math.max(0, Math.cos(A[c])) ** 2 - 0.024 * (i / n) ** 4, k)); }
     for (const col of now) for (const p of col) p.sub(hipP).applyQuaternion(back);
+    if (!on) stride(walk);
     for (let c = 0; c < N; c++) for (let i = 1; i <= n; i++) { const b = bones[`skirt${c}_${i}`]; b.position.copy(now[c][i]); basis(now, c, i, b.quaternion).multiply(flat[c][i]); }
   }
   return { update, reset() { fresh = true; }, now, rest };
