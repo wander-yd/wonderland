@@ -8,6 +8,12 @@ export const PEOPLE = { wander: { zh: 'Wander', cm: 167 }, lotus: { zh: 'Lotus',
 export const CM = [140, 195];
 // The sliders: how far each may go, as a share of what the body has by itself. General build only.
 export const SHARES = { head: { zh: '頭的大小', least: 0.85, most: 1.2 }, shoulders: { zh: '肩寬', least: 0.85, most: 1.2 }, waist: { zh: '腰圍', least: 0.88, most: 1.2 }, arms: { zh: '手臂長度', least: 0.88, most: 1.12 }, legs: { zh: '腿長', least: 0.85, most: 1.15 }, build: { zh: '體型', least: 0.88, most: 1.2 } };
+// The hair on its own, as a picture is transformed: whole size, length and fullness as shares; moved in cm; turned in degrees; cut off so far up.
+export const HAIR_FIT = {
+  'hair.all': { zh: '頭髮大小', min: 0.92, max: 1.3, step: 0.01, plain: 1 }, 'hair.long': { zh: '頭髮長度', min: 0.4, max: 1.5, step: 0.02, plain: 1 }, 'hair.wide': { zh: '頭髮份量', min: 0.92, max: 1.35, step: 0.01, plain: 1 }, 'hair.crop': { zh: '剪短', min: 0, max: 0.9, step: 0.01, plain: 0 },
+  'hair.up': { zh: '上下移動', min: -2, max: 4, step: 0.1, plain: 0 }, 'hair.side': { zh: '左右移動', min: -2, max: 2, step: 0.1, plain: 0 }, 'hair.front': { zh: '前後移動', min: -2.5, max: 2.5, step: 0.1, plain: 0 },
+  'hair.tilt': { zh: '左右傾斜', min: -20, max: 20, step: 1, plain: 0 }, 'hair.nod': { zh: '前後傾斜', min: -15, max: 15, step: 1, plain: 0 }, 'hair.turn': { zh: '轉向', min: -40, max: 40, step: 1, plain: 0 },
+};
 export const DYES = [['', '原本的'], ['#2b2a33', '黑'], ['#6b4a3a', '棕'], ['#c9a26a', '金'], ['#e9e6ee', '銀白'], ['#b8475a', '紅'], ['#d98aa8', '粉'], ['#7d6bb0', '紫'], ['#5b86bd', '藍'], ['#5f9a86', '綠']];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -19,6 +25,7 @@ export function tidy(who, look, { bases, heads }) {
   if (DYES.some(d => d[0] && d[0] === look.dye)) out.dye = look.dye;
   if (Number.isFinite(look.cm)) { const cm = clamp(Math.round(look.cm), ...CM); if (cm !== own.cm) out.cm = cm; }
   for (const k in SHARES) if (Number.isFinite(look[k])) { const v = Math.round(clamp(look[k], SHARES[k].least, SHARES[k].most) * 100) / 100; if (v !== 1) out[k] = v; }
+  for (const k in HAIR_FIT) if (Number.isFinite(look[k])) { const { min, max, plain } = HAIR_FIT[k], v = Math.round(clamp(look[k], min, max) * 100) / 100; if (v !== plain) out[k] = v; }
   return out;
 }
 export const same = (a, b) => { const k = o => JSON.stringify(Object.entries(o).sort()); return k(a) === k(b); };

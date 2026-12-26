@@ -2,6 +2,7 @@
 // each skull is measured, and what sits on one is laid on the other. Skin takes the colour of whoever wears the face, hair can be dyed.
 import { CORE, unpack, bytes, text, pack } from './body.js';
 import { PAINTED } from './faces.js';
+import { HAIR_FIT } from './look.js';
 
 // chin and crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture.
 const HEADS = {
@@ -66,6 +67,25 @@ function portrait(who, face, eyes, mouth, other, shut) {
   })().catch(e => { painted.delete(k); throw e; })); return painted.get(k);
 }
 
+// Transforms the hair: longer or shorter below the ears, fuller, cut off straight, larger, moved and turned. The fringe keeps its length, so the eyes stay free.
+function shapeHair(who, pieces, look) {
+  const H = HEADS[who], { bones } = pieces[0], g = Object.fromEntries(Object.entries(HAIR_FIT).map(([k, r]) => [k.slice(5), look[k] ?? r.plain])), h = H.crown - H.chin, y0 = H.chin + h * 0.42, c = [0, H.chin + h * 0.55, (H.front + H.back) / 2], deep = (H.front - H.back) / 2, D = Math.PI / 180;
+  const [ct, st, cn, sn, cy, sy] = [g.tilt, g.nod, g.turn].flatMap(a => [Math.cos(a * D), Math.sin(a * D)]), long = y => y0 - (y0 - y) * g.long; let low = y0; skull = headBones(bones);
+  const fringe = p => smooth(0.25, 0.6, (p[2] - c[2]) / deep) * (1 - smooth(0.6, 0.95, Math.abs(p[0]) / H.half)), hairs = [];
+  for (const d of pieces) for (const p of d.parts ?? []) { if (flat(p)) p.main = mains(p, bones); const t = isHair(p, who); if (!t) continue; const P = unpack(p), C = bytes(p.col); hairs.push({ p, P, on: i => t === true || t(i, P, C) }); }
+  const grow = p => p[1] >= y0 ? p : [p[0], p[1] + (long(p[1]) - p[1]) * (1 - fringe(p)), p[2]];
+  for (const o of hairs) for (let i = 0; i < o.P.length / 3; i++) if (o.on(i)) { const q = grow([o.P[i * 3], o.P[i * 3 + 1], o.P[i * 3 + 2]]); o.P[i * 3 + 1] = q[1]; low = Math.min(low, q[1]); }
+  const edge = low + (y0 - low) * g.crop, place = ([x, y, z]) => {
+    const up = y > c[1] ? 1 + (g.wide - 1) * 0.5 : 1; x = x * g.wide * g.all; y = (y - c[1]) * up * g.all; z = (z - c[2]) * g.wide * g.all;
+    [x, z] = [x * cy + z * sy, z * cy - x * sy]; [y, z] = [y * cn - z * sn, z * cn + y * sn]; [x, y] = [x * ct - y * st, y * ct + x * st]; return [x + c[0] + g.side / 100, y + c[1] + g.up / 100, z + c[2] + g.front / 100];
+  };
+  for (const { p, P, on } of hairs) {
+    if (g.crop) { const all = cut(p, () => true, P), keep = []; for (let i = 0; i < all.length; i += 3) if ([0, 1, 2].some(a => !on(all[i + a]) || P[all[i + a] * 3 + 1] > edge)) keep.push(all[i], all[i + 1], all[i + 2]); p.idx = text(all.constructor.from(keep)); }
+    for (let i = 0; i < P.length / 3; i++) if (on(i)) { const q = place([P[i * 3], Math.max(P[i * 3 + 1], g.crop ? edge : -9), P[i * 3 + 2]]); for (let a = 0; a < 3; a++) P[i * 3 + a] = q[a]; } pack(p, P);
+  }
+  for (const b of bones) if (skull.has(b.name) && b.name !== 'head') { b.at = place(grow(b.at)); if (b.tip) b.tip = place(grow(b.tip)); }
+}
+
 // pieces: the character's own files, the first with the bones. Takes off their hair or face, puts the chosen one on, and dyes the hair.
 // Returns { blink, hair }: the pictures of open and closed eyes, and whose hair it is now, if not their own.
 export async function dressHead(who, pieces, look) {
@@ -94,6 +114,7 @@ export async function dressHead(who, pieces, look) {
     for (const d of pieces) for (const p of d.parts ?? []) if (p.name === (look.face ? 'portrait' : 'face') && p.map) { p.map = open; p.name = 'face'; if (HEADS[face].drawn) tintPart(p, () => [1, 1, 1]); }
   }
   if (look.hair) { const { out } = await take(look.hair, isHair, 'hair'); strip(isHair); pieces[0].parts.push(...out.map(o => o.p)); }
+  if (Object.keys(HAIR_FIT).some(k => k in look)) shapeHair(who, pieces, look);
   if (look.dye) {
     const to = hex(look.dye), home = base + own.art; skull = headBones(bones);
     for (const d of pieces) for (const p of d.parts ?? []) {
