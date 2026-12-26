@@ -11,6 +11,7 @@ export default {
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
   '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',
   '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
+  '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 
   // The menu
   '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '拍照、藏起所有按鈕': 'Take a picture, hide all buttons', '選單「設定」的「畫面」': '“Picture” under “Settings” in the menu', '調整亮度': 'Change the brightness',
@@ -21,6 +22,7 @@ export default {
   'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room',
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
+  '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room',
   '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
 
   // Making a character
@@ -100,4 +102,6 @@ export default {
   '放開，回到平常的樣子': 'Let go', '這個模型沒有人的骨架，所以不能擺姿勢。': 'This model has no human skeleton, so it can’t be posed.',
   '現成的姿勢': 'Ready poses', '現成的動作': 'Ready motions', '叉腰': 'Hands on hips', '抱胸': 'Arms folded', '思考': 'Thinking', '敬禮': 'Salute', '手放腦後': 'Hands behind head', '歡呼': 'Cheer', '張開雙手': 'Arms open', '指向前方': 'Point ahead', '害羞': 'Shy', '弓步': 'Lunge', '跳舞': 'Dance', '蹲下': 'Crouch', '單膝跪': 'On one knee', '跪坐': 'Kneel', '坐在地上': 'Sit on floor', '抱膝坐': 'Hug knees', '盤腿坐': 'Cross-legged', '躺下': 'Lie down', '托腮': 'Chin on hand', '翹腳': 'Legs crossed', '手肘撐膝': 'Lean forward', '伸直雙腿': 'Legs out', '捲起來': 'Curl up', '抬頭看': 'Look up', '舉手': 'Paw up', '滑翔': 'Glide', '搖擺舞': 'Swaying dance', '踏步舞': 'Step dance', '跳起來歡呼': 'Jump for joy', '鞠躬': 'Bow', '開合跳': 'Jumping jacks', '深蹲': 'Squats', '拍手': 'Clap', '跟著音樂搖': 'Sway to music', '晃腳': 'Swing feet', '搖尾巴': 'Wag tail', '翻筋斗': 'Somersault',
   '擺姿勢、做動作': 'Pose, make motions', '選單「姿勢」，拖曳身上的圓點': '“Pose” in the menu, then drag the dots on the body',
+  // Jumping, crouching, lying down
+  '跳': 'Jump', '趴下': 'Lie face down', '蹲下、趴下': 'Crouch, lie face down', 'X 蹲下，Z 趴下，再按一次起來': 'X to crouch, Z to lie down, again to get up', '空白鍵': 'Space', '右邊的「跳」按鈕': 'The jump button at the right', '右邊的「蹲下」「趴下」按鈕，再按一次起來': 'The crouch and lie-down buttons at the right, again to get up',
 };

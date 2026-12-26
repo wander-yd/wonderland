@@ -6,7 +6,7 @@ export function createInput(el, camera, stick) {
   addEventListener('keydown', e => {
     if (typing(e)) return;
     down.add(e.code); input.used = true;
-    if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+    if (/^(Arrow|Space)/.test(e.code) && !e.target.closest?.('button,input')) e.preventDefault();
   });
   addEventListener('keyup', e => down.delete(e.code));
   const release = () => { down.clear(); for (const id of [...pointers.keys()]) end({ pointerId: id }); };

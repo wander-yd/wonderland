@@ -126,8 +126,8 @@ export const furniture = [
   { f: 0, r: [8.8, 7.1, 0.8, 1.2], h: 0.4, k: 'table' },
   { f: 0, r: [5.17, 10.7, 0.4, 1.18], h: 0.45, k: 'bench' },
   { f: 0, r: [7.6, 11.2, 0.45, 0.45], h: 1.5, k: 'pine' },
-  // game room, pet corner and book room
-  { f: 0, r: [1.85, 1.3, 1.4, 2.5], h: 0.82, k: 'pool' },
+  // pet corner and book room, and the low case between the pet corner and the game room
+  // game room: see src/game, which has four looks
   { f: 0, r: [0.12, 5.15, 3.78, 0.3], h: 1.1, k: 'shelf', face: 'ns' },
   { f: 0, r: [3.3, 7.05, 1.3, 0.8], h: 0.14, k: 'petbed' },
   { f: 0, r: [0.12, 7.95, 4.88, 0.3], h: 2.3, k: 'shelf', face: 'ns' },
@@ -201,7 +201,6 @@ export const lamps = [
   { f: 0, at: [9.2, 0.52, 7.7], p: 0.35, k: 'candle' },
   { f: 0, at: [6.62, 1.75, 3.12], p: 1.3, k: 'sconce', wall: 'n' },
   { f: 0, at: [6.4, 2.25, 11], p: 1.9, k: 'pendant' },
-  { f: 0, at: [2.55, 1.75, 2.55], p: 4.2, k: 'pool' },
   { f: 0, at: [2.2, 2.1, 6.75], p: 2, k: 'pendant' },
   { f: 0, at: [3.72, 0.95, 9.62], p: 1.9, k: 'table' },
   { f: 0, at: [1.6, 2.2, 10.7], p: 1.6, k: 'pendant' },
