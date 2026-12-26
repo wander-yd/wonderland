@@ -126,8 +126,8 @@ export const furniture = [
   { f: 0, r: [8.8, 7.1, 0.8, 1.2], h: 0.4, k: 'table' },
   { f: 0, r: [5.17, 10.7, 0.4, 1.18], h: 0.45, k: 'bench' },
   { f: 0, r: [7.6, 11.2, 0.45, 0.45], h: 1.5, k: 'pine' },
-  // game room, pet corner and book room
-  { f: 0, r: [1.85, 1.3, 1.4, 2.5], h: 0.82, k: 'pool' },
+  // pet corner and book room, and the low case between the pet corner and the game room
+  // game room: see src/game, which has four looks
   { f: 0, r: [0.12, 5.15, 3.78, 0.3], h: 1.1, k: 'shelf', face: 'ns' },
   { f: 0, r: [3.3, 7.05, 1.3, 0.8], h: 0.14, k: 'petbed' },
   { f: 0, r: [0.12, 7.95, 4.88, 0.3], h: 2.3, k: 'shelf', face: 'ns' },
@@ -201,7 +201,6 @@ export const lamps = [
   { f: 0, at: [9.2, 0.52, 7.7], p: 0.35, k: 'candle' },
   { f: 0, at: [6.62, 1.75, 3.12], p: 1.3, k: 'sconce', wall: 'n' },
   { f: 0, at: [6.4, 2.25, 11], p: 1.9, k: 'pendant' },
-  { f: 0, at: [2.55, 1.75, 2.55], p: 4.2, k: 'pool' },
   { f: 0, at: [2.2, 2.1, 6.75], p: 2, k: 'pendant' },
   { f: 0, at: [3.72, 0.95, 9.62], p: 1.9, k: 'table' },
   { f: 0, at: [1.6, 2.2, 10.7], p: 1.6, k: 'pendant' },
@@ -230,6 +229,16 @@ export const lamps = [
   { f: 0, at: [7.4, 0.12, 15.4], p: 0.9, k: 'lantern', out: true },
 ];
 export const fire = { at: [7.55, 0.42, 7.7], p: 7 };
+
+// Mirrors that reflect: the wall side they look to ('e' or 's'), where the glass is along that way (x or z),
+// and the panes, [from, to, bottom, top], along the wall and up from that floor.
+// frame: the glass has no frame of its own in src/house.js yet, so src/mirror.js makes one.
+export const mirrors = [
+  { id: 'dressing', f: 1, face: 'e', at: 12.649, panes: [[5.61, 6.27, 0.18, 1.84], [6.5, 7.16, 0.18, 1.84]] },   // on the wardrobe doors
+  { id: 'ensuite', f: 1, face: 's', at: 5.504, panes: [[15.55, 16.45, 1.25, 1.9]] },
+  { id: 'bath', f: 1, face: 's', at: 3.724, panes: [[1.85, 2.45, 1.25, 1.9]] },
+  { id: 'toilet', f: 0, face: 'e', at: 5.196, panes: [[2.15, 2.6, 1.15, 1.85]], frame: true },
+];
 
 export const outdoors = {
   bounds: [-31, -34, 49, 46],                   // the 80 x 80 m forest: x0, z0, x1, z1

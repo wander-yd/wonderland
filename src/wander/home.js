@@ -1,6 +1,7 @@
 // Wander at home, while you are someone else: his place on the sofa across from Daisy, in the light of the fire.
 // He looks at you when you come near. What else he does on his own, and when he gets up, comes from src/life.
 import * as THREE from 'three';
+import { glass } from '../mirror.js';
 import { roomAt } from '../world.js';
 import { FIRE, sources, flame } from '../light.js';
 import { createPlace } from '../place.js';
@@ -48,7 +49,7 @@ export async function createHome({ scene, lens, tracer, world, place, stepped = 
     update(dt, player, eyes, watch) {
       if (abroad) return; busy -= dt; const room = roomAt(player.x, player.y + 0.5, player.z).id;
       lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-      group.visible = !SHUT.has(room) && view.intersectsSphere(ball); if (!group.visible && busy < 0) return;
+      group.visible = !SHUT.has(room) && (view.intersectsSphere(ball) || glass.sees(ball)); if (!group.visible && busy < 0) return;
       light(dt); move(dt, watch !== undefined ? watch : player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null);
     },
   };

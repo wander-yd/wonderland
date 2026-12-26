@@ -1,5 +1,6 @@
 // Draws a figure with a skeleton from the file that rig/reduce.mjs writes: flat tones, tinted shade, one ink outline for everything.
 import * as THREE from 'three';
+import { turn } from '../turns.js';
 const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
 const NORMALS = '#include <project_vertex>\nvN = inverseTransformDirection(transformedNormal, viewMatrix); vE = normalize(cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz);';
 
@@ -17,6 +18,7 @@ export async function buildFigure(data, base, blink = null) {
   const ink = { position: [], normal: [], skinIndex: [], skinWeight: [], color: [], width: [], index: [] };
 
   for (const p of data.parts) {
+    await turn();
     const g = new THREE.BufferGeometry(), k = p.look, packed = new Uint16Array(raw(p.pos)), pos = Float32Array.from(packed, (v, i) => p.lo[i % 3] + v / 65535 * (p.hi[i % 3] - p.lo[i % 3])), n = pos.length / 3;
     const nor = new Int8Array(raw(p.nor)), joint = new Uint8Array(raw(p.joint)), weight = new Uint8Array(raw(p.weight)), idx = n < 65536 ? new Uint16Array(raw(p.idx)) : new Uint32Array(raw(p.idx));
     const set = (name, a, w, unit) => g.setAttribute(name, new THREE.BufferAttribute(a, w, unit));

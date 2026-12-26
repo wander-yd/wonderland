@@ -13,14 +13,15 @@ export function createTrees(meshes, fog) {
   const view = new THREE.Frustum(), m = new THREE.Matrix4(), was = new THREE.Matrix4(), size = new THREE.Vector3(); let far = Infinity, fresh = true;
   return {
     reach(name) { [fog.near, fog.far] = FOG[name]; far = name === 'far' ? Infinity : fog.far; fresh = true; },
-    update(lens) {
+    // glass: the mirror that is on, if any (src/mirror.js). What it shows is drawn as well.
+    update(lens, glass = null) {
       lens.updateMatrixWorld(); m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse);
-      if (!fresh && m.equals(was)) return; was.copy(m); fresh = false; view.setFromProjectionMatrix(m);
+      if (!fresh && !glass?.on && m.equals(was)) return; was.copy(m); fresh = !!glass?.on; view.setFromProjectionMatrix(m);
       for (const { mesh, list } of all) {
         let n = 0;
         for (const t of list) {
           const k = far === Infinity ? 1 : Math.min(1, (far - Math.hypot(t.x - lens.position.x, t.z - lens.position.z)) / 6);
-          if (k <= 0.02 || !view.intersectsSphere(t.ball)) continue;
+          if (k <= 0.02 || !view.intersectsSphere(t.ball) && !glass?.sees(t.ball)) continue;
           mesh.setMatrixAt(n++, k === 1 ? t.m : m.copy(t.m).scale(size.setScalar(k)));
         }
         mesh.count = n; mesh.instanceMatrix.needsUpdate = true;

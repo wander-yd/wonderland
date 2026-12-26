@@ -13,6 +13,8 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while the character creator is open: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.
+- `src/ready.js` keeps the loading screen up until the characters, the painted textures and the graphics card's programs are ready, so the house does not stutter once you are in. Whatever is made at start-up and shows later belongs in the scene, or in `people`, before `getReady` is done. Shader errors are only reported with `?check` or `?still`.
+- `src/mirror.js` makes the mirrors reflect: on the wardrobe in the dressing room, in both bathrooms upstairs and in the toilet. The house is drawn a second time from behind the glass, for one mirror at a time and only while it is close, in view and not behind a wall. The picture is only as large as the glass looks on the screen, smaller on medium and on phones. A mirror further away, and every mirror on low, shows a still picture of the empty room instead, taken once from all sides when the mirror is first seen; after something that changes how the house looks, call `mirrors.forget()`. To hang another, add a line to `mirrors` in `src/layout.js` (no new bake). What is only drawn while it is in the picture must also ask `glass.sees(ball)`, and draw a frame with `draw()` in `src/main.js`. Test: `node tests/mirror.mjs`.
 - `src/save.js` remembers your last spot and view in the browser.
 - `src/light-data.js` holds the light of every lamp, the fire and the sky, worked out ahead of time so the page stays quick. **Run `npm run bake` (about a minute) after changing the layout, furniture or lamps.** `npm test` fails if it is out of date.
 
@@ -29,6 +31,14 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `src/guest/` lets players bring their own model (.vrm or .glb) and play as it. `upload.js` adds the rows on the 角色 page of the menu and puts each model in the cast (`src/cast.js`), `load.js` opens the file, `bones.js` finds a person's bones by the names common tools use, `figure.js` moves the model with `src/wander/motion.js` through a hidden skeleton, `store.js` keeps the files in the player's own browser (IndexedDB). Nothing is sent to a server. A model without a person's skeleton follows as a whole and plays its own idle, walk and run clips. `node tests/guest.mjs` checks bone names and movement.
 - `vendor/three/addons` holds the loaders of the same three.js version, and `vendor/three-vrm` is three-vrm 3.7.0 by pixiv (MIT). Both are fetched only when needed, except the glTF loader.
 
+## The game room
+
+選單 > 佈置, or the plaque with four tiles over the low bookcase (E), changes the game room: `billiards` (the pool table), `arcade`, `esports` and `tabletop`. It works like the bedrooms (`src/room/room.js` puts a look on), with these differences:
+
+- `src/game/styles.js` is the list. Each look is one file next to it, with its light in `<look>-light.js` (`node tools/bake.mjs game/arcade` makes one again) and its picture for the menu in `pictures/`. `kit.js` has the walls, the floor, `stand()` for things against a wall, glowing bars and screens.
+- The room is downstairs, so a look exports `floor` and wraps its lists in `down()`.
+- `props()` may return a function that plays what is on the screens. The games in `games.js` are made up for this house; they play by themselves.
+- Lumo flies here. After a change `mind.learn()` shows him the new way round. Keep the corner towards the living room and the pet corner free: `node tests/game.mjs` checks it.
 ## Finish
 
 `src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
