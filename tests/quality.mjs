@@ -1,6 +1,6 @@
 // node tests/quality.mjs : the modes, the memory, the frame limit and the automatic steps.
 import assert from 'node:assert/strict';
-import { createQuality, createAuto, ladder, preset, WINDOW, SETTLE } from '../src/quality.js';
+import { createQuality, createAuto, createEase, ladder, preset, WINDOW, SETTLE } from '../src/quality.js';
 const box = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 
 const store = box(), q = createQuality({ dpr: () => 2, store }), heard = [];
@@ -23,4 +23,16 @@ assert.equal(play(at => [0.05, 0.04, 0.03, 0.02, 0.016, 0.01][at], 60).at, 3);
 const saver = play(() => 1 / 30, 60); assert(saver.given && saver.at === 0, 'a screen held at 30 keeps its picture');
 assert.equal(play((at, i) => i < 900 ? 0.05 - at * 0.008 : 1 / 60, 200).at, 0, 'comes back up after a slow spell');
 let changes = 0; { const a = createAuto(6); for (let i = 0; i < 40000; i++) changes += a.frame(a.at < 2 ? 0.03 : 1 / 60); assert.equal(a.at, 2); } assert(changes <= 4, `flips ${changes} times`);
+// Softer while moving. cost(at): the time one frame takes there; a screen of 60 Hz shows a late one a whole beat later.
+const beat = t => Math.ceil(t * 60 - 0.02) / 60;
+const walks = (cost, rounds, e = createEase(3), move = 5, stand = 3) => { let turns = 0; const at = []; for (let r = 0; r < rounds; r++) { for (const [on, long] of [[true, move], [false, stand]]) for (let t = 0; t < long;) { const s = beat(cost(e.at, turns)); t += s; if (e.frame(s, on)) turns++; } assert.equal(e.at, 0, 'sharp again when you stand'); at.push(e.walk); } return { turns, at }; };
+let i60 = 0; const jitter = (a, b) => () => i60++ % 3 ? a : b;
+assert.equal(walks(() => 0.012, 40).turns, 0, 'a fast one never changes');
+{ const j = jitter(0.015, 0.018), r = walks(at => at ? 0.012 : j(), 50); assert.equal(r.at[0], 1); assert(r.turns <= 50 * 2 + 12, `${r.turns} changes in 50 walks`); assert(r.at.filter(a => a === 1).length > 45, 'stays where it runs well'); }
+{ const j = jitter(0.015, 0.018), r = walks(at => at === 2 ? 0.012 : j(), 1); assert(r.at[0] === 0, 'no better one step down: gives the picture back'); }
+{ const j = jitter(0.015, 0.03), r = walks(j, 20); assert(r.turns <= 14, `busy with something else: ${r.turns} changes`); }
+{ const e = createEase(3); walks(at => at ? 0.012 : 0.018, 1, e); assert.equal(e.walk, 1); walks(() => 0.012, 40, e); assert.equal(e.walk, 0, 'goes back to sharp walks'); }
+{ const f = createQuality({ dpr: () => 1.5, store: box() }); let res = new Set(); for (let i = 0; i < 300; i++) { f.frame(f.now.res > 1.3 ? 1 / 30 : 1 / 60, false, true); res.add(f.now.res); } assert.deepEqual([...res], [1.5, 1.25]); for (let i = 0; i < 90; i++) f.frame(1 / 60, false, false); assert.equal(f.now.res, 1.5);
+  f.choose('high'); for (let i = 0; i < 300; i++) f.frame(1 / 30, false, true); assert.equal(f.now.res, 1.5, 'only in the automatic mode'); }
+{ const f = createQuality({ dpr: () => 1.5, store: box() }); for (let i = 0; i < 3000; i++) f.frame(0.018 + f.now.res * 0.016 - (f.now.people === 'high' ? 0 : 0.012), false, true); assert.equal(f.now.people, 'medium', 'a slow one still gets less detail'); }
 console.log('quality: modes, memory, limit and automatic steps work');
