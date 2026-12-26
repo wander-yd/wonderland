@@ -63,13 +63,14 @@ export async function createMetachan(ground = () => 0, calm = 1, shape = null) {
   // While you are her, the player's own walking and sitting move her.
   function follow(dt, { player, seating }) {
     if (Math.hypot(player.x - body.x, player.z - body.z) > 0.9 || Math.abs(player.y - body.y) > 1) { springs.reset(); skirt.reset(); }
-    const { x, y, z, facing, vx, vz, wx, wz } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz }); seat = seating; share = seating?.share ?? 0; up = !!seating?.up;
+    const { x, y, z, facing, vx, vz, wx, wz, moves } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz, moves }); seat = seating; share = seating?.share ?? 0; up = !!seating?.up;
   }
 
   let next = 2.6, blink = 0; const spot = { y: 0, z: 0, wide: 0 };
   // who: the player's eyes in the world, or null. drive: { player, seating } while you are her.
   function update(dt, who = null, drive = null) {
     time += dt;
+    if (!drive) body.moves = null;
     if (drive) follow(dt, drive);
     else if (seat) {
       share = clamp(share + (up ? -dt : dt) / SIT, 0, 1); const e = smooth(share), f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;

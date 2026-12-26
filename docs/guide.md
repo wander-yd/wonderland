@@ -1,0 +1,362 @@
+# 程式怎麼運作，怎麼自己改
+
+這份講解是寫給不常寫程式的人看的。不用從頭讀到尾：想改東西，直接看[想改什麼，開哪個檔](#想改什麼開哪個檔)；改壞了，看[改壞了怎麼還原](#改壞了怎麼還原)。
+
+換模型、貼圖或聲音，看[素材那一份](assets.md)。捏角色器有一份更仔細的教學，附練習：[讀懂捏角色器，學做自己的模型](https://claude.ai/artifact/FGqATr2D7yH8udvS3TmAZH)（要有權限才能打開）。
+
+**目錄**
+
+- [先知道這幾件事](#先知道這幾件事)
+- [第一次動手](#第一次動手)
+- [從打開網頁到看見畫面](#從打開網頁到看見畫面)
+- [屋子](#屋子)
+- [燈光](#燈光)
+- [可以換佈置的房間](#可以換佈置的房間)
+- [你：走路、跳、坐下、鏡頭](#你走路跳坐下鏡頭)
+- [角色](#角色)
+- [捏角色和衣服](#捏角色和衣服)
+- [姿勢、動作和日常](#姿勢動作和日常)
+- [選單和文字](#選單和文字)
+- [畫質和聲音](#畫質和聲音)
+- [想改什麼，開哪個檔](#想改什麼開哪個檔)
+- [改壞了怎麼還原](#改壞了怎麼還原)
+- [怎麼找出哪裏壞了](#怎麼找出哪裏壞了)
+- [怎麼看測試的錯誤](#怎麼看測試的錯誤)
+
+## 先知道這幾件事
+
+- **每個 `.js` 檔管一件事。** 檔案最上面 `//` 開頭的幾行是英文說明，寫它做什麼、怎麼用。打開檔案先讀那幾行。
+- **`//` 後面的字是註解**，電腦會跳過，只給人看。
+- **`export` 是「給別的檔案用」，`import` 是「從別的檔案拿來用」。** 看檔案開頭的 `import`，就知道它靠哪些零件。
+- **`const 名字 = 值` 是取名字。** 想調整的東西，大多就是等號後面的數字。
+- **單位**：長度是公尺，時間是秒，速度是每秒幾公尺。角度有兩種：寫 `Math.PI` 的，`Math.PI` 等於 180 度；其他多半直接用度。
+- **方向**：`x` 往東，`z` 往南，`y` 往上。樓層 `f: 0` 是一樓，`f: 1` 是二樓。
+- **顏色**：`0xd9cbb4` 和 `'#d9cbb4'` 是同一個顏色的兩種寫法，後面六個字就是一般的色碼。原本是哪種寫法，就照哪種寫。
+
+## 第一次動手
+
+用記事本就能改，[VS Code](https://code.visualstudio.com/) 比較好用，會標出打錯的地方。
+
+如果你用的是筆電上的 **Wonderland test copy**：先看 `current.txt`，裏面寫着現在用哪個 `house-…` 資料夾，要改的是那個資料夾裏的檔案。用 `開始玩 Start.bat` 打開屋子。那份只有遊戲本身，沒有 `tests/` 和 `tools/`；要跑測試或重算燈光，需要從 GitHub 下載整個專案。
+
+來試一個：讓自己跳得更高。
+
+1. 把 `src/moves.js` 複製一份放在旁邊，當作備份。
+2. 打開 `src/moves.js`，找到 `JUMP = 3.9`。
+3. 改成 `JUMP = 6`，存檔。
+4. 回到瀏覽器，按 Ctrl+F5 重新整理，按空白鍵。
+
+`JUMP` 是離地那一刻往上的速度。玩夠了就改回 3.9。
+
+## 從打開網頁到看見畫面
+
+```mermaid
+flowchart LR
+  A[index.html] --> B[src/main.js]
+  B --> C[蓋屋子<br/>layout → world、house → draw]
+  B --> D[請角色進來<br/>wander、lotus、daisy-home、metachan、lumo]
+  B --> E[加上選單和按鈕<br/>menu、settings、guide]
+  C --> F[ready.js<br/>載入畫面等它們準備好]
+  D --> F
+  F --> G[frame<br/>每一格畫面]
+  E --> G
+```
+
+1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
+2. `main.js` 蓋好屋子，請角色進來，加上選單。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/main.js` 的 `first`。
+4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
+
+`main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
+
+## 屋子
+
+`src/layout.js` 是整間屋子的平面圖，**只寫一次**。牆、碰撞、鏡頭會不會穿牆、家具、座位、燈和右上角的小地圖，全都從這裏來。
+
+一件家具長這樣：
+
+```js
+{ f: 0, r: [8.8, 7.1, 0.8, 1.2], h: 0.4, k: 'table' },
+```
+
+意思是：一樓，西北角在 x 8.8、z 7.1，寬 0.8、深 1.2，高 0.4 公尺，是一張桌子。
+
+這一行資料會分給三個檔案用：
+
+- `src/world.js` 把它變成看不見的方塊，讓你撞到它、走不過去。
+- `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
+- `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。
+
+另外幾個檔案：
+
+- `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子本身沒有貼圖檔。
+- `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
+- `src/kitchen/` 是廚房。`src/festive/` 是平時和聖誕的裝飾。
+
+移動沙發時，記得連 `seats` 裏對應的座位一起移，不然會坐在空氣上。Wander 和 Daisy 平常坐的位子，在各自 `home.js` 的 `PLACE`。
+
+## 燈光
+
+燈光是**事先算好**的，叫「烘焙」（bake）。`tools/bake.mjs` 算出每一點有多亮，存進 `src/light-data.js`、`src/lamps/` 和各房間的 `…-light.js`。這樣手機也跑得動。
+
+所以，改了牆、家具的位置或大小、燈的位置或亮度之後，要跑 `npm run bake`，大約四分鐘。沒跑的話，光影會對不上，測試也會說 `the light is out of date`。只改家具的**顏色**不用跑，頂多是它反射到旁邊的一點顏色還是舊的。
+
+`…-light.js` 是電腦產生的，不要用手改。
+
+`src/layout.js` 的 `lamps` 是公用空間的燈，`p` 是亮度，`k` 是燈的樣子。壁爐是 `fire`。`s` 是這盞燈歸哪個開關管，開關的清單是同一個檔案裏的 `switches`。四個可換佈置的房間，燈寫在各自的佈置檔裏。
+
+`src/lamps/` 讓你在屋子裏開關燈。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 決定，改了也要烘焙。
+
+如果只想讓整個畫面亮一點，不用改程式：選單 > 設定 > 畫面有亮度。
+
+## 可以換佈置的房間
+
+| 資料夾 | 房間 | 佈置 |
+|---|---|---|
+| `src/room/` | Lotus 的房間 | `study`、`water`、`snow` |
+| `src/daisy/` | Daisy 的房間 | `den`、`boxbed`、`window` |
+| `src/meta/` | Metachan 的房間 | `halo`、`orbit`、`maple` |
+| `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`tabletop` |
+
+每個資料夾都是同一個結構：`styles.js` 是清單，第一個就是預設；每種佈置一個檔案；`…-light.js` 是它的燈光；`pictures/` 是選單上的預覽圖。
+
+一個佈置檔裏，`blocks` 是會撞到的東西，`seats` 是座位，`lamps` 是燈，`build()` 蓋大件，`props()` 放小東西。換佈置的共用機器是 `src/room/room.js`。
+
+只重算一種佈置的燈光：`node tools/bake.mjs daisy/den`。
+
+注意 `src/daisy/` 是 Daisy 的**房間**，Daisy 本人在 `src/daisy-home/`。
+
+## 你：走路、跳、坐下、鏡頭
+
+- `src/input.js` 讀鍵盤、滑鼠和觸控。
+- `src/moves.js` 是規則：走多快、跳多高、蹲下和趴下要多少空間。
+- `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
+- `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
+- `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
+- `src/save.js` 記住你上次站的地方。
+- `src/cast.js` 管你現在是誰。沒被選中的角色就待在家裏。
+
+## 角色
+
+每位角色一個資料夾，裏面大致是：
+
+| 檔案 | 做什麼 |
+|---|---|
+| `wander.json`、`base.json` 這類 | 模型：骨架和身體各部分的形狀。改完跑 `npm run pack` |
+| `wander.bin`、`base.bin` 這類 | 同一個模型的壓縮版，由 `npm run pack` 產生，木屋讀的是這個。不要直接改 |
+| `face.webp`、`hair.webp` 這類 | 貼圖，`shut.webp` 是閉眼的臉 |
+| `figure.js` | 把模型檔變成畫面上的人，Lotus 用 Wander 的那份 |
+| `walker.js`、`lotus.js`、`daisy.js`、`metachan.js` | 組好這位角色：身高、動作習慣、眨眼 |
+| `home.js` | 你不是這位角色時，角色在家裏的位子和反應 |
+
+**動作沒有錄製檔，全是算出來的。** `src/wander/motion.js` 是四位人形角色共用的走路和坐下，`src/wander/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
+
+Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。
+
+`src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。
+
+## 捏角色和衣服
+
+捏角色（`src/maker/`）是一條流水線：
+
+1. `page.js` 是選單頁，你拉滑桿。
+2. `look.js` 檢查數字有沒有超出範圍，然後記住。
+3. `make.js` 拿角色的模型檔來改：先 `heads.js` 換頭髮和五官，再 `body.js` 調身材。
+4. `renew.js` 用改好的資料換上新的身體。
+
+衣服（`src/wardrobe/`）是另一條：
+
+- `outfits.js` 是全部服裝的清單。六套是用程式裁的，五套原本是照某一位角色做的。
+- `tailor.js` 按穿的人的身材裁布，`paint.js` 畫花紋，`refit.js` 把別人的衣服改到合身。
+- `closet.js` 負責穿上去，`pieces.js` 處理混搭，`resize.js` 處理放大縮小。
+- `under.js` 是打底的衣服，讓角色永遠不會沒穿。
+- `brought.js` 和 `open.js` 讓玩家匯入自己的衣服。
+
+## 姿勢、動作和日常
+
+- `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
+- `src/pose/person.js` 規定關節能轉多少，`library.js` 把玩家做的存在瀏覽器裏。
+- `src/life/acts.js` 是揮手、伸懶腰這些小動作。
+- `src/life/habits.js` 的 `HABITS` 是每個人的習慣，0 是從不，100 是常常。
+- `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
+
+這裏沒有接 AI，都是簡單的規則。
+
+## 選單和文字
+
+`src/menu.js` 是唯一的選單。最上面的 `TABS` 是分頁。任何檔案都可以加一行：
+
+```js
+menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, set: v => { on = v; } });
+```
+
+`get` 說現在的值，`set` 說改了之後做什麼。`kind` 有哪些，寫在檔案開頭。
+
+**文字直接用繁體中文寫在程式裏**，那句中文同時是翻譯的鑰匙。英文在 `src/words/en.js`，左邊中文，右邊英文：
+
+```js
+'選單': 'Menu',
+```
+
+所以改中文時，兩邊要改成一樣的字，不然英文版會找不到翻譯。`node tests/words.mjs` 會列出漏掉的。
+
+## 畫質和聲音
+
+- `src/quality.js` 的 `preset` 是省電、平衡、高這幾種模式各用什麼設定。`src/detail.js` 決定遠處省掉什麼。
+- `src/sound.js` 放火聲、風聲和腳步聲，離壁爐越近越大聲。`usual` 是第一次來的音量。
+
+## 想改什麼，開哪個檔
+
+「烘焙」一欄是「要」的，改完跑 `npm run bake`。
+
+| 想改 | 開這個檔 | 找這個 | 烘焙 |
+|---|---|---|---|
+| 走路、跑步速度 | `src/moves.js` | `SPEED` | |
+| 跳多高 | `src/moves.js` | `JUMP`，往上的速度；`FALL`，往下拉的力 | |
+| 天空和霧的顏色 | `src/forest.js` | `DUSK` | |
+| 整體曝光 | `src/main.js` | `toneMappingExposure` | |
+| 家具位置、大小 | `src/layout.js` | `furniture`，座位在 `seats` | 要 |
+| 公用空間的燈 | `src/layout.js` | `lamps` 的 `p` | 要 |
+| 壁爐的亮度 | `src/layout.js` | `fire` 的 `p` | 要 |
+| 哪些燈一起開關 | `src/layout.js` | `switches`，和燈的 `s` | 要 |
+| 關燈後有多暗 | `src/lamps/mix.js` | `EYES` | 要 |
+| 木頭、布料的顏色 | `src/house.js` | 開頭的 `C` | |
+| 木紋、石紋 | `src/paint.js` | | |
+| 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
+| 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |
+| 房間名稱 | `src/layout.js` | `rooms` 的 `zh`、`en` | |
+| 節日裝飾 | `src/festive/hang.js` | 清單在 `styles.js` | |
+| Wander、Daisy 平常坐哪裏 | 角色資料夾的 `home.js` | `PLACE` | |
+| Lotus、Metachan 在房間裏的位置 | 該佈置檔 | `lotus` 或 `metachan` | |
+| 走路的樣子，所有人 | `src/wander/motion.js` | | |
+| 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `motion.js` 的預設 | `MANNER` | |
+| 誰常做什麼 | `src/life/habits.js` | `HABITS` | |
+| Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
+| 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
+| 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
+| 衣服的顏色和剪裁 | `src/wardrobe/outfits.js` | 那套衣服的函式，例如 `knit` | |
+| 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
+| 加一個小動作 | `src/life/acts.js` | `ACTS` | |
+| 選單的分頁 | `src/menu.js` | `TABS` | |
+| 按鈕和文字的英文 | `src/words/en.js` | | |
+| 操作說明 | `src/guide.js` | | |
+| 按鈕顏色、字型、版面 | `index.html` | 開頭的 `:root` 和 `<style>` | |
+| 第一次來的音量 | `src/sound.js` | `usual` | |
+| 換模型、貼圖、聲音 | [素材說明](assets.md) | | |
+
+有些設定會被瀏覽器記住，例如房間佈置和音量。改了**預設值**卻沒有變化，多半是因為記住的那份優先。用無痕視窗打開，就是第一次來的樣子。
+
+衣服或房間改了樣子，選單上的小圖不會自己更新。衣服用 `tools/closet-cards.sh` 重畫，頭髮和五官用 `node tools/maker-cards.cjs`；這兩個工具另外需要 Playwright，前者還需要 Python 的 Pillow。
+
+## 改壞了怎麼還原
+
+**剛剛才改壞**：在編輯器按 Ctrl+Z，再存檔。
+
+**有備份**：動手前先把檔案複製一份，壞了就蓋回去。這是最簡單也最可靠的方法。
+
+**在 test copy 裏，沒有備份**：`updates` 資料夾裏有 `wonderland-test-….zip`，名字後面的編號和 `house-…` 一樣。打開它，把同一個檔案拿出來蓋回去。
+
+**用 git**：
+
+```
+git status                      看改了哪些檔案
+git diff                        看改了什麼
+git restore src/moves.js        把這個檔案還原到上次提交
+```
+
+`git restore` 會丟掉那個檔案還沒提交的修改，找不回來，先用 `git diff` 看清楚。
+
+**從 GitHub 拿**：在 GitHub 上打開那個檔案，按下載按鈕。按 History 可以看到以前的每一個版本。
+
+**程式沒錯，但角色或設定怪怪的**：可能是瀏覽器記住了奇怪的設定。先用無痕視窗確認。如果無痕視窗正常，在原本的視窗按 F12，到 Console 輸入下面其中一行，再重新整理：
+
+```js
+localStorage.removeItem('wonderland:look:wander')     // 只忘記 Wander 捏過的樣子
+Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列出記住了什麼，不會刪
+```
+
+名字裏有 `poses` 和 `motions` 的是你自己做的姿勢和動作，刪掉就沒有了。
+
+## 怎麼找出哪裏壞了
+
+**第一步，按 F12，看 Console。** 紅字通常會寫檔名和行數，例如 `forest.js:6`，就是 `src/forest.js` 第 6 行。
+
+| 你看到 | 多半是 |
+|---|---|
+| 停在載入畫面，寫「模型載入失敗：… SyntaxError …」 | 打錯字：少了逗號、引號或括號。看 Console 寫的那一行，也看前一行 |
+| `… is not defined` | 名字打錯，或者忘了 `import` |
+| `Cannot read properties of undefined` | 要用的東西不存在，常常是名字改了一邊、另一邊沒改 |
+| `404`、`Failed to load resource` | 檔案不見了，或檔名、大小寫不對 |
+| `wander stayed away` | 這位角色載入失敗，所以沒出現。看它上面那條 404 或錯誤 |
+| 沒有錯誤，但改了沒變化 | 瀏覽器用了舊檔，按 Ctrl+F5；或者改錯了 `house-…` 資料夾；或者瀏覽器記住了舊設定 |
+| 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 佈置 > 全部開燈 |
+| 光影怪怪的 | 忘了 `npm run bake` |
+| 改了模型的 `.json`，畫面卻沒變 | 忘了 `npm run pack` |
+
+**第二步，縮小範圍。** 一次只改一件事，改完就看。不確定是哪個修改弄壞的，就還原一半，再看壞不壞。
+
+**第三步，用網址直接試。** 在網址後面加上：
+
+| 加上 | 效果 |
+|---|---|
+| `?who=lotus` | 直接當 Lotus |
+| `?lang=en` | 英文 |
+| `?decor=plain` | 不掛節日裝飾 |
+| `?check` | 顯示卡的錯誤也寫進 Console，會比較慢 |
+
+在 Console 輸入 `wonderland`，可以看到整間屋子的零件。例如 `wonderland.player.x` 是你現在的位置，移動家具時很好用。
+
+## 怎麼看測試的錯誤
+
+測試是一些小程式，替你檢查屋子有沒有壞。裏面的 `assert` 意思是「這件事必須成立」，不成立就停下來，把原因寫出來。
+
+`npm test` 一個接一個跑，**遇到第一個失敗就停**，後面的還沒檢查。修好後，先單獨跑那一個，例如 `node tests/moves.mjs`，過了再跑全部。
+
+下面是真的把東西改壞後看到的三個例子。
+
+**把 `JUMP` 改成 6：**
+
+```
+AssertionError [ERR_ASSERTION]: jumped to 1.3799999999999992
+    at file:///…/tests/moves.mjs:16:103
+```
+
+冒號後面是原因：跳到了高度 1.38 公尺。下一行是哪個測試、第幾行。打開那一行，可以看到它允許的範圍。這時要想一下：如果你**本來就想**跳那麼高，程式沒有錯，是測試的範圍要跟着改。如果不是，就改回去。
+
+**改了一句中文，沒有改英文：**
+
+```
+AssertionError [ERR_ASSERTION]: no en for:
+  src/settings.js:8  測試新字亮度
+```
+
+`src/settings.js` 第 8 行的這句話沒有英文。到 `src/words/en.js` 補上。
+
+**改了燈，沒有烘焙：**
+
+```
+AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
++ '1427585db131'
+- '9b4c5b66741e'
+```
+
+照它說的跑 `npm run bake`。有 `+` 和 `-` 的時候，`+` 是實際得到的，`-` 是應該要有的。
+
+| 測試 | 檢查什麼 |
+|---|---|
+| `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
+| `moves` | 跳、蹲、趴、樓梯 |
+| `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
+| `cast` | 每個人走遍屋子、坐每個座位 |
+| `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
+| `pose` `life` | 姿勢、日常 |
+| `game` `kitchen` `house` `lamps` `mirror` | 遊戲室、廚房、裝飾和影子、燈、鏡子 |
+| `guest` | 上傳的模型 |
+| `quality` `ready` `words` | 畫質、載入、翻譯 |
+| `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
+
+測試看不到畫面，所以全部通過之後，還是要自己打開屋子走一圈。
+
+## 改好了，然後呢
+
+存檔只會改到你電腦上的那一份。要放進 GitHub，得另外提交。就算進了 GitHub 的 `main`，網站也**不會**自動更新，發布是另外一步，要手動做。

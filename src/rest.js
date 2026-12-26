@@ -53,7 +53,8 @@ export function createRest(world, player, camera, seconds = 0.9) {
   };
 
   r.sit = (s = r.near) => {
-    if (r.seat || !s) return false;
+    if (r.seat || !s || player.moves?.air || player.moves?.prone) return false;
+    player.moves?.reset();
     r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s; r.near = null;
     up = free = false; aim();
     player.vx = player.vz = player.vy = player.speed = 0;
@@ -73,7 +74,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
 
   // moving: whether you are pushing to walk. Returns true while seated.
   r.update = (dt, moving) => {
-    if (!r.seat) { r.near = seatNear(world, player); return false; }
+    if (!r.seat) { r.near = player.moves?.air || player.moves?.prone ? null : seatNear(world, player); return false; }
     if (!moving) free = true;                                        // the push that brought you here does not count
     else if (free && r.share === 1) r.stand();
     r.share = Math.min(1, Math.max(0, r.share + (up ? -1.6 : 1) * dt / seconds));
