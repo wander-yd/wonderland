@@ -70,7 +70,7 @@ export async function createMetachan(ground = () => 0, calm = 1) {
       share = clamp(share + (up ? -dt : dt) / SIT, 0, 1); const e = smooth(share), f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;
       if (up && share === 0) { seat = null; up = false; }
     }
-    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? smooth(share) : 0); group.updateMatrixWorld(true);
+    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? smooth(share) : 0); group.updateMatrixWorld(true);
     v.set(0, -1, 0).applyQuaternion(bones.upperLegL.quaternion); const bent = clamp(Math.atan2(v.z, -v.y) / (76 * D), 0, 1);
     if (seat) { const h = bones.hips.position; spot.y = seat.h - h.y + 0.006; spot.z = (seat.deep ?? 0.44) / 2 - h.z + 0.012; spot.wide = (seat.wide ?? 0.5) / 2; }
     const sat = seat && seat.pose !== 'lie'; if (closet.own) skirt.update(dt, sat ? bent : 0, level === 'high' ? calm : 0, sat && share > 0.85 ? spot : null, seat ? 0 : motion.state.amp);

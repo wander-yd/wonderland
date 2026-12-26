@@ -1,4 +1,5 @@
 // The new outfits. make(B) cuts one for any body (see bodyOf in tailor.js); heights are given by joint: -1 floor, 0 ankle, 1 knee, 2 top of the leg, 3 waist, 4 ribs, 5 shoulder, 6 neck.
+import { createWings } from '../lotus/wings.js';
 import { shell, sleeves, trousers, skirt, shoes, collar, sewn, tube, band, lump, join, ease, mix, add, range, X, Z, TAU } from './tailor.js';
 import { shade, light } from './paint.js';
 import { refit } from './refit.js';
@@ -162,13 +163,14 @@ function apron(B) {
 const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit', 'flow', 'skin']), arms = /^(hand|lowerArm|upperArm)/, body = b => !/^(head|hair|ahoge)/.test(b);
 const jacket = B => refit({ who: 'wander', art: 'wander/', bones: 'wander/wander', pieces: ['wander/wander'], pick: p => !HEAD.has(p.name) && (p.name === 'neck' ? { skin: true, test: (b, x, y) => y < 1.47 } : p.name === 'flat' ? (b, x, y) => body(b) && y < 1.5 : true) }, B);
 const uniform = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her', pieces: ['lotus/six/uniform'], pick: p => p.name === 'skin' ? { skin: true, test: b => !arms.test(b) } : true }, B);
-const gown = wings => B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her-gown', pieces: ['lotus/six/gown'], pick: p => p.name !== 'wing' && (wings || p.name !== 'stroke' || (b => !/^(wing|tail)/.test(b))) }, B);
+// Metachan has wings already, and one pair of them is enough. The gloves cover the hands of whoever wears them, see `gloves` below.
+const gown = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her-gown', pieces: ['lotus/six/gown'], carry: B.winged ? undefined : /^(wing|tail)[LR]$/, pick: p => p.name === 'wing' ? !B.winged : p.name === 'satin' ? b => !/^hand/.test(b) : !B.winged || p.name !== 'stroke' || (b => !/^(wing|tail)/.test(b)) }, B);
 const dress = B => refit({ who: 'metachan', art: 'metachan/', bones: 'metachan/base', pieces: ['metachan/dress'], pick: p => p.name === 'skin' ? 'skin' : true }, B);
 // Off the shoulder on Daisy; everyone else wears a black top and leggings under it.
-const hoodie = async B => [{ cut: shell(B, { top: top(B) - 0.004, hem: B.h(2.2), loose: [[2, 0.003, 0.003, -0.003], [6, 0.003, 0.004, -0.003]] }), color: '#2b2530', under: 0.006, line: 0.0012 }, tights(B, '#2b2530'), roll(B, '#2b2530', 0.016, 0), ...await refit({ who: 'daisy', art: 'daisy-home/', bones: 'daisy-home/base', pieces: ['daisy-home/hoodie', 'daisy-home/legwear', 'daisy-home/boots'], pick: p => p.name === 'net' ? false : p.name === 'lace' ? (b, x, y) => y < 0.5 : true }, B)];
+const hoodie = async B => [{ cut: shell(B, { top: top(B) - 0.004, hem: B.h(2.2), loose: [[2, 0.003, 0.003, -0.003], [6, 0.003, 0.004, -0.003]] }), color: '#2b2530', under: 0.006, line: 0.0012 }, tights(B, '#2b2530'), roll(B, '#2b2530', 0.016, 0), ...await refit({ who: 'daisy', art: 'daisy-home/', bones: 'daisy-home/base', pieces: ['daisy-home/hoodie', 'daisy-home/legwear', 'daisy-home/boots'], sleeve: 'sleeve', pick: p => p.name === 'net' ? false : p.name === 'lace' ? (b, x, y) => y < 0.5 : true }, B)];
 
-// The closet, in the order of the menu. room: how far hair keeps off beyond the body.
+// The closet, in the order of the menu. room: how far hair keeps off beyond the body. moves: what makes bones of its own move, given { bones, at }: { update(dt, folded, calm) }. gloves: their colour, drawn over the wearer's own hands.
 export const OUTFITS = {
-  jacket: { zh: '機能外套', room: 0.030, make: jacket }, hoodie: { zh: '長版連帽外套', room: 0.030, make: hoodie }, uniform: { zh: '校服', room: 0, make: uniform }, gown: { zh: '燕尾蝶禮服', room: 0.010, make: gown(true) }, dress: { zh: '白裙與短披肩', room: 0.030, make: dress },
+  jacket: { zh: '機能外套', room: 0.030, make: jacket }, hoodie: { zh: '長版連帽外套', room: 0.030, make: hoodie }, uniform: { zh: '校服', room: 0, make: uniform }, gown: { zh: '燕尾蝶禮服', room: 0.010, gloves: '#2c2a30', moves: fig => fig.bones.wingL && createWings(fig), make: gown }, dress: { zh: '白裙與短披肩', room: 0.030, make: dress },
   knit: { zh: '居家毛衣', room: 0.016, make: knit }, coat: { zh: '冬日大衣', room: 0.026, make: coat }, yukata: { zh: '蝶紋浴衣', room: 0.012, make: yukata }, pyjamas: { zh: '星月睡衣', room: 0.014, make: pyjamas }, reading: { zh: '開襟衫與長裙', room: 0.018, make: reading }, apron: { zh: '廚房圍裙', room: 0.018, make: apron },
 };

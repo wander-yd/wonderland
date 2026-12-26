@@ -76,5 +76,5 @@ export async function createMetachanHome({ scene, lens, tracer, world, player, s
   // 'low' also has lighter hair and wings.
   const shapes = new Map(); group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'wing', 'inner'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
   function detail(level) { her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
-  return { settle, seat, wings, away, spot, play, update, detail, get seated() { return sits; }, get open() { return wide; }, her };
+  return { settle, seat, wings, away, spot, play, update, detail, wear: her.wear, get wears() { return her.closet.wears; }, get seated() { return sits; }, get open() { return wide; }, her };
 }

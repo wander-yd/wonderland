@@ -24,11 +24,11 @@ function stuff(o, map, sun) {                                       // flat tone
   const m = new THREE.MeshBasicMaterial({ map, color: map ? 0xffffff : o.color, side: THREE.DoubleSide, toneMapped: false }), tint = new THREE.Vector3(...(o.shade ?? [0.76, 0.72, 0.78])), inner = new THREE.Color(o.inner ?? o.color).multiplyScalar(o.inner ? 1 : 0.42), edge = o.edge ?? -0.12;
   m.onBeforeCompile = s => {
     s.uniforms.sun = sun; s.uniforms.tint = { value: tint }; s.uniforms.inner = { value: inner };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;').replace('#include <project_vertex>', VARY + (o.under ? push(o.under) : ''));
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;').replace('#include <project_vertex>', VARY + (o.under ? push(o.under) : '')); if (o.puff) s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${o.puff.toFixed(5)};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN; uniform vec3 sun, tint, inner;')
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (gl_FrontFacing) diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (o.soft ?? 0.06)).toFixed(3)}, dot(N, sun))); else diffuseColor.rgb = diffuse * inner;`);
   };
-  m.customProgramCacheKey = () => `cloth${edge}${o.soft ?? 0.06}${o.under ?? 0}`; return m;
+  m.customProgramCacheKey = () => `cloth${edge}${o.soft ?? 0.06}${o.under ?? 0}/${o.puff ?? 0}`; return m;
 }
 const INK = new Set(['ink']);
 
@@ -55,16 +55,30 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); if (c.col) g.setAttribute('color', new THREE.BufferAttribute(c.col, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(c.idx), 1)); return g;
   }
   const hang = (g, m, name) => { const s = new THREE.SkinnedMesh(g, m); s.name = name; s.frustumCulled = false; s.bind(skeleton, new THREE.Matrix4()); s.visible = false; group.add(s); fig.fitKnees?.(s); return s; };
+  // Bones that come with an outfit, such as wings.
+  const extra = {};
+  function grow(list) {
+    for (const { name, parent, at: p } of list) { if (extra[name]) continue; const b = extra[name] = new THREE.Bone(), [x, y, z] = p.map(v => v * k); b.name = name; b.position.set(x, y, z).sub(at[parent]); bones[parent].add(b); number.set(name, skeleton.bones.length); skeleton.bones.push(b); skeleton.boneInverses.push(new THREE.Matrix4().makeTranslation(-x, -y, -z)); }
+    skeleton.dispose(); skeleton.init(); group.updateMatrixWorld(true);
+  }
   // An outfit is made the first time it is worn. Its pieces: [{ cut: a cloth from tailor.js, color, draw: painter, inner, shade, line, under }]
   async function make(id) {
-    const list = [];
-    for (const o of await outfits[id].make(B, plain)) {
+    const list = [], cut = await outfits[id].make(B, plain); if (cut.bones) grow(cut.bones); list.moves = outfits[id].moves?.({ bones: extra, at: extra });
+    for (const o of cut) {
       if (o.skin && !o.look) Object.assign(o, { color: skin, shade: [0.90, 0.76, 0.72], edge: -0.15 });
       const map = o.look ? o.map ? await picture(o.map) : null : o.draw ? cloth({ color: o.color, round: o.cut.round, long: o.cut.long, ...o.paper, seed: o.seed ?? list.length + 1, draw: o.draw }) : null;
       const m = o.look ? drawn(o, map, sun, skin) : stuff(o, map, sun), s = hang(dress(new THREE.BufferGeometry(), o.cut), m, 'cloth'), line = o.look ? o.look.line ?? 0 : o.line ?? 0.0017, far = o.look ? o.look.push ?? o.look.sink ?? 0 : o.under ?? 0;
       if (o.look?.alpha) s.renderOrder = 1; list.push({ s, own: m.color.clone(), m });
       if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)};`).replace('#include <project_vertex>', '#include <project_vertex>' + (far ? push(far) : '')); }; e.customProgramCacheKey = () => key; list.push({ s: hang(s.geometry, e, 'hem'), own: e.color.clone(), m: e, ink: true }); }
     }
+    if (outfits[id].gloves) list.push(...glove(outfits[id].gloves)); return list;
+  }
+  // Gloves: the hands that stay on, once more and a little larger.
+  function glove(color) {
+    if (!bare) strip(); const list = [];
+    for (const m of first) { const i = stays.get(m); if (!i) continue; const g = m.geometry, j = g.attributes.skinIndex, w = g.attributes.skinWeight, ok = v => { for (let c = 0, most = 0, at = 0; c < 4; c++) { if (w.getComponent(v, c) > most) { most = w.getComponent(v, c); at = c; } if (c === 3) return /^(hand|finger|thumb|lowerArm)/.test(skeleton.bones[j.getComponent(v, at)].name); } }, a = (i === true ? whole.get(m) : i).array, idx = []; for (let t = 0; t < a.length; t += 3) if (ok(a[t]) && ok(a[t + 1]) && ok(a[t + 2])) idx.push(a[t], a[t + 1], a[t + 2]); if (!idx.length) continue;
+      const h = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight']) h.setAttribute(n, g.attributes[n]); h.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+      const cloth = stuff({ color, puff: 0.0022 * k }, null, sun); cloth.polygonOffset = true; cloth.polygonOffsetFactor = -1; cloth.polygonOffsetUnits = -40; list.push({ s: hang(h, cloth, 'cloth'), own: cloth.color.clone(), m: cloth }); }
     return list;
   }
   function show() { for (const [id, l] of sets) for (const { s, ink } of l) s.visible = id === now && (!ink || level !== 'low'); }
@@ -80,5 +94,7 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
     show(); fig.setLight(light); return true;
   }
   const lit = fig.setLight; fig.setLight = c => { light.copy(c); lit(c); for (const { own, m } of sets.get(now) ?? []) m.color.copy(own).multiply(c); };
-  return { wear, detail(l) { level = l; show(); }, get wears() { return now; }, get room() { return now === own ? 0 : (outfits[now].room ?? 0) * k; }, get own() { return now === own; }, body: B, scale: k };
+  // folded: 0 standing, 1 sitting. calm: 0 keeps still.
+  const update = (dt, folded = 0, calm = 1) => { if (now !== own) sets.get(now)?.moves?.update(dt, 0.18 + 0.82 * folded, level === 'high' ? calm : 0); };
+  return { wear, update, detail(l) { level = l; show(); }, get wears() { return now; }, get room() { return now === own ? 0 : (outfits[now].room ?? 0) * k; }, get own() { return now === own; }, body: B, scale: k };
 }

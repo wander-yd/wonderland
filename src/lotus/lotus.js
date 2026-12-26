@@ -74,7 +74,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
       share = clamp(share + (up ? -dt : dt) / SIT, 0, 1); const e = smooth(share), f = seat.from; body.x = f.x + (seat.x - f.x) * e; body.z = f.z + (seat.z - f.z) * e; body.y = f.y + (seat.y - f.y) * e; body.facing = f.facing + turn(seat.facing - f.facing) * e;
       if (up && share === 0) { seat = null; up = false; }
     }
-    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); group.updateMatrixWorld(true);
+    motion.update(dt, body, seat && { ...seat, share, up }, calm); look(dt, who); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); group.updateMatrixWorld(true);
     q.copy(bones.upperLegL.quaternion); const v = eye.set(0, -1, 0).applyQuaternion(q), thigh = Math.atan2(v.z, -v.y), open = clamp(thigh / (76 * D), 0, 1); if (closet.own) skirt.update(dt, seat && seat.pose !== 'lie' ? open : 0, level === 'high' ? calm : 0, floorLong ? seat : 90 * D - thigh, seat ? 0 : motion.state.amp); wings?.update(dt, Math.max(tight, seat ? smooth(clamp(share * 1.5, 0, 1)) : 0), level === 'high' ? calm : 0);
     group.updateMatrixWorld(true); inv.copy(bones.chest.matrixWorld).invert(); springs.update(dt); group.updateMatrixWorld(true);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.4 + Math.random() * 3.8; } blink -= dt; fig.shut(blink > 0);
