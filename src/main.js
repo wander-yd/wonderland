@@ -20,6 +20,7 @@ import { createPlayer } from './player.js';
 import { createCamera } from './camera.js';
 import { createStage } from './stage.js';
 import { createInput } from './input.js';
+import { keyOf, labelKeys } from './keys.js';
 import { createMap } from './map.js';
 import { createNames } from './names.js';
 import { createSpot } from './spot.js';
@@ -41,6 +42,7 @@ import { createClear } from './clear.js';
 import { createPrompts } from './prompts.js';
 import { createPoint } from './point.js';
 import { createHint } from './hint.js';
+import { createUse } from './use.js';
 import { createThings } from './things/things.js';
 import { createSitting } from './sitting.js';
 import { createMoveButtons, MOVES } from './move-buttons.js';
@@ -78,7 +80,7 @@ import { reopen } from './picture.js';
 import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
-say.page(); icon.page(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
+say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' });
 view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
@@ -167,21 +169,25 @@ const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0
 addGeneral({ menu, camera, plan, names, clear, zoom: setZoom, home: goHome });
 const guide = addGuide({ menu, hint: $('help'), sheet: $('keys'), who: () => cast.who, free: () => !menu.isOpen && !photo.on });
 
-// Sitting, jumping, and one key and one button for whatever is within reach (src/things).
-const sitting = createSitting({ button: $('rest'), rest, player, world, sound, focus: () => view.focus(), rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
+// Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
+const sitting = createSitting({ rest, player, world, sound, rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
 const moving = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), flew: () => { if (!still) guide.tip('按住空白鍵升高，按住 X 下降，到了地面就用走的', '按住右邊的向上、向下按鈕升降，到了地面就用走的'); } });
-const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'rest' || sitting.faces() });
-// The keys. The way you walk, jump and look is in input.js; what a page of the menu needs for itself is with the page.
-const KEYS = { KeyV: () => setZoom(), KeyM: () => plan.toggle(), KeyN: () => nextNames(), KeyF: () => sitting.toggle(), KeyE: () => things.use() };
+const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'use' || use.faces() });
+// Through your own eyes you face where you look.
+const use = createUse({ button: $('use'), prompts, free: () => !posing?.on, done: () => view.focus(), you: () => ({ x: player.x, z: player.z, facing: camera.zoom ? player.facing : camera.yaw + Math.PI }),
+  first: () => beside.who ? { id: 'shut', zh: '關上選單', icon: 'close', use: () => beside.open(null) } : sitting.up() });
+use.add(sitting.near);
+// The keys, by their names in keys.js. The way you walk and look is in input.js; what a page of the menu needs for itself is with the page.
+const DOES = { view: () => setZoom(), plan: () => plan.toggle(), names: () => nextNames(), use: () => use.press() };
 addEventListener('keydown', e => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.target.type === 'text') return;
-  if (e.code === 'KeyH') return photo.toggle(); if (photo.on && /^Key[PC]$/.test(e.code)) photo.set(false);
-  if (e.code === 'KeyP') pickPose(); if (e.code === 'KeyC') pickWho(); if (posing.on) return;
-  if (MOVES[e.code] && !(e.code === 'Space' && e.target.closest?.('button,input'))) moving.move(MOVES[e.code]); KEYS[e.code]?.();
+  if (e.repeat || e.ctrlKey || e.metaKey || e.target.type === 'text') return; const key = keyOf(e);
+  if (key === 'photo') return photo.toggle(); if (photo.on && (key === 'pose' || key === 'people')) photo.set(false);
+  if (key === 'pose') pickPose(); if (key === 'people') pickWho(); if (posing.on) return;
+  if (MOVES.includes(key) && !(e.code === 'Space' && e.target.closest?.('button,input'))) moving.move(key); DOES[key]?.();
 });
 // The rooms open at the one you are in.
 function showRoom() { const r = looks.here; if (r) menu.show('room-' + r.id); }
-looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dressed: dressRoom, done: () => { things.again(); menu.refresh(); },
+looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dressed: dressRoom, done: () => menu.refresh(),
   moved(r, look) { crew.moved(r.id, look); if (r.id === 'game') crew.by('lumo').home?.mind.learn(); life.changed(); } });
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };
 addHouse({ menu, sky, lamps, festive, rooms: looks, decor: id => { festive.set(id); mirrors.forget(); } });
@@ -208,7 +214,7 @@ const life = createLife({ world, player, rest, cast, people: residents, lumo: ()
 addFaces({ menu, face: () => cast.now?.here?.her?.face ?? null, posing: () => !!posing?.on });
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
-lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
+lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), prompts, posing: () => !!posing?.on });
 // What you let everybody say: Enter, or the button at the top. Tags in front of a line pick who says it.
 talking = addTalk({ find: $, menu, cast, life, lens, world, player, camera, portrait, own: () => own, off: () => photo.on || !!posing?.on || !!stage?.focus, opened: on => { if (on) { menu.open(false); guide.close(); guide.done(); } }, leave: () => view.focus({ preventScroll: true }) });
 
@@ -223,9 +229,10 @@ const here = () => cast.list().flatMap(p => {
 const hint = createHint({ scene, roots: () => { const not = new Set([figure, grounded.mesh, forest.group, ...cast.list().map(p => p.body)]); return scene.children.filter(o => !not.has(o)); } });
 const point = createPoint({ view, lens, world, label: $('aim'), hint, free: () => !looks.turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden });
 point.add(sitting.spots); point.add(signs(looks, player, { within, box }));
-const things = createThings({ env: { player, rest, menu, rooms: looks, lamps, baths, fridge, tv, screen: () => tvLook()?.TV, wardrobe }, button: $('swap'), prompts, point, busy: () => looks.turning, done: () => view.focus() });
+const things = createThings({ env: { menu, rooms: looks, lamps, baths, fridge, tv, screen: () => tvLook()?.TV, wardrobe }, you: { id: 'you', you: true, body: player, rest }, key: use, point, busy: () => looks.turning });
 point.add(() => life.around().map(q => ({ id: 'who:' + q.id, zh: '互動', word: true, box: q.box, use: () => { if (beside.who === q.id) beside.open(null); else if (life.pick(q.id)) { lifePage.update(); beside.open(q.id); } } })));
-const beside = createBeside({ box: $('beside'), row: $('meet'), button: $('greet'), lens, near: () => life.holding ?? life.near, head: (id, v) => life.head(id, v), pic: name => prompts.pic('greet', name), focus: () => view.focus() });
+use.add(() => life.busy || life.holding || menu.isOpen || photo.on ? [] : life.around().map(({ id, box: b }) => ({ id: 'who:' + id, at: [(b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2], zh: '互動', icon: 'people', use: () => { if (life.pick(id)) { lifePage.update(); beside.start(id); } } })));
+const beside = createBeside({ box: $('beside'), row: $('meet'), lens, near: () => life.holding ?? life.near, head: (id, v) => life.head(id, v), opened: id => life.wait(id) });
 // A tap on nothing shuts the small menu, and lets go of who was picked.
 point.taps.push(it => { if (!String(it?.id).startsWith('who:')) { beside.open(null); life.pick(null); } });
 posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who });
@@ -261,7 +268,7 @@ function step(dt) {
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  clear.step(dt); sitting.offer(prompts); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); things.offer(); prompts.step(dt); moving.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.water(baths.update(dt, player, rest, renderer.domElement.height)); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); prompts.step(dt); moving.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.water(baths.update(dt, player, rest, renderer.domElement.height)); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); talking.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
@@ -288,7 +295,7 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, useThing: things.use, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });

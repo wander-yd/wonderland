@@ -66,7 +66,9 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
 
 - **A character is a folder** with `person.js` (who they are: height, eyes, place or room, habits, how to load them), `measures.js` (what their model measures and is made of), the figure itself (`wander.js`, `lotus.js`, `daisy.js`, `metachan.js`) and `home.js` (only what differs from `src/people/home.js`). `src/people/all.js` lists them. What is shared asks `person.js` and never asks for a name.
 - **A figure needs no house.** `person.make(ground, calm, { shape })` gives a body with `update(dt, who, drive)`, `sit(seat)`, `stand()`, `place(x, y, z, facing)` and `wear(outfit)`; `ground(x, z, y)` is the height of the floor. `src/people/body.js` is that body, `figure.js` builds it from a model, `look.js` turns the head and blinks. Another page can use them without the rest.
-- **A thing that can be used is a file in `src/things/`**: `near`, `text`, `icon`, `use`, `spots`, explained at the top of `things.js`. The key E, the button and the pointer all follow from it.
+- **A thing that can be used is a file in `src/things/`**: `near(who)`, `text`, `icon`, `use`, `spots`, explained at the top of `things.js`. The key F, the button and the pointer all follow from it. It is told who uses it, and never asks for the player.
+- **F does whatever is in front of you.** `src/use.js` asks the things, the seats and the people what is within reach and picks the one you face. Something new to use hands it a list with `use.add()`.
+- **Every key is written once**, in `src/keys.js`; the game, the guide and the small key signs read it there (`node tests/keys.mjs`).
 - **A room with looks is a folder** with a `styles.js`, listed in `src/rooms.js`; `src/looks.js` has what they share.
 - `src/main.js` only joins these. The small sums are in `src/maths.js`; don't write another `clamp`.
 

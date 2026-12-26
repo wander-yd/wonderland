@@ -140,7 +140,9 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 ## 你：走路、跳、坐下、鏡頭
 
+- `src/keys.js` 是全部按鍵的清單。想換按鍵，改這裏一行就好，按鍵說明和畫面上的小標籤會跟着變。
 - `src/input.js` 讀鍵盤、滑鼠和觸控。
+- `src/use.js` 是 F 鍵：從附近的椅子、燈、冰箱和人裏面，選你面向的那一樣。最上面的數字決定多看重方向、多看重遠近。
 - `src/moves.js` 是規則：走多快、跳多高、蹲下和趴下要多少空間。
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
@@ -255,13 +257,13 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 `src/things/` 裏每樣東西一個檔案。最短的是冰箱：
 
 ```js
-export default ({ player, rest, fridge }) => {
-  const near = () => !rest.seat && fridge.inReach(player);      // 現在用得到嗎
-  return { id: 'fridge', icon: 'fridge', near, text: () => fridge.open ? '關上冰箱' : '打開冰箱', use: () => fridge.toggle(), spots: () => near() ? [{ id: 'fridge', box: fridge.box }] : [] };
+export default ({ fridge }) => {
+  const { box: b } = fridge, near = ({ body, rest }) => !rest.seat && fridge.inReach(body) ? [{ it: 'fridge', at: [(b[0] + b[3]) / 2, 1, b[5]] }] : [];      // 現在用得到嗎
+  return { id: 'fridge', icon: 'fridge', near, text: () => fridge.open ? '關上冰箱' : '打開冰箱', use: () => fridge.toggle(), spots: who => near(who).map(({ it }) => ({ id: 'fridge', it, box: b })) };
 };
 ```
 
-`text` 是按鈕上的字，`use` 是按了之後做什麼，`spots` 是滑鼠可以點的範圍。寫好後在 `src/things/all.js` 加一行，E 鍵、右下角的按鈕和滑鼠就都有了。
+`near` 說手碰得到什麼、在哪裏（`at`），F 鍵靠它知道你面向哪一樣。括號裏的 `body` 和 `rest` 是正在用的那個人，不一定是你，這樣以後大家也能用。`text` 是按鈕上的字，`use` 是按了之後做什麼，`spots` 是滑鼠可以點的範圍。寫好後在 `src/things/all.js` 加一行，F 鍵、右下角的按鈕和滑鼠就都有了。
 
 ## 選單和文字
 

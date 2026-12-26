@@ -145,10 +145,10 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 /* The first visit: which thumb does what, shown where the thumbs are */
 #help{left:0;right:0;translate:none;width:auto;max-width:none;bottom:200px;gap:0}#help span{flex-direction:column;gap:6px;width:42%;margin:0 4%;font-size:15px}#help .icon{width:34px;height:34px}#help .more{width:auto;margin-top:12px;font-size:14px;flex-direction:row}}
 @media(pointer:coarse) and (max-height:480px){#moves button{width:46px;height:46px}#help{bottom:auto;top:96px}}
-@media(prefers-reduced-motion:reduce){#help,#veil,#where,#plan,#dock,#greet,#beside{transition:none}#loading i::after{transition:none}}
+@media(prefers-reduced-motion:reduce){#help,#veil,#where,#plan,#dock,#letgo,#beside{transition:none}#loading i::after{transition:none}}
 
 /* While you walk or look round, only the picture (src/clear.js) */
-#names{position:fixed;inset:0;overflow:hidden;pointer-events:none}#names span{position:absolute;left:0;top:0;padding:1px 7px;border-radius:9px;background:rgba(28,24,20,.5);color:#fff;font-weight:600;line-height:1.35;white-space:nowrap;text-shadow:0 1px 2px #000a;will-change:transform}#whois{position:fixed;z-index:3;max-width:min(260px,calc(100% - 24px));padding:5px 11px;border-radius:14px;background:rgba(28,24,20,.82);color:#fff;font-size:13px;line-height:1.4;pointer-events:none}#where,#plan,#whois,#dock,#chat,#beside{transition:opacity .3s}.clear :is(#where,#plan,#whois,#dock,#chat,#greet,#beside):not(:focus-visible,:has(:focus-visible)){opacity:0;pointer-events:none}.clear #beside:not(:has(:focus-visible)) button{pointer-events:none}#help.gone{transition:opacity .4s .5s}
+#names{position:fixed;inset:0;overflow:hidden;pointer-events:none}#names span{position:absolute;left:0;top:0;padding:1px 7px;border-radius:9px;background:rgba(28,24,20,.5);color:#fff;font-weight:600;line-height:1.35;white-space:nowrap;text-shadow:0 1px 2px #000a;will-change:transform}#whois{position:fixed;z-index:3;max-width:min(260px,calc(100% - 24px));padding:5px 11px;border-radius:14px;background:rgba(28,24,20,.82);color:#fff;font-size:13px;line-height:1.4;pointer-events:none}#where,#plan,#whois,#dock,#chat,#beside{transition:opacity .3s}.clear :is(#where,#plan,#whois,#dock,#chat,#letgo,#beside):not(:focus-visible,:has(:focus-visible)){opacity:0;pointer-events:none}.clear #beside:not(:has(:focus-visible)) button{pointer-events:none}#help.gone{transition:opacity .4s .5s}
 </style>
 </head>
 <body>
@@ -164,18 +164,18 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 <button id="prone" data-icon="prone" data-t-label="趴下"></button>
 </div>
 <div id="dock">
-<button id="eye" data-icon="eye" data-t-label="第一人稱"><kbd>V</kbd></button>
-<button id="photo" data-icon="camera" data-t-label="攝影模式"><kbd>H</kbd></button>
+<button id="eye" data-icon="eye" data-t-label="第一人稱"><kbd data-key="view"></kbd></button>
+<button id="photo" data-icon="camera" data-t-label="攝影模式"><kbd data-key="photo"></kbd></button>
 <button id="gear" data-icon="sliders" data-t-label="設定"></button>
 <button id="open" data-icon="menu" aria-expanded="false" aria-controls="menu" data-t-label="選單"></button>
 </div>
-<button id="chat" data-icon="chat" aria-expanded="false" aria-controls="say" data-t-label="對話"><kbd>↵</kbd></button>
+<button id="chat" data-icon="chat" aria-expanded="false" aria-controls="say" data-t-label="對話"><kbd data-key="say"></kbd></button>
 <section id="say" data-t-label="對話" hidden></section>
 <section id="menu" data-t-label="選單" hidden></section>
 <div id="veil"></div>
 <div id="aim" aria-hidden="true"></div>
-<div id="acts"><button id="greet" hidden><span></span><kbd>T</kbd></button><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
-<div id="beside" hidden><div id="meet" hidden><button id="wave" data-icon="wave" hidden><span></span><kbd>1</kbd></button><button id="talk" data-icon="chat" hidden><span></span><kbd>2</kbd></button><button id="hug" data-icon="heart" hidden><span></span><kbd>3</kbd></button><button id="along" data-icon="steps" hidden><span></span><kbd>4</kbd></button><button id="hand" data-icon="hand" hidden><span></span><kbd>G</kbd></button></div></div>
+<div id="acts"><button id="letgo" hidden><span></span><kbd></kbd></button><button id="use" hidden><span></span><kbd data-key="use"></kbd></button></div>
+<div id="beside" hidden><div id="meet" hidden><button id="wave" data-icon="wave" hidden><span></span><kbd data-key="wave"></kbd></button><button id="talk" data-icon="chat" hidden><span></span><kbd data-key="talk"></kbd></button><button id="hug" data-icon="heart" hidden><span></span><kbd data-key="hug"></kbd></button><button id="along" data-icon="steps" hidden><span></span><kbd data-key="along"></kbd></button><button id="hand" data-icon="hand" hidden><span></span><kbd data-key="hand"></kbd></button></div></div>
 <div id="help" role="status"></div>
 <section id="keys" data-t-label="所有按鍵" hidden></section>
 <div id="tip" class="gone" role="status"></div>

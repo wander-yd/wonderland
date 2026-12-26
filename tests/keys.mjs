@@ -1,0 +1,46 @@
+// node tests/keys.mjs : the keys, and F, which uses whatever is in front of you.
+// Every key is written once and shown in the guide, and every seat, lamp and thing in the house can be chosen with F by turning to it.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import './setup/bare.mjs';
+const { KEYS, keyOf, capOf } = await import('../src/keys.js'), { choose, faces, createUse } = await import('../src/use.js'), { createThings } = await import('../src/things/things.js');
+const { buildWorld } = await import('../src/world.js'), { createPlayer } = await import('../src/player.js'), { createRest, seatsBy } = await import('../src/rest.js'), { createSitting } = await import('../src/sitting.js'), { createLamps, places } = await import('../src/lamps/lamps.js'), { seats, FLOOR_Y, furniture } = await import('../src/layout.js');
+
+// 1. No key does two things, none is one the browser needs, and the guide has them all.
+const codes = Object.values(KEYS).flat(), SRC = new URL('../src/', import.meta.url), read = f => readFileSync(new URL(f, SRC), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+assert.equal(new Set(codes).size, codes.length, 'a key stands twice in src/keys.js'); for (const c of codes) assert(!/^(Control|Meta|Alt|F\d)/.test(c), c + ' belongs to the browser'); for (const k in KEYS) { assert.equal(keyOf({ code: KEYS[k][0] }), k); assert(capOf(k)); }
+const guide = read('guide.js'), said = new Set([...guide.matchAll(/keys: '([^']+)'/g)].flatMap(m => m[1].split(' '))), between = ['surprise', 'sad', 'angry', 'guide'];
+for (const k in KEYS) assert(said.has(k) || between.includes(k), `${k} is not in the guide`); for (const k of said) assert(KEYS[k] || k[0] === '@' || k === '–', `the guide speaks of ${k}, which is not in src/keys.js`);
+for (const m of readFileSync(new URL('../index.html', SRC), 'utf8').matchAll(/data-key="([^"]*)"/g)) assert(KEYS[m[1]], 'index.html: no key ' + m[1]);
+// Letters and numbers are asked for by name. Undo in the posing page is Ctrl+Z as everywhere.
+for (const f of readdirSync(SRC, { recursive: true })) if (/\.js$/.test(f) && !/^(keys|live[\\/]qrcode)\.js$|^live/.test(f)) for (const l of read(f.replaceAll('\\', '/')).split('\n')) if (/'(Key[A-Z]|Digit\d|Numpad\d)'/.test(l) && !/ctrlKey/.test(l)) assert.fail(`${f} names a key by itself, use src/keys.js: ${l.trim().slice(0, 100)}`);
+
+// 2. What you face wins, then what is nearer. What is behind you only when there is nothing else, and it doesn't jump between two that are alike.
+const me = { x: 0, z: 0, facing: 0 }, o = (id, x, z) => ({ id, at: [x, 1, z] }), pick = (list, last) => choose(me, list, last)?.id;
+assert.equal(pick([o('lamp', 0, 1), o('seat', 0.7, 0.1), o('somebody', -0.6, -0.6)]), 'lamp'); assert.equal(pick([o('far', 0, 1.1), o('near', 0, 0.7)]), 'near'); assert.equal(pick([o('behind', 0, -0.8)]), 'behind'); assert(!faces(me, o('behind', 0, -0.8))); assert(faces(me, o('under', 0, -0.2)));
+assert.equal(pick([]), undefined); assert.equal(pick([o('a', 0.3, 1), o('b', -0.32, 1)], 'b'), 'b'); assert.equal(pick([o('a', 0, 1), o('b', -1, 0)], 'b'), 'a');
+
+// 3. The key itself: one thing at a time, and what goes first does.
+{ const log = [], button = { id: 'use', hidden: true, firstElementChild: {}, addEventListener() {} }, prompts = { pic() {} }; let first = null, free = true, list = [];
+  const use = createUse({ button, prompts, you: () => me, first: () => first, free: () => free }); use.add(() => list); const q = (id, z) => ({ id, zh: '開燈', icon: 'lamp', at: [0, 1, z], use: () => log.push(id) });
+  assert.equal(use.press(), false); list = [q('a', 1), q('b', -1)]; use.press(); assert.deepEqual(log, ['a'], 'asks again when pressed'); use.step(0.2); assert.equal(button.hidden, false); assert(button.firstElementChild.textContent);
+  first = { id: 'up', zh: '起身', icon: 'jump', use: () => log.push('up') }; use.press(); assert.equal(log.at(-1), 'up'); free = false; use.press(); assert.equal(log.length, 2); use.step(0.2); assert(button.hidden); }
+
+// 4. The whole house: from somewhere to stand, turned to it, F means exactly this seat, lamp or thing. Also for somebody who isn't the player.
+const world = buildWorld(), player = createPlayer(world), rest = createRest(world, player), sitting = createSitting({ rest, player, world, sound: { sit() {} }, rolls() {} });
+const lamps = createLamps({ parts: {}, sources: [], rooms: [], bulbs() {} }), { nearTub } = await import('../src/bath/water.js'), tubs = furniture.filter(f => f.k === 'tub').map(f => ({ id: f.id, f, y: FLOOR_Y[f.f] }));
+const env = { menu: { refresh() {} }, rooms: { list: [] }, lamps, baths: { list: tubs, near: (p, seat) => nearTub(tubs, p, seat) }, fridge: { box: [12.2, 0, 0.1, 13, 1.8, 0.85], inReach: p => p.z > 0.85 && Math.hypot(p.x - 12.6, p.z - 0.85) < 1.1 }, tv: { next() {} }, screen: () => ({ at: [4.965, 1.42, 1.5], w: 1.6, h: 0.9 }), wardrobe: { open() {} } };
+const from = [], you = { id: 'you', you: true, body: player, rest }, things = createThings({ env, you, key: { add: f => from.push(f) }, point: { add() {} } }); from.push(sitting.near);
+const stand = (x, y, z, f) => Object.assign(player, { x, y, z, facing: f, vx: 0, vz: 0, vy: 0, speed: 0 });
+function reached(id, [X, y, Z]) {
+  for (let r = 0.3; r < 1.75; r += 0.1) for (let a = 0; a < 6.28; a += 0.26) { const x = X + Math.sin(a) * r, z = Z + Math.cos(a) * r; if (player.blocked(x, z, y)) continue; stand(x, y, z, Math.atan2(X - x, Z - z)); if (choose(player, from.flatMap(f => f()))?.id === id) return true; }
+  return false;
+}
+let n = 0; const missed = [], want = (id, at, name) => { n++; if (!reached(id, at)) missed.push(name); };
+for (const s of seats) if (!s.taken && !s.flat && !s.pad) want(s, [s.at[0], FLOOR_Y[s.f], s.at[1]], `seat ${s.zh ?? ''} ${s.at}`);
+for (const { s, points } of places()) for (const { p } of points) want('lamp:' + s, p, `lamp ${s} ${p}`);
+for (const b of tubs) { const [x, z, w, d] = b.f.r; let ok = false; for (let i = 0; i < 60 && !ok; i++) { const X = x + w / 2 + Math.sin(i) * (w / 2 + 0.4), Z = z + d / 2 + Math.cos(i) * (d / 2 + 0.4); if (player.blocked(X, Z, b.y)) continue; for (let f = 0; f < 6.28 && !ok; f += 0.5) { stand(X, b.y, Z, f); ok = choose(player, from.flatMap(g => g()))?.id === 'bath:' + b.id; } } n++; if (!ok) missed.push('tub ' + b.id); }
+want('fridge:fridge', [12.6, 0, 0.85], 'fridge'); want('closet:closet', [12.68, 3, 6.4], 'closet'); want('tv:tv', [4.965, 0, 1.5], 'television');
+assert.deepEqual(missed, [], 'F cannot choose these from anywhere');
+const other = { id: 'somebody', body: { x: 12.6, y: 0, z: 1.5, facing: Math.PI, vy: 0 }, rest: { seat: null, share: 0 } }; stand(1, 0, 11, 0); assert(things.near(other).some(q => q.id === 'fridge:fridge'), 'things know only the player'); Object.assign(other.body, { x: 13.2, y: 3, z: 6.4 }); assert(!things.near(other).some(q => q.id.startsWith('closet')), 'the closet opens your menu');
+console.log(`keys: ${codes.length} keys, each once; F reaches ${n} seats, lamps and things`);

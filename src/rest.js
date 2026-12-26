@@ -33,22 +33,23 @@ export function outsideOf(world, s, zoom, yaw) {
   return best;
 }
 
-// The closest seat you could take from here, never one behind a wall.
-export function seatNear(world, p) {
-  let best = null, far = Infinity;
+// Every seat you could take from here, never one behind a wall: [{ s, far }].
+export function seatsBy(world, p) {
+  const out = [];
   for (const s of seats) {
-    if (s.taken || s.flat) continue;                                // somebody sits there, or only the others lie there
-    if (s.pad) { if (far > 0.6 && Math.abs(p.y - FLOOR_Y[s.f]) < 0.3 && onPad(s, p)) { best = s; far = 0.6; } continue; }      // anywhere on it, unless a real seat is right here
-    const d = Math.hypot(s.at[0] - p.x, s.at[1] - p.z);
-    if (Math.abs(p.y - FLOOR_Y[s.f]) > 0.3 || d > REACH[s.pose] || d >= far) continue;
-    if (clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) < 1) continue;
-    best = s; far = d;
+    if (s.taken || s.flat || Math.abs(p.y - FLOOR_Y[s.f]) > 0.3) continue;      // somebody sits there, or only the others lie there
+    if (s.pad) { if (onPad(s, p)) out.push({ s, far: 0.6 }); continue; }        // anywhere on it, unless a real seat is right here
+    const far = Math.hypot(s.at[0] - p.x, s.at[1] - p.z); if (far <= REACH[s.pose] && clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) === 1) out.push({ s, far });
   }
-  return best;
+  return out;
 }
+// The closest of them.
+export function seatNear(world, p) { let best = null; for (const o of seatsBy(world, p)) if (!best || o.far < best.far) best = o; return best?.s ?? null; }
 
 export function createRest(world, player, camera, seconds = 0.9) {
-  const r = { seat: null, near: null, from: null, share: 0 };        // share: 0 standing, 1 settled
+  const can = () => !r.seat && !player.moves?.air && !player.moves?.prone && !(player.flight?.lift > 1.7);
+  // share: 0 standing, 1 settled. near: the closest seat, seats(): all you could take from here.
+  const r = { seat: null, from: null, share: 0, get near() { return can() ? seatNear(world, player) : null; }, seats: () => can() ? seatsBy(world, player) : [] };
   let turnBy = [0, 0], turned = 1, out = true, up = false, free = false;
   // Turn the view: to all of you from outside, or to what the seat looks at through your own eyes.
   const aim = () => {
@@ -61,7 +62,6 @@ export function createRest(world, player, camera, seconds = 0.9) {
     if (r.seat || !s || player.moves?.air || player.moves?.prone) return false;
     player.moves?.reset();
     r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s.pad && s.roll === undefined ? lieOn(s, player) : s;      // roll: the place on it was chosen already
-    r.near = null;
     up = free = false; camera.steep = s.above ? 1.3 : 0; aim();
     player.vx = player.vz = player.vy = player.speed = 0;
     return true;
@@ -73,7 +73,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
   };
   // You become somebody who sits or lies here already: s and from as in sit(), share how far down they are, rising whether they are getting up.
   r.take = (s, from, share = 1, rising = false) => {
-    player.moves?.reset(); r.from = { ...from }; r.seat = s; r.near = null; r.share = share; up = rising; free = false; camera.steep = s.above && !rising ? 1.3 : 0; aim(); camera.yaw += turnBy[0]; camera.pitch += turnBy[1]; turned = 1;
+    player.moves?.reset(); r.from = { ...from }; r.seat = s; r.share = share; up = rising; free = false; camera.steep = s.above && !rising ? 1.3 : 0; aim(); camera.yaw += turnBy[0]; camera.pitch += turnBy[1]; turned = 1;
     player.y = from.y; player.vx = player.vz = player.vy = player.speed = 0; r.update(0, false);
   };
   // At once, for when you are put somewhere else.
@@ -85,7 +85,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
 
   // moving: whether you are pushing to walk, go: where to. Returns true while seated.
   r.update = (dt, moving, go = { x: 0, z: 0 }) => {
-    if (!r.seat) { r.near = player.moves?.air || player.moves?.prone || player.flight?.lift > 1.7 ? null : seatNear(world, player); return false; }
+    if (!r.seat) return false;
     if (!moving) free = true;                                        // the push that brought you here does not count
     else if (free && r.share === 1 && !r.seat.pad) r.stand();
     if (r.seat.pad) {                                                // here a push rolls you over instead of getting you up
