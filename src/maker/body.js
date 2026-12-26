@@ -1,6 +1,7 @@
 // Gives a character another build, before the figure is made: another base, longer legs, wider shoulders, another height.
 // The joints move first; then every point of the model goes along, the way src/wardrobe/refit.js carries clothes from one body to another.
 // So their own clothes, skirts, wings and hair stay theirs and keep moving, and the closet cuts its clothes to the new measures.
+import { raw } from '../bytes.js';
 import { BODIES } from '../wardrobe/bodies.js';
 import { bodyOf, clamp, ease, mix } from '../wardrobe/tailor.js';
 import { mover } from '../wardrobe/refit.js';
@@ -11,7 +12,6 @@ export const CORE = /^(hips|spine|chest|neck|head|(shoulder|upperArm|lowerArm|ha
 // How thick the soles they were modelled on are, and how far the top of the head is above its joint.
 const STANDS = { wander: { sole: 0.025, top: 0.205 }, lotus: { sole: 0.0156, top: 0.212 }, daisy: { sole: 0.05, top: 0.179 }, metachan: { sole: 0.009, top: 0.178 } };
 const V = p => ({ x: p[0], y: p[1], z: p[2] }), SIDES = ['L', 'R'], round = v => Math.round(v * 1e5) / 1e5;
-const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
 export const unpack = p => { const q = new Uint16Array(raw(p.pos)), P = new Float32Array(q.length); for (let i = 0; i < q.length; i++) P[i] = p.lo[i % 3] + q[i] / 65535 * (p.hi[i % 3] - p.lo[i % 3]); return P; };
 export const bytes = s => new Uint8Array(raw(s));
 export function text(a) { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); }

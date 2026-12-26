@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { drawShapes } from '../draw.js';
 import { fridge, openLeaf } from './kitchen.js';
 import { relief } from './surface.js';
+import { bytes as unpack } from '../bytes.js';
 import * as light from './light.js';
 
 const REACH = 1.5, LEAVE = 2.6, SECONDS = 0.75, BODY = 0.26;
@@ -14,7 +15,7 @@ export function drawKitchen({ scene, world, house, sharp }) {
   group.add(fixed, small, cold, door); scene.add(group);
 
   // The door has its light worked out twice, shut and open. In between the two are mixed.
-  const shut = leaf.userData.lights.map(({ a }) => a.array.slice()), bytes = Uint8Array.from(atob(light.doorOpen.data), c => c.charCodeAt(0));
+  const shut = leaf.userData.lights.map(({ a }) => a.array.slice()), bytes = unpack(light.doorOpen.data);
   const spill = glow(); group.add(spill);
   let share = 0, want = 0, block = null;
   const set = v => {
