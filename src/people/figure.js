@@ -1,17 +1,20 @@
-// 把模型檔變成畫面上的人：骨架、貼圖、陰影、描邊。
+// 把模型檔變成畫面上的人：骨架、貼圖、陰影、描邊。四位人形角色共用這一份。
 // Draws a figure with a skeleton from the file that rig/reduce.mjs writes: flat tones, tinted shade, one ink outline for everything.
-// From Lotus's figure.js, plus cut-out pictures (look.cut, look.alpha: the front hair) and an outline that keeps clear of the face (look.back).
+// What a part may ask for in its look: edge, soft, shade (the shaded side), shine, gloss, rim (a thin light along the upper edges), line, ink (the outline),
+// lift (lies on the cloth), double (both sides), cut and alpha (a picture with holes), push (a lining, drawn a little further off), back (an outline that keeps clear of what is before it).
 import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';
 import { bathe, ink as inked, REACH } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { loadLids } from '../lids.js';
 import { turn } from '../turns.js';
+// How far back an outline with look.back goes: 'clip' in the depth of the picture (Daisy's file), 'metres' in the world (Metachan's).
+const BACK = { clip: 'gl_Position.z += back * gl_Position.w;', metres: 'vec4 far = projectionMatrix * vec4(mvPosition.xyz * (1.0 + back / length(mvPosition.xyz)), 1.0); gl_Position.z = far.z / far.w * gl_Position.w;' };
 const NORMALS = '#include <project_vertex>\nvN = inverseTransformDirection(transformedNormal, viewMatrix); vE = normalize(cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz);';
 
-// pieces: { base, hoodie, ... }: the first has the bones, each has parts. wear([...]) shows the base and the named pieces, and hides the body parts under them.
-export async function buildFigure(pieces, base, blink = null) {
-  const names = Object.keys(pieces), data = { bones: pieces[names[0]].bones, parts: names.flatMap(n => pieces[n].parts.map(p => ({ ...p, piece: n }))) }, shown = [];
+// model: one file, { bones, parts }, or several on the same skeleton, { base, hoodie, ... }: the first has the bones. wear([...]) shows the first and the named ones, and hides the body parts under them.
+export async function buildFigure(model, base, blink = null, { back = null } = {}) {
+  const pieces = model.parts ? { all: model } : model, names = Object.keys(pieces), data = { bones: pieces[names[0]].bones, parts: names.flatMap(n => pieces[n].parts.map(p => ({ ...p, piece: n }))) }, shown = [];
   const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.55, 0.76).normalize() }, maps = {};
   await Promise.all([...new Set(data.parts.map(p => p.map).filter(Boolean))].map(async n => { const t = maps[n] = await loadPicture(new URL(n, base).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; }));
   const lids = blink && data.parts.some(p => p.map === blink.from) ? await loadLids(new URL(blink.to, base).href) : null;
@@ -37,9 +40,10 @@ export async function buildFigure(pieces, base, blink = null) {
     if (k.cut) m.alphaToCoverage = true;
     const lift = k.lift; if (lift) { m.polygonOffset = true; m.polygonOffsetUnits = -lift; }      // ink strokes lie on the cloth
     m.onBeforeCompile = s => {
-      s.uniforms.sun = sun; s.uniforms.rim = { value: new THREE.Vector3(...(k.rim ?? [0, 0, 0])) }; s.uniforms.tint = { value: new THREE.Vector3(...(k.shade ?? [1, 1, 1])) };
+      s.uniforms.sun = sun; if (k.rim) s.uniforms.rim = { value: new THREE.Vector3(...k.rim) }; s.uniforms.tint = { value: new THREE.Vector3(...(k.shade ?? [1, 1, 1])) };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE;').replace('#include <project_vertex>', NORMALS);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint, rim;')
+      if (k.push) s.vertexShader = s.vertexShader.replace('vN = inverse', `vec4 far = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.push.toFixed(4)} / length(mvPosition.xyz)), 1.0); gl_Position.z = far.z / far.w * gl_Position.w;\nvN = inverse`);      // so it never comes through its cloth
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint;' + (k.rim ? '\nuniform vec3 rim;' : ''))
         .replace('#include <map_fragment>', '#include <map_fragment>' + (k.cut ? '\ndiffuseColor.a = clamp((diffuseColor.a - 0.45) / max(fwidth(diffuseColor.a), 0.0001) + 0.5, 0.0, 1.0);' : ''))
         .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (k.soft ?? 0.06)).toFixed(3)}, dot(N, sun)));` +
           (k.rim ? `\ndiffuseColor.rgb += rim * smoothstep(0.02, 0.08, diffuseColor.r) * smoothstep(0.62, 0.80, 1.0 - abs(dot(N, normalize(vE)))) * smoothstep(-0.15, 0.45, N.y + 0.35 * dot(N, sun));` : '') +      // a thin warm light along the upper edges
@@ -55,15 +59,18 @@ export async function buildFigure(pieces, base, blink = null) {
     }
   }
   const line = new THREE.BufferGeometry(), set = (name, T, w, unit) => line.setAttribute(name, new THREE.BufferAttribute(new T(ink[name]), w, unit));
-  set('position', Float32Array, 3); set('normal', Float32Array, 3); set('color', Float32Array, 3); set('width', Float32Array, 1); set('back', Float32Array, 1); set('skinIndex', Uint8Array, 4); set('skinWeight', Uint8Array, 4, true); 
+  set('position', Float32Array, 3); set('normal', Float32Array, 3); set('color', Float32Array, 3); set('width', Float32Array, 1); if (back) set('back', Float32Array, 1); set('skinIndex', Uint8Array, 4); set('skinWeight', Uint8Array, 4, true);
   const o = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false });
-  o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float width, back;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * width * ${REACH};`).replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z += back * gl_Position.w;'); inked(s, sun); };
-  o.customProgramCacheKey = () => 'ink'; attach(line, o, 'ink');
+  o.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float width${back ? ', back' : ''};`).replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * width * ${REACH};`);
+    if (back) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + BACK[back]); inked(s, sun);
+  };
+  o.customProgramCacheKey = () => 'ink, ' + (back ?? 'plain'); attach(line, o, 'ink');
   const wear = on => { const all = []; for (const { p, mesh, ink } of shown) { mesh.visible = (p.piece === names[0] || on.includes(p.piece)) && !(p.under ?? []).some(n => on.includes(n)); if (mesh.visible) for (const i of ink) all.push(i); } line.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1)); };
   wear(names);
 
   const setLight = c => { for (const [m, own] of materials) m.color.copy(own).multiply(c); };
   const shut = on => lids?.shut(on);
   await turn();
-  return { group, bones, at, tips, sun, setLight, shut, wear };
+  return { group, bones, at, tips, sun, setLight, shut, skins, wear };
 }

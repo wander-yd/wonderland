@@ -14,7 +14,7 @@ const make = {
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xcfc9c2); renderer.autoClear = false;
 // One of the shared bodies by itself, in its plain top and shorts.
 window.plainBody = async ({ who, views: [{ yaw = 0, y = 0.86, tall = 1.95 }], w, h }) => {
-  const { buildFigure } = await import('../src/wander/figure.js'), base = `../src/bases/${who}/`, data = await (await fetch(base + 'base.json')).json(), url = new URL(base, location.href).href;
+  const { buildFigure } = await import('../src/people/figure.js'), base = `../src/bases/${who}/`, data = await (await fetch(base + 'base.json')).json(), url = new URL(base, location.href).href;
   // The second base has no top of its own: its picture gets one from its skin, in the colour of its shorts.
   if (!data.parts.some(p => p.name === 'top')) { const { plainTop } = await import('../src/maker/under.js'); plainTop(data); }
   const f = await buildFigure(data, url), scene = new THREE.Scene(); scene.add(f.group); f.setLight?.(new THREE.Color(1, 1, 1)); f.sun?.value.set(0.35, 0.55, 0.76).normalize(); renderer.setPixelRatio(1); renderer.setSize(w, h); renderer.setScissorTest(false); renderer.setClearColor(0xe9e1d6); renderer.clear();

@@ -8,9 +8,11 @@ import { FLOOR_Y } from '../layout.js';
 import { snowY } from '../house.js';
 import { createSeating } from '../place.js';
 import { resize, sized, createKnees } from '../shape.js';
-import { buildFigure } from './figure.js';
+import { buildFigure } from '../people/figure.js';
 import { createMotion, MANNER } from './motion.js';
 import { createSprings } from './springs.js';
+import { roomIn } from '../people/body.js';
+import { createGaze, createBlink, D } from '../people/look.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
@@ -61,8 +63,7 @@ export async function createWander(world, calm = 1, shape = null) {
     } else { z = Math.min(z, -0.15 - 0.012 * i); p.y = Math.max(p.y, ground(p.x, p.z, me.y) + 0.04); }
     p.x = me.x + x * c + z * s; p.z = me.z - x * s + z * c;
   };
-  const room = y => closet.body.wide(y / closet.scale).map((v, i) => v * closet.scale + (i === 2 ? -closet.room : closet.room));
-  const springs = createSprings(fig, [...(made.hair ? hairChains(made.hair, fig, { calm, room, seat: () => seat }) : [...hair(['hairF', 'hairB', 'hairL', 'hairR']), { names: ['ahoge'], hair: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }]), { names: ['charm'], stiff: 0.6, drag: 0.06, fall: 9, limit: 0.9, sway: 0 },
+  const springs = createSprings(fig, [...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => seat }) : [...hair(['hairF', 'hairB', 'hairL', 'hairR']), { names: ['ahoge'], hair: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }]), { names: ['charm'], stiff: 0.6, drag: 0.06, fall: 9, limit: 0.9, sway: 0 },
     { names: [0, 1, 2, 3, 4].map(i => 'extA' + i), stiff: 1.6, drag: 0.15, fall: 1.7, limit: 0.95, sway: 0.7 * calm, keep: keep(1) }, { names: [0, 1, 2, 3].map(i => 'extB' + i), stiff: 1.9, drag: 0.17, fall: 1.6, limit: 0.95, sway: 0.9 * calm, keep: keep(1) }]);
   springs.guard = motion.guard;
 
@@ -89,28 +90,16 @@ export async function createWander(world, calm = 1, shape = null) {
     return drapes.get(s);
   };
   // At home he turns his head to you when you come near. While he is you, he looks where he goes.
-  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0 }; let eyes = null; const head = new THREE.Vector3(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  function look(dt, who) {
-    eyes = null;
-    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
-    let yaw = 0, pitch = 0;
-    if (who) {
-      fig.bones.head.getWorldPosition(head); const dx = who.x - head.x, dz = who.z - head.z, flat = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - me.facing, side = Math.atan2(Math.sin(a), Math.cos(a));
-      if (flat < 3.2 && Math.abs(side) < 115 * D) { yaw = clamp(side, -52 * D, 52 * D); pitch = clamp(-Math.atan2(who.y - head.y - 0.06, flat), -22 * D, 20 * D); eyes = [(side - gaze.yaw) / (30 * D), (gaze.pitch - pitch) / (18 * D)]; }      // the eyes get there before the head
-    }
-    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { gaze.vy += ((yaw - gaze.yaw) * 22 - gaze.vy * 9.4) * h; gaze.vp += ((pitch - gaze.pitch) * 22 - gaze.vp * 9.4) * h; gaze.yaw += gaze.vy * h; gaze.pitch += gaze.vp * h; }
-    const { neck, head: top } = fig.bones; neck.rotation.y += gaze.yaw * 0.32; top.rotation.y += gaze.yaw * 0.68; neck.rotation.x += gaze.pitch * 0.3; top.rotation.x += gaze.pitch * 0.7;
-  }
-  let next = 2.5, blink = 0, lying = 0, x0 = null, z0 = null;
+  const gaze = createGaze(fig, motion, { low: 52 }), blink = createBlink(fig.shut, { first: 2.5, least: 2.2, more: 3.6 }); let lying = 0, x0 = null, z0 = null;
   // who: the eyes he may look at, or null.
   function update(dt, player, rest, felt, eye, who = null) {
     me = player; if (rest?.seat && rest.seat !== seat?.on) motion.manner.casual = easy(closet.wears); seat = seating(rest); if (seat) seat.on = rest.seat; if (seat) seat.drape = drape(rest.seat);
     if (x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9) springs.reset(); x0 = player.x; z0 = player.z;
-    motion.update(dt, player, seat, calm); look(dt, who); knees.update(); closet.update(dt, Math.min(1, (seat?.share ?? 0) * 1.5), calm); group.updateMatrixWorld(true); springs.update(dt, seat); feel(dt, felt, eye);
+    motion.update(dt, player, seat, calm); const { yaw, pitch } = gaze; gaze.look(dt, who, me.facing); knees.update(); closet.update(dt, Math.min(1, (seat?.share ?? 0) * 1.5), calm); group.updateMatrixWorld(true); springs.update(dt, seat); feel(dt, felt, eye);
     const act = motion.act; lying = seat?.pose === 'lie' && !seat.tv && seat.share === 1 ? lying + dt : 0;
-    if (face) { face.update(dt, { shut: lying > 2.5 || !!act?.shut, talk: act?.name === 'talk', look: eyes, act: act?.name, calm: !calm }); return; }
-    if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt;
-    fig.shut(blink > 0 || lying > 2.5 || !!motion.act?.shut);
+    // The eyes get there before the head.
+    if (face) { face.update(dt, { shut: lying > 2.5 || !!act?.shut, talk: act?.name === 'talk', look: gaze.on ? [(gaze.side - yaw) / (30 * D), (pitch - gaze.to) / (18 * D)] : null, act: act?.name, calm: !calm }); return; }
+    blink(dt, lying > 2.5 || !!motion.act?.shut);
   }
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
   function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); }
