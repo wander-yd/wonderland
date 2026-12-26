@@ -8,13 +8,16 @@ import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
 import { clearBlock, createSeating, createOwnSeat } from '../place.js';
 import { createLotus, OUTFITS } from './lotus.js';
-import { OUTFITS as CLOSET } from '../wardrobe/wearers.js';
+import { renewer, discard, hairBox } from '../maker/renew.js';
+import { note, recall } from '../wardrobe/pieces.js';
+import { ready as brought } from '../wardrobe/brought.js';
 
 const KEY = 'wonderland:lotus-sits', WEARS = 'wonderland:lotus-wears', FLOOR = FLOOR_Y[1];
 const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
-const worn = () => { try { const id = localStorage.getItem(WEARS); return CLOSET[id] ? id : OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
+const worn = () => { try { return recall(localStorage.getItem(WEARS)) ?? OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
 
-export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1 }) {
+export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1, look = null }) {
+  await brought;                                                     // she may have gone to bed in imported clothes
   let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn(), mine = false, folded = 0;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
   const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine ? real(x, z, y) : floor, { wall: (x, z, y) => mine && real.wall(x, z, y) });
@@ -22,9 +25,9 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // The outfits she was modeled in are a figure each, made the first time she wears it. All share one place, one look and one way of moving.
   // Everything else in the closet goes over the first of them.
   const shapeFor = id => OUTFITS.some(o => o.id === id) ? id : OUTFITS[0].id, dressed = async id => { const l = await figure(shapeFor(id)); return await l.wear(id) ? l : null; };
-  const shapes = new Map(), closet = new Map(), figure = id => closet.get(id) ?? closet.set(id, make(id).catch(e => { closet.delete(id); throw e; })).get(id);
+  const all = new Set(), shapes = new Map(), closet = new Map(), figure = id => closet.get(id) ?? closet.set(id, make(id).catch(e => { closet.delete(id); throw e; })).get(id);
   async function make(outfit) {
-    const l = await createLotus(ground, calm, { outfit }); l.group.visible = false; scene.add(l.group); l.motion.onStep(() => { if (mine) stepped(); });
+    const its = look, l = await createLotus(ground, calm, { outfit, shape: its }); l.look = its; all.add(l); l.group.visible = false; scene.add(l.group); l.motion.onStep(() => { if (mine) stepped(); });
     l.group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'jacket', 'shoe', 'bow'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
     return l;
   }
@@ -42,9 +45,9 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   // Changes her clothes. She is drawn again at the same place, sitting or standing as she was.
   let asked = 0;
   async function wear(id) {
-    const turn = ++asked; if (id === wears && her.closet.wears === id || !CLOSET[id]) return; const next = await dressed(id); if (!next || turn !== asked) return;
-    if (next === her) { wears = id; try { localStorage.setItem(WEARS, id); } catch { /* storage is off */ } return; }
-    group.visible = false; wears = id; try { localStorage.setItem(WEARS, id); } catch { /* storage is off */ }
+    const turn = ++asked; if (id === wears && her.closet.wears === id || !recall(note(id))) return; let next = await dressed(id); while (next && next.look !== look) next = await dressed(id); if (!next || turn !== asked) return;
+    if (next === her) { wears = her.closet.wears; try { localStorage.setItem(WEARS, note(wears)); } catch { /* storage is off */ } return; }
+    group.visible = false; wears = next.closet.wears; try { localStorage.setItem(WEARS, note(wears)); } catch { /* storage is off */ }
     put(next); if (place) settle({ lotus: place });
   }
   function seat(on) {
@@ -81,6 +84,11 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   }
   // 'low' also has a lighter body where that does not show.
   function detail(to) { level = to; her.detail(to); for (const [s, k] of shapes) s.setIndex(to === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
+  // Another look: all her figures are made again, the one she wears first.
+  const remake = renewer(async l => {
+    const was = look, had = new Map(closet); look = l; closet.clear();
+    try { for (;;) { const w = wears, next = await dressed(w); if (w === wears) return next; } } catch (e) { look = was; closet.clear(); for (const [k, v] of had) closet.set(k, v); throw e; }
+  }, next => { for (const l of all) if (l.look !== look) { l.group.traverse(o => shapes.delete(o.geometry)); discard(l.group); all.delete(l); } put(next); lit = false; wait = 0; if (place && !mine) settle({ lotus: place }); });
   put(await dressed(wears).catch(e => { if (wears === OUTFITS[0].id) throw e; wears = OUTFITS[0].id; return dressed(wears); }));
-  return { settle, seat, wear, away, spot, play, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
+  return { remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), settle, seat, wear, away, spot, play, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
 }

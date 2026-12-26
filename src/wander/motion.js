@@ -115,7 +115,9 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       if (kneel) {                                             // the ball of the foot stays, the heel comes up and goes over: the shin lies down behind the knee
         const F = feet[s], o = F.k * 0.048, b0 = -0.045 - ball * 2; F.p.lerpVectors(st.rising ? F.keep : F.start, V(seat.x + c * o + s0 * b0, seat.y, seat.z - s0 * o + c * b0), smooth(k, 0, 0.4)); F.yaw = seat.facing; F.pitch = 2.95 * smooth(k, 0.12, 0.95); continue;
       }
-      const F = feet[s], lie = seat.pose === 'lie', out = F.k * (low ? -0.1 : lie ? 0.1 : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.along ? (F.k > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
+      // Shins longer than the seat is high go forward, so the knees stay level with the lap.
+      const room = seat.h + M.seatThick + 0.05 - ankleH, shin = legs.L.l.length(), ahead = shin > room ? Math.min(0.3, Math.sqrt(shin * shin - room * room)) : 0;
+      const F = feet[s], lie = seat.pose === 'lie', out = F.k * (low ? -0.1 : lie ? 0.1 : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.along ? (F.k > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
       to.y = low ? seat.y + (F.k > 0 ? 0.11 : 0.06) : lie || seat.along ? seat.y + seat.h + 0.03 : Math.max(seat.y, seat.y + seat.h + 0.06 - legs.L.l.length() - ankleH - 0.02);
       const t = clamp((k - (F.k > 0 ? 0.05 : 0.35)) / 0.6, 0, 1), e = smooth(t); F.p.lerpVectors(st.rising ? F.keep : F.start, to, e); F.p.y += M.step * Math.sin(Math.PI * t) + (lie ? 0.35 * Math.sin(Math.PI * t) : 0);
       F.yaw = (st.rising ? seat.from.facing : F.startYaw) + turn(seat.facing + F.k * (low ? -0.9 : M.toesOut) - (st.rising ? seat.from.facing : F.startYaw)) * e; F.pitch = lie ? mix(0, -1.25, smooth(k, 0.4, 1)) : seat.along && F.k > 0 ? -1.2 * smooth(k, 0.4, 1) : 0;

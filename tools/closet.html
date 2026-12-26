@@ -2,20 +2,29 @@
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
 <canvas id="c"></canvas>
 <script type="module">
-// Draws one character in one outfit, in several poses and from several sides, on one sheet. Used by closet.cjs.
+// Draws one character in one outfit, in several poses and from several sides, on one sheet. Used by closet.cjs and maker-cards.cjs. An outfit is an id, or pieces: top=knit,bottom=uniform.
 import * as THREE from 'three';
 const make = {
-  lotus: async o => (await import('../src/lotus/lotus.js')).createLotus(() => 0, 1, { outfit: o || undefined }),
-  daisy: async o => { const d = await (await import('../src/daisy-home/daisy.js')).createDaisy(() => 0, 1); if (o) await d.wear(o); return d; },
-  metachan: async o => { const m = await (await import('../src/metachan/metachan.js')).createMetachan(() => 0, 1); if (o) await m.wear(o); return m; },
+  lotus: async (o, look) => (await import('../src/lotus/lotus.js')).createLotus(() => 0, 1, { outfit: o || undefined, shape: look }),
+  daisy: async (o, look) => { const d = await (await import('../src/daisy-home/daisy.js')).createDaisy(() => 0, 1, look); if (o) await d.wear(o); return d; },
+  metachan: async (o, look) => { const m = await (await import('../src/metachan/metachan.js')).createMetachan(() => 0, 1, look); if (o) await m.wear(o); return m; },
   lumo: async o => { const { buildLumo } = await import('../src/lumo/lumo.js'), { dressLumo } = await import('../src/wardrobe/lumo.js'), l = await buildLumo(await (await fetch('../src/lumo/lumo.json')).json(), '../src/lumo/'), closet = dressLumo(l); if (o) await closet.wear(o); l.setLight(new THREE.Color(1, 1, 1)); return l; },
-  wander: async o => { const w = await (await import('../src/wander/walker.js')).createWander({ blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] }, 1); if (o) await w.wear(o); return w; },
+  wander: async (o, look) => { const w = await (await import('../src/wander/walker.js')).createWander({ blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] }, 1, look); if (o) await w.wear(o); return w; },
 };
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xcfc9c2); renderer.autoClear = false;
+// One of the shared bodies by itself, in its plain top and shorts.
+window.plainBody = async ({ who, views: [{ yaw = 0, y = 0.86, tall = 1.95 }], w, h }) => {
+  const { buildFigure } = await import('../src/wander/figure.js'), base = `../src/bases/${who}/`, data = await (await fetch(base + 'base.json')).json(), url = new URL(base, location.href).href;
+  // The second base has no top of its own: its picture gets one from its skin, in the colour of its shorts.
+  if (!data.parts.some(p => p.name === 'top')) { const { plainTop } = await import('../src/maker/under.js'); plainTop(data); }
+  const f = await buildFigure(data, url), scene = new THREE.Scene(); scene.add(f.group); f.setLight?.(new THREE.Color(1, 1, 1)); f.sun?.value.set(0.35, 0.55, 0.76).normalize(); renderer.setPixelRatio(1); renderer.setSize(w, h); renderer.setScissorTest(false); renderer.setClearColor(0xe9e1d6); renderer.clear();
+  const cam = new THREE.PerspectiveCamera(18, w / h, 0.1, 60), d = tall / 2 / Math.tan(9 * Math.PI / 180); cam.position.set(Math.sin(yaw) * d, y, Math.cos(yaw) * d); cam.lookAt(0, y, 0); renderer.setViewport(0, 0, w, h); renderer.render(scene, cam);
+};
 window.ready = true;
 // views: [{ pose, yaw, zoom, y, x }]
-window.sheet = async ({ who, outfit, views, w = 420, h = 760, plain = false }) => {
-  const scene = new THREE.Scene(), her = await make[who](outfit), g = her.group; scene.add(g); g.visible = true; let now = '';
+// alone: draws the clothes without whoever wears them.
+window.sheet = async ({ who, outfit, look, views, w = 420, h = 760, plain = false, alone = false }) => {
+  const mix = /=/.test(outfit) && outfit.split(',').map(p => p.split('=')).reduce((m, [k, v]) => { if (isNaN(v)) m[k] = v; else (m.size ??= {})[k] = +v; return m; }, {}) || outfit === 'mine' && (await import('../src/wardrobe/pieces.js')).apart('mine'), scene = new THREE.Scene(), her = await make[who](mix ? '' : outfit, look), g = her.group; if (mix) { await her.wear({}); await her.wear(mix); } scene.add(g); g.visible = true; let now = '';
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: 0xb9b1a8 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; scene.add(floor); floor.visible = !plain; renderer.setClearColor(plain ? 0xe9e1d6 : 0xcfc9c2);
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1, 0.5), new THREE.MeshBasicMaterial({ color: 0x9a8d80 })); scene.add(box); box.visible = false;
   const player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, felt = { sum: new THREE.Color(1, 1, 1), dir: new THREE.Vector3(0.3, 0.6, 0.7) }, eye = new THREE.Vector3(0, 1.4, 3);
@@ -33,7 +42,7 @@ window.sheet = async ({ who, outfit, views, w = 420, h = 760, plain = false }) =
   };
   const cols = Math.min(views.length, 5), rows = Math.ceil(views.length / cols); renderer.setPixelRatio(1); renderer.setSize(cols * w, rows * h); renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
   let i = 0; for (const { pose: p = 'stand', yaw = 0, y = 0.86, tall = 1.95, tip = 0.06, at = 0 } of views) {
-    await pose(p); const cam = new THREE.PerspectiveCamera(18, w / h, 0.1, 60), d = tall / 2 / Math.tan(9 * Math.PI / 180), a = yaw * Math.PI / 180, z = player.z + at; cam.position.set(Math.sin(a) * d, y + tip * d, z + Math.cos(a) * d); cam.lookAt(0, y, z); floor.position.z = z;
+    await pose(p); if (alone) g.traverse(o => { if (o.isMesh && !/^(cloth|hem)$/.test(o.name)) o.visible = false; }); const cam = new THREE.PerspectiveCamera(18, w / h, 0.1, 60), d = tall / 2 / Math.tan(9 * Math.PI / 180), a = yaw * Math.PI / 180, z = player.z + at; cam.position.set(Math.sin(a) * d, y + tip * d, z + Math.cos(a) * d); cam.lookAt(0, y, z); floor.position.z = z;
     const X = i % cols * w, Y = (rows - 1 - Math.floor(i / cols)) * h; renderer.setViewport(X, Y, w, h); renderer.setScissor(X, Y, w, h); renderer.clear(); renderer.render(scene, cam); i++;
   }
   renderer.setScissorTest(false); let tris = 0; g.traverse(o => { if (o.isMesh && o.visible && o.geometry.index) tris += o.geometry.index.count / 3; }); return { tris };

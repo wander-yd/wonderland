@@ -1,6 +1,6 @@
 // Finds a person's bones in a model that somebody else made. The names on the right are the ones Wander's skeleton uses.
 // Knows the names from VRM files, Mixamo, Ready Player Me, Unity, Unreal, Blender and MikuMikuDance.
-const PARTS = {
+export const PARTS = {
   hips: ['hips', 'hip', 'pelvis', '下半身', '腰'], head: ['head', '頭'], neck: ['neck', 'neck1', '首'],
   shoulder: ['shoulder', 'clavicle', 'collar', 'collarbone', '肩'], upperArm: ['upperarm', 'uparm', 'arm', 'armupper', '腕'], lowerArm: ['lowerarm', 'forearm', 'armlower', 'elbow', 'ひじ', '肘'], hand: ['hand', 'wrist', '手首'],
   upperLeg: ['upperleg', 'upleg', 'thigh', 'legupper', '足'], lowerLeg: ['lowerleg', 'lowleg', 'calf', 'shin', 'knee', 'leglower', 'ひざ', '膝'], foot: ['foot', 'ankle', '足首'], toe: ['toe', 'toes', 'toebase', 'ball', 'つま先'],

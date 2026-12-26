@@ -5,7 +5,7 @@ const NORMALS = '#include <project_vertex>\nvN = inverseTransformDirection(trans
 
 export async function buildFigure(data, base, blink = null) {
   const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.55, 0.76).normalize() }, maps = {}, loader = new THREE.TextureLoader();
-  await Promise.all([...new Set([...data.parts.map(p => p.map), blink?.to].filter(Boolean))].map(async n => { const t = maps[n] = await loader.loadAsync(base + n); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; }));
+  await Promise.all([...new Set([...data.parts.map(p => p.map), blink?.to].filter(Boolean))].map(async n => { const t = maps[n] = await loader.loadAsync(new URL(n, base).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; }));
   const bones = {}, at = {}, tips = {};
   for (const b of data.bones) {
     const o = bones[b.name] = new THREE.Bone(), p = at[b.parent] ?? new THREE.Vector3(); at[b.name] = new THREE.Vector3(...b.at); if (b.tip) tips[b.name] = new THREE.Vector3(...b.tip);
