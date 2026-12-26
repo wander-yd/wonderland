@@ -1,6 +1,7 @@
 // Daisy at home: her place on the sofa by the fire, in the light of the room.
 // She looks at you when you come near. She does nothing else on her own: habits are Andrew's to choose.
 import * as THREE from 'three';
+import { glass } from '../mirror.js';
 import { roomAt } from '../world.js';
 import { thin } from '../detail.js';
 import { FIRE, sources, flame } from '../light.js';
@@ -49,7 +50,7 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
   function update(dt, player, eyes) {
     busy -= dt; const room = roomAt(player.x, player.y + 0.5, player.z).id;
     lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-    group.visible = !SHUT.has(room) && view.intersectsSphere(ball); if (!group.visible && busy < 0) return;
+    group.visible = !SHUT.has(room) && (view.intersectsSphere(ball) || glass.sees(ball)); if (!group.visible && busy < 0) return;
     her.update(dt, player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null); if (group.visible) feel(dt);
   }
   // 'low' also has a lighter shape where that does not show.
