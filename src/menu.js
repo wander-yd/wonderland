@@ -23,7 +23,7 @@ const KINDS = {
     const row = make('div', { className: 'pick' }), all = () => typeof item.options === 'function' ? item.options() : item.options; let options = [], inputs = [];
     return [make('fieldset', {}, say(make('legend'), item.zh), row), () => {
       const news = all().map(([o, zh, name]) => [o, name ? zh : t(zh)]), v = item.get();
-      if (JSON.stringify(news) !== JSON.stringify(options)) { options = news; row.classList.toggle('many', news.length > 3); inputs = news.map(([o]) => make('input', { type: 'radio', name, onchange: () => act(() => item.set(o)) })); row.replaceChildren(...news.map(([, text], i) => make('label', {}, inputs[i], make('span', { textContent: text })))); }
+      if (JSON.stringify(news) !== JSON.stringify(options)) { options = news; row.classList.toggle('many', news.length > 4 || news.length > 3 && news.some(([, text]) => text.length > 7)); inputs = news.map(([o]) => make('input', { type: 'radio', name, onchange: () => act(() => item.set(o)) })); row.replaceChildren(...news.map(([, text], i) => make('label', {}, inputs[i], make('span', { textContent: text })))); }
       options.forEach(([o], i) => { inputs[i].checked = o === v; });
     }];
   },
