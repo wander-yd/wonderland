@@ -24,7 +24,8 @@ export function reach(who, worn, outfits) {
 // Follows every change of clothes of this closet.
 export function restHands(closet, { manner }, who, outfits) {
   const { wear } = closet, own = { ...manner };
-  const settle = worn => { const [lap, knee, chest, hang, apart] = reach(who, worn, outfits); Object.assign(manner, { lapUp: own.lapUp + lap / 100, lapThick: lap / 100, lapOut: own.lapOut + apart / 100, kneeUp: knee / 100, chestOut: chest / 100, hang: own.hang + hang }); if ('kneelUp' in own) manner.kneelUp = own.kneelUp + lap / 100; };
+  const settle = worn => { if (closet.own && who === 'lotus' && worn === 'gown') { Object.assign(manner, own, { kneeUp: 0.16, hang: own.hang + 6 }); return; }      // her own gown, whose skirt has bones and lies flat on the lap
+    const [lap, knee, chest, hang, apart] = reach(who, worn, outfits); Object.assign(manner, { lapUp: own.lapUp + lap / 100, lapThick: lap / 100, lapOut: own.lapOut + apart / 100, kneeUp: knee / 100, chestOut: chest / 100, hang: own.hang + hang }); if ('kneelUp' in own) manner.kneelUp = own.kneelUp + lap / 100; };
   closet.wear = async what => { const on = await wear(what); if (on) settle(closet.wears); return on; };
   settle(closet.wears); return closet;
 }
