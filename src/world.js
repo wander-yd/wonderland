@@ -77,7 +77,8 @@ export function buildWorld() {
   const [cx, cz, cw, cd] = L.chimney.r;
   add('stone', cx, cz, cx + cw, cz + cd, 0, 9.6, 9.6);
   const [hx, hz, hw, hd] = L.chimney.hearth;
-  add('stone', hx, hz, hx + hw, hz + hd, 0, 0.35, 0.35, { cam: false });
+  add('stone', hx, hz, hx + hw, hz + hd, 0, 0.35, 0.35, { solid: false, cam: false });      // as low as a step: a foot goes up on it, and the mantel stops the rest
+  surfaces.push({ x0: hx, z0: hz, x1: hx + hw, z1: hz + hd, y: 0.35 });
 
   for (const [x, z] of L.posts) add('post', x - 0.11, z - 0.11, x + 0.11, z + 0.11, 0, 2.8, 2.8, { cam: false });
 

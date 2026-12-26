@@ -15,14 +15,14 @@ export function buildHouse(world) {
   // swaps: what does not stand here every day (src/festive/everyday.js). points and corners: where it is in each material's lists, from and to; blocks: where among the occluders.
   const swaps = [], sizes = () => Object.fromEntries(Object.entries(s.groups).map(([m, g]) => [m, [g.pos.length / 3, g.idx.length]]));
   for (const f of L.furniture) if (!f.kitchen) {
-    const it = instead(f), was = it && sizes(), from = s.occluders.length; furnitureShapes(s, f); if (!it) continue; const parts = [];
+    const it = instead(f), was = it && sizes(), from = s.occluders.length, first = s.parts.length; furnitureShapes(s, f); if (!it) continue; if (it.gone === true) for (const p of s.parts.slice(first)) p.line = f; const parts = [];
     for (const [mat, [points, corners]] of Object.entries(sizes())) { const [p, c] = was[mat] ?? [0, 0]; if (points > p && (it.gone === true || it.gone.includes(mat))) parts.push({ mat, points: [p, points], corners: [c, corners] }); }
     swaps.push({ line: f, ...it, parts, blocks: it.gone === true ? [from, s.occluders.length] : [from, from] });
   }
   const kitchen = buildKitchen();
   decor(s); garland(festive, strings); lampShapes(s, glows, L.lamps); ground(s);
   // apart: what the house stops light with on its own; the kitchen adds its shut or open fridge
-  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, kitchen, glows, strings, festive, swaps, marks: s.marks, hung: s.hung };
+  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, parts: s.parts, kitchen, glows, strings, festive, swaps, marks: s.marks, hung: s.hung };
 }
 
 function walls(s, world) {

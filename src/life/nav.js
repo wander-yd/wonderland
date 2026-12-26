@@ -1,7 +1,7 @@
 // 替自己走動的角色找路，繞過家具、穿過門、上樓梯。
 // The way from one spot to another through the house, for those who walk about on their own: up the stairs, through the doors, round the furniture.
 // It asks the same questions as the player's own body (src/player.js), so whatever stops you stops them. No drawing here, so the tests can use it.
-import { createPlayer, BODY } from '../player.js';
+import { createPlayer, BODY, reach } from '../player.js';
 import { outdoors, SIZE } from '../layout.js';
 
 const G = 0.15, ROOM = BODY.half + 0.01, EASY = 0.4, MOST = 26000;      // metres: the grid, what they keep from walls at the least, and what they like to keep
@@ -12,7 +12,7 @@ export function createNav(world) {
   let cells = new Map(), known = new Map(), count = -1;
   // What stands near each square metre. Furniture comes and goes with the looks of the rooms: clear() after a change that keeps the number the same.
   function clear() { cells = new Map(); known = new Map(); count = world.solids.length; for (const b of world.solids) for (let i = Math.floor(b.x0 - 0.5); i <= b.x1 + 0.5; i++) for (let j = Math.floor(b.z0 - 0.5); j <= b.z1 + 0.5; j++) { const k = i * 1000 + j; cells.get(k)?.push(b) ?? cells.set(k, [b]); } }
-  const tight = (x, z, y, r) => x < X0 + 1 || x > X1 - 1 || z < Z0 + 1 || z > Z1 - 1 || !!cells.get(Math.floor(x) * 1000 + Math.floor(z))?.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && b.y1 > y + BODY.step && b.y0 < y + BODY.tall);
+  const tight = (x, z, y, r, low = reach(y)) => x < X0 + 1 || x > X1 - 1 || z < Z0 + 1 || z > Z1 - 1 || !!cells.get(Math.floor(x) * 1000 + Math.floor(z))?.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && b.y1 > low && b.y0 < y + BODY.tall);
   // One spot of the grid reached from height y: { y, cost }, or null where nobody can stand.
   function spot(i, j, y) {
     const x = i * G, z = j * G, floor = feet.floorAt(x, z, y); if (Math.abs(floor - y) > 0.3) return null;

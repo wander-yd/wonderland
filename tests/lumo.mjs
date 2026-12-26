@@ -1,7 +1,7 @@
 // node tests/lumo.mjs : lets Lumo live for hours beside someone who walks, stands, sits and leaves, and checks that he
 // never enters a wall or a thing, never jumps, does not stay in front of your eyes, and does all he should.
 import assert from 'node:assert/strict';
-import { buildWorld } from '../src/world.js';
+import { wholeWorld } from '../tools/world.mjs';
 import { seats, FLOOR_Y } from '../src/layout.js';
 import { createPlayer } from '../src/player.js';
 import { outsideOf, eyeOf } from '../src/rest.js';
@@ -9,7 +9,7 @@ import { clearShare } from '../src/camera.js';
 import { createMind, SPOTS, MID } from '../src/lumo/mind.js';
 import { TIGHT } from '../src/lumo/air.js';
 
-const world = buildWorld(), rng = s => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+const world = wholeWorld(), rng = s => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
 for (const s of SPOTS) {                          // each place itself: room around him, apart from what he lies on
   const y = s.at[1] + (s.land ? MID : 0), air = createMind(world).air, g = air.gap(s.at[0], y + (s.land ? 0.1 : 0), s.at[2], b => s.land && b.y1 <= s.at[1] + 0.03);
   assert(g > 0.24, `${s.id} has only ${g.toFixed(2)} m`); assert(air.free(s.at[0], y + (s.land ? 0.62 : 0), s.at[2]), `${s.id}: no way in`);

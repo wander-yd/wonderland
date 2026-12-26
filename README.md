@@ -74,7 +74,7 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
 - `src/main.js` only joins these. The small sums are in `src/maths.js`; don't write another `clamp`.
 
 - `src/layout.js` describes the house once, in metres. Walls, collision, camera blocking, furniture, lamps and the map all come from it.
-- `src/world.js` turns the layout into plain blocks. `src/player.js` and `src/camera.js` use them for walking and looking.
+- `src/world.js` turns the layout into plain blocks. `src/bumps.js` adds what sticks out of them, taken from the drawn shapes of the house and of each look: lamp shades, the mantel, beanbags. Whatever you draw in `build(s)` is in the way, or gets stepped on when it is low; you don't have to add a block for it. What `props()` adds is not. `src/player.js` and `src/camera.js` use them for walking and looking.
 - `src/house.js` draws the house from simple shapes (`src/shapes.js`). `src/materials.js` paints the wood, stone and fabric. `src/forest.js` makes the sky, pines and falling snow.
 - `src/kitchen/` is the kitchen up close: `kitchen.js` the shapes, `kit.js` rounded boxes, turned pieces and rods, `surface.js` the painted grain, joints and weave with their relief and shine, `draw.js` the fridge door. It has its own baked light, so other rooms can reuse the same tools.
 - `src/rest.js` sits you down and gets you up. From outside, the camera goes to where all of you shows (`outsideOf`); in first person it looks at what the seat faces. The choice of view stays from seat to seat. The seats are listed in `src/layout.js`.

@@ -11,6 +11,7 @@ import { BufferAttribute } from 'three';
 import { drawShapes, drawGlows } from '../draw.js';
 import { drawShadows, houseShadows } from '../shadows.js';
 import { chosen, choose, known } from './styles.js';
+import { thicken } from '../bumps.js';
 import { everydayColours } from './everyday.js';
 import { mixInto } from '../lamps/mix.js';
 import { furniture } from '../layout.js';
@@ -39,8 +40,9 @@ export function hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp
       const { index, attributes: { color } } = m.geometry, one = { m, index: { christmas: index, plain: index }, colour: list && { christmas: color.array.slice(), plain: list } }; meshes.push(one);
       if (gone.length) one.index.plain = new BufferAttribute(index.array.constructor.from(groups[m.name].idx.filter((_, i) => !gone.some(([a, b]) => i >= a && i < b))), 1);
     }
-    const now = swaps.flatMap(s => s.now); its.visible = false; scene.add(its); for (const m of its.children) m.renderOrder = -3;      // before the walls and floors, which it covers
-    return { group: its, mix: mixInto(its.userData.lights, bytes(light.own.data)), rest: light.rest, lamps: null, meshes, gone: swaps.map(s => s.line), lines: now, put: furnish(now), stops: everydayStops(house, shapes) };
+    const now = swaps.flatMap(s => s.now), gone = swaps.map(s => s.line), put = furnish(now), here = Object.fromEntries(LISTS.map(k => [k, [...world[k].filter(b => !gone.includes(b.line)), ...put[k]]])), more = thicken(here, shapes); for (const k in more) put[k].push(...more[k]);
+    its.visible = false; scene.add(its); for (const m of its.children) m.renderOrder = -3;      // before the walls and floors, which it covers
+    return { group: its, mix: mixInto(its.userData.lights, bytes(light.own.data)), rest: light.rest, lamps: null, meshes, gone, lines: now, put, stops: everydayStops(house, shapes) };
   }
   const christmas = house.occluders, need = () => asked ??= fetchDaily().then(d => { daily = d; dress?.(d.group, 'festive-everyday', 'own'); }).catch(e => { asked = null; throw e; });
   const needLamps = async () => { if (!learned || daily.lamps) return; const its = await import('../lamps/everyday-light.js'); daily.lamps = its; daily.mix.learn(its.own); };
