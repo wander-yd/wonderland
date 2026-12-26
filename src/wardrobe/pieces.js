@@ -1,9 +1,12 @@
 // The outfits taken apart. A figure can wear a whole outfit, or one piece in each slot: wear({ top: 'knit', bottom: 'uniform', shoes: 'coat' }).
 // Where a slot stays empty, the plain clothes of under.js show.
 import { OUTFITS } from './outfits.js';
+import { BODIES } from './bodies.js';
 import { sizesOf, held } from './resize.js';
 
 export const SLOTS = [['head', '頭飾'], ['neck', '頸飾'], ['outer', '外套'], ['top', '上衣'], ['bottom', '下身'], ['legs', '襪子'], ['legL', '左腿飾'], ['legR', '右腿飾'], ['shoes', '鞋子'], ['handL', '左手套'], ['handR', '右手套'], ['back', '翅膀']].map(([id, zh]) => ({ id, zh }));
+// The slots somebody can fill: who has wings already gets no second pair.
+export const slotsOf = who => SLOTS.filter(s => s.id !== 'back' || !BODIES[who]?.winged);
 // Gloves and what is worn on the legs are chosen for each side.
 // Read it again whenever it is shown: imported clothes come and go.
 export const pieces = slot => Object.entries(OUTFITS).filter(([, o]) => o.slots?.[slot]).map(([id, o]) => ({ id, zh: o.slots[slot], slot, ...(o.also?.[slot] && { also: o.also[slot] }) }));

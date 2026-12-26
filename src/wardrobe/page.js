@@ -1,6 +1,6 @@
 // The clothes in the menu: a whole outfit at once, or piece by piece. Everyone can wear everything in it, and each choice is kept.
 // It also opens at the wardrobe in the dressing room upstairs.
-import { SLOTS, pieces, change, whole, note, recall } from './pieces.js';
+import { SLOTS, slotsOf, pieces, change, whole, note, recall } from './pieces.js';
 
 const KEY = id => 'wonderland:wears:' + id, OWN = { wander: 'jacket', lotus: 'uniform', daisy: 'hoodie', metachan: 'dress', lumo: 'own' };
 const picture = (who, id) => new URL(`./pictures/${who}-${id}.webp`, import.meta.url).href, small = (slot, id) => new URL(`./pictures/pieces/${slot}-${id}.webp`, import.meta.url).href;
@@ -22,10 +22,10 @@ export function addCloset({ menu, tab = 'closet', who, chosen, people }) {
     options: () => [...(id === 'lumo' ? [{ id: 'own', zh: '不穿' }] : []), ...whole()].map(o => ({ ...o, pic: picture(id, o.id) })), get: () => wears(id), set: v => put(id, v),
   });
   // Piece by piece, for whoever is shown. Lumo only has whole sets.
-  const apart = () => now() !== 'lumo';
-  menu.add({ tab, kind: 'pick', zh: '單件自由配搭', when: apart, options: SLOTS.map(s => [s.id, s.zh]), get: () => part, set: v => { part = v; } });
+  const apart = () => now() !== 'lumo', at = () => slotsOf(now()).some(s => s.id === part) ? part : 'top';
+  menu.add({ tab, kind: 'pick', zh: '單件自由配搭', when: apart, options: () => slotsOf(now()).map(s => [s.id, s.zh]), get: () => at(), set: v => { part = v; } });
   for (const { id: slot, zh } of SLOTS) menu.add({
-    tab, kind: 'pictures', zh, when: () => apart() && part === slot, options: () => [{ id: '', zh: '不穿', pic: NOTHING }, ...pieces(slot).map(p => ({ id: p.id, zh: p.zh, own: p.own, pic: p.pic ?? small(slot, p.id) }))],
+    tab, kind: 'pictures', zh, when: () => apart() && at() === slot, options: () => [{ id: '', zh: '不穿', pic: NOTHING }, ...pieces(slot).map(p => ({ id: p.id, zh: p.zh, own: p.own, pic: p.pic ?? small(slot, p.id) }))],
     get: () => change(wears(now()))[slot] ?? '', set: v => put(now(), change(wears(now()), slot, v || null)),
   });
   return { open() { shown = null; menu.open(true); menu.show(tab); } };

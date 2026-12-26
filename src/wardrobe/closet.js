@@ -98,12 +98,12 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
   const ABOVE = { top: ['outer'], bottom: ['top', 'outer', 'shoes'], legs: ['legL', 'legR', 'bottom', 'top', 'outer', 'shoes'] }, DEEP = { top: 0.024, bottom: 0.018, legs: 0.024, skin: 0.005, leg: 0.044, cloth: 0.060, coat: 0.022 };
   function show() {
     const over = new Set(); if (worn) for (const s in worn) for (const z of sets.get(worn[s]).covers[s] ?? []) over.add(z); const zones = worn && shown(over, !worn.bottom?.includes('@') && !outfits[worn.bottom]?.brought);
-    for (const [id, l] of sets) for (const { s, ink, slot, zone } of l) s.visible = (!ink || level !== 'low') && (worn ? zone ? zones.has(zone) : worn[slot] === id : id === now);
+    for (const [id, l] of sets) for (const { s, ink, slot, zone } of l) s.visible = (!ink || level !== 'low') && (worn ? zone ? zones.has(zone) : worn[slot] === id : id === now && now !== own);
     const coat = worn?.outer && sets.get(worn.outer).covers.outer?.has('hips') ? DEEP.coat : 0;      // a wide skirt under a coat
     for (const [key, d] of deeps) { const [id, slot] = key.split('/'); d.value = worn && slot === 'bare' ? (DEEP.leg + coat) * k : !worn || !ABOVE[slot] ? 0 : ABOVE[slot].some(s => worn[s] && worn[s] !== id && (slot !== 'top' || sets.get(worn[s]).covers[s]?.has('upperArm'))) ? (DEEP[slot] + (slot === 'top' ? 0 : coat)) * k : 0; }
     if (worn) for (const { m, zone } of sets.get(UNDER)) if (zone) deepOf(UNDER, zone).value = (/^(chest|hips)$/.test(zone) ? DEEP.cloth : /^(lap|thigh|calf|ankle|foot)$/.test(zone) && (worn.bottom || worn.legs || worn.shoes) ? DEEP.leg + coat + (worn.legs?.includes('@') ? 0.03 : 0) : DEEP.skin) * k;
   }
-  const lists = () => worn ? [sets.get(UNDER), ...[...new Set(Object.values(worn))].map(id => sets.get(id))] : sets.has(now) ? [sets.get(now)] : [];
+  const lists = () => worn ? [sets.get(UNDER), ...[...new Set(Object.values(worn))].map(id => sets.get(id))] : now !== own && sets.has(now) ? [sets.get(now)] : [];
   // Puts an outfit on, or a choice of pieces { slot: outfit }. own is what was modelled with the figure.
   // The last wish counts when several are made quickly. Resolves to true once it is on.
   let wish = own; const making = new Map(), get = id => { if (sets.has(id)) return null; if (!making.has(id)) making.set(id, make(id).then(l => { sets.set(id, l); }).finally(() => making.delete(id))); return making.get(id); };

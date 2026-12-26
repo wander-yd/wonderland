@@ -185,7 +185,7 @@ const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit', 'flow', 'skin']), 
 const jacket = B => refit({ who: 'wander', art: 'wander/', bones: 'wander/wander', pieces: ['wander/wander'], pick: p => !HEAD.has(p.name) && (p.name === 'neck' ? { skin: true, test: (b, x, y) => y < 1.415 } : p.name === 'flat' ? (b, x, y) => body(b) && y < 1.446 : true),
   slot: (n, b, y) => n === 'gloss' ? 'neck' : n === 'neck' || n === 'shirt' ? 'top' : n === 'leg' || n === 'plain' ? 'bottom' : low(b, y) ?? 'outer' }, B);
 const uniform = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her', pieces: ['lotus/six/uniform'], pick: p => p.name === 'skin' ? { skin: true, test: b => !arms.test(b) } : true,
-  slot: (n, b, y) => n === 'skin' ? 'skin' : n === 'bow' ? 'neck' : n === 'sock' || /^lowerLeg/.test(b) ? 'legs' : n === 'skirt' ? 'bottom' : low(b, y, 0.95) ?? 'top' }, B);
+  slot: (n, b, y) => n === 'skin' ? 'skin' : n === 'bow' ? 'neck' : n === 'sock' || /^lowerLeg/.test(b) || n !== 'skirt' && y > 0.3 && y < 0.6 ? 'legs' : n === 'skirt' ? 'bottom' : low(b, y, 0.95) ?? 'top' }, B);
 // Metachan has wings already, and one pair of them is enough. The gloves cover the hands of whoever wears them, see `gloves` below.
 const gown = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her-gown', pieces: ['lotus/six/gown'], carry: B.winged ? undefined : /^(wing|tail)[LR]$/, pick: p => p.name === 'wing' ? !B.winged : p.name === 'satin' ? b => !/^hand/.test(b) : !B.winged || p.name !== 'stroke' || (b => !/^(wing|tail)/.test(b)),
   slot: (n, b, y, set, x) => /^(wing|tail)/.test(b) ? 'back' : b === 'head' ? 'head' : /^(hand|lowerArm)/.test(b) ? side('hand', x) : /^lowerLeg/.test(b) ? 'shoes' : ['silver', 'drape', 'under'].includes(n) && b === 'hips' ? 'bottom' : low(b, y, 1.0) ?? 'top' }, B);
@@ -199,7 +199,7 @@ const hoodie = async B => [...as('top', { cut: shell(B, { top: top(B) - 0.004, h
 export const OUTFITS = {
   jacket: { zh: '機能外套', slots: { neck: '耳罩耳機', outer: '機能外套', top: '條紋背心', bottom: '工裝褲', shoes: '厚底球鞋' }, shape: { outer: { hem: 1.86, arm: true }, top: { hem: 1.79 }, bottom: { hem: 0.08, legs: true } }, room: 0.030, make: jacket },
   hoodie: { zh: '長版連帽外套', slots: { outer: '長版連帽外套', top: '黑色內搭', legs: '黑色褲襪', legL: '綁帶與護膝', legR: '綁帶、護膝與網襪', shoes: '厚底短靴' }, shape: { outer: { hem: 0.11, arm: true }, top: { hem: 2.2 }, legs: { hem: -0.28, legs: true } }, room: 0.030, make: hoodie },
-  uniform: { zh: '校服', slots: { neck: '藍色蝴蝶結', top: '西裝外套與襯衫', bottom: '百褶裙', legs: '及膝襪', shoes: '樂福鞋' }, shape: { top: { hem: 2.17, arm: true }, bottom: { hem: 0.96 }, legs: { sock: 0.83 } }, room: 0, make: uniform },
+  uniform: { zh: '校服', slots: { neck: '藍色蝴蝶結', top: '西裝外套與襯衫', bottom: '百褶裙', legs: '及膝襪', shoes: '樂福鞋' }, shape: { top: { hem: 2.17, arm: true }, bottom: { hem: 1.52 }, legs: { sock: 1 } }, room: 0, make: uniform },
   gown: { zh: '燕尾蝶禮服', slots: { head: '觸角髮箍', top: '蝴蝶馬甲', bottom: '燕尾長裙', shoes: '蝴蝶高跟鞋', handL: '黑色長手套', handR: '黑色長手套', back: '蝴蝶翅膀' }, shape: { top: { hem: 2.71 }, bottom: { hem: -0.8 } }, room: 0.010, gloves: '#2c2a30', moves: fig => fig.bones.wingL && createWings(fig), make: gown },
   dress: { zh: '白裙與短披肩', slots: { top: '白色短披肩', bottom: '白色長裙', shoes: '金邊涼鞋' }, shape: { top: { hem: 2.14 }, bottom: { hem: 0.06 } }, room: 0.030, make: dress },
   knit: { zh: '居家毛衣', slots: { top: '粗針毛衣', bottom: '居家長褲', shoes: '毛氈拖鞋' }, shape: { top: { hem: 2.24, arm: true }, bottom: { hem: 0, legs: true } }, room: 0.016, make: knit },
