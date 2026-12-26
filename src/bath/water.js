@@ -38,7 +38,7 @@ const water = `${around} varying vec3 at; uniform float time, deep, known, pour,
     float c = clamp(dot(n, v), 0.05, 1.0), mirror = 0.03 + 0.97 * pow(1.0 - c, 5.0), way = deep / sqrt(1.0 - (1.0 - c * c) * 0.565);
     vec3 ambient = mix(vec3(0.5, 0.4, 0.3), around(room), known), back = mix(ambient, seen(reflect(-v, n)), known);
     float veil = 1.0 - exp(-1.35 * way), web = net(at.xz * 1.0 + s * 1.6);
-    vec3 tint = ambient * (vec3(0.13, 0.46, 0.60) + web * vec3(0.16, 0.24, 0.24));
+    vec3 tint = ambient * (vec3(0.11, 0.42, 0.90) + web * vec3(0.16, 0.24, 0.28));
     gl_FragColor = vec4((tint * veil * (1.0 - mirror) + back * mirror), 1.0 - (1.0 - veil) * (1.0 - mirror));
     #include <colorspace_fragment>
   }`;

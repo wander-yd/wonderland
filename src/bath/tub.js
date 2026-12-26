@@ -1,6 +1,7 @@
 // The bathtubs as shapes: a hollow shell with rounded corners, and a tap at one end. No three.js here, so the bake can light it.
 // A tub is a line in `furniture` (k: 'tub') in src/layout.js. tap: the end the tap is on, n, s, e or w. The seat in it is a line in `seats`.
 import { rgb } from '../shapes.js';
+import { FLOOR_Y } from '../layout.js';
 
 const ROUND = 0.2, FLOOR = 0.09;                                     // the radius of the corners, and how thick the bottom is
 // The shell from the foot outside, over the rim, down to the bottom inside: [how far in from the edge, how high]. h: up to the rim.
@@ -20,6 +21,13 @@ export const spoutOf = ({ r: [x, z, w, d], h, tap }) => {
   const [dx, dz] = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] }[tap], X = x + w / 2 - dx * (w / 2 - 0.032), Z = z + d / 2 - dz * (d / 2 - 0.032);
   return { at: [X, Z], way: [dx, dz], mouth: [X + dx * 0.17, h + 0.105, Z + dz * 0.17] };
 };
+
+// The room there is inside, for hair, ribbons and wings: they stay in it while they hang below the rim.
+const basins = new Map();
+export function basinOf(f) {
+  if (!basins.has(f)) { const { r: [x, z, w, d], h } = f, y = FLOOR_Y[f.f], e = 0.15; basins.set(f, { x0: x + e, z0: z + e, x1: x + w - e, z1: z + d - e, y: y + FLOOR + 0.015, top: y + h + 0.02 }); }
+  return basins.get(f);
+}
 
 export function tubShapes(s, f, y, white, brass) {
   const { r: [x, z, w, d], h } = f, g = s.group('plain'), tint = rgb(white), p = profile(h), first = g.pos.length / 3;
