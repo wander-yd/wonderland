@@ -41,8 +41,12 @@ const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Mat
 // Clothes whose sleeves are not made to go all the way up: then a stretch goes forward.
 const LOW = new Set(['hoodie', 'dress', 'gown']), raise = w => (typeof w === 'string' ? LOW.has(w) : ['outer', 'top'].some(s => LOW.has(w?.[s]?.id ?? w?.[s]))) ? -0.1 : 1;
 
+// What one does before the television, by what is on: [act, how often]; null is just looking.
+const WATCH = { game: [['play', 88], ['cheer', 7], [null, 5]], film: [['snack', 32], ['laugh', 8], ['drink', 14], [null, 46]] };
+
+// screen: () => { mode, at }, the television and where it hangs, or null. mode is 'game', 'film' or 'own'; seats marked tv face it.
 // people: [{ id, zh, home: () => home or null, place }]. lumo: () => Lumo at home, or null. motions: () => what others have made to move to (src/pose), or null. release: called before you make a gesture.
-export function createLife({ world, player, rest, cast, people, lumo = () => null, habits, lens = null, motions = () => null, release = () => {}, calm = 1, random = Math.random }) {
+export function createLife({ world, player, rest, cast, people, lumo = () => null, habits, lens = null, motions = () => null, screen = () => null, release = () => {}, calm = 1, random = Math.random }) {
   const nav = createNav(world), between = (a, b) => a + (b - a) * random(), any = list => list[Math.floor(random() * list.length)], view = new THREE.Frustum(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.25);
   const chance = list => { let all = 0; for (const [, w] of list) all += w; if (all <= 0) return null; let k = random() * all; for (const [v, w] of list) if ((k -= w) <= 0) return v; return list.at(-1)[0]; };
   // You, as the others meet you.
@@ -58,6 +62,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const headOf = (motion, out) => { const b = motion?.rig?.bones.head; return b ? b.getWorldPosition(out) : null; };
   const where = r => { const b = r.abroad ? r.body : r.home().motion.rig.group.position; return b; };
   const sees = (a, b) => clearShare(world, a, b) === 1, eyesOf = () => [player.x, player.y + eyes, player.z];
+  const watching = seat => seat?.tv ? screen() : null, tvAt = new THREE.Vector3();
   const others = r => world.people.filter(q => q.on && q.id !== r.id).map(q => ({ x: q.x, y: q.y, z: q.z, r: q.r + 0.1 }));
 
   // ---- What one of them does, step by step. Every yield is one picture later.
@@ -118,9 +123,9 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // A place to stand in front of a seat.
   function before(s) {
-    const y = FLOOR_Y[s.f]; for (const far of [0.5, 0.62, 0.76, 0.92, 1.08]) for (let i = 0; i < 13; i++) { const a = s.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.26, x = s.at[0] + Math.sin(a) * far, z = s.at[1] + Math.cos(a) * far; if (nav.free(x, y, z)) return { x, y, z }; } return null;
+    const y = FLOOR_Y[s.f]; for (const far of [0.5, 0.62, 0.76, 0.92, 1.08, ...(s.pose === 'lounge' ? [1.2, 1.32, 1.44] : [])]) for (let i = 0; i < 13; i++) { const a = s.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.26, x = s.at[0] + Math.sin(a) * far, z = s.at[1] + Math.cos(a) * far; if (nav.free(x, y, z)) return { x, y, z }; } return null;
   }
-  const freeSeats = (test = () => true) => seats.filter(s => s.pose === 'sit' && !s.taken && s !== rest.seat && OPEN.has(roomAt(s.at[0], FLOOR_Y[s.f] + 0.5, s.at[1]).id) && test(s));
+  const freeSeats = (test = () => true) => seats.filter(s => (s.pose === 'sit' || s.pose === 'lounge') && !s.taken && s !== rest.seat && OPEN.has(roomAt(s.at[0], FLOOR_Y[s.f] + 0.5, s.at[1]).id) && test(s));
   function* sitOn(r, s) {
     const p = before(s); if (!p || s.taken) return false; s.taken = r.id; r.state = 'walk'; let ok = false; try { ok = (yield* walk(r, p, { until: () => rest.seat === s })) && rest.seat !== s; } finally { if (!ok && s.taken === r.id) s.taken = null; } if (!ok) return false;      // called away on the way there: the seat is free again
     Object.assign(r.rest, { seat: s, share: 0, up: false, from: { x: r.body.x, y: r.body.y, z: r.body.z, facing: r.body.facing } }); r.face = null; while (r.rest.share < 1) yield; return true;
@@ -128,16 +133,16 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
 
   // One small movement, and the while until the next.
   const made = () => (motions()?.list() ?? []).filter(c => (motions().get(c.id)?.kind ?? 'person') === 'person');
-  const wants = r => { const s = habits.now(r.id), sit = seated(r), list = SMALL.filter(([k]) => !(k === 'sway' && sit)).map(([k]) => [k, s[k] * (k === 'read' && !sit ? 0.3 : 1)]); for (const c of made()) if (c.pose === 'any' || c.pose === (sit ? 'sit' : 'stand')) list.push(['m:' + c.id, s['m:' + c.id] ?? 0]); return list; };
+  const wants = r => { const on = watching(r.rest.seat); if (on && r.rest.share === 1) return WATCH[on.mode] ?? WATCH.film; const s = habits.now(r.id), sit = seated(r), list = SMALL.filter(([k]) => !(k === 'sway' && sit)).map(([k]) => [k, s[k] * (k === 'read' && !sit ? 0.3 : 1)]); for (const c of made()) if (c.pose === 'any' || c.pose === (sit ? 'sit' : 'stand')) list.push(['m:' + c.id, s['m:' + c.id] ?? 0]); return list; };
   function start(a, name) {                         // how long it takes
     if (!name.startsWith('m:')) { a.play(name); return ACTS[name].long; }
     const id = name.slice(2), c = motions()?.get(id); if (!c) return 0; a.play2(motions().player(id, { loop: false })); return c.seconds ?? 4;
   }
   function* small(r, name = chance(wants(r))) {
-    const a = acts(r), s = habits.now(r.id); if (a && name) { r.state = 'idle'; if (name === 'read') r.look = null; yield* wait(r, start(a, name)); r.look = undefined; }
+    const a = acts(r), s = habits.now(r.id); if (a && name) { r.state = 'idle'; if (name === 'read') r.look = null; let left = start(a, name); if (name === 'play') { while ((left -= r.dt) > 0 && watching(r.rest.seat)?.mode === 'game') yield; if (left > 0) a.stop(); return; } yield* wait(r, left); r.look = undefined; }      // the controller goes away when something else is on
     r.state = 'free'; yield* wait(r, mix(22, 3.5, s.lively / 100) * between(0.6, 1.4) / calm); r.state = 'idle';
   }
-  const tripsOf = s => [['stroll', s.stroll], ['window', s.window], ['fire', s.fire], ['social', s.social], ['follow', s.follow]];
+  const tripsOf = s => [['stroll', s.stroll], ['window', s.window], ['fire', s.fire], ['social', s.social], ['games', s.games], ['follow', s.follow]];
   function until(s) { const sum = tripsOf(s).reduce((n, [, w]) => n + w, 0); return sum ? mix(280, 45, s.lively / 100) * clamp(160 / sum, 0.7, 5) / calm : Infinity; }      // seconds at home between two rounds through the house
 
   // To one of the places, and what one does there.
@@ -152,6 +157,10 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   function* rests(r) {                              // sits down somewhere that is nobody's
     const list = freeSeats(s => s.f === (r.body.y > 1.9 ? 1 : 0)).sort((a, b) => Math.hypot(a.at[0] - r.body.x, a.at[1] - r.body.z) - Math.hypot(b.at[0] - r.body.x, b.at[1] - r.body.z)).slice(0, 4); if (!list.length || !(yield* sitOn(r, any(list)))) return;
     for (let i = 0; i < 2 + random() * 2; i++) yield* small(r); yield* up(r);
+  }
+  function* games(r) {                              // to the game room, for a good while. Whoever is there already has company
+    const list = freeSeats(s => roomAt(s.at[0], FLOOR_Y[s.f] + 0.5, s.at[1]).id === 'game'); if (!list.length || !(yield* sitOn(r, any(list)))) return false;
+    for (let t = between(50, 130); t > 0; t -= r.dt) { const part = small(r); while (t > 0 && !part.next().done) { t -= r.dt; yield; } part.return(); } acts(r)?.stop(); r.look = undefined; r.state = 'idle'; yield* up(r); return true;
   }
   // Goes to somebody and talks with them for a while.
   const ready = q => here(q) && ['free', 'idle'].includes(q.state) && !q.partner && !(q.rest.seat && q.rest.share < 1) && !q.home().motion.hold && acts(q);
@@ -190,7 +199,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
         r.crowd = between(1, 2.5); const s = beside({ id: r.id, abroad: true, body: player }, 1.15); if (s) { r.body.through = true; yield* walk(r, s, { until: () => player.speed > 0.6 }); r.body.through = false; r.state = 'follow'; yield; continue; }
       }
       if (!r.rest.seat) r.face = Math.abs(turn(towards(r.body, player) - r.body.facing)) > 0.9 && player.speed < 0.3 ? towards(r.body, player) : r.face;
-      if ((next -= r.dt) < 0) { const a = acts(r), name = chance(wants(r)); next = mix(22, 5, habits.get(r.id, 'lively') / 100) * between(0.7, 1.4); if (a && name) next += start(a, name); }
+      if ((next -= r.dt) < 0) { const a = acts(r), name = chance(wants(r)); next = name === 'play' ? 0 : mix(22, 5, habits.get(r.id, 'lively') / 100) * between(0.7, 1.4); if (a && name) next += start(a, name); }
       if (player.speed > 0.8 && acts(r)?.still) acts(r).stop();
       yield;
     }
@@ -200,7 +209,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     const s = habits.now(r.id); r.state = 'walk'; yield* up(r);
     for (let i = 0, n = 1 + Math.floor(random() * (1 + s.lively / 40)); i < n; i++) {
       const kind = chance(tripsOf(habits.now(r.id))); if (!kind) break;
-      if (kind === 'social') yield* meet(r); else if (kind === 'follow') { if (reachable() && flat(r.body, player) < 14) yield* follow(r, between(25, 50)); } else yield* visit(r, kind);
+      if (kind === 'social') yield* meet(r); else if (kind === 'games') yield* games(r); else if (kind === 'follow') { if (reachable() && flat(r.body, player) < 14) yield* follow(r, between(25, 50)); } else yield* visit(r, kind);
       if (random() < 0.35) yield* rests(r);
     }
     yield* back(r);
@@ -248,7 +257,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
 
   // ---- Every picture.
   function gaze(r) {
-    const out = r.eye ??= new THREE.Vector3(), l = r.look; if (l === null) return null;
+    const out = r.eye ??= new THREE.Vector3(), l = r.look; if (l === null) return null; const on = l === undefined && r.abroad && watching(r.rest.seat); if (on) return out.set(...(r.rest.seat.above?.() ?? on.at));
     const isYou = l === 'you' || l === undefined && r.abroad && r.body.speed < 0.3 && Math.abs(player.y - r.body.y) < 0.8 && flat(player, r.body) < 3.2; if (isYou) return (cast.who === 'lumo' ? out.copy(lumo()?.group.position ?? out) : headOf(cast.now?.here?.motion, out)) ?? out.set(player.x, player.y + eyes, player.z);
     if (l === undefined) return r.abroad ? null : undefined; return l.home?.() ? headOf(l.home().motion, out) : null;
   }
@@ -288,11 +297,18 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   // Sets you free for a gesture: whatever holds you in a pose lets go.
   const begin = () => { release(cast.who); const a = mine(); if (a) cast.now.here.motion.manner.raise = raise(cast.now.here.wears); return a; };
 
+  // You take a controller as soon as you have settled before a game, and put it down when it goes off or you get up.
+  let holding = null;
+  function gaming() {
+    const a = mine(), on = rest.seat && !rest.up && rest.share === 1 && !rest.seat.rolling && watching(rest.seat)?.mode === 'game'; if (holding && holding !== a) { if (holding.name === 'play') holding.stop(); holding = null; }
+    if (!a) return; if (!on) { if (holding && a.name === 'play') a.stop(); holding = null; } else if (!a.busy) { a.play('play', { long: Infinity }); holding = a; yours = null; }
+  }
+
   const life = {
     nav, all, habits, made, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging; },
     out: id => !!byId(id)?.abroad, seated: id => { const r = byId(id); return r && here(r) ? seated(r) : undefined; }, watch: id => { const r = byId(id); return r && !r.abroad ? gaze(r) : undefined; },
     // What you look at while you are with someone.
-    get eyes() { const r = chat ?? hugging?.r; if (!r || hugging?.on && cast.who !== 'lumo') return null; return headOf(r.home()?.motion, life.at ??= new THREE.Vector3()); },
+    get eyes() { const r = chat ?? hugging?.r; if (!r) { const on = !rest.up && watching(rest.seat); return on ? tvAt.set(...(rest.seat.above?.() ?? on.at)) : null; } if ( hugging?.on && cast.who !== 'lumo') return null; return headOf(r.home()?.motion, life.at ??= new THREE.Vector3()); },
     can: { get hug() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo' && !!mine() && size() > 1.25 && size() < 1.85; }, get stroke() { return !!near && (near.id === 'lumo' ? !!mine() : cast.who === 'lumo'); }, get chat() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo'; }, get wave() { return !!mine(); } },
     wave() {
       const a = begin(); if (!a) return false; a.play('wave'); const e = eyesOf();
@@ -328,7 +344,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
         step(r, dt);
       }
       // You: a gesture that needs you to stand still ends when you walk. Nobody holds you between them.
-      const a = mine(); if (a?.still && player.speed > 0.5 && a.name !== 'hug') a.stop(); if (chat && (a?.name === 'talk') && player.speed > 0.8) a.stop();
+      gaming(); const a = mine(); if (a?.still && player.speed > 0.5 && a.name !== 'hug') a.stop(); if (chat && (a?.name === 'talk') && player.speed > 0.8) a.stop();
       if (chat && (flat(where(chat), player) > 3.2 || Math.abs(where(chat).y - player.y) > 1.2 || !here(chat))) endChat();
       if (player.met) pushed += dt; else if (!player.through) pushed = Math.max(0, pushed - dt); if (pushed > 0.45) { player.through = true; pushed = 0; } if (player.through && all.every(r => !r.person.on || flat(r.person, player) > 0.4)) player.through = false;
       if (hugging?.turn && !(player.speed > 0.3)) player.facing += turn(hugging.turn() - player.facing) * (1 - Math.exp(-dt * 6));

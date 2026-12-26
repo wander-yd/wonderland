@@ -37,9 +37,9 @@ export function clearShare(world, a, b, blocks = world.camBlocks) {
 
 export function createCamera(cam, world) {
   // 可以改：zoom 是一開始鏡頭離你多遠，公尺；pitch 是一開始從多高往下看，弧度。你上次的視角會被記住，記住的優先。
-  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE, tall: EYE, up: 1, aside: [0, 0], low: 0 };   // eye: how high it looks from now; tall: when you stand; up: over a seat, 1 for Wander. aside: how far from you the middle of the picture is. low: how much lower you are now, crouching or lying, as a share
+  const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE, tall: EYE, up: 1, aside: [0, 0], low: 0, steep: 0 };   // eye: how high it looks from now; tall: when you stand; up: over a seat, 1 for Wander. aside: how far from you the middle of the picture is. low: how much lower you are now, crouching or lying, as a share
   c.least = 0;                                                       // how close it may come, 0 for first person
-  c.look = (dx, dy) => { c.yaw -= dx; c.pitch = Math.max(-0.9, Math.min(1.25, c.pitch + dy)); };
+  c.look = (dx, dy) => { c.yaw -= dx; c.pitch = Math.max(-Math.max(0.9, c.steep), Math.min(1.25, c.pitch + dy)); };
   // 可以改：8 是鏡頭最遠可以拉到幾公尺。
   c.zoomBy = d => { c.zoom = Math.max(0, Math.min(8, c.zoom + d)); if (c.zoom < 0.7) c.zoom = d > 0 ? 0.8 : 0; c.zoom = Math.max(c.least, c.zoom); };
   // p: who is in the picture. It may say how high to look with an eye of its own.

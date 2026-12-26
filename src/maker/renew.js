@@ -9,7 +9,7 @@ export function renewer(build, put) {
 }
 // The new figure in what the old one wears. Clothes may be changed meanwhile, so it looks again.
 export async function dressed(next, old) { const as = () => JSON.stringify(old().closet.wears); for (let i = 0; i < 4 && JSON.stringify(next.closet.wears) !== as(); i++) await next.wear(old().closet.wears); return next; }
-export function discard(group) { group.removeFromParent(); group.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { m.map?.dispose(); m.dispose(); } o.skeleton?.dispose(); }); }
+export function discard(group) { group.removeFromParent(); group.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { m.map?.dispose(); m.lids?.dispose(); m.dispose(); } o.skeleton?.dispose(); }); }
 // The box round someone's hair, in the frame of their head: { matrix, min, max }.
 const boxes = new WeakMap(), HAIR = new Set(['hair', 'inner', 'slit', 'braid']);
 export function hairBox({ group, bones, at }) {

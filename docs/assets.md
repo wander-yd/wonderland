@@ -36,7 +36,8 @@
 
 臉比較特別：
 
-- `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。
+- `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。眨眼只用到 `shut.webp` 眼睛那一帶，所以改完要跑 `python3 tools/lids.py`，把印出來的幾行貼進 `src/lids.js`。
+- 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
 - 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow），再跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
 
 ### 聲音

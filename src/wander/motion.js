@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { WALK, RUN, roller, swingOf } from './gait.js';
 import { airborne, lying } from './low.js';
+import { heightOf } from '../roll.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, smooth = (v, a = 0, b = 1) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), SIDES = [['L', 1], ['R', -1]];
@@ -15,7 +16,7 @@ const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), SIDES = [['L', 1], ['R',
 // 坐下：seatThick 臀部比座面高多少，seatOut 兩腳分開，kneeOut 膝蓋往外的程度（沒有單位），lapOut、lapUp、lapAhead 手放在腿上的位置（往外、往上、往前），palm 手掌轉幾度。
 // seatThick 太小，身體會陷進椅子；lapUp 太小，手會穿進腿裏。改完要看站、走、坐三種樣子。
 export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick: 0.17, swing: 1, crouch: 0.012,
-  heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9 };
+  heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
 
 export function createMotion({ group, bones, at }, ground, manner = {}) {
   const M = { ...MANNER, ...manner }, X = V(1, 0, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ma = new THREE.Matrix4();
@@ -122,6 +123,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   }
 
   // seat: { x, y, z, facing, h, pose, share } while sitting or lying; share runs 0..1 and back.
+  // pose 'lounge' half lies: lean says how far the back goes over (degrees), the legs lie on the seat, or stand on the floor with floor: true. mirror: the other knee is up.
   function settle(b, seat) {
     if (!st.seated) { st.seated = true; st.moving = false; for (const [s] of SIDES) { const F = feet[s]; F.air = false; F.keep = home(s, seat.from.x, seat.from.z, seat.from.facing); F.keep.y = floor(F.keep.x, F.keep.z, seat.from.y, seat.from.facing); F.start = F.p.clone(); F.startYaw = F.yaw; } }
     const low = seat.h < 0.35 && seat.pose === 'sit', kneel = seat.pose === 'kneel', c = Math.cos(seat.facing), s0 = Math.sin(seat.facing), k = seat.share;
@@ -132,10 +134,10 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       }
       // Shins longer than the seat is high go forward, so the knees stay level with the lap.
       const room = seat.h + M.seatThick + (M.level ?? 0.05) - ankleH, shin = legs.L.l.length(), ahead = shin > room ? Math.min(0.3, Math.sqrt(shin * shin - room * room)) : 0;
-      const F = feet[s], lie = seat.pose === 'lie', out = F.k * (low ? -0.1 : lie ? 0.1 : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.along ? (F.k > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
+      const F = feet[s], lie = seat.pose === 'lie', long = seat.mirror ? -F.k : F.k, neat = seat.pose === 'lounge' && !M.casual, out = F.k * (low ? -0.1 : lie || seat.flat ? 0.1 : neat ? Math.min(0.05, M.seatOut) : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.flat ? 0.76 * size : neat && seat.along ? (long > 0 ? 0.70 : 0.62) * size : seat.along ? (long > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
       to.y = low ? seat.y + (F.k > 0 ? 0.11 : 0.06) : lie || seat.along ? seat.y + seat.h + 0.03 : Math.max(seat.y, seat.y + seat.h + 0.06 - legs.L.l.length() - ankleH - 0.02);
       const t = clamp((k - (F.k > 0 ? 0.05 : 0.35)) / 0.6, 0, 1), e = smooth(t); F.p.lerpVectors(st.rising ? F.keep : F.start, to, e); F.p.y += M.step * Math.sin(Math.PI * t) + (lie ? 0.35 * Math.sin(Math.PI * t) : 0);
-      F.yaw = (st.rising ? seat.from.facing : F.startYaw) + turn(seat.facing + F.k * (low ? -0.9 : M.toesOut) - (st.rising ? seat.from.facing : F.startYaw)) * e; F.pitch = lie ? mix(0, -1.25, smooth(k, 0.4, 1)) : seat.along && F.k > 0 ? -1.2 * smooth(k, 0.4, 1) : 0;
+      F.yaw = (st.rising ? seat.from.facing : F.startYaw) + turn(seat.facing + F.k * (low ? -0.9 : M.toesOut) - (st.rising ? seat.from.facing : F.startYaw)) * e; F.pitch = lie || seat.flat ? mix(0, -1.25, smooth(k, 0.4, 1)) : neat && seat.along ? -0.35 * smooth(k, 0.4, 1) : seat.along && long > 0 ? -1.2 * smooth(k, 0.4, 1) : 0;
     }
   }
 
@@ -176,7 +178,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const [wh, wc, wd] = M.rest ? st.w.map(a => a[0]) : [0, 0, 0];
 
     // Hips: as high as the planted legs allow, or on the seat.
-    const w = st.phase * Math.PI * 2, k = seat ? smooth(seat.share) : 0, lie = seat?.pose === 'lie' ? smooth(seat.share, 0.4, 1) : 0, low = seat && seat.h < 0.35 && seat.pose === 'sit' ? k : 0, breath = Math.sin(st.time * M.pace) * calm;
+    const w = st.phase * Math.PI * 2, k = seat ? smooth(seat.share) : 0, lie = seat?.pose === 'lie' ? smooth(seat.share, 0.4, 1) : 0, low = seat && seat.h < 0.35 && seat.pose === 'sit' ? k : 0, over0 = seat?.pose === 'lounge' ? smooth(seat.share, 0.35, 1) * seat.lean : 0, breath = Math.sin(st.time * M.pace) * calm;
     group.position.set(b.x, st.y + (st.prone ? smooth(st.prone) * (ground.soft?.(b.x, b.z, b.y) ?? 0) : 0), b.z);      // lying, on the snow and not in it
     group.rotation.set(0, b.facing, 0);
     const c = Math.cos(b.facing), sn = Math.sin(b.facing), local = p => { const x = p.x - b.x, z = p.z - b.z; return V(x * c - z * sn, p.y - st.y, x * sn + z * c); };
@@ -190,7 +192,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     for (const [s, j] of SIDES) if (!feet[s].air && !seat) high = Math.min(high, feet[s].cap = cap(ankles[s].p, j));      // cap: how high the hips may be before this foot has to let go
     for (const [s, j] of SIDES) { const F = feet[s]; if (F.air && F.sure && !seat && F.to.y < st.y - 0.05) { const at = local(F.to); at.y += ankleH; high = Math.min(high, mix(high, cap(at, j), smooth(F.s, 0.3, 0.92))); } }      // he sinks towards the next stair before he reaches it
     const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); st.hip += clamp(hip - st.hip, -3 * dt, (cr || st.flying ? 3.2 : 2.2) * dt); st.hip = Math.max(st.hip, -0.4 - 0.35 * Math.max(cr, st.give > 0.02 ? 1 : 0));
-    const pel = bones.hips.position, sit = seat ? { y: seat.y - st.y + seat.h + (seat.pose === 'kneel' ? M.kneel : mix(M.seatThick, M.backThick, lie)) + 0.03 * low, z: seat.pose === 'lie' ? 0.7 * k : 0.02 } : null;
+    const pel = bones.hips.position, sit = seat ? { y: seat.y - st.y + seat.h + (seat.pose === 'kneel' ? M.kneel : mix(M.seatThick, M.backThick, Math.max(lie, over0 / 90))) + 0.03 * low, z: seat.pose === 'lie' ? 0.7 * k : 0.02 } : null;
     pel.set(Math.sin(w - 0.3) * mix(0.024, 0.01, st.run) * st.amp, hipH + st.hip, at.hips.z + 0.02 * st.run);
     if (!seat || k < 1) pel.x += Math.sin(st.time * 0.47) * 0.006 * calm * (1 - st.amp);
     if (seat) pel.set(pel.x * (1 - k), mix(pel.y, sit.y, smooth(seat.share, 0.1, 0.95)), mix(pel.z, sit.z, k));
@@ -203,9 +205,9 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const R = (n, x, y = 0, z = 0) => bones[n].rotation.set(x * D, y * D, z * D), stride = -Math.cos(w) * st.amp, late = -Math.cos(w - 0.4) * st.amp, over = Math.sin(w + 0.6) * st.amp, lean = st.amp * mix(1.5, 9, st.run) + (clamp(st.up, 0, 1) * 13 + clamp(st.up, -1, 0) * 3) * st.amp + (st.v > 2.5 ? 6 : 1) * st.fly, fold2 = seat ? 0 : cr + 1.6 * Math.min(0.3, st.give) + (mv?.wind ? 0.3 : 0), watch = clamp(-st.up, 0, 1) * st.amp * 11, bank = clamp(st.turnV * st.v * 0.9, -7, 7), swayN = Math.sin(st.time * 0.47) * calm * (1 - st.amp);
     const down = seat ? Math.sin(Math.PI * clamp(seat.share, 0, 1)) * (1 - lie) * (seat.pose === 'lie' ? 0.4 : 1) : 0;     // he leans forward on the way down and up
     const feetYaw = (turn(feet.L.yaw - b.facing - M.toesOut) + turn(feet.R.yaw - b.facing + M.toesOut)) / 2; st.trail += ((seat ? 0 : clamp(feetYaw * 0.45, -0.4, 0.4)) - st.trail) * ease(14); const trail = st.trail / D;      // in a turn the hips stay between the feet and the chest
-    bones.hips.rotation.set((lean * 0.35 - 6 * k * (1 - lie) + 22 * down) * D - lie * Math.PI / 2 * 0.97, (stride * mix(5, 8, st.run) + trail) * D, (over * 3.6 - bank * 0.5) * D);
-    R('spine', lean * 0.35 + 5 * k * (1 - lie) + 9 * down + low * 6, -late * mix(4.5, 7, st.run) - trail * 0.6, -over * 2.6 - bank * 0.2 + swayN * 0.6); R('chest', lean * 0.3 + 2.5 * k * (1 - lie) + breath * 0.55 + lie * 4, -late * mix(5, 10, st.run) - trail * 0.4, -over * 1.6 - bank * 0.2 - swayN * 0.5);
-    R('neck', -lean * 0.4 + lie * 7 - 1 * k - down * 8, late * mix(2, 4.5, st.run), over * 0.3 + bank * 0.2); R('head', -lean * 0.55 + Math.sin(st.time * 0.61) * 0.9 * calm + lie * 9 - down * 8 + 1.5, late * mix(2, 4.5, st.run) + Math.sin(st.time * 0.31) * 3.5 * calm * (1 - st.amp) + clamp(st.turnV * 5, -16, 16), bank * 0.3 + swayN * 0.8);
+    bones.hips.rotation.set((lean * 0.35 - 6 * k * (1 - lie) + 22 * down) * D - lie * Math.PI / 2 * 0.97 - over0 * 0.92 * D, (stride * mix(5, 8, st.run) + trail) * D, (over * 3.6 - bank * 0.5) * D);
+    R('spine', lean * 0.35 + 5 * k * (1 - lie) + 9 * down + low * 6 + over0 * 0.03, -late * mix(4.5, 7, st.run) - trail * 0.6, -over * 2.6 - bank * 0.2 + swayN * 0.6); R('chest', lean * 0.3 + 2.5 * k * (1 - lie) + breath * 0.55 + lie * 4 + over0 * 0.05, -late * mix(5, 10, st.run) - trail * 0.4, -over * 1.6 - bank * 0.2 - swayN * 0.5);
+    R('neck', -lean * 0.4 + lie * 7 + over0 * 0.32 - 1 * k - down * 8, late * mix(2, 4.5, st.run), over * 0.3 + bank * 0.2); R('head', -lean * 0.55 + Math.sin(st.time * 0.61) * 0.9 * calm + lie * 9 + over0 * 0.38 - down * 8 + 1.5, late * mix(2, 4.5, st.run) + Math.sin(st.time * 0.31) * 3.5 * calm * (1 - st.amp) + clamp(st.turnV * 5, -16, 16), bank * 0.3 + swayN * 0.8);
 
     if (wh || wc) { bones.hips.rotation.z += 2.6 * wh * D; bones.hips.rotation.y -= 2 * wh * D; bones.spine.rotation.z -= 2.4 * wc * D; bones.chest.rotation.z -= 1.9 * wc * D; bones.chest.rotation.y += 2.4 * wc * D; bones.neck.rotation.z += 0.6 * wd * D; bones.head.rotation.z += 1.4 * wd * D; }
 
@@ -223,7 +225,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     // Legs.
     bones.hips.updateMatrix(); const inv = bones.hips.matrix.clone().invert(), hipQ = bones.hips.quaternion.clone().invert();
     for (const [s, j] of SIDES) {
-      const { p, y, a } = ankles[s], fold = low * smooth(seat?.share ?? 0, 0.3, 1), bend = V(Math.sin(y * 0.5) + j * (0.05 + 1.5 * fold + (seat?.pose === 'kneel' ? 0 : M.kneeOut) * k), (seat?.along ? 1 : 0.25) * k + 0.9 * lie + 0.12 * fold, Math.cos(y * 0.5) * (1 - lie * 0.8) * (1 - fold * 0.6)); if (cr) bend.x -= j * 0.13 * cr; if (flat) { bend.lerp(V(0, -1, 0.35).lerp(V(j, 0, 0.25), flat.sink), flat.back); } bend.normalize();
+      const { p, y, a } = ankles[s], fold = low * smooth(seat?.share ?? 0, 0.3, 1), bend = V(Math.sin(y * 0.5) + j * (0.05 + 1.5 * fold + (seat?.pose === 'kneel' ? 0 : over0 && !M.casual ? Math.min(-0.14, M.kneeOut) : M.kneeOut) * k), (seat?.along ? 1 : 0.25) * k + 0.9 * lie + 0.12 * fold, Math.cos(y * 0.5) * (1 - lie * 0.8) * (1 - fold * 0.6)); if (cr) bend.x -= j * 0.13 * cr; if (flat) { bend.lerp(V(0, -1, 0.35).lerp(V(j, 0, 0.25), flat.sink), flat.back); } bend.normalize();
       solve(bones['upperLeg' + s], bones['lowerLeg' + s], legs[s], p.applyMatrix4(inv), V(0, 0, 1), bend.applyQuaternion(hipQ));
       qa.setFromAxisAngle(V(0, 1, 0), y).multiply(qb.setFromAxisAngle(X, a)); if (fold) qa.multiply(qb.setFromAxisAngle(V(0, 0, 1), -j * 0.75 * fold));      // the foot's own direction
       qc.copy(bones.hips.quaternion).multiply(bones['upperLeg' + s].quaternion).multiply(bones['lowerLeg' + s].quaternion); bones['foot' + s].quaternion.copy(qc.invert()).multiply(qa);
@@ -252,11 +254,14 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       }
       if (k > 0) {
         const o = [up, lo, hand].map(b => b.quaternion.clone()), kn = smooth(k, 0.3, 1), lap = lie ? V(j * mix(0.2, 0.075, lie), pel.y + 0.15, pel.z - 0.15) : V(j * M.lapOut, pel.y + mix(seat?.pose === 'kneel' ? M.kneelUp ?? M.lapUp : M.lapUp, 0.12, low) + j * M.lapOver, pel.z + mix(M.lapAhead, 0.2, low)), elbow = lie ? V(j * 1, -0.35, 0.35) : V(j * 0.75, -0.2, -0.7);
+        if (over0) { const a = over0 * D, up0 = 0.13 * size, out0 = 0.155 * size; lap.lerp(V(j * 0.075 * size, pel.y + up0 * Math.cos(a) + out0 * Math.sin(a), pel.z - up0 * Math.sin(a) + out0 * Math.cos(a)), kn); elbow.lerp(V(j * 0.9, -0.5 * Math.cos(a) - 0.1, 0.5 * Math.sin(a) - 0.35), kn); }      // the hands lie on the belly
         sh.updateMatrix(); const target = lap.applyMatrix4(toChest).applyMatrix4(sh.matrix.clone().invert()), bend = elbow.normalize().applyQuaternion(chestQ);
-        solve(up, lo, arms[s], target, V(0, 0, -1), bend); hand.rotation.set(lie ? -10 * D : M.handSit * D, lie ? 0 : -j * M.palm * D, lie ? 0 : j * (M.handOut - j * M.handOver) * D, 'ZXY');
+        solve(up, lo, arms[s], target, V(0, 0, -1), bend); hand.rotation.set(lie || over0 ? -10 * D : M.handSit * D, lie ? 0 : -j * M.palm * D, lie ? 0 : j * (M.handOut - j * M.handOver) * D, 'ZXY');
         [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, kn)); });
       }
     }
+    // Rolling over, about the line from head to feet.
+    if (seat?.roll) { const y0 = seat.y - st.y + seat.h + heightOf.flat; group.rotation.z = seat.roll; group.position.add(V(0, y0 + heightOf(seat.roll) - heightOf.flat, 0)).sub(V(0, y0, 0).applyQuaternion(group.quaternion)); }
     st.k = k; st.lie = lie;
   }
   // On a slow computer one picture covers a long stretch of walking, so it is worked out in smaller pieces.

@@ -1,4 +1,4 @@
-// node tests/walk.mjs [number]: the house with every changing room in its first, second, third or fourth look (0 to 3)
+// node tests/walk.mjs [number]: the house with every changing room in its first to fifth look (0 to 4)
 // 1. Explores every spot a walker can reach and checks each room is among them.
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.
@@ -130,7 +130,7 @@ console.log('saved spot: restored, and bad ones refused');
 // Every seat: offered from a spot you can walk to, yourself in full view from outside, a clear view through your own eyes, and back to the same spot. The kind of view is never changed for you.
 const { FLOOR_Y } = await import('../src/layout.js'), { createRest, seatNear, eyeOf, outsideOf } = await import('../src/rest.js'), { createCamera } = await import('../src/camera.js');
 const lens = { position: { set(x, y, z) { Object.assign(this, { x, y, z }); } }, lookAt() {} };
-for (const s of seats) {
+for (const s of seats) if (!s.pad && !s.flat) {                       // the floor you roll about on: tests/roll.mjs
   const name = `${s.zh} at ${s.at}`, n = queue.find(n => Math.abs(n.y - FLOOR_Y[s.f]) < 0.3 && seatNear(world, { x: n.i * G, y: n.y, z: n.j * G }) === s);
   assert(n, `cannot get to ${name}`);
   const q = createPlayer(world), cam = createCamera(lens, world), was = { x: n.i * G, y: n.y, z: n.j * G }; Object.assign(q, was);
@@ -148,7 +148,7 @@ for (const s of seats) {
   assert.equal(rest.seat, null, `cannot get up from ${name}`); assert(Math.hypot(q.x - was.x, q.z - was.z) < 0.01 && !q.blocked(q.x, q.z, q.y)); assert.equal(cam.eye, EYE); assert.deepEqual(cam.aside, [0, 0]); assert.equal(cam.zoom, 0);
   assert(rest.sit(s)); run(1.5, false); assert.equal(cam.dist, 0, 'the next seat keeps the view'); rest.leave(); assert.equal(cam.zoom, 0);
 }
-console.log(`seats: all ${seats.length} work`);
+console.log(`seats: all ${seats.filter(s => !s.pad && !s.flat).length} work`);
 
 const { heard, underfoot } = await import('../src/sound.js');
 const sofa = heard(world, [11, 1.2, 7.7]), hearth = heard(world, [8.3, 1.5, 7.7]), bed = heard(world, [15.4, 4, 7.95]), outside = heard(world, [6.2, 1.4, 18]), window = heard(world, [14, 1.2, 11.5]), middle = heard(world, [9, 1.5, 6]);

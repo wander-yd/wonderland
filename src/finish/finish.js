@@ -2,6 +2,7 @@
 // A richer surface for a finished figure: hair with a ring of light and strands, skin that warms where shade begins, cloth with a weave.
 // It adds to the materials figure.js made, so the figures and their pictures stay as they are.
 // Steps: 0 as it was, 1 light only, 2 light and grain, 3 also the baked folds (finish/<who>.json, made by tools/folds.sh).
+import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { bytes } from '../bytes.js';
 
@@ -117,6 +118,6 @@ export function createFinish(fig, who) {
 }
 const baked = new Map();
 function read(who) {
-  if (!baked.has(who)) baked.set(who, fetch(`${base}${who}.json`).then(r => r.ok ? r.json() : { parts: [] }).then(d => Object.fromEntries(d.parts.filter(p => p.open).map(p => { const open = bytes(p.open); return [`${p.name} ${open.length}`, open]; }))).catch(() => ({})));
+  if (!baked.has(who)) baked.set(who, readModel(`${base}${who}.json`).catch(() => ({ parts: [] })).then(d => Object.fromEntries(d.parts.filter(p => p.open).map(p => { const open = bytes(p.open); return [`${p.name} ${open.length}`, open]; }))).catch(() => ({})));
   return baked.get(who);
 }

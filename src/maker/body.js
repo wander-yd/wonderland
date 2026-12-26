@@ -15,7 +15,8 @@ const STANDS = { wander: { sole: 0.025, top: 0.205 }, lotus: { sole: 0.0156, top
 const V = p => ({ x: p[0], y: p[1], z: p[2] }), SIDES = ['L', 'R'], round = v => Math.round(v * 1e5) / 1e5;
 export const unpack = p => { const q = new Uint16Array(raw(p.pos)), P = new Float32Array(q.length); for (let i = 0; i < q.length; i++) P[i] = p.lo[i % 3] + q[i] / 65535 * (p.hi[i % 3] - p.lo[i % 3]); return P; };
 export const bytes = s => new Uint8Array(raw(s));
-export function text(a) { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); }
+// As it stands in a model.
+export const text = a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength).slice();
 export function pack(p, P) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const a = i % 3; if (P[i] < lo[a]) lo[a] = P[i]; if (P[i] > hi[a]) hi[a] = P[i]; }
   const q = new Uint16Array(P.length); for (let i = 0; i < P.length; i++) { const a = i % 3; q[i] = Math.round((P[i] - lo[a]) / Math.max(1e-9, hi[a] - lo[a]) * 65535); } p.lo = lo; p.hi = hi; p.pos = text(q);

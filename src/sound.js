@@ -21,7 +21,7 @@ export function heard(world, [x, y, z]) {
 export function underfoot(x, y, z) {
   if (y < -0.05) return 'snow';
   const f = y > 1.9 ? 1 : 0;
-  return furniture.some(({ k, f: g, r: [a, b, w, d] }) => (k === 'rug' || k === 'tatami') && g === f && Math.abs(y - FLOOR_Y[f]) < 0.2 && x > a && x < a + w && z > b && z < b + d) ? 'soft' : 'wood';
+  return furniture.some(({ k, f: g, r: [a, b, w, d] }) => (k === 'rug' || k === 'tatami' || k === 'pad') && g === f && Math.abs(y - FLOOR_Y[f]) < 0.2 && x > a && x < a + w && z > b && z < b + d) ? 'soft' : 'wood';
 }
 
 export function createSound(world) {

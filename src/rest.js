@@ -3,21 +3,24 @@
 // and your eyes there and back. No drawing here, so the tests can use it.
 import { FLOOR_Y, seats } from './layout.js';
 import { clearShare, EYE } from './camera.js';
+import { onPad, lieOn, rollOn, middle } from './roll.js';
 
 // 可以改：REACH 是離座位幾公尺內可以坐下或躺下。UP 是坐下後，眼睛比座位高多少。
-const REACH = { sit: 1.15, lie: 1.7 }, UP = { sit: 0.74, lie: 0.42 };
+const REACH = { sit: 1.15, lie: 1.7, lounge: 1.75 }, UP = { sit: 0.74, lie: 0.42 };
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-export const eyeOf = s => [s.at[0], FLOOR_Y[s.f] + s.h + UP[s.pose], s.at[1]];
+// How high the eyes are over the seat. Half lying (lounge), the further back the lower.
+const upOf = s => s.pose === 'lounge' ? 0.14 + 0.6 * Math.cos(s.lean * Math.PI / 180) : UP[s.pose];
+export const eyeOf = s => [s.at[0], FLOOR_Y[s.f] + s.h + upOf(s), s.at[1]];
 // The middle of the body, for looking at yourself from outside: how far from the seat, and how high.
-const middleOf = s => s.pose === 'lie' ? { aside: [Math.sin(s.facing) * 0.7, Math.cos(s.facing) * 0.7], up: 0.25 } : { aside: [Math.sin(s.facing) * 0.15, Math.cos(s.facing) * 0.15], up: 0.48 };
+const middleOf = s => s.pose === 'lie' ? { aside: [Math.sin(s.facing) * 0.7, Math.cos(s.facing) * 0.7], up: 0.25 } : s.pose === 'lounge' ? { aside: [Math.sin(s.facing) * 0.2, Math.cos(s.facing) * 0.2], up: 0.3 } : { aside: [Math.sin(s.facing) * 0.15, Math.cos(s.facing) * 0.15], up: 0.48 };
 const smooth = t => t * t * (3 - 2 * t);
 
 // Where to look from so that the whole of you shows: from the front and a little to the side,
 // with no wall in the way, no furniture between, and the camera not inside a shelf.
 export function outsideOf(world, s, zoom, yaw) {
   const { aside, up } = middleOf(s), y = FLOOR_Y[s.f] + s.h, mid = [s.at[0] + aside[0], y + up, s.at[1] + aside[1]], f = [Math.sin(s.facing), Math.cos(s.facing)];
-  const body = s.pose === 'lie' ? [[s.at[0], y + 0.3, s.at[1]], mid, [s.at[0] + f[0] * 1.5, y + 0.25, s.at[1] + f[1] * 1.5]] : [[s.at[0], y + UP.sit, s.at[1]], mid, [s.at[0] + f[0] * 0.5, y + 0.1, s.at[1] + f[1] * 0.5]];
+  const body = s.pose === 'lie' ? [[s.at[0], y + 0.3, s.at[1]], mid, [s.at[0] + f[0] * 1.5, y + 0.25, s.at[1] + f[1] * 1.5]] : [[s.at[0], y + upOf(s), s.at[1]], mid, [s.at[0] + f[0] * 0.5, y + 0.1, s.at[1] + f[1] * 0.5]];
   const inside = (b, p, pad) => p[0] > b.x0 - pad && p[0] < b.x1 + pad && p[1] > b.y0 - pad && p[1] < b.y1 + pad && p[2] > b.z0 - pad && p[2] < b.z1 + pad;
   const things = world.blocks.filter(b => ['item', 'rail', 'banister'].includes(b.kind) && !body.some(p => inside(b, p, 0.15)));
   let best = null, most = -Infinity;
@@ -35,7 +38,8 @@ export function outsideOf(world, s, zoom, yaw) {
 export function seatNear(world, p) {
   let best = null, far = Infinity;
   for (const s of seats) {
-    if (s.taken) continue;                                          // somebody sits there
+    if (s.taken || s.flat) continue;                                // somebody sits there, or only the others lie there
+    if (s.pad) { if (far > 0.6 && Math.abs(p.y - FLOOR_Y[s.f]) < 0.3 && onPad(s, p)) { best = s; far = 0.6; } continue; }      // anywhere on it, unless a real seat is right here
     const d = Math.hypot(s.at[0] - p.x, s.at[1] - p.z);
     if (Math.abs(p.y - FLOOR_Y[s.f]) > 0.3 || d > REACH[s.pose] || d >= far) continue;
     if (clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) < 1) continue;
@@ -49,7 +53,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
   let turnBy = [0, 0], turned = 1, out = true, up = false, free = false;
   // Turn the view: to all of you from outside, or to what the seat looks at through your own eyes.
   const aim = () => {
-    const s = r.seat, eye = eyeOf(s), [dx, dy, dz] = s.look.map((v, i) => v - eye[i]); out = camera.zoom > 0; turned = 0;
+    const s = r.seat, eye = eyeOf(s), [dx, dy, dz] = (s.above?.() ?? s.look).map((v, i) => v - eye[i]); out = camera.zoom > 0; turned = 0;
     const to = out ? outsideOf(world, s, Math.max(camera.zoom, 2.6), camera.yaw) : { yaw: Math.atan2(dx, dz) + Math.PI, pitch: -Math.atan2(dy, Math.hypot(dx, dz)) };
     turnBy = [turn(to.yaw - camera.yaw), to.pitch - camera.pitch];
   };
@@ -57,28 +61,31 @@ export function createRest(world, player, camera, seconds = 0.9) {
   r.sit = (s = r.near) => {
     if (r.seat || !s || player.moves?.air || player.moves?.prone) return false;
     player.moves?.reset();
-    r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s; r.near = null;
-    up = free = false; aim();
+    r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s.pad ? lieOn(s, player) : s; r.near = null;
+    up = free = false; camera.steep = s.above ? 1.3 : 0; aim();
     player.vx = player.vz = player.vy = player.speed = 0;
     return true;
   };
   r.stand = () => {
     if (!r.seat || up) return false;
-    up = true;
+    up = true; camera.steep = 0;
     return true;
   };
   // At once, for when you are put somewhere else.
-  r.leave = () => { if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
+  r.leave = () => { camera.steep = 0; if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
   // The spot to remember: where you stood, not the seat itself.
   r.spot = () => r.seat ? { ...r.from, zoom: camera.zoom } : { x: player.x, y: player.y, z: player.z, facing: player.facing, zoom: camera.zoom };
 
   Object.defineProperty(r, 'up', { get: () => up });                  // on the way back to standing
 
-  // moving: whether you are pushing to walk. Returns true while seated.
-  r.update = (dt, moving) => {
+  // moving: whether you are pushing to walk, go: where to. Returns true while seated.
+  r.update = (dt, moving, go = { x: 0, z: 0 }) => {
     if (!r.seat) { r.near = player.moves?.air || player.moves?.prone ? null : seatNear(world, player); return false; }
     if (!moving) free = true;                                        // the push that brought you here does not count
-    else if (free && r.share === 1) r.stand();
+    else if (free && r.share === 1 && !r.seat.pad) r.stand();
+    if (r.seat.pad) {                                                // here a push rolls you over instead of getting you up
+      const s = r.seat; if (up) s.roll = turn(s.roll) * Math.exp(-dt * 9); else if (r.share === 1 && (rollOn(s, free ? go : { x: 0, z: 0 }, dt, seats) || s.rolling)) { const [x, z] = middle(s); Object.assign(r.from, { x, z, facing: s.facing }); }
+    }
     r.share = Math.min(1, Math.max(0, r.share + (up ? -1.6 : 1) * dt / seconds));
     const k = smooth(r.share), s = r.seat, mix = (a, b) => a + (b - a) * k;
     player.x = mix(r.from.x, s.at[0]); player.z = mix(r.from.z, s.at[1]);
@@ -86,7 +93,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
     if (!up && camera.zoom > 0 !== out) aim();                       // the view was switched in the seat
     const was = smooth(turned), m = middleOf(s), away = camera.zoom ? k : 0; turned = Math.min(1, turned + dt / seconds);
     if (!up) { camera.yaw += turnBy[0] * (smooth(turned) - was); camera.pitch += turnBy[1] * (smooth(turned) - was); }
-    camera.eye = mix(camera.tall, s.h + (camera.zoom ? m.up : UP[s.pose]) * camera.up); camera.aside = m.aside.map(v => v * away);
+    camera.eye = mix(camera.tall, s.h + (camera.zoom ? m.up : upOf(s)) * camera.up); camera.aside = m.aside.map(v => v * away);
     if (up && r.share === 0) { r.seat = null; camera.eye = camera.tall; camera.aside = [0, 0]; return false; }
     return true;
   };

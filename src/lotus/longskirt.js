@@ -41,12 +41,12 @@ export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 
   }
   // While she goes down or gets up the legs push the cloth out ahead of them.
   const E = V();
-  function hold(lap, knee, shin = 0.09, foot = 0.075, back = 0) {      // back: the cloth behind and under her legs instead of in front of them
+  function hold(lap, knee, shin = 0.09, foot = 0.075, back = 0, own = false) {      // back: the cloth behind and under her legs instead of in front of them. own: a thigh only lifts the cloth that lies on it, never the hem that hangs below; for legs that go different ways, as in a crouching step
     for (const s of ['L', 'R']) for (const [a, b, r0, r1] of [['upperLeg' + s, 'lowerLeg' + s, lap, knee], ['lowerLeg' + s, 'foot' + s, shin, foot]]) {
-      const p0 = J[a], p1 = J[b], ax = V().subVectors(p1, p0), len = ax.length(); ax.divideScalar(len); const out = V(0, ax.z, -ax.y); if (a[0] === 'l' && (out.z < -0.2 || out.y < -0.35)) continue; out.normalize(); if (back) out.negate();
+      const p0 = J[a], p1 = J[b], ax = V().subVectors(p1, p0), len = ax.length(); ax.divideScalar(len); const out = V(0, ax.z, -ax.y); if (a[0] === 'l' && (out.z < -0.2 || out.y < -0.35)) continue; if (own && a[0] === 'l') out.y = 0; out.normalize(); if (back) out.negate();
       for (let pass = 0; pass < 2; pass++) for (let q = back ? 3.5 : -3; q < (back ? 9 : 3); q += 0.5) for (let i = 1; i < n; i += 0.5) {
-        const c0 = (Math.floor(q) + N) % N, c1 = (c0 + 1) % N, fc = q - Math.floor(q), i0 = Math.floor(i), fi = i - i0, k = [[c0, i0, (1 - fc) * (1 - fi)], [c1, i0, fc * (1 - fi)], [c0, i0 + 1, (1 - fc) * fi], [c1, i0 + 1, fc * fi]]; E.set(0, 0, 0); let sum = 0; for (const [c, j, w] of k) { E.addScaledVector(now[c][j], w); sum += w * w; }
-        E.sub(p0); const g = E.dot(ax) / len, side = E.x, r = mix(r0, r1, clamp(g, 0, 1)) * across; if (g < 0.05 || g > 1.08 || Math.abs(side) > r) continue; const lack = r * Math.sqrt(1 - (side / r) ** 2) - E.dot(out); if (lack > 0 && lack < 0.35) for (const [c, j, w] of k) now[c][j].addScaledVector(out, lack * w / sum);
+        const c0 = (Math.floor(q) + N) % N, c1 = (c0 + 1) % N, fc = q - Math.floor(q), i0 = Math.floor(i), fi = i - i0; if (own && a[0] === 'u' && mix(long[c0][i0], long[c0][i0 + 1], fi) > len + 0.04) break; const k = [[c0, i0, (1 - fc) * (1 - fi)], [c1, i0, fc * (1 - fi)], [c0, i0 + 1, (1 - fc) * fi], [c1, i0 + 1, fc * fi]]; E.set(0, 0, 0); let sum = 0; for (const [c, j, w] of k) { E.addScaledVector(now[c][j], w); sum += w * w; }
+        E.sub(p0); const g = E.dot(ax) / len, side = E.x, r = mix(r0, r1, clamp(g, 0, 1)) * across; if (g < 0.05 || g > 1.08 || Math.abs(side) > r) continue; const lack = r * Math.sqrt(1 - (side / r) ** 2) - E.dot(out); if (lack > 0 && lack < (own ? 0.2 : 0.35)) for (const [c, j, w] of k) now[c][j].addScaledVector(out, lack * w / sum);
       }
     }
   }
@@ -73,7 +73,7 @@ export function createLongSkirt({ bones, at, group }, waist, rows, { across = 1 
         const least = seat?.pose === 'kneel' ? mix(LOW, POOL + 0.02 * Math.max(0, Math.cos(A[c])) ** 2 - 0.024 * (i / n) ** 4, k) : LOW; if (p.y < least) { const lack = least - p.y; p.y = least; p.x += sn * lack * 0.5; p.z += cs * lack * 0.5; }
       }
     }
-    if (on) { seat.pose === 'kneel' ? hold(0.12, 0.12) : (hold(0.115, 0.095), hold(0.075, 0.09, 0.09, 0.06, 1)); if (seat.pose === 'kneel') for (let c = 0; c < N; c++) for (let i = 1; i <= n; i++) now[c][i].y = Math.max(now[c][i].y, mix(LOW, POOL + 0.02 * Math.max(0, Math.cos(A[c])) ** 2 - 0.024 * (i / n) ** 4, k)); }
+    if (on) { seat.pose === 'kneel' ? hold(0.12, 0.12) : (hold(0.115, 0.095, 0.09, 0.075, 0, seat.own), hold(0.075, 0.09, 0.09, 0.06, 1)); if (seat.pose === 'kneel') for (let c = 0; c < N; c++) for (let i = 1; i <= n; i++) now[c][i].y = Math.max(now[c][i].y, mix(LOW, POOL + 0.02 * Math.max(0, Math.cos(A[c])) ** 2 - 0.024 * (i / n) ** 4, k)); }
     for (const col of now) for (const p of col) p.sub(hipP).applyQuaternion(back);
     stride(walk);
     for (let c = 0; c < N; c++) for (let i = 1; i <= n; i++) { const b = bones[`skirt${c}_${i}`]; b.position.copy(now[c][i]); basis(now, c, i, b.quaternion).multiply(flat[c][i]); }

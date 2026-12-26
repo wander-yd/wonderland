@@ -1,6 +1,7 @@
 // 捏角色：換頭髮、臉、眼睛、嘴巴和顏色。
 // Hair and faces to choose from: everyone's own, and the plain faces of the base bodies. Any of them fits any head:
 // each skull is measured, and what sits on one is laid on the other. Skin takes the colour of whoever wears the face, hair can be dyed.
+import { readModel } from '../model.js';
 import { CORE, unpack, bytes, text, pack } from './body.js';
 import { PAINTED } from './faces.js';
 import { HAIR_FIT, FACE_FIT } from './look.js';
@@ -35,7 +36,7 @@ const TINTS = {
   cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smooth(0.2, 0.4, r) }, duo: { main: '#e1b8a0', second: '#7f3db2', gain: 1, streak: ([r, , b]) => smooth(0, 0.3, (b - r) / (b + 1e-4)) },
 };
 const base = new URL('../', import.meta.url).href, files = new Map();
-const read = f => { if (!files.has(f)) files.set(f, fetch(base + f + '.json').then(r => { if (!r.ok) throw new Error(`${f}.json ${r.status}`); return r.json(); }).catch(e => { files.delete(f); throw e; })); return files.get(f); };
+const read = f => { if (!files.has(f)) files.set(f, readModel(base + f + '.json').catch(e => { files.delete(f); throw e; })); return files.get(f); };
 const lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, gam = v => v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055, hex = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255));
 const LIN = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255)), GAM = Uint8ClampedArray.from({ length: 4097 }, (_, i) => Math.round(gam(i / 4096) * 255)), smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 

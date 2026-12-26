@@ -1,13 +1,14 @@
 // 把照某人做的衣服，改到另一個人合身。
 // Alters an outfit that was modelled on one figure so that it fits another. Every corner keeps its distance from the body:
 // it is measured against the body it was made on (from), and put at the same place on the other one (to).
+import { readModel } from '../model.js';
 import { raw } from '../bytes.js';
 import { BODIES } from './bodies.js';
 import { bodyOf, clamp, ease, mix } from './tailor.js';
 
 const V = b => ({ x: b[0], y: b[1], z: b[2] });
 const CORE = /^(hips|spine|chest|neck|head|(shoulder|upperArm|lowerArm|hand|upperLeg|lowerLeg|foot|toe)[LR])$/, base = new URL('../', import.meta.url).href;
-const files = new Map(), read = f => { if (!files.has(f)) files.set(f, fetch(base + f + '.json').then(r => { if (!r.ok) throw new Error(`${f}.json ${r.status}`); return r.json(); }).catch(e => { files.delete(f); throw e; })); return files.get(f); };
+const files = new Map(), read = f => { if (!files.has(f)) files.set(f, readModel(base + f + '.json').catch(e => { files.delete(f); throw e; })); return files.get(f); };
 
 // Scales what lies inside the body with it; what stands off it keeps its distance.
 const grow = (x, z, w, d, w1, d1) => { const r = Math.hypot(x / w, z / d); return r <= 1 ? [x / w * w1, z / d * d1] : [x / r / w * w1 + x - x / r, z / r / d * d1 + z - z / r]; };

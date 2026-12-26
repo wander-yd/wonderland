@@ -2,7 +2,7 @@
 // The ways the game room can look, in the order the little plaque turns through them.
 // The first one is what you get until you choose. Same exports as src/room/styles.js.
 // 可以改：第一個是預設的佈置，把想要的移到最前面就好。id 要和檔名一樣。已經選過的人，瀏覽器記住的優先。
-export const styles = [{ id: 'billiards', zh: '撞球室' }, { id: 'arcade', zh: '電子遊樂場' }, { id: 'esports', zh: '電競房' }, { id: 'tabletop', zh: '桌遊室' }];
+export const styles = [{ id: 'billiards', zh: '撞球室' }, { id: 'arcade', zh: '電子遊樂場' }, { id: 'esports', zh: '電競房' }, { id: 'lounge', zh: '影音休息室' }, { id: 'tabletop', zh: '桌遊室' }];
 export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light, dim: () => import(`./${id}-off.js`) }));
 
 const KEY = 'wonderland:game-room';
