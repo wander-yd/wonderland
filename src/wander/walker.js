@@ -39,7 +39,7 @@ const EASY = new Set(['jacket', 'coat', 'knit', 'pyjamas', 'apron']), easy = w =
 
 export async function createWander(world, calm = 1, shape = null) {
   const base = new URL('./', import.meta.url).href;
-  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit);
+  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit, motion);
   let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.
   const keep = side => (p, i) => {

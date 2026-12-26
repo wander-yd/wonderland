@@ -10,8 +10,9 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (
 const turn = a => Math.atan2(Math.sin(a), Math.cos(a)), SIDES = [['L', 1], ['R', -1]];
 
 // How far each of these may differ between people. Wander's numbers are the default; the others keep theirs in MANNER in their own files.
+// kneeUp: how much higher the hands lie on the knees when crouching. chestOut: how much further from the chest a gesture keeps them. lapThick: how thick the cloth on the lap is; the hands lie flatter on it. Thick clothes need both (src/wardrobe/reach.js).
 export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick: 0.17, swing: 1, crouch: 0.012,
-  heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
+  heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, kneeUp: 0, chestOut: 0, lapThick: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
 
 export function createMotion({ group, bones, at }, ground, manner = {}) {
   const M = { ...MANNER, ...manner }, X = V(1, 0, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ma = new THREE.Matrix4();
@@ -243,15 +244,15 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       if (easy > 0.01 || flat) {                             // hands on the knees, or on the floor ahead
         const o = [up, lo, hand].map(b => b.quaternion.clone()); let spot, bend;
         if (flat) { const q = flat.hand(j); spot = V(q.x, q.y, q.z + pel.z); bend = V(j * 0.75, -0.75, -0.45); }
-        else { spot = bones['lowerLeg' + s].position.clone().applyQuaternion(bones['upperLeg' + s].quaternion).add(bones['upperLeg' + s].position).applyMatrix4(bones.hips.matrix).add(V(j * 0.02, 0.075, -0.01).multiplyScalar(size)); bend = V(j * 0.9, -0.25, -0.5); }
+        else { spot = bones['lowerLeg' + s].position.clone().applyQuaternion(bones['upperLeg' + s].quaternion).add(bones['upperLeg' + s].position).applyMatrix4(bones.hips.matrix).add(V(j * 0.02, 0.075 + M.kneeUp, 0.25 * M.kneeUp - 0.01).multiplyScalar(size)); bend = V(j * 0.9, -0.25, -0.5); }
         sh.updateMatrix(); spot.applyMatrix4(toChest).applyMatrix4(sh.matrix.clone().invert()); solve(up, lo, arms[s], spot, V(0, 0, -1), bend.normalize().applyQuaternion(chestQ));
-        hand.rotation.set((flat ? 4 : 30) * D, -j * M.palm * D, 0, 'ZXY'); const w3 = flat ? flat.plant : easy; [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, w3)); });
+        hand.rotation.set((flat ? 4 : 30 - 40 * smooth(M.kneeUp, 0, 0.1) - 15 * smooth(M.kneeUp, 0.1, 0.18)) * D, -j * M.palm * D, 0, 'ZXY'); const w3 = flat ? flat.plant : easy; [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, w3)); });
       }
       if (k > 0) {
         const o = [up, lo, hand].map(b => b.quaternion.clone()), kn = smooth(k, 0.3, 1), lap = lie ? V(j * mix(0.2, 0.075, lie), pel.y + 0.15, pel.z - 0.15) : V(j * M.lapOut, pel.y + mix(seat?.pose === 'kneel' ? M.kneelUp ?? M.lapUp : M.lapUp, 0.12, low) + j * M.lapOver, pel.z + mix(M.lapAhead, 0.2, low)), elbow = lie ? V(j * 1, -0.35, 0.35) : V(j * 0.75, -0.2, -0.7);
         if (over0) { const a = over0 * D, up0 = 0.13 * size, out0 = 0.155 * size; lap.lerp(V(j * 0.075 * size, pel.y + up0 * Math.cos(a) + out0 * Math.sin(a), pel.z - up0 * Math.sin(a) + out0 * Math.cos(a)), kn); elbow.lerp(V(j * 0.9, -0.5 * Math.cos(a) - 0.1, 0.5 * Math.sin(a) - 0.35), kn); }      // the hands lie on the belly
         sh.updateMatrix(); const target = lap.applyMatrix4(toChest).applyMatrix4(sh.matrix.clone().invert()), bend = elbow.normalize().applyQuaternion(chestQ);
-        solve(up, lo, arms[s], target, V(0, 0, -1), bend); hand.rotation.set(lie || over0 ? -10 * D : M.handSit * D, lie ? 0 : -j * M.palm * D, lie ? 0 : j * (M.handOut - j * M.handOver) * D, 'ZXY');
+        solve(up, lo, arms[s], target, V(0, 0, -1), bend); hand.rotation.set(lie || over0 ? -10 * D : (M.handSit - 40 * smooth(M.lapThick, 0.02, 0.09)) * D, lie ? 0 : -j * M.palm * D, lie ? 0 : j * (M.handOut - j * M.handOver) * D, 'ZXY');
         [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, kn)); });
       }
     }

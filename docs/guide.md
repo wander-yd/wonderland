@@ -172,6 +172,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `outfits.js` 是全部服裝的清單。六套是用程式裁的，五套原本是照某一位角色做的。
 - `tailor.js` 按穿的人的身材裁布，`paint.js` 畫花紋，`refit.js` 把別人的衣服改到合身。
 - `closet.js` 負責穿上去，`pieces.js` 處理混搭，`resize.js` 處理放大縮小。
+- `reach.js` 讓手不會陷進厚衣服：每位角色、每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。改完跑 `node tests/hands.mjs`。
 - `under.js` 是打底的衣服，讓角色永遠不會沒穿。
 - `brought.js` 和 `open.js` 讓玩家匯入自己的衣服。
 
@@ -237,6 +238,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
+| 手陷進衣服，或浮在衣服上面 | `src/wardrobe/reach.js` | 那位角色、那套衣服的一行數字 | |
 | 衣服的顏色和剪裁 | `src/wardrobe/outfits.js` | 那套衣服的函式，例如 `knit` | |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
@@ -352,6 +354,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
+| `hands` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `pose` `life` | 姿勢、日常 |
 | `game` `roll` `kitchen` `house` `lamps` `mirror` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子 |
 | `guest` | 上傳的模型 |
