@@ -26,7 +26,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 |---|---|
 | `npm test` | 跑全部測試：每個房間走一遍、每個座位坐一次、每個角色動一動 |
 | `node tests/words.mjs` | 只跑一個測試，這個是檢查文字有沒有漏翻譯 |
-| `npm run bake` | 重新計算燈光，約一分鐘。改了牆、家具位置或燈之後要跑 |
+| `npm run bake` | 重新計算燈光，約四分鐘。改了牆、家具位置或燈之後要跑 |
 
 測試失敗時怎麼讀，寫在[講解的這一節](docs/guide.md#怎麼看測試的錯誤)。
 
@@ -39,7 +39,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
 | `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
 | `src/room/` `src/daisy/` `src/meta/` `src/game/` | 四個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室） |
-| `src/kitchen/` `src/festive/` | 廚房、節日裝飾 |
+| `src/kitchen/` `src/festive/` `src/lamps/` | 廚房、節日裝飾、開關燈 |
 | `src/maker/` `src/bases/` | 捏角色、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |

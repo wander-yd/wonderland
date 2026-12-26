@@ -97,13 +97,15 @@ flowchart LR
 
 ## 燈光
 
-燈光是**事先算好**的，叫「烘焙」（bake）。`tools/bake.mjs` 算出每一點有多亮，存進 `src/light-data.js` 和各房間的 `…-light.js`。這樣手機也跑得動。
+燈光是**事先算好**的，叫「烘焙」（bake）。`tools/bake.mjs` 算出每一點有多亮，存進 `src/light-data.js`、`src/lamps/` 和各房間的 `…-light.js`。這樣手機也跑得動。
 
-所以，改了牆、家具的位置或大小、燈的位置或亮度之後，要跑 `npm run bake`。沒跑的話，光影會對不上，測試也會說 `the light is out of date`。只改家具的**顏色**不用跑，頂多是它反射到旁邊的一點顏色還是舊的。改燈光本身的顏色要跑，但測試不會提醒你。
+所以，改了牆、家具的位置或大小、燈的位置或亮度之後，要跑 `npm run bake`，大約四分鐘。沒跑的話，光影會對不上，測試也會說 `the light is out of date`。只改家具的**顏色**不用跑，頂多是它反射到旁邊的一點顏色還是舊的。
 
 `…-light.js` 是電腦產生的，不要用手改。
 
-`src/layout.js` 的 `lamps` 是公用空間的燈，`p` 是亮度，`k` 是燈的樣子。壁爐是 `fire`。四個可換佈置的房間，燈寫在各自的佈置檔裏。
+`src/layout.js` 的 `lamps` 是公用空間的燈，`p` 是亮度，`k` 是燈的樣子。壁爐是 `fire`。`s` 是這盞燈歸哪個開關管，開關的清單是同一個檔案裏的 `switches`。四個可換佈置的房間，燈寫在各自的佈置檔裏。
+
+`src/lamps/` 讓你在屋子裏開關燈。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 決定，改了也要烘焙。
 
 如果只想讓整個畫面亮一點，不用改程式：選單 > 設定 > 畫面有亮度。
 
@@ -112,7 +114,7 @@ flowchart LR
 | 資料夾 | 房間 | 佈置 |
 |---|---|---|
 | `src/room/` | Lotus 的房間 | `study`、`water`、`snow` |
-| `src/daisy/` | Daisy 的房間 | `window`、`den`、`boxbed` |
+| `src/daisy/` | Daisy 的房間 | `den`、`boxbed`、`window` |
 | `src/meta/` | Metachan 的房間 | `halo`、`orbit`、`maple` |
 | `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`tabletop` |
 
@@ -215,7 +217,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 家具位置、大小 | `src/layout.js` | `furniture`，座位在 `seats` | 要 |
 | 公用空間的燈 | `src/layout.js` | `lamps` 的 `p` | 要 |
 | 壁爐的亮度 | `src/layout.js` | `fire` 的 `p` | 要 |
-| 所有燈的顏色 | `src/light.js` | `LAMP`，火光是 `FIRE` | 要 |
+| 哪些燈一起開關 | `src/layout.js` | `switches`，和燈的 `s` | 要 |
+| 關燈後有多暗 | `src/lamps/mix.js` | `EYES` | 要 |
 | 木頭、布料的顏色 | `src/house.js` | 開頭的 `C` | |
 | 木紋、石紋 | `src/paint.js` | | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
@@ -285,6 +288,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 | `404`、`Failed to load resource` | 檔案不見了，或檔名、大小寫不對 |
 | `wander stayed away` | 這位角色載入失敗，所以沒出現。看它上面那條 404 或錯誤 |
 | 沒有錯誤，但改了沒變化 | 瀏覽器用了舊檔，按 Ctrl+F5；或者改錯了 `house-…` 資料夾；或者瀏覽器記住了舊設定 |
+| 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 佈置 > 全部開燈 |
 | 光影怪怪的 | 忘了 `npm run bake` |
 
 **第二步，縮小範圍。** 一次只改一件事，改完就看。不確定是哪個修改弄壞的，就還原一半，再看壞不壞。
@@ -344,7 +348,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `pose` `life` | 姿勢、日常 |
-| `game` `kitchen` `house` `mirror` | 遊戲室、廚房、裝飾和影子、鏡子 |
+| `game` `kitchen` `house` `lamps` `mirror` | 遊戲室、廚房、裝飾和影子、燈、鏡子 |
 | `guest` | 上傳的模型 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
 
