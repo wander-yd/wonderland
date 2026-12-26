@@ -36,6 +36,7 @@ export function drawKitchen({ scene, world, house, sharp }) {
     group, mixes,
     detail: on => { small.visible = on; }, relief: on => { relief.value = on ? 1 : 0; },
     fridge: {
+      box: [fridge.hinge[0], 0, fridge.hinge[2], 2 * fridge.front[0] - fridge.hinge[0], 1.8, fridge.front[1] + 0.03],
       set, get open() { return want === 1; },
       inReach: p => p.z > fridge.front[1] && p.x > 12 && far(p) < REACH,
       toggle: () => { want = 1 - want; },

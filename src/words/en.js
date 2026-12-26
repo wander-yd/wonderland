@@ -86,6 +86,7 @@ export default {
   '不支援 KTX2 貼圖，請匯出成 PNG、JPG 或 WebP 貼圖': 'KTX2 textures aren’t supported. Please export them as PNG, JPG or WebP', '檔案裏沒有模型': 'There is no model in the file',
 
   // The guide
+  '互動': 'Interact', '用滑鼠點': 'Click things', '直接點東西': 'Tap things', '燈、開關、椅子、電視、冰箱': 'Lamps, switches, chairs, the TV, the fridge', '打開互動選單': 'Open their menu', '走近後按 T，或點對方': 'Walk up and press T, or click them', '走近後點對方': 'Walk up and tap them', '換這個房間的佈置': 'Change this room’s look', '點門邊牆上的小圖示': 'The small icons on the wall by the door',
   '或方向鍵': 'or the arrow keys', '左手拖曳': 'Drag on the left', '走近椅子或床': 'Beside a chair or bed', '或右上角的三條線': 'or the lines at the top right', '右上角': 'At the top right', '移動': 'Move',
   '按住再走': 'Hold it and walk', '再按一次起來': 'Again to get up', '或直接走開': 'or just walk away', '在地板沙發上滾': 'Roll on the floor sofa', '先躺下': 'Lie down first', '看': 'Look',
   '右邊用兩指': 'Two fingers on the right', '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',

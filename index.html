@@ -41,7 +41,7 @@ kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5p
 #stick i{position:absolute;inset:28px;border-radius:50%;background:#fff}
 #help{position:fixed;left:50%;bottom:var(--below);translate:-50% 0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 180px);transition:opacity .8s 2s;pointer-events:none;color:#fff;text-align:center}
 #help span{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;background:rgba(43,39,35,.82)}#help.gone{opacity:0}.menu #help{display:none}
-.photo :is(#where,#plan,#dock,#moves,#acts,#help,#keys,#menu,#stage,#frame,.grips){display:none!important}
+.photo :is(#where,#plan,#dock,#moves,#acts,#beside,#aim,#help,#keys,#menu,#stage,#frame,.grips){display:none!important}
 #tip{position:fixed;left:50%;bottom:max(40px,calc(env(safe-area-inset-bottom) + 24px));translate:-50% 0;width:max-content;max-width:calc(100% - 40px);padding:10px 18px;border-radius:14px;background:rgba(43,39,35,.82);color:#fff;text-align:center;pointer-events:none;transition:opacity .5s}#tip.gone{opacity:0;transition:none}.photo #tip.gone{transition:opacity .5s}
 #loading{position:fixed;inset:0;z-index:2;background:#1d2736;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;font-size:16px;color:#fff;text-align:center}
 #loading b{font-size:30px;letter-spacing:.02em}#loading i{width:180px;height:4px;border-radius:2px;background:#fff3;overflow:hidden}#loading i::after{content:"";display:block;height:100%;border-radius:2px;background:#f2b872;transform-origin:left;transform:scaleX(calc(.08 + .92*var(--done,0)));transition:transform .3s}#loading.lost i{display:none}
@@ -70,7 +70,10 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 .inline{display:flex;align-items:center;justify-content:space-between;gap:12px}.inline>legend{float:left;margin:0;min-width:0}.inline>.pick{flex:0 1 210px}.inline>.pick span{padding:0 6px;text-align:center;line-height:1.2}
 .pick{display:flex;padding:3px;border-radius:12px;background:var(--soft)}.pick label,.cards label{flex:1;position:relative;cursor:pointer}
 fieldset>.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.many>button{min-height:44px;padding:4px 6px;line-height:1.25}.many>[aria-pressed=true]{background:var(--brick);color:#fff}
-#meet{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:100%}#meet[hidden]{display:none}
+/* The menu beside someone (src/beside.js), and the frame round what the pointer is on (src/point.js) */
+#beside{position:fixed;padding:5px;border-radius:16px;background:var(--glass);box-shadow:0 2px 14px #0006}#beside[hidden],#meet[hidden]{display:none}#meet{display:grid;gap:2px}
+#meet button{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:11px;background:none;color:#fff;white-space:nowrap}#meet button[hidden]{display:none}#meet .icon{width:20px;height:20px}#meet kbd{margin-left:auto;background:#fff3}
+#aim{position:fixed;box-sizing:border-box;border:2px solid #fff;border-radius:12px;opacity:0;pointer-events:none;box-shadow:0 0 12px #ffdca5aa,inset 0 0 12px #ffdca566;transition:opacity .2s}#aim.on{opacity:.85}#aim span{position:absolute;left:50%;top:calc(100% + 6px);translate:-50% 0;padding:3px 10px;border-radius:12px;background:var(--glass);color:#fff;font-size:13px;white-space:nowrap}#aim.word{border-color:#0000;box-shadow:none}#aim.word span{top:auto;bottom:calc(100% + 2px)}
 .pick input,.cards input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .pick span{display:grid;place-items:center;min-height:42px;border-radius:10px;white-space:nowrap}.pick:not(.many) span{white-space:normal;text-align:center;line-height:1.2;padding:0 4px}
 .pick.many{flex-wrap:wrap;gap:6px;padding:0;background:none}.pick.many label{flex:0 0 auto}.pick.many span{min-width:48px;padding:0 14px;border-radius:22px;background:var(--soft);font-size:15px}
@@ -125,10 +128,10 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 /* The first visit: which thumb does what, shown where the thumbs are */
 #help{left:0;right:0;translate:none;width:auto;max-width:none;bottom:200px;gap:0}#help span{flex-direction:column;gap:6px;width:42%;margin:0 4%;font-size:15px}#help .icon{width:34px;height:34px}#help .more{width:auto;margin-top:12px;font-size:14px;flex-direction:row}}
 @media(pointer:coarse) and (max-height:480px){#moves button{width:46px;height:46px}#help{bottom:auto;top:96px}}
-@media(prefers-reduced-motion:reduce){#help,#veil,#where,#plan,#dock,#meet{transition:none}#loading i::after{transition:none}}
+@media(prefers-reduced-motion:reduce){#help,#veil,#where,#plan,#dock,#greet,#beside{transition:none}#loading i::after{transition:none}}
 
 /* While you walk or look round, only the picture (src/clear.js) */
-#where,#plan,#dock,#meet{transition:opacity .3s}.clear :is(#where,#plan,#dock,#meet):not(:focus-visible,:has(:focus-visible)){opacity:0;pointer-events:none}.clear #meet:not(:has(:focus-visible)) button{pointer-events:none}#help.gone{transition:opacity .4s .5s}
+#where,#plan,#dock,#beside{transition:opacity .3s}.clear :is(#where,#plan,#dock,#greet,#beside):not(:focus-visible,:has(:focus-visible)){opacity:0;pointer-events:none}.clear #beside:not(:has(:focus-visible)) button{pointer-events:none}#help.gone{transition:opacity .4s .5s}
 </style>
 </head>
 <body>
@@ -147,7 +150,9 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 </div>
 <section id="menu" data-t-label="選單" hidden></section>
 <div id="veil"></div>
-<div id="acts"><div id="meet" hidden><button id="wave" hidden><span></span><kbd>1</kbd></button><button id="talk" hidden><span></span><kbd>2</kbd></button><button id="hug" hidden><span></span><kbd>3</kbd></button><button id="along" hidden><span></span><kbd>4</kbd></button></div><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
+<div id="aim" aria-hidden="true"><span></span></div>
+<div id="acts"><button id="greet" hidden><span></span><kbd>T</kbd></button><button id="swap" hidden><span></span><kbd>E</kbd></button><button id="rest" hidden><span></span><kbd>F</kbd></button></div>
+<div id="beside" hidden><div id="meet" hidden><button id="wave" data-icon="hand" hidden><span></span><kbd>1</kbd></button><button id="talk" data-icon="chat" hidden><span></span><kbd>2</kbd></button><button id="hug" data-icon="heart" hidden><span></span><kbd>3</kbd></button><button id="along" data-icon="steps" hidden><span></span><kbd>4</kbd></button></div></div>
 <div id="help" role="status"></div>
 <section id="keys" data-t-label="所有按鍵" hidden></section>
 <div id="tip" class="gone" role="status"></div>

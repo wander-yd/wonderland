@@ -4,7 +4,7 @@
 //   { what: '跳', keys: '空白鍵', touch: '@jump', note: '…' }
 //
 // keys and touch are what to press: keys with spaces between, or @name for a drawing from icons.js. Leave one out where that device has no such thing.
-// note is a few words under the name; tapNote is said on touch screens instead. not: 'lumo' or only: 'lumo' is for controls that differ for one character.
+// note is a few words under the name; tapNote (and tapWhat for the name) is said on touch screens instead. not: 'lumo' or only: 'lumo' is for controls that differ for one character.
 import { t, language } from './words.js';
 import { icon } from './icons.js';
 
@@ -31,16 +31,19 @@ const GROUPS = [
     { what: '平面圖', keys: 'M', touch: '@map' },
   ]],
   ['和別人', [
-    { what: '揮手', keys: '1', touch: '@hand', note: '走近對方' },
+    { what: '打開互動選單', keys: 'T @click', touch: '@tap', note: '走近後按 T，或點對方', tapNote: '走近後點對方' },
+    { what: '揮手', keys: '1', touch: '@hand' },
     { what: '聊天', keys: '2', touch: '@chat', not: 'lumo' },
     { what: '擁抱、摸摸', keys: '3', touch: '@heart', not: 'lumo' },
     { what: '摸摸', keys: '3', touch: '@heart', only: 'lumo' },
     { what: '跟我來', keys: '4', touch: '@steps', note: '再按一次就不用跟了' },
   ]],
   ['房間和家具', [
+    { what: '用滑鼠點', keys: '@click', touch: '@tap', note: '燈、開關、椅子、電視、冰箱', tapWhat: '直接點東西', tapNote: '燈、開關、椅子、電視、冰箱' },
     { what: '開關燈', keys: 'E', touch: '@lamp', note: '走近燈或牆上的開關' },
     { what: '打開冰箱', keys: 'E', touch: '@fridge', note: '在廚房' },
     { what: '換衣服', keys: 'E', touch: '@hanger', note: '在二樓的衣帽間' },
+    { what: '換這個房間的佈置', keys: '@click', touch: '@tap', note: '點門邊牆上的小圖示' },
     { what: '換電視節目', keys: 'E', touch: '@tv', note: '遊戲室擺成電視房時' },
   ]],
   ['創作和拍照', [
@@ -64,7 +67,7 @@ export function addGuide({ menu, hint, sheet, who = () => null, free = () => tru
   const device = matchMedia('(pointer:coarse)').matches; let touch = device;
   const press = row => touch ? row.touch : row.keys, fits = row => press(row) && row.not !== who() && (!row.only || row.only === who());
   const caps = row => make('span', 'caps', ...press(row).split(' ').map(cap));
-  const name = row => { const note = touch && row.tapNote || row.note; return make('span', 'what', t(row.what), ...(note ? [make('small', '', t(note))] : [])); };
+  const name = row => { const note = touch && row.tapNote || row.note; return make('span', 'what', t(touch && row.tapWhat || row.what), ...(note ? [make('small', '', t(note))] : [])); };
   const first = () => make('div', 'first', ...FIRST.map(row => { const e = make('div', 'card', caps(row), name(row)); if (press(row) === 'W A S D') e.classList.add('cross'); return e; }));
   const groups = () => GROUPS.map(([zh, rows]) => make('section', 'group', make('h3', '', t(zh)), ...rows.filter(fits).map(row => make('div', 'way', name(row), caps(row)))));
 

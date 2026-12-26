@@ -12,7 +12,7 @@ export function addLife({ menu, life, people, who, focus, posing = () => false }
   function offer() {
     const { near: by, can } = life, near = posing() ? null : by, talking = !!life.talking;
     const text = { wave: near && can.wave && !talking && !life.busy ? t('揮手') : '', talk: talking ? t('結束聊天') : near && can.chat && !life.busy ? t('聊天') : '', hug: !near || life.busy ? '' : can.stroke ? t('摸摸') : can.hug ? t('擁抱') : '', along: !near || life.busy || talking ? '' : habits.mode(near.id) === 'follow' ? t('不用跟了') : t('跟我來') };
-    const now = JSON.stringify(text); if (now === shown) return; shown = now; for (const k in buttons) { buttons[k].hidden = !text[k]; buttons[k].firstElementChild.textContent = text[k]; } row.hidden = !Object.values(text).some(Boolean);
+    const now = JSON.stringify(text); if (now === shown) return; shown = now; for (const k in buttons) { buttons[k].hidden = !text[k]; buttons[k].querySelector('span').textContent = text[k]; } row.hidden = !Object.values(text).some(Boolean);
   }
   language.follow(() => { shown = ''; });
 
