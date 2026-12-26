@@ -1,4 +1,5 @@
 // Lumo at home: his mind (mind.js) says where he is and what he does, move.js moves his body, and this file lights and draws him.
+import { feel as feelSky } from '../sky/sky.js';
 import { readModel } from '../model.js';
 import * as THREE from 'three';
 import { turn } from '../turns.js';
@@ -32,6 +33,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
         const e = tracer.lamp([x, y, z], null, s); if (!e) continue;
         sum.r += e * c[0]; sum.g += e * c[1]; sum.b += e * c[2]; way.set(s.x - x, s.y - y, s.z - z).normalize(); dir.addScaledVector(way, e);
       }
+      feelSky(tracer, [x, y, z], sum, dir);
       const grey = sum.r * 0.3 + sum.g * 0.59 + sum.b * 0.11, bright = Math.min(0.62, 0.22 + 0.36 * grey);     // warm, but still his own pink
       sum.multiplyScalar(1 / grey).lerp(new THREE.Color(1, 0.91, 0.91), 0.62).multiplyScalar(bright); dir.normalize();
     }

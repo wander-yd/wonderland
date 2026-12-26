@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { PAINT, fill, noise, rnd } from './paint.js';
 import { later } from './painting.js';
+import { FULL } from './sky/sun.js';
 
 const N = 256, canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const show = (d, w, h) => { const c = canvas(w, h); c.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); return c; };
@@ -30,13 +31,18 @@ function picture() {                                  // hills, pines and a lake
 const DRAWN = { books, picture };                   // drawn at once, with a brush
 
 export const clock = { flicker: { value: 1 }, dots: { value: 1 } };     // dots: how large soft points are drawn, for a picture of another size than the screen
+// The time of day (src/sky/sky.js). sky, morning and noon: what the open sky and the sun add to the baked light, which is that of dusk. pane: how bright a window is.
+export const daylight = { sky: { value: new THREE.Vector3() }, morning: { value: new THREE.Vector3() }, noon: { value: new THREE.Vector3() }, pane: { value: new THREE.Vector3(1, 1, 1) } };
+export const DAY = { vertex: 'attribute vec4 day; varying vec3 vDay;', read: 'vDay = day.xyz;', fragment: 'varying vec3 vDay; uniform vec3 daySky, dayMorning, dayNoon, dayPane;',
+  add: `{ vec3 d = vDay * vDay * ${FULL.toFixed(1)}; e.rgb = max(vec3(0.0), e.rgb + d.x * daySky + d.y * dayMorning + d.z * dayNoon); }`,
+  uniforms(s) { s.uniforms.daySky = daylight.sky; s.uniforms.dayMorning = daylight.morning; s.uniforms.dayNoon = daylight.noon; s.uniforms.dayPane = daylight.pane; } };
 // Reads the baked light: three parts lamp and sky colour, one part fire.
 export function lit(material, range) {
   material.onBeforeCompile = s => {
-    s.uniforms.flicker = clock.flicker;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; varying vec4 vLight;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLight; uniform float flicker;')
-      .replace('#include <color_fragment>', `#include <color_fragment>\nvec4 e = vLight * vLight * ${range.toFixed(1)};\ndiffuseColor.rgb *= e.rgb + e.a * flicker * vec3(1.0, 0.45, 0.17);`);
+    s.uniforms.flicker = clock.flicker; DAY.uniforms(s);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; varying vec4 vLight; ' + DAY.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; ' + DAY.read);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLight; uniform float flicker; ' + DAY.fragment)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nvec4 e = vLight * vLight * ${range.toFixed(1)}; ${DAY.add}\ndiffuseColor.rgb *= e.rgb + e.a * flicker * vec3(1.0, 0.45, 0.17);`);
   };
   return material;
 }
