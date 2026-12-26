@@ -22,7 +22,7 @@ export default {
   '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
 
   // Making a character
-  '誰': 'Who', '變成這個角色': 'Become this character', '看哪裏': 'Look at', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
+  '誰': 'Who', '變成這個角色': 'Become this character', '看哪裏': 'Look at', '改哪裏': 'Change', '身材': 'Body', '頭髮': 'Hair', '衣服': 'Clothes', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
   '身高': 'Height', '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
   '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
   '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '上下移動': 'Up, down', '左右移動': 'Left, right', '前後移動': 'Front, back', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '轉向': 'Turn', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',

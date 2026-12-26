@@ -183,7 +183,7 @@ async function changeNear() {
 // One key and one button for whatever is within reach: the fridge, or the thing that changes a room.
 const byFridge = () => !rest.seat && fridge.inReach(player);
 const byClothes = () => !rest.seat && byCloset(player);
-function useThing() { if (byFridge()) fridge.toggle(); else if (byClothes()) wardrobe.open(); else changeNear(); }
+function useThing() { if (byFridge()) fridge.toggle(); else if (byClothes()) { maker.clothes(); wardrobe.open(); } else changeNear(); }
 swapButton.addEventListener('click', () => { useThing(); view.focus(); });
 function offerSwap() {
   if (turning) return; const r = near(), text = byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : byClothes() ? t('打開衣櫃') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : '';
@@ -248,7 +248,7 @@ const everyone = [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeRead
 // Turns the picture to where the change shows.
 const lookAtMe = what => { camera.yaw = player.facing + (what === 'back' ? Math.PI : 0); camera.pitch = what === 'face' ? 0.02 : 0.1; camera.zoom = what === 'face' ? 0.95 : 2.6; };
 const maker = addMaker({ menu, cast, people: everyone, view: lookAtMe, frame: pull });
-const wardrobe = addCloset({ menu, tab: 'maker', chosen: maker.now, people: everyone });
+const wardrobe = addCloset({ menu, tab: 'maker', chosen: maker.wearing, people: everyone });
 
 let time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
