@@ -16,7 +16,7 @@ window.ready = true;
 // views: [{ pose, yaw, zoom, y, x }]
 // alone: draws the clothes without whoever wears them.
 window.sheet = async ({ who, outfit, views, w = 420, h = 760, plain = false, alone = false }) => {
-  const mix = /=/.test(outfit) && outfit.split(',').map(p => p.split('=')).reduce((m, [k, v]) => { if (isNaN(v)) m[k] = v; else (m.size ??= {})[k] = +v; return m; }, {}), scene = new THREE.Scene(), her = await make[who](mix ? '' : outfit), g = her.group; if (mix) { await her.wear({}); await her.wear(mix); } scene.add(g); g.visible = true; let now = '';
+  const mix = /=/.test(outfit) && outfit.split(',').map(p => p.split('=')).reduce((m, [k, v]) => { if (isNaN(v)) m[k] = v; else (m.size ??= {})[k] = +v; return m; }, {}) || outfit === 'mine' && (await import('../src/wardrobe/pieces.js')).apart('mine'), scene = new THREE.Scene(), her = await make[who](mix ? '' : outfit), g = her.group; if (mix) { await her.wear({}); await her.wear(mix); } scene.add(g); g.visible = true; let now = '';
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: 0xb9b1a8 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; scene.add(floor); floor.visible = !plain; renderer.setClearColor(plain ? 0xe9e1d6 : 0xcfc9c2);
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1, 0.5), new THREE.MeshBasicMaterial({ color: 0x9a8d80 })); scene.add(box); box.visible = false;
   const player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, felt = { sum: new THREE.Color(1, 1, 1), dir: new THREE.Vector3(0.3, 0.6, 0.7) }, eye = new THREE.Vector3(0, 1.4, 3);

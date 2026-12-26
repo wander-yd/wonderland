@@ -32,6 +32,9 @@ export default {
   '星月睡褲': 'Moon and star bottoms', '毛毛拖鞋': 'Fluffy slippers', '酒紅領結': 'Wine-red bow tie', '開襟衫': 'Cardigan', '白襯衫': 'White shirt', '格紋長裙': 'Long plaid skirt', '深色褲襪': 'Dark tights', '瑪莉珍鞋': 'Mary Janes', '亞麻圍裙': 'Linen apron', '格子襯衫': 'Checked shirt', '牛仔褲': 'Jeans', '室內鞋': 'House shoes',
   '蝴蝶配件': 'Butterfly accessories', '觸角細髮箍': 'Thin antenna headband', '黑色頸圈': 'Black choker', '綁帶蝴蝶高跟鞋': 'Laced butterfly heels',
   '大小': 'Size', '高度': 'Tallness', '寬度': 'Width', '長度': 'Length', '袖長': 'Sleeve length', '鬆緊': 'Fit', '寬窄': 'Shoe width', '裁短': 'Crop', '上下移動': 'Move up or down', '左右移動': 'Move sideways', '前後移動': 'Move forward or back', '左右轉': 'Turn', '傾斜': 'Tilt', '前後傾': 'Lean',
+  '匯入衣服': 'Bring your own clothes', '這件衣服穿在': 'Wear this as', '移除這件衣服': 'Remove this piece', '我的衣服': 'My clothes', '可用 .fbx、.glb、.vrm、.zip 或 .unitypackage，貼圖可以一起選。衣服只存在這個瀏覽器，不會傳到網上。': 'Takes .fbx, .glb, .vrm, .zip or .unitypackage. You can pick its pictures along with it. The clothes stay in this browser and are not sent anywhere.',
+  '檔案裏沒有 .glb、.vrm 或 .fbx 模型': 'There is no .glb, .vrm or .fbx model in the file', '這個檔案沒有骨架，衣服要連着人形骨架匯出，才知道穿在哪裏': 'This file has no skeleton. Export the clothes together with a human skeleton, so that we know where they go', '認不出這件衣服的骨架，請用人形骨架匯出': 'The skeleton of these clothes was not recognised. Please export them with a human skeleton',
+  '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',

@@ -13,7 +13,7 @@ let serial = 0;
 
 const KINDS = {
   pictures(item, act, name) {
-    const cards = make('div', { className: item.tall ? 'cards tall' : 'cards' }), box = make('fieldset', {}, say(make('legend'), item.zh), cards), all = () => typeof item.options === 'function' ? item.options() : item.options; let inputs = [], drawn = '';
+    const cards = make('div', { className: 'cards' + (item.tall ? ' tall' : item.small ? ' tall small' : '') }), box = make('fieldset', {}, say(make('legend'), item.zh), cards), all = () => typeof item.options === 'function' ? item.options() : item.options; let inputs = [], drawn = '';
     // Options may be a function, for a list that grows. own: the name is somebody's own, leave it as it is.
     const fill = () => { const list = all(), key = list.map(o => [t(o.zh), o.id, o.pic]).join(); if (key === drawn) return; drawn = key; inputs = list.map(o => make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) })); cards.replaceChildren(...list.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), make('span', { textContent: o.own ? o.zh : t(o.zh) })))); };
     if (item.go) box.append(say(make('button', { type: 'button', onclick: item.go }), '去看看'));

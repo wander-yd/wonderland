@@ -42,7 +42,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 .pick.many{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.pick.many span{display:block;line-height:48px;padding:0 6px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 .pick span{display:grid;place-items:center;min-height:48px;border-radius:10px;white-space:nowrap}
 .cards{display:grid;gap:10px;margin-bottom:10px}.cards img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;outline:3px solid transparent;outline-offset:2px}
-.cards.tall{grid-template-columns:repeat(3,1fr)}.cards.tall img{aspect-ratio:3/5;background:#e9e1d6}.cards.tall span{font-size:14px;text-align:center;padding-inline:0}.cards.tall :checked~span::after{content:none}
+.cards.tall{grid-template-columns:repeat(3,1fr)}.cards.tall img{aspect-ratio:3/5;background:#e9e1d6}.cards.tall span{font-size:14px;text-align:center;padding-inline:0}.cards.tall :checked~span::after{content:none}.cards.small img{aspect-ratio:1}
 .cards :checked~img{outline-color:#a84b2f}.cards span{display:block;padding:6px 2px 2px}.cards :checked~span{color:#a84b2f;font-weight:700}.cards :checked~span::after{content:var(--using)}
 .pick :focus-visible+span,.cards :focus-visible~img{outline:3px solid #2b2723;outline-offset:2px}
 dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,9.2em) minmax(0,1fr);gap:2px 12px;padding:10px 0;border-top:1px solid #2b272322}dl div:first-child{border:0}dt{font-weight:700;grid-row:span 2}dd{margin:0;grid-column:2}

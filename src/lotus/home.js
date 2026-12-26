@@ -9,12 +9,14 @@ import { groundOf } from '../wander/walker.js';
 import { clearBlock, createSeating, createOwnSeat } from '../place.js';
 import { createLotus, OUTFITS } from './lotus.js';
 import { note, recall } from '../wardrobe/pieces.js';
+import { ready as brought } from '../wardrobe/brought.js';
 
 const KEY = 'wonderland:lotus-sits', WEARS = 'wonderland:lotus-wears', FLOOR = FLOOR_Y[1];
 const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
 const worn = () => { try { return recall(localStorage.getItem(WEARS)) ?? OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
 
 export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1 }) {
+  await brought;                                                     // she may have gone to bed in imported clothes
   let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn(), mine = false, folded = 0;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
   const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine ? real(x, z, y) : floor, { wall: (x, z, y) => mine && real.wall(x, z, y) });
