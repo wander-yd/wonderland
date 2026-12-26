@@ -117,6 +117,10 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - Clothes are chosen and sized piece by piece in `src/wardrobe/page.js`, on the same page.
 - `page.js` is the page, `frame.js` the frame that transforms a thing on the picture. `src/bases/` holds the three base bodies.
 - After painting a face again: `python3 tools/face-layers.py <id>` cuts it into blank, eyes and mouth, `node tools/maker-cards.cjs` draws the small pictures. Skin parts keep their names, and a skin part's flat colour is the skin colour.
+- The library beyond the characters' own: hairstyles in `src/maker/hair/`, eyes and mouths in `src/maker/faces/`. Each is fetched only when someone chooses it. `src/maker/CREDITS.md` says where they come from; read the licence inside a file before adding it.
+- To add a hairstyle from a VRoid model: `python3 tools/vroid-hair.py model.vrm <id>`, then put the skull it prints into `HEADS`, the id into `HAIR` and its colours into `TINTS` (`heads.js`). To change or draw one of our own, edit its function in `tools/drawn-hair.py` and run it.
+- To add eyes: `node tools/vroid-eyes.cjs model.vrm <id> <half>` takes them from a VRoid model, `node tools/drawn-eyes.cjs` draws ours (eyes and mouths are a few lines each at its top). Then the id goes into `EYES` or `MOUTHS`.
+- Every new choice also needs its name in `page.js`, its English in `src/words/en.js` and its picture from `node tools/maker-cards.cjs`.
 - Test: `node tests/maker.mjs`.
 
 ## Clothes

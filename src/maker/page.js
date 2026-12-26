@@ -8,7 +8,9 @@ import { HAIR, FACES, EYES, MOUTHS } from './heads.js';
 
 const KNOWN = { bases: Object.keys(BASES), heads: { hair: HAIR, face: FACES, eyes: EYES, mouth: MOUTHS } };
 const picture = (kind, id) => new URL(`./pictures/${kind}-${id}.webp`, import.meta.url).href;
-const NAMES = { wander: 'Wander', lotus: 'Lotus', daisy: 'Daisy', metachan: 'Metachan', a: '素體一', b: '素體二', c: '素體三' }, HAIRS = { wander: '蓬鬆短髮', lotus: '黑長直', daisy: '編髮', metachan: '及腰長髮' };
+const NAMES = { wander: 'Wander', lotus: 'Lotus', daisy: 'Daisy', metachan: 'Metachan', a: '素體一', b: '素體二', c: '素體三',
+  amber: '琥珀', coral: '珊瑚紅', blue: '藍', round: '圓亮', droopy: '下垂', fierce: '銳利', heart: '愛心', dot: '豆豆', smile: '微笑', sad: '難過', open: '張嘴', grin: '露齒笑' }, HAIRS = { wander: '蓬鬆短髮', lotus: '黑長直', daisy: '編髮', metachan: '及腰長髮',
+  shino: '齊劉海長髮', twin: '雙馬尾', cat: '貓耳雙馬尾', short: '俐落短髮', duo: '雙色短髮', curls: '爆炸捲', quiff: '飛機頭', waves: '外翻長髮' };
 const percent = v => Math.round(v * 100) + '%', signed = (v, unit) => (v > 0 ? '+' : '') + Math.round(v * 10) / 10 + unit;
 
 // The look someone was left with. Homes need it before the menu is there.
