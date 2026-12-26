@@ -15,8 +15,14 @@ A walkable 3D house in plain JavaScript modules and three.js. No build step, no 
 
 ## A new character, or a new body for an old one
 - Order: bare body in a plain base layer, bald head and face, hair, clothes one by one, finished still, movement, into the house. The owner looks four times: at the bare body, at the bald head, at the hair, at the finished still. Don't start the next part before the yes.
-- Before each look: `node tools/turnaround.cjs`, then the proportion check against the sheet, as in `docs/guide.md` (加一位角色). For the head also the profile check and `clay.png` (plain grey, no paint): a face that fits from the front can be flat. Always look from the side too. Show the sheet, the last version, this version and both outlines on each other, and name the three worst places.
-- Don't put a difference down to pose: turn the limbs (`--arm`, `--legs`) and measure again. Correct every difference over 5 %, or let the owner decide it. Passing is not approval.
+- First decide, in writing: which picture leads what, and how many heads tall. Compare a character with their own sheet, never with another one's.
+- Before each look, in this order, as in `docs/guide.md` (加一位角色): `node tools/turnaround.cjs`; the outline check in all three views, with the sheet rescaled section by section to the lengths that were decided; for the head also the profile check and the check of the lines inside the outline (jaw, throat). A number over the limit is a fault until it is shown to be something else: don't put it down to pose, clothes or decided lengths, but turn the limbs (`--arm`, `--legs`) or rescale the sheet and measure again.
+- Then have it looked at by somebody who didn't make it (for an AI: a new agent that gets only the sheet and the pictures, not your opinion of them). They list every difference from head to foot. Correct all of them and ask another new one, until only differences are left that you can name and explain.
+- Only then ask the owner, in a message of its own that says a yes is needed: the sheet, the last version and this version, what to look at, and every difference that is left. Passing the checks is not approval. The list of what the checks found is always shown.
+- Rework of a character that exists keeps the same order: body before clothes. Compare each piece of clothing with the last version for width and depth, loose parts hidden, so that nobody grows heavier unnoticed.
+- When a body or head changes: move the features with the skull, and look at sitting, kneeling and walking in every outfit.
+- After the yes: `node tools/approve.mjs <who> <gate> <their message> "<what was shown>"`. Only the owner's own message counts, never another agent's word for it. `tests/approved.mjs` fails while a character's model has no yes. If a pull request fails on it, ask the owner at once; it must never wait unseen. Don't merge it, and don't change the test or the list to get past it.
+- What the owner finds becomes a check or a thing to look at for every character, not only a repair.
 - Sheets stay out of this repository.
 
 ## Files

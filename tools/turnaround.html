@@ -14,15 +14,17 @@ window.load = async (files, arm, legs) => {
   for (const [s, k] of [['L', 1], ['R', -1]]) { fig.bones['upperArm' + s].rotation.z += k * arm; fig.bones['upperLeg' + s].rotation.z += k * legs; fig.bones['foot' + s].rotation.z -= k * legs; }
   fig.group.updateMatrixWorld(true);
 };
-// kind: flat (black on white), look (as it is drawn) or clay (grey, one light from the upper left, the true form without paint or ink).
-const PAINT = { flat: new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }), clay: new THREE.MeshLambertMaterial({ color: 0xc4c4c4, side: THREE.DoubleSide, flatShading: true }) }, lamp = new THREE.DirectionalLight(0xffffff, 2.6), all = new THREE.AmbientLight(0xffffff, 0.7);
-window.shot = ({ hide, kind, yaws, w, h, tall, low }) => {
+// kind: flat (black on white), look (as it is drawn), clay (grey, one light from the upper left, the true form without paint or ink) or depth (how far away, red the coarse part and green the fine one).
+const DEEP = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); DEEP.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(/}\s*$/, 'float d = gl_FragCoord.z * 255.0; gl_FragColor = vec4(floor(d) / 255.0, fract(d), 0.0, 1.0); }'); };
+const PAINT = { flat: new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide }), clay: new THREE.MeshLambertMaterial({ color: 0xc4c4c4, side: THREE.DoubleSide, flatShading: true }), depth: DEEP }, lamp = new THREE.DirectionalLight(0xffffff, 2.6), all = new THREE.AmbientLight(0xffffff, 0.7);
+// up: degrees the camera looks up from below; what lies under `cut` is cut away, or the shoulders would hide the chin.
+window.shot = ({ hide, kind, yaws, w, h, tall, low, up = 0, cut = low }) => {
   const plain = PAINT[kind]; scene.add(lamp, lamp.target, all);
   const names = new Set(), kept = []; fig.group.traverse(o => { if (!o.isMesh) return; names.add(o.name); kept.push([o, o.visible, o.material]); if (hide.includes(o.name) || o.name === 'ink' && (plain || hide.length)) o.visible = false; if (plain) o.material = plain; });
-  r.setPixelRatio(1); r.setSize(yaws.length * w, h); r.setClearColor(kind === 'flat' ? 0xffffff : 0xd4d4d4); r.setScissorTest(false); r.clear(); r.setScissorTest(true);
+  r.clippingPlanes = up ? [new THREE.Plane(new THREE.Vector3(0, 1, 0), -cut)] : []; r.setPixelRatio(1); r.setSize(yaws.length * w, h); r.setClearColor(kind === 'flat' || kind === 'depth' ? 0xffffff : 0xd4d4d4); r.setScissorTest(false); r.clear(); r.setScissorTest(true);
   yaws.forEach((yaw, i) => {
-    const a = yaw * Math.PI / 180, m = tall / h, cam = new THREE.OrthographicCamera(-w * m / 2, w * m / 2, low + tall * 0.97, low - tall * 0.03, 0.1, 20);
-    lamp.position.set(Math.sin(a - 0.8) * 3, 3, Math.cos(a - 0.8) * 3); fig.sun.value.set(Math.sin(a + 0.4) * 0.7, 0.6, Math.cos(a + 0.4) * 0.7).normalize(); cam.position.set(Math.sin(a) * 6, 0, Math.cos(a) * 6); cam.lookAt(0, 0, 0); r.setViewport(i * w, 0, w, h); r.setScissor(i * w, 0, w, h); r.clear(); r.render(scene, cam);
+    const a = yaw * Math.PI / 180, m = tall / h, cam = up ? new THREE.OrthographicCamera(-w * m / 2, w * m / 2, tall / 2, -tall / 2, 4, 8) : new THREE.OrthographicCamera(-w * m / 2, w * m / 2, low + tall * 0.97, low - tall * 0.03, 4, 8), e = up * Math.PI / 180, mid = up ? low + tall * 0.47 : 0;
+    lamp.position.set(Math.sin(a - 0.8) * 3, up ? -4 * Math.sin(up * Math.PI / 180) : 3, Math.cos(a - 0.8) * 3); fig.sun.value.set(Math.sin(a + 0.4) * 0.7, 0.6, Math.cos(a + 0.4) * 0.7).normalize(); cam.position.set(Math.sin(a) * Math.cos(e) * 6, mid - Math.sin(e) * 6, Math.cos(a) * Math.cos(e) * 6); cam.lookAt(0, mid, 0); r.setViewport(i * w, 0, w, h); r.setScissor(i * w, 0, w, h); r.clear(); r.render(scene, cam);
   });
   const url = document.getElementById('c').toDataURL('image/png'); for (const [o, v, mat] of kept) { o.visible = v; o.material = mat; } return { url, names: [...names] };
 };
