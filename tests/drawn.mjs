@@ -1,4 +1,4 @@
-// node tests/left-out.mjs : nobody who can be seen may be left out of the picture.
+// node tests/drawn.mjs : nobody who can be seen may be left out of the picture.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : next(s, c) });
