@@ -1,18 +1,19 @@
 // How Lumo moves: every joint eases towards the pose of the moment, and on top of that he swims, breathes, blinks, looks and flicks his gills.
 import { POSES } from './lumo.js';
 import { MID } from './mind.js';
+const DUTY = 0.6, STRIDE = 0.215;                              // metres for one round of his four paws: what they reach on the floor, so that they do not slide
 const D = Math.PI / 180, TAIL = [1, 2, 3, 4, 5], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), limit = (v, m) => Math.max(-m, Math.min(m, v));
 
 export function createMove({ bones, meshes, group }, calm = 1, random = Math.random) {
   const home = bones.hips.position.y, now = {}, names = Object.keys(bones); for (const n of names) now[n] = [0, 0, 0];
-  let up = 0, squash = 1, wide = 1, slim = 0, wave = 0, beat = 0, lookY = 0, lookX = 0, tilt = 0, t = 0, flick = 9, nextFlick = 3, blink = 9, nextBlink = 2, bank = 0, pitch = 0, fast = 0, low = 0, swept = 0;
+  let up = 0, squash = 1, wide = 1, slim = 0, wave = 0, beat = 0, lookY = 0, lookX = 0, tilt = 0, t = 0, flick = 9, nextFlick = 3, blink = 9, nextBlink = 2, bank = 0, pitch = 0, fast = 0, low = 0, swept = 0, gait = 0, stride = 0, going = 0;
   group.rotation.order = 'YXZ';
 
   function update(dt, me) {
-    const p = POSES[me.pose], still = me.pose === 'curl' || me.pose === 'lie' || me.pose === 'sit', ease = r => 1 - Math.exp(-dt * r); t += dt;
-    fast += (Math.min(1.4, me.speed / 0.6) - fast) * ease(3); low += ((still ? 1 : 0) - low) * ease(2);
+    const p = POSES[me.pose], walks = me.pose === 'walk', still = me.pose === 'curl' || me.pose === 'lie' || me.pose === 'sit', ease = r => 1 - Math.exp(-dt * r); t += dt;
+    fast += ((walks ? 0 : Math.min(1.4, me.speed / 0.6)) - fast) * ease(3); gait += ((walks ? 1 : 0) - gait) * ease(6); const pace = Math.hypot(me.vx, me.vz); going += (Math.min(1, pace / 0.25) - going) * ease(9); stride += pace * dt / STRIDE; low += ((still ? 1 : 0) - low) * ease(2);
     // The tail wave runs from his hips to the tip, like an eel's: quicker and wider the faster he goes.
-    beat += dt * (1.5 + 3.4 * Math.min(1.3, fast)) * (0.6 + 0.4 * calm); wave = (0.75 + 0.55 * fast) * (1 - 0.82 * low) * calm;
+    beat += dt * (1.5 + 3.4 * Math.min(1.3, fast)) * (0.6 + 0.4 * calm); wave = (0.75 + 0.55 * fast) * (1 - 0.82 * low) * (1 - 0.7 * gait) * calm;
     for (const n of names) {
       const goal = p[n], i = n.startsWith('tail') ? +n[4] : 0, k = ease(still ? 2.4 : 3.4 - i * 0.35), q = now[n];
       for (let a = 0; a < 3; a++) q[a] += ((goal?.[a] ?? 0) - q[a]) * k;
@@ -23,13 +24,14 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
     wide += ((p.tuck ?? 1) - wide) * ease(3); for (const n of ['foreL', 'foreR']) bones[n].scale.set(1, wide, 1);
     bones.tail1.scale.set(1 - 0.24 * slim, 1 - 0.26 * slim, 1 + 0.1 * slim);
 
-    const breath = Math.sin(t * (me.asleep ? 1.15 : 1.9)); bones.hips.position.y = home + up + (still ? 0.0015 * breath : 0.012 * calm * Math.sin(t * 1.05)); bones.chest.rotation.x -= (0.9 + 0.8 * low) * breath * D * calm;
+    const breath = Math.sin(t * (me.asleep ? 1.15 : 1.9)); bones.hips.position.y = home + up + (still ? 0.0015 * breath : 0.012 * calm * Math.sin(t * 1.05) * (1 - gait)); bones.chest.rotation.x -= (0.9 + 0.8 * low) * breath * D * calm;
     for (const i of TAIL) { bones['tail' + i].rotation.y += Math.sin(beat - i * 0.75) * (1.5 + i * 2.1) * wave * D; bones['tail' + i].rotation.x += Math.sin(beat * 0.5 - i * 0.5) * 1.8 * wave * D; }
     bones.chest.rotation.y += Math.sin(beat + 0.4) * 2.6 * wave * D; bones.head.rotation.y -= Math.sin(beat + 0.2) * 2.6 * wave * D;
     if (me.pose === 'sit' || me.pose === 'lie') { const lazy = Math.max(0, Math.sin(t * 0.55)) ** 2; bones.tail4.rotation.y += Math.sin(t * 2.2) * 9 * lazy * D * calm; bones.tail5.rotation.y += Math.sin(t * 2.2 - 0.7) * 14 * lazy * D * calm; }
     // Turning bends his whole body into the curve.
     const bend = limit(me.turn, 1.6) * (1 - low); bones.chest.rotation.y += bend * 7 * D; for (const i of TAIL) bones['tail' + i].rotation.y -= bend * 5 * D;
-    for (const [n, q] of [['foreL', 0], ['foreR', 2.4], ['hindL', 1.2], ['hindR', 3.4]]) bones[n].rotation.x += Math.sin(t * 1.4 + q) * 5 * D * calm * (1 - low);
+    for (const [n, q] of [['foreL', 0], ['foreR', 2.4], ['hindL', 1.2], ['hindR', 3.4]]) bones[n].rotation.x += Math.sin(t * 1.4 + q) * 5 * D * calm * (1 - low) * (1 - gait);
+    if (gait > 0.01) paddle(gait * going);
 
     // Head: towards what interests him, with a tilt when he is curious.
     let y = 0, x = 0;
@@ -49,8 +51,18 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
     if ((nextBlink -= dt) < 0) { nextBlink = random() < 0.2 ? 0.28 : 2.6 + random() * 4; blink = 0; } blink += dt;
     const shut = blink < 0.13 || me.eyes < 0.4; for (const s of 'LR') { meshes['eye' + s].visible = !shut; meshes['lid' + s].visible = shut; }
 
-    const level = Math.hypot(me.vx, me.vz); pitch += (limit(-Math.atan2(me.vy, level + 0.35) * 0.55, 0.5) * (1 - low) - pitch) * ease(3); bank += (limit(-me.turn * 0.16 * Math.min(1, level * 2), 0.35) - bank) * ease(3);
+    const level = Math.hypot(me.vx, me.vz); pitch += (limit(-Math.atan2(me.vy, level + 0.35) * 0.55, 0.5) * (1 - low) * (1 - gait) - (me.slope ?? 0) * gait - pitch) * ease(3); bank += (limit(-me.turn * 0.16 * Math.min(1, level * 2) * (1 - gait), 0.35) - bank) * ease(3);
     group.position.set(me.x, me.y - MID, me.z); group.rotation.set(pitch, me.facing, bank); api.act?.apply(rig, dt); api.hold?.apply(rig, dt);
+  }
+  // Walking like an axolotl: the paws go in crossed pairs, and the body bends from side to side to carry each one further. The bend runs on into the tail.
+  function paddle(k) {
+    const turn = stride * Math.PI * 2, bend = Math.cos(turn) * k;     // 1: left forepaw and right hind paw are furthest ahead
+    bones.hips.rotation.y += bend * 11 * D; bones.chest.rotation.y -= bend * 21 * D; bones.neck.rotation.y += bend * 5 * D; bones.head.rotation.y += bend * 5 * D; bones.hips.rotation.z += Math.sin(turn) * 3 * D * k;
+    for (const i of TAIL) bones['tail' + i].rotation.y += Math.cos(turn - i * 0.95) * (5 + i * 2.6) * D * k;
+    for (const [n, q, s] of [['foreL', 0, 1], ['hindR', 0, -1], ['foreR', 0.5, -1], ['hindL', 0.5, 1]]) {
+      const at = (stride + q) % 1, down = at < DUTY, u = down ? at / DUTY : (at - DUTY) / (1 - DUTY), swing = down ? 1 - 2 * u : -1 + 2 * smooth(0, 1, u), lift = down ? 0 : Math.sin(u * Math.PI);
+      bones[n].rotation.x -= swing * (n[0] === 'f' ? 34 : 30) * D * k; bones[n].rotation.z += lift * 26 * s * D * k; bones[n].scale.y *= 1 - 0.22 * lift * k;
+    }
   }
   // As in src/wander/motion.js: act and hold may have the last word over the bones.
   const rig = { group, bones, at: jointsOf(bones) }, api = { update, rig, act: null, hold: null, settle(me) { for (let i = 0; i < 90; i++) update(1 / 30, me); } };

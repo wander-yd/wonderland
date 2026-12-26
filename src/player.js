@@ -25,10 +25,12 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   // Someone else is only in the way of coming closer, so that two who ended up together can always part.
   // through: walks through people for now, for whoever is stuck between them. met: who was in the way of the last move.
   const met = (x, z, feet) => !p.through && world.people?.some(q => q.on && q.id !== me && Math.abs(q.y - feet) < 1.2 && Math.hypot(x - q.x, z - q.z) < Math.min(q.r, Math.hypot(p.x - q.x, p.z - q.z) - 1e-4) && !!(p.met = q));
+  p.meets = met;
   p.blocked = (x, z, feet, step, tall) => met(x, z, feet) || p.solid(x, z, feet, step, tall);
 
   // dx, dz: wanted direction in world space, length 0 to 1. pace: metres per second at full length, for whoever walks at their own.
   p.update = (dt, dx, dz, run, pace = run ? SPEED.run : SPEED.walk) => {
+    if (p.flight) return p.flight.update(dt, dx, dz, run);         // Lumo flies: src/lumo/fly.js
     p.met = null; moves.ease(dt); if (moves.busy) dx = dz = 0;
     if (moves.wind && (moves.wind -= dt) <= 0) { moves.wind = 0; moves.air = true; p.vy = JUMP; }
     const push = Math.hypot(dx, dz), crawl = moves.stance === 'prone', slow = moves.stance === 'crouch', stairs = !moves.air && push > 0.1 && [0.05, 0.25, 0.45].some(d => p.rampAt(p.x + dx / push * d, p.z + dz / push * d, p.y));      // slower from just before the first stair

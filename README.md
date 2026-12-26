@@ -179,8 +179,9 @@ Whoever you are not lives in the house by themselves, and you can wave, chat and
 Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch screen there are three round buttons. Ctrl and Shift are left alone on purpose: Ctrl+W closes a browser tab, and Shift runs.
 
 - `src/moves.js` holds the rules: how high a jump goes, how fast each way of moving is, how much room it needs. Under something low nobody can stand up, and nobody lies down where there is no floor for it. `src/player.js` uses it for walls, falling and landing on furniture.
-- `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo has their own in `src/lumo/visit.js`.
+- `src/wander/low.js` holds the shapes of the body in the air and on the floor, and `src/wander/motion.js` puts them on everyone. Lumo moves in another way, see below.
 - The body goes up stairs along a smooth slope, so the picture doesn't shake, and only the feet know the real steps. `ground.tread` in `src/wander/walker.js` says where the next step is before the foot leaves the floor. So each foot is lifted for its own step, and comes down in the middle of it. The steps set the length of the stride, running takes two at a time, and the body slows down a little.
+- **Lumo** flies: hold Space to go up and X to go down, let go to stay at that height. On the floor Lumo walks on four paws, stairs too, and Space takes off again. Z lies down. `src/lumo/fly.js` holds the rules: how fast (`PACE`), how high outdoors (`TOP`), and what is in the way. `player.y` stays the floor under Lumo, and `player.flight.lift` is the height above it. `paddle` in `src/lumo/move.js` is the walk; `STRIDE` is how far one round of the paws goes, so change it together with the angles of the legs or the paws will slide. As a resident Lumo comes down for a stroll now and then: `stroll` in `src/lumo/mind.js`. `node tests/fly.mjs` checks the flying.
 - `node tests/moves.mjs` checks this for everyone: no foot sinks in or hangs over a step, and no jump ends inside a wall. `node tools/moves.cjs <folder>` makes film strips.
 
 ## Poses and motions

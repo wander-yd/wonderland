@@ -285,7 +285,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // Who you could do something with.
   function look() {
-    let best = null, far = NEAR; const e = eyesOf(); const small = cast.who === 'lumo';
+    let best = null, far = NEAR; const e = eyesOf(); const small = cast.who === 'lumo'; if (small && player.flight?.lift > 1.7) { near = null; return; }        // too high up to reach
     for (const r of all) { if (!here(r) || !acts(r) || r.home().motion.hold) continue; const p = where(r), d = flat(p, player) - (near?.id === r.id ? 0.25 : 0); if (d < far && Math.abs(p.y - player.y) < 0.8 && sees(e, [p.x, p.y + (seated(r) ? 0.95 : 1.25), p.z])) { best = r; far = d; } }
     const l = !small && !best && lumo(); if (l) { const p = l.mind.me; if (Math.hypot(p.x - player.x, p.z - player.z) < NEAR + 0.6 && Math.abs(p.y - player.y - 0.9) < 1.6 && sees(e, [p.x, p.y, p.z])) best = { id: 'lumo', zh: 'Lumo' }; }
     near = best;
@@ -322,6 +322,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     hug() {
       if (!near || hugging || stroke) return; endChat(); if (rest.seat && (near.id !== 'lumo')) rest.stand();
       if (near.id === 'lumo') { if (!mine()) return; begin(); lumo().mind.start('near'); stroke = 9; return; } const r = byId(near.id);
+      if (cast.who === 'lumo') player.flight?.to(0.85);
       if (cast.who === 'lumo') return ask(r, close(r, 0.6, 'pat', { with: () => ({ at: (life.at2 ??= new THREE.Vector3()).copy(lumo().group.position).setY(lumo().group.position.y + 0.17) }) })); if (!life.can.hug) return; begin(); ask(r, close(r, 0.3 * (size() + 1.5) / 3, 'hug', {}));
     },
     // One of the movements, done by you. Again, or walking off, ends it.
