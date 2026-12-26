@@ -1,6 +1,7 @@
 // Draws a figure with a skeleton from the file that rig/reduce.mjs writes: flat tones, tinted shade, one ink outline for everything.
 import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';
+import { bathe, ink as inked, REACH } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { loadLids } from '../lids.js';
 import { turn } from '../turns.js';
@@ -36,6 +37,7 @@ export async function buildFigure(data, base, blink = null) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint;')
         .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (k.soft ?? 0.06)).toFixed(3)}, dot(N, sun)));` +
           (k.shine ? `\ndiffuseColor.rgb += (diffuseColor.rgb + 0.03) * smoothstep(0.35, 0.55, pow(max(dot(N, normalize(sun + vE)), 0.0), ${k.shine.toFixed(1)})) * ${(k.gloss ?? 0.8).toFixed(2)};` : ''));
+      bathe(s, sun, { face: ['face', 'portrait', 'ear', 'flat'].includes(p.name) });
     };
     m.customProgramCacheKey = () => 'tone' + JSON.stringify(k);
     const mesh = attach(g, m, p.name); if (lids && p.map === blink.from) { lids.put(m); skins.push(m); }
@@ -48,7 +50,7 @@ export async function buildFigure(data, base, blink = null) {
   const line = new THREE.BufferGeometry(), set = (name, T, w, unit) => line.setAttribute(name, new THREE.BufferAttribute(new T(ink[name]), w, unit));
   set('position', Float32Array, 3); set('normal', Float32Array, 3); set('color', Float32Array, 3); set('width', Float32Array, 1); set('skinIndex', Uint8Array, 4); set('skinWeight', Uint8Array, 4, true); line.setIndex(new THREE.BufferAttribute(new Uint32Array(ink.index), 1));
   const o = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false });
-  o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float width;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * width;'); };
+  o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float width;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * width * ${REACH};`); inked(s, sun); };
   o.customProgramCacheKey = () => 'ink, plain'; attach(line, o, 'ink');
 
   const setLight = c => { for (const [m, own] of materials) m.color.copy(own).multiply(c); };

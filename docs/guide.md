@@ -144,10 +144,11 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
+- `src/map.js` 是右上角的小地圖，`FACES` 是每個角色的小圓臉和外圈顏色。`src/names.js` 是「角色名字」設定（名字、圖示、隱藏，N 鍵）和頭上的名字，最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就框起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
 - `src/beside.js` 是點角色後，出現在旁邊的小選單。`src/prompts.js` 讓右下角的提示過幾秒就縮小。
 - `src/save.js` 記住你上次站的地方。
-- `src/cast.js` 管你現在是誰。沒被選中的角色就待在家裏。
+- `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
 
@@ -164,7 +165,9 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 **動作沒有錄製檔，全是算出來的。** `src/wander/motion.js` 是四位人形角色共用的走路和坐下，`src/wander/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
 
-Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，只在高畫質、走近時才畫；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
+Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，畫在描邊的裏面，只在高畫質、走近時才有；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
+
+`src/around.js` 讓角色接到房間的光：算出站的地方有多亮、是甚麼顏色、從哪一邊來，所以靠壁爐的一邊會變暖，靠窗的一邊偏冷，背光時邊緣有一圈光。為了保持手繪感，明暗是一級一級的，只有顏色慢慢變，臉上不分級，描邊也會跟着沾一點光。最上面的數字可以自己調：`SIDES` 是兩側差多少，`DARK` 是暗的一邊有多暗，`STEPS` 是分幾級，`RIM` 是邊緣光多亮，`LINE` 是描邊沾多少光。改完重新整理就看得到，不用烘焙。`src/grounded.js` 畫腳下和坐着的地方的影子。
 
 `src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。
 
@@ -218,7 +221,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 ## 畫質和聲音
 
 - `src/quality.js` 的 `preset` 是省電、平衡、高這幾種模式各用什麼設定。「自動」時，走動或轉視角跟不上就先降一點清晰度，站定後變回最清楚：`createEase` 上面的 `LATE` 是多慢才算慢，`REST` 是站定幾秒才變清楚，`WALK` 是看幾格才決定。`src/detail.js` 決定遠處省掉什麼。
-- `src/unseen.js` 不畫看不到的角色（在畫面外，或整個人被一面牆擋住），他們照樣在過日子。覺得有人不該消失，就把 `ROUND`（骨頭外多留幾公尺）加大。
+- `src/unseen.js` 不畫看不到的角色（在畫面外，或整個人被一面牆擋住），他們照樣在過日子。覺得有人不該消失，就把 `ROUND`（骨頭外多留幾公尺）加大。每個角色要不要畫，都問同一個檔案裏的 `inSight()`，只看鏡頭看不看得到，不看你在哪個房間。
 - 先畫牆、最後畫戶外，被牆擋住的樹就不花時間：`src/draw.js` 的 `BIG` 和 `src/forest.js` 的 `LATE`。
 - `src/sound.js` 放火聲、風聲和腳步聲，離壁爐越近越大聲。`usual` 是第一次來的音量。
 
@@ -258,7 +261,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | `src/life/habits.js` | `HABITS` | |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
-| Lumo 的毛多長、多粗、幾層 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LAYERS` | |
+| Lumo 的毛多長、多粗，描邊多寬 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LINE` | |
 | Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
@@ -385,7 +388,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `pose` `life` | 姿勢、日常 |
-| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣 |
+| `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
 | `guest` | 上傳的模型 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |

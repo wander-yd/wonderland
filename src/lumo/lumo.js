@@ -1,6 +1,7 @@
 // Draws Lumo with his own light: soft two-tone shade, pale velvet edge, thin plum outline. Loads lumo.json and its pictures.
 import { raw } from '../bytes.js';
 import * as THREE from 'three';
+import { bathe } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { turn } from '../turns.js';
 import { createGills } from './gills.js';
@@ -41,6 +42,7 @@ export async function buildLumo(data, base = './') {
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint;')
           .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${k.edge.toFixed(3)}, ${(k.edge + k.soft).toFixed(3)}, dot(N, sun)));
 float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max(N.y, 0.0)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.95, 0.94), rim * ${(k.velvet || 0).toFixed(2)});`);
+        bathe(s, sun);
       };
       m.customProgramCacheKey = () => JSON.stringify(k);
     }
@@ -82,5 +84,5 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
   const tints = new Map(); group.traverse(o => { if (o.material) tints.set(o.material, o.material.color.clone()); });
   const setLight = c => { for (const [m, own] of tints) m.color.copy(own).multiply(c); };
   pose('stand');
-  return { group, sun, bones, meshes, lines, gills, skin, pose, setLight };
+  return { group, sun, bones, meshes, lines, gills, pose, setLight };
 }
