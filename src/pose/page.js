@@ -8,6 +8,7 @@ import { createStudio } from './studio.js';
 import { createLibrary, LIMITS, newId, lengthOf } from './library.js';
 import { drawPose } from './drawing.js';
 import { createPerson } from './person.js';
+import { POSES, MOTIONS, solve, solveMotion } from './presets.js';
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
 export function addPosing({ menu, view, lens, camera, input, world, people, who }) {
@@ -18,7 +19,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
 
   // --- who is posed, and from where you look ---
   function handles() {
-    const b = body(); if (!on || !b) return grips.show([]); if (!b.parts.some(([p]) => p === part)) part = b.parts[0][0];
+    const b = body(); if (!on || !b || h().player) return grips.show([]); if (!b.parts.some(([p]) => p === part)) part = b.parts[0][0];
     grips.show(b.parts.map(([p]) => ({
       id: p, at: () => (body() ?? b).point(p).applyMatrix4(h()?.rig.group.matrixWorld ?? inv.identity()),
       start() { const now = h(); if (!now) return; studio.stop(id); studio.note(now); from = now.body.copy(); now.quick = true; menu.refresh(); },
@@ -61,6 +62,32 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
   }, yes, { place: 'head' });
   menu.add({ tab: 'pose', kind: 'switch', zh: '左右同動', when: yes, get: () => both, set: v => { both = v; } });
 
+  // Cards of poses. Each one is drawn from the pose itself.
+  let model = null;
+  // Something to try a pose on, without touching the one who is posed.
+  function trial(f) { const b = body(); if (model?.at !== b.at) model = kind() === 'lumo' ? null : createPerson(b.at); if (model) return f(model); const was = b.copy(), r = f(b); b.paste(was); return r; }
+  function still(p, { on = false, text = '', run, drop }) {
+    const svg = trial(b => { b.pose = p; return drawPose(b); });
+    const card = make('button', { type: 'button', className: 'still', onclick: run }, svg); if (text) card.append(make('span', { textContent: text })); if (!drop) card.setAttribute('aria-pressed', on); else card.setAttribute('aria-label', t('擺這個姿勢'));
+    return make('div', {}, card, ...(drop ? [make('button', { type: 'button', className: 'drop', textContent: '×', ariaLabel: t('刪除'), onclick: drop })] : []));
+  }
+
+  // Ready ones, worked out on whoever is posed. Seated people get those for a seat.
+  const how = () => { const n = h()?.nature; return seated() ? { start: n ? { hip: n.hipWas.clone(), q: Object.fromEntries(Object.entries(n.was).map(([k, q]) => [k, q.clone()])) } : body().copy() } : {}; };
+  const fits = list => list.filter(p => kind() === 'lumo' ? p.in === 'lumo' : seated() ? p.in === 'sit' : p.in === 'stand' || p.in === 'floor');
+  const presets = when => row(act => {
+    const grid = make('div', { className: 'stills' }), box = make('fieldset', {}, say(make('legend'), '現成的姿勢'), grid); let was = null, key = '';
+    return [box, () => { const now = JSON.stringify([id, seated(), language.now]); if (!body() || body().at === was && now === key) return; was = body().at; key = now; const start = how(); grid.replaceChildren(...fits(POSES).map(p => { const pose = { ...trial(b => solve(b, p, start)), sit: seated() }; return still(pose, { text: t(p.zh), run: () => act(change(now => studio.lay(now, pose, seated()))) }); })); for (const b of grid.querySelectorAll('.still')) b.removeAttribute('aria-pressed'); }];
+  }, () => when() && !!body());
+  // A ready motion becomes one of your own, so it can be changed. Taking it again gives back the one you have, unless that was changed.
+  function take(p) {
+    const start = how(), keys = trial(b => solveMotion(b, p, start)).map(({ pose, ...k }) => motions.key(pose, k)), same = motions.all().find(m => m.from === p.id && m.kind === kind() && JSON.stringify(m.keys) === JSON.stringify(keys));
+    const m = same ?? { id: newId('motion'), from: p.id, name: t(p.zh), kind: kind(), pose: seated() ? 'sit' : 'stand', loop: p.loop !== false, speed: 1, keys }; if (!same) motions.put(m); motionId = m.id; pick(0); play();
+  }
+
+  presets(posing);
+  row(act => { const list = make('div', { className: 'row' }), box = make('fieldset', {}, say(make('legend'), '現成的動作'), list); let was = ''; return [box, () => { const now = JSON.stringify([kind(), seated(), language.now]); if (now === was) return; was = now; list.replaceChildren(...fits(MOTIONS).map(p => make('button', { type: 'button', textContent: t(p.zh), onclick: () => act(() => take(p)) }))); }]; }, () => moving() && !!body());
+
   // Motions: which one, its pictures in a row, and the time each one takes.
   row(act => {
     const pickOne = make('div', { className: 'row' }), box = make('fieldset', {}, say(make('legend'), '我的動作'), pickOne);
@@ -86,6 +113,8 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
   menu.add({ tab: 'pose', kind: 'switch', zh: '只動上半身', when: () => chosen() && kind() === 'person', get: () => motions.get(motionId).pose === 'any', set(v) { motions.put({ ...motions.get(motionId), pose: v ? 'any' : seated() ? 'sit' : 'stand' }); again(); } });
   const again = () => { if (h()?.player) studio.play(id, motions.get(motionId)); };
 
+  presets(chosen);
+
   // The part in hand, with sliders for what dragging can't do exactly.
   menu.add({ tab: 'pose', kind: 'pick', strip: true, zh: '部位', when: () => yes() && !!body(), options: () => (body()?.parts ?? []).map(([p, zh]) => [p, zh]), get: () => part, set(v) { part = v; grips.pick(v); } });
   row(act => {
@@ -97,22 +126,15 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
     }];
   }, () => yes() && !!body());
 
-  // Saved poses. Each card is drawn from the pose itself.
-  let model = null;
-  function still(p, { on = false, text = '', run, drop }) {
-    const b = body(); if (model?.at !== b.at) model = kind() === 'lumo' ? null : createPerson(b.at); const m = model ?? b, was = model ? null : b.copy(); m.pose = p; const svg = drawPose(m); if (was) b.paste(was);
-    const card = make('button', { type: 'button', className: 'still', onclick: run }, svg); if (text) card.append(make('span', { textContent: text })); if (!drop) card.setAttribute('aria-pressed', on); else card.setAttribute('aria-label', t('擺這個姿勢'));
-    return make('div', {}, card, ...(drop ? [make('button', { type: 'button', className: 'drop', textContent: '×', ariaLabel: t('刪除'), onclick: drop })] : []));
-  }
   row(act => {
     const grid = make('div', { className: 'stills' }), full = say(make('p', { className: 'sorry', hidden: true }), '瀏覽器存不下，關掉網頁後就會不見。'), box = make('fieldset', {}, say(make('legend'), '存好的姿勢'), make('div', { className: 'row', style: 'margin-bottom:8px' }, button('儲存現在的姿勢', () => act(() => { const now = h(); if (!now) return; poses.add(now.body.pose, { kind: kind(), sit: seated() }); try { full.hidden = !!localStorage.getItem('wonderland:poses')?.includes(poses.list().at(-1).id); } catch { full.hidden = false; } }))), full, grid); let was = '';
     return [box, () => { const list = body() ? poses.list().filter(p => p.kind === kind()) : [], now = JSON.stringify([list.map(p => p.id), language.now, id]); if (now === was) return; was = now; grid.replaceChildren(...list.map(p => still(p, { run: () => act(change(now => studio.lay(now, p, seated()))), drop: () => act(() => poses.remove(p.id)) }))); }];
-  }, posing);
+  }, () => posing() || chosen());
   row(act => { const b = make('button', { type: 'button', onclick: () => act(() => { if (sure !== motionId) { sure = motionId; setTimeout(() => { sure = null; menu.refresh(); }, 4000); return; } studio.stop(id); motions.remove(motionId); motionId = motions.all().find(m => m.kind === kind())?.id ?? null; sure = null; if (motionId) pick(0); }) }); return [make('div', { className: 'row' }, b), () => { b.textContent = t(sure === motionId ? '再按一次就刪除' : '刪除這個動作'); }]; }, chosen);
   menu.add({ tab: 'pose', kind: 'button', zh: '放開，回到平常的樣子', when: () => yes() && !!h(), run() { const now = id; menu.open(false); studio.release(now); } });
 
   addEventListener('keydown', e => { if (!on || e.target.type === 'text' || !(e.ctrlKey || e.metaKey) || e.code !== 'KeyZ') return; e.preventDefault(); change(e.shiftKey ? studio.redo : studio.undo)(); });
-  let shown = null;
+  let shown = null, playing = false;
   return {
     studio, library, get on() { return on; },
     // Where the camera looks while someone is posed, or null.
@@ -126,7 +148,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
     step(dt) {
       const all = people(); for (const [p, [spot, you]] of spots) { const now = all.find(q => q.id === p); if (!studio.held(p)) { spots.delete(p); continue; } if (now ? now.spot !== spot || !!now.you !== you : you) { studio.release(p, !now || !!now.you !== you); spots.delete(p); } }      // who walks off, sits down or gets up is no longer held
       studio.step(dt); if (!on) return;
-      if (!all.some(p => p.id === id) || !h() && !sorry) choose(all.some(p => p.id === id) ? id : who()); if (shown !== h()?.body) { shown = h()?.body; handles(); menu.refresh(); }
+      if (!all.some(p => p.id === id) || !h() && !sorry) choose(all.some(p => p.id === id) ? id : who()); if (shown !== h()?.body || playing !== !!h()?.player) { shown = h()?.body; playing = !!h()?.player; handles(); menu.refresh(); }      // no dots on someone who is moving
     },
     draw() { if (on) { if (grips.picked !== part && grips.picked) { part = grips.picked; menu.refresh(); } grips.update(); } },
   };
