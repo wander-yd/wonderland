@@ -4,15 +4,15 @@
 import { t } from '../words.js';
 import { SLOTS, slotsOf, pieces, sizes, change, tidy, whole, note, recall } from './pieces.js';
 import { addBrought, ready as brought } from './brought.js';
+import { read as stored, write } from '../kept.js';
 import { EVERYBODY, pictureOf } from '../people/all.js';
 
-const KEY = id => 'wonderland:wears:' + id, OWN = Object.fromEntries(EVERYBODY.map(p => [p.id, p.outfit]));
+const OWN = Object.fromEntries(EVERYBODY.map(p => [p.id, p.outfit]));
 const small = (slot, id) => new URL(`./pictures/pieces/${slot}-${id}.webp`, import.meta.url).href;
 const NOTHING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="#e9e1d6"/><circle cx="90" cy="90" r="34" fill="none" stroke="#a79c90" stroke-width="6"/><path d="M66 114l48-48" stroke="#a79c90" stroke-width="6"/></svg>');
-const kept = id => { try { return recall(localStorage.getItem(KEY(id))); } catch { return null; } }, keep = (id, v) => { try { localStorage.setItem(KEY(id), note(v)); } catch { /* storage is off */ } };
+const kept = id => recall(stored('wears:' + id)), keep = (id, v) => write('wears:' + id, note(v));
 
 // The front of the wardrobe in the dressing room (layout.js).
-export const byCloset = p => p.y > 2.9 && p.y < 3.4 && p.x > 12.6 && p.x < 13.75 && p.z > 5.4 && p.z < 7.4;
 
 // How a value reads: moved in cm, turned in degrees, all else a share.
 const PLACE = /\.(up|side|front|turn|tilt|nod)$/, signed = v => (v > 0 ? '+' : '') + v, read = (key, v) => /\.(up|side|front)$/.test(key) ? t('{cm} 公分', { cm: signed(v) }) : /\.(turn|tilt|nod)$/.test(key) ? signed(v) + '°' : Math.round(v * 100) + '%';
@@ -67,4 +67,4 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame })
   // dressed: everyone is here, in the clothes that were chosen last time.
   return { dressed, open() { menu.show(tab); menu.open(true); } };
 }
-const lumoKept = () => { try { const v = localStorage.getItem(KEY('lumo')); return v === 'own' ? null : recall(v); } catch { return null; } };
+const lumoKept = () => { const v = stored('wears:lumo'); return v === 'own' ? null : recall(v); };

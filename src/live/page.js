@@ -2,11 +2,12 @@
 // on the website there is nothing to connect to, so the rows stay away.
 import { t, say } from '../words.js';
 import { createLive } from './live.js';
-const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, KEY = 'wonderland:live', PARTS = [['face', '表情'], ['head', '轉頭'], ['body', '身體'], ['arms', '手臂'], ['hands', '手指'], ['mirror', '像照鏡子（你的左手是角色的右手）']];
+import { readData, write } from '../kept.js';
+const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, PARTS = [['face', '表情'], ['head', '轉頭'], ['body', '身體'], ['arms', '手臂'], ['hands', '手指'], ['mirror', '像照鏡子（你的左手是角色的右手）']];
 
 export function addLive({ menu, who, player, camera, rest }) {
   const live = createLive(); let offer = null, moving = null, hook = null, was = false, source = null;
-  try { const kept = JSON.parse(localStorage.getItem(KEY)); for (const [k] of PARTS) if (typeof kept?.[k] === 'boolean') live.set[k] = kept[k]; } catch { /* storage is off, or holds something else */ }
+  { const kept = readData('live'); for (const [k] of PARTS) if (typeof kept?.[k] === 'boolean') live.set[k] = kept[k]; }
   const there = () => !!offer, connected = () => live.active;
 
   // The picture a phone scans to open the camera page.
@@ -20,7 +21,7 @@ export function addLive({ menu, who, player, camera, rest }) {
     }];
   } });
   menu.add({ tab: 'live', kind: 'buttons', zh: '鏡頭', when: connected, options: () => [['front', '面對面看'], ['center', '重新對正']], run: v => v === 'front' ? front() : fetch('/__live/center', { method: 'POST' }).catch(() => {}) });
-  for (const [k, zh] of PARTS) menu.add({ tab: 'live', kind: 'switch', zh, when: there, get: () => live.set[k], set(v) { live.set[k] = v; try { localStorage.setItem(KEY, JSON.stringify(live.set)); } catch { /* storage is off */ } } });
+  for (const [k, zh] of PARTS) menu.add({ tab: 'live', kind: 'switch', zh, when: there, get: () => live.set[k], set(v) { live.set[k] = v; write('live', live.set); } });
   // You look at them from the front, from close by, as in a video call.
   function front() { camera.yaw = rest.seat ? rest.seat.facing : player.facing; camera.pitch = 0.05; camera.zoom = 1.3; }
 

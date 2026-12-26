@@ -1,7 +1,8 @@
 // 畫質模式：省電、平衡、高，和自動調整。
 // How much work goes into the picture: ready-made modes, an automatic one, and your own mix.
 // Kept in this browser only. Characters follow the chosen level with quality.follow(level => ...).
-const KEY = 'wonderland:quality';
+import { readData, write } from './kept.js';
+
 export const MODES = ['auto', 'save', 'even', 'high', 'custom'], RATES = [30, 60, 0], VIEWS = ['near', 'middle', 'far'], LEVELS = ['low', 'medium', 'high'];
 
 // What each mode asks for. `res` is pixels drawn per screen point, `rate` is frames a second (0: as many as the screen shows).
@@ -78,13 +79,12 @@ export function createEase(count) {
 }
 
 export function createQuality({ dpr = () => globalThis.devicePixelRatio || 1, store } = {}) {
-  try { store ??= globalThis.localStorage; } catch { /* storage is off */ }
   const q = { mode: 'auto', custom: null }, watchers = new Set(), followers = new Set(); let auto, steps, ease, soft, sharp, level, next = 0;
   const top = () => Math.min(dpr(), 2);
   q.range = () => ({ min: 0.5, max: Math.max(1, top()) });
   const mend = c => { const p = preset('even', dpr()), pick = (l, k) => l.includes(c?.[k]) ? c[k] : p[k], r = q.range(); return { res: Number.isFinite(c?.res) ? Math.min(r.max, Math.max(r.min, c.res)) : p.res, rate: pick(RATES, 'rate'), view: pick(VIEWS, 'view'), people: pick(LEVELS, 'people') }; };
   const start = () => { sharp = dpr(); steps = ladder(sharp); auto = createAuto(steps.length); soft = steps.filter(s => s.view === 'far').map(s => s.res); ease = createEase(soft.length); };
-  try { const s = JSON.parse(store.getItem(KEY)); if (MODES.includes(s?.mode)) q.mode = s.mode; if (s?.custom) q.custom = mend(s.custom); } catch { /* nothing kept */ }
+  { const s = readData('quality', store); if (MODES.includes(s?.mode)) q.mode = s.mode; if (s?.custom) q.custom = mend(s.custom); }
   if (q.mode === 'custom') q.custom ??= mend(null);
   start();
 
@@ -93,7 +93,7 @@ export function createQuality({ dpr = () => globalThis.devicePixelRatio || 1, st
     for (const f of watchers) f(q.now);
     if (q.now.people !== level) { level = q.now.people; for (const f of followers) f(level); }
   };
-  const keep = () => { try { store.setItem(KEY, JSON.stringify({ mode: q.mode, custom: q.custom })); } catch { /* storage is off */ } };
+  const keep = () => write('quality', { mode: q.mode, custom: q.custom }, store);
   // Your own mix starts from whatever is on now, unless you made one before.
   q.choose = mode => { if (!MODES.includes(mode)) return; if (mode === 'custom') q.custom ??= mend(q.now); if (mode === 'auto') start(); q.mode = mode; tell(); keep(); };
   q.set = (k, v) => { q.custom = mend({ ...(q.custom ?? q.now), [k]: v }); q.mode = 'custom'; tell(); keep(); };

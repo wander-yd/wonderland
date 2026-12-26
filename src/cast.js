@@ -11,12 +11,13 @@
 import { EYE, clearShare } from './camera.js';
 import { seats } from './layout.js';
 import { createFlight } from './lumo/fly.js';
+import { read, write } from './kept.js';
 
-const KEY = 'wonderland:who', FIRST = 'wander';
+const FIRST = 'wander';
 export function createCast({ world, player, camera, rest, scene, quality, wish = null, fade = async f => f(), stepped = () => {}, changed = () => {} }) {
   const people = new Map(); let who = FIRST, asked = wish, busy = false, aside = null;
-  try { asked ??= localStorage.getItem(KEY); } catch { /* storage is off */ }
-  const keep = id => { try { localStorage.setItem(KEY, id); } catch { /* storage is off */ } };
+  asked ??= read('who');
+  const keep = id => write('who', id);
 
   function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; if (!p.flies) player.flight = null; else player.flight ??= createFlight(player, world); }
   // The nearest spot to this one where you can stand, with no wall in between.

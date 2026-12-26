@@ -5,19 +5,14 @@
 // A name gets fainter with the distance, and never shows through walls, doors or big furniture. The numbers to change are the ones just below.
 import { t } from './words.js';
 import { hides } from './mirror.js';
+import { choice } from './kept.js';
 
 // 可以改：NEAR 是「走近時」有多近；FADE 是名字從幾公尺開始變淡、到幾公尺看不見；SIZE 是名字近看和遠看的字體大小；OVER 是浮在頭上多高。
 const NEAR = 2.2, FADE = [6, 11], SIZE = [13, 10.5], OVER = 0.36, EVERY = 0.12;      // metres: how close is close, from where to where a name fades; its size in pixels, close and far; how far over the head bone it floats; seconds between two looks round the corner
 export const HEADS = [['always', '一直'], ['near', '走近時'], ['never', '不顯示']], SHOWN = [['names', '小圓臉和名字'], ['faces', '小圓臉'], ['nobody', '不顯示']];
-// A choice that is remembered.
-function choice(key, list, usual) {
-  let now = usual; try { const m = localStorage.getItem(key); if (list.some(([id]) => id === m)) now = m; } catch { /* storage is off */ }
-  return { get now() { return now; }, choose(id) { now = id; try { localStorage.setItem(key, id); } catch { /* storage is off */ } } };
-}
-
 // box: the element the names go in. people(): [{ id, zh, x, y, z }], everybody but you. head(id, v): where their head is, or null. off(): true while nothing may lie on the picture.
 export function createNames({ box, view, lens, world, player, people, head, off = () => false }) {
-  const heads = choice('wonderland:heads', HEADS, 'near'), plan = choice('wonderland:plan', SHOWN, 'faces'); let mouse = null, since = EVERY; const tags = new Map(), at = new Map(), v = lens.position.clone(), rows = [];
+  const ids = list => list.map(([id]) => id), heads = choice('heads', ids(HEADS), 'near'), plan = choice('faces', ids(SHOWN), 'faces', undefined, 'plan'); let mouse = null, since = EVERY; const tags = new Map(), at = new Map(), v = lens.position.clone(), rows = [];
   view.addEventListener('pointermove', e => { mouse = e.pointerType === 'mouse' && !e.buttons ? { x: e.clientX, y: e.clientY } : null; }); view.addEventListener('pointerleave', () => { mouse = null; });
   const tag = id => { let e = tags.get(id); if (!e) { e = document.createElement('span'); e.style.opacity = 0; box.append(e); tags.set(id, e); at.set(id, { seen: false, show: 0 }); } return e; };
   // The mouse is on somebody: between their head and their feet, and not further to the side than a body is wide.

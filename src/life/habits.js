@@ -2,6 +2,7 @@
 // What everyone feels like doing on their own, from 0 (never) to 100 (all the time), and the ways of being you can choose for them.
 // Wander's come from the notes about him: quiet, curious, happy to wander about and think. The others' are guesses from their rooms. All of them are one tap away from being different.
 import { EVERYBODY } from '../people/all.js';
+import { readData, write } from '../kept.js';
 
 export const SMALL = [['look', '四處看看'], ['think', '想事情'], ['read', '看書'], ['drink', '喝熱飲'], ['stretch', '伸懶腰'], ['yawn', '打呵欠'], ['hair', '撥頭髮'], ['sway', '輕輕搖擺']];
 export const TRIPS = [['stroll', '在屋裡走走'], ['window', '到窗邊看雪'], ['fire', '去壁爐取暖'], ['social', '找其他人聊天'], ['games', '去遊戲室玩'], ['room', '回自己的房間']];
@@ -17,12 +18,12 @@ export const MODES = [
   ['own', '自己的個性', '照每個角色自己的習慣過日子。'], ['calm', '安靜', '留在自己的位子上，只有小動作。'], ['busy', '活潑', '常常起身走動、聊天，小動作也多。'],
   ['follow', '跟著你', '你去哪裡就跟到哪裡，你坐下也會找位子坐。'], ['custom', '自訂', '自己決定做哪些事、做多少。拉動時會先做一次給你看。'],
 ];
-const KEY = 'wonderland:life', clamp = v => Math.min(100, Math.max(0, Math.round(v)));
+const clamp = v => Math.min(100, Math.max(0, Math.round(v)));
 
 // What is chosen for each of them, kept in this browser. first: the way of being before anything is chosen.
-export function createHabits({ store = globalThis.localStorage, first = 'own' } = {}) {
-  let all = {}; try { const v = JSON.parse(store.getItem(KEY)); if (v && typeof v === 'object') all = v; } catch { /* nothing kept, or storage is off */ }
-  const keep = () => { try { store.setItem(KEY, JSON.stringify(all)); } catch { /* storage is off */ } }, of = id => all[id] ??= {}, known = m => MODES.some(([k]) => k === m), cache = new Map();
+export function createHabits({ store, first = 'own' } = {}) {
+  const was = readData('life', store), all = was && typeof was === 'object' ? was : {};
+  const keep = () => write('life', all, store), of = id => all[id] ??= {}, known = m => MODES.some(([k]) => k === m), cache = new Map();
   const made = (id, mode) => {
     const own = HABITS[id]; if (mode === 'own') return own; if (mode === 'custom') return { ...own, ...of(id).custom };
     if (id === 'lumo') return { calm: { sleep: 80, lie: 70, hover: 12, visit: 15, follow: 0 }, busy: { sleep: 8, lie: 30, hover: 100, visit: 100, follow: 0 }, follow: { ...own, follow: 100 } }[mode];

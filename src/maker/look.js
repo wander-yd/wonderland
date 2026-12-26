@@ -5,8 +5,8 @@
 //
 // Only what differs from the character's own is kept, one record for each of them: 'wonderland:look:<id>'. What this version does not know is ignored when read.
 import { person } from '../people/all.js';
+import { readData, write } from '../kept.js';
 
-const KEY = 'wonderland:look:';
 // 可以改：身高滑桿的最矮和最高，公分。
 export const CM = [140, 195];
 // The sliders: how far each may go, as a share of what the body has by itself. General build only.
@@ -45,5 +45,5 @@ export function tidy(who, look, { bases, heads }) {
 }
 export const same = (a, b) => { const k = o => JSON.stringify(Object.entries(o).sort()); return k(a) === k(b); };
 export const plain = look => !look || !Object.keys(look).length;
-export function kept(who) { try { return JSON.parse(localStorage.getItem(KEY + who)) ?? {}; } catch { return {}; } }
-export function keep(who, look) { try { if (plain(look)) localStorage.removeItem(KEY + who); else localStorage.setItem(KEY + who, JSON.stringify({ v: 1, ...look })); } catch { /* storage is off */ } }
+export const kept = who => readData('look:' + who) ?? {};
+export const keep = (who, look) => write('look:' + who, plain(look) ? null : { v: 1, ...look });

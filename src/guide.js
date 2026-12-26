@@ -8,6 +8,7 @@
 // note is a few words under the name; tapNote (and tapWhat for the name) is said on touch screens instead. not: 'lumo' or only: 'lumo' is for controls that differ for one character.
 import { t, language } from './words.js';
 import { icon } from './icons.js';
+import { read, write } from './kept.js';
 
 // What everyone needs, as cards.
 const FIRST = [
@@ -65,7 +66,6 @@ const PAGES = [
   ['換角色', 'walk', 'person'], ['上傳你的模型', 'walk', 'person'], ['大家的日常', 'home', 'people'], ['動作和姿勢', 'acts', 'dance'], ['做表情', 'mood', 'dance'], ['換衣服', 'clothes', 'hanger'],
   ['改外形', 'body', 'pencil'], ['換房間佈置', 'room-lotus', 'house'], ['換時間和天氣', 'sky', 'house'], ['調整亮度', 'picture', 'sliders'], ['誰的名字和小圓臉要出現', 'general', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
 ];
-const SEEN = 'wonderland:hint';
 
 const make = (tag, className, ...kids) => { const e = document.createElement(tag); e.className = className; e.append(...kids); return e; };
 const cap = key => key[0] === '@' ? make('span', 'cap pic', icon(key.slice(1))) : make('kbd', key.length > 1 ? 'cap wide' : 'cap', t(key));
@@ -99,10 +99,10 @@ export function addGuide({ menu, hint, sheet, who = () => null, free = () => tru
     else if ((e.key === '?' || e.code === 'Slash') && !e.repeat) { e.preventDefault(); if (!sheet.hidden) show(false); else if (free()) { show(true); done(); } }
   }, true);
 
-  let seen = false, away = 0; try { seen = !!localStorage.getItem(SEEN); } catch { /* storage is off */ }
+  let seen = !!read('hint'), away = 0;
   language.follow(() => hint.replaceChildren(...(device ? [['walk', '左手拖曳走動'], ['look', '右手拖曳轉視角'], ['menu', '其他操作在右上角的選單', 'more']] : [['walk', 'WASD 走動'], ['look', '按住滑鼠拖曳轉視角'], ['', '按 ? 看所有按鍵']]).map(([pic, zh, name = '']) => { const e = make('span', name); if (pic) e.append(icon(pic)); e.append(t(zh)); return e; }))); hint.hidden = seen;
   // Fades once you have moved or opened the menu, and stays away on later visits.
-  function done() { if (seen) return; seen = true; hint.classList.add('gone'); try { localStorage.setItem(SEEN, '1'); } catch { /* storage is off */ } }
+  function done() { if (seen) return; seen = true; hint.classList.add('gone'); write('hint', '1'); }
   return {
     done, close: () => show(false),
     // One line in the same place, for something you would not guess.

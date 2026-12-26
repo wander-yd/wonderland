@@ -22,11 +22,12 @@ import { thin } from '../detail.js';
 import { groundOf } from './ground.js';
 import { createSeating, createOwnSeat } from '../place.js';
 import { renewer, dressed, discard, hairBox } from '../maker/renew.js';
+import { read, write } from '../kept.js';
 
-export const kept = (key, first = true) => { try { const v = localStorage.getItem(key); return v === null ? first : v === 'yes'; } catch { return first; } }, keep = (key, on) => { try { localStorage.setItem(key, on ? 'yes' : 'no'); } catch { /* storage is off */ } };
+export const kept = (name, first = true) => { const v = read(name); return v == null ? first : v === 'yes'; }, keep = (name, on) => write(name, on ? 'yes' : 'no');
 
 export async function createHome(person, env) {
-  const { scene, lens, tracer, world, player, stepped = () => {}, calm = 1, look = null } = env, { id, light: L } = person, KEY = `wonderland:${id}-sits`;
+  const { scene, lens, tracer, world, player, stepped = () => {}, calm = 1, look = null } = env, { id, light: L } = person, KEY = `${id}-sits`;
   const real = world && groundOf(world), out = () => h.mine || h.abroad, shapes = new Map(), ownSeat = createOwnSeat();
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(...L.own), felt = createFelt(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), person.ball.r);
   const h = {

@@ -9,9 +9,10 @@ import person from './person.js';
 import { renewer } from '../maker/renew.js';
 import { note, recall } from '../wardrobe/pieces.js';
 import { ready as brought } from '../wardrobe/brought.js';
+import { read, write } from '../kept.js';
 
-const WEARS = 'wonderland:lotus-wears', PLAIN = OUTFITS[0].id;
-const worn = () => { try { return recall(localStorage.getItem(WEARS)) ?? PLAIN; } catch { return PLAIN; } }, remember = wears => { try { localStorage.setItem(WEARS, note(wears)); } catch { /* storage is off */ } };
+const PLAIN = OUTFITS[0].id;
+const worn = () => recall(read('lotus-wears')) ?? PLAIN, remember = wears => write('lotus-wears', note(wears));
 
 export const createHome = async env => {
   await brought;                                                     // she may have gone to bed in imported clothes

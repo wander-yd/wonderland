@@ -1,0 +1,17 @@
+// 選單「房間」那幾頁：時間、天氣、燈、裝飾，還有每個房間的佈置。
+// The pages of the menu about the house itself: time and weather, each room's looks, lamps and decorations.
+import { TIMES, WEATHERS } from './sky/times.js';
+import { styles as decors } from './festive/styles.js';
+
+// decor(id): hangs something else up.
+export function addHouse({ menu, sky, lamps, festive, rooms, decor }) {
+  const { list } = rooms; menu.page('rooms', 'sky', '時間和天氣'); for (const r of list) menu.page('rooms', 'room-' + r.id, r.short ?? r.zh); menu.page('rooms', 'light', '燈和裝飾');
+  menu.add({ tab: 'sky', kind: 'pick', zh: '時間', options: [...Object.entries(TIMES).map(([id, v]) => [id, v.zh]), ['clock', '跟著時鐘']], get: () => sky.now.time, set: time => sky.choose({ time }) });
+  menu.add({ tab: 'sky', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
+  menu.add({ tab: 'light', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
+  menu.add({ tab: 'light', kind: 'button', zh: '全部關燈', when: () => lamps.anyOn, run: () => lamps.all(false) });
+  menu.add({ tab: 'light', kind: 'pick', zh: '裝飾', options: decors.map(d => [d.id, d.zh]), get: () => festive.now, set: decor });
+  for (const r of list) menu.add({ tab: 'room-' + r.id, kind: 'pictures', bare: true, zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => rooms.change(r, id), go: () => rooms.goTo(r) });
+}
+// The switches by the doors, painted on boards: each picture is a look.
+export const signs = (rooms, player, { within, box }) => () => rooms.list.filter(r => rooms.inside(r.id)).flatMap(r => r.room.tiles.filter(q => q.id !== r.room.look.id && within(player, q.at)).map(q => ({ id: r.id + q.id, zh: r.set.styles.find(s => s.id === q.id).zh, box: box(q.at, q.w, q.h, 0.04), flat: true, use: () => rooms.change(r, q.id) })));

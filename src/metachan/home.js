@@ -7,7 +7,7 @@ import { soak } from '../turns.js';
 import { createHome as homeOf, kept, keep } from '../people/home.js';
 import person from './person.js';
 
-const WINGS = 'wonderland:metachan-wings';
+const WINGS = 'metachan-wings';
 export const createHome = env => homeOf({
   ...person, placeIn: look => look.metachan,
   light: { own: [0.97, 0.98, 1], sit: 0.8, stand: 1.15 }, ball: { r: 1.25, up: 0.85 }, lighter: ['hair', 'wing', 'inner'], sees: room => room.id === 'reserved', own,
@@ -37,7 +37,7 @@ function own(h, { player }) {
       const { x, z, facing, step = 0 } = h.place; stop(h.place.block); h.her.place(x + Math.sin(facing) * step, h.floor, z + Math.cos(facing) * step, facing); h.sitDown();
     },
     seat(on) {
-      if (on === h.sits) return; h.sits = on; keep('wonderland:metachan-sits', on); if (on && wide) { wide = false; keep(WINGS, false); h.her.wings.set(false); } if (!h.place || h.mine || h.risen) return; h.busy = 4;
+      if (on === h.sits) return; h.sits = on; keep('metachan-sits', on); if (on && wide) { wide = false; keep(WINGS, false); h.her.wings.set(false); } if (!h.place || h.mine || h.risen) return; h.busy = 4;
       if (on) return;                                   // before() sits her down once her wings are in
       if (h.place.stand) { stands(); soon(1); } else h.her.stand();
     },

@@ -18,5 +18,5 @@ from(15.5, 1.9, 9.9, [9, 1.4, 9.9]); people = [one('close', 7, 9.6)]; const fain
 people = [one('close', 11.8, 9.9), one('across', 10.8, 9.9)]; run(); { const y = tags.map(e => +e.style.transform.match(/,(-?[\d.]+)px/)[1]); assert(Math.abs(y[0] - y[1]) >= 18.9, 'two names lie on each other'); }
 // Through a wall: from the toilet to the game room, and to the small hall next door.
 player.x = 5.9; player.z = 1.5; from(6, 1.6, 2, [3, 1.4, 2]); people = [one('close', 4.2, 2)]; assert.equal(run().close, 0, 'a name shows through a wall');
-assert.deepEqual(HEADS.map(() => { names.next(); return names.heads.now; }), ['near', 'never', 'always']); assert.equal(kept.get('wonderland:heads'), 'always'); assert.equal(kept.get('wonderland:plan'), 'names');
+assert.deepEqual(HEADS.map(() => { names.next(); return names.heads.now; }), ['near', 'never', 'always']); assert.equal(kept.get('wonderland:heads'), 'always'); assert.equal(kept.get('wonderland:faces'), 'names');
 console.log('names: close, pointed at, everybody, never; fainter far away, never through a wall');
