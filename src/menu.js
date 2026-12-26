@@ -90,6 +90,8 @@ export function createMenu({ panel, button, gear, me = () => null, changed = () 
   panel.append(make('header', {}, who, sliding(chip), shut), body, bar, status); panel.after(stage);
   const act = async f => { sorry.hidden = true; try { await f(); } catch (e) { console.warn(e); sorry.textContent = t('沒換成，請再試一次'); sorry.hidden = false; } menu.refresh(); };
   const places = { stage: () => stage, status: () => status }, seen = id => rows.some(r => r.item.tab === id && r.loose === false && !r.el.hidden), pagesOf = tab => Object.keys(pages).filter(id => tabOf[id] === tab);
+  // How high it is, for everything that has to stay clear of it: at once with every change, so that nothing lies on it for a moment.
+  const rise = () => document.documentElement.style.setProperty('--tray', innerHeight - panel.getBoundingClientRect().top + 'px');
   let back = null;                                                     // the back gesture of a phone shuts the menu, not the house
   const menu = {
     get isOpen() { return !panel.hidden; }, get at() { return at; }, get part() { return tabOf[at]; },
@@ -106,7 +108,7 @@ export function createMenu({ panel, button, gear, me = () => null, changed = () 
     refresh() {
       for (const r of rows) r.read(); const tab = tabOf[at]; if (!seen(at)) { const other = pagesOf(tab).find(seen); if (other) return menu.show(other); }
       const all = pagesOf(tab).filter(seen); for (const id in chips) chips[id].hidden = tabOf[id] !== tab || !all.includes(id) && id !== at; panel.classList.toggle('alone', all.length < 2);
-      const you = me(); if (you) { face.style.backgroundImage = `url("${you.pic}")`;  named.textContent = you.name; } if (menu.isOpen) for (const [line, look] of lines) if (line.offsetParent) look();
+      const you = me(); if (you) { face.style.backgroundImage = `url("${you.pic}")`;  named.textContent = you.name; } if (menu.isOpen) { rise(); for (const [line, look] of lines) if (line.offsetParent) look(); }
     },
     // A page, or a part, which opens where it was left.
     show(id) {
@@ -127,8 +129,7 @@ export function createMenu({ panel, button, gear, me = () => null, changed = () 
   gear?.addEventListener('click', () => { if (menu.isOpen && tabOf[at] === 'settings') return menu.open(false); menu.show('settings'); menu.open(true); });
   // Pushed down by its top edge, it shuts.
   let from = null; const top = panel.firstElementChild; top.addEventListener('pointerdown', e => { from = e.pointerType === 'mouse' ? null : e.clientY; }); top.addEventListener('pointermove', e => { if (from !== null && e.clientY - from > 46) { from = null; menu.open(false); } }); for (const n of ['pointerup', 'pointercancel']) top.addEventListener(n, () => { from = null; });
-  // How high it is, for everything that has to stay clear of it.
-  new ResizeObserver(() => { if (panel.hidden) return; document.documentElement.style.setProperty('--tray', innerHeight - panel.getBoundingClientRect().top + 'px'); moved(); for (const [line, look] of lines) if (line.offsetParent) look(); }).observe(panel);
+  new ResizeObserver(() => { if (panel.hidden) return; rise(); moved(); for (const [line, look] of lines) if (line.offsetParent) look(); }).observe(panel);
   addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat) { e.preventDefault(); button.click(); } });
   // Letters still walk while the menu is open; keys that work the controls do not.
   for (const box of [panel, stage]) box.addEventListener('keydown', e => { if (/^(Arrow|Space|Home|End|Page)/.test(e.code)) e.stopPropagation(); });
