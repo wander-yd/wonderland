@@ -48,9 +48,8 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full);
   }
 
-  // Soft gills and fur have no drawn edge: there the shape itself frays.
   const fluff = far => Math.max(0, Math.min(1, (furry - far) / 0.6));      // it grows in as you come closer
-  function draw(line, near) { for (const o of outlines) o.visible = line && !(finish.step && o.name.startsWith('gill')) && !(near > 0.5 && o.name === 'bodyLine'); fur.show(near); }
+  function draw(line, near) { for (const o of outlines) o.visible = line; fur.show(near); }
 
   function update(dt, player, camera, seated) {
     lens.updateMatrixWorld(); lens.getWorldDirection(way);
