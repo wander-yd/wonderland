@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildWorld, roomAt } from './world.js';
 import { buildHouse } from './house.js';
-import { drawHouse, drawGlows, drawFire } from './draw.js';
+import { drawHouse, drawGlows, drawFire, dimmer } from './draw.js';
 import { createRoom, hangPicture } from './room/room.js';
 import * as lotus from './room/styles.js';
 import * as daisy from './daisy/styles.js';
@@ -25,6 +25,7 @@ import { load, save } from './save.js';
 import { createRest } from './rest.js';
 import { createSound } from './sound.js';
 import { drawKitchen } from './kitchen/draw.js';
+import { glint } from './kitchen/surface.js';
 import { createQuality } from './quality.js';
 import { createTrees } from './detail.js';
 import { createMirrors, glass } from './mirror.js';
@@ -48,6 +49,10 @@ import { createLife } from './life/life.js';
 import { createHabits } from './life/habits.js';
 import { addLife } from './life/page.js';
 import { addPosing } from './pose/page.js';
+import { hangFestive } from './festive/hang.js';
+import { styles as decors } from './festive/styles.js';
+import { drawShadows, houseShadows } from './shadows.js';
+import { createLamps } from './lamps/lamps.js';
 import { getReady, bringIn } from './ready.js';
 import { reopen } from './picture.js';
 import { t, say, language, roomName, LANGUAGES } from './words.js';
@@ -65,21 +70,25 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(DUSK, 16, 62);
 const world = buildWorld(), house = buildHouse(world), tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.at);
 const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy()), drawn = drawHouse(house, sharp);
-scene.add(drawn.group, drawGlows(house), flames.group, forest.group);
+const glows = drawGlows({ glows: house.glows, strings: [] }), bulb = dimmer(drawn.group, house.groups, house.marks);
+scene.add(drawn.group, glows, flames.group, forest.group, drawShadows(houseShadows(world.blocks), world.trees));
 const kitchen = drawKitchen({ scene, world, house, sharp }), { fridge } = kitchen;
 // The rooms that can change their look, the way they were left. Only the looks in use are loaded.
 // id is the room in layout.js, set its styles.js, and sign the thing inside the door that changes it.
-const wish = new URLSearchParams(location.search);
+const wish = new URLSearchParams(location.search), festive = hangFestive({ scene, house, sharp, wish: wish.get('decor') });
 const rooms = [
   { id: 'lotus', zh: 'Lotus 的臥室', set: lotus, sign: hangPicture },
   { id: 'daisy', zh: 'Daisy 的臥室', set: daisy, sign: hangRibbons },
   { id: 'reserved', zh: 'Metachan 的臥室', set: metachan, sign: hangRings },
   { id: 'game', zh: '遊戲室', set: game, sign: hangPlaque },
 ];
+const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.mix, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); }, changed: () => { mirrors.forget(); menu.refresh(); } });
+const loadLook = async (r, id) => { const look = await r.set.load(id); if (!lamps.on('look:' + r.id)) look.unlit = await look.dim().catch(() => null); return look; };
 await Promise.all(rooms.map(async r => {
-  const look = await r.set.load(wish.get(r.id) ?? r.set.chosen()).catch(() => r.set.load(r.set.styles[0].id));
-  r.room = createRoom({ id: r.id, sign: r.sign, scene, world, house, drawn, tracer, sharp }); r.room.wear(look);
+  const look = await loadLook(r, wish.get(r.id) ?? r.set.chosen()).catch(() => loadLook(r, r.set.styles[0].id));
+  r.room = createRoom({ id: r.id, sign: r.sign, scene, world, house, drawn, tracer, sharp, dark: !lamps.on('look:' + r.id) }); r.room.wear(look);
 }));
+await lamps.start();
 // The house carries its own baked light. These two only light the figure.
 const around = new THREE.HemisphereLight(0xffffff, 0xffffff, 1), key = new THREE.DirectionalLight(0xffffff, 1);
 scene.add(around, key, key.target);
@@ -188,7 +197,7 @@ async function changeRoom(r, id) {
   if (turning || id === r.room.look.id) return; turning = true;
   try {
     if (inside(r)) veil.classList.add('on');
-    const [look] = await Promise.all([r.set.load(id), new Promise(k => setTimeout(k, quick ? 60 : veil.classList.contains('on') ? 380 : 0))]);
+    const [look] = await Promise.all([loadLook(r, id), new Promise(k => setTimeout(k, quick ? 60 : veil.classList.contains('on') ? 380 : 0))]);
     if (inside(r)) rest.leave();                                     // the seat may be gone in the next look
     r.room.wear(look); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); if (r.id === 'game') lumo?.mind.learn(); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
   } finally { veil.classList.remove('on'); turning = false; swapText = ''; menu.refresh(); }
@@ -200,15 +209,18 @@ async function changeNear() {
 }
 // One key and one button for whatever is within reach: the fridge, or the thing that changes a room.
 const byFridge = () => !rest.seat && fridge.inReach(player);
+const byLamp = () => rest.seat || Math.abs(player.vy) > 0.5 ? null : lamps.near(player);
 const byClothes = () => !rest.seat && byCloset(player);
-function useThing() { if (byFridge()) fridge.toggle(); else if (byClothes()) { maker.clothes(); wardrobe.open(); } else changeNear(); }
+function useThing() { if (byFridge()) fridge.toggle(); else if (byClothes()) { maker.clothes(); wardrobe.open(); } else if (near()) changeNear(); else { const l = byLamp(); if (l) lamps.set(l.s, !lamps.on(l.s)); } }
 swapButton.addEventListener('click', () => { useThing(); view.focus(); });
 function offerSwap() {
-  if (turning) return; const r = near(), text = byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : byClothes() ? t('打開衣櫃') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : '';
+  if (turning) return; const r = near(), text = byFridge() ? t(fridge.open ? '關上冰箱' : '打開冰箱') : byClothes() ? t('打開衣櫃') : r ? t('換佈置・{look}', { look: t(r.set.after(r.room.look.id).zh) }) : (l => l ? lamps.words(l) : '')(byLamp());
   if (text === swapText) return; swapText = text; swapButton.hidden = !text; if (text) swapButton.firstElementChild.textContent = text;
 }
+menu.add({ tab: 'rooms', kind: 'pick', zh: '裝飾', options: decors.map(d => [d.id, d.zh]), get: () => festive.now, set: id => { festive.set(id); mirrors.forget(); } });
 for (const r of rooms) menu.add({ tab: 'rooms', kind: 'pictures', zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => changeRoom(r, id), go: () => goTo(r) });
 
+menu.add({ tab: 'rooms', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
 const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height], bright: createBright(view) });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
@@ -339,7 +351,7 @@ function frame(now) {
   painting = keepPainting(breathe);
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { life, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { lamps, festive, life, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 if (still) while (paintNext());
 else {
@@ -351,3 +363,5 @@ else {
 }
 $('loading').remove();
 view.focus(); gently(); open();
+// The light of single lamps comes once all is quiet, so that the first switch is at once.
+if (!still) setTimeout(() => (globalThis.requestIdleCallback ?? setTimeout)(() => lamps.load().catch(() => {})), 3000);

@@ -1,7 +1,7 @@
 // The ways Metachan's room can look, in the order the three rings turn through them.
 // The first one is what you get until you choose.
 export const styles = [{ id: 'halo', zh: '天光' }, { id: 'orbit', zh: '星軌' }, { id: 'maple', zh: '楓庭茶室' }];
-export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light }));
+export const load = id => Promise.all([import(`./${id}.js`), import(`./${id}-light.js`)]).then(([room, light]) => ({ ...room, light, dim: () => import(`./${id}-off.js`) }));
 
 const KEY = 'wonderland:metachan-room';
 export function chosen(store = globalThis.localStorage) {
