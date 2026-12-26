@@ -103,6 +103,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - `src/bedroom/` works like the other rooms: `styles.js` is the list, each look is one file with its light in `<look>-light.js` and `<look>-off.js`. After changing `build()` or the lamps of a look run `node tools/bake.mjs bedroom/maps` (about a minute); `props()` needs no bake.
 - `drawing.js` draws the map on a clear canvas over the sheets and the wall. The height lines come from the list `HILLS`; `known` says how far to the right he is sure of it.
 - `compass.js` is the compass. A new look needs a small sign in its `SIGNS`.
+- While you are someone else, Wander comes here alone (回自己的房間 on the 動作 page). What Wander does on a seat is `does` in the seats of the look, as [gesture, how often]; `sheet` is where the pencil goes. In any bed Wander dozes, and gets up when you talk to them.
 - The looks follow the character: cream, warm gray and charcoal, smoky gray-purple as the one colour, toast brown only in small things.
 
 ## The game room
@@ -170,7 +171,7 @@ Whoever you are not lives in the house by themselves, and you can wave, chat, hu
 
 - `acts.js` holds the gestures. Each says where the hands go, measured on the figure, so it fits everyone; one line in `ACTS` adds another. Look at it with `node tools/closet.cjs <folder> lotus::act=wave,1.2,stand+read,3,sit`.
 - `habits.js` says how much of each thing everyone does, from 0 to 100, and the modes in 選單 > 動作: 自己的個性, 安靜, 活潑, 跟著你, 自訂. 「跟我來」 next to someone (key 4) turns 跟著你 on and off for them alone. Kept in the browser as `wonderland:life`. Wander's habits come from the notes about him, the others' are guesses.
-- `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
+- `life.js` decides: small movements, trips to `SPOTS`, sitting on free seats, talking with each other, following you, and what you do together. `ROOM` in `habits.js` says whose room 回自己的房間 means; only Wander has one, because the others already live in theirs. `nav.js` finds the way, stairs and doors included. A home (`src/*/home.js`) lets go of its resident with `rise()`, `roam()` and `drive()`.
 - Motions that players made themselves (`src/pose/`) get a slider for each resident, and a button for you.
 - Lumo has moods instead (`moods` in `src/lumo/mind.js`).
 - `hands.js` is walking hand in hand (key G). It steers whoever you hold beside you, behind you where a door or the stairs are narrow, and gives both arms one point to reach for, `acts.link`, so it fits any two heights. `WIDE` is the room between two shoulders, `RUN` how fast you can run together. Lumo takes your hand with a paw (G) or lies in your arms (2); while he does, `mind.led` in `src/lumo/mind.js` says where he is.
