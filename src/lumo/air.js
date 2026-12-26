@@ -12,8 +12,8 @@ export const inHome = (x, y, z) => y < 1.9 && AREAS.some(([a, b, c, d]) => x > a
 
 // also: things that are not in the world now but may be back, like someone who has gone out.
 export function createAir(world, also = []) {
-  const hang = lamps.filter(l => l.f === 0 && !l.out && ['pendant', 'pool', 'chandelier', 'floor', 'table'].includes(l.k))
-    .map(l => { const r = { chandelier: 0.6, pool: 0.6 }[l.k] ?? 0.2, [x, y, z] = l.at; return { x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: l.k === 'floor' ? 0 : y - 0.2, y1: l.k === 'floor' || l.k === 'table' ? y + 0.25 : 9, kind: 'lamp ' + l.k }; });
+  const hang = lamps.filter(l => l.f === 0 && !l.out && ['pendant', 'chandelier', 'floor', 'table'].includes(l.k))
+    .map(l => { const r = { chandelier: 0.6 }[l.k] ?? 0.2, [x, y, z] = l.at; return { x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: l.k === 'floor' ? 0 : y - 0.2, y1: l.k === 'floor' || l.k === 'table' ? y + 0.25 : 9, kind: 'lamp ' + l.k }; });
   const things = [...[...new Set([...world.blocks, ...also])].filter(b => b.kind !== 'hidden' && b.kind !== 'fence' && b.x1 > -0.5 && b.x0 < 18.5 && b.z1 > -0.5 && b.z0 < 12.5 && b.y0 < 6 && b.y1 > 0.05), ...hang];
   // The things near each square metre, so that a question about one spot is quick.
   const near = Array.from({ length: 18 * 12 }, (_, i) => { const x = i % 18, z = Math.floor(i / 18); return things.filter(b => b.x0 < x + 1.5 && b.x1 > x - 0.5 && b.z0 < z + 1.5 && b.z1 > z - 0.5); });

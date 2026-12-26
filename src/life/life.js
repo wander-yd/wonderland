@@ -8,6 +8,7 @@
 //   life.watch(id)         what someone at home looks at: a point, null for nothing, undefined for as they like
 import * as THREE from 'three';
 import { seats, FLOOR_Y } from '../layout.js';
+import { glass } from '../mirror.js';
 import { roomAt } from '../world.js';
 import { clearShare } from '../camera.js';
 import { createPlayer, BODY } from '../player.js';
@@ -250,7 +251,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   function visible(r) {
     if (!lens) return true; const { x, y, z } = r.body, d = Math.hypot(x - lens.position.x, z - lens.position.z); if (d > 15) return false;
-    ball.center.set(x, y + 0.85, z); if (!view.intersectsSphere(ball)) return false; const room = roomAt(player.x, player.y + 0.5, player.z).id; return !PRIVATE.has(room) || d < 3;
+    ball.center.set(x, y + 0.85, z); if (!view.intersectsSphere(ball) && !glass.sees(ball)) return false; const room = roomAt(player.x, player.y + 0.5, player.z).id; return !PRIVATE.has(room) || d < 3;
   }
   function step(r, dt) {
     const h = r.home(); r.dt = dt; r.greeted -= dt; const a = acts(r); if ((r.clothes = (r.clothes ?? 0) - dt) < 0 && a) { r.clothes = 1; h.motion.manner.raise = raise(h.wears); }

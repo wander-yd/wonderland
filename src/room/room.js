@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { furnish } from '../world.js';
 import { shapesOf, upstairs } from './shapes-of.js';
 import { sources, asSource } from '../light.js';
-import { furniture, seats } from '../layout.js';
+import { furniture, seats, FLOOR_Y } from '../layout.js';
 import { drawShapes, drawGlows } from '../draw.js';
 import { propKit, settle, butterfly } from './kit.js';
 import { styles, PICTURE } from './styles.js';
@@ -16,16 +16,16 @@ export function createRoom({ id, sign, scene, world, house, drawn, tracer, sharp
   const swap = (list, old, now) => { for (const v of old ?? []) list.splice(list.indexOf(v), 1); list.push(...now); return now; };
   const frame = sign(); scene.add(frame.group);
   function wear(look) {
-    const shapes = shapesOf(look), was = on, blocks = upstairs(look.blocks), kit = propKit(THREE); look.props(THREE, kit);
-    const small = settle(THREE, kit.G, look.lamps, look.fill), group = new THREE.Group();
+    const shapes = shapesOf(look), was = on, blocks = upstairs(look.blocks), F = FLOOR_Y[look.floor ?? 1], kit = propKit(THREE, F), play = look.props(THREE, kit);
+    const small = settle(THREE, kit.G, look.lamps, look.fill, F), group = new THREE.Group();
     group.add(drawShapes(shapes, sharp, look.light.own), small.group, drawGlows(shapes));
     if (was) { scene.remove(was.group); was.group.traverse(o => { o.geometry?.dispose(); if (o.userData.shared) return; for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); } }); }
     const put = furnish(blocks);
-    on = { look, group, small, blocks: swap(furniture, was?.blocks, blocks), seats: swap(seats, was?.seats, upstairs(look.seats)), lamps: swap(sources, was?.lamps, upstairs(look.lamps).map(asSource)) };
+    on = { look, group, small, play, blocks: swap(furniture, was?.blocks, blocks), seats: swap(seats, was?.seats, upstairs(look.seats)), lamps: swap(sources, was?.lamps, upstairs(look.lamps).map(asSource)) };
     for (const k in put) { swap(world[k], was?.put[k], put[k]); } on.put = put;
     walls.set(id, shapes.occluders); tracer.refill([...house.occluders, ...[...walls.values()].flat()]); drawn.relight(id, look.light.rest); scene.add(group); frame.show(look);
   }
-  return { wear, get look() { return on?.look; }, update: t => on?.small.move(t) };
+  return { wear, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
 }
 
 // Three small butterflies in a frame. The one that glows is how the room looks now.
