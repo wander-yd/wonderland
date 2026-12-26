@@ -51,7 +51,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
   let turnBy = [0, 0], turned = 1, out = true, up = false, free = false;
   // Turn the view: to all of you from outside, or to what the seat looks at through your own eyes.
   const aim = () => {
-    const s = r.seat, eye = eyeOf(s), [dx, dy, dz] = s.look.map((v, i) => v - eye[i]); out = camera.zoom > 0; turned = 0;
+    const s = r.seat, eye = eyeOf(s), [dx, dy, dz] = (s.above?.() ?? s.look).map((v, i) => v - eye[i]); out = camera.zoom > 0; turned = 0;
     const to = out ? outsideOf(world, s, Math.max(camera.zoom, 2.6), camera.yaw) : { yaw: Math.atan2(dx, dz) + Math.PI, pitch: -Math.atan2(dy, Math.hypot(dx, dz)) };
     turnBy = [turn(to.yaw - camera.yaw), to.pitch - camera.pitch];
   };
@@ -60,17 +60,17 @@ export function createRest(world, player, camera, seconds = 0.9) {
     if (r.seat || !s || player.moves?.air || player.moves?.prone) return false;
     player.moves?.reset();
     r.from = { x: player.x, y: player.y, z: player.z, facing: player.facing }; r.seat = s.pad ? lieOn(s, player) : s; r.near = null;
-    up = free = false; aim();
+    up = free = false; camera.steep = s.above ? 1.3 : 0; aim();
     player.vx = player.vz = player.vy = player.speed = 0;
     return true;
   };
   r.stand = () => {
     if (!r.seat || up) return false;
-    up = true;
+    up = true; camera.steep = 0;
     return true;
   };
   // At once, for when you are put somewhere else.
-  r.leave = () => { if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
+  r.leave = () => { camera.steep = 0; if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
   // The spot to remember: where you stood, not the seat itself.
   r.spot = () => r.seat ? { ...r.from, zoom: camera.zoom } : { x: player.x, y: player.y, z: player.z, facing: player.facing, zoom: camera.zoom };
 

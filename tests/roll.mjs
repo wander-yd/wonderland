@@ -30,5 +30,7 @@ for (const [x, z] of [[2.3, 1.75], [3.3, 0.5], [3.4, 3.1], [2.6, 3.2]]) {
 lie(2.3, 1.75); { const s = rest.seat, r = s.roll; run(0.3, { x: 0, z: -1 }); assert(s.roll < r && s.at[1] < 1.75); run(0.25, { x: 0, z: -1 }); rest.stand(); run(1.5); assert(!rest.seat); }
 // Somebody lies there: you stop beside them.
 const other = mine.find(s => s.flat && s.at[1] > 2); other.taken = 'daisy'; lie(2.4, 1.2); run(4, { x: 0, z: 1 }); assert(Math.abs(rest.seat.at[1] - other.at[1]) > 0.3, 'rolls through somebody'); run(2, { x: 0, z: -1 }); assert(Math.abs(rest.seat.at[1] - other.at[1]) > 0.7, 'sticks to somebody'); other.taken = null;
+// On your back, through your own eyes, you look at the screen overhead, and past it no further than before once you are up.
+{ camera.zoom = 0; lie(2.4, 1.8); run(1); assert(camera.pitch < -0.8 && camera.pitch > -1.3, `looks up by ${camera.pitch.toFixed(2)}`); camera.look(0, -9); assert(camera.pitch < -1.2); rest.stand(); run(1.5); camera.look(0, -9); assert.equal(camera.pitch, -0.9); camera.zoom = 3.4; }
 assert(Math.abs(heightOf(0) - 0.12) < 1e-9 && heightOf(Math.PI / 2) > 0.19);
 console.log('floor sofa: lies down anywhere on it, rolls every way and stays on it');

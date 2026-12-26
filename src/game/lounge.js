@@ -5,19 +5,22 @@ import { tv, show } from './tv.js';
 export { floor } from './kit.js';
 export const id = 'lounge', zh = '影音休息室';
 export const TV = { at: [4.965, 1.42, 1.5], w: 2.24, h: 1.26 };              // the middle of the screen, which faces west
+// A second screen hangs over the floor sofa and leans towards the face of whoever lies on their back there. It shows the same.
+export const OVER = { at: [2.55, 2.32, 1.77], w: 1.9, h: 1.07 }; const above = () => tv.on && tv.over ? OVER.at : null;
 const E = Math.PI / 2, SOFA = [0.8, 1.77, 2.74], FLAT = [1.285, 2.255], BAGS = [[1.15, 4.0], [2.98, 3.96]], to = ([x, z]) => Math.atan2(TV.at[0] - x, TV.at[2] - z);
 const PAD = { x0: 0.16, z0: 0.24, x1: 3.56, z1: 3.32, h: 0.15 };
 // The pad is low enough to walk on. All the rest is more than BODY.step above it, so nobody climbs on by accident.
 export const blocks = down([
   { r: [PAD.x0, PAD.z0, PAD.x1 - PAD.x0, PAD.z1 - PAD.z0], h: PAD.h, k: 'pad' }, { r: [0.16, 0.28, 0.44, 3.0], h: 0.62, back: 'w' }, { r: [4.66, 0.2, 0.36, 2.6], h: 0.46 },
   { r: [0.16, 3.4, 0.44, 0.44], h: 0.56 }, { r: [2.12, 3.56, 0.4, 0.4], h: 0.56 }, ...BAGS.map(([x, z]) => ({ r: [x - 0.38, z - 0.38, 0.76, 0.76], h: 0.56 })), { r: [3.62, 0.14, 0.62, 0.32], h: 1.1 },
+  { r: [2.06, 0.8, 0.98, 1.94], y: 2.04, h: 0.56, k: 'screen' },
 ]);
-// flat: where the others lie down; you lie down on the pad instead, anywhere.
+// above: what you look at there instead, if it is on. flat: where the others lie down; you lie down on the pad instead, anywhere.
 // tv: from here you see the television, and can switch it. pad: where one can roll about (src/roll.js).
 const seat = (at, o) => ({ at, look: TV.at, pose: 'lounge', tv: true, facing: E, ...o });
 export const seats = down([
-  ...SOFA.map((z, i) => seat([0.98, z], { h: PAD.h, lean: 46, mirror: i === 1, zh: '地板沙發' })), ...FLAT.map(z => seat([2.2, z], { h: PAD.h, lean: 74, flat: true, zh: '地板沙發' })), ...BAGS.map(at => seat([at[0] + Math.sin(to(at)) * 0.05, at[1] + Math.cos(to(at)) * 0.05], { h: 0.3, lean: 36, floor: true, facing: to(at), zh: '懶骨頭' })),
-  seat([1.6, 1.77], { h: PAD.h, pose: 'lie', pad: [0.95, PAD.z0, PAD.x1, PAD.z1], zh: '地板沙發' }),
+  ...SOFA.map((z, i) => seat([0.98, z], { h: PAD.h, lean: 46, mirror: i === 1, zh: '地板沙發' })), ...FLAT.map(z => seat([2.2, z], { h: PAD.h, lean: 74, flat: true, above, zh: '地板沙發' })), ...BAGS.map(at => seat([at[0] + Math.sin(to(at)) * 0.05, at[1] + Math.cos(to(at)) * 0.05], { h: 0.3, lean: 36, floor: true, facing: to(at), zh: '懶骨頭' })),
+  seat([1.6, 1.77], { h: PAD.h, pose: 'lie', above, pad: [0.95, PAD.z0, PAD.x1, PAD.z1], zh: '地板沙發' }),
 ]);
 const WARM = [1, 0.66, 0.36], PALE = [0.62, 0.74, 1], bow = (a, b, n, sag) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [a[0] + (b[0] - a[0]) * t, a[1] - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; });
 export const strings = [...bow([0.17, 2.6, 0.2], [0.17, 2.6, 1.5], 12, 0.1), ...bow([0.17, 2.6, 1.5], [0.17, 2.6, 3.3], 18, 0.14), ...bow([0.17, 2.6, 3.3], [0.17, 2.6, 5.1], 18, 0.14)];
@@ -61,6 +64,12 @@ export function props(T, k) {
   const pad = (x, y, z, m, turn, tip = 0) => { const p = new T.Group(); p.position.set(x, y, z); p.rotation.set(tip, turn, 0, 'YXZ'); G.add(p); put(p, new T.CapsuleGeometry(0.024, 0.075, 6, 12), m, 0, 0.026, 0, [0, 0, E]); for (const e of [-1, 1]) { put(p, new T.CapsuleGeometry(0.017, 0.045, 6, 10), m, e * 0.055, 0.02, 0.028, [E - 0.2, 0, -e * 0.25]); put(p, new T.CylinderGeometry(0.009, 0.009, 0.012, 10), ink, e * 0.026, 0.053, 0.008); } };
   // the television: a thin dark frame, and the picture with its light
   const frame = add(new T.BoxGeometry(0.035, TV.h + 0.05, TV.w + 0.05), ink, X + 0.0195, Y, Z); frame.name = 'tv'; const picture = show(T, k, tv, TV.w, TV.h); picture.group.position.set(X, Y, Z); picture.group.rotation.y = -E; picture.wall.position.z = -0.026; picture.floor.rotation.x = -E; picture.floor.position.set(0, 0.026 - Y, 1.95); G.add(picture.group);
+  // the screen overhead, on four thin cables from the ceiling
+  const hung = [];
+  { const g = new T.Group(), n = new T.Vector3(1.6 - OVER.at[0], 0.5 - OVER.at[1], 0).normalize(), up = new T.Vector3(n.y, -n.x, 0); g.matrix.makeBasis(new T.Vector3(0, 0, 1), up, n).setPosition(...OVER.at); g.matrix.decompose(g.position, g.quaternion, g.scale);
+    const face = picture.second(OVER.w, OVER.h), back = new T.Mesh(new T.BoxGeometry(OVER.w + 0.05, OVER.h + 0.05, 0.03), ink); back.position.z = -0.017; g.add(back, face); g.userData.live = true; G.add(g);
+    hung.push(g); const cables = new T.Group(); cables.userData.live = true; G.add(cables); hung.push(cables);
+    for (const e of [-1, 1]) for (const v of [-1, 1]) { const x = OVER.at[0] + up.x * v * 0.5, y = OVER.at[1] + up.y * v * 0.5; put(cables, new T.CylinderGeometry(0.004, 0.004, 2.79 - y, 8), grey, x, (2.79 + y) / 2, OVER.at[2] + e * 0.85); } }
   // on the cabinet: a long speaker, the console, controllers, a plant
   add(new T.BoxGeometry(0.09, 0.065, 1.1), grey, 4.83, 0.4935, Z); add(new T.BoxGeometry(0.004, 0.045, 1.06), ink, 4.783, 0.4935, Z); add(new T.BoxGeometry(0.2, 0.06, 0.34), white, 4.8, 0.152, Z - 0.1); add(new T.BoxGeometry(0.202, 0.012, 0.342), ink, 4.8, 0.152, Z - 0.1); L.bar(4.697, 0.152, Z + 0.02, 0.004, 0.006, 0.05, [0.5, 1.4, 2]); add(new T.BoxGeometry(0.18, 0.07, 0.22), grey, 4.8, 0.157, Z + 0.25);
   pad(4.76, 0.46, 0.72, white, -E + 0.3); pad(4.77, 0.46, 0.55, mat(0xb2603c), -E - 0.25); cyl(4.83, 0.46, 2.6, 0.06, 0.075, 0.12, white); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.04 + (i % 3) * 0.025, q = ball(4.83 + Math.cos(a) * r, 0.66 + (i % 4) * 0.035, 2.6 + Math.sin(a) * r, 0.02, 0.085, 0.045, mat(i % 2 ? 0x4f7a55 : 0x3c6347)); q.rotation.set(Math.sin(a) * 0.5, a, -Math.cos(a) * 0.5); }
@@ -76,5 +85,5 @@ add(new T.BoxGeometry(0.042, 0.016, 0.15), ink, 4.77, 0.468, 2.32).rotation.y = 
   for (const [m, x] of [[train, 0.48], [foxes, 0.98]]) { add(new T.BoxGeometry(0.43, 0.6, 0.02), ink, x, 1.72, 0.138); add(new T.PlaneGeometry(0.4, 0.57), m, x, 1.72, 0.1495); }
   // on the case: a small old television and a pile of discs
   add(new T.BoxGeometry(0.24, 0.2, 0.18), mat(0xc9973f), 3.85, 1.2, 0.32); add(new T.PlaneGeometry(0.15, 0.13), mat(0x26353a), 3.83, 1.205, 0.411); for (const y of [1.17, 1.22]) { const q = cyl(3.94, y, 0.412, 0.012, 0.012, 0.012, ink); q.rotation.x = E; } for (const e of [-1, 1]) { const q = cyl(3.85 + e * 0.035, 1.29, 0.3, 0.003, 0.003, 0.16, brass); q.rotation.z = -e * 0.45; } for (let i = 0; i < 4; i++) add(new T.BoxGeometry(0.15, 0.016, 0.19), mat([0xb2603c, 0xe6dccb, 0x3f6f73, 0x38445f][i]), 4.09, 1.108 + i * 0.017, 0.31).rotation.y = i * 0.13;
-  L.done(); return picture.tick;
+  L.done(); return t => { for (const g of hung) g.visible = tv.over; picture.tick(t); };
 }

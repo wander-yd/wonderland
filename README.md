@@ -51,6 +51,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 E near the television, or from a seat that faces it, goes round: game, film, off. 選單 > 佈置 has the same choice, and 我的影片 to pick a video from your own device.
 
 - `tv.js` keeps what is on and shows it (`show()` makes the screen and its light in the room). Your own video is opened in the browser only: it is never sent or kept, and has to be picked again after a reload. It waits when you are more than 11 m away or upstairs. What plays is what the browser can: MP4 and WebM usually.
+- The screen over the floor sofa (`OVER` in `lounge.js`) shows the same picture for whoever lies on their back, and the menu turns it off (頭頂銀幕). It is a `second()` of the first screen. `above` on a seat says what to look at there.
 - `films.js` draws the game for two (`foxes`) and the short film (`lastTrain`), both made for this house. To add a film, write a function `(g, w, h, t)` that draws the picture at `t` seconds and use it in `show()`.
 - `tv-page.js` has the rows in the menu.
 - Seats: `pose: 'lounge'` in `lounge.js` is half lying. `lean` is how far back in degrees, 0 is upright; `mirror` swaps the legs; `floor: true` puts the feet on the floor, as on a bean bag; `tv: true` makes whoever sits there watch or play. The pose itself is in `src/wander/motion.js`. With `casual: true` in a figure's `MANNER` one knee is up, otherwise the knees stay together.

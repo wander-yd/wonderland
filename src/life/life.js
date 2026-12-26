@@ -254,7 +254,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
 
   // ---- Every picture.
   function gaze(r) {
-    const out = r.eye ??= new THREE.Vector3(), l = r.look; if (l === null) return null; const on = l === undefined && r.abroad && watching(r.rest.seat); if (on) return out.set(...on.at);
+    const out = r.eye ??= new THREE.Vector3(), l = r.look; if (l === null) return null; const on = l === undefined && r.abroad && watching(r.rest.seat); if (on) return out.set(...(r.rest.seat.above?.() ?? on.at));
     const isYou = l === 'you' || l === undefined && r.abroad && r.body.speed < 0.3 && Math.abs(player.y - r.body.y) < 0.8 && flat(player, r.body) < 3.2; if (isYou) return (cast.who === 'lumo' ? out.copy(lumo()?.group.position ?? out) : headOf(cast.now?.here?.motion, out)) ?? out.set(player.x, player.y + eyes, player.z);
     if (l === undefined) return r.abroad ? null : undefined; return l.home?.() ? headOf(l.home().motion, out) : null;
   }
@@ -305,7 +305,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     nav, all, habits, made, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging; },
     out: id => !!byId(id)?.abroad, seated: id => { const r = byId(id); return r && here(r) ? seated(r) : undefined; }, watch: id => { const r = byId(id); return r && !r.abroad ? gaze(r) : undefined; },
     // What you look at while you are with someone.
-    get eyes() { const r = chat ?? hugging?.r; if (!r) { const on = !rest.up && watching(rest.seat); return on ? tvAt.set(...on.at) : null; } if ( hugging?.on && cast.who !== 'lumo') return null; return headOf(r.home()?.motion, life.at ??= new THREE.Vector3()); },
+    get eyes() { const r = chat ?? hugging?.r; if (!r) { const on = !rest.up && watching(rest.seat); return on ? tvAt.set(...(rest.seat.above?.() ?? on.at)) : null; } if ( hugging?.on && cast.who !== 'lumo') return null; return headOf(r.home()?.motion, life.at ??= new THREE.Vector3()); },
     can: { get hug() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo' && !!mine() && size() > 1.25 && size() < 1.85; }, get stroke() { return !!near && (near.id === 'lumo' ? !!mine() : cast.who === 'lumo'); }, get chat() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo'; }, get wave() { return !!mine(); } },
     wave() {
       const a = begin(); if (!a) return false; a.play('wave'); const e = eyesOf();
