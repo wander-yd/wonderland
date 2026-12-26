@@ -31,6 +31,7 @@ import { createSound } from './sound.js';
 import { drawKitchen } from './kitchen/draw.js';
 import { glint } from './kitchen/surface.js';
 import { createQuality } from './quality.js';
+import { createUnseen } from './unseen.js';
 import { createTrees } from './detail.js';
 import { createMirrors, glass } from './mirror.js';
 import { createMenu } from './menu.js';
@@ -383,10 +384,12 @@ function step(dt) {
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
 let self = null, own = true, flat = false;
 const gone = []; const empty = on => { if (on) { for (const o of [figure, blob, ...cast.list().map(p => p.body)]) if (o?.visible) { o.visible = false; gone.push(o); } } else for (const o of gone.splice(0)) o.visible = true; };
+const unseen = createUnseen({ world, bodies: () => cast.list().map(p => p.body) });
+const picture = (lens, draw, behind) => { unseen.hide(lens, behind); try { draw(); } finally { unseen.back(); } };
 function draw() {
-  mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
-  if (glass.on) { if (self && !own) { self.visible = true; blob.visible = flat; } mirrors.draw(lens); if (self && !own) self.visible = blob.visible = false; }
-  renderer.render(scene, lens);
+  mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass)); scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
+  if (glass.on) { if (self && !own) { self.visible = true; blob.visible = flat; } picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own) self.visible = blob.visible = false; }
+  picture(lens, () => renderer.render(scene, lens)); scene.matrixWorldAutoUpdate = true;
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -398,7 +401,7 @@ function frame(now) {
   painting = keepPainting(breathe);
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { capture, baths, point, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { unseen, capture, baths, point, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 if (still) while (paintNext());
 else {

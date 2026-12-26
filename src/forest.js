@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import * as L from './layout.js';
 import { snowY } from './house.js';
 
+// Outdoors is drawn after the house, so what a wall covers costs nothing. Still before anything you can see through.
+const LATE = 0.5;
 export const DUSK = 0x5d7391;
 const dome = `vec3 dusk(vec3 d){ float y = max(d.y, 0.0); vec3 c = mix(vec3(0.36,0.42,0.54), vec3(0.12,0.2,0.38), smoothstep(0.0, 0.35, y)); c = mix(c, vec3(0.03,0.07,0.17), smoothstep(0.25, 0.95, y));
   float w = max(dot(normalize(d.xz + 1e-4), vec2(-0.85, 0.53)), 0.0); return c + vec3(0.5,0.22,0.12) * pow(w, 5.0) * exp(-y * 7.0) * 0.6; }`;
@@ -16,14 +18,14 @@ export function drawForest(world) {
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` }));
-  skyMesh.renderOrder = -1; group.add(skyMesh);
+  skyMesh.renderOrder = LATE + 0.1; group.add(skyMesh);
 
   // One pine: drooping, uneven layers, snow on top and dark green below.
   const kinds = [0, 1, 2].map(k => pine(k)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   kinds.forEach((g, k) => {
     const list = world.trees.filter((_, i) => i % 3 === k), trees = new THREE.InstancedMesh(g, mat, list.length);
     list.forEach((t, i) => trees.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, -0.15, t.z), q.setFromAxisAngle(up, t.turn), new THREE.Vector3(t.h * 0.95, t.h * 1.15, t.h * 0.95))));
-    group.add(trees);
+    trees.renderOrder = LATE; group.add(trees);
   });
 
   const [sx, sz] = L.outdoors.snowman, y0 = snowY(sx, sz), solid = (g, hex, x, y, z) => { const o = new THREE.Mesh(shade(g, hex), new THREE.MeshBasicMaterial({ vertexColors: true })); o.position.set(sx + x, y0 + y, sz + z); group.add(o); return o; };
