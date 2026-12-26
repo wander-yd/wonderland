@@ -1,3 +1,4 @@
+// 浴缸的形狀和水龍頭。
 // The bathtubs as shapes: a hollow shell with rounded corners, and a tap at one end. No three.js here, so the bake can light it.
 // A tub is a line in `furniture` (k: 'tub') in src/layout.js. tap: the end the tap is on, n, s, e or w. The seat in it is a line in `seats`.
 import { rgb } from '../shapes.js';

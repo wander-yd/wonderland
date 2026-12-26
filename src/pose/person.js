@@ -1,3 +1,4 @@
+// 怎麼用手擺人的姿勢，和每個關節能轉多少。
 // A person's body as something to pose by hand: pull a hand, a foot, the head or a joint, and the rest follows as far as a body can.
 // No drawing and no bones of the figure in here, only joints and turns, so the tests can use it. Everything is measured in the figure's own
 // frame: x to their left, y up from the floor they are on, z ahead. at: where the joints are in the figure as it was modeled.
@@ -14,6 +15,7 @@ export const JOINTS = Object.keys(PARENT), other = n => /[LR]$/.test(n) ? n.slic
 // What you can take hold of.
 export const PARTS = [['head', '頭'], ['chest', '上身'], ['hips', '全身'], ['handL', '左手'], ['handR', '右手'], ['elbowL', '左手肘'], ['elbowR', '右手肘'], ['footL', '左腳'], ['footR', '右腳'], ['kneeL', '左膝'], ['kneeR', '右膝']];
 // How far joints go, in degrees: bend (x), turn (y), tilt (z). bones: who shares the movement, and how much of it.
+// 可以改：下面每個關節最多能轉幾度，[往一邊, 往另一邊]。放得太寬，擺出來會像折斷。
 const FREE = [-180, 180], TURNS = {
   head: { bones: { neck: 0.4, head: 0.6 }, x: [-50, 50], y: [-80, 80], z: [-40, 40] }, chest: { bones: { spine: 0.5, chest: 0.5 }, x: [-40, 75], y: [-60, 60], z: [-40, 40] }, hips: { bones: { hips: 1 }, x: FREE, y: FREE, z: FREE },
   hand: { x: [-75, 75], y: [-90, 90], z: [-35, 35] }, foot: { x: [-45, 60], y: [-35, 35], z: [-25, 25] },

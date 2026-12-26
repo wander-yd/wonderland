@@ -1,9 +1,11 @@
+// 火聲、風聲和腳步聲，隨你的位置變大變小。
 // The fire, the wind and your footsteps. Everything follows where you are:
 // louder by the hearth, muffled behind a wall, windy outside.
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { clearShare } from './camera.js';
 
 const KEY = 'wonderland:sound';
+// 可以改：第一次來時的音量，0 到 1。已經調過音量的人，瀏覽器記住的優先。
 export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6 };
 
 // How loud and how clear (the highest pitch let through, in Hz) things are at the ears.

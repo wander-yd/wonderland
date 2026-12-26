@@ -1,3 +1,4 @@
+// 你現在是誰。換角色時，把原來的那位送回家，把新的那位交給你。
 // Who you are. Everyone here can be played; whoever you are not is at home in the house, Wander too.
 //
 //   cast.add({ id, zh, eye, home, place })         someone who lives here. home: a promise of { away(on), spot(), play(dt, now) }

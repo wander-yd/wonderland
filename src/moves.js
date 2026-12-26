@@ -1,11 +1,16 @@
+// 走路、跑步、跳、蹲、趴的規則和速度。
 // Jumping, crouching and lying face down: when each is possible, and how fast it goes. No drawing here, so the tests can use it.
 // player.moves is what the figures read: crouch and prone run 0 to 1, air is true while the feet are off the floor, wind while the knees bend for a jump.
 import { roofY, SIZE } from './layout.js';
 import { hanging, BEAM } from './lumo/fly.js';
 
+// 可以改：JUMP 是離地時往上的速度，越大跳越高（3.9 約 0.63 公尺，5 約 1 公尺）。FALL 是往下拉的力，越小越像在月球上。
+// 跳得比現在高很多時，tests/moves.mjs 會說 jumped to …，那是測試的範圍，本來就想跳高的話要一起改。
 export const JUMP = 3.9, FALL = 12, WIND = 0.08;                       // metres per second up, metres per second squared down, seconds the knees bend first: 0.63 m high
 export const HOLD = 7.2;                                               // what pulls you down on the way up while you hold the key, instead of FALL: 1.05 m high
+// 可以改：每秒走幾公尺。walk 走、run 跑、crouch 蹲着走、prone 趴着爬、stairs 上下樓梯。
 export const SPEED = { walk: 2.3, run: 5, crouch: 1.1, crouchRun: 1.9, prone: 0.55, stairs: 1.05, stairsRun: 2.15 };
+// 各種姿勢要多高的空間，用來決定會不會撞到頭。改小了，頭可能會穿進東西裏。
 export const TALL = { stand: 1.7, crouch: 1.15, prone: 0.5 };
 const HAIR = 0.06;                                                     // room for the hair over a head
 const TAKES = { crouch: 0.28, prone: 0.6 }, LONG = [-0.75, -0.4, 0, 0.4, 0.7], THIN = 0.13;      // seconds; where a lying body needs room, behind and ahead of its middle

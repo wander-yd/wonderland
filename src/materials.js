@@ -1,3 +1,4 @@
+// 屋子的材質：木頭、石頭、布料怎麼上色和受光。
 // Every texture is painted here when the page opens, so there are no image files.
 // Each one repeats seamlessly; SIZE says how many metres one repeat covers.
 import * as THREE from 'three';

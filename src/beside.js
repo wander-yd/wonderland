@@ -1,3 +1,4 @@
+// 走近別人時，頭旁邊的小選單：揮手、聊天、擁抱。
 // What you can do with someone near (wave, chat, hug, come along): one button in the corner, or a click on them, opens a small menu beside their head.
 // The buttons themselves are #meet, filled in by src/life/page.js, with their keys; those work without opening it. When there is only one thing to do, the corner button does that at once.
 // While you hold a hand or carry Lumo, only what ends or changes that is offered, and near() is the one you hold.

@@ -1,3 +1,4 @@
+// 選單本身。任何檔案都可以用 menu.add() 加一行。
 // The one menu for everything that can be switched. Any part of the house adds its own rows:
 //
 //   menu.add({ tab: 'room-daisy', kind: 'pictures', zh: 'Daisy 的臥室', options: [{ id, zh, pic }], get: () => id, set: async id => {}, go: () => {} });
@@ -14,6 +15,7 @@ import { t, say, language } from './words.js';
 import { icon } from './icons.js';
 
 // id, name, icon, pages [id, name, key]. Rooms add theirs with menu.page(). The settings have their own round button at the top right.
+// 可以改：分頁的順序、名字和圖示。第一個英文字是代號，別的檔案用它找分頁，不要改。
 const TABS = [
   ['people', '角色', 'person', [['walk', '你是誰', 'C'], ['home', '大家的日常']]],
   ['moves', '動作', 'dance', [['acts', '常用'], ['greet', '打招呼'], ['mood', '表情'], ['daily', '日常'], ['dance', '跳舞和運動'], ['low', '坐和躺'], ['mine', '我的'], ['pose', '自己擺', 'P'], ['live', '鏡頭動捕']]],

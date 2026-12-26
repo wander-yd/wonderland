@@ -1,3 +1,4 @@
+// 選單的「姿勢」頁。
 // The pose page of the menu. While it is open the figure holds still, handles lie over it, and nobody walks.
 // Two ways of using it: one pose at a time, or a motion made of several poses in a row.
 import * as THREE from 'three';

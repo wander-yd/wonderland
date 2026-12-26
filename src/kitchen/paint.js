@@ -1,3 +1,4 @@
+// 廚房的花紋，用算式畫。
 // The kitchen's painters, as sums, like ../paint.js.
 import { noise, fine, cell } from '../paint.js';
 

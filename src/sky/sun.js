@@ -1,3 +1,4 @@
+// 太陽的位置，和白天的光怎麼存起來。
 // Where the sun stands, and how the light of the day is packed. No drawing here: the bake (tools/day.mjs) and the page both use it.
 const toward = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
 // x runs east, z runs south. In winter the sun stays low, so it comes in through the windows.

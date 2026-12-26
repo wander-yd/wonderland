@@ -1,3 +1,4 @@
+// 你是 Lumo 時，怎麼飛和怎麼走。
 // How Lumo gets about while you are him: he swims through the air at the height you choose, and walks once he is on the floor.
 // No drawing here, so the tests can use it. player.y stays the floor under him, so that the house still knows which floor you are on;
 // player.flight.alt is how high his paws are, and lift how far that is above the floor.
@@ -5,6 +6,7 @@ import { roofY, SIZE, lamps, FLOOR_Y, outdoors } from '../layout.js';
 
 export const BEAM = 0.18;                          // how far the beams hang below the floor above
 export const HOVER = 0.85, TALL = 0.42;           // how high his paws are when he takes off, and his height with the gills
+// 可以改：你是 Lumo 時的速度，每秒幾公尺。rise 往上，sink 往下，walk、run 在地上，fly、dash 在空中。
 export const PACE = { rise: 1.3, sink: 1.5, fall: 1.9, walk: 0.55, run: 1.2, fly: 2.3, dash: 5 };       // metres per second
 const HALF = 0.24, STEP = 0.35, TOP = 3.5;        // half his width, the highest step he walks up, and how high he goes outdoors
 const WIDE = 0.3;                                 // a thing at least this wide is something to stand on

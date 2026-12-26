@@ -1,3 +1,4 @@
+// 把一套衣服拆成單件，讓你混搭。
 // The outfits taken apart. A figure can wear a whole outfit, or one piece in each slot: wear({ top: 'knit', bottom: 'uniform', shoes: 'coat' }).
 // Where a slot stays empty, the plain clothes of under.js show.
 import { OUTFITS } from './outfits.js';

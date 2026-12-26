@@ -1,3 +1,4 @@
+// 3D 畫面上可以拖曳的圓點，擺姿勢和調衣服時用。
 // Round handles over the 3D picture that you drag with a mouse or a finger. Dragging anywhere else still turns the camera.
 //
 //   const grips = createGrips({ view, lens });

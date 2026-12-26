@@ -1,3 +1,4 @@
+// 屋子裏哪些東西可以點，要離多近。
 // What in the house can be used by pointing at it, and from how far: seats, lamps and their switches, the television, the fridge, the closet, the switches by the
 // doors that change a room, and whoever is near. point.js finds which one the pointer is on.
 import { FLOOR_Y, seats, switches, lamps as fixtures } from './layout.js';
@@ -6,6 +7,7 @@ import { clearShare, EYE } from './camera.js';
 import { onPad } from './roll.js';
 import { eyeOf } from './rest.js';
 
+// 可以改：離每樣東西幾公尺內可以點它。sit 坐，lie 躺，lamp 燈，sign 換佈置的牌子，tv 電視。
 const REACH = { sit: 1.9, lie: 2.2, lounge: 2.2, lamp: 2.6, sign: 3, tv: 3.6 };        // metres from you
 const round = ([x, y, z], w, h = w, d = w) => [x - w, y - h, z - d, x + w, y + h, z + d];
 const flat = (p, x, z) => Math.hypot(p.x - x, p.z - z), LONG = { sit: 0.25, lounge: 0.35, lie: 1.6 }, BACK = { sit: 0, lounge: 0.3, lie: 0 };      // how far the box of a seat reaches forwards and backwards

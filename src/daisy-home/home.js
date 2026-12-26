@@ -1,3 +1,4 @@
+// Daisy 在家時：坐在沙發哪裏、光照在身上多亮。
 // Daisy at home: her place on the sofa by the fire, in the light of the room.
 // She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
 import { createFelt, measure, tone, lean } from '../around.js';
@@ -12,6 +13,7 @@ import { createDaisy } from './daisy.js';
 import { renewer, dressed, discard, hairBox } from '../maker/renew.js';
 
 // The right-hand place on the sofa north of the fire: on the rug, clear of Lumo's spot by the hearth. STEP: where she stands, in front of it.
+// 可以改：在家時坐的位子。x、z 要對準沙發，h 是座面高度，facing 是面向哪裏（0 是南，Math.PI 是北）。
 export const PLACE = { x: 9.53, y: 0.02, z: 6.2, facing: 0, h: 0.45, back: 0.36, wide: 0.6, front: 0.24 }, STEP = 0.5;
 const KEY = 'wonderland:daisy-sits';
 const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };

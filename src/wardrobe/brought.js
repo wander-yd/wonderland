@@ -1,3 +1,4 @@
+// 匯入玩家自己的衣服。
 // Clothes that players bring themselves. The file stays in this browser (IndexedDB) and goes nowhere; once opened it is one more entry in OUTFITS,
 // so everyone can wear it piece by piece and change its size like the rest.
 import { Refused } from '../guest/load.js';

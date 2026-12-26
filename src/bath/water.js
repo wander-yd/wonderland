@@ -1,3 +1,4 @@
+// 浴缸裏的水：波紋、倒影和深淺。
 // The water in the bathtubs: one flat piece each, with waves, rings, reflections and depth worked out while it is drawn. No flow is simulated.
 // It mirrors a still picture of the empty bathroom, taken once and again when a lamp is switched. Its own light comes from that picture too,
 // so the water gets dark with the room.

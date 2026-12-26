@@ -1,3 +1,4 @@
+// 開關燈：走近按 E，並記住哪些關了。
 // Switches the lamps: the light in the room, the bulbs, and what falls on the people in it.
 // Which lamps belong together is in src/layout.js (switches). A bedroom's own lamps go on and off together, as `look:<room>`.
 import { switches, lamps as fixtures, FLOOR_Y } from '../layout.js';

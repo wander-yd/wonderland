@@ -1,3 +1,4 @@
+// 手上的每個點跟着哪一根手指。
 // Which points of a hand follow which finger: the left hand of humanoid base B, which is Wander's too, before its finger bones were folded into the hand.
 // Metres from the wrist, arms hanging, x to the left. joints: three for each finger, from the thumb to the little finger; tips: their ends. box: the corners of the hand.
 // pos, bone, share, as base64: every point, the up to four bones it follows (0 the hand, then the joints in their order) and how much. fingers.js reads it.

@@ -1,3 +1,4 @@
+// 廚房用的細緻形狀：圓角盒子、車出來的圓柱等。
 // Finer shape helpers for things you see up close: rounded boxes, turned pieces
 // and bent rods. They fill the same vertex lists as shapes.js, so no three.js here.
 import { rgb } from '../shapes.js';

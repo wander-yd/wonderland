@@ -1,3 +1,4 @@
+// 讀取模型檔：木屋讀壓縮過的 .bin，原檔是旁邊的 .json。
 // Reads a model. The .json files are the source; `npm run pack` (tools/pack.mjs) writes a smaller .bin beside each, and the house loads that one.
 //
 // A .bin is one gzip: the length of its head in 4 bytes, the head (the .json, with a number in place of each long column), then the columns.

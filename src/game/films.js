@@ -1,3 +1,4 @@
+// 影音休息室的電視在播什麼：一場雙人遊戲和一段短片，都是用程式畫的。
 // What the television in the lounge shows: a game for two and a short film. Both are drawn here, and made up for this house.
 // Each is (g, w, h, t): a canvas, its size, and the time in seconds.
 const TAU = Math.PI * 2, rnd = i => { const v = Math.sin(i * 91.7 + 11.3) * 43758.5; return v - Math.floor(v); };

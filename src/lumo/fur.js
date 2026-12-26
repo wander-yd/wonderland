@@ -1,3 +1,4 @@
+// Lumo 身體邊緣的短絨毛。
 // Lumo's short, dense fur. Tufts only stand out round the edge of him, so that is where they are made: inside his drawn outline, as a ragged border of hair.
 // Nothing is drawn a second time for it. The outline is a slightly larger body seen from behind; here it is lifted by the length of the hair, and its inner part takes the colour of the skin.
 // Where he faces you, the skin's own finish paints the tufts (TUFT, used by `velvet` in src/finish).

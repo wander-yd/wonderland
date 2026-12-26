@@ -1,3 +1,4 @@
+// 廚房裏的每一樣東西，小到茶匙。
 // The kitchen, down to the teaspoons. Four lists of shapes:
 //   fixed  cupboards, worktops, stove, sink, fridge body, shelves, floor and stools
 //   small  the loose things; low settings can leave them out

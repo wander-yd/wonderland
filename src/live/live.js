@@ -1,3 +1,4 @@
+// 讓角色照着鏡頭前的人動。
 // Lets someone in the house move as a person in front of a camera does. The camera page (camera/) sends numbers, this puts them on the figure:
 //
 //   const live = createLive(); live.take({ n, face, head, arms });       what came in

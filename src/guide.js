@@ -1,3 +1,4 @@
+// 選單裏的操作說明，和第一次進來時的提示。改了按鍵，這裏也要改。
 // The guide page of the menu, the same keys over the picture with "?", and a short hint the first time you come in.
 // Change a line here when a control changes:
 //

@@ -1,3 +1,4 @@
+// 頭上的名字，和小地圖上要不要顯示大家。
 // Who is who: two settings that have nothing to do with each other.
 //   heads    small names over the heads: always, near (you are close, or the mouse is on them), never
 //   plan     everybody else on the floor plan (map.js): faces with names, faces only, nobody
@@ -5,6 +6,7 @@
 import { t } from './words.js';
 import { hides } from './mirror.js';
 
+// 可以改：NEAR 是「走近時」有多近；FADE 是名字從幾公尺開始變淡、到幾公尺看不見；SIZE 是名字近看和遠看的字體大小；OVER 是浮在頭上多高。
 const NEAR = 2.2, FADE = [6, 11], SIZE = [13, 10.5], OVER = 0.36, EVERY = 0.12;      // metres: how close is close, from where to where a name fades; its size in pixels, close and far; how far over the head bone it floats; seconds between two looks round the corner
 export const HEADS = [['always', '一直'], ['near', '走近時'], ['never', '不顯示']], SHOWN = [['names', '小圓臉和名字'], ['faces', '小圓臉'], ['nobody', '不顯示']];
 // A choice that is remembered.

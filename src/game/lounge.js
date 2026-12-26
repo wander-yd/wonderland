@@ -1,3 +1,4 @@
+// 遊戲室的一種佈置：影音休息室，有大電視和可以躺的地板沙發。
 // One way the game room can look: a lounge with a big television. The sofa is the floor: one big low cushion to half lie on
 // against the backs, to lie down on anywhere and to roll about on. Two bean bags, a console with controllers, and popcorn. What is on the television: tv.js.
 import { gameKit, lights, down, no } from './kit.js';

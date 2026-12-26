@@ -1,3 +1,4 @@
+// 介面文字和翻譯。中文句子本身就是鑰匙，英文在 words/en.js。
 // Every word people read, in the language they chose.
 //
 //   t('坐下')                              the sentence itself is the key: Traditional Chinese is what the code is written in
@@ -10,6 +11,7 @@
 import en from './words/en.js';
 
 // Each name is written in its own language, so that everyone can find theirs.
+// 加一種語言：照 words/en.js 做一個檔案，再在這裏加一行。
 export const LANGUAGES = { 'zh-Hant': { name: '繁體中文' }, en: { name: 'English', words: en } };
 const KEY = 'wonderland:language', FIRST = 'zh-Hant', page = globalThis.document?.documentElement;
 

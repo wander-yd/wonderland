@@ -1,3 +1,4 @@
+// Metachan 房間三種佈置共用的零件。
 // Shared pieces for Metachan's three looks. Room: x 0.12-5.03, z 5.57-8.13.
 import { rgb } from '../shapes.js';
 export const F = 3, no = { shade: false }, ZC = 6.85, Z0 = 5.57, Z1 = 8.13;

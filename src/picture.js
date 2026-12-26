@@ -1,3 +1,4 @@
+// 載入模型的貼圖，不卡住畫面。
 // Loads a picture for a model and has the browser open it beside the page. With TextureLoader that happens when it is sent to the graphics card, while everything waits.
 import * as THREE from 'three';
 

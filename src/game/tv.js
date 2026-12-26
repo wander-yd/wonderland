@@ -1,3 +1,4 @@
+// 影音休息室的電視：正在播什麼、自己的影片、音量。
 // The television of the lounge: what is on, the player's own video, and how loud that is. The picture itself is made in show().
 //   tv.mode            'off', 'game', 'film' or 'own'
 //   tv.set(mode), tv.next()      switch over; next() goes round, the own video only once there is one

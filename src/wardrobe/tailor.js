@@ -1,3 +1,4 @@
+// 裁縫：照骨架和身材裁出布料。
 // The tailor: makes clothes from a figure's own bones, so nothing has to be loaded. Everything is a tube or a band.
 // A tube is a stack of rings; u runs round it (0 the middle of the back, 0.25 her left, 0.5 the front, 0.75 her right), v runs along it.
 // All measures are in metres at the size the figure was modelled in; closet.js scales the result with the figure.

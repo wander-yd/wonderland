@@ -1,3 +1,4 @@
+// 怎麼用手擺 Lumo 的姿勢。
 // Lumo as something to pose by hand. Same shape as person.js; he has no arms or knees, so every part simply turns towards where you pull it.
 import * as THREE from 'three';
 import { anglesOf, createKept } from './angles.js';

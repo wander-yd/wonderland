@@ -1,3 +1,4 @@
+// Lumo 柔軟的鰓怎麼飄動。
 // Soft gills. Each gill hangs from one bone; here its tip lags behind that bone like a feather in slow water, and the vertex shader bends everything between.
 import * as THREE from 'three';
 

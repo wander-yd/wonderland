@@ -1,3 +1,4 @@
+// Daisy 房間的佈置：雙人窗邊座。
 // One way Daisy's room can look: a deep seat for two in the north window, with books on both sides.
 import { daisyKit, herThings, no, WINE, CRIMSON, WALNUT as dk, WALNUT2 as md, BRASS } from './kit.js';
 export const id = 'window', zh = '雙人窗邊座';
