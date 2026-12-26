@@ -3,7 +3,7 @@
 //   sky.now               { time, weather }, as chosen. time 'clock' goes by the clock of this device
 //   sky.choose({ time })  changes one or both, and keeps them
 //   sky.dress(name, group, part)  the daylight on shapes made by drawShapes. name: a file in light/
-//   sky.feel(tracer, p, sum, dir) what the sky and the sun add to the light on someone who stands at p
+//   sky.feel(tracer, p, sum, dir, side) what the sky and the sun add to the light on someone who stands at p
 //
 // Daylight is worked out ahead of time too (tools/day.mjs), but how much of it there is, is one number for the whole house.
 // So a change costs nothing but the first loading, and at dusk nothing is loaded at all.
@@ -20,12 +20,14 @@ export function recall(store = globalThis.localStorage) { try { return good(JSON
 const DUSK = TIMES.dusk.light, WAYS = Array.from({ length: 20 }, (_, i) => { const y = (i + 0.5) / 20, a = i * 2.39996, r = Math.sqrt(1 - y * y); return [r * Math.cos(a), y, r * Math.sin(a)]; });
 let shown = mixed(TIMES[USUAL.time], WEATHERS[USUAL.weather]);
 const plain = () => shown.light === DUSK || shown.light.every((v, i) => Math.abs(v - DUSK[i]) < 1e-4) && !shown.noon[0] && !shown.morning[0];
-export function feel(tracer, p, sum, dir) {
-  if (plain()) return; const free = d => tracer.cast(p, d, 40, true).t >= 40;
-  const open = Math.min(1, 2.5 * WAYS.filter(free).length / WAYS.length), c = ['r', 'g', 'b'];                   // 2.5: what the walls hand on
+// side: which way that light leans, for each colour (src/around.js). It is asked for at dusk as well.
+export function feel(tracer, p, sum, dir, side = null) {
+  if (plain() && !side) return; const free = d => tracer.cast(p, d, 40, true).t >= 40, seen = WAYS.filter(free), much = 2.5 / WAYS.length, sun = (d, s) => side?.forEach((v, i) => { v.x += d[0] * s[i] * 0.5; v.y += d[1] * s[i] * 0.5; v.z += d[2] * s[i] * 0.5; });
+  if (side) for (const d of seen) sun(d, shown.light.map(v => 2 * much * v)); if (plain()) return;
+  const open = Math.min(1, much * seen.length), c = ['r', 'g', 'b'];                   // 2.5: what the walls hand on
   c.forEach((k, i) => { sum[k] = Math.max(0.02, sum[k] + open * (shown.light[i] - DUSK[i])); });
   if (dir) dir.y += open * shown.light[1];
-  for (const n of ['morning', 'noon']) { const s = shown[n], d = SUNS[n]; if (s[0] < 0.01 || !free(d)) continue; c.forEach((k, i) => { sum[k] += s[i] * 0.5; }); if (dir) { dir.x += d[0] * s[1]; dir.y += d[1] * s[1]; dir.z += d[2] * s[1]; } }
+  for (const n of ['morning', 'noon']) { const s = shown[n], d = SUNS[n]; if (s[0] < 0.01 || !free(d)) continue; c.forEach((k, i) => { sum[k] += s[i] * 0.5; }); if (dir) { dir.x += d[0] * s[1]; dir.y += d[1] * s[1]; dir.z += d[2] * s[1]; } sun(d, s); }
 }
 
 // forest: from drawForest. trees: from createTrees. changed(): the house looks different now. dim(k): how bright small things are with the lamps off.

@@ -2,6 +2,7 @@
 // From Lotus's figure.js, plus cut-out pictures (look.cut, look.alpha: the front hair) and an outline that keeps clear of the face (look.back).
 import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';
+import { bathe } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { loadLids } from '../lids.js';
 import { turn } from '../turns.js';
@@ -42,6 +43,7 @@ export async function buildFigure(pieces, base, blink = null) {
         .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (k.soft ?? 0.06)).toFixed(3)}, dot(N, sun)));` +
           (k.rim ? `\ndiffuseColor.rgb += rim * smoothstep(0.02, 0.08, diffuseColor.r) * smoothstep(0.62, 0.80, 1.0 - abs(dot(N, normalize(vE)))) * smoothstep(-0.15, 0.45, N.y + 0.35 * dot(N, sun));` : '') +      // a thin warm light along the upper edges
           (k.shine ? `\ndiffuseColor.rgb += (diffuseColor.rgb + 0.03) * smoothstep(0.35, 0.55, pow(max(dot(N, normalize(sun + vE)), 0.0), ${k.shine.toFixed(1)})) * ${(k.gloss ?? 0.8).toFixed(2)};` : ''));
+      bathe(s, sun);
     };
     m.customProgramCacheKey = () => 'tone' + JSON.stringify(k);
     const mesh = attach(g, m, p.name), entry = { p, mesh, ink: [] }; shown.push(entry); if (lids && p.map === blink.from) { lids.put(m); skins.push(m); }

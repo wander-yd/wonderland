@@ -1,6 +1,7 @@
 // Draws a figure with a skeleton from the file that rig/reduce.mjs writes: flat tones, tinted shade, one ink outline for everything.
 import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';
+import { bathe } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { loadLids } from '../lids.js';
 import { turn } from '../turns.js';
@@ -36,6 +37,7 @@ export async function buildFigure(data, base, blink = null) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vE; uniform vec3 sun, tint;')
         .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (k.soft ?? 0.06)).toFixed(3)}, dot(N, sun)));` +
           (k.shine ? `\ndiffuseColor.rgb += (diffuseColor.rgb + 0.03) * smoothstep(0.35, 0.55, pow(max(dot(N, normalize(sun + vE)), 0.0), ${k.shine.toFixed(1)})) * ${(k.gloss ?? 0.8).toFixed(2)};` : ''));
+      bathe(s, sun);
     };
     m.customProgramCacheKey = () => 'tone' + JSON.stringify(k);
     const mesh = attach(g, m, p.name); if (lids && p.map === blink.from) { lids.put(m); skins.push(m); }
