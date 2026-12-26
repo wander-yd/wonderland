@@ -1,5 +1,5 @@
-// Your own expression: a page of 動作 in the menu, and the keys 5 to 8. The same one again, or 9, lets go of it.
-const FEEL = [['smile', '微笑'], ['surprise', '驚訝'], ['sad', '難過'], ['angry', '生氣']], KEY = { 5: 'smile', 6: 'surprise', 7: 'sad', 8: 'angry', 9: null };
+// Your own expression: a page of 動作 in the menu, and the keys 5 to 8; some have only the menu. The same one again, or 9, lets go of it.
+const FEEL = [['smile', '微笑'], ['surprise', '驚訝'], ['sad', '難過'], ['angry', '生氣'], ['laugh', '大笑'], ['shy', '害羞'], ['proud', '得意']], KEY = { 5: 'smile', 6: 'surprise', 7: 'sad', 8: 'angry', 9: null };
 
 // face: the face of whoever you are, or null when it can't do this yet.
 export function addFaces({ menu, face, posing = () => false }) {

@@ -27,14 +27,14 @@ export function read(m) {
     const palm = list(a?.palm, 6, 1.01), thumb = list(a?.thumb, 9, 1.01), bend = Array.isArray(a?.bend) && a.bend.length === 4 && a.bend.every(f => list(f, 4, 180)) ? a.bend : null, at = a?.near?.at; if (palm) out.palm = palm; if (bend && thumb) Object.assign(out, { bend, thumb });
     if (Array.isArray(at) && [4, 9].includes(at.length) && at.every(q => list(q, 2, 20))) out.near = { at, touch: share(a.near.touch) }; return out.up || out.bend ? out : null;
   };
-  const face = m?.face && typeof m.face === 'object' ? Object.fromEntries(Object.keys(REST).filter(k => Number.isFinite(m.face[k])).map(k => [k, clamp(m.face[k], -1, 1.3)])) : null;
+  const face = m?.face && typeof m.face === 'object' ? Object.fromEntries(Object.keys(REST).filter(k => Number.isFinite(m.face[k])).map(k => [k, clamp(m.face[k], -2, 2.2)])) : null;
   return { face, head: list(m?.head, 3, 180), body: list(m?.body, 3, 180), arms: m?.arms && typeof m.arms === 'object' ? { L: arm(m.arms.L), R: arm(m.arms.R) } : null };
 }
 // As in a mirror: their left is his right.
 const OTHER = { shutL: 'shutR', shutR: 'shutL', browL: 'browR', browR: 'browL' };
 export function mirrored({ face, head, body, arms }) {
   const over = v => v && v.map((x, i) => i % 3 ? x : -x), arm = a => a && { ...a, up: over(a.up), low: over(a.low), ...a.palm && { palm: over(a.palm) }, ...a.near && { near: { ...a.near, at: a.near.at.map(([x, y]) => [-x, y]) } } };
-  return { face: face && Object.fromEntries(Object.entries(face).map(([k, v]) => [OTHER[k] ?? k, k === 'lookX' ? -v : v])), head: head && [-head[0], head[1], -head[2]], body: body && [-body[0], body[1], -body[2]], arms: arms && { L: arm(arms.R), R: arm(arms.L) } };
+  return { face: face && Object.fromEntries(Object.entries(face).map(([k, v]) => [OTHER[k] ?? k, ['lookX', 'side', 'uneven'].includes(k) ? -v : v])), head: head && [-head[0], head[1], -head[2]], body: body && [-body[0], body[1], -body[2]], arms: arms && { L: arm(arms.R), R: arm(arms.L) } };
 }
 
 // A hand as it hangs, the left one, in metres from the wrist: index, middle and little knuckle, then the tips from the thumb on. For figures without fingers of their own.
