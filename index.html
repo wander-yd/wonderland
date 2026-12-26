@@ -26,6 +26,8 @@ kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5p
 #dock{position:fixed;right:var(--right);bottom:var(--below);display:grid;gap:8px}
 #dock button{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;width:64px;height:60px;padding:0;border-radius:18px;background:rgba(255,255,255,.92);box-shadow:0 2px 14px #0006;font-size:12px;line-height:1.2}
 #dock [aria-pressed=true]{background:var(--brick);color:#fff}#dock kbd{position:absolute;right:4px;top:4px;margin:0;padding:0 4px;font-size:10px;line-height:15px;opacity:.75}#dock [aria-pressed=true] kbd{background:#fff3}
+#moves{display:none;position:fixed;right:calc(var(--right) + 6px);bottom:calc(var(--below) + 274px);gap:10px;justify-items:center}
+#moves button{display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;background:rgba(255,255,255,.82);box-shadow:0 2px 14px #0006}#moves [aria-pressed=true]{background:var(--brick);color:#fff}
 #acts{position:fixed;left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 84px));translate:-50% 0;display:grid;gap:8px;justify-items:center;width:max-content;max-width:calc(100% - 180px);pointer-events:none}
 #acts button{min-height:48px;padding:6px 20px;border-radius:24px;background:rgba(255,255,255,.94);box-shadow:0 2px 14px #0006;line-height:1.25;pointer-events:auto}
 #acts button.quiet:not(:hover,:focus-visible){opacity:.6;transition:opacity 1s 2s}
@@ -35,13 +37,13 @@ kbd{font:inherit;font-size:13px;margin-left:8px;padding:1px 7px;border-radius:5p
 #stick i{position:absolute;inset:28px;border-radius:50%;background:#fff}
 #help{position:fixed;left:50%;bottom:var(--below);translate:-50% 0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 180px);transition:opacity .8s 2s;pointer-events:none;color:#fff;text-align:center}
 #help span{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:14px;background:rgba(43,39,35,.82)}#help.gone{opacity:0}.menu #help{display:none}
-.photo :is(#where,#plan,#dock,#acts,#help,#menu,#stage,#frame,.grips){display:none!important}
+.photo :is(#where,#plan,#dock,#moves,#acts,#help,#menu,#stage,#frame,.grips){display:none!important}
 #tip{position:fixed;left:50%;bottom:max(40px,calc(env(safe-area-inset-bottom) + 24px));translate:-50% 0;width:max-content;max-width:calc(100% - 40px);padding:10px 18px;border-radius:14px;background:rgba(43,39,35,.82);color:#fff;text-align:center;pointer-events:none;transition:opacity .5s}#tip.gone{opacity:0;transition:none}.photo #tip.gone{transition:opacity .5s}
 #loading{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;font-size:16px;color:#fff;text-align:center;pointer-events:none}
 #loading b{font-size:30px;letter-spacing:.02em}#loading i{width:180px;height:4px;border-radius:2px;background:#fff3;overflow:hidden}#loading i::after{content:"";display:block;width:40%;height:100%;border-radius:2px;background:#f2b872;animation:wait 1.4s ease-in-out infinite alternate}@keyframes wait{from{transform:translateX(0)}to{transform:translateX(150%)}}#loading.lost i{display:none}
 
 /* The menu: tabs down its left side, the page beside them. On a phone held upright it is a sheet from below with the tabs under the thumb */
-.menu #dock{display:none}
+.menu #dock,.menu #moves{display:none!important}
 #menu{position:fixed;z-index:1;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));width:var(--panel);display:flex;overflow:hidden;border-radius:18px;background:var(--paper);box-shadow:0 4px 30px #0007;touch-action:manipulation}
 #menu button,#stage button{background:var(--soft)}
 .tabs{flex:none;width:76px;display:flex;flex-direction:column;gap:4px;padding:8px 6px;background:#2b27230d;overflow-y:auto;scrollbar-width:none}
@@ -107,10 +109,10 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 .row{gap:5px}.head .row button{padding:0 6px;font-size:14px}
 }
 @media(max-height:480px){.menu #plan{display:none}#acts{bottom:max(20px,env(safe-area-inset-bottom))}.tabs{width:68px;padding-block:6px;gap:2px}.tabs button{font-size:11.5px;gap:1px;flex-basis:54px}.tabs .icon{width:21px;height:21px}header{padding-block:4px 0}.head{padding-block:4px 8px;gap:6px}#dock{grid-template-columns:auto auto}#dock button{height:54px}.menu #stage:has(>:not([hidden])){bottom:10px}}
-@media(pointer:coarse){kbd{display:none}
+@media(pointer:coarse){kbd{display:none}#moves{display:grid}body:has(#help:not(.gone,[hidden])) #moves{display:none}
 /* The first visit: which thumb does what, shown where the thumbs are */
 #help{left:0;right:0;translate:none;width:auto;max-width:none;bottom:294px;gap:0}#help span{flex-direction:column;gap:6px;width:42%;margin:0 4%;font-size:15px}#help .icon{width:34px;height:34px}#help .more{width:auto;margin-top:12px;font-size:14px;flex-direction:row}}
-@media(pointer:coarse) and (max-height:480px){#help{right:90px;bottom:auto;top:96px}}
+@media(pointer:coarse) and (max-height:480px){#moves{right:var(--right);bottom:calc(var(--below) + 126px);grid-auto-flow:column;gap:8px}#moves button{width:46px;height:46px}#help{right:90px;bottom:auto;top:96px}}
 @media(prefers-reduced-motion:reduce){#help,#veil{transition:none}#loading i::after{animation:none;width:100%}}
 </style>
 </head>
@@ -118,6 +120,11 @@ header{padding-top:12px;touch-action:none;cursor:grab}#menu .grab{display:block;
 <canvas id="view" tabindex="0" data-t-label="可走動的房屋模型"></canvas>
 <div id="where"><div id="zh"></div><span id="floor"></span> <span id="en"></span></div>
 <button id="plan" data-icon="map" data-t-label="平面圖"><canvas id="map" data-t-label="平面圖，北方在上"></canvas></button>
+<div id="moves">
+<button id="jump" data-icon="jump" data-t-label="跳"></button>
+<button id="crouch" data-icon="crouch" data-t-label="蹲下"></button>
+<button id="prone" data-icon="prone" data-t-label="趴下"></button>
+</div>
 <div id="dock">
 <button id="who" data-icon="person"><span data-t="角色">角色</span><kbd>C</kbd></button>
 <button id="eye" data-icon="eye" data-t-label="第一人稱"><span data-t="視角">視角</span><kbd>V</kbd></button>

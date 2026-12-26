@@ -54,10 +54,10 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   // While you are him: he flies where you go, settles on seats, and curls up on a bed.
   const own = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, facing: 0, turn: 0, speed: 0, pose: 'hover', look: null, asleep: false, curious: false, eyes: 1 }; let begun = false;
   function play(dt, { player, rest, seen }) {
-    const s = rest.seat, k = s ? rest.share * rest.share * (3 - 2 * rest.share) : 0, seatY = s ? FLOOR_Y[s.f] + s.h + MID : 0, up = player.y + HOVER, y = up + (seatY - up) * k, far = !begun || Math.hypot(player.x - own.x, player.z - own.z) > 0.9, was = own.y, turned = Math.atan2(Math.sin(player.facing - own.facing), Math.cos(player.facing - own.facing));
+    const s = rest.seat, k = s ? rest.share * rest.share * (3 - 2 * rest.share) : 0, seatY = s ? FLOOR_Y[s.f] + s.h + MID : 0, m3 = player.moves ?? { crouch: 0, prone: 0 }, up = player.y + HOVER - 0.5 * m3.crouch + (0.02 + MID - HOVER + 0.5) * m3.prone, y = up + (seatY - up) * k, far = !begun || Math.hypot(player.x - own.x, player.z - own.z) > 0.9, was = own.y, turned = Math.atan2(Math.sin(player.facing - own.facing), Math.cos(player.facing - own.facing));
     own.y = far ? y : own.y + (y - own.y) * (1 - Math.exp(-dt * 7)); own.x = player.x; own.z = player.z; own.facing = player.facing; begun = true;
     const e = 1 - Math.exp(-dt * 8); own.vx = s ? 0 : player.vx; own.vz = s ? 0 : player.vz; own.vy += ((far || !dt ? 0 : (own.y - was) / dt) - own.vy) * e; own.turn += ((far || !dt ? 0 : Math.max(-2.6, Math.min(2.6, turned / dt))) - own.turn) * e; own.speed = s ? 0 : player.speed;
-    own.pose = k > 0.35 ? (s.pose === 'lie' ? 'curl' : 'sit') : own.speed > 0.4 ? 'glide' : 'hover'; own.asleep = s?.pose === 'lie' && rest.share === 1; own.eyes += ((own.asleep ? 0 : 1) - own.eyes) * (1 - Math.exp(-dt * 2.2));
+    own.pose = k > 0.35 ? (s.pose === 'lie' ? 'curl' : 'sit') : m3.prone > 0.6 && own.speed < 0.15 ? 'lie' : own.speed > 0.4 || m3.prone > 0.5 || m3.air ? 'glide' : 'hover'; own.asleep = s?.pose === 'lie' && rest.share === 1; own.eyes += ((own.asleep ? 0 : 1) - own.eyes) * (1 - Math.exp(-dt * 2.2));
     move.update(dt, own); g.visible = seen; if (seen) { for (const o of outlines) o.visible = inked > 0; feel(dt, own.x, own.y + 0.05, own.z); }
   }
   // You become him, or he goes back to doing as he likes, from where you left him if that is somewhere he goes.

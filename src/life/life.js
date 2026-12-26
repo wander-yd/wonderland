@@ -64,9 +64,15 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     const { body: b } = r; if (nav.free(b.x, b.y, b.z, BODY.half + 0.001)) return; let to = null; for (let far = 0.06; far < 0.9 && !to; far += 0.06) for (let i = 0; i < 16 && !to; i++) { const a = b.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 8, x = b.x + Math.sin(a) * far, z = b.z + Math.cos(a) * far; if (nav.free(x, b.y, z)) to = { x, z }; } if (!to) return;
     const { x, z } = b, far = flat(b, to); for (let t = 0; t < 1;) { t = Math.min(1, t + r.dt * 0.6 / far); b.x = mix(x, to.x, t); b.z = mix(z, to.z, t); yield; }
   }
+  // The way round whoever stands about, unless that is a long detour, such as all round the house because somebody is in the doorway: then straight on, and they make room.
+  const length = (from, way) => way.reduce((d, q, i) => d + flat(q, way[i - 1] ?? from), 0);
+  function route(from, to, near, avoid) {
+    const round = nav.way(from, to, { near, avoid }); if (!round || !avoid.length || length(from, round) < flat(from, to) * 1.5 + 2) return round;
+    const plain = nav.way(from, to, { near }); return plain && length(from, round) > length(from, plain) * 1.5 + 2 ? plain : round;
+  }
   // Walks there. until: stops early when this says so. Returns whether they came all the way.
   function* walk(r, to, { near = 0.25, pace = PACE, until = null, exact = false } = {}) {
-    const { body } = r; r.face = null; yield* clear(r); let path = nav.way(body, to, { near, avoid: others(r) }) ?? nav.way(body, to, { near }), stuck = 0, tick = 0, x = body.x, z = body.z; if (!path) return false;
+    const { body } = r; r.face = null; yield* clear(r); let path = route(body, to, near, others(r)) ?? nav.way(body, to, { near }), stuck = 0, tick = 0, x = body.x, z = body.z; if (!path) return false;
     try {
       while (path.length) {
         if (until?.()) return true;
@@ -74,7 +80,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
         const v = (typeof pace === 'function' ? pace() : pace) * (last ? clamp(d / 0.4, 0.16, 1) : 1); r.go.x = dx / d; r.go.z = dz / d; r.go.pace = v;
         if ((tick += r.dt) > 0.7) {
           if (Math.hypot(body.x - x, body.z - z) < Math.min(0.1, v * 0.2)) {        // not getting on: round whoever is there, and at last between them
-            if (++stuck > 7) return false; yield* clear(r); if (stuck > 2) body.through = true; path = nav.way(body, to, { near, avoid: stuck > 2 ? [] : others(r) }) ?? path;
+            if (++stuck > 7) return false; yield* clear(r); if (stuck > 2) body.through = true; path = route(body, to, near, stuck > 2 ? [] : others(r)) ?? path;
           } else { stuck = Math.max(0, stuck - 0.25); if (body.through && others(r).every(q => flat(q, body) > 0.42)) body.through = false; }
           tick = 0; x = body.x; z = body.z;
         }

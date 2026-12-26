@@ -17,7 +17,7 @@ const kept = (key, first) => { try { return (localStorage.getItem(key) ?? first)
 export async function createMetachanHome({ scene, lens, tracer, world, player, stepped = () => {}, calm = 1, look = null }) {
   let floor = FLOOR, place = null, sits = kept(SITS, 'yes'), wide = kept(WINGS, 'no'), wait = 0, lit = false, busy = 0, put = null, wanted = null, mine = false, risen = false, abroad = false; if (wide) sits = false;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
-  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : floor, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y) });
+  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : floor, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y), tread: (x, z, y) => mine || abroad ? real.tread(x, z, y) : undefined, soft: (x, z, y) => mine || abroad ? real.soft(x, z, y) : 0 });
   const hers = createOwnSeat();
   const make = look => createMetachan(ground, calm, look), shining = [], take = l => {
     her = l; group = l.group; scene.add(group); group.visible = false; l.motion.onStep(() => { if (mine) stepped(); });
