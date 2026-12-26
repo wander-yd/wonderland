@@ -3,6 +3,7 @@ import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
 import { GROUND_Y, distToPath } from './world.js';
 import { buildKitchen } from './kitchen/kitchen.js';
+import { tubShapes } from './bath/tub.js';
 
 const C = {
   plaster: 0xe6d8c0, floor: 0x9c7a5c, ceiling: 0xb99c78, siding: 0x9c7858, beam: 0x765640, rail: 0x87674c, oak: 0xa27e5c, dark: 0x5a4332,
@@ -279,7 +280,7 @@ export function furnitureShapes(s, f) {
       const n = w > 1.6 ? 2 : 1; for (let i = 0; i < n; i++) { const c = x + w * (i + 0.5) / n; s.puff(c - 0.34, y + 0.5, z + 0.1, c + 0.34, y + 0.72, z + 0.5, 'linen', C.white, 3.6, 10); }
     },
     wardrobe: () => { s.box(x, y, z, X, y + h, Z, 'timber', C.rail); const n = f.face === 'n'; for (let i = 0; i < 2; i++) { const a = (n ? x : z) + 0.05 + ((n ? w : d) - 0.1) * i / 2, b = a + ((n ? w : d) - 0.1) / 2 - 0.03; n ? s.box(a, y + 0.1, z - 0.015, b, y + h - 0.08, z, 'timber', C.oak, no) : s.box(X, y + 0.1, a, X + 0.015, y + h - 0.08, b, 'timber', C.oak, no); const k = i ? a + 0.04 : b - 0.06; n ? s.box(k, y + 0.95, z - 0.035, k + 0.02, y + 1.1, z - 0.015, 'plain', C.brass, no) : s.box(X + 0.015, y + 0.95, k, X + 0.035, y + 1.1, k + 0.02, 'plain', C.brass, no); } },
-    tub: () => { s.puff(x, y, z, X, y + h, Z, 'plain', C.white, 6, 14); s.puff(x + 0.09, y + h - 0.08, z + 0.09, X - 0.09, y + h + 0.012, Z - 0.09, 'plain', 0x8fb0b8, 6, 12); },
+    tub: () => tubShapes(s, f, y, C.white, C.brass),
     tatami: () => { s.box(x, y, z, X, y + h - 0.005, Z, 'timber', C.rail); const n = 2; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = x + w * i / n + 0.01, b = z + d * j / 2 + 0.01, c = a + w / n - 0.02, e = b + d / 2 - 0.02; s.box(a, y + 0.05, b, c, y + h, e, 'tatami', 0xc9c08a, no); for (const q of [b, e - 0.04]) s.box(a, y + h, q, c, y + h + 0.003, q + 0.04, 'plain', 0x3f4a3c, no); } },
   })[f.k]();
 }

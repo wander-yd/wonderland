@@ -121,7 +121,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   // pose 'lounge' half lies: lean says how far the back goes over (degrees), the legs lie on the seat, or stand on the floor with floor: true. mirror: the other knee is up.
   function settle(b, seat) {
     if (!st.seated) { st.seated = true; st.moving = false; for (const [s] of SIDES) { const F = feet[s]; F.air = false; F.keep = home(s, seat.from.x, seat.from.z, seat.from.facing); F.keep.y = floor(F.keep.x, F.keep.z, seat.from.y, seat.from.facing); F.start = F.p.clone(); F.startYaw = F.yaw; } }
-    const low = seat.h < 0.35 && seat.pose === 'sit', kneel = seat.pose === 'kneel', c = Math.cos(seat.facing), s0 = Math.sin(seat.facing), k = seat.share;
+    const low = seat.h < 0.35 && !seat.along && seat.pose === 'sit', kneel = seat.pose === 'kneel', c = Math.cos(seat.facing), s0 = Math.sin(seat.facing), k = seat.share;
     for (const [s] of SIDES) {
       if (kneel) {                                             // the ball of the foot stays, the heel comes up and goes over: the shin lies down behind the knee
         const F = feet[s], o = F.k * 0.048, down = M.kneel + legTop.y - 0.05, b0 = 0.02 + legTop.z + Math.sqrt(Math.max(0, legs.L.u.lengthSq() - down * down)) - legs.L.l.length() - roll(2.95).dz;      // as far back as the shin is long, so the knee comes down on the floor
@@ -173,7 +173,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const [wh, wc, wd] = M.rest ? st.w.map(a => a[0]) : [0, 0, 0];
 
     // Hips: as high as the planted legs allow, or on the seat.
-    const w = st.phase * Math.PI * 2, k = seat ? smooth(seat.share) : 0, lie = seat?.pose === 'lie' ? smooth(seat.share, 0.4, 1) : 0, low = seat && seat.h < 0.35 && seat.pose === 'sit' ? k : 0, over0 = seat?.pose === 'lounge' ? smooth(seat.share, 0.35, 1) * seat.lean : 0, breath = Math.sin(st.time * M.pace) * calm;
+    const w = st.phase * Math.PI * 2, k = seat ? smooth(seat.share) : 0, lie = seat?.pose === 'lie' ? smooth(seat.share, 0.4, 1) : 0, low = seat && seat.h < 0.35 && !seat.along && seat.pose === 'sit' ? k : 0, over0 = seat?.pose === 'lounge' ? smooth(seat.share, 0.35, 1) * seat.lean : 0, breath = Math.sin(st.time * M.pace) * calm;
     group.position.set(b.x, st.y + (st.prone ? smooth(st.prone) * (ground.soft?.(b.x, b.z, b.y) ?? 0) : 0), b.z);      // lying, on the snow and not in it
     group.rotation.set(0, b.facing, 0);
     const c = Math.cos(b.facing), sn = Math.sin(b.facing), local = p => { const x = p.x - b.x, z = p.z - b.z; return V(x * c - z * sn, p.y - st.y, x * sn + z * c); };
