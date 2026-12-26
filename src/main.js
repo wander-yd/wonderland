@@ -60,6 +60,7 @@ import { drawShadows, houseShadows } from './shadows.js';
 import { createLamps } from './lamps/lamps.js';
 import { createBaths } from './bath/water.js';
 import { getReady, bringIn } from './ready.js';
+import { news } from './news.js';
 import { reopen } from './picture.js';
 import { t, say, language, roomName, LANGUAGES } from './words.js';
 
@@ -389,5 +390,6 @@ else {
 }
 $('loading').remove();
 view.focus(); gently(); open();
+if (!still) news();
 // The light of single lamps comes once all is quiet, so that the first switch is at once.
 if (!still) setTimeout(() => (globalThis.requestIdleCallback ?? setTimeout)(() => lamps.load().catch(() => {})), 3000);

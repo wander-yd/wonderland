@@ -210,7 +210,8 @@ The website, the APK and the EXE share one version number: `version` in `package
 3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
 4. Only when Andrew says so: deploy the website, and publish the two files.
 
-- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). No internet permission. The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
+- Both apps ask GitHub once, at the start, for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself still can't reach the internet, and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
+- `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
 - `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
 - The website, the APK and the EXE each keep their own looks, clothes and models.
 - New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.

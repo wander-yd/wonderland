@@ -4,9 +4,13 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -51,7 +55,7 @@ namespace Wonderland {
     }
   }
 
-  // The window. The page is answered from inside the exe; nothing is fetched from the internet.
+  // The window. The page is answered from inside the exe and can't reach the internet. Only the question for a newer version goes out.
   class House : Form {
     const string Host = "wonderland.example";      // no real site can have this name. The choices are stored under it: never change it.
     static readonly Dictionary<string, string> Types = new Dictionary<string, string> {
@@ -60,6 +64,7 @@ namespace Wonderland {
     readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x1d, 0x27, 0x36) };
     readonly ZipArchive files = new ZipArchive(Program.Inside("house.zip"));
     FormWindowState before; bool full;
+    volatile string latest;      // the newest version there is, once GitHub has answered
 
     public House() {
       Text = "Wonderland"; BackColor = web.DefaultBackgroundColor; AutoScaleMode = AutoScaleMode.Dpi;
@@ -69,7 +74,21 @@ namespace Wonderland {
       Load += async (s, e) => { try { await Open(); } catch (Exception x) { Program.Sorry(x); Close(); } };
     }
 
-    async System.Threading.Tasks.Task Open() {
+    // Is there a newer version? GitHub answers the address of the newest release by sending you on to .../tag/v1.2.0.
+    // Only that is read. Nothing waits for it, and without a network there is simply no answer. src/news.js shows it.
+    void Look() {
+      try {
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+        var r = (HttpWebRequest)WebRequest.Create(Environment.GetEnvironmentVariable("WONDERLAND_RELEASES") ?? "https://github.com/wander-yd/wonderland/releases/latest");      // tests ask elsewhere
+        r.Method = "HEAD"; r.AllowAutoRedirect = false; r.Timeout = 8000; r.UserAgent = "Wonderland";
+        using (var a = r.GetResponse()) { var m = Regex.Match(a.Headers["Location"] ?? "", @"/releases/tag/v(\d+\.\d+\.\d+)$"); if (m.Success) latest = m.Groups[1].Value; }
+      } catch (Exception) { /* offline: next time */ }
+    }
+
+    string Versions() => "{\"now\":\"" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + "\",\"latest\":" + (latest == null ? "null" : "\"" + latest + "\"") + "}";
+
+    async Task Open() {
+      _ = Task.Run(Look);
       var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Home, "data"),
         new CoreWebView2EnvironmentOptions(Environment.GetEnvironmentVariable("WONDERLAND_BROWSER")));      // only for tests: opens a debug port
       await web.EnsureCoreWebView2Async(env);
@@ -91,6 +110,7 @@ namespace Wonderland {
       if (u.Scheme == "blob" || u.Scheme == "data") return null;      // made by the page itself
       if (u.Host != Host) return env.CreateWebResourceResponse(null, 403, "Forbidden", "");
       var path = Uri.UnescapeDataString(u.AbsolutePath).TrimStart('/'); if (path == "") path = "index.html";
+      if (path == "app/version.json") return env.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(Versions())), 200, "OK", "Content-Type: application/json\r\nCache-Control: no-store");
       var f = files.GetEntry(path);
       if (f == null) return env.CreateWebResourceResponse(null, 404, "Not Found", "");
       byte[] b; using (var s = f.Open()) b = Program.Bytes(s);
