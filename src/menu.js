@@ -2,19 +2,20 @@
 //
 //   menu.add({ tab: 'rooms', kind: 'pictures', zh: 'Daisy 的臥室', options: [{ id, zh, pic }], get: () => id, set: async id => {}, go: () => {} });
 //
-// Kinds: pictures (cards with a preview), pick (a few words side by side), switch, slider, button, text, list (what it does, and the ways to do it).
+// Kinds: pictures (cards with a preview; tall or small ones side by side), colours, pick (a few words side by side), switch, slider, button, text, list (what it does, and the ways to do it).
 // Write rows in Chinese; the menu shows them in the chosen language (words.js). In a pick, [value, name, true] is a name to leave as it is.
+// A slider can print its value: show: () => '110%'.
 // Rows call `set` when touched and read `get` again after every change, so other ways of switching stay in step: call menu.refresh() from those.
 import { t, say, language } from './words.js';
 
-const TABS = [['rooms', '佈置'], ['closet', '衣櫃'], ['picture', '畫面'], ['sound', '聲音'], ['walk', '走動'], ['guide', '操作']];
+const TABS = [['rooms', '佈置'], ['maker', '捏角色'], ['picture', '畫面'], ['sound', '聲音'], ['walk', '走動'], ['guide', '操作']];
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 let serial = 0;
 
 const KINDS = {
   pictures(item, act, name) {
     const inputs = item.options.map(o => make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) }));
-    const box = make('fieldset', {}, say(make('legend'), item.zh), make('div', { className: item.tall ? 'cards tall' : 'cards' }, ...item.options.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), say(make('span'), o.zh)))));
+    const box = make('fieldset', {}, say(make('legend'), item.zh), make('div', { className: 'cards' + (item.small ? ' small' : '') + (item.tall ? ' tall' : '') }, ...item.options.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), say(make('span'), o.zh)))));
     if (item.go) box.append(say(make('button', { type: 'button', onclick: item.go }), '去看看'));
     return [box, () => { const v = item.get(); for (const i of inputs) { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) i.parentElement.scrollIntoView({ block: 'nearest', inline: 'center' }); } }];
   },
@@ -26,10 +27,15 @@ const KINDS = {
       options.forEach(([o], i) => { inputs[i].checked = o === v; });
     }];
   },
+  colours(item, act, name) {                       // options: [value, name]; '' is no colour of its own
+    const inputs = item.options.map(([v]) => make('input', { type: 'radio', name, onchange: () => act(() => item.set(v)) }));
+    return [make('fieldset', {}, say(make('legend'), item.zh), make('div', { className: 'colours' }, ...item.options.map(([v, zh], i) => { const dot = make('span'); if (v) dot.style.background = v; else dot.className = 'none'; say(inputs[i], zh, 'aria-label'); return say(make('label', {}, inputs[i], dot), zh, 'title'); }))), () => { const v = item.get(); item.options.forEach(([o], i) => { inputs[i].checked = o === v; }); }];
+  },
   switch(item, act) { const i = make('input', { type: 'checkbox', onchange: () => act(() => item.set(i.checked)) }); i.setAttribute('role', 'switch'); return [make('label', { className: 'line' }, say(make('span'), item.zh), i), () => { i.checked = item.get(); }]; },
   slider(item, act) {
     const i = make('input', { type: 'range', oninput: () => act(() => item.set(+i.value)) });
-    return [make('label', { className: 'line' }, say(make('span'), item.zh), i), () => { const [min, max, step] = item.range?.() ?? [0, 100, 1]; Object.assign(i, { min, max, step }); i.value = item.get(); }];
+    const value = make('output'), line = make('label', { className: 'line' }, say(make('span'), item.zh), i); if (item.show) line.append(value);
+    return [line, () => { const [min, max, step] = item.range?.() ?? [0, 100, 1]; Object.assign(i, { min, max, step }); i.value = item.get(); if (item.show) { value.textContent = item.show(); i.setAttribute('aria-valuetext', value.textContent); } }];
   },
   list: item => [make('dl', {}, ...item.rows.map(([what, ways]) => make('div', {}, say(make('dt'), what), ...ways.map(w => say(make('dd'), w))))), () => {}],
   button: item => [say(make('button', { type: 'button', onclick: item.run }), item.zh), () => {}],

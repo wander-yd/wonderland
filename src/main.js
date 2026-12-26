@@ -32,6 +32,8 @@ import { createHome as createDaisyHome, keepPlace as keepDaisysPlace } from './d
 import { createMetachanHome } from './metachan/home.js';
 import { createHome as createWanderHome, keepPlace as keepWandersPlace } from './wander/home.js';
 import { createCast } from './cast.js';
+import { addMaker, lookOf } from './maker/page.js';
+import { createFrame } from './maker/frame.js';
 import { addGuests } from './guest/upload.js';
 import { t, say, language, roomName } from './words.js';
 
@@ -116,7 +118,8 @@ const resize = () => { renderer.setPixelRatio(quality.now.res); renderer.setSize
   // With the menu open, the picture moves into the part of the screen that is still free.
   if (document.body.classList.contains('menu')) { const b = $('menu').getBoundingClientRect(), tall = b.width > innerWidth * 0.8; lens.setViewOffset(innerWidth, innerHeight, tall ? 0 : (innerWidth - b.left) / 2, tall ? (innerHeight - b.top) / 2 : 0, innerWidth, innerHeight); } else lens.clearViewOffset();
   lens.updateProjectionMatrix(); };
-const menu = createMenu({ panel: $('menu'), button: $('open'), changed: on => { resize(); if (on) guide.done(); if (!on) view.focus({ preventScroll: true }); } });
+const pull = createFrame({ lens });          // for what is changed by hand on the picture
+const menu = createMenu({ panel: $('menu'), button: $('open'), changed: on => { resize(); if (on) guide.done(); else pull.off(); if (!on) view.focus({ preventScroll: true }); } });
 addEventListener('resize', () => { quality.moved(); resize(); });
 let drawnAt = 0;
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); });
@@ -214,23 +217,23 @@ const lumoReady = createVisit(scene, lens, tracer, world, [daisysPlace.block, wa
 
 // Lotus lives in her room. She has a place in each of its looks.
 let home = null;
-const homeReady = createHome({ scene, lens, tracer, world, stepped, calm: quick ? 0.3 : 1 }).then(h => { home = h; h.settle(rooms.find(r => r.id === 'lotus').room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
+const homeReady = createHome({ scene, lens, tracer, world, stepped, calm: quick ? 0.3 : 1, look: lookOf('lotus') }).then(h => { home = h; h.settle(rooms.find(r => r.id === 'lotus').room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
 menu.add({ tab: 'rooms', kind: 'pick', zh: 'Lotus', when: () => npc('lotus'), options: [[true, '坐著'], [false, '站著']], get: () => home?.seated ?? true, set: v => home?.seat(v) });
 
 // Metachan lives in hers. Opening her wings makes her stand up first.
 let metachanHome = null;
-const metachanReady = createMetachanHome({ scene, lens, tracer, world, player, stepped, calm: quick ? 0.3 : 1 }).then(h => { metachanHome = h; h.settle(rooms.find(r => r.id === 'reserved').room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
+const metachanReady = createMetachanHome({ scene, lens, tracer, world, player, stepped, calm: quick ? 0.3 : 1, look: lookOf('metachan') }).then(h => { metachanHome = h; h.settle(rooms.find(r => r.id === 'reserved').room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
 menu.add({ tab: 'rooms', kind: 'pick', zh: 'Metachan', when: () => npc('metachan'), options: [[true, '坐著'], [false, '站著']], get: () => metachanHome?.seated ?? true, set: v => { metachanHome?.seat(v); menu.refresh(); } });
 menu.add({ tab: 'rooms', kind: 'pick', zh: 'Metachan 的翅膀', options: [[false, '收起'], [true, '張開']], get: () => metachanHome?.open ?? false, set: v => { metachanHome?.wings(v); menu.refresh(); } });
 
 // Daisy has her place on the sofa by the fire.
 let daisyHome = null;
-const daisyReady = createDaisyHome({ scene, lens, tracer, world, stepped, calm: quick ? 0.3 : 1 }).then(h => { daisyHome = h; quality.follow(level => h.detail(level)); menu.refresh(); return h; });
+const daisyReady = createDaisyHome({ scene, lens, tracer, world, stepped, calm: quick ? 0.3 : 1, look: lookOf('daisy') }).then(h => { daisyHome = h; quality.follow(level => h.detail(level)); menu.refresh(); return h; });
 menu.add({ tab: 'rooms', kind: 'pick', zh: 'Daisy', when: () => npc('daisy'), options: [[true, '坐著'], [false, '站著']], get: () => daisyHome?.seated ?? true, set: v => daisyHome?.seat(v) });
 
 // Wander, while you are someone else, has the sofa across from Daisy.
 let wanderHome = null;
-const wanderReady = createWanderHome({ scene, lens, tracer, world, place: wandersPlace, stepped, calm: quick ? 0 : 1 }).then(h => { wanderHome = h; quality.follow(level => h.detail(level)); return h; });
+const wanderReady = createWanderHome({ scene, lens, tracer, world, place: wandersPlace, stepped, calm: quick ? 0 : 1, look: lookOf('wander') }).then(h => { wanderHome = h; quality.follow(level => h.detail(level)); return h; });
 menu.add({ tab: 'rooms', kind: 'pick', zh: 'Wander', when: () => npc('wander'), options: [[true, '坐著'], [false, '站著']], get: () => wanderHome?.seated ?? true, set: v => wanderHome?.seat(v) });
 
 // eye: how high the eyes are in metres, a little under the real ones, as the camera has always been for Wander.
@@ -241,7 +244,11 @@ cast.add({ id: 'metachan', zh: 'Metachan', eye: 1.6, home: metachanReady });
 cast.add({ id: 'lumo', zh: 'Lumo', eye: 1.2, up: 0.45, home: lumoReady });
 cast.settle();
 // One closet for everyone. Lotus's home remembers her clothes itself, because it needs them before she is there.
-const wardrobe = addCloset({ menu, who: () => cast.who, people: [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeReady, true], ['daisy', 'Daisy', daisyReady], ['metachan', 'Metachan', metachanReady], ['lumo', 'Lumo', lumoReady]] });
+const everyone = [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeReady, true], ['daisy', 'Daisy', daisyReady], ['metachan', 'Metachan', metachanReady], ['lumo', 'Lumo', lumoReady]];
+// Turns the picture to where the change shows.
+const lookAtMe = what => { camera.yaw = player.facing + (what === 'back' ? Math.PI : 0); camera.pitch = what === 'face' ? 0.02 : 0.1; camera.zoom = what === 'face' ? 0.95 : 2.6; };
+const maker = addMaker({ menu, cast, people: everyone, view: lookAtMe, frame: pull });
+const wardrobe = addCloset({ menu, tab: 'maker', chosen: maker.now, people: everyone });
 
 let time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
@@ -271,7 +278,7 @@ function step(dt) {
   flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
   offer(); offerLook(); offerSwap(); for (const r of rooms) r.room.update(quick ? 0 : time); fridge.update(dt, player, quick); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
-  drawMap(player); trees.update(lens);
+  drawMap(player); trees.update(lens); lens.updateMatrixWorld(); pull.update();
 }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -283,7 +290,7 @@ function frame(now) {
   painting = paintNext() > 0;
 }
 // ?still lets a test place the walker and draw single frames.
-window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, step, draw: () => renderer.render(scene, lens), info: renderer.info };
+window.wonderland = { guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, blob, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, wardrobe, maker, pull, step, draw: () => renderer.render(scene, lens), info: renderer.info };
 if (still) while (paintNext()); else requestAnimationFrame(t => { last = t; frame(t); });
 $('loading').remove();
 view.focus();

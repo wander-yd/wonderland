@@ -13,7 +13,7 @@ export default {
   '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
 
   // The menu
-  '佈置': 'Rooms', '衣櫃': 'Closet', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '・使用中': ' · in use', '語言': 'Language',
+  '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '・使用中': ' · in use', '語言': 'Language',
 
   // Rooms and who is in them
   'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room',
@@ -21,8 +21,15 @@ export default {
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
   '坐著': 'Sitting', '站著': 'Standing', 'Metachan 的翅膀': 'Metachan’s wings', '收起': 'Folded', '張開': 'Open',
 
+  // Making a character
+  '誰': 'Who', '變成這個角色': 'Become this character', '看哪裏': 'Look at', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
+  '身高': 'Height', '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
+  '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
+  '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '上下移動': 'Up, down', '左右移動': 'Left, right', '前後移動': 'Front, back', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '轉向': 'Turn', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
+  '臉型': 'Face shape', '眼睛': 'Eyes', '嘴巴': 'Mouth', '全部回到原本的樣子': 'Back to how they were',
+
   // Clothes
-  '誰要換衣服': 'Who is changing', 'Wander 的衣服': 'Wander’s clothes', 'Lotus 的衣服': 'Lotus’s clothes', 'Daisy 的衣服': 'Daisy’s clothes', 'Metachan 的衣服': 'Metachan’s clothes', 'Lumo 的衣服': 'Lumo’s clothes',
+  'Wander 的衣服': 'Wander’s clothes', 'Lotus 的衣服': 'Lotus’s clothes', 'Daisy 的衣服': 'Daisy’s clothes', 'Metachan 的衣服': 'Metachan’s clothes', 'Lumo 的衣服': 'Lumo’s clothes',
   '不穿': 'Nothing', '校服': 'School uniform', '燕尾蝶禮服': 'Swallowtail gown', '機能外套': 'Techwear jacket', '長版連帽外套': 'Long hoodie', '白裙與短披肩': 'White dress and capelet', '居家毛衣': 'Cosy sweater',
   '冬日大衣': 'Winter coat', '蝶紋浴衣': 'Butterfly yukata', '星月睡衣': 'Moon and star pyjamas', '開襟衫與長裙': 'Cardigan and long skirt', '廚房圍裙': 'Kitchen apron', '長外套': 'Long coat', '底層': 'Base layer',
 
@@ -46,7 +53,7 @@ export default {
 
   // The guide
   '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '左手拖曳走動，右手拖曳轉視角': 'Drag on the left to walk, on the right to look around', 'WASD 走動，按住滑鼠拖曳轉視角': 'WASD to walk, hold and drag the mouse to look around', '其他操作在「選單」裏': 'Everything else is in “Menu”',
-  '選單「走動」': '“Walk” in the menu', '選單「佈置」': '“Rooms” in the menu', '選單「衣櫃」': '“Closet” in the menu', '右下角「選單」': '“Menu” at the bottom right', '右下角「換角色」': '“Character” at the bottom right',
+  '選單「走動」': '“Walk” in the menu', '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右下角「選單」': '“Menu” at the bottom right', '右下角「換角色」': '“Character” at the bottom right',
   '用自己的模型': 'Use your own model', '選單「走動」的「上傳你的模型」': '“Upload your model” under “Walk” in the menu', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
   '方向鍵': 'Arrow keys', '左手按住螢幕拖曳': 'Hold and drag on the left', '跑步': 'Run', '按住 Shift 走': 'Hold Shift while walking', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', 'Q、E': 'Q, E', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel', '右邊用兩指縮放': 'Pinch on the right',

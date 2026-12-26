@@ -80,7 +80,10 @@ function shapeHair(who, pieces, look) {
     [x, z] = [x * cy + z * sy, z * cy - x * sy]; [y, z] = [y * cn - z * sn, z * cn + y * sn]; [x, y] = [x * ct - y * st, y * ct + x * st]; return [x + c[0] + g.side / 100, y + c[1] + g.up / 100, z + c[2] + g.front / 100];
   };
   for (const { p, P, on } of hairs) {
-    if (g.crop) { const all = cut(p, () => true, P), keep = []; for (let i = 0; i < all.length; i += 3) if ([0, 1, 2].some(a => !on(all[i + a]) || P[all[i + a] * 3 + 1] > edge)) keep.push(all[i], all[i + 1], all[i + 2]); p.idx = text(all.constructor.from(keep)); }
+    if (g.crop) {                                  // what is left ends where its edges cross the line
+      const all = cut(p, () => true, P), keep = [], ends = new Map(), above = i => !on(i) || P[i * 3 + 1] > edge; for (let i = 0; i < all.length; i += 3) { const T = [all[i], all[i + 1], all[i + 2]], up = T.filter(above); if (!up.length) continue; keep.push(...T); for (const v of T) if (!above(v)) for (const u of up) { const k = (P[u * 3 + 1] - edge) / (P[u * 3 + 1] - P[v * 3 + 1]), e = ends.get(v) ?? ends.set(v, [0, 0, 0]).get(v); e[0] += P[u * 3] + (P[v * 3] - P[u * 3]) * k; e[1] += P[u * 3 + 2] + (P[v * 3 + 2] - P[u * 3 + 2]) * k; e[2]++; } }
+      p.idx = text(all.constructor.from(keep)); for (const [v, e] of ends) { P[v * 3] = e[0] / e[2]; P[v * 3 + 1] = edge; P[v * 3 + 2] = e[1] / e[2]; }
+    }
     for (let i = 0; i < P.length / 3; i++) if (on(i)) { const q = place([P[i * 3], Math.max(P[i * 3 + 1], g.crop ? edge : -9), P[i * 3 + 2]]); for (let a = 0; a < 3; a++) P[i * 3 + a] = q[a]; } pack(p, P);
   }
   for (const b of bones) if (skull.has(b.name) && b.name !== 'head') { b.at = place(grow(b.at)); if (b.tip) b.tip = place(grow(b.tip)); }

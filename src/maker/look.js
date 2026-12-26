@@ -2,7 +2,7 @@
 //
 //   { base: 'a', hair: 'lotus', face: 'daisy', eyes: 'lotus', mouth: 'a', dye: '#8fb7d9', cm: 170, head: 1.05, shoulders: 1, waist: 1, arms: 1, legs: 1, build: 1 }
 //
-// Only what differs from the character's own is kept.
+// Only what differs from the character's own is kept, one record for each of them: 'wonderland:look:<id>'. What this version does not know is ignored when read.
 const KEY = 'wonderland:look:';
 export const PEOPLE = { wander: { zh: 'Wander', cm: 167 }, lotus: { zh: 'Lotus', cm: 158 }, daisy: { zh: 'Daisy', cm: 160 }, metachan: { zh: 'Metachan', cm: 175 } };
 export const CM = [140, 195];
@@ -31,4 +31,4 @@ export function tidy(who, look, { bases, heads }) {
 export const same = (a, b) => { const k = o => JSON.stringify(Object.entries(o).sort()); return k(a) === k(b); };
 export const plain = look => !look || !Object.keys(look).length;
 export function kept(who) { try { return JSON.parse(localStorage.getItem(KEY + who)) ?? {}; } catch { return {}; } }
-export function keep(who, look) { try { if (plain(look)) localStorage.removeItem(KEY + who); else localStorage.setItem(KEY + who, JSON.stringify(look)); } catch { /* storage is off */ } }
+export function keep(who, look) { try { if (plain(look)) localStorage.removeItem(KEY + who); else localStorage.setItem(KEY + who, JSON.stringify({ v: 1, ...look })); } catch { /* storage is off */ } }

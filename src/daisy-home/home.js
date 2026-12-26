@@ -7,6 +7,7 @@ import { FIRE, sources, flame } from '../light.js';
 import { groundOf } from '../wander/walker.js';
 import { createPlace, createSeating } from '../place.js';
 import { createDaisy } from './daisy.js';
+import { renewer, dressed, discard, hairBox } from '../maker/renew.js';
 
 // The right-hand place on the sofa north of the fire: on the rug, clear of Lumo's spot by the hearth. STEP: where she stands, in front of it.
 export const PLACE = { x: 9.53, y: 0.02, z: 6.2, facing: 0, h: 0.45, back: 0.36, wide: 0.6, front: 0.24 }, STEP = 0.5;
@@ -16,11 +17,12 @@ const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { 
 // Keeps her place free of you and of Lumo. Call it before Lumo is made: he learns once what is in his way.
 export const keepPlace = world => createPlace(world, PLACE, 'daisy');
 
-export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1 }) {
+export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1, look = null }) {
   let sits = kept(), wait = 0, lit = false, busy = 0, mine = false;
   // At home she stands on the floor of her place. While you are her, she walks on the real one.
   const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine ? real(x, z, y) : PLACE.y, { wall: (x, z, y) => mine && real.wall(x, z, y) });
-  const her = await createDaisy(ground, calm), { group } = her; scene.add(group); group.visible = false; her.motion.onStep(() => { if (mine) stepped(); });
+  const make = look => createDaisy(ground, calm, look), take = l => { her = l; group = l.group; scene.add(group); group.visible = false; l.motion.onStep(() => { if (mine) stepped(); }); };
+  let her, group; take(await make(look));
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), dir = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(PLACE.x, 0.8, PLACE.z + 0.2), 1.05);
 
   const spot = () => ({ x: PLACE.x + Math.sin(PLACE.facing) * STEP, y: PLACE.y, z: PLACE.z + Math.cos(PLACE.facing) * STEP, facing: PLACE.facing });
@@ -51,8 +53,9 @@ export async function createHome({ scene, lens, tracer, world, stepped = () => {
     her.update(dt, player.y < 0.6 ? who.set(player.x, player.y + eyes, player.z) : null); if (group.visible) feel(dt);
   }
   // 'low' also has a lighter shape where that does not show.
-  const shapes = new Map(); group.traverse(o => { if (o.isSkinnedMesh && LIGHTER.has(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
-  function detail(level) { her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
-  return { seat, away, spot, play, update, detail, wear: her.wear, get wears() { return her.closet.wears; }, get seated() { return sits; }, her };
+  const shapes = new Map(), find = () => { shapes.clear(); group.traverse(o => { if (o.isSkinnedMesh && LIGHTER.has(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); }); }; find(); let level = 'high';
+  function detail(to) { level = to; her.detail(level); for (const [s, k] of shapes) s.setIndex(level === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
+  const remake = renewer(async l => dressed(await make(l), () => her), next => { discard(group); take(next); find(); detail(level); lit = false; wait = 0; if (!mine) settle(); });
+  return { remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), seat, away, spot, play, update, detail, wear: v => her.wear(v), get wears() { return her.closet.wears; }, get seated() { return sits; }, get her() { return her; } };
 }
 const LIGHTER = new Set(['hair', 'boots']);
