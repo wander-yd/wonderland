@@ -7,7 +7,7 @@ import { bytes as unpack } from './bytes.js';
 import { mixInto } from './lamps/mix.js';
 import data, { count } from './light-data.js';
 
-const DARK = new Set(['glass', 'glow', 'contact']), BIG = new Set(['plaster', 'ceiling', 'floor', 'k-floor']), made = new Map();
+const DARK = new Set(['glass', 'glow', 'contact']), made = new Map();
 const material = (name, sharp) => isSkin(name) ? skin(name, sharp) : made.get(name) ?? made.set(name, createMaterial(name, RANGE, sharp)).get(name);   // one of each, shared
 
 // light: { data, count }, four bytes for each vertex.
@@ -28,15 +28,17 @@ export function drawShapes({ groups }, sharp, { data, count }) {
     }
     b.setIndex(g.idx);
     const m = new THREE.Mesh(b, material(name, sharp)); m.name = name; m.userData.shared = true;
-    if (name === 'glass') m.renderOrder = 2; else if (BIG.has(name)) m.renderOrder = -2;      // walls first: they cover the most
+    if (name === 'glass') m.renderOrder = 2;
     group.add(m);
   }
   group.userData.lights = lights; return group;
 }
 
+const BIG = new Set(['plaster', 'ceiling', 'floor']);      // drawn first, because they cover the most
 // The house, and a way to change its light: relight for a room's look, mix.switch for the lamps.
 export function drawHouse(house, sharp) {
   const group = drawShapes(house, sharp, { data, count }), mix = mixInto(group.userData.lights, unpack(data));
+  for (const m of group.children) if (BIG.has(m.name)) m.renderOrder = -2;
   return { group, mix, relight: mix.relight };
 }
 
