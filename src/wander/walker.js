@@ -9,7 +9,7 @@ import { createMotion } from './motion.js';
 import { createSprings } from './springs.js';
 import { dressUp } from '../wardrobe/wearers.js';
 
-export const TALL = 1.695 / 1.75;                             // 167 cm and the soles of his shoes, from the 175 cm he was modeled at
+export const TALL = 1;                                         // he is modeled at his real size: 167 cm and the soles of his shoes
 // The top of what a foot at x, z would land on, when the body is at height y. Real stair treads, not the slope the player glides on.
 export const groundOf = world => {
   const steps = world.blocks.filter(b => b.kind === 'step');
@@ -24,7 +24,7 @@ const hair = names => names.map(n => ({ names: [n], stiff: 9, drag: 0.22, fall: 
 
 export async function createWander(world, calm = 1) {
   const base = new URL('./', import.meta.url).href, res = await fetch(base + 'wander.json'); if (!res.ok) throw new Error('wander.json ' + res.status);
-  const fig = await buildFigure(resize(await res.json(), TALL), base, { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground), closet = dressUp(fig, 'wander', 'jacket');
+  const fig = await buildFigure(resize(await res.json(), TALL), base, { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), knees = createKnees(fig), motion = createMotion(fig, ground, { hang: -2.5 }), closet = dressUp(fig, 'wander', 'jacket');
   let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.
   const keep = side => (p, i) => {

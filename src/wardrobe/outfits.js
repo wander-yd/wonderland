@@ -161,7 +161,7 @@ function apron(B) {
 
 // Modelled outfits, altered to fit whoever wears them ----------------------------------------------------------------------
 const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit', 'flow', 'skin']), arms = /^(hand|lowerArm|upperArm)/, body = b => !/^(head|hair|ahoge)/.test(b);
-const jacket = B => refit({ who: 'wander', art: 'wander/', bones: 'wander/wander', pieces: ['wander/wander'], pick: p => !HEAD.has(p.name) && (p.name === 'neck' ? { skin: true, test: (b, x, y) => y < 1.47 } : p.name === 'flat' ? (b, x, y) => body(b) && y < 1.5 : true) }, B);
+const jacket = B => refit({ who: 'wander', art: 'wander/', bones: 'wander/wander', pieces: ['wander/wander'], pick: p => !HEAD.has(p.name) && (p.name === 'neck' ? { skin: true, test: (b, x, y) => y < 1.415 } : p.name === 'flat' ? (b, x, y) => body(b) && y < 1.446 : true) }, B);
 const uniform = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her', pieces: ['lotus/six/uniform'], pick: p => p.name === 'skin' ? { skin: true, test: b => !arms.test(b) } : true }, B);
 // Metachan has wings already, and one pair of them is enough. The gloves cover the hands of whoever wears them, see `gloves` below.
 const gown = B => refit({ who: 'lotus', art: 'lotus/', bones: 'lotus/six/her-gown', pieces: ['lotus/six/gown'], carry: B.winged ? undefined : /^(wing|tail)[LR]$/, pick: p => p.name === 'wing' ? !B.winged : p.name === 'satin' ? b => !/^hand/.test(b) : !B.winged || p.name !== 'stroke' || (b => !/^(wing|tail)/.test(b)) }, B);
