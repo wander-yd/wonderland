@@ -168,7 +168,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 捏角色（`src/maker/`）是一條流水線：
 
-1. `page.js` 是選單頁，你拉滑桿。
+1. `page.js` 是選單「外形」的頁，你拉滑桿。
 2. `look.js` 檢查數字有沒有超出範圍，然後記住。
 3. `make.js` 拿角色的模型檔來改：先 `heads.js` 換頭髮和五官，再 `body.js` 調身材。
 4. `renew.js` 用改好的資料換上新的身體。
@@ -195,7 +195,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 ## 選單和文字
 
-`src/menu.js` 是唯一的選單。最上面的 `TABS` 是分頁。任何檔案都可以加一行：
+`src/menu.js` 是唯一的選單。它是底部的一條：最下面是五個部分（角色、動作、衣服、外形、房間），上面是這個部分的頁。最上面的 `TABS` 是部分和頁的清單。任何檔案都可以加一行，`tab` 是頁的名字：
 
 ```js
 menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, set: v => { on = v; } });
@@ -261,7 +261,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 衣服的顏色和剪裁 | `src/wardrobe/outfits.js` | 那套衣服的函式，例如 `knit` | |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
-| 選單的分頁 | `src/menu.js` | `TABS` | |
+| 選單的部分和頁 | `src/menu.js` | `TABS` | |
+| 「動作」每一頁有哪些小人 | `src/pose/figures.js` | `PAGES` | |
 | 按鈕和文字的英文 | `src/words/en.js` | | |
 | 操作說明 | `src/guide.js` | `FIRST`、`GROUPS`、`PAGES` | |
 | 多遠可以點到東西 | `src/reach.js` | `REACH` | |
@@ -315,7 +316,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 | `404`、`Failed to load resource` | 檔案不見了，或檔名、大小寫不對 |
 | `wander stayed away` | 這位角色載入失敗，所以沒出現。看它上面那條 404 或錯誤 |
 | 沒有錯誤，但改了沒變化 | 瀏覽器用了舊檔，按 Ctrl+F5；或者改錯了 `house-…` 資料夾；或者瀏覽器記住了舊設定 |
-| 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 佈置 > 全部開燈 |
+| 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 房間 > 燈和裝飾 > 全部開燈 |
 | 光影怪怪的 | 忘了 `npm run bake` |
 | 改了模型的 `.json`，畫面卻沒變 | 忘了 `npm run pack` |
 
