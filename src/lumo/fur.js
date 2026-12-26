@@ -1,6 +1,7 @@
 // Lumo's short, dense fur: the body drawn a few times more, each time a little further out, with only the hairs that are that long.
 // Costs one more drawing of the (lighter) body for each layer, so it is made when first needed and shown only from close by.
-// Hairs only stand out round the edge of him. Where he faces you they sink under the skin, which hides them before they cost anything, and the skin's own finish paints the tufts there (TUFT, used by `velvet` in src/finish).
+// Hairs only stand out round the edge of him. Where he faces you they sink under the skin and are left out (moved behind the far end of the view, which cuts them away), and the skin's own finish paints the tufts there (TUFT, used by `velvet` in src/finish).
+// Order: the longest hairs first and the skin last. The graphics card skips skin behind hair, but never hair behind skin, because hair has holes.
 import * as THREE from 'three';
 import { thin } from '../detail.js';
 import { fray } from '../fray.js';
@@ -30,15 +31,16 @@ export function createFur({ meshes }, skin, finish) {
       const m = skin(body.userData.look), first = m.onBeforeCompile, key = m.customProgramCacheKey(), layer = { value: i / LAYERS }; m.color.copy(body.material.color); fray(m, true);
       m.onBeforeCompile = (s, r) => {
         first.call(m, s, r); s.uniforms.layer = layer; s.uniforms.grown = grown;
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float layer; varying vec3 vSkin; attribute float coat; uniform float grown; varying float vCoat;')
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float layer; varying vec3 vSkin; attribute float coat; uniform float grown; float sunken; varying float vCoat;')
           // Longer hairs lean back, from the nose to the tail.
           .replace('#include <skinning_vertex>', `vSkin = position; vCoat = coat; { vec3 back = vec3(0.0, -0.45, -0.9); back -= normal * dot(back, normal);
-            vec3 seen = (modelViewMatrix * bindMatrixInverse * skinMatrix * bindMatrix * vec4(position, 1.0)).xyz; float faces = -dot(normalize(transformedNormal), normalize(seen)), sunk = smoothstep(0.42, 0.68, faces);
-            transformed += -normal * sunk * 0.006 + (normal * layer + back * layer * layer * 0.7) * coat * grown * ${LONG.toFixed(5)}; }\n#include <skinning_vertex>`);
+            vec3 seen = (modelViewMatrix * bindMatrixInverse * skinMatrix * bindMatrix * vec4(position, 1.0)).xyz; float faces = -dot(normalize(transformedNormal), normalize(seen)), sunk = smoothstep(0.42, 0.66, faces); sunken = sunk;
+            transformed += -normal * sunk * 0.006 + (normal * layer + back * layer * layer * 0.7) * coat * grown * ${LONG.toFixed(5)}; }\n#include <skinning_vertex>`)
+          .replace('#include <fog_vertex>', 'if (sunken > 0.6) gl_Position.z = 2.0 * gl_Position.w;\n#include <fog_vertex>');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float layer; varying vec3 vSkin; varying float vCoat;').replace('#include <map_fragment>', HAIRS);
       };
       m.customProgramCacheKey = () => key + ' fur';
-      const o = new THREE.SkinnedMesh(g, m); o.name = 'fur' + i; o.frustumCulled = false; o.visible = false; o.renderOrder = 1; o.userData.look = body.userData.look; o.bind(body.skeleton, body.bindMatrix); body.parent.add(o); all.push(o); finish.add(o, { made: 'pile', look: body.userData.look });
+      const o = new THREE.SkinnedMesh(g, m); o.name = 'fur' + i; o.frustumCulled = false; o.visible = false; o.renderOrder = -i; o.userData.look = body.userData.look; o.bind(body.skeleton, body.bindMatrix); body.parent.add(o); all.push(o); finish.add(o, { made: 'pile', look: body.userData.look });
     }
   }
   // on: how long the fur is, 0 (not drawn) to 1.
