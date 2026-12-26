@@ -1,5 +1,6 @@
 // Mirrors that really reflect. The house is drawn a second time, from behind the glass, for one mirror at a time:
-// the largest one in the picture that is close, in view and not behind a wall. Any other shows plain, dim glass.
+// the largest one in the picture that is close, in view and not behind a wall. Any other, and all of them
+// while saving power, show a still picture of the empty room: taken once, all round, and shifted to where you stand.
 //
 //   glass.on            whether a mirror reflects now
 //   glass.sees(ball)    whether something shows in it, for what is only drawn while it is in the picture
@@ -9,7 +10,7 @@
 // ends exactly at the edge of the part you can see, so no point of it is drawn for nothing, and the glass itself is
 // where the picture begins: whatever stands behind the wall is left out.
 import * as THREE from 'three';
-import { mirrors, FLOOR_Y } from './layout.js';
+import { mirrors, rooms, roofY, FLOOR_Y, SLAB } from './layout.js';
 import { Shapes } from './shapes.js';
 import { drawShapes } from './draw.js';
 import { clock } from './materials.js';
@@ -17,7 +18,7 @@ import { RANGE, sources } from './light.js';
 
 // reach: metres from the camera to the glass. sharp: points of the reflection for each point of the screen. most: its longest side.
 export const LEVELS = { high: { reach: 6, sharp: 1, most: 1280, smooth: 4 }, medium: { reach: 4.5, sharp: 0.7, most: 768, smooth: 2 }, low: null };
-const TOUCH = 0.7, EDGE = 1, FADE = 0.25, STEP = 128;      // a finger's screen is small and sharp: less will do. EDGE: metres over which it fades in
+const TOUCH = 0.7, EDGE = 1, FADE = 0.25, STEP = 128, STILL = 512, NEAR = 9;      // a finger's screen is small and sharp: less will do. EDGE: metres over which it fades in
 
 const eye = new THREE.PerspectiveCamera(), view = new THREE.Frustum(), m = new THREE.Matrix4();
 export const glass = { on: false, eye, sees: ball => glass.on && view.intersectsSphere(ball) };
@@ -49,6 +50,11 @@ export function hides(blocks, a, b) {
     return true;
   });
 }
+// The room as a box, [low corner, high corner], and where in it the still picture is taken.
+export function roomBox(o, mid) {
+  const { r: [x, z, w, d] } = rooms.find(r => r.id === o.id), y = FLOOR_Y[o.f], top = o.f ? roofY(x + w / 2) : 3 - SLAB, lo = [x + 0.07, y, z + 0.07], hi = [x + w - 0.07, top, z + d - 0.07], i = o.face === 'e' ? 0 : 2;
+  const spot = [...mid]; spot[i] += Math.min(1, (hi[i] - mid[i]) / 2); spot[1] = y + 1.5; return { lo, hi, spot };
+}
 // Puts the eye behind the glass. part: [left, right, bottom, top] of what is seen, in metres along the mirror.
 export function behind(cam, mirror, from, part) {
   const { out, right, at } = mirror, i = out[0] ? 0 : 2, far = from[i] - at, spot = [...from]; spot[i] = at - far;
@@ -57,7 +63,7 @@ export function behind(cam, mirror, from, part) {
   cam.near = near; cam.far = 150; cam.projectionMatrix.makePerspective((part[0] - u) * k, (part[1] - u) * k, (part[3] - spot[1]) * k, (part[2] - spot[1]) * k, near, cam.far); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 }
 
-export function createMirrors({ scene, world, renderer, tracer, house, snow, sharp, touch = false }) {
+export function createMirrors({ scene, world, renderer, tracer, house, snow, sharp, touch = false, trees = () => {} }) {
   const walls = world.blocks.filter(b => b.kind !== 'glass' && b.kind !== 'hidden' && (b.cam || b.kind === 'post'));
   let level = LEVELS.high, now = null, k = 0, size = [0, 0], part = null, target = null;
   const list = mirrors.map(o => {
@@ -66,18 +72,22 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('edge', new THREE.Float32BufferAttribute(edge, 4)); g.setIndex(idx);
     const mid = p.panes.flat().reduce((s, c) => s.map((v, j) => v + c[j] / p.panes.length / 4), [0, 0, 0]), n = p.out, front = mid.map((v, j) => v + n[j] * 0.05);
     const light = Math.min(1, 0.25 + 0.55 * Math.sqrt(sources.reduce((s, l) => s + tracer.lamp(front, n, l), 0)));
-    const uniforms = { picture: { value: null }, share: { value: 0 }, part: { value: new THREE.Vector4(0, 0, 1, 1) }, fill: { value: new THREE.Vector2(1, 1) }, right: { value: new THREE.Vector3(...p.right) }, light: { value: light } };
+    const uniforms = { picture: { value: null }, share: { value: 0 }, part: { value: new THREE.Vector4(0, 0, 1, 1) }, fill: { value: new THREE.Vector2(1, 1) }, right: { value: new THREE.Vector3(...p.right) }, light: { value: light },
+      room: { value: null }, known: { value: 0 }, out_: { value: new THREE.Vector3(...p.out) }, lo: { value: new THREE.Vector3() }, hi: { value: new THREE.Vector3() }, spot: { value: new THREE.Vector3() } };
+    const box = roomBox(o, mid); for (const n of ['lo', 'hi', 'spot']) uniforms[n].value.set(...box[n]);
     const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms, toneMapped: false,
       vertexShader: 'attribute vec4 edge; varying vec4 vEdge; varying vec3 vAt; void main(){ vEdge = edge; vAt = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
       // The picture is stored just as the screen shows it, so it goes out untouched. The rim is ground at a slant and bends what you see a little.
-      fragmentShader: `varying vec4 vEdge; varying vec3 vAt; uniform sampler2D picture; uniform float share, light; uniform vec4 part; uniform vec2 fill; uniform vec3 right;
+      fragmentShader: `varying vec4 vEdge; varying vec3 vAt; uniform sampler2D picture; uniform float share, light; uniform vec4 part; uniform vec2 fill; uniform vec3 right, out_, lo, hi, spot; uniform samplerCube room; uniform float known;
         void main(){ vec2 a = vEdge.xy, b = vEdge.zw - a, slant = smoothstep(0.012, 0.010, a) - smoothstep(0.012, 0.010, b); float rim = max(abs(slant.x), abs(slant.y));
           vec2 at = (vec2(dot(vAt, right), vAt.y) + slant * 0.012 - part.xy) / part.zw;
           float across = a.y / vEdge.w * 0.75 + a.x / vEdge.z * 0.35, sheen = smoothstep(0.38, 0.5, across) - smoothstep(0.62, 0.74, across) + 0.5 * smoothstep(0.80, 0.86, across);
           vec3 plain = mix(vec3(0.46, 0.49, 0.49), vec3(0.68, 0.71, 0.70), clamp(across * 0.6 + sheen * 0.35, 0.0, 1.0)) * light;
+          if (known > 0.0 && share < 1.0) { vec3 way = reflect(normalize(vAt - cameraPosition), out_), far = max((lo - vAt) / way, (hi - vAt) / way);
+            plain = mix(plain, textureCube(room, vAt + way * min(far.x, min(far.y, far.z)) - spot).rgb * vec3(0.95, 0.975, 0.965), known); }
           vec3 c = share > 0.0 ? mix(plain, texture2D(picture, clamp(at, 0.002, 0.998) * fill).rgb * vec3(0.95, 0.975, 0.965), share) : plain;
           gl_FragColor = vec4(c + rim * 0.05 * light, 1.0); }` }));
-    mesh.name = 'mirror-' + p.id; scene.add(mesh); if (p.frame) scene.add(frame(o)); return { ...p, mid, mesh, uniforms };
+    mesh.name = 'mirror-' + p.id; scene.add(mesh); if (p.frame) scene.add(frame(o)); return { ...p, mid, mesh, uniforms, still: null, face: 0 };
   });
 
   // A plain wooden frame, in the light of the lamps around it.
@@ -94,9 +104,9 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
 
   // What of a mirror is in the picture, and how large. Null when it does not reflect from here.
   const cone = new THREE.Frustum(), v = new THREE.Vector3();
-  function look(o, lens, from) {
+  function look(o, lens, from, reach) {
     const i = o.out[0] ? 0 : 2; if (from[i] - o.at < 0.03) return null;
-    const near = Math.hypot(...o.mid.map((c, j) => c - from[j])); if (near > level.reach) return null;
+    const near = Math.hypot(...o.mid.map((c, j) => c - from[j])); if (near > reach) return null;
     const seen = o.panes.map(c => clip(c, cone.planes.slice(0, 4))).filter(c => c.length > 2); if (!seen.length) return null;
     const middle = c => c.reduce((s, p) => s.map((q, j) => q + p[j] / c.length), [0, 0, 0]);
     if (!seen.some(c => { const mid = middle(c); return [mid, ...c.map(p => p.map((q, j) => q + (mid[j] - q) * 0.12))].some(p => !hides(walls, from, p)); })) return null;
@@ -104,14 +114,33 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
     return { o, near, part: [Math.min(...us), Math.max(...us), Math.min(...ys), Math.max(...ys)], wide: span(px.map(p => p[0])) / 2, tall: span(px.map(p => p[1])) / 2 };
   }
 
+  // The still picture, one side of the room in each frame. empty(true) sends everybody out, empty(false) lets them back.
+  const all = new THREE.CubeCamera(0.05, 150, null), side = new THREE.PerspectiveCamera(90, 1, 0.05, 150); let next = null;
+  function photograph(lens, empty) {
+    const o = next; if (!o) return; const t = o.still ??= as(new THREE.WebGLCubeRenderTarget(STILL, { generateMipmaps: false })), was = snow.px.value, dots = STILL / lens.projectionMatrix.elements[5] / renderer.domElement.height;
+    if (all.coordinateSystem !== renderer.coordinateSystem) { all.coordinateSystem = renderer.coordinateSystem; all.updateCoordinateSystem(); }
+    all.position.copy(o.uniforms.spot.value); all.updateMatrixWorld(); const from = all.children[o.face]; side.projectionMatrix.copy(from.projectionMatrix); side.projectionMatrixInverse.copy(from.projectionMatrixInverse); from.matrixWorld.decompose(side.position, side.quaternion, side.scale); side.updateMatrixWorld();
+    empty(true); o.mesh.visible = false; trees(side); snow.px.value = was * dots; clock.dots.value = dots;
+    renderer.setRenderTarget(t, o.face); renderer.render(scene, side); renderer.setRenderTarget(null);
+    empty(false); o.mesh.visible = true; trees(lens, glass); snow.px.value = was; clock.dots.value = 1;
+    if (++o.face === 6) { o.uniforms.room.value = t.texture; next = null; }
+  }
+  // three.js then draws with the very shaders of the screen, colours and all. Without this every one of them would be made again at the first mirror.
+  function as(t) { t.isXRRenderTarget = true; t.texture.colorSpace = THREE.SRGBColorSpace; t.texture.internalFormat = 'RGBA8'; return t; }
+
   return {
+    photograph,
+    // The house looks different now: take the still pictures again, each when its mirror is next seen.
+    forget() { next = null; for (const o of list) { o.still?.dispose(); o.still = null; o.face = 0; o.uniforms.room.value = null; o.uniforms.known.value = 0; } },
     list, get now() { return glass.on ? now : null; }, get size() { return size; }, get target() { return target; },
     detail(to) { level = LEVELS[to]; target?.dispose(); target = null; },
     // Once the camera stands, before anyone moves: which mirror, and what it will show.
     aim(dt, lens) {
-      glass.on = false; if (level) {
+      glass.on = false; {
         lens.updateMatrixWorld(); cone.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse)); const from = lens.position.toArray();
-        const seen = list.map(o => look(o, lens, from)).filter(Boolean).sort((a, b) => b.wide * b.tall - a.wide * a.tall); let hit = seen.find(s => s.o === now);
+        const near = list.map(o => look(o, lens, from, NEAR)).filter(Boolean).sort((a, b) => b.wide * b.tall - a.wide * a.tall), seen = level ? near.filter(s => s.near <= level.reach) : [];
+        next = near.find(s => s.o.face < 6)?.o ?? null; for (const { uniforms: u } of list) if (u.room.value) u.known.value = Math.min(1, u.known.value + dt / FADE);
+        let hit = seen.find(s => s.o === now);
         if (!hit) { now = null; k = 0; } const best = seen[0];
         if (best && best.o !== now) { k = Math.max(0, k - dt / FADE); if (!k) { now = best.o; hit = best; } } else if (best) k = Math.min(1, k + dt / FADE);
         if (hit) {
@@ -130,9 +159,7 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
       if (!target || target.width < w || target.height < h) {
         const W = Math.max(up(w), target?.width ?? 0), H = Math.max(up(h), target?.height ?? 0);
         if (target) target.setSize(W, H); else {
-          target = new THREE.WebGLRenderTarget(W, H, { samples: level.smooth });
-          // three.js then draws with the very shaders of the screen, colours and all. Without this every one of them would be made again at the first mirror.
-          target.isXRRenderTarget = true; target.texture.colorSpace = THREE.SRGBColorSpace; target.texture.internalFormat = 'RGBA8';
+          target = as(new THREE.WebGLRenderTarget(W, H, { samples: level.smooth }));
         }
       }
       target.viewport.set(0, 0, w, h); target.scissor.set(0, 0, w, h); target.scissorTest = true;

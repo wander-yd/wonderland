@@ -125,7 +125,7 @@ const pull = createFrame({ lens });          // for what is changed by hand on t
 const menu = createMenu({ panel: $('menu'), button: $('open'), changed: (on, tab) => { resize(); if (on) guide.done(); if (!on || tab !== 'maker') pull.off(); posing?.open(on && tab === 'pose'); resize(); if (!on) view.focus({ preventScroll: true }); } });
 addEventListener('resize', () => { quality.moved(); resize(); });
 let drawnAt = 0;
-const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches });
+const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches, trees: (...a) => trees.update(...a) });
 quality.follow(level => mirrors.detail(level));
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); });
 quality.watch(now => { trees.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
@@ -300,7 +300,9 @@ function step(dt) {
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
 let self = null, own = true, flat = false;
+const gone = []; const empty = on => { if (on) { for (const o of [figure, blob, ...cast.list().map(p => p.body)]) if (o?.visible) { o.visible = false; gone.push(o); } } else for (const o of gone.splice(0)) o.visible = true; };
 function draw() {
+  mirrors.photograph(lens, empty);
   if (glass.on) { if (self && !own) { self.visible = true; blob.visible = flat; } mirrors.draw(lens); if (self && !own) self.visible = blob.visible = false; }
   renderer.render(scene, lens);
 }
