@@ -321,7 +321,7 @@ let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
-  if (!seated) player.update(dt, go.x, go.z, go.run);
+  if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));
   // Through your own eyes and in front of a mirror, your body turns with your look, so that you face yourself.
   if (!seated && glass.on && !camera.dist && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;
   posing.step(dt); stage.step(dt); camera.update(dt, posing.focus ?? stage.focus ?? player); mirrors.aim(dt, lens);
@@ -344,6 +344,7 @@ function step(dt) {
   if (npc('lotus')) home?.update(dt, player, camera, life.watch('lotus')); if (npc('metachan')) metachanHome?.update(dt, camera, life.watch('metachan'));
   if (npc('daisy')) daisyHome?.update(dt, player, eyes, life.watch('daisy')); if (npc('wander')) wanderHome?.update(dt, player, eyes, life.watch('wander'));
   cast.update(dt, { who: life.eyes, seen: shown, felt: feel, eye: seen || !glass.on ? lens.position : glass.eye.position });
+  if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen; if (self && !seen) self.visible = false;
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
