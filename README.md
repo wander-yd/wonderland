@@ -215,4 +215,4 @@ The website, the APK and the EXE share one version number: `version` in `package
 - `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
 - The website, the APK and the EXE each keep their own looks, clothes and models.
 - New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.
-- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes. It publishes nothing.
+- The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes, and any commit by hand (its `commit` field). It publishes nothing.
