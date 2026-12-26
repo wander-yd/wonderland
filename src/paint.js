@@ -41,6 +41,21 @@ function rug(u, v) {
   const m = Math.abs((u * 9) % 1 - 0.5) + Math.abs((v * 9) % 1 - 0.5), z = Math.abs((u * 24) % 1 - 0.5) + Math.abs((v * 24) % 1 - 0.5);
   const c = e < 0.015 ? d : e < 0.075 ? (z < 0.34 ? a : b) : e < 0.09 ? d : m < 0.16 ? b : m < 0.24 ? d : m > 0.78 ? [0.7, 0.52, 0.36] : a, w = k * (0.8 + 0.3 * fine(u, v, 40, 40, 2)); return c.map(q => Math.min(1, q * w));
 }
+// A wine red rug from Persia: a border of flowers, a medallion in the middle and vines between. One repeat is the whole rug.
+const persian = (u, v) => {
+  const wine = [0.40, 0.20, 0.19], ink = [0.29, 0.26, 0.28], sand = [0.64, 0.56, 0.46], rust = [0.50, 0.35, 0.27], sage = [0.42, 0.43, 0.40];
+  const e = Math.min(u, 1 - u, v, 1 - v), w = (0.86 + 0.14 * Math.sin(v * 820) * Math.sin(u * 410)) * (0.78 + 0.34 * fine(u, v, 30, 30, 2)), out = c => c.map(q => Math.min(1, q * w));
+  const flower = (a, b, n) => { const x = ((a * n) % 1 + 1) % 1 - 0.5, y = ((b * n) % 1 + 1) % 1 - 0.5, r = Math.hypot(x, y), t = Math.atan2(y, x); return r < 0.09 ? 2 : r < 0.19 + 0.08 * Math.cos(t * 6) ? 1 : 0; };
+  if (e < 0.012) return out(ink); if (e < 0.022) return out(sand); if (e < 0.032) return out(ink);
+  if (e < 0.105) { const along = e === u || e === 1 - u ? v : u, across = (e - 0.032) / 0.073, k = flower(along, across / 13.7, 13.7); return out(k === 2 ? rust : k ? sand : ink); }
+  if (e < 0.116) return out(sand); if (e < 0.126) return out(rust); if (e < 0.134) return out(sand);
+  const x = Math.abs(u - 0.5), y = Math.abs(v - 0.5), t = Math.atan2(y, x), r = Math.hypot(x, y), m = r / (1 + 0.09 * Math.cos(t * 16));
+  if (m < 0.05) return out(sand); if (m < 0.09) return out(rust); if (m < 0.10) return out(sand);
+  if (m < 0.165) { const k = Math.cos(t * 16) * 0.5 + 0.5; return out(k > 0.62 && m > 0.115 && m < 0.15 ? sand : ink); } if (m < 0.176) return out(sand);
+  const c = Math.hypot(0.366 - x, 0.366 - y) / (1 + 0.08 * Math.cos(Math.atan2(0.366 - y, 0.366 - x) * 16)); if (c < 0.15) return out(c > 0.14 ? sand : flower(x, y, 15) ? sage : ink);
+  const vine = Math.abs(Math.sin(x * 38 + 1.2 * Math.sin(y * 38)) - Math.sin(y * 38)) < 0.13, k = flower(x + 0.013, y + 0.013, 12.1); return out(k === 2 ? rust : k ? sand : vine ? rust : wine);
+};
+const nap = (u, v) => { const n = fine(u, v, 5, 5, 3); return 0.74 + 0.3 * n * n + 0.06 * noise(u, v, 90, 90, 4); }, hide = (u, v) => 0.74 + 0.26 * fine(u, v, 6, 6, 8) - (Math.abs(noise(u, v, 34, 34, 2) - 0.5) < 0.05 ? 0.07 : 0);
 export const PAINT = {                                       // [metres per repeat, painter, width, height]
   plaster: [1.6, (u, v) => 0.93 + 0.07 * fine(u, v, 12, 12, 1)], siding: [1.6, boards(8, 9, 0.16), 512, 512], timber: [1.6, (u, v) => grain(u, v, 2) * (0.88 + 0.12 * noise(u, v, 3, 5, 8)), 256, 512],
   oak: [1.6, (u, v) => grain(u, v, 6), 256, 512], floor: [2, boards(12, 14, 0.24), 512, 512], ceiling: [2, boards(12, 10, 0.14), 512, 512], stone: [1.9, stones, 512, 512],
@@ -48,7 +63,7 @@ export const PAINT = {                                       // [metres per repe
   wool: [0.4, (u, v) => 0.78 + 0.16 * fine(u, v, 30, 30, 1) + 0.06 * Math.sin(u * 201) * Math.sin(v * 201)], linen: [0.4, (u, v) => 0.84 + 0.16 * noise(u, v, 64, 64, 3)],
   plaid: [0.42, plaid], felt: [0.5, (u, v) => 0.86 + 0.14 * fine(u, v, 40, 40, 5)], marble: [1.4, (u, v) => 0.95 - 0.16 * Math.max(0, 1 - 14 * Math.abs(fine(u, v, 4, 4, 7) - 0.5))],
   leaf: [0.3, (u, v) => 0.55 + 0.45 * noise(u, v, 24, 24, 2)], tatami: [0.5, (u, v) => 0.86 + 0.1 * Math.sin(v * 402) + 0.04 * noise(u, v, 9, 60, 1)], snow: [3, (u, v) => 0.93 + 0.07 * fine(u, v, 20, 20, 4)],
-  rug: [1, rug, 512, 512],
+  rug: [1, rug, 512, 512], persian: [1, persian, 1024, 1024], velvet: [0.7, nap], leather: [0.6, hide],
 };
 // All points of one picture, as bytes.
 export function fill(name, w, h) {

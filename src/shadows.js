@@ -32,8 +32,9 @@ export function shadowsOf(list, blocks) {
   }
   return Object.assign(out, { lay });
 }
-export function houseShadows(blocks) {
-  const out = shadowsOf(furniture, blocks);
+// list: what stands in the shared rooms.
+export function houseShadows(blocks, list = furniture) {
+  const out = shadowsOf(list, blocks);
   for (const { f, at: [x, , z], k, stand, out: outside } of lamps) if (!outside && (k === 'floor' || stand)) out.lay(f, x - 0.13, z - 0.13, 0.26, 0.26, 0.08, 0.6);
   for (const [x, z] of posts) out.lay(0, x - 0.1, z - 0.1, 0.2, 0.2, 0.12, 0.5);
   return out;
