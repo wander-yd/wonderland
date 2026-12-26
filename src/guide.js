@@ -31,7 +31,7 @@ const GROUPS = [
     { what: '第一人稱', keys: 'V', touch: '@eye', note: '再按一次回到後面' },
     { what: '用鍵盤轉視角', keys: 'Q E' },
     { what: '平面圖', keys: 'M', touch: '@map', note: '指到小圓臉，看是誰、在做什麼', tapNote: '點小圓臉，看是誰、在做什麼' },
-    { what: '角色名字', keys: 'N', note: '名字、圖示、隱藏' },
+    { what: '頭上的名字', keys: 'N', note: '一直、走近時、不顯示' },
   ]],
   ['和別人', [
     { what: '打開互動選單', keys: 'T @click', touch: '@tap', note: '走近後按 T，或點對方', tapNote: '走近後點對方' },
@@ -62,7 +62,7 @@ const GROUPS = [
 // What is only a page of the menu: a button that goes there. [name, page, drawing]
 const PAGES = [
   ['換角色', 'walk', 'person'], ['上傳你的模型', 'walk', 'person'], ['大家的日常', 'home', 'people'], ['動作和姿勢', 'acts', 'dance'], ['做表情', 'mood', 'dance'], ['換衣服', 'clothes', 'hanger'],
-  ['改外形', 'body', 'pencil'], ['換房間佈置', 'room-lotus', 'house'], ['換時間和天氣', 'sky', 'house'], ['調整亮度', 'picture', 'sliders'], ['角色名字', 'general', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
+  ['改外形', 'body', 'pencil'], ['換房間佈置', 'room-lotus', 'house'], ['換時間和天氣', 'sky', 'house'], ['調整亮度', 'picture', 'sliders'], ['誰的名字和小圓臉要出現', 'general', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
 ];
 const SEEN = 'wonderland:hint';
 
