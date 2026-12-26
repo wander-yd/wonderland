@@ -155,7 +155,7 @@ export const furniture = [
   // Metachan (the room called reserved): see src/meta, three looks as well
   // Daisy: see src/daisy, where her room has three looks
   // shared bath
-  { f: 1, r: [0.15, 3.75, 0.8, 1.6], h: 0.55, k: 'tub' },
+  { f: 1, r: [0.15, 3.75, 0.8, 1.6], h: 0.6, k: 'tub', tap: 'n', id: 'bath' },
   { f: 1, r: [1.7, 3.7, 0.9, 0.45], h: 0.85, k: 'basin' },
   { f: 1, r: [3.2, 3.7, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
   // Lotus: see src/room, where her room has three looks
@@ -168,7 +168,7 @@ export const furniture = [
   { f: 1, r: [17.3, 0.25, 0.45, 0.45], h: 1.3, k: 'pine' },
   { f: 1, r: [17.48, 4.2, 0.4, 1.1], h: 2.1, k: 'shelf', face: 'w' },
   { f: 1, r: [12.08, 5.5, 0.55, 1.8], h: 2, k: 'wardrobe', face: 'e' },
-  { f: 1, r: [15.9, 6.53, 1.95, 0.78], h: 0.55, k: 'tub' },
+  { f: 1, r: [15.9, 6.53, 1.95, 0.78], h: 0.6, k: 'tub', tap: 'e', id: 'ensuite' },
   { f: 1, r: [15.4, 5.48, 1.2, 0.45], h: 0.85, k: 'basin' },
   { f: 1, r: [17.2, 5.48, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
   { f: 1, r: [14.9, 7.5, 2, 2], h: 0.5, k: 'bed', back: 'n' },
@@ -187,6 +187,9 @@ export const seats = [
   { f: 0, at: [16.05, 11.52], h: 0.48, facing: W, look: [14.6, 1.15, 13.4], pose: 'sit', zh: '窗邊' },
   { f: 1, at: [5.8, 11.55], h: 0.45, facing: N, look: [10.5, 3.9, 6.8], pose: 'sit', zh: '迴廊窗邊' },
   ...[14.45, 15.55].map(x => ({ f: 1, at: [x, 3.98], h: 0.47, facing: N, look: [15, 4.3, 0], pose: 'sit', zh: '沙發' })),
+  // in the bathtubs, with your back against the end away from the tap; along: your legs lie along the seat. tub: the id of the bathtub
+  { f: 1, at: [0.55, 4.93], h: 0.1, facing: N, look: [0, 4.4, 3.9], pose: 'sit', along: true, tub: 'bath', zh: '浴缸' },
+  { f: 1, at: [16.33, 6.92], h: 0.1, facing: E, look: [18.6, 4.35, 6.6], pose: 'sit', along: true, tub: 'ensuite', zh: '浴缸' },
   ...[15.4, 16.4].map(x => ({ f: 1, at: [x, 7.95], h: 0.6, facing: S, look: [15.2, 4.55, 12], pose: 'lie', zh: '床' })),
 ];
 

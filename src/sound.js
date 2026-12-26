@@ -98,6 +98,16 @@ export function createSound(world) {
       ease(beds.fire.side.pan, 0.6 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d * Math.min(1, d / 1.5));
     }
   };
+  // Water running into a bathtub or out of it, made of noise. loud: 0 to 1, at your ears.
+  let tap = null;
+  s.water = loud => {
+    if (!ctx || !loud && !tap) return;
+    if (!tap) {
+      const b = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), a = b.getChannelData(0); let low = 0, drop = 0; for (let i = 0; i < a.length; i++) { if (Math.random() < 0.004) drop = 0.6 + Math.random(); drop *= 0.9985; low += (Math.random() * 2 - 1 - low) * 0.35; a[i] = low * (0.45 + drop * 0.5) * Math.min(1, i / 2000, (a.length - i) / 2000); }
+      const q = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); q.buffer = b; q.loop = true; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.5; g.gain.value = 0; q.connect(f).connect(g).connect(main); q.start(); tap = g;
+    }
+    tap.gain.setTargetAtTime(loud * 0.8 * set.steps, ctx.currentTime, 0.2);
+  };
   s.state = () => ({ on: set.on, running: ctx?.state ?? 'waiting', fire: beds.fire?.gain.gain.value, wind: beds.wind?.gain.gain.value, steps: foot, failed: s.failed });
   return s;
 }

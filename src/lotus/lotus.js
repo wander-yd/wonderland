@@ -67,7 +67,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   function follow(dt, { player, seating }) {
     if (Math.hypot(player.x - body.x, player.z - body.z) > 0.9 || Math.abs(player.y - body.y) > 1) { springs.reset(); skirt.reset(); }
     const { x, y, z, facing, vx, vz, wx, wz } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz }); seat = seating; share = seating?.share ?? 0; up = !!seating?.up;
-    if (seat?.pose === 'sit' && seat.h < 0.35) { seat = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += (seat.y - y) * smooth(share); }      // on something low she kneels, as she does at home
+    if (seat?.pose === 'sit' && !seat.along && seat.h < 0.35) { seat = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += (seat.y - y) * smooth(share); }      // on something low she kneels, as she does at home
   }
 
   let next = 2.2, blink = 0;
