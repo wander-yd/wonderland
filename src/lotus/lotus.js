@@ -8,6 +8,7 @@ import { createSkirt } from './skirt.js';
 import { createLongSkirt } from './longskirt.js';
 import { createWings } from './wings.js';
 import { dressUp } from '../wardrobe/wearers.js';
+import { createFinish, loadFolds } from '../finish/finish.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const MANNER = { spread: 0.070, toesOut: 0.05, seatThick: 0.080, crouch: 0.0015, step: 0.035, rest: 1, pace: 1.72, lift: 0.0045, heel: 0.045, seatOut: 0.044, kneeOut: -0.16, lapOut: 0.074, lapUp: 0.108, lapOver: 0.012, lapAhead: 0.165, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 2, reachOut: 0.0, elbow: 7, swing: 0.8 };
 export const TALL = 1.595 / 1.66;                             // 158 cm and the soles of her shoes, from the 166 cm she was modeled at
@@ -26,6 +27,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   const closet = dressUp(fig, 'lotus', wear.id);
   // Layers under a skirt are drawn a little further from the eye, so they never come through the cloth where it folds up.
   group.traverse(o => { const k = o.userData.look?.sink; if (!k) return; const first = o.material.onBeforeCompile; o.material.onBeforeCompile = s => { first(s); s.vertexShader = s.vertexShader.replace(/}\s*$/, `gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.toFixed(3)} / length(mvPosition.xyz)), 1.0);\n}`); }; });
+  const finish = createFinish(fig, wear.id === 'uniform' ? await loadFolds(new URL('../finish/lotus.json', import.meta.url).href) : null);
   const body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(), hipInv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high';
 
   // Hair stays outside her jacket. The jacket is the one in the drawing's measures, carried by the chest.
@@ -88,5 +90,5 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   function detail(l) { level = l; springs.only(l === 'high' ? null : l === 'medium' ? c => c.part !== 'wisp' : () => false); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
   let tight = 0;      // how far the wings stay folded while she stands, where there is no room for them
   if (outfit !== wear.id) await closet.wear(outfit);
-  return { keepFolded(k = 0) { tight = k; }, ...fig, closet, wear: closet.wear, motion, springs, skirt, knees, gaze, body, update, sit, stand, again, place, detail, get seated() { return !!seat; }, get share() { return share; } };
+  return { keepFolded(k = 0) { tight = k; }, ...fig, finish, closet, wear: closet.wear, motion, springs, skirt, knees, gaze, body, update, sit, stand, again, place, detail, get seated() { return !!seat; }, get share() { return share; } };
 }

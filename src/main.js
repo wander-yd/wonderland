@@ -215,6 +215,10 @@ const lumoReady = createVisit(scene, lens, tracer, world, [daisysPlace.block, wa
 // Lotus lives in her room. She has a place in each of its looks.
 let home = null;
 const homeReady = createHome({ scene, lens, tracer, world, stepped, calm: quick ? 0.3 : 1 }).then(h => { home = h; h.settle(rooms.find(r => r.id === 'lotus').room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
+// A trial: four ways to finish Lotus's surface, to compare on a real phone. ?finish=0 to 3 starts with one.
+let finish = still ? 0 : 3; { const asked = wish.get('finish'); if (/^[0-3]$/.test(asked ?? '')) finish = +asked; }
+homeReady.then(h => h.finish(finish));
+menu.add({ tab: 'picture', kind: 'pick', zh: 'Lotus 的質感（試驗）', options: [[0, '原本'], [1, '光影'], [2, '加紋理'], [3, '加摺痕']], get: () => finish, set: v => { finish = v; home?.finish(v); } });
 menu.add({ tab: 'rooms', kind: 'pick', zh: 'Lotus', when: () => npc('lotus'), options: [[true, '坐著'], [false, '站著']], get: () => home?.seated ?? true, set: v => home?.seat(v) });
 
 // Metachan lives in hers. Opening her wings makes her stand up first.
