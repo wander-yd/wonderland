@@ -5,6 +5,7 @@ import { FLOOR_Y } from '../layout.js';
 import { buildFigure } from './figure.js';
 import { createMotion } from './motion.js';
 import { createSprings } from './springs.js';
+import { dressUp } from '../wardrobe/wearers.js';
 
 // The top of what a foot at x, z would land on, when the body is at height y. Real stair treads, not the slope the player glides on.
 export const groundOf = world => {
@@ -20,7 +21,7 @@ const hair = names => names.map(n => ({ names: [n], stiff: 9, drag: 0.22, fall: 
 
 export async function createWander(world, calm = 1) {
   const base = new URL('./', import.meta.url).href, res = await fetch(base + 'wander.json'); if (!res.ok) throw new Error('wander.json ' + res.status);
-  const fig = await buildFigure(await res.json(), base, { from: 'face.webp', to: 'shut.webp' }), { group } = fig, ground = groundOf(world), motion = createMotion(fig, ground);
+  const fig = await buildFigure(await res.json(), base, { from: 'face.webp', to: 'shut.webp' }), { group } = fig, closet = dressUp(fig, 'wander', 'jacket'), ground = groundOf(world), motion = createMotion(fig, ground);
   let seat = null, me = { x: 0, y: 0, z: 0, facing: 0 };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.
   const keep = side => (p, i) => {
@@ -74,6 +75,6 @@ export async function createWander(world, calm = 1) {
     fig.shut(blink > 0 || lying > 2.5);
   }
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
-  function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; }
-  return { ...fig, motion, springs, update, detail, drape };
+  function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); }
+  return { ...fig, closet, wear: closet.wear, motion, springs, update, detail, drape };
 }

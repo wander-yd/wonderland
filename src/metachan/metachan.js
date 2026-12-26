@@ -5,17 +5,18 @@ import { createMotion } from './motion.js';
 import { createSprings } from '../wander/springs.js';
 import { createSkirt } from './skirt.js';
 import { createWings } from './wings.js';
+import { dressUp } from '../wardrobe/wearers.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 const MANNER = { spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0 };
 // What she can wear. Every piece is a file of its own on the same skeleton as base.json. The layer the dress hides stays with her model (characters/metatron/moving), so the house needn't fetch it.
 export const OUTFITS = { dress: { zh: '白裙與短披肩', pieces: ['dress'] } };
 const NEAR = 3.2, SEES = 115 * D, SIT = 1.5;            // how close, how far round, and how many seconds sitting down takes
 
-export async function createMetachan(ground = () => 0, calm = 1, outfit = 'dress') {
+export async function createMetachan(ground = () => 0, calm = 1) {
   const base = new URL('./', import.meta.url).href, load = async n => { const r = await fetch(base + n + '.json'); if (!r.ok) throw new Error(n + '.json ' + r.status); return [n, await r.json()]; };
-  const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS[outfit].pieces].map(load))), data = pieces.base, fig = await buildFigure(pieces, base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, motion = createMotion(fig, ground, MANNER), skirt = createSkirt(fig, data.waist, data.rows), wings = createWings(fig, data.wings);
+  const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS.dress.pieces].map(load))), data = pieces.base, fig = await buildFigure(pieces, base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, motion = createMotion(fig, ground, MANNER), skirt = createSkirt(fig, data.waist, data.rows), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
-  const body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', time = 0;
+  const closet = dressUp(fig, 'metachan', 'dress'), body = { x: 0, y: 0, z: 0, facing: 0 }, T = data.trunk, step = T.y[0] - T.y[1], inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', time = 0;
 
   // Hair stays outside her cape and dress, whose measures the chest carries.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };
@@ -72,6 +73,6 @@ export async function createMetachan(ground = () => 0, calm = 1, outfit = 'dress
   const again = () => { if (seat) { up = false; motion.state.rising = false; } };      // sits back down when asked halfway up
   const place = (x, y, z, facing) => { Object.assign(body, { x, y, z, facing }); seat = null; share = 0; motion.stand(body); springs.reset(); skirt.reset(); };
   // high moves everything; medium keeps cuffs, front locks and back hair but stills the skirt; low also stops the hair, the ink line and wide turns of the head. The cuffs always hang, or they would stand out stiffly.
-  function detail(l) { level = l; springs.only(l === 'low' ? c => c.part === 'cuff' : null); group.getObjectByName('ink').visible = l !== 'low'; }
-  return { ...fig, motion, springs, skirt, wings, gaze, body, update, sit, stand, again, place, detail, get seated() { return !!seat; }, get leaving() { return up; }, get share() { return share; } };
+  function detail(l) { level = l; springs.only(l === 'low' ? c => c.part === 'cuff' : null); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
+  return { ...fig, closet, wear: closet.wear, motion, springs, skirt, wings, gaze, body, update, sit, stand, again, place, detail, get seated() { return !!seat; }, get leaving() { return up; }, get share() { return share; } };
 }

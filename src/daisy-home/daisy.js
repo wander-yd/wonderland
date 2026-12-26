@@ -4,6 +4,7 @@ import { buildFigure } from './figure.js';
 import { createMotion } from './motion.js';
 import { createSprings } from './springs.js';
 import { createHem } from './hem.js';
+import { dressUp, OUTFITS as CLOSET } from '../wardrobe/wearers.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => t * t * (3 - 2 * t), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Her own numbers; the rest of the movement is shared with Wander and Lotus.
 const MANNER = { spread: 0.072, toesOut: 0.06, seatThick: 0.085, crouch: 0.0015, step: 0.03, rest: 1, pace: 1.78, lift: 0.0045, heel: 0.085, seatOut: 0.075, kneeOut: -0.05, lapOut: 0.115, lapUp: 0.150, lapOver: 0.004, lapAhead: 0.200, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.03 };
@@ -14,7 +15,7 @@ const NEAR = 3.2, SEES = 115 * D, SIT = 1.2;            // how close, how far ro
 export async function createDaisy(ground = () => 0, calm = 1) {
   const base = new URL('./', import.meta.url).href, read = async n => { const r = await fetch(base + n + '.json'); if (!r.ok) throw new Error(n + '.json ' + r.status); return [n, await r.json()]; };
   const fig = await buildFigure(Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), base, { from: 'face.webp', to: 'shut.webp' }), { group, bones, at } = fig, motion = createMotion(fig, ground, MANNER), hem = createHem(fig);
-  const body = { x: 0, y: 0, z: 0, facing: 0 }, inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', outfit = 'hoodie';
+  fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie'), body = { x: 0, y: 0, z: 0, facing: 0 }, inv = new THREE.Matrix4(); let seat = null, share = 0, up = false, level = 'high', outfit = 'hoodie';
 
   // Ribbons stay off the floor and lie on the seat; the braid stays in the hood; the ends of her hair stay outside her neck.
   const onto = (p, i) => {
@@ -22,7 +23,7 @@ export async function createDaisy(ground = () => 0, calm = 1) {
     const s = Math.sin(seat.facing), c = Math.cos(seat.facing), dx = p.x - seat.x, dz = p.z - seat.z, side = dx * c - dz * s, ahead = dx * s + dz * c, top = seat.y + seat.h * smooth(clamp((share - 0.3) / 0.6, 0, 1)) + 0.008;
     if (Math.abs(side) < seat.wide / 2 + 0.01 && ahead > -(seat.back ?? 0.25) && ahead < seat.front + 0.01 && p.y < top || i === 0 && p.y < top && Math.abs(side) < seat.wide / 2 + 0.10) { if (i === 0) { p.y = top; return; } const out = seat.wide / 2 + 0.01 - Math.abs(side), k = Math.sign(side) || 1; if (out < 0.05 && p.y < top - 0.04) { p.x += c * k * out; p.z -= s * k * out; } else p.y = top; }
   };
-  const nest = p => { p.applyMatrix4(inv).add(at.chest); p.x = clamp(p.x, -0.035, 0.065); p.z = clamp(p.z, -0.085, -0.062); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };
+  const nest = p => { p.applyMatrix4(inv).add(at.chest); p.x = clamp(p.x, -0.035, 0.065); p.z = clamp(p.z, -0.085 - closet.room * 2, -0.062 - closet.room * 1.3); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };
   const neck = p => { p.applyMatrix4(inv).add(at.chest); const x = p.x, z = p.z - at.neck.z, r = Math.hypot(x, z); if (r < 0.062) { p.x = x / r * 0.062; p.z = at.neck.z + z / r * 0.062; } p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };
   const chain = (n, count) => Array.from({ length: count }, (_, i) => n + i);
   const springs = createSprings(fig, [
@@ -65,8 +66,8 @@ export async function createDaisy(ground = () => 0, calm = 1) {
   // How much work she is: high moves everything, medium keeps the ribbons and the braid, low stops the sway, the ink line and wide turns of the head.
   // Without the hoodie its hood and ribbons need no work, whatever the level.
   const moves = () => springs.only(c => (outfit === 'hoodie' || c.part !== 'hood' && c.part !== 'ribbon') && (level === 'high' || c.part === 'ribbon' || level === 'medium' && c.part === 'braid'));
-  function wear(name) { if (!OUTFITS[name]) return; outfit = name; fig.wear(OUTFITS[name].pieces); moves(); }
-  wear(outfit);
-  function detail(l) { level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; }
-  return { ...fig, motion, springs, hem, gaze, body, update, sit, stand, again, place, detail, wear, get outfit() { return outfit; }, get seated() { return !!seat; }, get share() { return share; } };
+  async function wear(name) { if (!CLOSET[name] || !await closet.wear(name)) return false; outfit = name; moves(); return true; }
+  moves();
+  function detail(l) { level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
+  return { ...fig, closet, motion, springs, hem, gaze, body, update, sit, stand, again, place, detail, wear, get outfit() { return outfit; }, get seated() { return !!seat; }, get share() { return share; } };
 }
