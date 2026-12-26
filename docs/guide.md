@@ -206,7 +206,7 @@ node tools/turnaround.cjs /tmp/看 模型/base.json,模型/shoes.json --hide=hai
 
 `--hide` 藏起零件，`--arm` 和 `--legs` 把手腳往外轉幾度，要和設計圖一樣。這個工具要有 Playwright。
 
-接着用 [portable-ai-brain](https://github.com/wander-yd/portable-ai-brain) 裏 `skills/model-character-from-sheet/scripts/` 的三個程式：`cut_out.py` 從設計圖剪出人像（每張圖只要做一次，剪完要看一眼 `check.png`），`proportions.py` 把 `flat.png` 和它逐段比，`face_profile.py` 比側臉的額頭、鼻子、嘴和下巴。用法寫在那份 skill 裏。
+接着用三個比對程式（不在這個專案裏，屬於做角色用的 skill）：`cut_out.py` 從設計圖剪出人像（每張圖只要做一次，剪完要看一眼 `check.png`），`proportions.py` 把 `flat.png` 和它逐段比，`face_profile.py` 比側臉的額頭、鼻子、嘴和下巴。用法寫在那份 skill 裏。
 
 `proportions.py` 會存一張圖：設計圖、上一版、這一版，還有兩個輪廓疊在一起，紅色是只有設計圖有的地方，藍色是只有模型有的。它也會列出差超過 5% 的每一處。每一處不是改好，就是決定保留。數字全過也不代表好看，還是要用眼睛看。設計圖不要放進這個公開的專案。
 
