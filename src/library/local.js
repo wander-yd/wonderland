@@ -15,7 +15,8 @@ export function openLocal({ store = globalThis.localStorage, files = {} } = {}) 
     const t = store.getItem('wonderland:' + name); if (t === null) return []; const d = JSON.parse(t);
     if (d?.v !== 1 || !Array.isArray(d.list)) throw new Error(`Can't read the saved ${name}`); return d.list;      // stop here: an unreadable list must not look like a deleted one
   };
-  const relist = (name, f) => store.setItem('wonderland:' + name, JSON.stringify({ v: 1, list: f(list(name)) }));
+  // The browser tells only other tabs about a change, so the open page is told here.
+  const relist = (name, f) => { const key = 'wonderland:' + name; store.setItem(key, JSON.stringify({ v: 1, list: f(list(name)) })); if (globalThis.StorageEvent) globalThis.dispatchEvent?.(new StorageEvent('storage', { key })); };
   const isKey = id => KEYS.some(k => k.test(id)), shop = id => /^[a-z]+-[a-z0-9-]{1,60}$/.test(id) ? files[id.slice(0, id.indexOf('-') + 1)] : undefined;
   return {
     knows: id => isKey(id) || ENTRY.test(id) || !!shop(id), hasFile: id => !isKey(id) && !!shop(id),
