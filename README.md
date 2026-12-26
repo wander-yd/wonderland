@@ -41,12 +41,15 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 
 ## Clothes
 
-One closet for everyone (`src/wardrobe/`): every character can wear every outfit. 選單 > 捏角色 > 衣服, or the wardrobe in the dressing room upstairs, changes them; each choice is kept.
+One closet for everyone (`src/wardrobe/`): every character can wear every outfit, whole or piece by piece. 選單 > 捏角色 > 衣服, or the wardrobe in the dressing room upstairs, changes them; each choice is kept.
 
 - `outfits.js` is the list, in the order of the menu. Six outfits are cut in code (`tailor.js` makes the cloth from the wearer's own bones and measures, `paint.js` its pictures). The five that were modeled on one character are altered to the others as they are put on (`refit.js`).
 - `bodies.js` has everyone's measures, `wearers.js` which parts of a model stay on under other clothes. After changing a body, measure it again there. `closet.js` puts clothes on and gives the character's own back untouched.
 - `lumo.js` is Lumo's: a small set in the colours of each outfit. `page.js` is the page in the menu.
+- Each part of an outfit is tagged with a slot (`as('top', ...)`), and `slots` names the pieces. A choice is `{ top: 'knit', bottom: 'uniform', handL: 'gown' }`; `pieces.js` keeps it sound. Where a slot is empty, the plain T-shirt, shorts and socks of `under.js` show, so nobody is ever undressed.
+- `resize.js` changes the size and place of a piece: `size: { bottom: 1.2, 'bottom.wide': 1.1, 'top.arm': 0.5, 'bottom.crop': 0.2, 'head.turn': 15 }`. `sizes(slot, id)` lists what can be changed and how far; `shape` in an outfit says where its hem is and whether it has sleeves or trouser legs.
+- 「匯入衣服」 opens a player's own clothes: `open.js` reads .fbx, .glb, .vrm, .zip and .unitypackage and finds the skeleton and the body the clothes were made on, `brought.js` sorts the parts into slots and fits them to whoever wears them. The file stays in the player's browser (IndexedDB, `wonderland-clothes`). See how a file turns out with `node tools/closet.cjs <folder> --bring=<file> lotus:mine wander:mine`.
 - To add an outfit: add it to `OUTFITS` in `outfits.js` and a set for Lumo in `lumo.js`, look at it with `node tools/closet.cjs <folder> lotus:<id> wander:<id> ...` (standing, walking, sitting), then run `tools/closet-cards.sh` for the pictures in the menu.
-- Tests: `node tests/closet.mjs`, and `node tools/wardrobe.cjs` in a browser.
+- Tests: `node tests/closet.mjs`, `node tests/brought.mjs`, and `node tools/wardrobe.cjs` in a browser.
 
 The two outfits Lotus was modeled in are a figure each (`OUTFITS` in `src/lotus/lotus.js`, files in `src/lotus/six/`, `longskirt.js` for the floor-length skirt, `wings.js`); everything else goes over the first. `tight` in a look's `lotus` export keeps her wings partly folded where there is no room.

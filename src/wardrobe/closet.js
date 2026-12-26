@@ -24,7 +24,7 @@ function drawn(o, map, sun, skin, deep) {
 // Drawn a little further off than it is, so it never comes through what is worn over it. deep: how much more when pieces of different outfits meet.
 const push = d => `\nvec4 far = projectionMatrix * vec4(mvPosition.xyz * (1.0 + (${d.toFixed(4)} + deep) / length(mvPosition.xyz)), 1.0); gl_Position.z = far.z / far.w * gl_Position.w;`;
 function stuff(o, map, sun, deep) {                                       // flat tones and one shade, like the figures
-  const m = new THREE.MeshBasicMaterial({ map, color: map ? 0xffffff : o.color, side: THREE.DoubleSide, toneMapped: false }), tint = new THREE.Vector3(...(o.shade ?? [0.76, 0.72, 0.78])), inner = new THREE.Color(o.inner ?? o.color).multiplyScalar(o.inner ? 1 : 0.42), edge = o.edge ?? -0.12;
+  const m = new THREE.MeshBasicMaterial({ map, color: map ? 0xffffff : o.color, side: THREE.DoubleSide, alphaTest: o.sheer && map ? 0.4 : 0, toneMapped: false }), tint = new THREE.Vector3(...(o.shade ?? [0.76, 0.72, 0.78])), inner = new THREE.Color(o.inner ?? o.color).multiplyScalar(o.inner ? 1 : 0.42), edge = o.edge ?? -0.12;
   if (!map) { const c = new THREE.Color(o.color); inner.setRGB(inner.r / Math.max(c.r, 0.002), inner.g / Math.max(c.g, 0.002), inner.b / Math.max(c.b, 0.002)); }      // the light arrives multiplied with the cloth's own colour
   m.onBeforeCompile = s => {
     s.uniforms.sun = sun; s.uniforms.deep = deep; s.uniforms.tint = { value: tint }; s.uniforms.inner = { value: inner };
@@ -74,8 +74,8 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
   const cuts = new Map(), cutOf = id => { if (!cuts.has(id)) cuts.set(id, Promise.resolve(id === UNDER ? under(B) : outfits[id].make(B, plain)).catch(e => { cuts.delete(id); throw e; })); return cuts.get(id); };
   async function make(key) {
     const [id, only, size] = key.split('@'), list = [], whole = await cutOf(id), cut = only ? resize(B, whole.filter(o => o.slot === only), only, JSON.parse(size), outfits[id]) : whole; if (whole.bones && (!only || only === 'back')) grow(whole.bones); list.moves = outfits[id]?.moves?.({ bones: extra, at: extra }); list.covers = {};
-    for (const slot of new Set(cut.map(o => o.slot))) if (slot && !/[LR]$/.test(slot)) list.covers[slot] = covered(B, cut.filter(o => o.slot === slot).map(o => o.cut));
-    if (only && list.covers[only]) for (const z of bared(B, cut, only, JSON.parse(size))) list.covers[only].delete(z);
+    for (const slot of new Set(cut.map(o => o.slot))) if (slot && !/[LR]$/.test(slot)) list.covers[slot] = covered(B, cut.filter(o => o.slot === slot && !o.sheer).map(o => o.cut));
+    for (const s in list.covers) if (only || outfits[id]?.brought) for (const z of bared(B, cut.filter(o => o.slot === s), s, only ? JSON.parse(size) : {})) list.covers[s].delete(z);
     for (const o of cut) {
       if (o.skin && !o.look) Object.assign(o, { color: skin, shade: [0.90, 0.76, 0.72], edge: -0.15 });
       const slot = o.slot, zone = o.zone, deep = deepOf(key, o.skin && slot === 'shoes' ? 'bare' : slot ?? zone), map = o.texture ? o.texture : o.look ? o.map ? await picture(o.map) : null : o.draw ? drawing(o, () => cloth({ color: o.color, round: o.cut.round, long: o.cut.long, ...o.paper, seed: o.seed ?? list.length + 1, draw: o.draw })) : null;

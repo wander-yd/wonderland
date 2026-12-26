@@ -9,13 +9,13 @@ export const SLOTS = [['head', '頭飾'], ['neck', '頸飾'], ['outer', '外套'
 export const slotsOf = who => SLOTS.filter(s => s.id !== 'back' || !BODIES[who]?.winged);
 // Gloves and what is worn on the legs are chosen for each side.
 // Read it again whenever it is shown: imported clothes come and go.
-export const pieces = slot => Object.entries(OUTFITS).filter(([, o]) => o.slots?.[slot]).map(([id, o]) => ({ id, zh: o.slots[slot], slot, ...(o.also?.[slot] && { also: o.also[slot] }) }));
+export const pieces = slot => Object.entries(OUTFITS).filter(([, o]) => o.slots?.[slot]).map(([id, o]) => ({ id, zh: o.slots[slot], slot, ...(o.own && { own: true, pic: o.pictures?.[slot] }), ...(o.also?.[slot] && { also: o.also[slot] }) }));
 // What can be changed about a piece: [{ key, zh, min, max, step, plain }]. The values go into the choice: { bottom: 'uniform', size: { bottom: 1.2 } }. See resize.js.
 export const sizes = (slot, id) => sizesOf(OUTFITS[id], slot);
 // A choice made sound: only what exists, and nothing in a slot that another piece fills as well.
 export function tidy(choice) {
   const out = {}; for (const { id: s } of SLOTS) { const id = choice?.[s]; if (id && OUTFITS[id]?.slots?.[s]) out[s] = id; }
-  for (const s in out) for (const t of OUTFITS[out[s]].also?.[s] ?? []) delete out[t];
+  for (const s in out) for (const t of OUTFITS[out[s]]?.also?.[s] ?? []) delete out[t];
   const size = {}; for (const s of Object.keys(out)) { const all = sizes(s, out[s]); for (const { key } of all) { const v = held(all, key, choice.size?.[key]); if (v !== undefined) size[key] = v; } } if (Object.keys(size).length) out.size = size; return out;
 }
 // Clothes as they are kept between visits: the name of a whole outfit, or a choice of pieces as JSON. null: nothing that is in the closet.
