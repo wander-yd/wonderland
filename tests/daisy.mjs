@@ -8,10 +8,10 @@ registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vend
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-const { PLACE: P, STEP, keepPlace } = await import('../src/daisy-home/home.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { buildWorld } = await import('../src/world.js'), { seats } = await import('../src/layout.js');
+const { place: P } = (await import('../src/daisy-home/person.js')).default, { createPlace } = await import('../src/place.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { buildWorld } = await import('../src/world.js'), { seats } = await import('../src/layout.js');
 const { SPOTS } = await import('../src/lumo/mind.js'), { createAir } = await import('../src/lumo/air.js'), { seatNear } = await import('../src/rest.js'), { createPlayer } = await import('../src/player.js');
 
-const world = buildWorld(), items = world.blocks.filter(b => b.kind !== 'slab' && b.y1 > 0.2 && b.y0 < 1.7), all = seats.length, place = keepPlace(world), hers = place.block;
+const world = buildWorld(), items = world.blocks.filter(b => b.kind !== 'slab' && b.y1 > 0.2 && b.y0 < 1.7), all = seats.length, place = createPlace(world, P, 'daisy'), hers = place.block;
 assert(seats.length === all - 1 && seats.every(s => s.f || Math.hypot(s.at[0] - P.x, s.at[1] - P.z) > 0.6), 'you can sit on her');
 for (const s of SPOTS) assert(Math.hypot(Math.max(hers.x0 - s.at[0], 0, s.at[0] - hers.x1), Math.max(hers.z0 - s.at[2], 0, s.at[2] - hers.z1)) > 0.5, `Lumo's ${s.id} is hers`);
 const air = createAir(world); for (const s of SPOTS) assert(air.free(s.at[0], s.at[1] + (s.land ? 0.79 : 0), s.at[2]), `Lumo can't get to ${s.id}`);
@@ -25,7 +25,7 @@ const air = createAir(world); for (const s of SPOTS) assert(air.free(s.at[0], s.
 
 const her = await createDaisy(() => P.y, 1), v = n => her.bones[n].getWorldPosition(new THREE.Vector3()), own = b => b.k === 'sofa' && P.x > b.x0 && P.x < b.x1 && P.z > b.z0 && P.z < b.z1;
 for (const level of ['high', 'medium', 'low']) {
-  her.detail(level); her.place(P.x, P.y, P.z + STEP, P.facing); let before = null, jump = 0;
+  her.detail(level); her.place(P.x, P.y, P.z + P.step, P.facing); let before = null, jump = 0;
   const run = (t, who = null) => { for (let i = 0; i < t * 60; i++) {
     her.update(1 / 60, who); const now = Object.fromEntries(['head', 'hips', 'handL', 'handR', 'footL', 'footR', 'lowerLegL', 'lowerLegR'].map(n => [n, v(n)]));
     for (const n in now) {

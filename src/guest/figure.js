@@ -1,12 +1,12 @@
 // 讓上傳的模型用屋子裏的方式走路和坐下。
 // Puts somebody else's model into the house. A hidden skeleton with Wander's bone names moves with createMotion
-// (src/wander/motion.js), and every frame its turns are passed on to the bones of the model, whatever pose those were made in.
+// (src/people/motion.js), and every frame its turns are passed on to the bones of the model, whatever pose those were made in.
 // Models that are not a person (animals, robots, objects) follow you as a whole and play their own animations if they have any.
 import * as THREE from 'three';
 import { FLOOR_Y } from '../layout.js';
-import { createMotion } from '../wander/motion.js';
-import { createGuard } from '../wander/guard.js';
-import { groundOf } from '../wander/walker.js';
+import { createMotion } from '../people/motion.js';
+import { createGuard } from '../people/guard.js';
+import { groundOf } from '../people/ground.js';
 import { materialsOf, dispose } from './load.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
@@ -67,7 +67,7 @@ export function createFigure(model, world, { height, turn = 0, calm = 1 } = {}) 
   return model.bones ? person(model, world, height, calm) : thing(model, height, turn);
 }
 
-// Their arms keep out of their own body and clothes: the model is looked at once, in the pose the hidden skeleton rests in (src/wander/guard.js).
+// Their arms keep out of their own body and clothes: the model is looked at once, in the pose the hidden skeleton rests in (src/people/guard.js).
 function guardOf(scene, body, rig, at, owner, pass) {
   pass(); body.updateMatrixWorld(true); const names = Object.keys(rig), into = body.matrixWorld.clone().invert(), pos = [], idx = [], p = V(); for (const n of names) rig[n].name = n;
   const home = new Map(), of = b => { if (!home.has(b)) { let o = b; while (o && !owner.has(o)) o = o.parent; home.set(b, o ? names.indexOf(owner.get(o)) : -1); } return home.get(b); };

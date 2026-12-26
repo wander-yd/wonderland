@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 const make = {
   lotus: async (o, look) => (await import('../src/lotus/lotus.js')).createLotus(() => 0, 1, { outfit: o || undefined, shape: look }),
-  daisy: async (o, look) => { const d = await (await import('../src/daisy-home/daisy.js')).createDaisy(() => 0, 1, look); if (o) await d.wear(o); return d; },
-  metachan: async (o, look) => { const m = await (await import('../src/metachan/metachan.js')).createMetachan(() => 0, 1, look); if (o) await m.wear(o); return m; },
+  daisy: async (o, look) => { const d = await (await import('../src/daisy-home/daisy.js')).createDaisy(() => 0, 1, { shape: look }); if (o) await d.wear(o); return d; },
+  metachan: async (o, look) => { const m = await (await import('../src/metachan/metachan.js')).createMetachan(() => 0, 1, { shape: look }); if (o) await m.wear(o); return m; },
   lumo: async o => { const { buildLumo } = await import('../src/lumo/lumo.js'), { dressLumo } = await import('../src/wardrobe/lumo.js'), l = await buildLumo(await (await fetch('../src/lumo/lumo.json')).json(), '../src/lumo/'), closet = dressLumo(l); if (o) await closet.wear(o); l.setLight(new THREE.Color(1, 1, 1)); return l; },
-  wander: async (o, look) => { const w = await (await import('../src/wander/walker.js')).createWander({ blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] }, 1, look); if (o) await w.wear(o); return w; },
+  wander: async (o, look) => { const w = await (await import('../src/wander/wander.js')).createWander(() => 0, 1, { shape: look }); if (o) await w.wear(o); return w; },
 };
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); renderer.setClearColor(0xcfc9c2); renderer.autoClear = false;
 // One of the shared bodies by itself, in its plain top and shorts.
@@ -30,11 +30,7 @@ window.sheet = async ({ who, outfit, look, views, w = 420, h = 760, plain = fals
   const still = { crouch: 0, prone: 0, air: false, wind: 0 }, low = { ...still, crouch: 1 }, player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, felt = { sum: new THREE.Color(1, 1, 1), dir: new THREE.Vector3(0.3, 0.6, 0.7) }, eye = new THREE.Vector3(0, 1.4, 3);
   const pose = async p => {
     if (p === now) return; now = p; const H = p === 'kneel' ? 0.09 : 0.45; box.visible = p === 'sit' || p === 'kneel'; box.scale.y = H; box.position.set(0, H / 2 - 0.004, 0); player.z = 0; player.speed = 0;
-    if (who === 'lumo') { box.visible = false; her.pose(p); g.updateMatrixWorld(true); } else if (who === 'wander') {
-      const seat = { at: [0, 0], f: 0, h: H, facing: 0, pose: 'sit', zh: '' }, rest = p === 'sit' ? { seat, share: 1, up: false, from: { x: 0, y: 0, z: 0.4, facing: 0 } } : null;
-      const v = p === 'walk' ? 1.4 : p === 'run' ? 4 : 0; player.moves = p === 'crouch' ? low : still; for (let i = 0; i < 150; i++) { player.speed = v; player.vz = v; player.z += v / 60; her.update(1 / 60, player, rest, felt, eye); }
-      her.setLight(new THREE.Color(1, 1, 1)); her.sun.value.set(0.35, 0.55, 0.76).normalize();
-    } else {
+    if (who === 'lumo') { box.visible = false; her.pose(p); g.updateMatrixWorld(true); } else {
       player.moves = p === 'crouch' ? low : still; her.place(0, 0, 0, 0); if (p === 'sit' || p === 'kneel') her.sit({ x: 0, y: 0, z: 0, facing: 0, h: H, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: p });
       if (p === 'half') { her.sit({ x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25 }); for (let i = 0; i < 36; i++) her.update(1 / 60); } else for (let i = 0; i < 150; i++) p === 'crouch' ? her.update(1 / 60, null, { player, seating: null }) : her.update(1 / 60);
       if (p === 'walk' || p === 'run') { const v = p === 'run' ? 4 : 1.4; for (let i = 0; i < 158; i++) { player.speed = v; player.vz = v; player.z += v / 60; her.update(1 / 60, null, { player, seating: null }); } g.updateMatrixWorld(true); }
@@ -44,10 +40,10 @@ window.sheet = async ({ who, outfit, look, views, w = 420, h = 760, plain = fals
   // act: a gesture from src/life/acts.js, t seconds after it began.
   const { actsOf } = await import('../src/life/acts.js'), seat0 = { at: [0, 0], f: 0, h: 0.45, facing: 0, pose: 'sit', zh: '' };
   let pet = null, hands = null;      // act 'carry': Lumo in the arms
-  const during = async (p, act, t) => { await pose(p); const acts = actsOf(her.motion); acts.drop(); if (act === 'carry' && !pet) { pet = await make.lumo(''); scene.add(pet.group); hands = (await import('../src/life/hands.js')).createHands({ player, rest: {}, mine: () => her.motion, pet: () => ({ group: pet.group, move: {}, mind: {} }) }); } if (pet) pet.group.visible = act === 'carry'; hands?.end(); if (act === 'carry') { hands.begin('carry'); hands.tie.on = true; } if (act === 'carry') pet.pose('held'); else acts.play(act, { long: Infinity, with: () => ({ at: new THREE.Vector3(0, 1.3, 0.45), L: new THREE.Vector3(0, 1.1, 0.42), R: new THREE.Vector3(0, 1.25, 0.44) }) }); for (let i = 0; i < t * 60; i++) { hands?.hold(1 / 60); who === 'wander' ? her.update(1 / 60, player, p === 'sit' ? { seat: seat0, share: 1, up: false, from: { x: 0, y: 0, z: 0.4, facing: 0 } } : null, felt, eye) : her.update(1 / 60); hands?.after(1 / 60); } if (act === 'carry') pet.group.updateMatrixWorld(true); };
+  const during = async (p, act, t) => { await pose(p); const acts = actsOf(her.motion); acts.drop(); if (act === 'carry' && !pet) { pet = await make.lumo(''); scene.add(pet.group); hands = (await import('../src/life/hands.js')).createHands({ player, rest: {}, mine: () => her.motion, pet: () => ({ group: pet.group, move: {}, mind: {} }) }); } if (pet) pet.group.visible = act === 'carry'; hands?.end(); if (act === 'carry') { hands.begin('carry'); hands.tie.on = true; } if (act === 'carry') pet.pose('held'); else acts.play(act, { long: Infinity, with: () => ({ at: new THREE.Vector3(0, 1.3, 0.45), L: new THREE.Vector3(0, 1.1, 0.42), R: new THREE.Vector3(0, 1.25, 0.44) }) }); for (let i = 0; i < t * 60; i++) { hands?.hold(1 / 60); her.update(1 / 60); hands?.after(1 / 60); } if (act === 'carry') pet.group.updateMatrixWorld(true); };
   // act 'ready:<id>': one of the ready poses of src/pose/presets.js.
   let held = null; const ready = async (p, id) => {
-    const { createStudio } = await import('../src/pose/studio.js'), { POSES, solve } = await import('../src/pose/presets.js'), studio = createStudio({ people: () => [{ id: who, motion: her.motion }] }), one = POSES.find(q => q.id === id); if (held === id) return; held = id; const h = studio.take(who), seat = { at: [0, 0], f: 0, h: 0.45, facing: 0, pose: 'sit', zh: '' }, step = n => { for (let i = 0; i < n; i++) { studio.step(1 / 60); who === 'wander' ? her.update(1 / 60, player, p === 'sit' ? { seat, share: 1, up: false, from: { x: 0, y: 0, z: 0.4, facing: 0 } } : null, felt, eye) : her.update(1 / 60); } };
+    const { createStudio } = await import('../src/pose/studio.js'), { POSES, solve } = await import('../src/pose/presets.js'), studio = createStudio({ people: () => [{ id: who, motion: her.motion }] }), one = POSES.find(q => q.id === id); if (held === id) return; held = id; const h = studio.take(who), seat = { at: [0, 0], f: 0, h: 0.45, facing: 0, pose: 'sit', zh: '' }, step = n => { for (let i = 0; i < n; i++) { studio.step(1 / 60); her.update(1 / 60); } };
     step(2); h.body.pose = solve(h.body, one, p === 'sit' ? { start: h.body.copy() } : {}); step(80); g.updateMatrixWorld(true);
   };
   let i = 0; for (const { act, t = 2, pose: p = 'stand', yaw = 0, y = 0.86, tall = 1.95, tip = 0.06, at = 0 } of views) {

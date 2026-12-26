@@ -22,7 +22,7 @@ const unity = gzipSync(new Uint8Array(Buffer.concat([...tar, new Uint8Array(1024
 
 // Worn by everyone, at every size, and gone again.
 await ready; const warn = console.warn; console.warn = () => {}; const { id, name } = await bring([file(garment())]); console.warn = warn; assert(mine(id)); assert.equal(name, 'Red Dress'); assert.match(id, /^mine-[a-z0-9]+$/); assert.equal(recall(id), null);
-const flat = { blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] }, WHO = { wander: async () => (await import('../src/wander/walker.js')).createWander(flat, 1), lotus: async () => (await import('../src/lotus/lotus.js')).createLotus(() => 0, 1), daisy: async () => (await import('../src/daisy-home/daisy.js')).createDaisy(() => 0, 1), metachan: async () => (await import('../src/metachan/metachan.js')).createMetachan(() => 0, 1) }, v = new THREE.Vector3();
+const { PEOPLE } = await import('../src/people/all.js'), WHO = Object.fromEntries(PEOPLE.map(p => [p.id, () => p.make(() => 0, 1)])), v = new THREE.Vector3();
 for (const who in WHO) {
   const her = await WHO[who](), choice = apart(id), B = her.closet.body; assert(await her.wear(choice)); assert.deepEqual(her.closet.wears, choice);
   const box = slot => { const b = new THREE.Box3(); for (const m of her.closet.meshesOf(slot)) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).divideScalar(her.closet.scale); assert(Number.isFinite(v.x + v.y + v.z + m.geometry.attributes.normal.getX(i))); b.expandByPoint(v); } } return b; };

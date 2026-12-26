@@ -8,7 +8,7 @@
 
 | 素材 | 位置 | 由誰載入 |
 |---|---|---|
-| Wander | `src/wander/wander.json` 和同資料夾的 `.webp` | `src/wander/walker.js` |
+| Wander | `src/wander/wander.json` 和同資料夾的 `.webp` | `src/wander/wander.js` |
 | Lotus | `src/lotus/six/*.json`，貼圖在 `src/lotus/` | `src/lotus/lotus.js` |
 | Daisy | `src/daisy-home/*.json` 和 `.webp` | `src/daisy-home/daisy.js` |
 | Metachan | `src/metachan/*.json` 和 `.webp` | `src/metachan/metachan.js` |
@@ -23,7 +23,7 @@
 | 木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
 | 按鈕上的圖示 | 沒有檔案，寫在程式裏 | `src/icons.js` |
-| 動作 | 沒有動作檔，用程式算 | `src/wander/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
+| 動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
 | 字型 | 沒有字型檔，用電腦或手機裏的 | `index.html` 的 `font` |
 
 ## 怎麼換

@@ -90,7 +90,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
     }
     return any;
   }
-  // For what swings (src/wander/springs.js): moves a point of the room out of the arms and the legs. Long hair falls beside an arm or over a lap then, not through it.
+  // For what swings (src/people/springs.js): moves a point of the room out of the arms and the legs. Long hair falls beside an arm or over a lap then, not through it.
   const limbs = { L: [V(), V(), V()], R: [V(), V(), V()] }, home = new THREE.Matrix4(), back = new THREE.Matrix4(), h = V(), f = V(), legs = tubes.filter(t => /Leg|hips/.test(t.name)); let stale = true;
   function hair(point) {
     if (!ready) return; if (stale) { stale = false; home.copy(group.matrixWorld); back.copy(home).invert(); } h.copy(point).applyMatrix4(back); let hit = false;

@@ -100,8 +100,8 @@ export function addBrought({ menu, tab, when, now, get, put, part, show, homes }
     catch (e) { if (!(e instanceof Refused)) console.warn('The clothes did not open:', e); say(...(e instanceof Refused ? e.says : ['這個檔案打不開，可能已損壞，請重新匯出再試'])); } finally { busy = false; }
   }
   // Whoever has it on takes it off first.
-  async function takeOut(id) { for (const [who, h] of homes()) if (typeof h.wears === 'object') { const mix = h.wears; if (Object.values(mix).includes(id)) { let next = mix; for (const s in mix) if (mix[s] === id) next = change(next, s, null); await put(who, next); } (h.her ?? h.him)?.closet?.drop(id); } await remove(id); menu.refresh(); }
-  async function move(id, slot) { for (const [who, h] of homes()) if (h.wears?.[part()] === id) await put(who, change(h.wears, part(), null)); for (const [, h] of homes()) (h.her ?? h.him)?.closet?.drop(id); await wornAs(id, slot); await put(now(), change(get(now()), slot, id)); show(slot); }
+  async function takeOut(id) { for (const [who, h] of homes()) if (typeof h.wears === 'object') { const mix = h.wears; if (Object.values(mix).includes(id)) { let next = mix; for (const s in mix) if (mix[s] === id) next = change(next, s, null); await put(who, next); } h.her?.closet?.drop(id); } await remove(id); menu.refresh(); }
+  async function move(id, slot) { for (const [who, h] of homes()) if (h.wears?.[part()] === id) await put(who, change(h.wears, part(), null)); for (const [, h] of homes()) h.her?.closet?.drop(id); await wornAs(id, slot); await put(now(), change(get(now()), slot, id)); show(slot); }
   const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true, multiple: true, id: 'bring' }); if (!matchMedia('(pointer:coarse)').matches) input.accept = '.glb,.vrm,.fbx,.zip,.unitypackage,.png,.jpg,.jpeg,.webp';
   input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; open(files); }); document.body.append(input);
   const row = item => menu.add({ tab, ...item, when: () => when() && (item.when?.() ?? true) });

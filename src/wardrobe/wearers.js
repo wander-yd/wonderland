@@ -4,7 +4,7 @@ import { BODIES } from './bodies.js';
 import { OUTFITS } from './outfits.js';
 import { openCloset } from './closet.js';
 import { restHands } from './reach.js';
-import { createGuard } from '../wander/guard.js';
+import { createGuard } from '../people/guard.js';
 import { createFinish } from '../finish/finish.js';
 
 const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit']), onHead = b => /^(head|neck|hair|ahoge)/.test(b), hand = b => /^(hand|lowerArm)/.test(b);
@@ -17,7 +17,7 @@ const KEEP = {
 };
 // Also gives the figure its finish (src/finish), which follows the closet's detail level.
 // fit: { size, back } when the player gave them another build: the measures now, and how high something was before.
-// motion: moves the figure; its hands are told how thick the clothes are (reach.js), and its arms keep out of them (src/wander/guard.js).
+// motion: moves the figure; its hands are told how thick the clothes are (reach.js), and its arms keep out of them (src/people/guard.js).
 export function dressUp(fig, who, own, fit = null, motion = null) {
   const size = fit?.size ?? BODIES[who], keep = !fit ? KEEP[who] : m => { const t = KEEP[who](m); return typeof t === 'function' ? (b, x, y, z) => t(b, x, fit.back(b, y), z) : t; };
   const closet = openCloset(Object.assign(fig, { finish: createFinish(fig, who) }), { size, head: size.head, skin: size.skin, keep, outfits: OUTFITS, own }); if (!motion) return closet;

@@ -74,7 +74,7 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
       bones[n].rotation.x -= swing * (n[0] === 'f' ? 34 : 30) * D * k; bones[n].rotation.z += lift * 26 * s * D * k; bones[n].scale.y *= 1 - 0.22 * lift * k;
     }
   }
-  // As in src/wander/motion.js: act and hold may have the last word over the bones.
+  // As in src/people/motion.js: act and hold may have the last word over the bones.
   const rig = { group, bones, at: jointsOf(bones) }, api = { update, rig, act: null, hold: null, paw: null, settle(me) { for (let i = 0; i < 90; i++) update(1 / 30, me); } };
   return api;
 }

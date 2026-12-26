@@ -1,5 +1,5 @@
 // 穿厚衣服時，手放在哪裏才不會陷進布料。
-// Where hands rest over thick clothes, so they lie on the cloth instead of in it. It only changes a few numbers of the wearer's manner (src/wander/motion.js)
+// Where hands rest over thick clothes, so they lie on the cloth instead of in it. It only changes a few numbers of the wearer's manner (src/people/motion.js)
 // at the moment they put something on; nothing is worked out while they move.
 //
 // In centimetres: [how much higher on the lap when seated, how much higher over the knees when crouching, how much further from the chest in a gesture, how many degrees the arms hang outwards, how much further apart the hands lie on the lap].

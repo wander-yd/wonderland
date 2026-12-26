@@ -103,7 +103,7 @@ export function createLive() {
       }
       return {
         legs: false, get head() { return set.head && w.head > 0.02; },
-        // The upper body, before the arms and legs find their places (src/wander/motion.js calls it): so hands on the lap stay there. Not while lying, crawling or flying, and not while someone holds a hand.
+        // The upper body, before the arms and legs find their places (src/people/motion.js calls it): so hands on the lap stay there. Not while lying, crawling or flying, and not while someone holds a hand.
         body(dt, seated = false) {
           const st = motion.state, on = set.body && age.body < LATE && !motion.act?.link && !(st.prone > 0.02 || st.fly > 0.05 || st.lie > 0.3); w.body = clamp(w.body + (on ? dt : -dt) / 0.5, 0, 1); if (!w.body) return;
           if (on && now.body) for (let i = 0; i < 3; i++) lean[i] = near(lean[i], clamp(now.body[i], ...[[-45, 45], [seated ? -5 : -12, 30], [-22, 22]][i]), dt, 4, 16, 12);

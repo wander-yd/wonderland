@@ -165,7 +165,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 | `walker.js`、`lotus.js`、`daisy.js`、`metachan.js` | 組好這位角色：身高、動作習慣、眨眼 |
 | `home.js` | 你不是這位角色時，角色在家裏的位子和反應 |
 
-**動作沒有錄製檔，全是算出來的。** `src/wander/motion.js` 是四位人形角色共用的走路和坐下，`src/wander/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
+**動作沒有錄製檔，全是算出來的。** `src/people/motion.js` 是四位人形角色共用的走路和坐下，`src/people/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
 
 Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，畫在描邊的裏面，只在高畫質、走近時才有；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
 
@@ -195,7 +195,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 衣服、手、頭髮互相穿過去，靠三件事壓住，不必看到一個修一個：
 
-1. **原因先處理掉。** 被蓋住的那一層，畫的時候會往後退一點（`under`），所以不會透出來；`tailor.js` 裁的布，骨骼權重直接照底下的身體算；`src/wander/guard.js` 沿着軀幹和雙腿量出「身體連衣服有多粗」，每一格畫面把手臂推到外面，長髮也避開手臂和大腿。每次換衣服會自動重新量，所以新衣服和上傳的模型都不必填數字。
+1. **原因先處理掉。** 被蓋住的那一層，畫的時候會往後退一點（`under`），所以不會透出來；`tailor.js` 裁的布，骨骼權重直接照底下的身體算；`src/people/guard.js` 沿着軀幹和雙腿量出「身體連衣服有多粗」，每一格畫面把手臂推到外面，長髮也避開手臂和大腿。每次換衣服會自動重新量，所以新衣服和上傳的模型都不必填數字。
 2. **自動檢查。** `node tools/clipping.mjs lotus yukata think` 量一位角色、一套衣服、一個動作，單位是公釐。不寫名字就是全部，大約十五分鐘。結果分四種：`hand` 手、`arm` 前臂、`hair` 頭髮，各自陷進身體或衣服多深；`skin` 是皮膚透出衣服多少。
 3. **不准變差。** 目前的數字記在 `tests/clipping.json`。`npm test` 挑幾個最容易穿的姿勢，每人每套衣服都量一次，比記錄深 8 公釐以上就算失敗。
 
@@ -282,7 +282,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 節日裝飾 | `src/festive/hang.js` | 清單在 `styles.js` | |
 | Wander、Daisy 平常坐哪裏 | 角色資料夾的 `home.js` | `PLACE` | |
 | Lotus、Metachan 在房間裏的位置 | 該佈置檔 | `lotus` 或 `metachan` | |
-| 走路的樣子，所有人 | `src/wander/motion.js` | | |
+| 走路的樣子，所有人 | `src/people/motion.js` | | |
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | `src/life/habits.js` | `HABITS` | |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
@@ -292,7 +292,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
 | 手陷進衣服，或浮在衣服上面 | `src/wardrobe/reach.js` | 那位角色、那套衣服的一行數字 | |
-| 手臂、長髮避開衣服的方式 | `src/wander/guard.js` | `ROUNDS`、`POINTS` | 先看「穿模」一節 |
+| 手臂、長髮避開衣服的方式 | `src/people/guard.js` | `ROUNDS`、`POINTS` | 先看「穿模」一節 |
 | 衣服的顏色和剪裁 | `src/wardrobe/outfits.js` | 那套衣服的函式，例如 `knit` | |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |

@@ -46,7 +46,7 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame })
     if (late.has(id)) return;
     late.set(id, setTimeout(async () => { const what = drafts.get(id); try { if (what) await put(id, what); } catch (e) { console.warn(e); } late.delete(id); if (drafts.get(id) === what) drafts.delete(id); else follow(id); menu.refresh(); }, 150));
   }
-  const key = k => at() + (k === 'long' ? '' : '.' + k), one = k => able().find(s => s.key === key(k)), worn = () => homes.get(now())?.her ?? homes.get(now())?.him;
+  const key = k => at() + (k === 'long' ? '' : '.' + k), one = k => able().find(s => s.key === key(k)), worn = () => homes.get(now())?.her;
   const pull = {
     get: k => value(one(k)), set(o) { set(Object.fromEntries(Object.entries(o).map(([k, v]) => [key(k), v]))); menu.refresh(); }, limits: one,
     // Round the piece as it is drawn now, in the frame of the figure.

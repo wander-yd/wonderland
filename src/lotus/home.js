@@ -1,103 +1,54 @@
-// Lotus 在家時：在房間哪裏、光照在身上多亮。
-// Lotus at home: puts her at her place in each look of her room, in the light of that room.
-// She looks at you when you come near. What else she does on her own, and when she gets up, comes from src/life.
-import { createFelt, measure, tone, lean } from '../around.js';
-import * as THREE from 'three';
-import { glass } from '../mirror.js';
-import { inSight } from '../unseen.js';
+// Lotus 在家時：在房間哪裏、光照在身上多亮，和她自己的衣服。
+// Lotus at home: her place in each look of her room, and the figures she has for the outfits she was modeled in. The rest is src/people/home.js.
 import { FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
-import { soak } from '../turns.js';
-import { thin } from '../detail.js';
-import { groundOf } from '../wander/walker.js';
-import { clearBlock, createSeating, createOwnSeat } from '../place.js';
+import { clearBlock } from '../place.js';
+import { createHome as homeOf } from '../people/home.js';
 import { createLotus, OUTFITS } from './lotus.js';
-import { renewer, discard, hairBox } from '../maker/renew.js';
+import person from './person.js';
+import { renewer } from '../maker/renew.js';
 import { note, recall } from '../wardrobe/pieces.js';
 import { ready as brought } from '../wardrobe/brought.js';
 
-const KEY = 'wonderland:lotus-sits', WEARS = 'wonderland:lotus-wears', FLOOR = FLOOR_Y[1];
-const kept = () => { try { return localStorage.getItem(KEY) !== 'no'; } catch { return true; } };
-const worn = () => { try { return recall(localStorage.getItem(WEARS)) ?? OUTFITS[0].id; } catch { return OUTFITS[0].id; } };
+const WEARS = 'wonderland:lotus-wears', PLAIN = OUTFITS[0].id;
+const worn = () => { try { return recall(localStorage.getItem(WEARS)) ?? PLAIN; } catch { return PLAIN; } }, remember = wears => { try { localStorage.setItem(WEARS, note(wears)); } catch { /* storage is off */ } };
 
-export async function createHome({ scene, lens, tracer, world, stepped = () => {}, calm = 1, look = null }) {
+export const createHome = async env => {
   await brought;                                                     // she may have gone to bed in imported clothes
-  let floor = FLOOR, place = null, sits = kept(), wait = 0, lit = false, busy = 0, level = 'high', her, group, wears = worn(), mine = false, folded = 0, risen = false, abroad = false;
-  // At home she stands on the floor of her place. While you are her, she walks on the real one.
-  const real = world && groundOf(world), seating = world && createSeating(world), ground = Object.assign((x, z, y) => mine || abroad ? real(x, z, y) : floor, { wall: (x, z, y) => (mine || abroad) && real.wall(x, z, y), tread: (x, z, y) => mine || abroad ? real.tread(x, z, y) : undefined, soft: (x, z, y) => mine || abroad ? real.soft(x, z, y) : 0 });
-  const hers = createOwnSeat();
+  return homeOf({
+    ...person, placeIn: ({ lotus: p }) => p && { ...p, step: p.pose === 'kneel' ? -0.17 : p.step, by: p.step ?? 0.4 },      // by: how far in front of it somebody else has room
+    light: { own: [1, 0.97, 0.95], sit: 0.8, stand: 1.15 }, ball: { r: 0.95, up: 0.75 }, lighter: ['hair', 'jacket', 'shoe', 'bow'], sees: room => room.id === 'lotus', own,
+  }, env);
+};
+
+function own(h) {
+  const { arrange, roam, play, away } = h; let wears = worn(), folded = 0, asked = 0;
   // The outfits she was modeled in are a figure each, made the first time she wears it. All share one place, one look and one way of moving.
   // Everything else in the closet goes over the first of them.
-  const shapeFor = id => OUTFITS.some(o => o.id === id) ? id : OUTFITS[0].id, dressed = async id => { const l = await figure(shapeFor(id)); return await l.wear(id) ? l : null; };
-  const all = new Set(), shapes = new Map(), closet = new Map(), figure = id => closet.get(id) ?? closet.set(id, make(id).catch(e => { closet.delete(id); throw e; })).get(id);
-  async function make(outfit) {
-    const its = look, l = await createLotus(ground, calm, { outfit, shape: its }); l.look = its; all.add(l); l.group.visible = false; scene.add(l.group); l.motion.onStep(() => { if (mine) stepped(); });
-    l.group.traverse(o => { if (o.isSkinnedMesh && ['hair', 'jacket', 'shoe', 'bow'].includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); });
-    return l;
-  }
-  const put = l => { her = l; group = l.group; detail(level); };
-  const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(1, 0.97, 0.95), felt = createFelt(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.95);
+  const all = new Set(), closet = new Map(), shapeFor = id => OUTFITS.some(o => o.id === id) ? id : PLAIN, figure = id => closet.get(id) ?? closet.set(id, make(id).catch(e => { closet.delete(id); throw e; })).get(id);
+  const dressed = async id => { const l = await figure(shapeFor(id)); return await l.wear(id) ? l : null; };
+  async function make(outfit) { const its = h.look, l = await createLotus(h.ground, h.calm, { outfit, shape: its }); l.look = its; all.add(l); return h.add(l); }
+  const put = l => { h.her = l; h.detail(h.level); };
+  return {
+    first: () => dressed(wears).catch(e => { if (wears === PLAIN) throw e; wears = PLAIN; return dressed(wears); }),
+    get wears() { return wears; },
+    // Changes her clothes. She is drawn again at the same place, sitting or standing as she was.
+    async wear(id) {
+      const turn = ++asked; if (id === wears && h.her.closet.wears === id || !recall(note(id))) return; let next = await dressed(id); while (next && next.look !== h.look) next = await dressed(id); if (!next || turn !== asked) return;
+      if (next !== h.her) h.group.visible = false; wears = next.closet.wears; remember(wears); if (next !== h.her) { put(next); if (h.place) h.settle(); }
+    },
+    // Another look: all her figures are made again, the one she wears first.
+    remake: renewer(async l => {
+      const was = h.look, had = new Map(closet); h.look = l; closet.clear();
+      try { for (;;) { const w = wears, next = await dressed(w); if (w === wears) return next; } } catch (e) { h.look = was; closet.clear(); for (const [k, v] of had) closet.set(k, v); throw e; }
+    }, next => { for (const l of all) if (l.look !== h.look) { h.drop(l); all.delete(l); } put(next); h.fresh(); if (h.place && !h.mine) h.settle(); }),
 
-  const sitDown = () => { const { at: [x, z], facing, h, pose, back } = place; return her.sit({ x, y: floor, z, facing, h, pose, back, step: pose === 'kneel' ? -0.17 : place.step }); };
-  // Her place in this look of the room, at once: used when the look changes.
-  function settle(look) {
-    place = look.lotus; if (world) { clearBlock(world, 'lotus', mine || abroad); hers(mine ? place : null); } if (mine || abroad) return;
-    group.visible = false; lit = false; wait = 0; if (!place) return;
-    her.keepFolded(place.tight); floor = FLOOR + place.y; const { at: [x, z], facing, h, pose, back } = place, d = pose === 'kneel' ? -0.17 : place.step;
-    her.place(x + Math.sin(facing) * d, floor, z + Math.cos(facing) * d, facing);
-    if (sits && !risen) { sitDown(); soak(90, () => her.update(1 / 60)); }
-  }
-  // Changes her clothes. She is drawn again at the same place, sitting or standing as she was.
-  let asked = 0;
-  async function wear(id) {
-    const turn = ++asked; if (id === wears && her.closet.wears === id || !recall(note(id))) return; let next = await dressed(id); while (next && next.look !== look) next = await dressed(id); if (!next || turn !== asked) return;
-    if (next === her) { wears = her.closet.wears; try { localStorage.setItem(WEARS, note(wears)); } catch { /* storage is off */ } return; }
-    group.visible = false; wears = next.closet.wears; try { localStorage.setItem(WEARS, note(wears)); } catch { /* storage is off */ }
-    put(next); if (place) settle({ lotus: place });
-  }
-  function seat(on) {
-    if (on === sits) return; sits = on; try { localStorage.setItem(KEY, on ? 'yes' : 'no'); } catch { /* storage is off */ }
-    if (!place || mine || risen) return; busy = 2; if (!on) return her.stand(); sitDown() || her.again();
-  }
-  // Getting up from her place and going about the house on her own (src/life). rise(): she stands up, or sits down again. roam(true): from here on drive() says where she is.
-  function rise(on = true) { risen = on; busy = 4; if (on) her.stand(); else if (sits && place) sitDown() || her.again(); }
-  function roam(on) { abroad = on; folded = place?.tight ?? 0; wait = Math.min(wait, 0.1); clearBlock(world, 'lotus', on); if (!on && place) { floor = FLOOR + place.y; her.keepFolded(place.tight); rise(false); } return { ...her.body }; }
-  function drive(dt, now) { if (now.seen) play(dt, now); else { const { x, y, z, facing } = now.player; if (her.seated && !now.rest.seat) her.place(x, y, z, facing); Object.assign(her.body, { x, y, z, facing }); group.visible = false; } }      // up while nobody looks: they have to know, or they sit down on that seat again at home
-  // The lamps that reach her. Her colours skip the house's film look, like Wander's.
-  function feel(dt) {
-    if ((wait -= dt) <= 0) {
-      wait = 0.5; const p = [group.position.x, floor + (her.seated ? 0.8 : 1.15), group.position.z]; tone(measure(tracer, p, felt).sum, own, 0.25, 0.42, 0.62, 1, sum);
-    }
-    const k = lit ? 1 - Math.exp(-dt * 4) : 1; light.lerp(sum, k); her.setLight(light); lit = true;
-    to.copy(lens.position).sub(group.position).setY(0).normalize().multiplyScalar(0.5).add(felt.dir); to.y = Math.max(to.y, 0.35); her.sun.value.lerp(to.normalize(), k).normalize(); lean(her.sun, felt, k);
-  }
-  // You become her, or she goes back to her place.
-  function away(on) { mine = on; folded = 0; risen = abroad = false; settle({ lotus: place }); if (on) { group.visible = false; lit = false; wait = 0; } }
-  // You leave her where she is, sitting or standing, and she goes on by herself (src/life). From here on drive() says where she is.
-  function stay() { mine = false; risen = abroad = true; hers(null); clearBlock(world, 'lotus', true); }
-  // Where she is, a step in front of her seat.
-  const door = () => { if (!place) return null; const { at: [x, z], facing, pose } = place, d = pose === 'kneel' ? -0.17 : place.step; return { x: x + Math.sin(facing) * d, y: FLOOR + place.y, z: z + Math.cos(facing) * d, facing }; };
-  const spot = () => { if (abroad) return { ...her.body }; const { at: [x, z], facing } = place, d = place.step ?? 0.4; return { x: x + Math.sin(facing) * d, y: FLOOR, z: z + Math.cos(facing) * d, facing }; };
-  function play(dt, { player, rest, seen, who = null }) {
-    const out = ['forest', 'petyard'].includes(roomAt(player.x, player.y + 0.5, player.z).id); folded += ((out ? 0 : 0.7) - folded) * (1 - Math.exp(-dt * 3)); her.keepFolded(folded);      // indoors her wings stay half folded
-    floor = player.y; wait = Math.min(wait, 0.12); her.update(dt, who, { player, seating: seating(rest) }); group.visible = seen; if (seen) feel(dt);
-  }
-  function update(dt, player, camera, watch) {
-    if (!place || abroad) return; busy -= dt;
-    // Drawn only when she could be seen: in the picture, and not behind a wall or a floor.
-    const spot = roomAt(player.x, player.y + 0.5, player.z);
-    ball.center.set(group.position.x, floor + 0.75, group.position.z); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-    group.visible = inSight(world, lens, view, glass, ball);
-    if (!group.visible && busy < 0) return;
-    her.update(dt, watch !== undefined ? watch : spot.id === 'lotus' ? who.set(player.x, player.y + camera.eye, player.z) : null); if (group.visible) feel(dt);
-  }
-  // 'low' also has a lighter body where that does not show.
-  function detail(to) { level = to; her.detail(to); for (const [s, k] of shapes) s.setIndex(to === 'low' ? k.light ??= thin(s, 0.006) : k.full); }
-  // Another look: all her figures are made again, the one she wears first.
-  const remake = renewer(async l => {
-    const was = look, had = new Map(closet); look = l; closet.clear();
-    try { for (;;) { const w = wears, next = await dressed(w); if (w === wears) return next; } } catch (e) { look = was; closet.clear(); for (const [k, v] of had) closet.set(k, v); throw e; }
-  }, next => { for (const l of all) if (l.look !== look) { l.group.traverse(o => shapes.delete(o.geometry)); discard(l.group); all.delete(l); } put(next); lit = false; wait = 0; if (place && !mine) settle({ lotus: place }); });
-  put(await dressed(wears).catch(e => { if (wears === OUTFITS[0].id) throw e; wears = OUTFITS[0].id; return dressed(wears); }));
-  return { rise, roam, drive, stay, get up() { return !her.seated; }, get door() { return door(); }, get motion() { return her.motion; }, remake, get tall() { return her.tall; }, hairBox: () => hairBox(her), settle, seat, wear, away, spot, play, update, detail, get seated() { return sits; }, get wears() { return wears; }, get her() { return her; } };
+    free: on => clearBlock(h.world, 'lotus', on),
+    spot: () => h.abroad ? { ...h.her.body } : { ...h.door, x: h.place.x + Math.sin(h.place.facing) * h.place.by, y: FLOOR_Y[1], z: h.place.z + Math.cos(h.place.facing) * h.place.by },
+    // Her wings: folded where there is no room for them, half folded indoors.
+    arrange() { h.her.keepFolded(h.place.tight); arrange(); },
+    roam(on) { folded = h.place?.tight ?? 0; if (!on && h.place) h.her.keepFolded(folded); return roam(on); },
+    away(on) { folded = 0; away(on); },
+    play(dt, now) { const { player: p } = now, out = ['forest', 'petyard'].includes(roomAt(p.x, p.y + 0.5, p.z).id); folded += ((out ? 0 : 0.7) - folded) * (1 - Math.exp(-dt * 3)); h.her.keepFolded(folded); play(dt, now); },
+  };
 }

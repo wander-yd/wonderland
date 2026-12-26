@@ -3,6 +3,7 @@
 // The house (src/people/home.js) is one user of this. Anything else that can call update(dt) once a picture can be another.
 //
 //   const her = createBody(fig, { motion, knees, closet, calm, long: 1.2, gaze: {}, blink: {} });
+//   const him = createBody(fig, { ..., face });      with a moving face (src/face/face.js) instead of eyelids alone
 //   her.early = dt => {}      after the pose and the clothes, before anything hangs from it: wings
 //   her.cloth = dt => {}      skirts and hems
 //   her.springs = createSprings(...); her.reset = () => skirt.reset();
@@ -13,8 +14,9 @@ import * as THREE from 'three';
 import { createGaze, createBlink, clamp, smooth, turn } from './look.js';
 
 // long: how many seconds sitting down takes. seat: what a seat has unless it says otherwise. lap(seat): changes the seat you take as them, like kneeling on low ones.
-export function createBody(fig, { motion, knees, closet, calm = 1, long = 1.2, seat: usual = {}, step = s => s.step ?? 0.36, lap = null, gaze: how, blink }) {
-  const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink);
+// takes(seat): hears of the seat, every picture while you are them, and once when they sit down by themselves. sleeps: the eyes close after a while of lying down.
+export function createBody(fig, { motion, knees, closet, calm = 1, long = 1.2, seat: usual = {}, step = s => s.step ?? 0.36, lap = null, takes = null, face = null, sleeps = false, gaze: how, blink }) {
+  const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
   const b = {
     body, gaze, motion, seat: null, share: 0, up: false, level: 'high', springs: null, early: null, cloth: null, reset() {}, inv: new THREE.Matrix4(),      // inv: from the world into the chest, for hair that keeps clear of it
     get seated() { return !!b.seat; }, get leaving() { return b.up; },
@@ -22,7 +24,7 @@ export function createBody(fig, { motion, knees, closet, calm = 1, long = 1.2, s
     follow({ player, seating }) {
       if (Math.hypot(player.x - body.x, player.z - body.z) > 0.9 || Math.abs(player.y - body.y) > 1) { b.springs.reset(); b.reset(); }
       const { x, y, z, facing, vx, vz, wx, wz, moves } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz, moves }); b.seat = seating; b.share = seating?.share ?? 0; b.up = !!seating?.up;
-      if (lap && b.seat) b.seat = lap(b.seat, body, b.share);
+      if (lap && b.seat) b.seat = lap(b.seat, body, b.share); if (b.seat) takes?.(b.seat);
     },
     update(dt, who = null, drive = null) {
       if (drive) b.follow(drive);
@@ -37,12 +39,13 @@ export function createBody(fig, { motion, knees, closet, calm = 1, long = 1.2, s
       motion.update(dt, body, seat && { ...seat, share, up }, calm); gaze.look(dt, who, body.facing, b.level === 'low'); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); b.early?.(dt); group.updateMatrixWorld(true);
       b.cloth?.(dt); group.updateMatrixWorld(true);
       b.inv.copy(bones.chest.matrixWorld).invert(); b.springs.update(dt, seat && { basin: seat.basin, share }); group.updateMatrixWorld(true);
-      eyes(dt, !!motion.act?.shut);
+      lying = sleeps && seat?.pose === 'lie' && !seat.tv && share === 1 ? lying + dt : 0; const { act } = motion, closed = lying > 2.5 || !!act?.shut;
+      if (face) face.update(dt, { shut: closed, talk: act?.name === 'talk', look: gaze.eyes, act: act?.name, calm: !calm }); else eyes(dt, closed);
     },
     // s: { x, y, z, facing, h, back, wide, front, deep } the middle of the seat, its floor, the height of the cushion, how far behind them the chair's back stands, and its size.
     sit(s) {
       if (b.seat) return false; const d = step(s), seat = b.seat = { pose: 'sit', y: 0, facing: 0, ...usual, ...s }; seat.from = { x: seat.x + Math.sin(seat.facing) * d, y: seat.y, z: seat.z + Math.cos(seat.facing) * d, facing: seat.facing };
-      if (Math.hypot(body.x - seat.from.x, body.z - seat.from.z) < 0.6) seat.from = { ...body }; b.share = 0; b.up = false; return true;
+      if (Math.hypot(body.x - seat.from.x, body.z - seat.from.z) < 0.6) seat.from = { ...body }; b.share = 0; b.up = false; takes?.(seat); return true;
     },
     // to: where they end up, if that is not where they sat down from.
     stand(to) { if (!b.seat || b.up) return false; if (to) b.seat.from = { ...to }; b.up = true; return true; },

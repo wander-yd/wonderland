@@ -1,5 +1,5 @@
 // 誰正在擺姿勢，還有復原和重做。
-// Who is being posed, and what they hold. A figure is posed through motion.hold (src/wander/motion.js), so clothes, hair and skirts follow as always.
+// Who is being posed, and what they hold. A figure is posed through motion.hold (src/people/motion.js), so clothes, hair and skirts follow as always.
 //
 //   studio.take(id)       takes hold of someone as they are now        studio.release(id)   lets them move by themselves again
 //   studio.play(id, m)    plays a motion on them                       studio.step(dt)      once a frame, before the figures move

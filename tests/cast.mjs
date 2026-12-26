@@ -10,8 +10,8 @@ globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.pa
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
 const { buildWorld } = await import('../src/world.js'), { createPlayer } = await import('../src/player.js'), { seats, FLOOR_Y } = await import('../src/layout.js'), { createRest, seatNear } = await import('../src/rest.js'), { createCamera } = await import('../src/camera.js');
-const { groundOf } = await import('../src/wander/walker.js'), { createSeating } = await import('../src/place.js'), { createCast } = await import('../src/cast.js'), { createLotus } = await import('../src/lotus/lotus.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { createMetachan } = await import('../src/metachan/metachan.js');
-const home = await import('../src/wander/home.js'), { SPOTS } = await import('../src/lumo/mind.js'), { createAir } = await import('../src/lumo/air.js');
+const { groundOf } = await import('../src/people/ground.js'), { createSeating, createPlace } = await import('../src/place.js'), { createCast } = await import('../src/cast.js'), { createLotus } = await import('../src/lotus/lotus.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { createMetachan } = await import('../src/metachan/metachan.js');
+const { default: wander } = await import('../src/wander/person.js'), P = wander.place, { SPOTS } = await import('../src/lumo/mind.js'), { createAir } = await import('../src/lumo/air.js');
 
 const world = buildWorld(), lens = { position: { set() {} }, lookAt() {} };
 for (const [name, tall, make] of [['Lotus', 1.58, g => createLotus(g, 1)], ['Lotus in her gown', 1.58, g => createLotus(g, 1, { outfit: 'gown' })], ['Daisy', 1.6, g => createDaisy(g, 1)], ['Metachan', 1.75, g => createMetachan(g, 1)]]) {
@@ -38,7 +38,7 @@ for (const [name, tall, make] of [['Lotus', 1.58, g => createLotus(g, 1)], ['Lot
 }
 
 // Wander's place: not in anyone's way, and given back while you are him.
-const all = seats.length, order = [...seats], place = home.keepPlace(world), its = place.block, P = home.PLACE;
+const all = seats.length, order = [...seats], place = createPlace(world, P, 'wander'), its = place.block;
 assert(seats.length === all - 1 && !seats.includes(place.seat) && world.solids.includes(its));
 const air = createAir(world); for (const s of SPOTS) assert(air.free(s.at[0], s.at[1] + (s.land ? 0.79 : 0), s.at[2]), `Lumo can't get to ${s.id}`);
 { const p = createPlayer(world), G = 0.1, key = (i, j) => i + j * 1000, list = [[Math.round(p.x / G), Math.round(p.z / G)]], seen = new Set(list.map(q => key(...q))), found = new Set();
@@ -48,13 +48,13 @@ place.free(); place.free(); assert.deepEqual(seats, order); assert(!world.blocks
 
 // He sits there, looks at you from close by, gets up and sits again.
 { const tracer = { lamp: () => 0.1, cast: () => ({ t: 0 }) }, eye = new THREE.PerspectiveCamera(60, 1, 0.1, 100); eye.position.set(9.5, 1.5, 6.5); eye.lookAt(9.5, 0.9, 9.3);
-  const h = await home.createHome({ scene: new THREE.Scene(), lens: eye, tracer, world, place }), hips = () => h.him.bones.hips.getWorldPosition(new THREE.Vector3()), you = { x: 10.6, y: 0, z: 7.6 }, run = t => { for (let i = 0; i < t * 60; i++) h.update(1 / 60, you, 1.5); };
+  const h = await wander.home({ scene: new THREE.Scene(), lens: eye, tracer, world, place }), hips = () => h.him.bones.hips.getWorldPosition(new THREE.Vector3()), you = { x: 10.6, y: 0, z: 7.6 }, run = t => { for (let i = 0; i < t * 60; i++) h.update(1 / 60, you, 1.5); };
   h.away(false); run(1); assert(h.share === 1 && Math.abs(hips().y - 0.6) < 0.1 && Math.hypot(hips().x - P.x, hips().z - P.z) < 0.3, 'he is not on his seat'); assert(Math.abs(h.him.gaze.yaw) > 0.2, 'he does not look at you');
   h.seat(false); run(2.5); assert(hips().y > 0.8 && h.share === 0); h.seat(true); run(2); assert(h.share === 1); console.log('Wander at home: sits, looks at you, gets up and sits down again'); kept.clear(); }
 
 // Changing over.
 { const player = createPlayer(world), camera = createCamera(lens, world), rest = createRest(world, player, camera), scene = new THREE.Scene(), quality = { follow: f => f('high') }, log = [];
-  const body = (id, spot = null) => ({ out: null, away(on) { this.out = on; }, spot: () => spot, play() { log.push(id); } }), w = body('wander', { x: P.x, y: 0, z: P.z - home.STEP, facing: Math.PI }), l = body('lotus', { x: 3.2, y: 3, z: 9.66, facing: 0 }), start = () => createCast({ world, player, camera, rest, scene, quality });
+  const body = (id, spot = null) => ({ out: null, away(on) { this.out = on; }, spot: () => spot, play() { log.push(id); } }), w = body('wander', { x: P.x, y: 0, z: P.z - P.step, facing: Math.PI }), l = body('lotus', { x: 3.2, y: 3, z: 9.66, facing: 0 }), start = () => createCast({ world, player, camera, rest, scene, quality });
   const fill = c => { c.add({ id: 'wander', zh: 'Wander', eye: 1.5, home: Promise.resolve(w), place }); c.add({ id: 'lotus', zh: 'Lotus', eye: 1.42, home: Promise.resolve(l) }); }, settled = () => new Promise(r => setTimeout(r));
   let c = start(); fill(c); await settled(); assert(c.who === 'wander' && w.out === true && l.out === false && !world.blocks.includes(its));
   rest.sit(seats.find(s => s.zh === '床')); assert(await c.play('lotus')); assert(!rest.seat && l.out === true && w.out === false && world.blocks.includes(its) && camera.eye === 1.42 && player.y > 2.9 && Math.hypot(player.x - 3.2, player.z - 9.66) < 1 && !player.blocked(player.x, player.z, player.y)); c.update(0.1, {}); assert.deepEqual(log, ['lotus']);

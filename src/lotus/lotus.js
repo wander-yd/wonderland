@@ -2,9 +2,9 @@
 // Lotus: stands, sits, walks, breathes, blinks, and turns her head to whoever comes near. She walks when you are her, not yet on her own.
 import { readModel } from '../model.js';
 import { buildFigure } from '../people/figure.js';
-import { createMotion } from '../wander/motion.js';
+import { createMotion } from '../people/motion.js';
 import { resize, createKnees } from '../shape.js';
-import { createSprings } from '../wander/springs.js';
+import { createSprings } from '../people/springs.js';
 import { createBody, raised, chain, roomIn } from '../people/body.js';
 import { D, clamp, smooth } from '../people/look.js';
 import { createSkirt } from './skirt.js';
@@ -13,7 +13,7 @@ import { createWings } from './wings.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
-// 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/wander/motion.js 的 MANNER 上面。
+// 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/people/motion.js 的 MANNER 上面。
 const MANNER = { casual: false, spread: 0.0593, toesOut: 0.05, seatThick: 0.0796, crouch: 0.0015, step: 0.035, rest: 1, pace: 1.72, lift: 0.0045, heel: 0.045, seatOut: 0.0373, kneeOut: -0.16, lapOut: 0.0660, lapUp: 0.1390, lapOver: 0.012, lapAhead: 0.1387, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 2, reachOut: 0.0, level: 0, elbow: 7, swing: 0.8 };
 // 身高的比例：想要的高度除以模型原本的高度，兩個都連鞋底一起算。只想調自己看到的身高，用捏角色就好。
 export const TALL = 1.595 / 1.636;                            // 158 cm and the soles of her shoes, from the 162 cm she was modeled at

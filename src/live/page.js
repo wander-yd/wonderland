@@ -35,7 +35,7 @@ export function addLive({ menu, who, player, camera, rest }) {
     step(dt) {
       if (!offer && !live.active && !moving) return; live.step(dt); const you = who(), motion = you?.motion ?? you?.figure?.motion ?? null;
       if (motion !== moving) { if (moving?.live === hook && moving) moving.live = null; moving = motion; hook = motion?.rig?.bones?.upperArmL && motion.solve ? live.on(motion) : null; if (hook) motion.live = hook; }
-      const face = you?.him?.face; if (face) { const d = live.face(face.feel); if (d || face.drive) face.drive = d; }
+      const face = you?.her?.face; if (face) { const d = live.face(face.feel); if (d || face.drive) face.drive = d; }
       if (live.active !== was) { was = live.active; menu.refresh(); }
     },
   };

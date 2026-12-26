@@ -12,8 +12,8 @@ registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vend
 console.warn = () => {};                                                      // no pictures here, so no moving face
 const THREE = await import('three'), { OUTFITS } = await import('../src/wardrobe/wearers.js'), { ACTS, actsOf } = await import('../src/life/acts.js'), { POSES: READY, MOTIONS, solve } = await import('../src/pose/presets.js'), { createStudio } = await import('../src/pose/studio.js');
 if (!globalThis.fetch?.disk) { globalThis.fetch = Object.assign(async u => { const b = readFileSync(new URL(u)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }, { disk: true }); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture(); }
-const V = (...a) => new THREE.Vector3(...a), flat = { blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] };
-export const MAKE = { wander: async () => (await import('../src/wander/walker.js')).createWander(flat, 1), lotus: async outfit => (await import('../src/lotus/lotus.js')).createLotus(() => 0, 1, { outfit }), daisy: async () => (await import('../src/daisy-home/daisy.js')).createDaisy(() => 0, 1), metachan: async () => (await import('../src/metachan/metachan.js')).createMetachan(() => 0, 1) };
+const V = (...a) => new THREE.Vector3(...a);
+export const MAKE = Object.fromEntries((await import('../src/people/all.js')).PEOPLE.map(p => [p.id, outfit => p.make(() => 0, 1, { outfit })]));
 export const KINDS = ['hand', 'arm', 'hair', 'skin'], FILE = new URL('../tests/clipping.json', import.meta.url);
 
 // ---- the poses: { sit, crouch, prone, air, speed, act, ready }
@@ -26,17 +26,17 @@ for (const m of MOTIONS) if (m.in !== 'lumo') m.keys.forEach((k, i) => { POSES[`
 // ---- somebody to pose
 let luck = 1; Math.random = () => (luck = luck * 16807 % 2147483647) / 2147483647;      // chance that is the same every time
 export async function person(who, outfit) {
-  const her = await MAKE[who](outfit), player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, felt = { sum: new THREE.Color(1, 1, 1), dir: V(0.3, 0.6, 0.7) }, eye = V(0, 1.4, 3), studio = createStudio({ people: () => [{ id: who, motion: her.motion }] }); let was = null;
+  const her = await MAKE[who](outfit), player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, studio = createStudio({ people: () => [{ id: who, motion: her.motion }] }); let was = null;
   function run(n, p) {
     const v = p.speed ?? 0; for (let i = 0; i < n; i++) {
       player.speed = player.vz = v; player.z += v / 60; if (p.air) player.y = 0.35 * Math.sin(Math.PI * Math.min(1, (i + 1) / n / 1.6)); studio.step(1 / 60);
-      if (who === 'wander') her.update(1 / 60, player, p.sit ? { seat: { at: [0, 0], f: 0, h: p.h ?? 0.45, facing: 0, pose: 'sit', zh: '' }, share: 1, up: false, from: { x: 0, y: 0, z: 0.4, facing: 0 } } : null, felt, eye); else her.update(1 / 60, null, !p.sit && (p.speed || p.crouch || p.prone || p.air) ? { player, seating: null } : undefined);
+      her.update(1 / 60, null, !p.sit && (p.speed || p.crouch || p.prone || p.air) ? { player, seating: null } : undefined);
     }
   }
   // Takes a pose, always from the same start, so that the hair does not hang where the pose before left it. Returns the moments to look at: how many steps on for each.
   function pose(name) {
     const p = POSES[name], acts = actsOf(her.motion); acts.drop(); acts.stop(); if (studio.held(who)) studio.release(who, true); luck = 1; Object.assign(her.motion.state, { time: 0, hold: 5, lean: 0, phase: 0, still: 1 });
-    Object.assign(player, { speed: 0, vz: 0, z: 0, y: 0, moves: { crouch: p.crouch ?? 0, prone: p.prone ?? 0, air: !!p.air, wind: 0, vy: 0 } }); if (who !== 'wander') { her.place(0, 0, 0, 0); if (p.sit) her.sit({ x: 0, y: 0, z: 0, facing: 0, h: p.h ?? 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: p.kneel ? 'kneel' : 'sit' }); } else her.motion.state.fresh = true; her.springs.reset(); run(p.air ? 20 : 100, p);
+    Object.assign(player, { speed: 0, vz: 0, z: 0, y: 0, moves: { crouch: p.crouch ?? 0, prone: p.prone ?? 0, air: !!p.air, wind: 0, vy: 0 } }); her.place(0, 0, 0, 0); if (p.sit) her.sit({ x: 0, y: 0, z: 0, facing: 0, h: p.h ?? 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: p.kneel ? 'kneel' : 'sit' }); her.springs.reset(); run(p.air ? 20 : 100, p);
     was = p; if (p.act) { acts.play(p.act, { long: Infinity }); run(66, p); return [0, 40]; }
     if (p.ready) { const h = studio.take(who); run(2, p); h.body.pose = solve(h.body, p.ready, p.sit ? { start: h.body.copy() } : {}); run(60, p); return [0]; }
     return p.speed ? [0, 9, 9, 9] : [0];

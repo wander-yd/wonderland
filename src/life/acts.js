@@ -1,5 +1,5 @@
 // 小動作：揮手、伸懶腰、想事情。
-// Gestures: what arms, chest and head do on top of standing, walking and sitting (src/wander/motion.js, which calls apply() last).
+// Gestures: what arms, chest and head do on top of standing, walking and sitting (src/people/motion.js, which calls apply() last).
 // Every hand is told where to go, measured on the figure itself, so one gesture fits everyone.
 //
 //   const acts = actsOf(motion); acts.play('wave'); acts.play('hug', { with: () => ({ ... }) }); acts.stop();
@@ -89,7 +89,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
     stop() { now = null; letGo(); },
     // What a hand holds on to while the rest goes on: { L, R }, each as in a pose. A gesture made with one hand changes over to the other (src/life/hands.js).
     link: null,
-    // Puts what they hold back into the hands, after something else has moved these (src/wander/guard.js).
+    // Puts what they hold back into the hands, after something else has moved these (src/people/guard.js).
     follow() { if (prop) hold(holds); },
     // Everything back at once.
     drop() { now = own = null; leaving = []; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },

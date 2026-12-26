@@ -2,7 +2,7 @@
 // The soft shadows that people cast where they touch something: under each foot, under the body, and on the seat or bed they are on.
 // Away from the light they reach further. One mesh draws them all.
 import * as THREE from 'three';
-import { groundOf } from './wander/walker.js';
+import { groundOf } from './people/ground.js';
 
 const MOST = 24, HIP = 0.09, RUG = 0.03;      // HIP: from the hip bone down to what one sits on
 const spot = new THREE.Vector3(), hip = new THREE.Vector3(), ahead = new THREE.Vector3(), m = new THREE.Matrix4(), box = new THREE.Vector3(), turn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);

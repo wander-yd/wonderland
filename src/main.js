@@ -20,7 +20,7 @@ import { hangCompass } from './bedroom/compass.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
-import { breathe, gently, holdSoak, pace, crawling } from './turns.js';
+import { breathe, gently, pace } from './turns.js';
 import { createTracer, sources } from './light.js';
 import { fire, lamps as hanging, FLOOR_Y } from './layout.js';
 import { createPlayer } from './player.js';
@@ -51,12 +51,8 @@ import { createBeside } from './beside.js';
 import { seatBox, seatsNear, lampsNear, within, box, FAR } from './reach.js';
 import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
-import { createVisit } from './lumo/visit.js';
-import { createHome } from './lotus/home.js';
 import { addCloset, byCloset } from './wardrobe/page.js';
-import { createHome as createDaisyHome, keepPlace as keepDaisysPlace } from './daisy-home/home.js';
-import { createMetachanHome } from './metachan/home.js';
-import { createHome as createWanderHome, keepPlace as keepWandersPlace } from './wander/home.js';
+import { createCrew } from './people/crew.js';
 import { createCast } from './cast.js';
 import { addMaker, lookOf } from './maker/page.js';
 import { createFrame } from './maker/frame.js';
@@ -274,7 +270,7 @@ async function changeRoom(r, id) {
     if (inside(r)) veil.classList.add('on');
     const [look] = await Promise.all([loadLook(r, id), new Promise(k => setTimeout(k, quick ? 60 : veil.classList.contains('on') ? 380 : 0))]);
     if (inside(r)) rest.leave();                                     // the seat may be gone in the next look
-    r.room.wear(look); r.room.daylight(sky.shown.dim); dressRoom(r); if (r.id === 'lotus') home?.settle(look); if (r.id === 'reserved') metachanHome?.settle(look); if (r.id === 'game') lumo?.mind.learn(); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
+    r.room.wear(look); r.room.daylight(sky.shown.dim); dressRoom(r); crew.moved(r.id, look); if (r.id === 'game') crew.by('lumo').home?.mind.learn(); life.changed(); r.set.choose(id); if (inside(r) && player.blocked(player.x, player.z, player.y)) goTo(r);
   } finally { veil.classList.remove('on'); turning = false; swapText = ''; menu.refresh(); }
 }
 // One key and one button for whatever is within reach: the fridge, the closet, the television or a lamp.
@@ -314,45 +310,10 @@ function feelLight(dt) {
   key.color.copy(feel.sum); key.intensity = 2.2; key.target.position.set(...p); key.position.copy(feel.dir).multiplyScalar(4).add(key.target.position);
 }
 
-const daisysPlace = keepDaisysPlace(world), wandersPlace = keepWandersPlace(world);
-const npc = id => cast.who !== id;                                    // at home, because you are someone else
-// Who has to be there when the house opens: you, and those you could see from where you start. The others come one after the other once it is open, so you get in sooner.
-// 誰要在載入畫面結束前準備好：和你同一層樓的人。其他人之後才出現，這樣可以早點進屋。
-const first = { wander: player.y < 1.9, daisy: player.y < 1.9, lotus: player.y > 1.9, metachan: player.y > 1.9 }; let open, turnOf = new Promise(k => { open = k; }); const settled = {}, hidden = new Set();
-const me = lastWho === 'lumo' || lastWho in first ? lastWho : 'wander', soon = id => still || first[id] || id === me, coming = (id, come) => { if (soon(id)) return come(); hidden.add(id); const p = Promise.race([turnOf, crawling]).then(() => { holdSoak(); return come(); }); turnOf = new Promise(k => { settled[id] = k; }); return p; };
-let lumo = null;
-const lumoReady = coming('lumo', () => createVisit(scene, lens, tracer, world, [daisysPlace.block, wandersPlace.block])).then(l => { lumo = l; quality.follow(level => l.detail(level)); return l; });
-
-// Lotus lives in her room. She has a place in each of its looks.
-let home = null;
-const homeReady = coming('lotus', () => createHome({ scene, lens, tracer, world, stepped, calm: quick ? 0.3 : 1, look: lookOf('lotus') })).then(h => { home = h; h.settle(rooms.find(r => r.id === 'lotus').room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
-menu.add({ tab: 'home', kind: 'pick', order: -1, zh: '現在', when: () => npc('lotus') && lifePage.about === 'lotus', options: [[true, '坐著'], [false, '站著']], get: () => home?.seated ?? true, set: v => home?.seat(v) });
-
-// Metachan lives in hers. Opening her wings makes her stand up first.
-let metachanHome = null;
-const metachanReady = coming('metachan', () => createMetachanHome({ scene, lens, tracer, world, player, stepped, calm: quick ? 0.3 : 1, look: lookOf('metachan') })).then(h => { metachanHome = h; h.settle(rooms.find(r => r.id === 'reserved').room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
-menu.add({ tab: 'home', kind: 'pick', order: -1, zh: '現在', when: () => npc('metachan') && lifePage.about === 'metachan', options: [[true, '坐著'], [false, '站著']], get: () => metachanHome?.seated ?? true, set: v => { metachanHome?.seat(v); menu.refresh(); } });
-menu.add({ tab: 'home', kind: 'pick', order: -1, zh: '翅膀', when: () => npc('metachan') && lifePage.about === 'metachan', options: [[false, '收起'], [true, '張開']], get: () => metachanHome?.open ?? false, set: v => { metachanHome?.wings(v); menu.refresh(); } });
-
-// Daisy has her place on the sofa by the fire.
-let daisyHome = null;
-const daisyReady = coming('daisy', () => createDaisyHome({ scene, lens, tracer, world, stepped, calm: quick ? 0.3 : 1, look: lookOf('daisy') })).then(h => { daisyHome = h; quality.follow(level => h.detail(level)); menu.refresh(); return h; });
-menu.add({ tab: 'home', kind: 'pick', order: -1, zh: '現在', when: () => npc('daisy') && lifePage.about === 'daisy', options: [[true, '坐著'], [false, '站著']], get: () => daisyHome?.seated ?? true, set: v => daisyHome?.seat(v) });
-
-// Wander, while you are someone else, has the sofa across from Daisy.
-let wanderHome = null;
-const wanderReady = coming('wander', () => createWanderHome({ scene, lens, tracer, world, place: wandersPlace, stepped, calm: quick ? 0 : 1, look: lookOf('wander') })).then(h => { wanderHome = h; quality.follow(level => h.detail(level)); return h; });
-menu.add({ tab: 'home', kind: 'pick', order: -1, zh: '現在', when: () => npc('wander') && lifePage.about === 'wander', options: [[true, '坐著'], [false, '站著']], get: () => wanderHome?.seated ?? true, set: v => wanderHome?.seat(v) });
-
-// eye: how high the eyes are in metres, a little under the real ones, as the camera has always been for Wander.
-cast.add({ id: 'wander', zh: 'Wander', eye: 1.5, home: wanderReady, place: wandersPlace });
-cast.add({ id: 'lotus', zh: 'Lotus', eye: 1.44, home: homeReady });
-cast.add({ id: 'daisy', zh: 'Daisy', eye: 1.48, home: daisyReady, place: daisysPlace });
-cast.add({ id: 'metachan', zh: 'Metachan', eye: 1.6, home: metachanReady });
-cast.add({ id: 'lumo', zh: 'Lumo', eye: 1.2, up: 0.45, flies: true, home: lumoReady });
+const crew = createCrew({ env: { scene, lens, tracer, world, player, stepped }, cast, quality, menu, rooms, look: lookOf, quick, still, me: lastWho, about: () => lifePage.about });
 cast.settle();
 // One closet for everyone. Lotus's home remembers her clothes itself, because it needs them before she is there.
-const everyone = [['wander', 'Wander', wanderReady], ['lotus', 'Lotus', homeReady, true], ['daisy', 'Daisy', daisyReady], ['metachan', 'Metachan', metachanReady], ['lumo', 'Lumo', lumoReady]];
+const everyone = crew.list.map(o => [o.id, o.zh, o.ready, o.id === 'lotus']);
 // Turns the picture to where a change shows, and holds it there while the creator is open.
 stage = createStage({ world, player, camera, rest, lens, cast, input, free, quick, view });
 const maker = addMaker({ menu, cast, people: everyone, stage, frame: pull });
@@ -360,20 +321,19 @@ const wardrobe = addCloset({ menu, who: () => cast.who, chosen: maker.wearing, p
 
 // What the others do all day, and what you can do with them. ?still keeps them where they are.
 // Whoever is still out of sight has no home yet for the others.
-const residents = [{ id: 'wander', zh: 'Wander', home: () => wanderHome, place: wandersPlace }, { id: 'lotus', zh: 'Lotus', home: () => home }, { id: 'daisy', zh: 'Daisy', home: () => daisyHome, place: daisysPlace }, { id: 'metachan', zh: 'Metachan', home: () => metachanHome }].map(r => ({ ...r, home: () => hidden.has(r.id) ? null : r.home() }));
+const residents = crew.list.filter(o => o.id !== 'lumo').map(o => ({ id: o.id, zh: o.zh, place: o.place, home: () => o.out ? null : o.home }));
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
-const life = createLife({ world, player, rest, cast, people: residents, lumo: () => npc('lumo') && !hidden.has('lumo') ? lumo : null, habits, lens, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was) };
-addFaces({ menu, face: () => cast.now?.here?.him?.face ?? null, posing: () => !!posing?.on });
+const life = createLife({ world, player, rest, cast, people: residents, lumo: () => crew.lumo, habits, lens, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was) };
+addFaces({ menu, face: () => cast.now?.here?.her?.face ?? null, posing: () => !!posing?.on });
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
 lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
-const figures = { wander: () => wanderHome?.him.motion, lotus: () => home?.her.motion, daisy: () => daisyHome?.her.motion, metachan: () => metachanHome?.her.motion, lumo: () => lumo?.move }, homes = { wander: () => wanderHome, lotus: () => home, daisy: () => daisyHome, metachan: () => metachanHome };
 const here = () => cast.list().flatMap(p => {
-  const you = p.id === cast.who, motion = figures[p.id] ? figures[p.id]() : you ? p.here?.figure?.motion : null; if (!motion) return [];
+  const you = p.id === cast.who, one = crew.by(p.id), motion = one ? one.motion : you ? p.here?.figure?.motion : null; if (!motion) return [];
   if (you) return [{ id: p.id, zh: p.zh, own: !!p.load, motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air || Math.abs(player.vy) > 0.1 ? 'walks' : player.moves.stance }];
-  const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!homes[p.id]?.()?.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
+  const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!one.home.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
 });
 // Pointing at things (point.js). What is in reach is listed here with what a click does; anything new joins with point.add().
 const tapOf = b => { const { at: [x, z] } = spoutOf(b.f); return [x, b.y + b.f.h + 0.08, z]; };
@@ -397,7 +357,6 @@ const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posin
 menu.add({ place: 'stage', on: (page, part) => SHOWS[part] && page !== 'pose', kind: 'pick', zh: '看哪裏', options: [['front', '正面'], ['back', '背面'], ['face', '臉']], get: () => stage.on ? stage.what : null, set: what => stage.open(true, what, menu.part === 'moves') });
 
 const veiled = createVeil(thin.value);
-const bodies = { wander: () => wanderHome?.him, lotus: () => home?.her, daisy: () => daisyHome?.her, metachan: () => metachanHome?.her, lumo: () => lumo };
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   const go = input.read(dt);
@@ -420,10 +379,9 @@ function step(dt) {
     $('floor').textContent = r.id === 'forest' || r.id === 'petyard' ? t('戶外') : t(player.y > 1.9 ? '二樓' : '一樓');
   }
   time += dt; feelLight(dt); const eyes = rest.seat ? rest.seat.h + 0.72 * camera.up : camera.eye * (1 - camera.low) + (player.flight?.over ?? 0);
-  if (npc('lumo')) lumo?.update(dt, player, camera, !!rest.seat);
+  crew.fly(dt, camera, !!rest.seat);
   if (alive) life.update(dt, { eyes }); capture.step(dt);
-  if (npc('lotus')) home?.update(dt, player, camera, life.watch('lotus')); if (npc('metachan')) metachanHome?.update(dt, camera, life.watch('metachan'));
-  if (npc('daisy')) daisyHome?.update(dt, player, eyes, life.watch('daisy')); if (npc('wander')) wanderHome?.update(dt, player, eyes, life.watch('wander'));
+  crew.update(dt, eyes, life.watch);
   cast.update(dt, { who: life.eyes, seen: shown, felt: feel, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
@@ -440,7 +398,7 @@ const gone = []; const empty = on => { if (on) { for (const o of [figure, ground
 const unseen = createUnseen({ world, bodies: () => cast.list().map(p => p.body) });
 const picture = (lens, draw, behind) => { unseen.hide(lens, behind); try { draw(); } finally { unseen.back(); } };
 // Whoever is in the picture, or in a mirror, for the shadows at their feet.
-function* shadowed() { for (const id in bodies) { const b = bodies[id](); if (b?.group.visible) yield id === 'lumo' ? { group: b.group, small: true } : b; } if (self && !(cast.who in bodies) && self.visible) yield { group: self }; }
+function* shadowed() { for (const { id, figure: b } of crew.list) if (b?.group.visible) yield id === 'lumo' ? { group: b.group, small: true } : b; if (self && !crew.by(cast.who) && self.visible) yield { group: self }; }
 function draw() {
   mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
@@ -456,18 +414,19 @@ function frame(now) {
   step(dt); draw();
   painting = keepPainting(breathe);
 }
-// ?still lets a test place the walker and draw single frames.
-window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, daisyReady, daisy: () => daisyHome, homeReady, home: () => home, metachanReady, metachan: () => metachanHome, rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, wanderReady, wander: () => wanderHome, grounded, renderer, lumoReady, lumo: () => lumo, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+// ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
+const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
+window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom, kitchen, fridge, useThing, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
-  everyone.forEach(([id, , ready], i) => { if (!soon(id)) bringIn({ renderer, scene, lens }, ready, wardrobe.dressed[i], bodies[id]).catch(e => console.warn(`${id} is late:`, e)).then(() => { hidden.delete(id); settled[id](); }); });
+  crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
   try {
-    await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.filter((_, i) => soon(everyone[i][0])), guestsReady], progress: share => $('loading').style.setProperty('--done', share) });
+    await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.filter((_, i) => crew.list[i].soon), guestsReady], progress: share => $('loading').style.setProperty('--done', share) });
   } catch (e) { console.warn('Not everything was ready:', e); }       // it gets ready as it comes into view
   await new Promise(k => requestAnimationFrame(t => { last = t; frame(t); k(); }));
 }
 $('loading').remove();
-view.focus(); gently(); open();
+view.focus(); gently(); crew.open();
 if (!still) news();
 // The light of single lamps comes once all is quiet, so that the first switch is at once.
 if (!still) setTimeout(() => (globalThis.requestIdleCallback ?? setTimeout)(() => lamps.load().catch(() => {})), 3000);

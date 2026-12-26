@@ -8,10 +8,10 @@ registerHooks({ resolve: (s, c, next) => s === 'three' ? { url: new URL('../vend
 const THREE = await import('three');
 globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(u))) });
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
-const flat = { blocks: [], surfaces: [{ x0: -50, x1: 50, z0: -50, z1: 50, y: 0 }], solids: [] }, V = (...a) => new THREE.Vector3(...a);
+const V = (...a) => new THREE.Vector3(...a);
 const { OUTFITS } = await import('../src/wardrobe/wearers.js'), { reach } = await import('../src/wardrobe/reach.js'), { actsOf } = await import('../src/life/acts.js');
-const { createWander } = await import('../src/wander/walker.js'), { createLotus } = await import('../src/lotus/lotus.js'), { createDaisy } = await import('../src/daisy-home/daisy.js'), { createMetachan } = await import('../src/metachan/metachan.js');
-const WHO = { wander: () => createWander(flat, 1), lotus: () => createLotus(() => 0, 1), daisy: () => createDaisy(() => 0, 1), metachan: () => createMetachan(() => 0, 1) };
+const { PEOPLE } = await import('../src/people/all.js');
+const WHO = Object.fromEntries(PEOPLE.map(p => [p.id, () => p.make(() => 0, 1)]));
 const FEW = 80, HAND = new Set(['body', 'hands', 'hand', 'skin']), HEAD = /^(face|hair|front|under|flow|ear|inner|scalp|glow|halo|wing|ink)/;      // FEW: of about 2000 edges, a fold that touches a fingertip
 
 // Which bone moves a corner most.
@@ -33,9 +33,9 @@ function cuts(her) {
 }
 
 for (const who in WHO) {
-  if (process.argv[2] && process.argv[2] !== who) continue; const her = await WHO[who](), own = her.closet.wears, player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, light = { sum: new THREE.Color(1, 1, 1), dir: V(0, 1, 0) }, eye = V(0, 1.4, 3), acts = actsOf(her.motion);
-  const go = (pose, n = 100) => { player.moves = { crouch: pose === 'crouch' ? 1 : 0, prone: 0, air: false, wind: 0 }; const chair = { at: [0, 0], f: 0, h: 0.45, facing: 0, pose: 'sit', zh: '' }; if (who !== 'wander') { her.place(0, 0, 0, 0); if (pose === 'sit') her.sit({ x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: 'sit' }); }
-    for (let i = 0; i < n; i++) if (who === 'wander') her.update(1 / 60, player, pose === 'sit' ? { seat: chair, share: 1, up: false, from: { x: 0, y: 0, z: 0.4, facing: 0 } } : null, light, eye); else her.update(1 / 60, null, pose === 'crouch' ? { player, seating: null } : undefined); };
+  if (process.argv[2] && process.argv[2] !== who) continue; const her = await WHO[who](), own = her.closet.wears, player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, acts = actsOf(her.motion);
+  const go = (pose, n = 100) => { player.moves = { crouch: pose === 'crouch' ? 1 : 0, prone: 0, air: false, wind: 0 }; her.place(0, 0, 0, 0); if (pose === 'sit') her.sit({ x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: 'sit' });
+    for (let i = 0; i < n; i++) her.update(1 / 60, null, pose === 'crouch' ? { player, seating: null } : undefined); };
   for (const id of new Set([own, ...Object.keys(OUTFITS).filter(id => !OUTFITS[id].single)])) {
     assert(await her.wear(id)); const seen = {};
     for (const pose of ['stand', 'sit', 'crouch', 'wave']) { acts.drop(); acts.stop(); if (pose === 'wave') acts.play('wave', { long: Infinity }); go(pose === 'wave' ? 'sit' : pose); const n = cuts(her); seen[pose] = n.other; assert(n.other < FEW, `${who} in ${id}, ${pose}: ${n.other} edges of the hands go through the clothes; see src/wardrobe/reach.js`); if (who === 'daisy' && id === own) assert(n.sleeve < 10, `Daisy's cuff, ${pose}: ${n.sleeve}`); }
