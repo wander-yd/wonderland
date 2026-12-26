@@ -1,0 +1,121 @@
+# 素材在哪裏，怎麼換，從哪裏來
+
+「素材」（asset）是程式以外的東西：模型、貼圖、聲音、字型和動作。這一份說它們在哪裏、哪段程式載入、怎麼換成自己的，以及來源和授權。
+
+換之前，先把舊檔複製一份。最簡單的換法都一樣：**新檔案用同樣的檔名，放在同樣的位置**，再按 Ctrl+F5。
+
+## 一覽
+
+| 素材 | 位置 | 由誰載入 |
+|---|---|---|
+| Wander | `src/wander/wander.json` 和同資料夾的 `.webp` | `src/wander/walker.js` |
+| Lotus | `src/lotus/six/*.json`，貼圖在 `src/lotus/` | `src/lotus/lotus.js` |
+| Daisy | `src/daisy-home/*.json` 和 `.webp` | `src/daisy-home/daisy.js` |
+| Metachan | `src/metachan/*.json` 和 `.webp` | `src/metachan/metachan.js` |
+| Lumo | `src/lumo/lumo.json`、`eye.png`、`lid.png`、`mouth.png` | `src/lumo/visit.js` |
+| 三個素體 | `src/bases/a`、`b`、`c` | `src/maker/heads.js` |
+| 捏角色用的五官 | `src/maker/faces/` | `src/maker/heads.js` |
+| 皮膚和布料的摺痕 | `src/finish/*.json` | `src/finish/finish.js` |
+| 聲音 | `sounds/*.mp3` | `src/sound.js` |
+| 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
+| 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
+| 木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js` |
+| 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
+| 按鈕上的圖示 | 沒有檔案，寫在程式裏 | `src/icons.js` |
+| 動作 | 沒有動作檔，用程式算 | `src/wander/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
+| 字型 | 沒有字型檔，用電腦或手機裏的 | `index.html` 的 `font` |
+
+## 怎麼換
+
+### 貼圖
+
+用小畫家、Photoshop 或 Krita 打開 `.webp`，在**原本的圖上面**改，再用同樣的檔名、同樣的大小存回去。不要移動圖案的位置，因為模型上每一點對應圖上固定的地方。不能存 WebP 的軟體，可以先存 PNG，再轉成 WebP。
+
+試一個：把 `src/wander/jacket.webp` 整張調成紅色，存檔，Wander 的外套就會有一部分變紅。不是全部，因為袖子是 `sleeve.webp`、帽子是 `hood.webp`，有些部分則只有顏色、沒有貼圖。
+
+臉比較特別：
+
+- `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。眨眼只用到 `shut.webp` 眼睛那一帶，所以改完要跑 `python3 tools/lids.py`，把印出來的幾行貼進 `src/lids.js`。
+- 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
+- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow），再跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
+
+### 聲音
+
+用同樣檔名的 `.mp3` 蓋過去。要注意 `src/sound.js` 裏的長度：
+
+- `fire-soft` 和 `breeze-soft` 會循環播放，程式從 0.3 秒開始，分別播 56 秒和 22 秒，再接回去。新檔案的長度不一樣，就改 `bed('fire-soft', 'fire', 56)` 最後的數字，並且比檔案短至少 0.6 秒。
+- `steps-soft` 裏面是六個腳步聲，從 0.03 秒開始，每隔 0.35 秒一個。
+- `sit-chair` 是坐下的聲音，只播一次。
+
+雪地的腳步聲是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
+
+### 角色模型
+
+由簡單到難：
+
+1. **不改程式**：選單 > 角色 > 上傳你的模型，選 `.vrm` 或 `.glb`。可以用 VRoid Studio 或 Blender 做。檔案只留在你的瀏覽器裏，別人看不到。
+2. **換衣服**：選單 > 捏角色 > 衣服 > 匯入衣服，可用 `.fbx`、`.glb`、`.vrm`、`.zip`、`.unitypackage`。
+3. **換掉屋子裏的角色**：`wander.json` 這類檔案是這間屋子自己的格式，不能直接把 `.glb` 改名放進來。它有骨架 `bones` 和身體部位 `parts`，要用匯出程式產生，而且骨頭的名字、部位的名字都要一樣，走路、衣服和捏角色才認得。匯出程式不在這個專案裏。
+
+改了模型的形狀之後，還要跑 `tools/folds.sh wander` 重算摺痕，並在 `src/wardrobe/bodies.js` 重量身材，衣服才會合身。
+
+### 動作
+
+不能放動作檔，但有兩個辦法：在選單 > 姿勢裏自己擺、自己做動作；或者在 `src/pose/presets.js` 加一個，檔案開頭有寫法。上傳的模型如果沒有人形骨架，會播放它自己帶的走路和待機動作。
+
+### 字型
+
+改 `index.html` 裏 `html,body` 的 `font`。現在的順序是 Noto Sans TC、蘋方、微軟正黑體，電腦有哪個就用哪個。想固定用某一種，要把字型檔放進專案，加上 `@font-face`，並確認那個字型准許這樣使用。
+
+### 選單預覽圖
+
+這些圖是從遊戲裏拍的，不用自己畫。衣服跑 `tools/closet-cards.sh`，頭髮和五官跑 `node tools/maker-cards.cjs`。
+
+## 來源和授權
+
+2026 年 12 月 26 日整理。「專案自製」是指用程式碼做出來，沒有找到外來的模型或圖檔。
+
+### 角色
+
+| 素材 | 怎麼來的 | 外來素材和授權 |
+|---|---|---|
+| Wander | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型。後來改到素體二上 |
+| Lotus，包括制服和禮服 | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
+| Metachan | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
+| Lumo | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
+| Daisy | 從 VRoid 範例模型改來。頭髮、靴子和外套是自製的，頭部後來重做 | **千駄ヶ谷 篠（Sendagaya Shino）**，pixiv 的 VRoid Project，見下面 |
+| 三個素體 | 專案自製，照設計圖量出尺寸 | 沒有外來模型 |
+
+**千駄ヶ谷 篠。** VRoid 的[官方說明](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino)寫明是 CC0，可以自由修改和使用，也請大家在常識範圍內使用。模型檔裏的標示則是「Other」，附的條件是任何人可用、可商用、可修改、可再散布、不用署名。兩種寫法都准許這裏的用法。
+
+**角色的設計不是開放素材。** 上表只說 3D 模型怎麼做的。設計圖主要是用 Gemini 產生的，有的造型參考了既有作品。這個專案沒有授權任何人取用這些角色設計。
+
+### 聲音
+
+| 檔案 | 來源 | 授權 |
+|---|---|---|
+| `fire-soft.mp3` | [20110503_fireplace00](https://freesound.org/people/dobroide/sounds/120644/)，作者 dobroide，剪成循環並調整音量 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，**必須保留作者名字** |
+| `breeze-soft.mp3` | [florianreichelt 的錄音](https://freesound.org/s/459977/)，剪成循環 | CC0 1.0 |
+| `steps-soft.mp3`、`sit-chair.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
+
+完整紀錄在 [sounds/credits.txt](../sounds/credits.txt)。
+
+### 屋子、衣服、圖示、動作
+
+專案自製，都是程式碼。五套原本照角色做的衣服，來源和那位角色相同。
+
+### 程式庫
+
+| 程式庫 | 位置 | 授權 |
+|---|---|---|
+| three.js 0.187.0 | `vendor/three/` | MIT，全文在 `vendor/three/LICENSE` |
+| three-vrm 3.7.0，pixiv | `vendor/three-vrm/` | MIT，全文在 `vendor/three-vrm/LICENSE` |
+| fflate 0.8.3 | `vendor/three/addons/libs/fflate.module.js` | MIT |
+| meshoptimizer 1.1 | `vendor/three/addons/libs/meshopt_decoder.module.js` | MIT |
+| Draco，Google | `vendor/three/addons/libs/draco/` | Apache 2.0 |
+
+### 加新素材時
+
+1. 確認授權准許**公開散布**。這個專案是公開的，放進來就等於分享給所有人。「免費下載」不等於可以再散布。
+2. 把名稱、作者、網址、授權和改了什麼寫進這一份，聲音另外寫進 `sounds/credits.txt`。
+3. 查不到授權，就不要放進來。自己玩的話，可以用選單裏的上傳，檔案不會離開你的瀏覽器。

@@ -3,6 +3,7 @@
 import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';
 import { loadPicture } from '../picture.js';
+import { loadLids } from '../lids.js';
 import { turn } from '../turns.js';
 const NORMALS = '#include <project_vertex>\nvN = inverseTransformDirection(transformedNormal, viewMatrix); vE = normalize(cameraPosition - (modelMatrix * vec4(transformed, 1.0)).xyz);';
 
@@ -10,7 +11,8 @@ const NORMALS = '#include <project_vertex>\nvN = inverseTransformDirection(trans
 export async function buildFigure(pieces, base, blink = null) {
   const names = Object.keys(pieces), data = { bones: pieces[names[0]].bones, parts: names.flatMap(n => pieces[n].parts.map(p => ({ ...p, piece: n }))) }, shown = [];
   const group = new THREE.Group(), sun = { value: new THREE.Vector3(0.35, 0.55, 0.76).normalize() }, maps = {};
-  await Promise.all([...new Set([...data.parts.map(p => p.map), blink?.to].filter(Boolean))].map(async n => { const t = maps[n] = await loadPicture(new URL(n, base).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; }));
+  await Promise.all([...new Set(data.parts.map(p => p.map).filter(Boolean))].map(async n => { const t = maps[n] = await loadPicture(new URL(n, base).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; }));
+  const lids = blink && data.parts.some(p => p.map === blink.from) ? await loadLids(new URL(blink.to, base).href) : null;
   const bones = {}, at = {}, tips = {};
   for (const b of data.bones) {
     const o = bones[b.name] = new THREE.Bone(), p = at[b.parent] ?? new THREE.Vector3(); at[b.name] = new THREE.Vector3(...b.at); if (b.tip) tips[b.name] = new THREE.Vector3(...b.tip);
@@ -42,7 +44,7 @@ export async function buildFigure(pieces, base, blink = null) {
           (k.shine ? `\ndiffuseColor.rgb += (diffuseColor.rgb + 0.03) * smoothstep(0.35, 0.55, pow(max(dot(N, normalize(sun + vE)), 0.0), ${k.shine.toFixed(1)})) * ${(k.gloss ?? 0.8).toFixed(2)};` : ''));
     };
     m.customProgramCacheKey = () => 'tone' + JSON.stringify(k);
-    const mesh = attach(g, m, p.name), entry = { p, mesh, ink: [] }; shown.push(entry); if (blink && p.map === blink.from) skins.push(m);
+    const mesh = attach(g, m, p.name), entry = { p, mesh, ink: [] }; shown.push(entry); if (lids && p.map === blink.from) { lids.put(m); skins.push(m); }
     mesh.userData.look = k; if (k.alpha) mesh.renderOrder = -1;
     if (k.line) {                                    // its share of the outline
       const o = ink.position.length / 3, c = new THREE.Color(k.ink ?? 0x150d13), push = (to, a) => { for (const v of a) to.push(v); };
@@ -58,7 +60,7 @@ export async function buildFigure(pieces, base, blink = null) {
   wear(names);
 
   const setLight = c => { for (const [m, own] of materials) m.color.copy(own).multiply(c); };
-  let closed = false; const shut = v => { if (v !== closed && blink) { closed = v; for (const m of skins) m.map = maps[v ? blink.to : blink.from]; } };
+  const shut = on => lids?.shut(on);
   await turn();
   return { group, bones, at, tips, sun, setLight, shut, wear };
 }

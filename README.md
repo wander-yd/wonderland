@@ -1,6 +1,61 @@
-# Wonderland
+# Wonderland 雪地木屋
 
-A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by the fire, at a window, or lie down.
+A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by the fire, at a window, or lie down. The introduction and the guides are in Traditional Chinese; the developer notes further down are in English.
+
+一間可以走進去的 3D 木屋，用瀏覽器打開就能玩。你可以扮演住在裏面的角色，坐下、換衣服、捏角色、擺姿勢、換房間佈置。
+
+**想看懂或自己改，從這兩份開始：**
+
+- [程式怎麼運作，想改什麼開哪個檔](docs/guide.md)：整間屋子的講解、改壞了怎麼還原、怎麼找出錯的地方、怎麼看測試。
+- [素材在哪裏，怎麼換成自己的](docs/assets.md)：模型、貼圖、聲音、動作、字型，以及每一種的來源和授權。
+
+## 打開來玩
+
+這個專案沒有「編譯」這一步，存檔後重新整理網頁就會看到修改。只是不能直接雙擊 `index.html`，瀏覽器不准那樣載入模型，要先開一個小伺服器。
+
+1. 下載整個專案：在 GitHub 頁面按 Code，再按 Download ZIP，然後解壓縮。會用 git 的話，用 `git clone`。
+2. 安裝 [Python](https://www.python.org/downloads/)。
+3. 在專案資料夾裏開終端機，輸入 `python3 -m http.server 8080`。Windows 通常是 `py -m http.server 8080`。
+4. 用瀏覽器打開 http://localhost:8080 。要停止，就在終端機按 Ctrl+C。
+
+## 測試
+
+測試需要 [Node.js](https://nodejs.org/)，不用另外安裝套件。
+
+| 指令 | 做什麼 |
+|---|---|
+| `npm test` | 跑全部測試：每個房間走一遍、每個座位坐一次、每個角色動一動 |
+| `node tests/words.mjs` | 只跑一個測試，這個是檢查文字有沒有漏翻譯 |
+| `npm run bake` | 重新計算燈光，約四分鐘。改了牆、家具位置或燈之後要跑 |
+
+測試失敗時怎麼讀，寫在[講解的這一節](docs/guide.md#怎麼看測試的錯誤)。
+
+## 資料夾地圖
+
+| 位置 | 裏面是什麼 |
+|---|---|
+| `index.html` | 網頁本身，按鈕的樣子和版面也在這裏 |
+| `src/main.js` | 把所有零件接在一起，每一格畫面都從這裏開始 |
+| `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
+| `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
+| `src/room/` `src/daisy/` `src/meta/` `src/game/` | 四個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室） |
+| `src/kitchen/` `src/festive/` `src/lamps/` | 廚房、節日裝飾、開關燈 |
+| `src/maker/` `src/bases/` | 捏角色、三個素體 |
+| `src/wardrobe/` | 衣服 |
+| `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
+| `src/guest/` | 玩家上傳自己的模型 |
+| `src/finish/` | 頭髮、皮膚、布料的質感 |
+| `src/words.js` `src/words/` | 介面文字和翻譯 |
+| `sounds/` | 聲音，以及它們的來源 |
+| `tests/` `tools/` | 測試；產生燈光、預覽圖等的小工具 |
+| `apps/` | 把同一間屋子包成 Android 和 Windows 程式 |
+| `vendor/` | 別人寫的程式庫（three.js、three-vrm），不要改 |
+
+## 授權
+
+這個專案目前沒有整體的授權條款，所以公開看得到不代表可以隨意拿去用。用到的外部素材和程式庫各有自己的授權，列在 [docs/assets.md](docs/assets.md)。
+
+## Developer notes
 
 - `src/layout.js` describes the house once, in metres. Walls, collision, camera blocking, furniture, lamps and the map all come from it.
 - `src/world.js` turns the layout into plain blocks. `src/player.js` and `src/camera.js` use them for walking and looking.
@@ -12,11 +67,14 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/sound.js` plays the fire, the wind and your steps, depending on where you are. Sources and licences are in `sounds/credits.txt`.
 - `src/menu.js` is the one menu for everything that can be switched. Add a row from anywhere with `menu.add({ tab, kind, zh, get, set })`; the kinds are listed at the top of the file. `TABS` there is the list of tabs, with an icon from `src/icons.js`; a tab may hold several pages. A row goes in the page, or stays at its top (`place: 'head'`), on the picture (`'stage'`) or beside the title (`'status'`). On a phone held upright the menu is a sheet that can be dragged to three heights; everything else on the picture must stay clear of it (`node tools/menu.cjs [folder]` checks that on four screens, and takes pictures). `src/settings.js` adds the picture and sound pages, `src/guide.js` the guide to the controls. Update the guide when a control changes.
 - `src/words.js` puts everything people read in the language they chose (選單 > 設定 > 一般). The code is written in Traditional Chinese, and the Chinese sentence is the key: `t('坐下')`, or `t('{name}：{cm} 公分', { name, cm })` with values. Menu rows are translated by the menu itself. English is in `src/words/en.js`; for another language add a file like it and a line in `LANGUAGES`. A first visit follows the browser's language, `?lang=en` or `?lang=zh-Hant` picks one, and `?still` stays Chinese for the tests. `node tests/words.mjs` lists every sentence that has no translation yet.
+- `src/clear.js` fades the buttons, the floor plan and the name of the room while you walk or look round, and brings them back when you stop or tap (選單 > 設定 > 一般: 自動, 一直顯示, 隱藏). Something new on the picture that is not needed on the way joins that rule at the end of the styles in `index.html`.
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while the character creator is open: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.
 - Loading (`src/ready.js`, `src/turns.js`): the loading screen stays until the house, you and whoever lives on your floor are complete, including the graphics card's programs, so nothing stutters once you are in. The others follow one by one: `coming()` in `src/main.js` starts them, `bringIn` prepares them out of sight. To change who comes first, edit `first` in `src/main.js`. Long work there calls `await turn()` between its pieces; after opening it gets 5 ms of a frame (`gently`). Whatever is made at start-up and shows later belongs in the scene, or in `people`, before `getReady` is done. Shader errors are only reported with `?check` or `?still`.
-- `src/painting.js` paints the wood, cloth and other textures in two workers (`src/painter.js`); the recipes are in `src/paint.js` and `src/kitchen/paint.js`. `src/bytes.js` unpacks the numbers in the model files, `src/picture.js` unpacks their pictures away from the main thread.
+- `src/painting.js` paints the wood, cloth and other textures in two workers (`src/painter.js`); the recipes are in `src/paint.js` and `src/kitchen/paint.js`. `src/picture.js` opens the characters' pictures beside the page.
+- **Run `npm run pack` after changing a model's `.json`** (wander, lotus, daisy-home, metachan, lumo, bases, finish). The `.json` is the source for tools and tests; the house loads the `.bin` beside it, a quarter of the size (`src/model.js`). `npm test` fails if one is out of date.
+- `src/lids.js` is how a face blinks: only the part round the eyes of `shut.webp` is laid over `face.webp`. After changing one of the two, run `python3 tools/lids.py` and copy its lines there.
 - `src/mirror.js` makes the mirrors reflect: on the wardrobe in the dressing room, in both bathrooms upstairs and in the toilet. The house is drawn a second time from behind the glass, for one mirror at a time and only while it is close, in view and not behind a wall. The picture is only as large as the glass looks on the screen, smaller on medium and on phones. A mirror further away, and every mirror on low, shows a still picture of the empty room instead, taken once from all sides when the mirror is first seen; after something that changes how the house looks, call `mirrors.forget()`. To hang another, add a line to `mirrors` in `src/layout.js` (no new bake). What is only drawn while it is in the picture must also ask `glass.sees(ball)`, and draw a frame with `draw()` in `src/main.js`. Test: `node tests/mirror.mjs`.
 - `src/save.js` remembers your last spot and view in the browser.
 - `src/lamps/` switches the lamps: stand beside a lamp or a switch on the wall and press E, or tap the button. What you switched off stays off next time; 選單 > 佈置 > 全部開燈 turns all on. Which lamps go together is the list `switches` in `src/layout.js`: give a lamp `s: 'name'` there, add a line `{ s: 'name', zh: '…' }` (with `plates` for a switch on the wall), its English in `src/words/en.js`, and run `npm run bake`. The lamps in a bedroom belong to its look and go on and off together.
@@ -39,12 +97,26 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 
 ## The game room
 
-選單 > 佈置, or the plaque with four tiles over the low bookcase (E), changes the game room: `billiards` (the pool table), `arcade`, `esports` and `tabletop`. It works like the bedrooms (`src/room/room.js` puts a look on), with these differences:
+選單 > 佈置, or the plaque with five tiles (E), changes the game room: `billiards` (the pool table), `arcade`, `esports`, `lounge` (a television, a floor sofa to roll about on, and bean bags) and `tabletop`. It works like the bedrooms (`src/room/room.js` puts a look on), with these differences:
 
 - `src/game/styles.js` is the list. Each look is one file next to it, with its light in `<look>-light.js` (`node tools/bake.mjs game/arcade` makes one again) and its picture for the menu in `pictures/`. `kit.js` has the walls, the floor, `stand()` for things against a wall, glowing bars and screens.
 - The room is downstairs, so a look exports `floor` and wraps its lists in `down()`.
 - `props()` may return a function that plays what is on the screens. The games in `games.js` are made up for this house; they play by themselves.
 - Lumo flies here. After a change `mind.learn()` shows him the new way round. Keep the corner towards the living room and the pet corner free: `node tests/game.mjs` checks it.
+
+### The television in the lounge
+
+E near the television, or from a seat that faces it, goes round: game, film, off. 選單 > 佈置 has the same choice, and 我的影片 to pick a video from your own device.
+
+- `tv.js` keeps what is on and shows it (`show()` makes the screen and its light in the room). Your own video is opened in the browser only: it is never sent or kept, and has to be picked again after a reload. It waits when you are more than 11 m away or upstairs. What plays is what the browser can: MP4 and WebM usually.
+- The screen over the floor sofa (`OVER` in `lounge.js`) shows the same picture for whoever lies on their back, and the menu turns it off (頭頂銀幕). It is a `second()` of the first screen. `above` on a seat says what to look at there.
+- `films.js` draws the game for two (`foxes`) and the short film (`lastTrain`), both made for this house. To add a film, write a function `(g, w, h, t)` that draws the picture at `t` seconds and use it in `show()`.
+- `tv-page.js` has the rows in the menu.
+- Seats: `pose: 'lounge'` in `lounge.js` is half lying. `lean` is how far back in degrees, 0 is upright; `mirror` swaps the legs; `floor: true` puts the feet on the floor, as on a bean bag; `tv: true` makes whoever sits there watch or play. The pose itself is in `src/wander/motion.js`. With `casual: true` in a figure's `MANNER` one knee is up, otherwise the knees stay together.
+- The floor sofa: a seat with `pad: [x0, z0, x1, z1]` lets you lie down wherever you stand in that rectangle. `src/roll.js` turns the walking keys into rolling: `SPEED` and `SPIN` are how fast, `HALF` and `ROUND` how thick a body is. `src/wander/motion.js` turns the figure by `seat.roll`. Seats with `flat: true` are where the others lie down. Test: `node tests/roll.mjs`.
+- What everyone does there is `WATCH` in `src/life/life.js`: controllers for the game, popcorn and drinks for a film. How often they go is 去遊戲室玩 on the 動作 page.
+- Things that change by themselves need `userData.live = true` on their group, or `settle()` in `src/room/kit.js` bakes them into one still mesh.
+
 ## Finish
 
 `src/finish/` gives everyone's hair, skin and cloth their surface: a ring of light that follows the camera, strands, a weave, warm edges of shade and soft folds. It adds to the materials `figure.js` made, so models and pictures stay as they are, and base colours stay in the map and the point colours.
@@ -61,6 +133,10 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 - Clothes are chosen and sized piece by piece in `src/wardrobe/page.js`, on the same page.
 - `page.js` is the page, `frame.js` the frame that transforms a thing on the picture. `src/bases/` holds the three base bodies.
 - After painting a face again: `python3 tools/face-layers.py <id>` cuts it into blank, eyes and mouth, `node tools/maker-cards.cjs` draws the small pictures. Skin parts keep their names, and a skin part's flat colour is the skin colour.
+- The library beyond the characters' own: hairstyles in `src/maker/hair/`, eyes and mouths in `src/maker/faces/`. Each is fetched only when someone chooses it. `src/maker/CREDITS.md` says where they come from; read the licence inside a file before adding it.
+- To add a hairstyle from a VRoid model: `python3 tools/vroid-hair.py model.vrm <id>`, then put the skull it prints into `HEADS`, the id into `HAIR` and its colours into `TINTS` (`heads.js`). To change or draw one of our own, edit its function in `tools/drawn-hair.py` and run it.
+- To add eyes: `node tools/vroid-eyes.cjs model.vrm <id> <half>` takes them from a VRoid model, `node tools/drawn-eyes.cjs` draws ours (eyes and mouths are a few lines each at its top). Then the id goes into `EYES` or `MOUTHS`.
+- Every new choice also needs its name in `page.js`, its English in `src/words/en.js` and its picture from `node tools/maker-cards.cjs`.
 - Test: `node tests/maker.mjs`.
 
 ## Clothes
@@ -149,6 +225,8 @@ Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch
 - Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.
 
 Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
+
+The website, the APK and the EXE share one version number: `version` in `package.json`. A new feature raises the middle number, a small fix the last. [CHANGELOG.md](CHANGELOG.md) says what is new in each.
 
 ## Android and Windows apps
 
