@@ -18,17 +18,19 @@ const PLACE = /\.(up|side|front|turn|tilt|nod)$/, signed = v => (v > 0 ? '+' : '
 // people: [id, name, a promise of their home { wear(what), wears }, whether that home remembers the clothes itself]. who: () => the one you are.
 // chosen: () => whose clothes to show (null: nobody's), for a page that has its own row for that. frame: see src/maker/frame.js; it pulls at a piece you wear yourself.
 export function addCloset({ menu, tab = 'closet', who, chosen, people, frame }) {
-  const homes = new Map(), drafts = new Map(), late = new Map(); let shown = null, part = 'top', fine = false; const known = id => people.some(p => p[0] === id), now = () => { if (chosen) return chosen(); const id = shown ?? who?.(); return known(id) ? id : people[0][0]; };
+  const homes = new Map(), drafts = new Map(), late = new Map(); let shown = null, part = 'top', fine = false, way = null; const known = id => people.some(p => p[0] === id), now = () => { if (chosen) return chosen(); const id = shown ?? who?.(); return known(id) ? id : people[0][0]; };
   for (const [id, , ready, own] of people) ready.then(async h => { homes.set(id, h); await brought; const v = own ? null : id === 'lumo' ? lumoKept() : kept(id); if (v && v !== OWN[id]) await h.wear(v); menu.refresh(); }).catch(e => console.warn(`${id} keeps their own clothes:`, e));
   const wears = id => drafts.get(id) ?? homes.get(id)?.wears ?? OWN[id], put = async (id, what) => { const [, , ready, own] = people.find(p => p[0] === id), h = await ready; await h.wear(what); if (!own) keep(id, h.wears); };
   if (!chosen) menu.add({ tab, kind: 'pick', zh: '誰要換衣服', options: people.map(([id, zh]) => [id, zh]), get: now, set: id => { shown = id; } });
+  // A whole outfit, or piece by piece. Lumo only has whole sets.
+  const both = () => !!now() && now() !== 'lumo', how = () => way ?? (typeof wears(now()) === 'object' ? 'pieces' : 'whole'), apart = () => both() && how() === 'pieces';
+  menu.add({ tab, kind: 'pick', zh: '怎麼穿', when: both, options: [['whole', '整套'], ['pieces', '單件']], get: how, set: v => { way = v; frame?.off(); } });
   for (const [id, zh] of people) menu.add({
-    tab, kind: 'pictures', tall: true, zh: `${zh} 的衣服`, when: () => now() === id,
+    tab, kind: 'pictures', tall: true, zh: `${zh} 的衣服`, when: () => now() === id && !apart(),
     options: () => [...(id === 'lumo' ? [{ id: 'own', zh: '不穿' }] : []), ...whole()].map(o => ({ ...o, pic: picture(id, o.id) })), get: () => wears(id), set: v => { drafts.delete(id); return put(id, v); },
   });
-  // Piece by piece, for whoever is shown. Lumo only has whole sets.
-  const apart = () => !!now() && now() !== 'lumo', at = () => slotsOf(now()).some(s => s.id === part) ? part : 'top';
-  menu.add({ tab, kind: 'pick', zh: '單件自由配搭', when: apart, options: () => apart() ? slotsOf(now()).map(s => [s.id, s.zh]) : [], get: () => apart() ? at() : null, set: v => { part = v; frame?.off(); } });
+  const at = () => slotsOf(now()).some(s => s.id === part) ? part : 'top';
+  menu.add({ tab, kind: 'pick', strip: true, zh: '單件自由配搭', when: apart, options: () => apart() ? slotsOf(now()).map(s => [s.id, s.zh]) : [], get: () => apart() ? at() : null, set: v => { part = v; frame?.off(); } });
   for (const { id: slot, zh } of SLOTS) menu.add({
     tab, kind: 'pictures', zh, small: true, when: () => apart() && at() === slot, options: () => [{ id: '', zh: '不穿', pic: NOTHING }, ...pieces(slot).map(p => ({ id: p.id, zh: p.zh, own: p.own, pic: p.pic ?? small(slot, p.id) }))],
     get: () => change(wears(now()))[slot] ?? '', set(v) { const id = now(), next = change(wears(id), slot, v || null); drafts.delete(id); return put(id, next); },
@@ -61,6 +63,6 @@ export function addCloset({ menu, tab = 'closet', who, chosen, people, frame }) 
   menu.add({ tab, kind: 'switch', zh: '移動和旋轉這件', when: () => able().some(s => PLACE.test(s.key)), get: () => fine, set: v => { fine = v; } });
   [...kinds.values()].filter(r => PLACE.test(r[0])).forEach(row);
   menu.add({ tab, kind: 'button', zh: '這件的大小和位置回到原本', when: () => able().some(s => value(s) !== s.plain), run: () => set(Object.fromEntries(able().map(s => [s.key, undefined]))) });
-  return { open() { shown = null; menu.open(true); menu.show(tab); if (chosen) document.getElementById('page-' + tab).querySelector('.cards.tall:not(.small):not([hidden] *)')?.scrollIntoView({ block: 'start' }); } };
+  return { open() { shown = null; menu.open(true); menu.show(tab); } };
 }
 const lumoKept = () => { try { const v = localStorage.getItem(KEY('lumo')); return v === 'own' ? null : recall(v); } catch { return null; } };

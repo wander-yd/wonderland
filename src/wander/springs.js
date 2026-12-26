@@ -4,6 +4,7 @@ import * as THREE from 'three';
 const STEP = 1 / 60;
 
 // chains: lists of { names, stiff, drag, fall, sway, keep, along } from the root down. keep(point, i) may move a point out of the way.
+// limit: how far it may swing from its place, in radians, or a function of the way that place points now.
 // along: the share of the body's own movement it simply goes along with, 0 to 1, so that long hair does not stand out behind a walker.
 export function createSprings({ bones, at, tips }, chains) {
   const all = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), v = new THREE.Vector3(), w = new THREE.Vector3(), root = new THREE.Vector3(), next = new THREE.Vector3(), s = new THREE.Vector3();
@@ -21,7 +22,8 @@ export function createSprings({ bones, at, tips }, chains) {
     if (c.sway) { const k = c.sway * STEP * b.long, t = time * 1.3 - i * 0.7; next.x += Math.sin(t) * k; next.z += Math.cos(t * 0.8 + 1) * k; }
     const hold = () => next.sub(root).setLength(b.long).add(root); hold();
     if (c.keep) for (let r = 0; r < 3; r++) { c.keep(next, i); hold(); }
-    if (c.limit) { v.copy(next).sub(root).normalize(); const a = v.angleTo(rest); if (a > c.limit) { v.lerp(rest, 1 - c.limit / a).normalize(); next.copy(root).addScaledVector(v, b.long); } }
+    const most = typeof c.limit === 'function' ? c.limit(rest) : c.limit;
+    if (most) { v.copy(next).sub(root).normalize(); const a = v.angleTo(rest); if (a > most) { v.lerp(rest, 1 - most / a).normalize(); next.copy(root).addScaledVector(v, b.long); } }
     b.was.copy(b.now); b.now.copy(next); aim(b);
   }
   // Call after the pose is set and the group's matrices are up to date.

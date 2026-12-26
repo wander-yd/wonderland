@@ -14,9 +14,9 @@ const percent = v => Math.round(v * 100) + '%', signed = (v, unit) => (v > 0 ? '
 export const lookOf = id => tidy(id, kept(id), KNOWN);
 export const tallOf = (id, look = lookOf(id)) => (look.cm ?? PEOPLE[id].cm) / PEOPLE[id].cm;
 
-// people: [id, name, a promise of their home { remake(look) }]; without a look of their own (Lumo) they only have clothes. view(what): shows you from the front, the back, or your face.
-export function addMaker({ menu, cast, people, view, frame }) {
-  const looks = new Map(), homes = new Map(); let part = 'body', shown = null, late = 0, waiting = 0;
+// people: [id, name, a promise of their home { remake(look) }]; without a look of their own (Lumo) they only have clothes. stage: src/stage.js, shows you from the front, the back, or your face.
+export function addMaker({ menu, cast, people, stage, frame }) {
+  const looks = new Map(), homes = new Map(); const view = what => stage.show(what); let part = 'body', shown = null, late = 0, waiting = 0;
   const known = id => people.some(p => p[0] === id), now = () => shown ?? (known(cast.who) ? cast.who : people[0][0]), can = () => !!PEOPLE[now()], look = () => looks.get(now()) ?? {}, me = () => now() === cast.who;
   for (const [id, , ready] of people) if (PEOPLE[id]) { looks.set(id, lookOf(id)); cast.size(id, tallOf(id)); ready.then(h => homes.set(id, h), () => {}); }
 
@@ -30,11 +30,12 @@ export function addMaker({ menu, cast, people, view, frame }) {
 
   // The page is long, so it shows one part of them at a time. Lumo only has clothes.
   const at = () => can() ? part : 'clothes', add = row => menu.add({ tab: 'maker', ...row, when: () => (!row.of || row.of === at()) && (!row.when || row.when()) }); let of = null; const row = r => add({ of, ...r });
-  add({ kind: 'pick', zh: '誰', options: people.map(([id, zh]) => [id, zh, true]), get: now, set: id => { shown = id; frame?.off(); } });
-  add({ kind: 'button', zh: '變成這個角色', when: () => !me(), run: () => cast.play(now()) });
-  add({ kind: 'pick', zh: '看哪裏', when: me, options: [['front', '正面'], ['back', '背面'], ['face', '臉']], get: () => null, set: view });
-  add({ kind: 'pick', zh: '改哪裏', when: can, options: [['body', '身材'], ['hair', '頭髮'], ['face', '臉'], ['clothes', '衣服']], get: at, set: v => { part = v; frame?.off(); if (me()) view(v === 'face' || v === 'hair' ? 'face' : 'front'); } });
-  add({ kind: 'text', when: () => waiting > 0 || failed, get: () => failed ? '沒換成，請再試一次' : '正在換…' });
+  add({ place: 'head', strip: true, kind: 'pick', zh: '誰', options: people.map(([id, zh]) => [id, zh, true]), get: now, set: id => { shown = id; frame?.off(); } });
+  add({ place: 'stage', kind: 'pick', zh: '看哪裏', when: me, options: [['front', '正面'], ['back', '背面'], ['face', '臉']], get: () => stage.what, set: view });
+  add({ place: 'head', kind: 'pick', zh: '改哪裏', when: can, options: [['body', '身材'], ['hair', '頭髮'], ['face', '臉'], ['clothes', '衣服']], get: at, set: v => { part = v; frame?.off(); if (me()) view(v === 'face' ? 'face' : v === 'hair' ? 'hair' : 'front'); } });
+  add({ kind: 'text', when: () => !me(), get: () => t('你現在不是 {name}，所以看不到改變。', { name: people.find(p => p[0] === now())[1] }) });
+  add({ kind: 'button', main: true, zh: '變成這個角色', when: () => !me(), run: () => cast.play(now()) });
+  add({ place: 'status', kind: 'text', when: () => waiting > 0 || failed, get: () => failed ? '沒換成，請再試一次' : '正在換…' });
 
   const cards = (key, zh, ids, names, own = () => now()) => row({ kind: 'pictures', small: true, zh, options: ids.map(id => ({ id, zh: names[id], pic: picture(key, id) })), get: () => look()[key] ?? own(), set: id => change({ [key]: id }) });
   const slider = (key, { zh, min, max, step, plain }, show, more = {}) => row({ kind: 'slider', zh, range: () => [min, max, step], get: () => look()[key] ?? plain, set: v => change({ [key]: v }), show: () => show(look()[key] ?? plain), ...more });

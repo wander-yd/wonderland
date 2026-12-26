@@ -71,6 +71,7 @@ export async function createWander(world, calm = 1, shape = null) {
   // At home he turns his head to you when you come near. While he is you, he looks where he goes.
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0 }, head = new THREE.Vector3(), D = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   function look(dt, who) {
+    if (motion.hold) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0 }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0;
     if (who) {
       fig.bones.head.getWorldPosition(head); const dx = who.x - head.x, dz = who.z - head.z, flat = Math.hypot(dx, dz), a = Math.atan2(dx, dz) - me.facing, side = Math.atan2(Math.sin(a), Math.cos(a));
@@ -86,7 +87,7 @@ export async function createWander(world, calm = 1, shape = null) {
     if (x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9) springs.reset(); x0 = player.x; z0 = player.z;
     motion.update(dt, player, seat, calm); look(dt, who); knees.update(); closet.update(dt, Math.min(1, (seat?.share ?? 0) * 1.5), calm); group.updateMatrixWorld(true); springs.update(dt); feel(dt, felt, eye);
     if ((next -= dt) < 0) { blink = 0.13; next = Math.random() < 0.15 ? 0.28 : 2.2 + Math.random() * 3.6; } blink -= dt; lying = seat?.pose === 'lie' && seat.share === 1 ? lying + dt : 0;
-    fig.shut(blink > 0 || lying > 2.5);
+    fig.shut(blink > 0 || lying > 2.5 || !!motion.act?.shut);
   }
   // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
   function detail(level) { springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); }

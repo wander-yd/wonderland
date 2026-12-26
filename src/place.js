@@ -6,10 +6,13 @@ export function createPlace(world, P, k) {
   const c = Math.round(Math.cos(P.facing)), s = Math.round(Math.sin(P.facing)), reach = (at, d, side) => d ? (d > 0 ? [at - 0.3, at + 0.62] : [at - 0.62, at + 0.3]) : [at - side, at + side], [x0, x1] = reach(P.x, s, 0.27), [z0, z1] = reach(P.z, c, 0.27);
   const block = { kind: 'someone', k, x0, x1, z0, z1, y0: 0, y1: 1.65, yA: 1.65, yB: 1.65, solid: true, cam: false, alongX: false }, lists = [world.blocks, world.solids];
   const i = seats.findIndex(q => q.f === 0 && Math.hypot(q.at[0] - P.x, q.at[1] - P.z) < 0.3), seat = seats[i]; let kept = false;
+  const wall = on => { for (const l of lists) if (l.includes(block) !== on) on ? l.push(block) : l.splice(l.indexOf(block), 1); };
   const place = {
     block, seat,
-    keep() { if (kept) return; kept = true; for (const l of lists) l.push(block); if (seats.includes(seat)) seats.splice(seats.indexOf(seat), 1); },
-    free() { if (!kept) return; kept = false; for (const l of lists) l.splice(l.indexOf(block), 1); if (seat) seats.splice(i, 0, seat); },
+    keep() { if (kept) return; kept = true; wall(true); if (seats.includes(seat)) seats.splice(seats.indexOf(seat), 1); },
+    free() { if (!kept) return; kept = false; wall(false); if (seat) seats.splice(i, 0, seat); },
+    // Up and about: you can walk there, but the seat stays theirs.
+    empty(on) { if (kept) wall(!on); },
   };
   place.keep(); return place;
 }

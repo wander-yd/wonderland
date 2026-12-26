@@ -3,8 +3,8 @@
 export default {
   // On the screen
   'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
-  '換角色': 'Character', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
-  '第一人稱': 'First person', '看到自己': 'See yourself', '起身': 'Get up', '坐下・{seat}': 'Sit · {seat}', '躺下・{seat}': 'Lie down · {seat}',
+  '換角色': 'Change character', '角色': 'Character', '視角': 'View', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
+  '第一人稱': 'First person', '起身': 'Get up', '坐下・{seat}': 'Sit · {seat}', '躺下・{seat}': 'Lie down · {seat}',
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '換佈置・{look}': 'Change to · {look}', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
   // Seats
@@ -14,7 +14,9 @@ export default {
   '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 
   // The menu
-  '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '・使用中': ' · in use', '語言': 'Language',
+  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%', '拍照、藏起所有按鈕': 'Take a picture, hide all buttons', '右下角「攝影」': '“Photo” at the bottom right', '選單「設定」的「畫面」': '“Picture” under “Settings” in the menu', '調整亮度': 'Change the brightness',
+  '設定': 'Settings', '一般': 'General', '選單高度': 'Menu height', '你現在不是 {name}，所以看不到改變。': 'You aren’t {name} right now, so you won’t see the changes.', '怎麼穿': 'Dress by', '整套': 'Outfit', '單件': 'Piece',
+  '佈置': 'Rooms', '捏角色': 'Create', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
 
   // Rooms and who is in them
   'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room',
@@ -54,8 +56,17 @@ export default {
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
   '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
+  // What everyone does, and what you do with them
+  '動作': 'Motions', '你來做動作': 'Your gestures', '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
+  '和 {name} 聊天': 'Chat with {name}', '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat',
+  '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
+  '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
+  '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
+  '活動量': 'Activity', '四處看看': 'Look around', '在屋裡走走': 'Walk about', '到窗邊看雪': 'Watch the snow', '去壁爐取暖': 'Warm up by the fire', '找其他人聊天': 'Chat with others', '跟你打招呼': 'Greet you',
+  '睡覺': 'Sleep', '趴著和坐著': 'Lie and sit', '飛來飛去': 'Fly around', '來找你': 'Visit you', '全部角色都用這個模式': 'Use this mode for everyone', '請大家回自己的位子': 'Ask everyone back to their places',
+
   // Walking, and your own model
-  '你是': 'You are', '視角': 'View', '跟在後面': 'From behind', '平面圖': 'Floor plan', '回客廳': 'Back to the living room',
+  '你是': 'You are', '跟在後面': 'From behind', '平面圖': 'Floor plan', '回客廳': 'Back to the living room',
   '上傳你的模型': 'Upload your model', '我的模型': 'My model', '正在打開「{name}」…': 'Opening “{name}”…', '身高': 'Height', '方向不對？轉 90 度': 'Facing the wrong way? Turn 90°', '移除這個模型': 'Remove this model',
   '可用 .vrm 或 .glb 檔。模型只存在這個瀏覽器，不會傳到網上，其他人看不到。': 'Takes .vrm or .glb files. The model stays in this browser. It is not sent anywhere, and nobody else can see it.',
   '{name}：{cm} 公分': '{name}: {cm} cm', '{name}：{cm} 公分。這個模型沒有認得出的人形骨架，所以會整個移動': '{name}: {cm} cm. No human skeleton was recognised in this model, so it moves as one piece',
@@ -65,14 +76,28 @@ export default {
   '不支援 KTX2 貼圖，請匯出成 PNG、JPG 或 WebP 貼圖': 'KTX2 textures aren’t supported. Please export them as PNG, JPG or WebP', '檔案裏沒有模型': 'There is no model in the file',
 
   // The guide
-  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '左手拖曳走動，右手拖曳轉視角': 'Drag on the left to walk, on the right to look around', 'WASD 走動，按住滑鼠拖曳轉視角': 'WASD to walk, hold and drag the mouse to look around', '其他操作在「選單」裏': 'Everything else is in “Menu”',
-  '選單「走動」': '“Walk” in the menu', '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右下角「選單」': '“Menu” at the bottom right', '右下角「換角色」': '“Character” at the bottom right',
-  '用自己的模型': 'Use your own model', '選單「走動」的「上傳你的模型」': '“Upload your model” under “Walk” in the menu', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
+  '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around', '選單「角色」': '“Character” in the menu', '右下角「角色」': '“Character” at the bottom right', '右下角「視角」': '“View” at the bottom right', '選單「角色」的「上傳你的模型」': '“Upload your model” under “Character” in the menu', '點右上角的平面圖': 'Tap the floor plan at the top right', '點右上角的平面圖，再點一次就打開': 'Tap the floor plan at the top right, and tap again to bring it back',
+  '你用的是': 'You are using', '鍵盤和滑鼠': 'Keyboard, mouse', '觸控': 'Touch', '其他操作在「選單」裏': 'Everything else is in “Menu”',
+  '選單「佈置」': '“Rooms” in the menu', '選單「捏角色」': '“Create” in the menu', '右下角「選單」': '“Menu” at the bottom right', 
+  '用自己的模型': 'Use your own model', '把 .vrm 或 .glb 檔拖進畫面': 'Drop a .vrm or .glb file on the page',
+  '跟我來': 'Come along', '不用跟了': 'Stop following', '和角色互動': 'With the others', '走近後按 1 揮手、2 聊天、3 擁抱或摸摸、4 叫對方跟著你': 'Walk up and press 1 to wave, 2 to chat, 3 to hug or pat, 4 to have them follow you', '走近後點「揮手」「聊天」「擁抱」「跟我來」': 'Walk up and tap “Wave”, “Chat”, “Hug” or “Come along”', '更多動作和日常模式': 'More gestures and ways of living', '選單「動作」': '“Motions” in the menu',
   '方向鍵': 'Arrow keys', '左手按住螢幕拖曳': 'Hold and drag on the left', '跑步': 'Run', '按住 Shift 走': 'Hold Shift while walking', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', 'Q、E': 'Q, E', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel', '右邊用兩指縮放': 'Pinch on the right',
-  '第一人稱、跟在後面': 'First person or from behind', '滾輪拉到最近': 'Zoom all the way in', '坐著時也能換': 'Works while seated too', '兩指拉到最近': 'Pinch all the way in', '坐著時點「第一人稱」': 'Tap “First person” while seated',
+  '第一人稱、跟在後面': 'First person or from behind', '滾輪拉到最近': 'Zoom all the way in', '兩指拉到最近': 'Pinch all the way in', 
   '坐下、躺下': 'Sit or lie down', '走近後按 F': 'Walk up to the seat and press F', '走近後點「坐下」或「躺下」': 'Walk up to the seat and tap “Sit” or “Lie down”', '直接走開': 'Just walk away', '點「起身」': 'Tap “Get up”',
   '換房間佈置': 'Change a room’s look', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前按 E': 'Press E at the butterfly picture, red ribbons or three rings by the door', '在門邊的蝴蝶畫框、紅絲帶或三個圓環前點「換佈置」': 'Tap “Change to” at the butterfly picture, red ribbons or three rings by the door',
   '在廚房冰箱前按 E': 'Press E at the kitchen fridge', '在冰箱前點「打開冰箱」': 'Tap “Open the fridge” in front of it', '換衣服': 'Change clothes', '在二樓衣帽間的衣櫃前按 E': 'Press E at the closet in the dressing room upstairs', '在二樓衣帽間的衣櫃前點「打開衣櫃」': 'Tap “Open the closet” in the dressing room upstairs',
   '打開、關閉選單': 'Open and close the menu', '打開選單': 'Open the menu',
+
+  // Posing by hand, and motions
+  '姿勢': 'Pose', '做什麼': 'What to do', '擺姿勢': 'Pose', '做動作': 'Motion', '擺誰': 'Who', '復原': 'Undo', '重做': 'Redo', '重設': 'Reset', '左右翻轉': 'Mirror', '貼地': 'To the floor', '左右同動': 'Move both sides',
+  '部位': 'Part', '頭': 'Head', '上身': 'Upper body', '全身': 'Whole body', '左手': 'Left hand', '右手': 'Right hand', '左手肘': 'Left elbow', '右手肘': 'Right elbow', '左腳': 'Left foot', '右腳': 'Right foot', '左膝': 'Left knee', '右膝': 'Right knee',
+  '左前腳': 'Left front paw', '右前腳': 'Right front paw', '左後腳': 'Left back paw', '右後腳': 'Right back paw', '尾巴中段': 'Middle of tail', '尾巴尖': 'Tip of tail',
+  '前後': 'Bend', '轉向': 'Turn', '側傾': 'Tilt', '彎曲': 'Bend', '手肘方向': 'Elbow side', '膝蓋方向': 'Knee side',
+  '存好的姿勢': 'Saved poses', '儲存現在的姿勢': 'Save this pose', '擺這個姿勢': 'Use this pose', '刪除': 'Delete', '瀏覽器存不下，關掉網頁後就會不見。': 'Your browser can’t store this, so it will be gone when you close the page.',
+  '我的動作': 'My motions', '＋ 新動作': '+ New motion', '動作 {n}': 'Motion {n}', '動作': 'Motion', '動作的名字': 'Name of the motion', '▶ 播放（{seconds} 秒）': '▶ Play ({seconds} s)', '■ 停止': '■ Stop', '一格一格的姿勢': 'Poses in order', '加一格': 'Add a pose', '往前移': 'Earlier', '往後移': 'Later', '刪除這格': 'Delete this one',
+  '{seconds} 秒': '{seconds} s', '換到這格': 'Get here in', '停留': 'Hold for', '速度': 'Speed', '循環': 'Loop', '只動上半身': 'Upper body only', '再按一次就刪除': 'Press again to delete', '刪除這個動作': 'Delete this motion',
+  '放開，回到平常的樣子': 'Let go', '這個模型沒有人的骨架，所以不能擺姿勢。': 'This model has no human skeleton, so it can’t be posed.',
+  '現成的姿勢': 'Ready poses', '現成的動作': 'Ready motions', '叉腰': 'Hands on hips', '抱胸': 'Arms folded', '思考': 'Thinking', '敬禮': 'Salute', '手放腦後': 'Hands behind head', '歡呼': 'Cheer', '張開雙手': 'Arms open', '指向前方': 'Point ahead', '害羞': 'Shy', '弓步': 'Lunge', '跳舞': 'Dance', '蹲下': 'Crouch', '單膝跪': 'On one knee', '跪坐': 'Kneel', '坐在地上': 'Sit on floor', '抱膝坐': 'Hug knees', '盤腿坐': 'Cross-legged', '躺下': 'Lie down', '托腮': 'Chin on hand', '翹腳': 'Legs crossed', '手肘撐膝': 'Lean forward', '伸直雙腿': 'Legs out', '捲起來': 'Curl up', '抬頭看': 'Look up', '舉手': 'Paw up', '滑翔': 'Glide', '搖擺舞': 'Swaying dance', '踏步舞': 'Step dance', '跳起來歡呼': 'Jump for joy', '鞠躬': 'Bow', '開合跳': 'Jumping jacks', '深蹲': 'Squats', '拍手': 'Clap', '跟著音樂搖': 'Sway to music', '晃腳': 'Swing feet', '搖尾巴': 'Wag tail', '翻筋斗': 'Somersault',
+  '擺姿勢、做動作': 'Pose, make motions', '選單「姿勢」，拖曳身上的圓點': '“Pose” in the menu, then drag the dots on the body',
 };
