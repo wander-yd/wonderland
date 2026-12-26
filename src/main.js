@@ -161,7 +161,7 @@ const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'
 const names = createNames({ box: $('names'), view, lens, world, player, people: () => life.everyone(), head: (id, v) => cast.list().find(p => p.id === id)?.body?.visible && beside.who !== id ? life.head(id, v) : null, off: () => photo.on || !!posing?.on || !!stage?.focus });
 
 const trees = createTrees(forest.group.children.filter(o => o.isInstancedMesh), scene.fog);
-const resize = () => { renderer.setPixelRatio(quality.now.res); renderer.setSize(innerWidth, innerHeight, false); lens.aspect = innerWidth / innerHeight; lens.fov = lens.aspect < 1 ? 76 : 62; 
+const resize = () => { renderer.setDrawingBufferSize(innerWidth, innerHeight, quality.now.res); lens.aspect = innerWidth / innerHeight; lens.fov = lens.aspect < 1 ? 76 : 62; 
   makeRoom(); };
 // With the menu open, the picture moves into the part of the screen that is still free: its width and height.
 const free = () => { if (!document.body.classList.contains('menu') || photo.on) return [innerWidth, innerHeight]; const b = $('menu').getBoundingClientRect(), under = menu.at === 'maker' ? 60 : 0; return b.width > innerWidth * 0.8 ? [innerWidth, b.top - under] : [b.left, innerHeight - under]; };      // under: the buttons for front, back and face
@@ -428,7 +428,7 @@ function frame(now) {
   if (!quality.due(now)) return;
   const raw = (now - last) / 1000; last = now; pace(raw * 1000);
   const dt = Math.min(0.1, Math.max(0, raw));
-  quality.frame(raw, painting); settings.frame(raw);                // painting says nothing about the speed
+  quality.frame(raw, painting, clear.moving); settings.frame(raw);                // painting says nothing about the speed
   step(dt); draw();
   painting = keepPainting(breathe);
 }
