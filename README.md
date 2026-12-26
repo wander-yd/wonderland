@@ -1,6 +1,61 @@
-# Wonderland
+# Wonderland 雪地木屋
 
-A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by the fire, at a window, or lie down.
+A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by the fire, at a window, or lie down. The introduction and the guides are in Traditional Chinese; the developer notes further down are in English.
+
+一間可以走進去的 3D 木屋，用瀏覽器打開就能玩。你可以扮演住在裏面的角色，坐下、換衣服、捏角色、擺姿勢、換房間佈置。
+
+**想看懂或自己改，從這兩份開始：**
+
+- [程式怎麼運作，想改什麼開哪個檔](docs/guide.md)：整間屋子的講解、改壞了怎麼還原、怎麼找出錯的地方、怎麼看測試。
+- [素材在哪裏，怎麼換成自己的](docs/assets.md)：模型、貼圖、聲音、動作、字型，以及每一種的來源和授權。
+
+## 打開來玩
+
+這個專案沒有「編譯」這一步，存檔後重新整理網頁就會看到修改。只是不能直接雙擊 `index.html`，瀏覽器不准那樣載入模型，要先開一個小伺服器。
+
+1. 下載整個專案：在 GitHub 頁面按 Code，再按 Download ZIP，然後解壓縮。會用 git 的話，用 `git clone`。
+2. 安裝 [Python](https://www.python.org/downloads/)。
+3. 在專案資料夾裏開終端機，輸入 `python3 -m http.server 8080`。Windows 通常是 `py -m http.server 8080`。
+4. 用瀏覽器打開 http://localhost:8080 。要停止，就在終端機按 Ctrl+C。
+
+## 測試
+
+測試需要 [Node.js](https://nodejs.org/)，不用另外安裝套件。
+
+| 指令 | 做什麼 |
+|---|---|
+| `npm test` | 跑全部測試：每個房間走一遍、每個座位坐一次、每個角色動一動 |
+| `node tests/words.mjs` | 只跑一個測試，這個是檢查文字有沒有漏翻譯 |
+| `npm run bake` | 重新計算燈光，約四分鐘。改了牆、家具位置或燈之後要跑 |
+
+測試失敗時怎麼讀，寫在[講解的這一節](docs/guide.md#怎麼看測試的錯誤)。
+
+## 資料夾地圖
+
+| 位置 | 裏面是什麼 |
+|---|---|
+| `index.html` | 網頁本身，按鈕的樣子和版面也在這裏 |
+| `src/main.js` | 把所有零件接在一起，每一格畫面都從這裏開始 |
+| `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
+| `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
+| `src/room/` `src/daisy/` `src/meta/` `src/game/` | 四個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室） |
+| `src/kitchen/` `src/festive/` `src/lamps/` | 廚房、節日裝飾、開關燈 |
+| `src/maker/` `src/bases/` | 捏角色、三個素體 |
+| `src/wardrobe/` | 衣服 |
+| `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
+| `src/guest/` | 玩家上傳自己的模型 |
+| `src/finish/` | 頭髮、皮膚、布料的質感 |
+| `src/words.js` `src/words/` | 介面文字和翻譯 |
+| `sounds/` | 聲音，以及它們的來源 |
+| `tests/` `tools/` | 測試；產生燈光、預覽圖等的小工具 |
+| `apps/` | 把同一間屋子包成 Android 和 Windows 程式 |
+| `vendor/` | 別人寫的程式庫（three.js、three-vrm），不要改 |
+
+## 授權
+
+這個專案目前沒有整體的授權條款，所以公開看得到不代表可以隨意拿去用。用到的外部素材和程式庫各有自己的授權，列在 [docs/assets.md](docs/assets.md)。
+
+## Developer notes
 
 - `src/layout.js` describes the house once, in metres. Walls, collision, camera blocking, furniture, lamps and the map all come from it.
 - `src/world.js` turns the layout into plain blocks. `src/player.js` and `src/camera.js` use them for walking and looking.
@@ -12,6 +67,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 - `src/sound.js` plays the fire, the wind and your steps, depending on where you are. Sources and licences are in `sounds/credits.txt`.
 - `src/menu.js` is the one menu for everything that can be switched. Add a row from anywhere with `menu.add({ tab, kind, zh, get, set })`; the kinds are listed at the top of the file. `TABS` there is the list of tabs, with an icon from `src/icons.js`; a tab may hold several pages. A row goes in the page, or stays at its top (`place: 'head'`), on the picture (`'stage'`) or beside the title (`'status'`). On a phone held upright the menu is a sheet that can be dragged to three heights; everything else on the picture must stay clear of it (`node tools/menu.cjs [folder]` checks that on four screens, and takes pictures). `src/settings.js` adds the picture and sound pages, `src/guide.js` the guide to the controls. Update the guide when a control changes.
 - `src/words.js` puts everything people read in the language they chose (選單 > 設定 > 一般). The code is written in Traditional Chinese, and the Chinese sentence is the key: `t('坐下')`, or `t('{name}：{cm} 公分', { name, cm })` with values. Menu rows are translated by the menu itself. English is in `src/words/en.js`; for another language add a file like it and a line in `LANGUAGES`. A first visit follows the browser's language, `?lang=en` or `?lang=zh-Hant` picks one, and `?still` stays Chinese for the tests. `node tests/words.mjs` lists every sentence that has no translation yet.
+- `src/clear.js` fades the buttons, the floor plan and the name of the room while you walk or look round, and brings them back when you stop or tap (選單 > 設定 > 一般: 自動, 一直顯示, 隱藏). Something new on the picture that is not needed on the way joins that rule at the end of the styles in `index.html`.
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/stage.js` is the camera while the character creator is open: it looks for a clear side, turns you towards it and keeps what is being changed in the part of the screen that the menu leaves free.
 - `src/quality.js` holds the performance modes and remembers the choice. Anything that can be drawn in less detail follows it with `quality.follow(level => ...)`: 'high', 'medium' or 'low'. `src/detail.js` leaves out trees that are out of sight and makes lighter shapes.
@@ -111,6 +167,8 @@ Space jumps, X crouches and Z lies face down; X or Z again stands up. On a touch
 - Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.
 
 Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
+
+The website, the APK and the EXE share one version number: `version` in `package.json`. A new feature raises the middle number, a small fix the last. [CHANGELOG.md](CHANGELOG.md) says what is new in each.
 
 ## Android and Windows apps
 
