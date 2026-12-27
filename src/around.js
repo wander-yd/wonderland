@@ -9,6 +9,7 @@
 //
 // Everything is worked out for one point of the body a few times a second, and the materials only add it up. So it costs next to nothing.
 import * as THREE from 'three';
+import { shades } from './painted.js';
 
 // Change these to taste. SIDES: how different the sides are, 0 to 1. RIM: how bright the edge gets against the light. LINE: how much light the outline takes.
 // STEPS: from how much light on a side becomes brighter, and by how much. DARK: how much darker the side without light is. EDGE: how soft the steps are.
@@ -34,7 +35,7 @@ export function bathe(s, sun, { rim = true, face = false } = {}) {
   s.uniforms.side = sides(sun); s.uniforms.plainly = { value: face ? 1 : 0 };
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat3 side; uniform float plainly;')
     .replace('#include <opaque_fragment>', `{ vec3 g = side * N; float l = dot(g, vec3(0.3, 0.59, 0.11)), step3 = ${STEPS.map(([at, by]) => `${by.toFixed(2)} * smoothstep(${(at - EDGE).toFixed(3)}, ${(at + EDGE).toFixed(3)}, l)`).join(' + ')} - ${DARK.toFixed(2)};
-  g = mix(step3, l * 0.6, plainly) + (g - l) * mix(1.0, 0.5, plainly); outgoingLight *= 1.0 + ${SIDES.toFixed(2)} * g;` + (rim ? `
+  g = mix(step3, l * 0.6, plainly) + (g - l) * mix(1.0, 0.5, plainly); outgoingLight *= (1.0 + ${SIDES.toFixed(2)} * g) * ${shades('l', 'plainly')};` + (rim ? `
   vec3 eye = normalize(vE); float edge = 1.0 - abs(dot(N, eye)); outgoingLight += (outgoingLight + 0.04 * diffuse) * max(side * (0.6 * N - eye), 0.0) * smoothstep(0.62, 0.74, edge) * ${RIM.toFixed(2)};` : '') + ' }\n#include <opaque_fragment>');
 }
 // The drawn outline keeps its colour and takes a little of the light too: lighter and warmer towards the fire, darker on the other side.

@@ -29,6 +29,7 @@ export default {
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
   '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
   '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '霧': 'Fog', '換時間和天氣': 'Change the time and weather',
+  '畫風': 'Painting style', '柔光': 'Soft light', '油畫筆觸': 'Brush strokes', '整間屋子像用油畫筆畫的，火和燈旁邊有一點光暈。筆觸要幾秒才畫好。': 'The whole house looks painted with a brush, with a little glow round the fire and the lamps. The strokes take a few seconds.',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
   '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '去遊戲室玩': 'Play in the game room', '回自己的房間': 'Spend time in their own room',
