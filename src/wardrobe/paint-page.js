@@ -10,7 +10,7 @@ import { change } from './pieces.js';
 import { PRINTS, tile } from './prints.js';
 
 // 可以改：衣服的預設顏色。加一個就是加一組 [色碼, 名字]，名字的英文要加到 src/words/en.js。
-const CLOTHS = [['', '原本的'], ['#f3ede3', '米白'], ['#2f2d36', '黑'], ['#8b8791', '灰'], ['#2f3f63', '深藍'], ['#6f93bd', '藍'], ['#4d7a6a', '綠'], ['#a3ad7f', '橄欖'], ['#d8b45f', '芥末黃'], ['#b9714c', '磚橘'], ['#8e3b4c', '酒紅'], ['#d795a8', '粉'], ['#80709f', '紫'], ['#7a5a45', '棕']];
+const CLOTHS = [['', '原本的顏色'], ['#f3ede3', '米白'], ['#2f2d36', '黑'], ['#8b8791', '灰'], ['#2f3f63', '深藍'], ['#6f93bd', '藍'], ['#4d7a6a', '綠'], ['#a3ad7f', '橄欖'], ['#d8b45f', '芥末黃'], ['#b9714c', '磚橘'], ['#8e3b4c', '酒紅'], ['#d795a8', '粉'], ['#80709f', '紫'], ['#7a5a45', '棕']];
 const cards = new Map();
 // A small card of a pattern, in the colours it would have on the piece.
 function card(id, cloth, ink) { const key = [id, cloth, ink].join(); if (!cards.has(key)) { const c = document.createElement('canvas'); c.width = c.height = 180; const g = c.getContext('2d'); if (id) { const one = tile(id), n = document.createElement('canvas'); n.width = n.height = 256; const q = n.getContext('2d'); q.drawImage(one, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = ink ?? PRINTS[id].ink; q.fillRect(0, 0, 256, 256); g.fillStyle = cloth; g.fillRect(0, 0, 180, 180); const s = PRINTS[id].size > 0.07 ? 120 : 60; for (let x = 0; x < 180; x += s) for (let y = 0; y < 180; y += s) g.drawImage(n, x, y, s, s); } else { g.fillStyle = '#e9e1d6'; g.fillRect(0, 0, 180, 180); g.strokeStyle = '#a79c90'; g.lineWidth = 6; g.beginPath(); g.arc(90, 90, 34, 0, 7); g.moveTo(66, 114); g.lineTo(114, 66); g.stroke(); } if (cards.size > 200) cards.clear(); cards.set(key, c.toDataURL()); } return cards.get(key); }
@@ -18,7 +18,7 @@ function card(id, cloth, ink) { const key = [id, cloth, ink].join(); if (!cards.
 export function addPaint({ menu, now, apart, choice, at, show, closet, paint, homes, put }) {
   const add = row => menu.add({ tab: 'paint', ...row }), worn = () => apart() ? SLOTS.filter(s => choice()[s.id]) : [], slot = () => worn().some(s => s.id === at()) ? at() : worn()[0]?.id, get = k => choice().paint?.[slot() + k], set = (k, v) => paint({ [slot() + k]: v || undefined }), on = () => !!slot(), printed = () => on() && PRINTED.has(slot());
   add({ kind: 'pick', strip: true, bare: true, zh: '哪一件', when: on, options: () => worn().map(s => [s.id, s.zh]), get: slot, set: show });
-  const own = () => closet()?.coloursIn(slot()) ?? [], base = () => get('') ?? (own()[0] ? '#' + new Color(...own()[0].rgb).getHexString() : '#7f6f86');
+  const own = () => { const c = closet(), id = choice()[slot()]; if (menu.isOpen && menu.at === 'paint') c?.look(id).then(news => news && menu.refresh()).catch(e => console.warn(e)); return c?.coloursIn(slot(), id) ?? []; }, base = () => get('') ?? (own()[0] ? '#' + new Color(...own()[0].rgb).getHexString() : '#7f6f86');
   const second = () => own().filter(c => c.area >= SHOWN).length > 1;
   add({ kind: 'colours', zh: '顏色', options: CLOTHS, when: on, get: () => get('') ?? '', set: v => set('', v) });
   add({ kind: 'colours', zh: '第二個顏色', options: CLOTHS, when: () => on() && second(), get: () => get('.second') ?? '', set: v => set('.second', v) });

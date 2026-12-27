@@ -40,6 +40,7 @@ function stuff(o, map, sun, deep) {                                       // fla
   m.customProgramCacheKey = () => `cloth${edge}${o.soft ?? 0.06}${o.under ?? 0}/${o.puff ?? 0}`; return m;
 }
 const KEEPS = new Set(['toy', 'metal']);      // parts that are not cloth keep their colours
+const SMALL = { fur: 0.2 };                     // loose tufts have far more surface than one sees
 const INK = new Set(['ink']), UNDER = 'under';
 
 export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fig.sun }) {
@@ -88,7 +89,7 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
       if (o.skin && !o.look) Object.assign(o, { color: skin, shade: [0.90, 0.76, 0.72], edge: -0.15 });
       const slot = o.slot, zone = o.zone, paper = plain => cloth({ color: o.color, round: o.cut.round, long: o.cut.long, ...o.paper, seed: o.seed ?? list.length + 1, draw: o.draw, plain }), deep = deepOf(key, o.skin && slot === 'shoes' ? 'bare' : slot ?? zone), map = o.texture ? o.texture : o.look ? o.map ? await picture(o.map) : null : o.draw ? drawing(o, () => paper(false)) : null;
       const m = o.look ? drawn(o, map, sun, skin, deep) : stuff(o, map, sun, deep), s = hang(dress(new THREE.BufferGeometry(), o.cut), m, zone ? 'under' : 'cloth'), line = o.look ? o.look.line ?? 0 : o.line ?? 0.0017, far = o.look ? o.look.push ?? o.look.sink ?? 0 : o.under ?? 0;
-      Object.assign(s.userData, { slot, zone, far, deep, skin: !!o.skin }); if (o.look?.alpha) s.renderOrder = 1; const own = m.color.clone(); fig.finish?.add(s, o, id); list.push({ s, own, m, slot, zone, ...(slot && !o.skin && !KEEPS.has(o.name) && { dye: dyeable(m, own), figured: map?.userData.figured && { map, plain: () => { const k = map.userData; return k.plain ??= paper(true); } } }) });      // after the finish, which reads the material's key once
+      Object.assign(s.userData, { slot, zone, far, deep, skin: !!o.skin }); if (o.look?.alpha) s.renderOrder = 1; const own = m.color.clone(); fig.finish?.add(s, o, id); list.push({ s, own, m, slot, zone, ...(slot && !o.skin && !KEEPS.has(o.name) && { dye: dyeable(m, own), share: SMALL[o.name], figured: map?.userData.figured && { map, plain: () => { const k = map.userData; return k.plain ??= paper(true); } } }) });      // after the finish, which reads the material's key once
       if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.uniforms.deep = deep; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float deep;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)} * ${REACH};`).replace('#include <project_vertex>', '#include <project_vertex>' + push(far)); inked(q, sun); }; e.customProgramCacheKey = () => key; list.push({ s: hang(s.geometry, e, zone ? 'underhem' : 'hem'), own: e.color.clone(), m: e, ink: true, slot, zone }); }
     }
     if (outfits[id]?.gloves) list.push(...glove(outfits[id].gloves).filter(o => !only || o.slot === only)); return list;
@@ -98,7 +99,7 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
     if (!bare) strip(); const list = [];
     for (const side of 'LR') for (const m of first) { const i = grips.get(m); if (!i) continue; const g = m.geometry, j = g.attributes.skinIndex, w = g.attributes.skinWeight, ok = v => { for (let c = 0, most = 0, at = 0; c < 4; c++) { if (w.getComponent(v, c) > most) { most = w.getComponent(v, c); at = c; } if (c === 3) { const n = skeleton.bones[j.getComponent(v, at)].name; return /^(hand|finger|thumb|lowerArm)/.test(n) && (g.attributes.position.getX(v) > 0) === (side === 'L'); } } }, a = (i === true ? whole.get(m) : i).array, idx = []; for (let t = 0; t < a.length; t += 3) if (ok(a[t]) && ok(a[t + 1]) && ok(a[t + 2])) idx.push(a[t], a[t + 1], a[t + 2]); if (!idx.length) continue;
       const h = new THREE.BufferGeometry(); for (const n of ['position', 'normal', 'skinIndex', 'skinWeight']) h.setAttribute(n, g.attributes[n]); h.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
-      const cloth = stuff({ color, puff: puff * k, ...(!puff && { shade: [0.90, 0.76, 0.72], edge: -0.15 }) }, null, sun, { value: 0 }); if (puff) { cloth.polygonOffset = true; cloth.polygonOffsetFactor = -1; cloth.polygonOffsetUnits = -40; } list.push({ s: hang(h, cloth, puff ? 'cloth' : 'hand'), own: cloth.color.clone(), m: cloth, slot: 'hand' + side, from: m, ...(puff && { dye: dyeable(cloth, cloth.color.clone()) }) }); }
+      const cloth = stuff({ color, puff: puff * k, ...(!puff && { shade: [0.90, 0.76, 0.72], edge: -0.15 }) }, null, sun, { value: 0 }); if (puff) { cloth.polygonOffset = true; cloth.polygonOffsetFactor = -1; cloth.polygonOffsetUnits = -40; } list.push({ s: hang(h, cloth, puff ? 'cloth' : 'hand'), own: cloth.color.clone(), m: cloth, slot: 'hand' + side, from: m, ...(puff && { dye: dyeable(cloth, cloth.color.clone(), true) }) }); }
     return list;
   }
   // worn: null for a whole outfit, or which outfit each slot comes from.
@@ -114,11 +115,13 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
   }
   // Colours and patterns (dye.js). The colours a piece is made of are read once, and how a pattern lies on it when it first gets one.
   const seen = new Map(), names = () => skeleton.bones.map(b => b.name);
-  function coloursIn(slot) { const key = worn?.[slot]; if (!key) return []; const k = key + '/' + slot; if (!seen.has(k)) seen.set(k, coloursOf(sets.get(key).filter(o => o.dye && o.slot === slot))); return seen.get(k); }
+  function coloursIn(slot, id) { const key = worn?.[slot] ?? id; if (!sets.has(key)) return []; const k = key.split('@')[0] + '/' + slot; if (!seen.has(k)) seen.set(k, coloursOf(sets.get(key).filter(o => o.dye && o.slot === slot))); return seen.get(k); }
+  // The same before anything is worn piece by piece: makes the piece ready, so that its colours can be shown. Resolves to true if there is something new.
+  async function look(id) { if (sets.has(id) || !outfits[id]) return false; await get(id); show(); paint(); return true; }
   function paint() {
     for (const [key, l] of sets) for (const o of l) if (o.dye) {
       const p = worn && worn[o.slot] === key ? asked?.paint : null, c = p && { main: p[o.slot], second: p[o.slot + '.second'], print: p[o.slot + '.print'], ink: p[o.slot + '.ink'], big: p[o.slot + '.big'], turn: p[o.slot + '.turn'] };
-      if (c?.print && !o.s.geometry.attributes.wrap) { const g = o.s.geometry; layOut(g, B, k, names(), !!outfits[key.split('@')[0]]?.shape?.[o.slot]?.legs || o.slot === 'legs'); }
+      if (c?.print && !o.s.geometry.attributes.wrap) { const { shape: all, brought } = outfits[key.split('@')[0]] ?? {}, shape = all?.[o.slot]; layOut(l.filter(q => q.dye && q.slot === o.slot).map(q => q.s.geometry), B, k, names(), { legs: !!shape?.legs || o.slot === 'legs', arms: !!brought || !shape || !!shape.arm }); }
       o.dye.set(c ? coloursIn(o.slot) : [], c); if (o.figured) { const map = c?.print ? o.figured.plain() : o.figured.map; if (map !== o.m.map) o.m.map = map; }
     }
   }
@@ -137,13 +140,13 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
     show(); paint(); fig.setLight(light); for (const key of [...sets.keys()]) if (key.includes('@') && !(worn && Object.values(worn).includes(key))) forget(key); return true;
   }
   // Forgets an outfit, for clothes that are taken out of the closet. Nobody may be wearing it.
-  const forget = key => { for (const { s, m } of sets.get(key) ?? []) { fig.finish?.drop(s); s.removeFromParent(); s.geometry.dispose(); m.dispose(); } sets.delete(key); for (const k of [...deeps.keys()]) if (k.startsWith(key + '/')) deeps.delete(k); for (const k of [...seen.keys()]) if (k.startsWith(key + '/')) seen.delete(k); };
-  function drop(id) { for (const key of [...sets.keys()]) if (key.split('@')[0] === id) forget(key); cuts.delete(id); }
+  const forget = key => { for (const { s, m } of sets.get(key) ?? []) { fig.finish?.drop(s); s.removeFromParent(); s.geometry.dispose(); m.dispose(); } sets.delete(key); for (const k of [...deeps.keys()]) if (k.startsWith(key + '/')) deeps.delete(k); };
+  function drop(id) { for (const k of [...seen.keys()]) if (k.startsWith(id + '/')) seen.delete(k); for (const key of [...sets.keys()]) if (key.split('@')[0] === id) forget(key); cuts.delete(id); }
   // The meshes of the piece worn in a slot, to draw something round it.
   const meshesOf = slot => worn?.[slot] ? sets.get(worn[slot]).filter(o => o.slot === slot && !o.ink).map(o => o.s) : [];
   const lit = fig.setLight; fig.setLight = c => { light.copy(c); lit(c); for (const l of lists()) for (const { own, m } of l) m.color.copy(own).multiply(c); };
   // folded: 0 standing, 1 sitting. calm: 0 keeps still.
   const update = (dt, folded = 0, calm = 1) => { const id = worn ? worn.back : now; if (id && id !== own) sets.get(id)?.moves?.update(dt, 0.18 + 0.82 * folded, level === 'high' ? calm : 0); };
   const thick = id => outfits[id?.split('@')[0]]?.room ?? 0;
-  return { wear, drop, update, meshesOf, coloursIn, detail(l) { level = l; show(); fig.finish?.detail(l); }, get wears() { return worn ? structuredClone(asked) : now; }, get room() { return now === own ? 0 : (worn ? Math.max(0, ...['outer', 'top', 'neck'].map(s => thick(worn[s]))) : thick(now)) * k; }, get own() { return now === own; }, body: B, scale: k };
+  return { wear, drop, update, meshesOf, coloursIn, look, detail(l) { level = l; show(); fig.finish?.detail(l); }, get wears() { return worn ? structuredClone(asked) : now; }, get room() { return now === own ? 0 : (worn ? Math.max(0, ...['outer', 'top', 'neck'].map(s => thick(worn[s]))) : thick(now)) * k; }, get own() { return now === own; }, body: B, scale: k };
 }

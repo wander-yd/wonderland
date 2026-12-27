@@ -34,12 +34,12 @@ function reader(map) {
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data, lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const f = (u, v) => { const x = ((Math.floor(u * N) % N) + N) % N, y = clamp(Math.floor(v * N), 0, N - 1), i = (y * N + x) * 4; return d[i + 3] < 100 ? null : [lin(d[i]), lin(d[i + 1]), lin(d[i + 2])]; }; small.set(im, f); return f;
 }
-// The colours a piece is made of, the largest first: [{ rgb, lab, area }], shares of its surface. parts: [{ s: mesh, own: its flat colour }].
+// The colours a piece is made of, the largest first: [{ rgb, lab, area }], shares of its surface. parts: [{ s: mesh, own: its flat colour, share: how much its surface counts }].
 export function coloursOf(parts) {
-  const all = []; for (const { s, own } of parts) {
-    const { position: P, uv: U, color: C } = s.geometry.attributes, I = s.geometry.index, read = reader(s.material.map), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const all = []; for (const { s, own, share = 1 } of parts) {
+    const { position: P, uv: U, color: C } = s.geometry.attributes, I = s.geometry.index, read = reader(s.material.map), flip = s.material.map?.flipY, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (let i = 0; i < I.count; i += 3) { const [x, y, z] = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; a.fromBufferAttribute(P, x); b.fromBufferAttribute(P, y).sub(a); c.fromBufferAttribute(P, z).sub(a); const area = b.cross(c).length(); if (!(area > 0)) continue;
-      const m = read ? read((U.getX(x) + U.getX(y) + U.getX(z)) / 3, (U.getY(x) + U.getY(y) + U.getY(z)) / 3) : [1, 1, 1]; if (!m) continue; const col = s.material.vertexColors && C ? [C.getX(x), C.getY(x), C.getZ(x)] : [1, 1, 1], rgb = [own.r, own.g, own.b].map((v, k) => v * m[k] * col[k]); all.push({ rgb, lab: lab(rgb), area }); }
+      const m = read ? read((U.getX(x) + U.getX(y) + U.getX(z)) / 3, flip ? 1 - (U.getY(x) + U.getY(y) + U.getY(z)) / 3 : (U.getY(x) + U.getY(y) + U.getY(z)) / 3) : [1, 1, 1]; if (!m) continue; const col = s.material.vertexColors && C ? [C.getX(x), C.getY(x), C.getZ(x)] : [1, 1, 1], rgb = [own.r, own.g, own.b].map((v, k) => v * m[k] * col[k]); all.push({ rgb, lab: lab(rgb), area: area * share }); }
   }
   if (!all.length) return []; let sum = 0; for (const q of all) sum += q.area;
   // Gathered into a few colours: first by nearness, then each to the middle of what it gathered.
@@ -55,9 +55,20 @@ export function coloursOf(parts) {
 
 // Where each corner lies on the cloth, in metres: round the body, an arm or a leg, and along it. Written as (side, front, along, radius); the shader takes the angle.
 // B: the measured body, k: its scale, legs: two legs instead of a skirt.
-export function layOut(g, B, k, names, legs) {
+// gs: the parts of one piece, laid out together so that a pattern goes on from one to the next. arms: it has sleeves; a cape has none and hangs from the body.
+export function layOut(gs, B, k, names, { legs, arms }) {
+  const parts = gs.map(g => spread(g, B, k, names, legs, arms));
+  for (let t = 0; t < 5; t++) { const mid = c => { const v = parts.flatMap(({ out, box }) => box[t].map(i => Math.abs(out[i * 4 + c]))).sort((a, b) => a - b); return Math.max(0.012, v[Math.floor(v.length * 0.9)] ?? 0); }, a = mid(0), b = mid(1); for (const { out, box } of parts) for (const i of box[t]) { out[i * 4] /= Math.sqrt(a); out[i * 4 + 1] /= Math.sqrt(b); out[i * 4 + 3] = Math.sqrt(a * b); } }
+  // Trousers are laid out as they are sewn: each half from its outer seam to the middle of the front and of the back, round the hips above and round the leg below.
+  if (legs) parts.forEach(({ out, box }, g) => { const Q = gs[g].attributes.position; for (const t of [3, 4]) for (const i of box[t]) {
+    const s = t === 3 ? 1 : -1, R = out[i * 4 + 3], y = Q.getY(i) / k, up = smoothstep(B.thigh[1] - 0.11, B.thigh[1] + 0.02, y), seam = a => { const d = a - s * Math.PI / 2; return Math.atan2(Math.sin(d), Math.cos(d)); }; let a = seam(Math.atan2(out[i * 4], out[i * 4 + 1]));
+    if (up > 0) { const [w, f, b] = B.wide(y), d = (f - b) / 2, hip = seam(Math.atan2(Q.getX(i) / k / Math.sqrt(w), Q.getZ(i) / k / Math.sqrt(d))) * Math.sqrt(w * d) / R; a = mix(a, clamp(hip, -3.1, 3.1), up); } out[i * 4] = Math.sin(a); out[i * 4 + 1] = Math.cos(a);
+  } });
+  parts.forEach(({ out }, i) => gs[i].setAttribute('wrap', new THREE.BufferAttribute(out, 4)));
+}
+function spread(g, B, k, names, legs, arms) {
   const P = g.attributes.position, J = g.attributes.skinIndex, W = g.attributes.skinWeight, n = P.count, main = i => { let b = 0; for (let c = 1; c < 4; c++) if (W.getComponent(i, c) > W.getComponent(i, b)) b = c; return names[J.getComponent(i, b)]; };
-  const joint = b => B.J(b), kind = new Uint8Array(n); for (let i = 0; i < n; i++) { const x = P.getX(i), b = main(i); kind[i] = /^(upperArm|lowerArm|hand|finger|thumb)/.test(b) ? (x > 0 ? 1 : 2) : legs || /^(foot|toe)/.test(b) ? (x > 0 ? 3 : 4) : 0; }
+  const joint = b => B.J(b), kind = new Uint8Array(n); for (let i = 0; i < n; i++) { const x = P.getX(i), b = main(i); kind[i] = arms && /^(upperArm|lowerArm|hand|finger|thumb)/.test(b) ? (x > 0 ? 1 : 2) : legs || /^(foot|toe)/.test(b) ? (x > 0 ? 3 : 4) : 0; }
   // A triangle belongs to one of them; corners on the border are doubled.
   const old = Array.from(g.index.array), from = Array.from({ length: n }, (_, i) => i), of = Array.from(kind), twin = new Map(); for (let t = 0; t < old.length; t += 3) { const [a, b, c] = [kind[old[t]], kind[old[t + 1]], kind[old[t + 2]]]; if (a === b && b === c) continue; const m = b === c ? b : a; for (let q = t; q < t + 3; q++) { const v = old[q]; if (kind[v] === m) continue; const key = v * 8 + m; if (!twin.has(key)) { twin.set(key, from.length); from.push(v); of.push(m); } old[q] = twin.get(key); } }
   if (from.length > n) { for (const name of Object.keys(g.attributes)) { const a = g.attributes[name], s = a.itemSize, out = new a.array.constructor(from.length * s); for (let i = 0; i < from.length; i++) for (let c = 0; c < s; c++) out[i * s + c] = a.array[from[i] * s + c]; g.setAttribute(name, new THREE.BufferAttribute(out, s, a.normalized)); } g.setIndex(new THREE.BufferAttribute(new Uint32Array(old), 1)); }
@@ -67,19 +78,14 @@ export function layOut(g, B, k, names, legs) {
     if (t) { const L = line[t > 2 ? 1 : 0], s = t % 2 ? 1 : -1, q = [p[0] * s, p[1], p[2]]; if (t > 2) { const y0 = q[1] > L[1][1] ? 0 : 1, a = L[y0], b = L[y0 + 1], f = clamp((a[1] - q[1]) / (a[1] - b[1])); x = q[0] - (a[0] + (b[0] - a[0]) * f); z = q[2] - (a[2] + (b[2] - a[2]) * f); x *= s; } else { let best = 9, gone = 0; for (let j = 0; j < 2; j++) { const a = L[j], d = L[j + 1].map((v, c) => v - a[c]), l = Math.hypot(...d), u = d.map(v => v / l), w = q.map((v, c) => v - a[c]); let h = w[0] * u[0] + w[1] * u[1] + w[2] * u[2]; h = clamp(h, j ? 0 : -1, j ? 1 : l); const r = w.map((v, c) => v - u[c] * h), e = Math.hypot(...r); if (e < best) { best = e; const o = Math.hypot(u[0], u[1]), side = [-u[1] / o, u[0] / o, 0]; x = (r[0] * side[0] + r[1] * side[1]) * s; z = r[2]; y = gone + h; } gone += l; } } }
     out.set([x, z, y, 0], i * 4); box[t].push(i);
   }
-  for (const l of box) { if (!l.length) continue; const mid = c => { const v = l.map(i => Math.abs(out[i * 4 + c])).sort((a, b) => a - b); return Math.max(0.012, v[Math.floor(v.length * 0.9)]); }, a = mid(0), b = mid(1); for (const i of l) { out[i * 4] /= Math.sqrt(a); out[i * 4 + 1] /= Math.sqrt(b); out[i * 4 + 3] = Math.sqrt(a * b); } }
-  // Trousers are laid out as they are sewn: each half from its outer seam to the middle of the front and of the back, round the hips above and round the leg below.
-  if (legs) for (const t of [3, 4]) for (const i of box[t]) {
-    const s = t === 3 ? 1 : -1, R = out[i * 4 + 3], y = Q.getY(i) / k, up = smoothstep(B.thigh[1] - 0.11, B.thigh[1] + 0.02, y), seam = a => { const d = a - s * Math.PI / 2; return Math.atan2(Math.sin(d), Math.cos(d)); }; let a = seam(Math.atan2(out[i * 4], out[i * 4 + 1]));
-    if (up > 0) { const [w, f, b] = B.wide(y), d = (f - b) / 2, hip = seam(Math.atan2(Q.getX(i) / k / Math.sqrt(w), Q.getZ(i) / k / Math.sqrt(d))) * Math.sqrt(w * d) / R; a = mix(a, clamp(hip, -3.1, 3.1), up); } out[i * 4] = Math.sin(a); out[i * 4 + 1] = Math.cos(a);
-  }
-  g.setAttribute('wrap', new THREE.BufferAttribute(out, 4));
+  return { out, box };
 }
 
 const lin = h => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
 const luma = q => q[0] * 0.2126 + q[1] * 0.7152 + q[2] * 0.0722;
 // Makes a material able to take colours. own: its flat colour. Returns { set(colours, choice) }: choice null puts the cloth back as it was made.
-export function dyeable(m, own) {
+// flat: it has one colour without folds, so it takes the chosen one as it is.
+export function dyeable(m, own, flat = false) {
   let on = 0; const u = { was: { value: Array.from({ length: 4 }, () => new THREE.Vector4(9, 9, 9, 1)) }, to1: { value: new THREE.Vector4() }, to2: { value: new THREE.Vector4() }, rest: { value: [0, 1].map(() => new THREE.Vector4()) }, print: { value: null }, ink: { value: new THREE.Vector4() }, lay: { value: new THREE.Vector3(0.08, 1, 0) }, flat0: { value: new THREE.Vector3(Math.max(own.r, 0.002), Math.max(own.g, 0.002), Math.max(own.b, 0.002)) } };
   const first = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
@@ -87,12 +93,14 @@ export function dyeable(m, own) {
     if (on > 1) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wrap; varying vec4 vWrap;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWrap = wrap;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 dye_was[4], dye_rest[2], dye_to1, dye_to2, dye_ink; uniform vec3 dye_lay, dye_flat0; uniform sampler2D dye_print; ${on > 1 ? 'varying vec4 vWrap;' : ''}\n${LAB}
       vec3 dyed(vec3 to, float k) { k = pow(clamp(k, 0.12, 2.4), 0.8); return min(to * k + max(0.0, k - 1.0) * 0.12, vec3(1.0)); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 lit = diffuse / dye_flat0, raw = diffuseColor.rgb / max(lit, vec3(1e-4)), q = dyeLab(raw); vec4 near; for (int i = 0; i < 4; i++) near[i] = 1.0 / (pow(distance(q, dye_was[i].xyz), 6.0) + 1e-8);
-        near /= near.x + near.y + near.z + near.w; float l = dot(raw, vec3(0.2126, 0.7152, 0.0722)); vec3 one = raw, two = raw; float k = l / dye_was[0].w; if (dye_to1.w > 0.0) one = dyed(dye_to1.rgb, k); if (dye_to2.w > 0.0) two = dyed(dye_to2.rgb, l / dye_was[1].w);` + (on > 1 ? `
+      .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 back; { vec3 lit = diffuse / dye_flat0, raw = diffuseColor.rgb / max(lit, vec3(1e-4)), q = dyeLab(raw); vec4 near; for (int i = 0; i < 4; i++) near[i] = 1.0 / (pow(distance(q, dye_was[i].xyz), 6.0) + 1e-8);
+        near /= near.x + near.y + near.z + near.w; float l = dot(raw, vec3(0.2126, 0.7152, 0.0722)); vec3 one = raw, two = raw; float k = ${flat ? '1.0' : 'l / dye_was[0].w'}; back = dye_to1.w > 0.0 ? dye_to1.rgb * 0.42 * lit : vec3(-1.0); if (dye_to1.w > 0.0) one = dyed(dye_to1.rgb, k); if (dye_to2.w > 0.0) two = dyed(dye_to2.rgb, l / dye_was[1].w);` + (on > 1 ? `
         float R = vWrap.w, turn = atan(vWrap.x, vWrap.y), c1 = cos(dye_lay.z), s1 = sin(dye_lay.z); vec2 a = vec2(turn * R, vWrap.z); if (abs(s1) < 0.001) a.x *= max(1.0, floor(6.2832 * R / dye_lay.x + 0.5)) * dye_lay.x / (6.2832 * R);
         vec2 dx = dFdx(vWrap.xy), dy = dFdy(vWrap.xy); float r2 = max(dot(vWrap.xy, vWrap.xy), 1e-5); vec2 gx = vec2((vWrap.y * dx.x - vWrap.x * dx.y) / r2 * R, dFdx(vWrap.z)), gy = vec2((vWrap.y * dy.x - vWrap.x * dy.y) / r2 * R, dFdy(vWrap.z)); mat2 M = mat2(c1, s1 / dye_lay.y, -s1, c1 / dye_lay.y) / dye_lay.x;
         vec4 p = textureGrad(dye_print, M * a, M * gx, M * gy); vec3 col = dye_ink.w > 0.5 ? dye_ink.rgb : p.rgb; one = mix(one, dyed(col, dye_ink.w > 0.5 ? k : pow(k, 1.6)), p.a * (dye_ink.w > 0.5 ? mix(0.4, 1.0, smoothstep(0.35, 0.85, k)) : 1.0));` : '') + `
-        diffuseColor.rgb = (one * near.x + two * near.y + (dye_rest[0].w > 0.0 ? dye_rest[0].rgb : raw) * near.z + (dye_rest[1].w > 0.0 ? dye_rest[1].rgb : raw) * near.w) * lit; }`);
+        diffuseColor.rgb = (one * near.x + two * near.y + (dye_rest[0].w > 0.0 ? dyed(dye_rest[0].rgb, l / dye_was[2].w) : raw) * near.z + (dye_rest[1].w > 0.0 ? dyed(dye_rest[1].rgb, l / dye_was[3].w) : raw) * near.w) * lit; }`)
+      // The inside of the cloth follows its outside.
+      .replace('else diffuseColor.rgb = diffuse * inner;', 'else diffuseColor.rgb = back.r < 0.0 ? diffuse * inner : back;');
   };
   m.customProgramCacheKey = () => on ? `${key} dye${on}` : key;
   return { set(colours, c) {
