@@ -200,8 +200,8 @@ export function hairChains(from, fig, { calm = 1, room, seat = () => null }) {
     p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); const s = seat(); if (s && s.share > 0.4 && p.y < s.y + s.h + 0.03) p.y = s.y + s.h + 0.03;
   };
   const add = (names, part, more, gap = 0.018, back = false) => { if (names.every(n => bones[n])) list.push({ names, part, hair: true, along: 0.65, ...more, ...(gap !== null && { keep: clear(names, gap, back) }) }); };
-  for (const n of C.solo ?? []) add(['new:' + n], 'hair', { stiff: 24, drag: 0.2, fall: 0, sway: 0.7 * calm, limit: 0.17 }, null);
-  if (C.ahoge) add(['new:ahoge'], 'wisp', { stiff: 24, drag: 0.12, fall: 0, sway: 1.8 * calm, limit: 0.3 }, null);
+  for (const n of C.solo ?? []) add(['new:' + n], 'hair', { stiff: 10, drag: 0.16, fall: 0, sway: 0.3 * calm, limit: 0.2, ...(/[FB]$/.test(n) && { side: 0.05 }) }, null);
+  if (C.ahoge) add(['new:ahoge'], 'wisp', { whole: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }, null);
   if (C.back) for (let c = 0; c < C.back[0]; c++) add(run('back' + c, C.back[1]), 'back', { stiff: 3.1, drag: 0.16, fall: 1, sway: 0.15 * calm, limit: 0.8 }, 0.022, true);
   for (const s of ['L', 'R']) { if (C.lock) add(run('lock' + s, C.lock), 'lock', { stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.1 * calm, limit: 0.7 }); if (C.wisp) add(run('wisp' + s, C.wisp), 'wisp', { stiff: 2.2, drag: 0.12, fall: 0.8, sway: 0.34 * calm, limit: 0.8 }, 0.022, true); }
   for (let i = 0; i < (C.bob ?? 0); i++) add(['new:bob' + i], 'bob', { stiff: 12, drag: 0.15, fall: 0.8, sway: 0.5 * calm, limit: 0.42, along: 0.5 }, null);

@@ -18,7 +18,7 @@ const THREE = await import('three'), { divide, PARTS } = await import('../src/pe
 }
 
 for (const who in MAKE) {
-  const { her } = await person(who), hair = [...new Set(her.springs.all.map(b => b.c))].filter(c => c.hair); assert(hair.length, `${who} has no hair that swings`); assert(her.springs.all[0].bone && hair.every(c => c.names.length > 1), `${who} has hair of one stiff piece`);
+  const { her } = await person(who), hair = [...new Set(her.springs.all.map(b => b.c))].filter(c => c.hair); assert(hair.length, `${who} has no hair that swings`); assert(her.springs.all[0].bone && hair.every(c => c.whole || c.names.length > 1), `${who} has hair of one stiff piece`);
   for (const level of ['high', 'medium']) {
     her.detail(level); her.place(0, 0, 0, 0); const p = { x: 0, y: 0, z: 0, facing: 0, speed: 4, vx: 0, vz: 4, moves: { crouch: 0, prone: 0, air: false, wind: 0, vy: 0 } }, low = hair.map(() => 180), high = hair.map(() => 0), q = new THREE.Quaternion(), rest = V(), a = V(), b = V();
     for (let i = 0; i < 300; i++) {

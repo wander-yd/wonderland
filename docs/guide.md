@@ -403,7 +403,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 眉眼透出瀏海有多清楚 | `src/face/through.js` | `CLEAR`，0 是不透出來 | |
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `src/people/motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | 角色資料夾的 `person.js` | `habits` | |
-| 頭髮多軟，所有人 | `src/people/springs.js` | `PACE`、`GIVE` | `PACE` 越小，跑步時越往後飄 |
+| 頭髮多軟，所有人 | `src/people/springs.js` | `PACE`、`GIVE`、`AFTER`、`NEAR` | `PACE` 越小，跑步時越往後飄；`AFTER` 越長，停下後頭髮越慢回來 |
 | 一束頭髮分成幾節 | `src/people/strands.js` | `PARTS` | 載入時自動分，新頭髮不必設定 |
 | 某位的頭髮多軟 | `wander.js`、`lotus.js`、`daisy.js`、`metachan.js` | `stiff` 是彈回來的力，`drag` 是多快停下，`limit` 是最多擺多遠 | 改完跑 `clipping` 和 `strands` |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |

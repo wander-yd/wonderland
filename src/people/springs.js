@@ -4,21 +4,27 @@
 import * as THREE from 'three';
 import { divide } from './strands.js';
 import { WAYS } from './guard.js';
+import { clamp } from '../maths.js';
 const STEP = 1 / 60;
 // 可以改：PACE 是走路跑步速度穩定時，頭髮跟著身體走多少（0 到 1）；越小越往後飄。GIVE 是擺到限度的幾成就開始變慢，1 是硬硬地停住。
-export const PACE = 0.85, GIVE = 0.45;
+// AFTER 是起跑和停下以後，頭髮還跟著原來的速度多久（秒）；太久頭髮會停在前面不回來。NEAR 是短髮可以比原本的位置貼近頭多少，1 是一點也不行。
+export const PACE = 0.85, GIVE = 0.45, AFTER = 0.18, NEAR = 1;
 
 // chains: lists of { names, stiff, drag, fall, sway, keep, along } from the root down. keep(point, i) may move a point out of the way.
 // limit: how far it may swing from its place, in radians, or a function of the way that place points now.
-// Hair (hair: true) slows down softly before its limit, goes along with a steady pace, and swings when that pace changes. A strand of one bone gets more (strands.js).
+// Hair (hair: true) slows down softly before its limit, goes along with a steady pace, and swings when that pace changes. A strand of one bone gets more (strands.js), unless it is a curl that has to keep its shape (whole: true),
+// and it lies on the head: it swings outward and sideways, never closer to the middle of the head than it was modelled. pace: another PACE for this chain.
+// side: a strand as wide as a fringe goes only so far sideways, as a share of its distance from the middle, or its edge would go into the cheek.
 // along: the share of the body's own movement it simply goes along with, 0 to 1, so that long hair does not stand out behind a walker.
 export function createSprings(fig, chains) {
-  const { bones, at, tips } = fig, single = chains.filter(c => c.hair && c.names.length === 1 && bones[c.names[0]]), parted = single.length ? divide(fig, single.map(c => c.names[0])) : {};
-  for (const c of single) c.names = parted[c.names[0]];
-  const all = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), v = new THREE.Vector3(), w = new THREE.Vector3(), root = new THREE.Vector3(), next = new THREE.Vector3(), s = new THREE.Vector3();
+  const { bones, at, tips } = fig, single = chains.filter(c => c.hair && !c.whole && c.names.length === 1 && bones[c.names[0]]), parted = single.length ? divide(fig, single.map(c => c.names[0])) : {};
+  for (const c of single) { c.names = parted[c.names[0]]; c.skull = bones[c.names[0]].parent; }
+  // Which way is out of the head for this point, and how far out it lies.
+  const outward = (p, o) => { const out = new THREE.Vector3(p.x - o.x, 0, p.z - o.z), off = out.length() * NEAR; return { out: out.normalize(), off }; };
+  const all = [], inside = new THREE.Matrix4(), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), v = new THREE.Vector3(), w = new THREE.Vector3(), root = new THREE.Vector3(), next = new THREE.Vector3(), s = new THREE.Vector3();
   for (const c of chains) c.names.forEach((n, i) => {
     const end = tips[n] ?? at[c.names[i + 1]], axis = end.clone().sub(at[n]), long = axis.length(); axis.normalize();
-    all.push({ c, i, bone: bones[n], axis, long, now: new THREE.Vector3(), was: new THREE.Vector3(), root: new THREE.Vector3(), pace: new THREE.Vector3() });
+    all.push({ c, i, bone: bones[n], axis, long, now: new THREE.Vector3(), was: new THREE.Vector3(), root: new THREE.Vector3(), pace: new THREE.Vector3(), ...(c.skull && outward(end, at[c.skull.name])) });
   });
   let left = 0, time = 0, fresh = true, live = all, basin = null, guard = null, rug = null;
   for (const c of chains) c.long = c.hair || /^(back|lock|wisp|braid|ext)/.test(c.names[0]);
@@ -36,16 +42,21 @@ export function createSprings(fig, chains) {
     plane.n.set(0, 0, 1).transformDirection(chest.matrixWorld); plane.o.setFromMatrixPosition(chest.matrixWorld).addScaledVector(plane.n, -back); return plane;
   }
   function onto() { const d = v.copy(next).sub(rug.o).dot(rug.n); if (d < 0) next.addScaledVector(rug.n, -d); }
+  function onSkull(b) {
+    const m = b.c.skull.matrixWorld; v.copy(next).applyMatrix4(inside.copy(m).invert()); const d = Math.min(0, v.x * b.out.x + v.z * b.out.z - b.off), side = v.x * b.out.z - v.z * b.out.x, over = b.c.side ? side - clamp(side, -b.c.side * b.off, b.c.side * b.off) : 0; if (!d && !over) return;
+    v.x -= b.out.x * d + b.out.z * over; v.z -= b.out.z * d - b.out.x * over; next.copy(v.applyMatrix4(m));
+  }
   function once(b) {
     const { c, i } = b, rest = place(b);
-    if (c.hair) { v.copy(root).sub(b.root); b.pace.lerp(v, STEP / 0.45); const own = c.along ?? 0; v.multiplyScalar(own).addScaledVector(b.pace, Math.max(0, PACE - own)); b.now.add(v); b.was.add(v); }
+    if (c.hair) { v.copy(root).sub(b.root); b.pace.lerp(v, STEP / AFTER); const own = c.along ?? 0; v.multiplyScalar(own).addScaledVector(b.pace, Math.max(0, (c.pace ?? PACE) - own)); b.now.add(v); b.was.add(v); }
     else if (c.along) { v.copy(root).sub(b.root).multiplyScalar(c.along); b.now.add(v); b.was.add(v); } b.root.copy(root);
     next.copy(b.now).addScaledVector(v.copy(b.now).sub(b.was), 1 - c.drag).addScaledVector(rest, c.stiff * STEP * b.long); next.y -= c.fall * STEP * b.long;
     if (c.sway) { const k = c.sway * STEP * b.long, t = time * 1.3 - i * 0.7; next.x += Math.sin(t) * k; next.z += Math.cos(t * 0.8 + 1) * k; }
     const hold = () => next.sub(root).setLength(b.long).add(root), most = typeof c.limit === 'function' ? c.limit(rest) : c.limit; hold();
     if (most && c.hair) turnBack(b, rest, most * GIVE, most);      // before anything pushes it aside, or it would be pulled back into a sleeve
-    const by = c.long ? guard : null; if (c.keep || basin || by || rug) for (let r = 0; r < 3; r++) { by?.hair(next); c.keep?.(next, i); if (rug && c.hair) onto(); if (basin && next.y < basin.top) { next.x = Math.min(basin.x1, Math.max(basin.x0, next.x)); next.z = Math.min(basin.z1, Math.max(basin.z0, next.z)); next.y = Math.max(next.y, basin.y); } hold(); }
-    if (by) { by.hair(next); if (rug && c.hair) onto(); hold(); }                               // last of all out of the body: what kept it off the clothes may have pushed it into a thigh
+    if (c.skull) { onSkull(b); hold(); }
+    const by = c.long ? guard : null; if (c.keep || basin || by || rug) for (let r = 0; r < 3; r++) { by?.hair(next); c.keep?.(next, i); if (rug && c.long) onto(); if (basin && next.y < basin.top) { next.x = Math.min(basin.x1, Math.max(basin.x0, next.x)); next.z = Math.min(basin.z1, Math.max(basin.z0, next.z)); next.y = Math.max(next.y, basin.y); } hold(); }
+    if (by && c.hair) { by.hair(next); if (rug) onto(); hold(); }                               // last of all out of the body: what kept it off the clothes may have pushed it into a thigh
     const wide = most * (c.hair ? 1.8 : 1); if (most) turnBack(b, rest, wide, wide);      // hair that lies against a body or a lap may lean further than it swings
     b.was.copy(b.now); b.now.copy(next); aim(b);
   }

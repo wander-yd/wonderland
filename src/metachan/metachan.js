@@ -46,7 +46,7 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   };
   const springs = createSprings(fig, [
     ...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => her.seat && { ...her.seat, share: her.share } }) : [...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', hair: true, along: 0.7, stiff: 3.0, drag: 0.16, fall: 1.0, sway: 0.13 * calm, limit: 0.8, keep: back('back' + c, 4) })),
-    ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', hair: true, along: 0.7, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.08 * calm, limit: 0.7, keep: clear(0.006) }))]),
+    ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', along: 0.7, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.08 * calm, limit: 0.7, keep: clear(0.006) }))]),
     ...['L', 'R'].map(s => ({ names: chain('cuff' + s, 2), part: 'cuff', along: 0.6, stiff: 0.5, drag: 0.2, fall: 3.2, sway: 0.06 * calm, limit: way => 1.9 - 1.5 * glide(clamp((way.y + 0.1) / 0.6, 0, 1)), keep: cuff(s === 'L' ? 1 : -1) })),
   ]);
   springs.guard = motion.guard;
