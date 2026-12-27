@@ -216,7 +216,7 @@ addFaces({ menu, face: () => cast.now?.here?.her?.face ?? null, posing: () => !!
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
 lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), prompts, posing: () => !!posing?.on });
-desk = addDesk({ menu, crew, cast, life, about: () => lifePage.about });
+desk = addDesk({ menu, crew, cast, life });
 // What you let everybody say: Enter, or the button at the top. Tags in front of a line pick who says it.
 talking = addTalk({ find: $, menu, cast, life, lens, world, player, camera, portrait, own: () => own, off: () => photo.on || !!posing?.on || !!stage?.focus, opened: on => { if (on) { menu.open(false); guide.close(); guide.done(); } }, leave: () => view.focus({ preventScroll: true }) });
 

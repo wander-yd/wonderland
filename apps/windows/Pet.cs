@@ -112,6 +112,8 @@ namespace Wonderland {
     void Hide(bool on) { if (on == away) return; away = on; if (on) { clock.Stop(); if (drawn) Visible = false; } else { asked = false; since.Restart(); if (drawn) Visible = true; Next(1); } }
     void Switched(object s, SessionSwitchEventArgs e) { if (e.Reason == SessionSwitchReason.SessionLock) locked = true; if (e.Reason == SessionSwitchReason.SessionUnlock) locked = false; }
 
+    // Closed from outside, by Alt+F4 or another program: the same as going home.
+    protected override void OnFormClosing(FormClosingEventArgs e) { if (!over && e.CloseReason != CloseReason.WindowsShutDown) { e.Cancel = true; Home(); } base.OnFormClosing(e); }
     internal void Home() {
       if (over) return; over = true; clock.Stop(); guard.Stop(); SystemEvents.SessionSwitch -= Switched; if (IsHandleCreated) Visible = false;
       BeginInvoke(new Action(() => {      // not from inside a message of the page that is closed here

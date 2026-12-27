@@ -17,6 +17,10 @@ public static class Win {
   [DllImport("user32")] public static extern void mouse_event(int f, int x, int y, int d, IntPtr e);
   // The window of the character: see-through, and not in the taskbar.
   public static IntPtr Pet(int process, bool seen) { var found = IntPtr.Zero; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && (GetWindowLong(w, -20) & 0x80088) == 0x80088 && (GetWindowLong(w, -20) & 0x8000000) != 0 && (!seen || IsWindowVisible(w))) found = w; return true; }, IntPtr.Zero); return found; }
+  // The window of the house, an ordinary one with a title.
+  public static IntPtr House(int process) { var found = IntPtr.Zero; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && IsWindowVisible(w) && (GetWindowLong(w, -20) & 0x80) == 0 && (GetWindowLong(w, -16) & 0xC00000) == 0xC00000) found = w; return true; }, IntPtr.Zero); return found; }
+  [DllImport("user32")] static extern bool PostMessage(IntPtr w, int m, IntPtr a, IntPtr b);
+  public static void Close(IntPtr w) { PostMessage(w, 0x10, IntPtr.Zero, IntPtr.Zero); }
   public static Box At(IntPtr w) { Box b; GetWindowRect(w, out b); return b; }
 }
 '@
@@ -31,11 +35,12 @@ function Picture($name) {      # also into the log, small: whoever reads it ther
 # Which points of the window take the mouse. '#' does, '.' lets it through.
 function Map { $r = [Win]::At($pet); $script:on = @(); $script:off = @(); for ($y = $r.T + 4; $y -lt $r.B; $y += 10) { $line = ''; for ($x = $r.L + 3; $x -lt $r.R; $x += 6) { $p = New-Object System.Drawing.Point $x, $y; if ([Win]::WindowFromPoint($p) -eq $pet) { $script:on += $p; $line += '#' } else { $script:off += $p; $line += '.' } }; $line } }
 function Middle { [void](Map); $script:on[[int]($script:on.Count / 2)] }
+function CloseHouse { [Win]::Close([Win]::House($p.Id)); Until 'the house is closed' 20 { [Win]::House($p.Id) -eq [IntPtr]::Zero }; Wait 4000; if ($p.HasExited) { throw 'the app ended with the house' }; 'ok: the app goes on without the house' }
 
 $p = Start-Process out\Wonderland.exe -PassThru
 node apps/windows/pet.mjs 9333; if ($LASTEXITCODE) { throw 'the house could not send her out' }
 $pet = [IntPtr]::Zero; Until 'she is on the desktop' 120 { $script:pet = [Win]::Pet($p.Id, $true); $script:pet -ne [IntPtr]::Zero }
-[void]$p.CloseMainWindow(); Wait 6000; if ($p.HasExited) { throw 'the app ended with the house' }; 'ok: the house is closed, the app goes on'
+CloseHouse
 
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen; $r = [Win]::At($pet); "window $($r.L),$($r.T) to $($r.R),$($r.B); screen $($screen.Bounds) without the taskbar $($screen.WorkingArea)"
 Map; Picture 'pet'
@@ -61,9 +66,9 @@ $a = (Get-Process -Id $family | Measure-Object CPU -Sum).Sum; Wait 20000; "proce
 
 # The app opened again shows the house, and she stays.
 $again = Start-Process out\Wonderland.exe -PassThru; if (-not $again.WaitForExit(20000)) { throw 'the second one does not end' }
-Until 'the house opens again' 30 { $p.Refresh(); $p.MainWindowHandle -ne [IntPtr]::Zero }
+Until 'the house opens again' 30 { [Win]::House($p.Id) -ne [IntPtr]::Zero }
 node apps/windows/pet.mjs 9333 out; if ($LASTEXITCODE) { throw 'the house does not know that she is out' }
-[void]$p.CloseMainWindow(); Wait 5000
+CloseHouse
 
 # Home, by the menu.
 $q = Middle; [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 8; Mouse 16; Wait 800; Picture 'pet-menu'; [void][Win]::SetCursorPos($q.X + 30, $q.Y + 14)

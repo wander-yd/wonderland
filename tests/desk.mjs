@@ -26,7 +26,7 @@ for (const p of Object.values(SITS)) assert(POSES.some(q => q.id === p && q.in =
 // The switch in the menu: only in the app, and nobody is in two places.
 const { addDesk } = await import('../src/desk/send.js'), rows = [], said = [], log = []; let hear;
 const app = { postMessage: m => said.push(m), addEventListener: (_, f) => { hear = data => f({ data }); } }, cast = { who: 'wander' }, gone = new Set();
-const parts = { menu: { add: r => rows.push(r), refresh() {} }, crew: { outside: id => gone.has(id), away(id, on) { on ? gone.add(id) : gone.delete(id); } }, cast, life: { take: id => log.push(id) }, about: () => 'daisy' };
+const parts = { menu: { add: r => rows.push(r), refresh() {} }, crew: { outside: id => gone.has(id), away(id, on) { on ? gone.add(id) : gone.delete(id); } }, cast, life: { take: id => log.push(id) } };
 assert.equal(addDesk({ ...parts, app: null }), null); assert.equal(rows.length, 0);
 const desk = addDesk({ ...parts, app }), sw = rows.find(r => r.kind === 'switch'); assert.deepEqual(said.pop(), { desk: '?' }); hear({ desk: null }); assert(!sw.get());
 sw.set(true); assert.deepEqual(said.pop(), { desk: 'out', who: 'daisy' }); assert(!gone.size, 'leaves before the app has said so'); hear({ desk: 'daisy' }); assert(sw.get() && gone.has('daisy')); assert.deepEqual(log, ['daisy']);

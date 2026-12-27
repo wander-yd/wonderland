@@ -2,9 +2,10 @@
 // Sends someone out onto the desktop, and home again. Only the Windows app can do that (apps/windows/Shell.cs); elsewhere nothing is added.
 // Whoever is outside is not in the house, so nobody is in two places. The app knows who is out: it may have been so before this house was opened.
 
-// 可以改：誰可以到桌面上。
-export const ABLE = ['daisy'];
-export function addDesk({ menu, crew, cast, life, about, app = globalThis.location?.hostname === 'wonderland.example' ? globalThis.chrome?.webview : null }) {
+// 可以改：誰可以到桌面上，和選單裏怎麼寫。
+const ROWS = { daisy: '把 Daisy 放到桌面' };
+export const ABLE = Object.keys(ROWS);
+export function addDesk({ menu, crew, cast, life, app = globalThis.location?.hostname === 'wonderland.example' ? globalThis.chrome?.webview : null }) {
   if (!app) return null; let out = null;
   const place = who => {
     if (who === out) return; const was = out; out = who;
@@ -15,9 +16,8 @@ export function addDesk({ menu, crew, cast, life, about, app = globalThis.locati
   const ask = (what, who) => app.postMessage(who ? { desk: what, who } : { desk: what });
   app.addEventListener('message', ({ data }) => { if (data && 'desk' in data) place(ABLE.includes(data.desk) ? data.desk : null); });
   for (const id of ABLE) {
-    const when = () => about() === id;
-    menu.add({ tab: 'home', order: -1, kind: 'switch', zh: '在桌面上', when, get: () => out === id, set: () => { ask(out === id ? 'home' : 'out', id); } });
-    menu.add({ tab: 'home', order: -1, kind: 'text', when: () => when() && out === id, get: () => '木屋可以關掉。在角色上按右鍵，可以叫回家。' });
+    menu.add({ tab: 'home', order: -1, kind: 'switch', zh: ROWS[id], get: () => out === id, set: () => { ask(out === id ? 'home' : 'out', id); } });
+    menu.add({ tab: 'home', order: -1, kind: 'text', when: () => out === id, get: () => '木屋可以關掉。在角色上按右鍵，可以叫回家。' });
   }
   ask('?');
   return {

@@ -50,6 +50,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/maker/` `src/bases/` | 捏角色、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
+| `src/desk/` | 桌面上的 Daisy，只有 Windows 程式有 |
 | `src/talk/` | 對話：前綴決定誰在說、頭上的泡泡、說過的話 |
 | `src/guest/` | 玩家上傳自己的模型 |
 | `src/finish/` | 頭髮、皮膚、布料的質感 |
@@ -309,5 +310,6 @@ The website, the APK and the EXE share one version number: `version` in `package
 - `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
 - `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
 - The website, the APK and the EXE each keep their own looks, clothes and models.
+- **Daisy on the desktop** (Windows only): 選單 > 角色 > 大家的日常 > 把 Daisy 放到桌面. She stands, walks, sits and dozes on the taskbar, waves when clicked, can be dragged, and hides from a full screen. The house may be closed meanwhile; a right click sends her home. `src/desk/mind.js` decides what she does (no drawing, no window, so `tests/desk.mjs` lets six hours go by), `src/desk/pet.js` draws her on a page nobody sees, `apps/windows/Pet.cs` copies the picture into a window with its own opacity for every pixel, and Windows sends the mouse through where nothing is drawn. `src/desk/send.js` is the switch in the menu, `apps/windows/Shell.cs` keeps the app running while either is there. `apps/windows/pet.ps1` tries all of it with a real mouse on Windows, in the `apps` workflow. Someone else can come out by adding them to `ABLE` in `send.js`; nobody but Daisy has been tried in the window.
 - New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.
 - The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes, and any commit by hand (its `commit` field). It publishes nothing.
