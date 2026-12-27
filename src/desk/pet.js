@@ -67,7 +67,7 @@ function start() {
   const make = async scale => {
     pet = await createPet({ canvas: document.createElement('canvas'), scale, mind }); read = reader(pet);
     // The graphics card was taken away (a new driver, a sleep): begin again when it is back. The app sends everything a second time then.
-    const { canvas } = pet.renderer; canvas.addEventListener('webglcontextlost', () => { lost = true; }); canvas.addEventListener('webglcontextrestored', () => location.reload());
+    const canvas = pet.renderer.domElement; canvas.addEventListener('webglcontextlost', () => { lost = true; }); canvas.addEventListener('webglcontextrestored', () => location.reload());
     app.postMessage({ kind: 'ready', w: pet.w, h: pet.h, words: { home: t('{who} 回家', { who: one.zh }), open: t('打開木屋') } });
   };
   app.addEventListener('sharedbufferreceived', e => { pixels = new Uint8Array(e.getBuffer()); });
