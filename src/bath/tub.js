@@ -20,7 +20,7 @@ const from8 = (i, w, d) => (i >> 3) % 2 ? d : w;                     // how long
 
 export const spoutOf = ({ r: [x, z, w, d], h, tap }) => {
   const [dx, dz] = { n: [0, 1], s: [0, -1], e: [-1, 0], w: [1, 0] }[tap], X = x + w / 2 - dx * (w / 2 - 0.032), Z = z + d / 2 - dz * (d / 2 - 0.032);
-  return { at: [X, Z], way: [dx, dz], mouth: [X + dx * 0.17, h + 0.105, Z + dz * 0.17] };
+  return { at: [X, Z], way: [dx, dz], mouth: [X + dx * 0.17, h + 0.105, Z + dz * 0.17], drain: [X + dx * 0.33, FLOOR, Z + dz * 0.33], chain: [X + dx * 0.016 + dz * 0.055, h, Z + dz * 0.016 + dx * 0.055] };
 };
 
 // The room there is inside, for hair, ribbons and wings: they stay in it while they hang below the rim.
@@ -47,5 +47,17 @@ export function tubShapes(s, f, y, white, brass) {
   const { at: [px, pz], way: [dx, dz] } = spoutOf(f), no = { shade: false }, bar = (u0, u1, v, y0, y1, half) => { const e = [px + dx * u0 + dz * (v - half), px + dx * u1 + dz * (v + half)], q = [pz + dz * u0 + dx * (v - half), pz + dz * u1 + dx * (v + half)]; s.box(Math.min(...e), y + y0, Math.min(...q), Math.max(...e), y + y1, Math.max(...q), 'plain', brass, no); };
   s.lathe(px, pz, [[0.03, y + h - 0.004], [0.03, y + h + 0.008], [0.015, y + h + 0.016], [0.015, y + h + 0.15], [0, y + h + 0.157]], 'plain', brass, 12);
   bar(0, 0.182, 0, h + 0.12, h + 0.142, 0.011); bar(0.158, 0.182, 0, h + 0.105, h + 0.125, 0.012);
-  for (const e of [-0.11, 0.11]) { s.lathe(px + dz * e, pz + dx * e, [[0.02, y + h - 0.004], [0.02, y + h + 0.006], [0.01, y + h + 0.012], [0.01, y + h + 0.05], [0.017, y + h + 0.054], [0.017, y + h + 0.064], [0, y + h + 0.067]], 'plain', brass, 10); bar(-0.007, 0.007, e, h + 0.052, h + 0.062, 0.032); }
+  for (const e of [-0.11, 0.11]) {
+    const hx = px + dz * e, hz = pz + dx * e; s.lathe(hx, hz, [[0.02, y + h - 0.004], [0.02, y + h + 0.006], [0.01, y + h + 0.012], [0.01, y + h + 0.05]], 'plain', brass, 10);
+    s.moving(`${e < 0 ? 'cold' : 'warm'}:tub-${f.id}`, [hx, y + h, hz], () => { s.lathe(hx, hz, [[0.01, y + h + 0.05], [0.017, y + h + 0.054], [0.017, y + h + 0.064], [0, y + h + 0.067]], 'plain', brass, 10); bar(-0.007, 0.007, e, h + 0.052, h + 0.062, 0.032); });
+  }
+  // The drain, and the plug on its chain: once in the drain (in), once hung over the rim (out). src/bath/water.js shows one of them.
+  const { drain: [qx, qy, qz], chain: [cx, , cz] } = spoutOf(f), low = y + qy; s.lathe(qx, qz, [[0.034, low + 0.001], [0.034, low + 0.004], [0.024, low + 0.005], [0.022, low + 0.002], [0, low + 0.0015]], 'plain', brass, 16);
+  s.lathe(cx, cz, [[0.008, y + h - 0.002], [0.008, y + h + 0.008], [0, y + h + 0.012]], 'plain', brass, 8);
+  const plug = (a, b, c) => { s.lathe(a, c, [[0.021, b], [0.026, b + 0.012], [0.024, b + 0.018], [0, b + 0.02]], 'plain', 0x2f2b2a, 14); s.puff(a - 0.006, b + 0.018, c - 0.006, a + 0.006, b + 0.03, c + 0.006, 'plain', brass, 2, 5); };
+  const beads = way => { const l = way.slice(1).map((p, i) => Math.hypot(...p.map((v, k) => v - way[i][k]))); way.slice(1).forEach((p, i) => { const n = Math.max(1, Math.round(l[i] / 0.0145)); for (let j = 0; j < n; j++) { const [a, b, c] = p.map((v, k) => way[i][k] + (v - way[i][k]) * (j + 0.5) / n), r = 0.0058; s.puff(a - r, b - r, c - r, a + r, b + r, c + r, 'plain', brass, 2, 4); } }); };
+  // along(t, up): t of the way from the rim to the drain, following the inside of the tub.
+  const over = [cx + dx * 0.036, y + h - 0.004, cz + dz * 0.036], wall = (t, up) => [cx + (qx - cx) * t, y + up, cz + (qz - cz) * t];
+  s.moving('plug-in:' + f.id, [qx, low, qz], () => { plug(qx, low + 0.003, qz); beads([[cx, y + h + 0.006, cz], over, wall(0.24, h * 0.66), wall(0.38, 0.24), wall(0.66, 0.13), [qx, low + 0.03, qz]]); });
+  s.moving('plug-out:' + f.id, [cx, y + h, cz], () => { const e = wall(0.23, h - 0.2); plug(e[0], e[1] - 0.03, e[2]); beads([[cx, y + h + 0.006, cz], over, wall(0.18, h - 0.09), e]); });
 }

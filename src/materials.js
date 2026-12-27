@@ -39,12 +39,12 @@ export const DAY = { vertex: 'attribute vec4 day; varying vec3 vDay;', read: 'vD
   // What is darker than dusk takes light away: only as much as came straight from the sky, and never a greater share than the sky itself has lost, so lamplight keeps its colour.
   add: `{ vec3 d = vDay * vDay * ${FULL.toFixed(1)}, less = min(daySky, 0.0); e.rgb = max(e.rgb * (1.0 + less / vec3(${DUSK_SKY.join()})), e.rgb + less * min(d.x, d.x * d.x)) + d.x * max(daySky, 0.0) + d.y * dayMorning + d.z * dayNoon; }`,
   uniforms(s) { s.uniforms.daySky = daylight.sky; s.uniforms.dayMorning = daylight.morning; s.uniforms.dayNoon = daylight.noon; s.uniforms.dayPane = daylight.pane; } };
-// Reads the baked light: three parts lamp and sky colour, one part fire.
+// Reads the baked light: three parts lamp and sky colour, one part fire. centroid: a surface seen nearly edge-on would otherwise get dark dots along its rim.
 export function lit(material, range) {
   material.onBeforeCompile = s => {
     s.uniforms.flicker = clock.flicker; DAY.uniforms(s);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; varying vec4 vLight; ' + DAY.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; ' + DAY.read);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLight; uniform float flicker; ' + DAY.fragment)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; centroid varying vec4 vLight; ' + DAY.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; ' + DAY.read);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec4 vLight; uniform float flicker; ' + DAY.fragment)
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec4 e = vLight * vLight * ${range.toFixed(1)}; ${DAY.add}\ndiffuseColor.rgb *= e.rgb + e.a * flicker * vec3(1.0, 0.45, 0.17);`);
   };
   return material;

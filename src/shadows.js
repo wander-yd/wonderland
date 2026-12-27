@@ -26,6 +26,7 @@ export function shadowsOf(list, blocks) {
   };
   for (const { f, r: [x, z, w, d], h, y = 0, k, kitchen } of list) {
     if (h < 0.3 || y > 0.01 || FLAT.has(k) || kitchen && k === 'stool') continue;
+    if (k === 'wc') { lay(f, x + w / 2 - 0.115, z + 0.19, 0.23, 0.36, 0.09, 0.62); continue; }      // only its foot stands on the floor
     if (!OPEN.has(k)) { lay(f, x, z, w, d, 0.17, 0.72); continue; }
     lay(f, x, z, w, d, 0.16, 0.42);                                  // light gets under it, so only the legs are dark
     for (const a of [x + 0.05, x + w - 0.05]) for (const b of [z + 0.05, z + d - 0.05]) lay(f, a - 0.03, b - 0.03, 0.06, 0.06, 0.075, 0.6);
