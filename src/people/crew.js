@@ -40,15 +40,23 @@ export function createCrew({ env, cast, quality, menu, rooms, look, quick, still
   for (const one of list) cast.add({ id: one.id, zh: one.zh, eye: one.person.eye, up: one.person.up, flies: one.person.flies, home: one.ready, place: one.place });
 
   const by = id => list.find(o => o.id === id), lumo = by('lumo');
+  const inTheWay = ({ place }) => !!place && [player, ...world.people.filter(q => q.on)].some(({ x, y, z }) => y < place.block.y1 && x > place.block.x0 - 0.3 && x < place.block.x1 + 0.3 && z > place.block.z0 - 0.3 && z < place.block.z1 + 0.3);
   return {
     list, by, open: () => open(), arrived(one) { one.out = false; one.next?.(); },
-    // away: outside the house, on the desktop (src/desk). Their seat is free, and nobody sees them here.
+    // away: outside the house, on the desktop (src/desk). Nobody sees them here; their seat stays theirs, but you can walk there.
+    // due: on the way in. They come when nobody stands in their place.
     outside: id => !!by(id).away,
-    away(id, on) { const one = by(id); if (!!one.away === on) return; one.away = on; if (on) one.place?.free(); else if (npc(one)) one.place?.keep(); one.ready.then(h => { if (one.away && npc(one)) h.away(true); else if (!on && npc(one)) h.away(false); }, () => {}); },
+    away(id, on) {
+      const one = by(id); one.due = !on && !!one.away; if (!on || one.away) return;
+      one.away = true; if (npc(one)) one.place?.empty(true); one.ready.then(h => { if (one.away && npc(one)) h.away(true); }, () => {});
+    },
     get lumo() { return npc(lumo) && !lumo.out ? lumo.home : null; },
     moved(room, look) { for (const one of list) if (one.person.room === room) one.home?.settle(look); },
     fly(dt, camera, seated) { if (npc(lumo)) lumo.home?.update(dt, player, camera, seated); },
     // watch(id): whom they look at instead of you.
-    update(dt, eyes, watch) { for (const one of list) if (one !== lumo && npc(one) && !one.away) one.home?.update(dt, player, eyes, watch(one.id)); },
+    update(dt, eyes, watch) {
+      for (const one of list) if (one.due && !(npc(one) && inTheWay(one))) { one.due = one.away = false; if (npc(one)) { one.place?.empty(false); one.ready.then(h => { if (!one.away && npc(one)) h.away(false); }, () => {}); } }
+      for (const one of list) if (one !== lumo && npc(one) && !one.away) one.home?.update(dt, player, eyes, watch(one.id));
+    },
   };
 }

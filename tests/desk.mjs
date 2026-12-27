@@ -32,4 +32,5 @@ const desk = addDesk({ ...parts, app }), sw = rows.find(r => r.kind === 'switch'
 sw.set(true); assert.deepEqual(said.pop(), { desk: 'out', who: 'daisy' }); assert(!gone.size, 'leaves before the app has said so'); hear({ desk: 'daisy' }); assert(sw.get() && gone.has('daisy')); assert.deepEqual(log, ['daisy']);
 sw.set(false); assert.equal(said.pop().desk, 'home'); hear({ desk: null }); assert(!gone.size);
 hear({ desk: 'daisy' }); cast.who = 'daisy'; desk.changed(); assert(!gone.size); assert.equal(said.pop().desk, 'home', 'you are her, and she is still on the desktop');
+assert(!sw.when(), 'you could send yourself out'); hear({ desk: 'daisy' }); assert(!gone.size && said.pop().desk === 'home', 'a house opened as her, while she is out');
 console.log(`desktop: six hours, ${[...did].map(([k, v]) => k + ' ' + Math.round(v / 216) + ' %').join(', ')}; ${(all / 21600).toFixed(1)} pictures a second on average`);

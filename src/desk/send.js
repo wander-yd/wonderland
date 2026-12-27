@@ -8,15 +8,16 @@ export const ABLE = Object.keys(ROWS);
 export function addDesk({ menu, crew, cast, life, app = globalThis.location?.hostname === 'wonderland.example' ? globalThis.chrome?.webview : null }) {
   if (!app) return null; let out = null;
   const place = who => {
+    if (who && cast.who === who) return ask('home', who);      // you are them: the house may have been closed and opened since
     if (who === out) return; const was = out; out = who;
     if (was && crew.outside(was)) crew.away(was, false);
-    if (out && cast.who !== out) { life.take(out); crew.away(out, true); }
+    if (out) { life.take(out); crew.away(out, true); }
     menu.refresh();
   };
   const ask = (what, who) => app.postMessage(who ? { desk: what, who } : { desk: what });
   app.addEventListener('message', ({ data }) => { if (data && 'desk' in data) place(ABLE.includes(data.desk) ? data.desk : null); });
   for (const id of ABLE) {
-    menu.add({ tab: 'home', order: -1, kind: 'switch', zh: ROWS[id], get: () => out === id, set: () => { ask(out === id ? 'home' : 'out', id); } });
+    menu.add({ tab: 'home', order: -1, kind: 'switch', zh: ROWS[id], when: () => cast.who !== id, get: () => out === id, set: () => { ask(out === id ? 'home' : 'out', id); } });
     menu.add({ tab: 'home', order: -1, kind: 'text', when: () => out === id, get: () => '木屋可以關掉。在角色上按右鍵，可以叫回家。' });
   }
   ask('?');

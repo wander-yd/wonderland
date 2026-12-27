@@ -94,6 +94,7 @@ jobs:
             Start-Sleep 5
           }
       - name: The character on the desktop
+        if: hashFiles('apps/windows/pet.ps1') != ''      # an older commit has none
         shell: pwsh
         run: |
           $env:WONDERLAND_HOME = "$pwd\home"

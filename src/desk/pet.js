@@ -2,7 +2,7 @@
 // One character alone, for the Windows app (apps/windows/Pet.cs). This page is never seen itself: the app says when a picture is due,
 // this draws it, and lays the pixels in memory that both share. The app puts them on the desktop, where the empty parts let the mouse through.
 //
-// From the app: { kind: 'screen', left, right, floor, scale } · { kind: 'tick', dt, mouse: [x, y] } · 'click' · { kind: 'hold', x, y } · 'drop'
+// From the app: { kind: 'screen', left, right, floor, scale, at } (at: where they were, if they have been drawn before) · { kind: 'tick', dt, mouse: [x, y] } · 'click' · { kind: 'hold', x, y } · 'drop'
 // To the app:   { kind: 'ready', words } · { kind: 'picture', x, y, wait }      x, y: the left upper corner on the screen. wait: milliseconds until the next.
 import * as THREE from 'three';
 import { person } from '../people/all.js';
@@ -63,9 +63,11 @@ function start() {
       take(out) { const s = gl.clientWaitSync(fence, 0, 0); if (s === gl.TIMEOUT_EXPIRED) return null; gl.deleteSync(fence); fence = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, store); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); return at; },
     };
   }
-  let read = null, owed = 0;
+  let read = null, owed = 0, lost = false;
   const make = async scale => {
     pet = await createPet({ canvas: document.createElement('canvas'), scale, mind }); read = reader(pet);
+    // The graphics card was taken away (a new driver, a sleep): begin again when it is back. The app sends everything a second time then.
+    const { canvas } = pet.renderer; canvas.addEventListener('webglcontextlost', () => { lost = true; }); canvas.addEventListener('webglcontextrestored', () => location.reload());
     app.postMessage({ kind: 'ready', w: pet.w, h: pet.h, words: { home: t('{who} 回家', { who: one.zh }), open: t('打開木屋') } });
   };
   app.addEventListener('sharedbufferreceived', e => { pixels = new Uint8Array(e.getBuffer()); });
@@ -73,7 +75,7 @@ function start() {
     if (m.kind === 'screen') { mind.screen(m); making ??= make(m.scale).catch(e => app.postMessage({ kind: 'failed', why: String(e?.message ?? e) })); }
     if (m.kind === 'click') mind.click(); if (m.kind === 'hold') mind.hold(m.x, m.y); if (m.kind === 'drop') mind.drop();
     if (m.kind !== 'tick') return; owed += Math.min(m.dt, 0.5);
-    if (!pixels || !pet) return app.postMessage({ kind: 'wait', wait: 100 });
+    if (!pixels || !pet || lost) return app.postMessage({ kind: 'wait', wait: lost ? 500 : 100 });
     if (read.busy) { const at = read.take(pixels); if (!at) return app.postMessage({ kind: 'wait', wait: 10 }); sent = at; }
     pet.step(owed, m.mouse); owed = 0; pet.draw(); read.ask(pet.corner());
     app.postMessage(sent ? { kind: 'picture', x: sent[0], y: sent[1], wait: mind.wait } : { kind: 'wait', wait: 10 }); sent = null;

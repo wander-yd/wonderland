@@ -222,7 +222,7 @@ talking = addTalk({ find: $, menu, cast, life, lens, world, player, camera, port
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
 const here = () => cast.list().flatMap(p => {
-  const you = p.id === cast.who, one = crew.by(p.id), motion = one ? one.motion : you ? p.here?.figure?.motion : null; if (!motion) return [];
+  const you = p.id === cast.who, one = crew.by(p.id), motion = one ? one.motion : you ? p.here?.figure?.motion : null; if (!motion || !you && one?.away) return [];
   if (you) return [{ id: p.id, zh: p.zh, own: !!p.load, motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air || Math.abs(player.vy) > 0.1 ? 'walks' : player.moves.stance }];
   const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!one.home.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
 });

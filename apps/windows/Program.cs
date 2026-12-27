@@ -129,14 +129,14 @@ namespace Wonderland {
       c.Settings.AreBrowserAcceleratorKeysEnabled = false;      // F5, Ctrl+P and the like would interrupt the game
       shell.Pages.Serve(c);
       c.WebMessageReceived += (s, e) => shell.Heard(e.WebMessageAsJson);      // src/desk/send.js
-      c.ProcessFailed += (s, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); };
+      c.ProcessFailed += (s, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke(new Action(Close)); };
       web.KeyDown += (s, e) => { if (e.KeyCode == Keys.F11) { e.Handled = true; Full(); } };
       c.Navigate(Pages.Home + "index.html");
       web.Focus();
     }
 
     // Tells the page who is out on the desktop. Before the house is up nobody listens: it asks by itself then.
-    internal void Tell(string json) { web.CoreWebView2?.PostWebMessageAsJson(json); }
+    internal void Tell(string json) { try { web.CoreWebView2?.PostWebMessageAsJson(json); } catch (InvalidOperationException) { /* its browser is gone, and this window closes */ } }
     internal void Front() { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Maximized; Activate(); }
 
     void Full() {

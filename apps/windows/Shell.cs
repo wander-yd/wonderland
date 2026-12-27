@@ -15,7 +15,7 @@ namespace Wonderland {
     internal Shell() {
       using (new Control()) here = SynchronizationContext.Current;      // the first control brings the one of this thread
       ThreadPool.RegisterWaitForSingleObject(bell, (s, late) => here.Post(_ => Open(), null), null, -1, false);
-      Open();
+      here.Post(_ => Open(), null);      // once the app is running: if the house can't open, ending has to work
     }
 
     // Opened a second time: the one that runs already shows its house, and this one ends.

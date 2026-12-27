@@ -33,7 +33,7 @@ export function createMind({ random = Math.random } = {}) {
     x: 0, y: 0, facing: 0, speed: 0, air: false, doing: 'stand', act: null,
     get wait() { return mind.doing === 'walk' || mind.air || lively > 0 ? WAIT.moving : mind.doing === 'doze' ? WAIT.doze : WAIT.still; },
     // The part of the screen above the taskbar. It changes when the taskbar moves, or when they are carried to another screen.
-    screen(now) { area = { ...now }; if (!placed) { placed = true; mind.x = edge(area.right - 1.2 * area.scale); mind.y = area.floor; begin('stand'); } else if (!mind.air) { mind.x = edge(mind.x); mind.y = area.floor; if (to !== null) to = edge(to); } },
+    screen(now) { area = { ...now }; if (!placed) { placed = true; mind.x = edge(area.at ?? area.right - 1.2 * area.scale); mind.y = area.floor; begin('stand'); } else if (!mind.air) { mind.x = edge(mind.x); mind.y = area.floor; if (to !== null) to = edge(to); } },
     // They get up for it, and look at you.
     click() { if (mind.air) return; begin('stand'); to = null; mind.act = 'wave'; lively = 3.4; left = Math.max(left, 6); },
     hold(px, py) { grip ??= [mind.x - px, mind.y - py]; mind.doing = 'carried'; mind.air = true; to = null; vy = 0; mind.speed = 0; mind.x = px + grip[0]; mind.y = py + grip[1]; },

@@ -17,7 +17,7 @@ namespace Wonderland {
   class Pet : Form {
     internal readonly string Who; internal event Action Gone;
     readonly Shell shell; readonly Timer clock = new Timer(), guard = new Timer { Interval = 1000 }; readonly Stopwatch since = new Stopwatch(); readonly ContextMenuStrip menu = new ContextMenuStrip();
-    CoreWebView2Controller page; CoreWebView2SharedBuffer shared; IntPtr memory, bitmap, old, bits; int w, h; Point at, down; bool drawn, pressed, dragged, asked, away, locked, over; Screen screen = Screen.PrimaryScreen;
+    CoreWebView2Controller page; CoreWebView2SharedBuffer shared; IntPtr memory, bitmap, old, bits; int w, h; double made; Point at, down; bool drawn, pressed, dragged, asked, away, locked, over; Screen screen = Screen.PrimaryScreen;
     // 可以改：角色在桌面上多大，一公尺畫成幾點（螢幕縮放 100% 時）。Daisy 是 1.6 公尺。
     const double Metre = 125;
 
@@ -46,7 +46,11 @@ namespace Wonderland {
     void Send(string json) { page?.CoreWebView2?.PostWebMessageAsJson(json); }
     static string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
     double Pixels => GetDpiForWindow(Handle) / 96.0 * Metre;
-    void Area() { var a = screen.WorkingArea; Send($"{{\"kind\":\"screen\",\"left\":{a.Left},\"right\":{a.Right},\"floor\":{a.Bottom},\"scale\":{N(Pixels)}}}"); }
+    // A screen with another scale needs a picture of another size: then the page begins again, and says "here" once more.
+    void Area() {
+      if (w > 0 && Pixels != made) { made = Pixels; page.CoreWebView2.Reload(); return; }
+      var a = screen.WorkingArea; made = Pixels; Send($"{{\"kind\":\"screen\",\"left\":{a.Left},\"right\":{a.Right},\"floor\":{a.Bottom},\"scale\":{N(made)}{(drawn ? ",\"at\":" + (at.X + w / 2) : "")}}}");
+    }
 
     readonly JavaScriptSerializer read = new JavaScriptSerializer();
     void Heard(CoreWebView2Environment env, string json) {
@@ -55,10 +59,10 @@ namespace Wonderland {
         case "here": Area(); break;
         case "failed": Lost((string)m["why"]); break;
         case "ready":
-          w = I("w"); h = I("h"); Canvas(); shared = env.CreateSharedBuffer((ulong)(w * h * 4)); page.CoreWebView2.PostSharedBufferToScript(shared, CoreWebView2SharedBufferAccess.ReadWrite, null);
+          Forget(); w = I("w"); h = I("h"); Canvas(); asked = false; shared = env.CreateSharedBuffer((ulong)(w * h * 4)); page.CoreWebView2.PostSharedBufferToScript(shared, CoreWebView2SharedBufferAccess.ReadWrite, null);
           var words = (Dictionary<string, object>)m["words"];
-          menu.Items.Add((string)words["home"], null, (s, e) => Home()); menu.Items.Add((string)words["open"], null, (s, e) => shell.Open());
-          since.Start(); guard.Start(); Next(1); break;
+          menu.Items.Clear(); menu.Items.Add((string)words["home"], null, (s, e) => Home()); menu.Items.Add((string)words["open"], null, (s, e) => shell.Open());
+          since.Restart(); guard.Start(); Next(1); break;
         case "wait": asked = false; Next(I("wait")); break;
         case "picture": asked = false; at = new Point(I("x"), I("y")); Place(); Next(I("wait")); break;
       }
@@ -76,6 +80,7 @@ namespace Wonderland {
       var info = new Info { size = 40, w = w, h = h, planes = 1, depth = 32 };      // rows from the bottom up, as the graphics card gives them
       bitmap = CreateDIBSection(memory, ref info, 0, out bits, IntPtr.Zero, 0); old = SelectObject(memory, bitmap);
     }
+    void Forget() { shared?.Dispose(); shared = null; if (memory == IntPtr.Zero) return; SelectObject(memory, old); DeleteObject(bitmap); DeleteDC(memory); memory = IntPtr.Zero; }
     unsafe void Place() {
       if (shared == null) return; uint* from = (uint*)shared.Buffer, to = (uint*)bits, end = from + w * h;
       for (; from < end; from++, to++) { var v = *from; *to = v & 0xff00ff00 | (v & 0xff) << 16 | v >> 16 & 0xff; }      // red and blue change places
@@ -107,6 +112,7 @@ namespace Wonderland {
       if (SHQueryUserNotificationState(out var state) == 0 && (state == 3 || state == 4)) return true;      // a game that has the screen to itself, or a presentation
       var front = GetForegroundWindow(); if (front == IntPtr.Zero || front == Handle || !GetWindowRect(front, out var r)) return false;
       var name = new StringBuilder(64); GetClassName(front, name, 64); if (name.ToString() == "Progman" || name.ToString() == "WorkerW") return false;      // the desktop itself
+      if (IsZoomed(front) && (GetWindowLong(front, -16) & 0xC00000) == 0xC00000) return false;      // only maximized, on a screen without a taskbar: it still has its title bar
       var b = screen.Bounds; return r.left <= b.Left && r.top <= b.Top && r.right >= b.Right && r.bottom >= b.Bottom;
     }
     void Hide(bool on) { if (on == away) return; away = on; if (on) { clock.Stop(); if (drawn) Visible = false; } else { asked = false; since.Restart(); if (drawn) Visible = true; Next(1); } }
@@ -117,13 +123,15 @@ namespace Wonderland {
     internal void Home() {
       if (over) return; over = true; clock.Stop(); guard.Stop(); SystemEvents.SessionSwitch -= Switched; if (IsHandleCreated) Visible = false;
       BeginInvoke(new Action(() => {      // not from inside a message of the page that is closed here
-        page?.Close(); shared?.Dispose(); shared = null; if (memory != IntPtr.Zero) { SelectObject(memory, old); DeleteObject(bitmap); DeleteDC(memory); } menu.Dispose(); clock.Dispose(); guard.Dispose(); Close(); Dispose(); Gone?.Invoke();
+        page?.Close(); Forget(); menu.Dispose(); clock.Dispose(); guard.Dispose(); Close(); Dispose(); Gone?.Invoke();
       }));
     }
 
     [StructLayout(LayoutKind.Sequential)] struct Info { public int size, w, h; public short planes, depth; public int compression, image, x, y, used, important, colour; }
     [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Mix { public byte op, flags, alpha, format; }
     [StructLayout(LayoutKind.Sequential)] struct Box { public int left, top, right, bottom; }
+    [DllImport("user32")] static extern bool IsZoomed(IntPtr w);
+    [DllImport("user32")] static extern int GetWindowLong(IntPtr w, int i);
     [DllImport("user32")] static extern uint GetDpiForWindow(IntPtr w);
     [DllImport("user32")] static extern IntPtr GetDC(IntPtr w);
     [DllImport("user32")] static extern int ReleaseDC(IntPtr w, IntPtr dc);

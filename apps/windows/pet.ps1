@@ -21,12 +21,17 @@ public static class Win {
   public static IntPtr House(int process) { var found = IntPtr.Zero; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && IsWindowVisible(w) && (GetWindowLong(w, -20) & 0x80) == 0 && (GetWindowLong(w, -16) & 0xC00000) == 0xC00000) found = w; return true; }, IntPtr.Zero); return found; }
   [DllImport("user32")] static extern bool PostMessage(IntPtr w, int m, IntPtr a, IntPtr b);
   public static void Close(IntPtr w) { PostMessage(w, 0x10, IntPtr.Zero, IntPtr.Zero); }
+  [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, System.Text.StringBuilder s, int n);
+  [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr w, System.Text.StringBuilder s, int n);
+  public static string Name(IntPtr w) { var a = new System.Text.StringBuilder(80); var b = new System.Text.StringBuilder(80); GetClassName(w, a, 80); GetWindowText(w, b, 80); return a + " '" + b + "'"; }
   public static Box At(IntPtr w) { Box b; GetWindowRect(w, out b); return b; }
 }
 '@
 function Until($what, $seconds, [scriptblock]$is) { $t = Get-Date; while (-not (& $is)) { if (((Get-Date) - $t).TotalSeconds -gt $seconds) { throw "not within $seconds s: $what" }; [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 100 }; "ok: $what ($([int]((Get-Date) - $t).TotalSeconds) s)" }
+$bad = @(); function Check($what, $good) { if ($good) { "ok: $what" } else { "FAULT: $what"; $script:bad += $what } }      # goes on, so that one run finds all
 function Wait($ms) { $t = Get-Date; while (((Get-Date) - $t).TotalMilliseconds -lt $ms) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 20 } }
 function Mouse($flags) { [Win]::mouse_event($flags, 0, 0, 0, [IntPtr]::Zero); Wait 120 }
+function Click($x, $y) { [void][Win]::SetCursorPos($x, $y); Mouse 2; Mouse 4; Wait 300 }
 function Picture($name) {      # also into the log, small: whoever reads it there may not be able to open the kept files
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd\pictures\$name.png")
   $r = [Win]::At($pet); $w = [Math]::Min(420, $b.Width); $h = 320; $x = [Math]::Max(0, [Math]::Min($b.Width - $w, $r.L - 100)); $y = [Math]::Max(0, [Math]::Min($b.Height - $h, $r.T - 20))
@@ -47,15 +52,16 @@ Map; Picture 'pet'
 $all = $on.Count + $off.Count; if ($on.Count -lt $all * 0.05 -or $on.Count -gt $all * 0.6) { throw "$($on.Count) of $all points take the mouse" }; "ok: $($on.Count) of $all points take the mouse"
 
 # Real clicks, on a window under her that counts them.
-$under = New-Object System.Windows.Forms.Form -Property @{ StartPosition = 'Manual'; Bounds = $screen.WorkingArea; Text = 'under her' }; $script:hits = 0; $under.Add_MouseDown({ $script:hits++ }); $under.Show(); $under.Activate(); Wait 1500
-[void](Map); $rows = $off | Where-Object { $_.Y -gt [Win]::At($pet).T + 30 -and $_.Y -lt $screen.WorkingArea.Bottom - 10 }; $empty = $rows[0]; [void][Win]::SetCursorPos($empty.X, $empty.Y); Mouse 2; Mouse 4; Wait 300; if ($script:hits -ne 1) { throw "a click on an empty part arrived $($script:hits) times below" }; 'ok: a click on an empty part goes to the window below'
-$q = Middle; [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; Mouse 4; Wait 1500; if ($script:hits -ne 1) { throw 'a click on her went through' }; 'ok: a click on her stays with her'; Picture 'pet-wave'
+$under = New-Object System.Windows.Forms.Form -Property @{ StartPosition = 'Manual'; Bounds = $screen.WorkingArea; Text = 'under her' }; $script:hits = 0; $under.Add_MouseDown({ $script:hits++ }); $under.Show(); $under.TopMost = $true; $under.TopMost = $false; $under.Activate(); Wait 1500      # over everything but her
+Click 200 200; "under her: $([Win]::Name([Win]::WindowFromPoint((New-Object System.Drawing.Point 200, 200))))"; Check 'the window below counts clicks' ($script:hits -eq 1); $script:hits = 0
+[void](Map); $rows = $off | Where-Object { $_.Y -gt [Win]::At($pet).T + 30 -and $_.Y -lt $screen.WorkingArea.Bottom - 10 }; $empty = $rows[0]; Click $empty.X $empty.Y; Check "a click on an empty part ($empty) goes to the window below: $([Win]::Name([Win]::WindowFromPoint($empty)))" ($script:hits -eq 1); $script:hits = 0
+$q = Middle; Click $q.X $q.Y; Wait 1200; Check 'a click on her stays with her' ($script:hits -eq 0); Picture 'pet-wave'
 Wait 4000; $q = Middle; $r = [Win]::At($pet); [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; for ($i = 1; $i -le 20; $i++) { [void][Win]::SetCursorPos($q.X - 10 * $i, $q.Y - 10 * $i); Wait 60 }; Wait 1500; $s = [Win]::At($pet); Picture 'pet-held'
-"dragged by $($s.L - $r.L),$($s.T - $r.T)"; if ([Math]::Abs($s.L - $r.L + 200) -gt 12 -or [Math]::Abs($s.T - $r.T + 200) -gt 12) { throw 'she does not follow the mouse' }
+"dragged by $($s.L - $r.L),$($s.T - $r.T)"; Check 'she follows the mouse' ([Math]::Abs($s.L - $r.L + 200) -le 12 -and [Math]::Abs($s.T - $r.T + 200) -le 12)
 Mouse 4; Until 'she is back on the taskbar' 10 { [Math]::Abs([Win]::At($pet).B - $r.B) -le 2 }
 
 # A window over the whole screen, then back.
-$under.FormBorderStyle = 'None'; $under.Bounds = $screen.Bounds; $under.Activate(); $q = $under.PointToScreen((New-Object System.Drawing.Point 20, 20)); [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; Mouse 4
+$under.FormBorderStyle = 'None'; $under.Bounds = $screen.Bounds; $under.Activate(); $q = $under.PointToScreen((New-Object System.Drawing.Point 20, 20)); Click $q.X $q.Y
 Until 'she hides from a full screen' 6 { [Win]::Pet($p.Id, $true) -eq [IntPtr]::Zero }
 $under.Close(); Until 'she comes back' 6 { [Win]::Pet($p.Id, $true) -ne [IntPtr]::Zero }
 
@@ -74,3 +80,4 @@ CloseHouse
 $q = Middle; [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 8; Mouse 16; Wait 800; Picture 'pet-menu'; [void][Win]::SetCursorPos($q.X + 30, $q.Y + 14)
 $menu = [Win]::WindowFromPoint((New-Object System.Drawing.Point ($q.X + 30), ($q.Y + 14))); if ($menu -eq $pet) { $f = [Win]::At($pet); "menu not below the mouse at $($q.X),$($q.Y), her window ends at $($f.B)"; [void][Win]::SetCursorPos($q.X + 30, $q.Y - 34) }
 Mouse 2; Mouse 4; if (-not $p.WaitForExit(20000)) { throw 'the app goes on after she went home and the house is closed' }; 'ok: she went home, and the app ended'
+if ($bad) { throw ($bad -join '; ') }
