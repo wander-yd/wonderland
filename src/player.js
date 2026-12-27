@@ -3,7 +3,7 @@
 import { outdoors, FLOOR_Y } from './layout.js';
 import { GROUND_Y } from './world.js';
 import { createMoves, SPEED, JUMP } from './moves.js';
-import { turn } from './maths.js';
+import { clamp, turn } from './maths.js';
 
 // 你的身體佔多大，公尺。half 是半寬，改大了會過不了窄的地方。step 是不用跳就能踏上去的高度。
 export const BODY = { half: 0.24, tall: 1.7, step: 0.35 };
@@ -16,9 +16,14 @@ export function stepAside(p) {
   if (p.blocked(p.x, p.z, p.y)) for (let r = 0.05; r < 1.5; r += 0.05) for (let i = 0; i < 16; i++) { const x = p.x + r * Math.cos(i * Math.PI / 8), z = p.z + r * Math.sin(i * Math.PI / 8); if (!p.blocked(x, z, p.y)) return Object.assign(p, { x, z, vx: 0, vz: 0 }); }
 }
 
+// 可以改：GIVE 是身體比 half 寬的人（例如穿大裙子）離開牆邊的速度，每秒幾公尺。0 就是不讓開。
+const GIVE = 0.35;
+
+// girth: { side, deep }, half of how wide and how deep they really are with their clothes on (src/people/guard.js). BODY is what fits through every door; whoever is wider keeps further from
+// walls and furniture where there is room, and stays in the middle where there is not. gives: false while they have to come to one exact spot.
 // me: who this is, so that they are not in their own way. The others who walk about are in world.people: { id, x, y, z, r, on }.
 export function createPlayer(world, at = outdoors.start, me = null) {
-  const p = { x: at.x, y: at.y ?? 0, z: at.z, vx: 0, vz: 0, vy: 0, facing: at.facing ?? 0, speed: 0 }, moves = p.moves = createMoves(p, world);
+  const p = { x: at.x, y: at.y ?? 0, z: at.z, vx: 0, vz: 0, vy: 0, facing: at.facing ?? 0, speed: 0, girth: null, gives: true }, moves = p.moves = createMoves(p, world);
 
   const inside = (b, x, z) => x >= b.x0 - 1e-6 && x <= b.x1 + 1e-6 && z >= b.z0 - 1e-6 && z <= b.z1 + 1e-6;
   const within = (b, x, z, feet) => b.hollow && feet > b.hollow.y - 0.02 && feet < b.y1 + 2 && inside(b.hollow, x, z);
@@ -41,6 +46,19 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   const met = (x, z, feet) => !p.through && world.people?.some(q => q.on && q.id !== me && q.id !== p.mate && Math.abs(q.y - feet) < 1.2 && Math.hypot(x - q.x, z - q.z) < Math.min(q.r, Math.hypot(p.x - q.x, p.z - q.z) - 1e-4) && !!(p.met = q));
   p.meets = met;
   p.blocked = (x, z, feet, step, tall) => met(x, z, feet) || p.solid(x, z, feet, step, tall);
+
+  // Away from what is closer than they are wide. wx, wz: where they are walking: nobody is pushed back from what they walk towards.
+  function giveWay(dt, wx, wz, tall) {
+    const g = p.girth; if (!g || !p.gives || g.side <= BODY.half && g.deep <= BODY.half) return; const s = Math.sin(p.facing), c = Math.cos(p.facing), ex = clamp(Math.hypot(c * g.side, s * g.deep), BODY.half, 0.5), ez = clamp(Math.hypot(s * g.side, c * g.deep), BODY.half, 0.5), low = reach(p.y); let left = 0, right = 0, back = 0, ahead = 0;
+    for (const list of [world.solids, world.flats ?? []]) for (const b of list) {
+      if (b.x0 >= p.x + ex || b.x1 <= p.x - ex || b.z0 >= p.z + ez || b.z1 <= p.z - ez || b.y1 <= low || b.y0 >= p.y + tall || within(b, p.x, p.z, p.y)) continue;
+      const x = b.x0 >= p.x ? p.x + ex - b.x0 : b.x1 <= p.x ? b.x1 - p.x + ex : Infinity, z = b.z0 >= p.z ? p.z + ez - b.z0 : b.z1 <= p.z ? b.z1 - p.z + ez : Infinity;      // how far they are in it, seen from their middle
+      if (x < z) { if (b.x0 >= p.x) right = Math.max(right, x); else left = Math.max(left, x); } else if (z < Infinity) { if (b.z0 >= p.z) ahead = Math.max(ahead, z); else back = Math.max(back, z); }
+    }
+    const by = v => Math.sign(v) * Math.min(GIVE * dt, Math.abs(v) * (1 - Math.exp(-dt * 8))), mx = left - right, mz = back - ahead;
+    const go = (x, z) => { if (p.blocked(x, z, p.y, BODY.step, tall)) return; const y = p.floorAt(x, z, p.y); if (Math.abs(y - p.y) < 0.03 && !p.solid(x, z, y, BODY.step, tall)) Object.assign(p, { x, y, z }); };
+    if (Math.abs(mx) > 0.002 && mx * wx >= -0.05) go(p.x + by(mx), p.z); if (Math.abs(mz) > 0.002 && mz * wz >= -0.05) go(p.x, p.z + by(mz));
+  }
 
   // dx, dz: wanted direction in world space, length 0 to 1. pace: metres per second at full length, for whoever walks at their own.
   p.update = (dt, dx, dz, run, pace = run ? SPEED.run : SPEED.walk) => {
@@ -81,6 +99,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     if (!moves.air && push < 0.1) for (const b of world.solids) if (b.hollow && Math.abs(p.y - b.y1) < 0.01 && p.over(b, p.x, p.z)) {
       const h = b.hollow, dx = Math.min(h.x1, Math.max(h.x0, p.x)) - p.x, dz = Math.min(h.z1, Math.max(h.z0, p.z)) - p.z, far = Math.hypot(dx, dz), k = far ? Math.min(1, 1.4 * dt / far) : 1; p.x += dx * k; p.z += dz * k;
     }
+    if (!moves.air && !crawl && moves.prone === 0) giveWay(dt, dx, dz, tall);
     moves.vy = p.vy;
     p.speed = dt ? Math.hypot(p.x - ox, p.z - oz) / dt : 0;
     if (!crawl && push > 0.1) p.facing += turn(Math.atan2(dx, dz) - p.facing) * (1 - Math.exp(-dt * (moves.air ? 4 : 10)));
