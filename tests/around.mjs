@@ -25,7 +25,7 @@ for (let x = 0.5; x < 18; x += 1.5) for (let z = 0.5; z < 16; z += 1.5) for (con
 // The figure's matrix asks each colour for its own direction, as the shader does: side * N.
 const sun = { value: new THREE.Vector3() }; lean(sun, fire); const n = new THREE.Vector3(-1, 0, 0).applyMatrix3(sun.side.value);
 assert(Math.abs(n.x + fire.side[0].x) < 1e-6 && Math.abs(n.z + fire.side[2].x) < 1e-6);
-const s = { uniforms: {}, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; bathe(s, sun); assert.equal(s.uniforms.side, sun.side); assert.match(s.fragmentShader, /outgoingLight \*= 1\.0/, 'three.js has changed: the light is not in the shader');
+const s = { uniforms: {}, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; bathe(s, sun); assert.equal(s.uniforms.side, sun.side); assert.match(s.fragmentShader, /outgoingLight \*= \(1\.0/, 'three.js has changed: the light is not in the shader');
 
 // Shadows: under the body and both feet when standing, on the seat when sitting, one under who floats.
 const grounded = createGrounded(world), person = high => { const group = new THREE.Group(), bones = {}, put = (k, x, y, z) => { const b = bones[k] = new THREE.Object3D(); b.position.set(x, y, z); group.add(b); }; put('hips', 0, high, 0); put('head', 0, high + 0.55, 0); for (const [k, x] of [['L', 0.1], ['R', -0.1]]) { put('foot' + k, x, 0.12, 0); put('toe' + k, x, 0.05, 0.1); } group.position.set(9, 0, 5); group.updateMatrixWorld(true); return { group, bones, sun: { value: new THREE.Vector3(0, 1, 0) } }; };
