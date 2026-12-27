@@ -61,6 +61,7 @@ import { addGuests } from './guest/upload.js';
 import { createLife } from './life/life.js';
 import { createHabits } from './life/habits.js';
 import { addLife } from './life/page.js';
+import { addDesk } from './desk/send.js';
 import { addTalk } from './talk/page.js';
 import { addFaces } from './face/page.js';
 import { addLive } from './live/page.js';
@@ -123,7 +124,7 @@ const free = () => { if (!document.body.classList.contains('menu') || photo.on) 
 const SHOWS = { moves: true, wear: true, look: true };
 function makeRoom() { const [w, h] = free(); if (w < innerWidth || h < innerHeight) lens.setViewOffset(innerWidth, innerHeight, (innerWidth - w) / 2, (innerHeight - h) / 2, innerWidth, innerHeight); else lens.clearViewOffset(); lens.updateProjectionMatrix(); }
 const photo = createPhoto({ view, tip: $('tip'), changed: () => { if (photo.on) guide.close(); makeRoom(); stage?.fit(); } });
-let posing = null, stage = null, cast = null, lifePage = { about: null }, talking = null, entered = '';
+let desk = null, posing = null, stage = null, cast = null, lifePage = { about: null }, talking = null, entered = '';
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
 const menu = createMenu({
   panel: $('menu'), button: $('open'), gear: $('gear'), me: () => { const p = cast?.list().find(p => p.id === cast.who); return p && { name: p.zh, pic: portrait(p) }; }, moved: () => { makeRoom(); stage?.fit(); },
@@ -157,7 +158,7 @@ sound = createSound(world); sound.blow(sky.shown.wind); const stepped = () => so
 // Who you are. The others are at home. The change happens behind the same dark veil as a new look for a room.
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
-cast = createCast({ world, player, camera, rest, scene, quality, wish: wish.get('who') ?? (still ? 'wander' : null), fade, stepped, changed: () => menu.refresh() });
+cast = createCast({ world, player, camera, rest, scene, quality, wish: wish.get('who') ?? (still ? 'wander' : null), fade, stepped, changed: () => { menu.refresh(); desk?.changed(); } });
 const portrait = p => p.load ? new URL('./guest/guest.svg', import.meta.url).href : pictureOf(p.id);
 menu.add({ tab: 'walk', kind: 'pictures', tall: true, zh: '你是', bare: true, options: () => cast.list().map(p => ({ id: p.id, zh: p.zh, own: true, pic: portrait(p) })), get: () => cast.who, set: async id => { await cast.play(id); } });
 const pickWho = () => { if (menu.isOpen && menu.at === 'walk') return menu.open(false); menu.show('walk'); menu.open(true); };
@@ -208,13 +209,14 @@ const wardrobe = addCloset({ menu, who: () => cast.who, chosen: maker.wearing, p
 
 // What the others do all day, and what you can do with them. ?still keeps them where they are.
 // Whoever is still out of sight has no home yet for the others.
-const residents = crew.list.filter(o => o.id !== 'lumo').map(o => ({ id: o.id, zh: o.zh, place: o.place, home: () => o.out ? null : o.home }));
+const residents = crew.list.filter(o => o.id !== 'lumo').map(o => ({ id: o.id, zh: o.zh, place: o.place, home: () => o.out || o.away ? null : o.home }));
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
 const life = createLife({ world, player, rest, cast, people: residents, lumo: () => crew.lumo, habits, lens, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was) };
 addFaces({ menu, face: () => cast.now?.here?.her?.face ?? null, posing: () => !!posing?.on });
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
 lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), prompts, posing: () => !!posing?.on });
+desk = addDesk({ menu, crew, cast, life, about: () => lifePage.about });
 // What you let everybody say: Enter, or the button at the top. Tags in front of a line pick who says it.
 talking = addTalk({ find: $, menu, cast, life, lens, world, player, camera, portrait, own: () => own, off: () => photo.on || !!posing?.on || !!stage?.focus, opened: on => { if (on) { menu.open(false); guide.close(); guide.done(); } }, leave: () => view.focus({ preventScroll: true }) });
 

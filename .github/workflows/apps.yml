@@ -5,7 +5,7 @@ on:
     inputs:
       commit: { description: 'Commit to try, such as the one of a release (empty: this branch)', required: false }
   pull_request:
-    paths: ['apps/**', 'src/news.js', '.github/workflows/apps.yml']
+    paths: ['apps/**', 'src/news.js', 'src/desk/**', '.github/workflows/apps.yml']
 permissions:
   contents: read
 concurrency:
@@ -93,6 +93,12 @@ jobs:
             Start-Sleep 5; [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(20000)) { throw 'the window does not close' }
             Start-Sleep 5
           }
+      - name: The character on the desktop
+        shell: pwsh
+        run: |
+          $env:WONDERLAND_HOME = "$pwd\home"
+          $env:WONDERLAND_BROWSER = '--remote-debugging-port=9333 --enable-unsafe-swiftshader'
+          ./apps/windows/pet.ps1
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: windows-pictures, path: pictures }

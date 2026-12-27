@@ -7,6 +7,9 @@ export default {
   '第一人稱': 'First person', '起身': 'Get up',
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
+  // On the desktop, in the Windows app
+  '在桌面上': 'On the desktop', '木屋可以關掉。在角色上按右鍵，可以叫回家。': 'You can close the house. Right-click them to send them home.', '{who} 回家': '{who}, come home', '打開木屋': 'Open the house',
+
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
   '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',

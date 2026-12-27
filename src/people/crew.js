@@ -42,10 +42,13 @@ export function createCrew({ env, cast, quality, menu, rooms, look, quick, still
   const by = id => list.find(o => o.id === id), lumo = by('lumo');
   return {
     list, by, open: () => open(), arrived(one) { one.out = false; one.next?.(); },
+    // away: outside the house, on the desktop (src/desk). Their seat is free, and nobody sees them here.
+    outside: id => !!by(id).away,
+    away(id, on) { const one = by(id); if (!!one.away === on) return; one.away = on; if (on) one.place?.free(); else if (npc(one)) one.place?.keep(); one.ready.then(h => { if (one.away && npc(one)) h.away(true); else if (!on && npc(one)) h.away(false); }, () => {}); },
     get lumo() { return npc(lumo) && !lumo.out ? lumo.home : null; },
     moved(room, look) { for (const one of list) if (one.person.room === room) one.home?.settle(look); },
     fly(dt, camera, seated) { if (npc(lumo)) lumo.home?.update(dt, player, camera, seated); },
     // watch(id): whom they look at instead of you.
-    update(dt, eyes, watch) { for (const one of list) if (one !== lumo && npc(one)) one.home?.update(dt, player, eyes, watch(one.id)); },
+    update(dt, eyes, watch) { for (const one of list) if (one !== lumo && npc(one) && !one.away) one.home?.update(dt, player, eyes, watch(one.id)); },
   };
 }

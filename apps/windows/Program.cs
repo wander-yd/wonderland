@@ -24,7 +24,7 @@ namespace Wonderland {
     [STAThread]
     static void Main() {
       using (var one = new Mutex(true, "Wonderland.house", out var first)) {      // two windows would overwrite each other's choices
-        if (!first) return;
+        if (!first) { Shell.CallTheOther(); return; }
         AppDomain.CurrentDomain.AssemblyResolve += (s, e) => {
           using (var f = Inside(new AssemblyName(e.Name).Name + ".dll")) return f == null ? null : Assembly.Load(Bytes(f));
         };
@@ -41,7 +41,7 @@ namespace Wonderland {
       Directory.CreateDirectory(dir);
       using (var f = Inside("WebView2Loader.dll")) { var b = Bytes(f); if (!File.Exists(file) || new FileInfo(file).Length != b.Length) File.WriteAllBytes(file, b); }
       CoreWebView2Environment.SetLoaderDllFolderPath(dir);
-      Application.Run(new House());
+      Application.Run(new Shell());
     }
 
     internal static Stream Inside(string name) => Assembly.GetExecutingAssembly().GetManifestResourceStream(name);
@@ -55,23 +55,26 @@ namespace Wonderland {
     }
   }
 
-  // The window. The page is answered from inside the exe and can't reach the internet. Only the question for a newer version goes out.
-  class House : Form {
+  // The pages, for the house and for whoever is on the desktop: one browser, one store of choices, the same files.
+  class Pages {
     const string Host = "wonderland.example";      // no real site can have this name. The choices are stored under it: never change it.
+    internal const string Home = "https://" + Host + "/";
     static readonly Dictionary<string, string> Types = new Dictionary<string, string> {
       ["html"] = "text/html; charset=utf-8", ["js"] = "text/javascript; charset=utf-8", ["css"] = "text/css; charset=utf-8", ["json"] = "application/json",
       ["wasm"] = "application/wasm", ["bin"] = "application/octet-stream", ["webp"] = "image/webp", ["png"] = "image/png", ["jpg"] = "image/jpeg", ["svg"] = "image/svg+xml", ["mp3"] = "audio/mpeg", ["txt"] = "text/plain; charset=utf-8" };
-    readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x1d, 0x27, 0x36) };
     readonly ZipArchive files = new ZipArchive(Program.Inside("house.zip"));
-    FormWindowState before; bool full;
     volatile string latest;      // the newest version there is, once GitHub has answered
+    CoreWebView2Environment env; Task<CoreWebView2Environment> coming;
 
-    public House() {
-      Text = "Wonderland"; BackColor = web.DefaultBackgroundColor; AutoScaleMode = AutoScaleMode.Dpi;
-      Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-      ClientSize = new Size(1280, 760); MinimumSize = new Size(480, 360); StartPosition = FormStartPosition.CenterScreen; WindowState = FormWindowState.Maximized;
-      Controls.Add(web);
-      Load += async (s, e) => { try { await Open(); } catch (Exception x) { Program.Sorry(x); Close(); } };
+    internal Pages() { _ = Task.Run(Look); }
+    internal async Task<CoreWebView2Environment> Env() => env = await (coming ?? (coming = CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Home, "data"),
+      new CoreWebView2EnvironmentOptions(Environment.GetEnvironmentVariable("WONDERLAND_BROWSER")))));      // only for tests: opens a debug port
+
+    internal void Serve(CoreWebView2 c) {
+      c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+      c.WebResourceRequested += (s, e) => e.Response = Answer(env, new Uri(e.Request.Uri));
+      c.NavigationStarting += (s, e) => { if (new Uri(e.Uri).Host != Host) { e.Cancel = true; House.Outside(e.Uri); } };
+      c.NewWindowRequested += (s, e) => { e.Handled = true; House.Outside(e.Uri); };
     }
 
     // Is there a newer version? GitHub answers the address of the newest release by sending you on to .../tag/v1.2.0.
@@ -90,25 +93,6 @@ namespace Wonderland {
 
     string Versions() => "{\"now\":\"" + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + "\",\"latest\":" + (latest == null ? "null" : "\"" + latest + "\"") + "}";
 
-    async Task Open() {
-      _ = Task.Run(Look);
-      var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Home, "data"),
-        new CoreWebView2EnvironmentOptions(Environment.GetEnvironmentVariable("WONDERLAND_BROWSER")));      // only for tests: opens a debug port
-      await web.EnsureCoreWebView2Async(env);
-      var c = web.CoreWebView2;
-      c.Settings.IsStatusBarEnabled = c.Settings.IsZoomControlEnabled = c.Settings.AreDefaultContextMenusEnabled = false;
-      c.Settings.IsGeneralAutofillEnabled = c.Settings.IsPasswordAutosaveEnabled = false;
-      c.Settings.AreBrowserAcceleratorKeysEnabled = false;      // F5, Ctrl+P and the like would interrupt the game
-      c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
-      c.WebResourceRequested += (s, e) => e.Response = Answer(env, new Uri(e.Request.Uri));
-      c.NavigationStarting += (s, e) => { if (new Uri(e.Uri).Host != Host) { e.Cancel = true; Outside(e.Uri); } };
-      c.NewWindowRequested += (s, e) => { e.Handled = true; Outside(e.Uri); };
-      c.ProcessFailed += (s, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); };
-      web.KeyDown += (s, e) => { if (e.KeyCode == Keys.F11) { e.Handled = true; Full(); } };
-      c.Navigate("https://" + Host + "/index.html");
-      web.Focus();
-    }
-
     CoreWebView2WebResourceResponse Answer(CoreWebView2Environment env, Uri u) {
       if (u.Scheme == "blob" || u.Scheme == "data") return null;      // made by the page itself
       if (u.Host != Host) return env.CreateWebResourceResponse(null, 403, "Forbidden", "");
@@ -120,6 +104,40 @@ namespace Wonderland {
       if (!Types.TryGetValue(Path.GetExtension(path).TrimStart('.'), out var type)) type = "application/octet-stream";
       return env.CreateWebResourceResponse(new MemoryStream(b), 200, "OK", "Content-Type: " + type + "\r\nCache-Control: no-store");      // an update must show at once
     }
+  }
+
+  // The window of the house. The page is answered from inside the exe and can't reach the internet. Only the question for a newer version goes out.
+  class House : Form {
+    readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x1d, 0x27, 0x36) };
+    readonly Shell shell;
+    FormWindowState before; bool full;
+
+    public House(Shell shell) {
+      this.shell = shell;
+      Text = "Wonderland"; BackColor = web.DefaultBackgroundColor; AutoScaleMode = AutoScaleMode.Dpi;
+      Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+      ClientSize = new Size(1280, 760); MinimumSize = new Size(480, 360); StartPosition = FormStartPosition.CenterScreen; WindowState = FormWindowState.Maximized;
+      Controls.Add(web);
+      Load += async (s, e) => { try { await Open(); } catch (Exception x) { Program.Sorry(x); Close(); } };
+    }
+
+    async Task Open() {
+      await web.EnsureCoreWebView2Async(await shell.Pages.Env());
+      var c = web.CoreWebView2;
+      c.Settings.IsStatusBarEnabled = c.Settings.IsZoomControlEnabled = c.Settings.AreDefaultContextMenusEnabled = false;
+      c.Settings.IsGeneralAutofillEnabled = c.Settings.IsPasswordAutosaveEnabled = false;
+      c.Settings.AreBrowserAcceleratorKeysEnabled = false;      // F5, Ctrl+P and the like would interrupt the game
+      shell.Pages.Serve(c);
+      c.WebMessageReceived += (s, e) => shell.Heard(e.WebMessageAsJson);      // src/desk/send.js
+      c.ProcessFailed += (s, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); };
+      web.KeyDown += (s, e) => { if (e.KeyCode == Keys.F11) { e.Handled = true; Full(); } };
+      c.Navigate(Pages.Home + "index.html");
+      web.Focus();
+    }
+
+    // Tells the page who is out on the desktop. Before the house is up nobody listens: it asks by itself then.
+    internal void Tell(string json) { web.CoreWebView2?.PostWebMessageAsJson(json); }
+    internal void Front() { if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Maximized; Activate(); }
 
     void Full() {
       if (full = !full) { before = WindowState; WindowState = FormWindowState.Normal; FormBorderStyle = FormBorderStyle.None; WindowState = FormWindowState.Maximized; }
