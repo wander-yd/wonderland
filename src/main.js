@@ -29,6 +29,8 @@ import { createRest } from './rest.js';
 import { createSound } from './sound.js';
 import { drawKitchen } from './kitchen/draw.js';
 import { glint } from './kitchen/surface.js';
+import { painting as style } from './painted.js';
+import { air } from './air.js';
 import { createQuality } from './quality.js';
 import { createUnseen } from './unseen.js';
 import { createTrees } from './detail.js';
@@ -98,8 +100,8 @@ scene.add(drawn.group, glows, flames.group, forest.group);
 const kitchen = drawKitchen({ scene, world, house, sharp }), { fridge } = kitchen;
 const wish = new URLSearchParams(location.search), festive = hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp, wish: wish.get('decor') });
 const looks = createRooms({ scene, world, house, drawn, tracer, sharp, wish }), rooms = looks.list;
-const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.lamps, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); }, changed: () => { repaint(); menu.refresh(); } });
-await festive.open(); await looks.open(lamps);
+const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.lamps, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); air.lamp(s, on); }, changed: () => { repaint(); menu.refresh(); } });
+style.start(wish.get('paint')); await festive.open(); await looks.open(lamps);
 await lamps.start();
 const figure = createStandIn(); scene.add(figure);
 const grounded = createGrounded(world); scene.add(grounded.mesh);
@@ -146,7 +148,7 @@ sky.dress(drawn.group, 'house', 'house'); festive.daylit(sky.dress); for (const 
 const dressRoom = r => { if (r.dressed) sky.undress(r.dressed); r.dressed = r.room.main; return sky.dress(r.dressed, `${r.at}-${r.room.look.id}`, 'own'); };
 for (const r of rooms) dressRoom(r);
 await sky.go(true);
-quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); });
+quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
 quality.watch(now => { trees.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
 
 const setZoom = () => { camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
@@ -190,7 +192,7 @@ function showRoom() { const r = looks.here; if (r) menu.show('room-' + r.id); }
 looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dressed: dressRoom, done: () => menu.refresh(),
   moved(r, look) { crew.moved(r.id, look); if (r.id === 'game') crew.by('lumo').home?.mind.learn(); life.changed(); } });
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };
-addHouse({ menu, sky, lamps, festive, rooms: looks, decor: id => festive.set(id).then(() => { repaint(); if (!rest.seat) stepAside(player); crew.by('lumo').home?.mind.learn(); life.changed(); menu.refresh(); }, e => console.warn('The decorations did not change:', e)) });
+addHouse({ menu, sky, lamps, festive, rooms: looks, paint: id => fade(() => { style.choose(id); repaint(); menu.refresh(); }), decor: id => festive.set(id).then(() => { repaint(); if (!rest.seat) stepAside(player); crew.by('lumo').home?.mind.learn(); life.changed(); menu.refresh(); }, e => console.warn('The decorations did not change:', e)) });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook() });
 
 const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height], bright: createBright(view) });

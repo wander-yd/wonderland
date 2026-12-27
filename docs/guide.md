@@ -93,6 +93,7 @@ flowchart LR
 另外幾個檔案：
 
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子本身沒有貼圖檔。
+- `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
 - `src/kitchen/` 是廚房。`src/festive/` 是大家共用的房間平時和聖誕的樣子。
 
@@ -110,7 +111,7 @@ flowchart LR
 
 `src/layout.js` 的 `lamps` 是公用空間的燈，`p` 是亮度，`k` 是燈的樣子。壁爐是 `fire`。`s` 是這盞燈歸哪個開關管，開關的清單是同一個檔案裏的 `switches`。五個可換佈置的房間，燈寫在各自的佈置檔裏。
 
-`src/lamps/` 讓你在屋子裏開關燈。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 決定，改了也要烘焙。
+`src/lamps/` 讓你在屋子裏開關燈。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 和 `LEAST` 決定，改了也要烘焙。
 
 `src/sky/` 是時間和天氣。所有數字都在 `times.js`：天空、太陽、霧、樹和雪花的顏色，雪有多大，風有多響。改完重新整理就看得到，不用烘焙。黃昏加小雪是原本的樣子；換成別的時間時，才會載入「每個角落照得到多少天光」的檔案（`light/`，由 `tools/day.mjs` 產生，`npm run bake` 會一起做）。
 
@@ -375,7 +376,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 壁爐的亮度 | `src/layout.js` | `fire` 的 `p` | 要 |
 | 燈光的顏色 | `src/light.js` | `LAMP` | 要 |
 | 哪些燈一起開關 | `src/layout.js` | `switches`，和燈的 `s` | 要 |
-| 關燈後有多暗 | `src/lamps/mix.js` | `EYES` | 要 |
+| 關燈後有多暗 | `src/lamps/mix.js` | `EYES`、`LEAST` | 要 |
+| 亮部、暗部的顏色，分層多明顯 | `src/painted.js` | `LOOK`（`soft` 柔光，`brush` 油畫筆觸） | |
+| 油畫的筆觸多長、多寬、多亂 | `src/brush.js` | `BRUSH` | |
 | 早上、白天、黃昏、晚上的顏色 | `src/sky/times.js` | `TIMES` | |
 | 雪有多大、霧有多濃、風有多響 | `src/sky/times.js` | `WEATHERS` | |
 | 跟著時鐘時，幾點是什麼時間 | `src/sky/times.js` | `HOURS` | |
