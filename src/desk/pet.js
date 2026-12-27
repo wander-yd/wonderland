@@ -6,6 +6,7 @@
 // To the app:   { kind: 'ready', words } · { kind: 'picture', x, y, wait }      x, y: the left upper corner on the screen. wait: milliseconds until the next.
 import * as THREE from 'three';
 import { person } from '../people/all.js';
+import { lean } from '../around.js';
 import { actsOf } from '../life/acts.js';
 import { lookOf } from '../maker/page.js';
 import { wornBy } from '../wardrobe/page.js';
@@ -20,12 +21,15 @@ const WIDE = 1.7, TALL = 2.0, LOW = 0.05;
 // 可以改：坐着和打瞌睡時的姿勢，名字在 src/pose/presets.js。TURN 是坐下時轉向旁邊多少，0 是正對你。
 const SITS = { sit: 'floor', doze: 'hugging' }, TURN = 0.55;
 
+// 可以改：桌面上的光。BRIGHT 是多亮；SUN 是光從哪裏來（右、上、前），數字越大，亮暗差越多。
+const BRIGHT = 0.9, SUN = [-0.25, 0.3, 0.5];
+
 export async function createPet({ canvas, scale, mind = createMind() }) {
   const w = Math.round(WIDE * scale / 4) * 4, h = Math.round(TALL * scale / 4) * 4;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', preserveDrawingBuffer: true }), gl = renderer.getContext();
   renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.setClearColor(0, 0);
   const cam = new THREE.OrthographicCamera(-w / scale / 2, w / scale / 2, h / scale - LOW, -LOW, 1, 14), scene = new THREE.Scene();
-  const her = await one.make(() => 0, 1, { shape: lookOf(who) }); scene.add(her.group); her.group.visible = true; her.detail('medium'); her.setLight?.(new THREE.Color(1, 1, 1));
+  const her = await one.make(() => 0, 1, { shape: lookOf(who) }); scene.add(her.group); her.group.visible = true; her.detail('medium'); her.setLight?.(new THREE.Color(BRIGHT, BRIGHT, BRIGHT)); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) });
   const worn = await wornBy(who); if (worn) await her.wear(worn);
   const { motion } = her, acts = actsOf(motion), studio = createStudio({ people: () => [{ id: who, zh: one.zh, motion }] }), player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0, moves: null }, eye = new THREE.Vector3();
   let sits = null, turned = 0;
