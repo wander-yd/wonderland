@@ -108,7 +108,7 @@ export function dyeable(m, own, flat = false) {
       u.was.value.forEach((v, i) => { const q = colours[i]; if (q) v.set(...q.lab, Math.max(0.004, q.luma)); else v.set(9, 9, 9, 1); });
       const put = (t, h) => { if (h) { const { x, y, z } = lin(h); t.value.set(x, y, z, 1); } else t.value.set(0, 0, 0, 0); }; put(u.to1, c.main);
       // Buttons and trims that nobody can choose a colour for stay as they were, unless the new cloth would swallow them: then they get lighter or darker.
-      const now = c.print && printOf(c.print).mean || c.main && lin(c.main).toArray() || colours[0]?.rgb, clear = q => { if (!q || !now || far(lab(now), q.lab) > Math.min(0.1, 0.75 * far(colours[0].lab, q.lab))) return null; const to = luma(now) > 0.18 ? 0.01 : 0.6; return q.rgb.map(v => mix(v, to, 0.6)); };
+      const now = c.print && printOf(c.print).mean || c.main && lin(c.main).toArray() || colours[0]?.rgb, clear = q => { if (!q || !now || far(lab(now), q.lab) > Math.min(0.1, 0.75 * far(colours[0].lab, q.lab))) return null; const pale = luma(now) > 0.18; return q.rgb.map(v => mix(v, pale ? 0.01 : 0.6, pale ? 0.35 : 0.6)); };
       const trim = (v, q) => { const n = clear(q); if (n) v.set(...n, 1); else v.set(0, 0, 0, 0); }; if (c.second || !(colours[1]?.area < SHOWN)) put(u.to2, c.second); else trim(u.to2.value, colours[1]); trim(u.rest.value[0], colours[2]); trim(u.rest.value[1], colours[3]);
       if (c.print) { const p = printOf(c.print); u.print.value = p.texture; put(u.ink, p.picture ? null : c.ink ?? p.ink); u.lay.value.set(p.size * (c.big ?? 1), p.tall ?? 1, (c.turn ?? 0) * Math.PI / 180); }
     } if (want !== on) { on = want; m.needsUpdate = true; }
