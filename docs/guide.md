@@ -403,6 +403,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 眉眼透出瀏海有多清楚 | `src/face/through.js` | `CLEAR`，0 是不透出來 | |
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `src/people/motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | 角色資料夾的 `person.js` | `habits` | |
+| 頭髮多軟，所有人 | `src/people/springs.js` | `PACE`、`GIVE` | `PACE` 越小，跑步時越往後飄 |
+| 一束頭髮分成幾節 | `src/people/strands.js` | `PARTS` | 載入時自動分，新頭髮不必設定 |
+| 某位的頭髮多軟 | `wander.js`、`lotus.js`、`daisy.js`、`metachan.js` | `stiff` 是彈回來的力，`drag` 是多快停下，`limit` 是最多擺多遠 | 改完跑 `clipping` 和 `strands` |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
 | Lumo 的毛多長、多粗，描邊多寬 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LINE` | |
 | Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
@@ -536,6 +539,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
+| `strands` | 每個人的頭髮跑步時有沒有真的在擺，不會卡在限度上像一塊板 |
 | `clipping` | 手、手臂、頭髮、皮膚有沒有比上次穿得更深。失敗會寫是誰、哪套衣服、哪個動作 |
 | `bumps` | 屋子和每種佈置裏畫出來的東西都會擋住人或可以踩上去，換佈置時會跟着收走 |
 | `contact` | 站在樓梯上腿有沒有彎，身體有沒有進到東西裏，頭有沒有靠到，手有沒有碰到拿着的東西 |

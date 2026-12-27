@@ -6,7 +6,8 @@
 // Each frame a few points of each arm are looked up in those tubes, and the arm gives way as far as they lie inside. Where nothing touches, nothing changes.
 import * as THREE from 'three';
 import { clamp } from '../maths.js';
-const SLICES = 9, WAYS = 16, LOW = -0.2, HIGH = 1.2, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const WAYS = 16;
+const SLICES = 9, LOW = -0.2, HIGH = 1.2, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const TUBES = [['hips', 'spine'], ['spine', 'chest'], ['chest', 'neck'], ['upperLegL', 'lowerLegL'], ['lowerLegL', 'footL'], ['upperLegR', 'lowerLegR'], ['lowerLegR', 'footR']], ARM = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff)/, FREE = /^(neck|head|wing|tail|ext|hair|back|lock|wisp|bob|braid|ribbon|foot|toe)/;
 const LINES = /^(ink|hem|underhem|halo|glow|wing)$/;                               // outlines and wings are not something to lean on
 
