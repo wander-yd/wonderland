@@ -272,6 +272,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `reach.js` 讓手不會陷進厚衣服：每位角色 `measures.js` 的 `reach` 裏，每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。改完跑 `node tests/reach.mjs`。
 - `under.js` 是打底的衣服，讓角色永遠不會沒穿。
 - `brought.js` 和 `open.js` 讓玩家匯入自己的衣服。
+- `dye.js` 換衣服的顏色和花紋：先找出這件衣服原本是哪幾個顏色，再換成選的顏色，摺痕的深淺留着。`prints.js` 畫花紋，`paint-page.js` 是選單「顏色和花紋」的頁，`own-prints.js` 把玩家自己的圖存在瀏覽器裏。
 
 ### 穿模：怎麼穩定地減少
 
@@ -414,6 +415,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 手陷進衣服，或浮在衣服上面 | 角色資料夾的 `measures.js` | `reach` 裏那套衣服的一行數字 | |
 | 手臂、長髮避開衣服的方式 | `src/people/guard.js` | `ROUNDS`、`POINTS` | 先看「穿模」一節 |
 | 衣服的顏色和剪裁 | `src/wardrobe/outfits.js` | 那套衣服的函式，例如 `knit` | |
+| 可選的衣服顏色 | `src/wardrobe/paint-page.js` | `CLOTHS` | 名字要在 `src/words/en.js` 加英文 |
+| 衣服的花紋 | `src/wardrobe/prints.js` | `PRINTS`，一行一種，`size` 是花紋多大（公尺） | 名字要在 `src/words/en.js` 加英文 |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 選單的部分和頁 | `src/menu.js` | `TABS` | |
@@ -535,6 +538,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
+| `dye` | 每件衣服都換得了顏色和花紋，拿掉後和原本一樣 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `clipping` | 手、手臂、頭髮、皮膚有沒有比上次穿得更深。失敗會寫是誰、哪套衣服、哪個動作 |
 | `bumps` | 屋子和每種佈置裏畫出來的東西都會擋住人或可以踩上去，換佈置時會跟着收走 |

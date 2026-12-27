@@ -3,19 +3,22 @@
 // piece's main colours it belongs to, and puts the chosen one in its place, darker and lighter where the old one was. A pattern lies on the first colour only.
 // A choice of pieces keeps it as { paint: { top: '#8e3b4c', 'top.second': '#e9e6ee', 'top.print': 'check', 'top.ink': '#c9a26a', 'top.big': 1.5, 'top.turn': 45 } }.
 import * as THREE from 'three';
-import { clamp } from '../maths.js';
-import { PRINTS, printOf } from './prints.js';
+import { clamp, mix, smoothstep } from '../maths.js';
+import { hasPrint, printOf } from './prints.js';
 
 // 可以改：花紋最小和最大可以拉到幾倍。
 export const BIG = { min: 0.4, max: 3, step: 0.1, plain: 1 }, TURN = { min: -90, max: 90, step: 5, plain: 0 };
 // Which slots are large enough to show a pattern.
-export const PRINTED = new Set(['neck', 'outer', 'top', 'bottom', 'legs', 'shoes']);
+export const PRINTED = new Set(['neck', 'outer', 'top', 'bottom', 'legs']);
+// A colour can be chosen by itself when it covers at least this share of the piece.
+// 可以改：第二個顏色在衣服上至少佔多少才能改，太小的看不出來。
+export const SHOWN = 0.04;
 const HEX = /^#[0-9a-f]{6}$/i;
 // What is known and in range of a paint choice, for the slots that are worn.
 export function tidyPaint(paint, slots) {
   const out = {}; for (const s of slots) {
     if (HEX.test(paint?.[s])) out[s] = paint[s].toLowerCase(); if (HEX.test(paint?.[s + '.second'])) out[s + '.second'] = paint[s + '.second'].toLowerCase();
-    const p = paint?.[s + '.print']; if (!PRINTED.has(s) || !(PRINTS[p] || /^print-/.test(p ?? ''))) continue; out[s + '.print'] = p; if (HEX.test(paint[s + '.ink'])) out[s + '.ink'] = paint[s + '.ink'].toLowerCase();
+    const p = paint?.[s + '.print']; if (!PRINTED.has(s) || !(hasPrint(p))) continue; out[s + '.print'] = p; if (HEX.test(paint[s + '.ink'])) out[s + '.ink'] = paint[s + '.ink'].toLowerCase();
     for (const [k, r] of [['big', BIG], ['turn', TURN]]) { const v = paint[`${s}.${k}`]; if (Number.isFinite(v)) { const w = +clamp(v, r.min, r.max).toFixed(2); if (w !== r.plain) out[`${s}.${k}`] = w; } }
   } return out;
 }
@@ -65,32 +68,41 @@ export function layOut(g, B, k, names, legs) {
     out.set([x, z, y, 0], i * 4); box[t].push(i);
   }
   for (const l of box) { if (!l.length) continue; const mid = c => { const v = l.map(i => Math.abs(out[i * 4 + c])).sort((a, b) => a - b); return Math.max(0.012, v[Math.floor(v.length * 0.9)]); }, a = mid(0), b = mid(1); for (const i of l) { out[i * 4] /= Math.sqrt(a); out[i * 4 + 1] /= Math.sqrt(b); out[i * 4 + 3] = Math.sqrt(a * b); } }
+  // Trousers are laid out as they are sewn: each half from its outer seam to the middle of the front and of the back, round the hips above and round the leg below.
+  if (legs) for (const t of [3, 4]) for (const i of box[t]) {
+    const s = t === 3 ? 1 : -1, R = out[i * 4 + 3], y = Q.getY(i) / k, up = smoothstep(B.thigh[1] - 0.11, B.thigh[1] + 0.02, y), seam = a => { const d = a - s * Math.PI / 2; return Math.atan2(Math.sin(d), Math.cos(d)); }; let a = seam(Math.atan2(out[i * 4], out[i * 4 + 1]));
+    if (up > 0) { const [w, f, b] = B.wide(y), d = (f - b) / 2, hip = seam(Math.atan2(Q.getX(i) / k / Math.sqrt(w), Q.getZ(i) / k / Math.sqrt(d))) * Math.sqrt(w * d) / R; a = mix(a, clamp(hip, -3.1, 3.1), up); } out[i * 4] = Math.sin(a); out[i * 4 + 1] = Math.cos(a);
+  }
   g.setAttribute('wrap', new THREE.BufferAttribute(out, 4));
 }
 
-const lin = h => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); }, none = { value: null };
+const lin = h => { const c = new THREE.Color(h); return new THREE.Vector3(c.r, c.g, c.b); };
+const luma = q => q[0] * 0.2126 + q[1] * 0.7152 + q[2] * 0.0722;
 // Makes a material able to take colours. own: its flat colour. Returns { set(colours, choice) }: choice null puts the cloth back as it was made.
 export function dyeable(m, own) {
-  let on = 0; const u = { was: { value: Array.from({ length: 4 }, () => new THREE.Vector4(9, 9, 9, 1)) }, to1: { value: new THREE.Vector4() }, to2: { value: new THREE.Vector4() }, print: { value: null }, ink: { value: new THREE.Vector4() }, lay: { value: new THREE.Vector3(0.08, 1, 0) }, flat0: { value: new THREE.Vector3(Math.max(own.r, 0.002), Math.max(own.g, 0.002), Math.max(own.b, 0.002)) } };
+  let on = 0; const u = { was: { value: Array.from({ length: 4 }, () => new THREE.Vector4(9, 9, 9, 1)) }, to1: { value: new THREE.Vector4() }, to2: { value: new THREE.Vector4() }, rest: { value: [0, 1].map(() => new THREE.Vector4()) }, print: { value: null }, ink: { value: new THREE.Vector4() }, lay: { value: new THREE.Vector3(0.08, 1, 0) }, flat0: { value: new THREE.Vector3(Math.max(own.r, 0.002), Math.max(own.g, 0.002), Math.max(own.b, 0.002)) } };
   const first = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     first.call(m, s, r); if (!on) return; for (const n in u) s.uniforms['dye_' + n] = u[n];
     if (on > 1) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wrap; varying vec4 vWrap;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWrap = wrap;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 dye_was[4], dye_to1, dye_to2, dye_ink; uniform vec3 dye_lay, dye_flat0; uniform sampler2D dye_print; ${on > 1 ? 'varying vec4 vWrap;' : ''}\n${LAB}
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec4 dye_was[4], dye_rest[2], dye_to1, dye_to2, dye_ink; uniform vec3 dye_lay, dye_flat0; uniform sampler2D dye_print; ${on > 1 ? 'varying vec4 vWrap;' : ''}\n${LAB}
       vec3 dyed(vec3 to, float k) { k = pow(clamp(k, 0.12, 2.4), 0.8); return min(to * k + max(0.0, k - 1.0) * 0.12, vec3(1.0)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n{ vec3 lit = diffuse / dye_flat0, raw = diffuseColor.rgb / max(lit, vec3(1e-4)), q = dyeLab(raw); vec4 near; for (int i = 0; i < 4; i++) near[i] = 1.0 / (pow(distance(q, dye_was[i].xyz), 6.0) + 1e-8);
         near /= near.x + near.y + near.z + near.w; float l = dot(raw, vec3(0.2126, 0.7152, 0.0722)); vec3 one = raw, two = raw; float k = l / dye_was[0].w; if (dye_to1.w > 0.0) one = dyed(dye_to1.rgb, k); if (dye_to2.w > 0.0) two = dyed(dye_to2.rgb, l / dye_was[1].w);` + (on > 1 ? `
         float R = vWrap.w, turn = atan(vWrap.x, vWrap.y), c1 = cos(dye_lay.z), s1 = sin(dye_lay.z); vec2 a = vec2(turn * R, vWrap.z); if (abs(s1) < 0.001) a.x *= max(1.0, floor(6.2832 * R / dye_lay.x + 0.5)) * dye_lay.x / (6.2832 * R);
-        vec2 dx = dFdx(vWrap.xy), dy = dFdy(vWrap.xy); float r2 = max(dot(vWrap.xy, vWrap.xy), 1e-5); vec2 gx = vec2((vWrap.y * dx.x - vWrap.x * dx.y) / r2 * R, dFdx(vWrap.z)), gy = vec2((vWrap.y * dy.x - vWrap.x * dy.y) / r2 * R, dFdy(vWrap.z)); mat2 M = mat2(c1, s1, -s1, c1) / dye_lay.x;
-        vec4 p = textureGrad(dye_print, M * a, M * gx, M * gy); vec3 col = dye_ink.w > 0.5 ? dye_ink.rgb : p.rgb; one = mix(one, dyed(col, k), p.a * (dye_ink.w > 0.5 ? mix(0.4, 1.0, smoothstep(0.35, 0.85, k)) : 1.0));` : '') + `
-        diffuseColor.rgb = (one * near.x + two * near.y + raw * (near.z + near.w)) * lit; }`);
+        vec2 dx = dFdx(vWrap.xy), dy = dFdy(vWrap.xy); float r2 = max(dot(vWrap.xy, vWrap.xy), 1e-5); vec2 gx = vec2((vWrap.y * dx.x - vWrap.x * dx.y) / r2 * R, dFdx(vWrap.z)), gy = vec2((vWrap.y * dy.x - vWrap.x * dy.y) / r2 * R, dFdy(vWrap.z)); mat2 M = mat2(c1, s1 / dye_lay.y, -s1, c1 / dye_lay.y) / dye_lay.x;
+        vec4 p = textureGrad(dye_print, M * a, M * gx, M * gy); vec3 col = dye_ink.w > 0.5 ? dye_ink.rgb : p.rgb; one = mix(one, dyed(col, dye_ink.w > 0.5 ? k : pow(k, 1.6)), p.a * (dye_ink.w > 0.5 ? mix(0.4, 1.0, smoothstep(0.35, 0.85, k)) : 1.0));` : '') + `
+        diffuseColor.rgb = (one * near.x + two * near.y + (dye_rest[0].w > 0.0 ? dye_rest[0].rgb : raw) * near.z + (dye_rest[1].w > 0.0 ? dye_rest[1].rgb : raw) * near.w) * lit; }`);
   };
   m.customProgramCacheKey = () => on ? `${key} dye${on}` : key;
   return { set(colours, c) {
     const want = c && (c.main || c.second || c.print) ? c.print ? 2 : 1 : 0; if (want) {
       u.was.value.forEach((v, i) => { const q = colours[i]; if (q) v.set(...q.lab, Math.max(0.004, q.luma)); else v.set(9, 9, 9, 1); });
-      const put = (t, h) => { if (h) { const { x, y, z } = lin(h); t.value.set(x, y, z, 1); } else t.value.set(0, 0, 0, 0); }; put(u.to1, c.main); put(u.to2, c.second);
-      if (c.print) { const p = printOf(c.print); u.print.value = p.texture; put(u.ink, p.picture ? null : c.ink ?? p.ink); u.lay.value.set(p.size * (c.big ?? 1), 1, (c.turn ?? 0) * Math.PI / 180); }
+      const put = (t, h) => { if (h) { const { x, y, z } = lin(h); t.value.set(x, y, z, 1); } else t.value.set(0, 0, 0, 0); }; put(u.to1, c.main);
+      // Buttons and trims that nobody can choose a colour for stay as they were, unless the new cloth would swallow them: then they get lighter or darker.
+      const now = c.print && printOf(c.print).mean || c.main && lin(c.main).toArray() || colours[0]?.rgb, clear = q => { if (!q || !now || far(lab(now), q.lab) > Math.min(0.1, 0.75 * far(colours[0].lab, q.lab))) return null; const to = luma(now) > 0.18 ? 0.01 : 0.6; return q.rgb.map(v => mix(v, to, 0.6)); };
+      const trim = (v, q) => { const n = clear(q); if (n) v.set(...n, 1); else v.set(0, 0, 0, 0); }; if (c.second || !(colours[1]?.area < SHOWN)) put(u.to2, c.second); else trim(u.to2.value, colours[1]); trim(u.rest.value[0], colours[2]); trim(u.rest.value[1], colours[3]);
+      if (c.print) { const p = printOf(c.print); u.print.value = p.texture; put(u.ink, p.picture ? null : c.ink ?? p.ink); u.lay.value.set(p.size * (c.big ?? 1), p.tall ?? 1, (c.turn ?? 0) * Math.PI / 180); }
     } if (want !== on) { on = want; m.needsUpdate = true; }
   } };
 }
