@@ -45,7 +45,7 @@ export const DAY = { vertex: 'attribute vec4 day; varying vec3 vDay;', read: 'vD
 export function lit(material, range, height = false) {
   material.defines = {}; painting.follow(brush => { material.defines = brush ? { BRUSH: 1, ...height && { HEIGHT: 1 } } : {}; material.needsUpdate = true; });
   material.onBeforeCompile = s => {
-    s.uniforms.flicker = clock.flicker; DAY.uniforms(s); air.uniforms(s);
+    s.uniforms.flicker = clock.flicker; DAY.uniforms(s); painting.uniforms(s); air.uniforms(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; varying vec4 vLight;\n#ifdef BRUSH\nvarying vec3 vAt;\n#endif\n' + DAY.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; ' + DAY.read + '\n#ifdef BRUSH\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLight; uniform float flicker; ' + DAY.fragment + PAINTED + '\n#ifdef BRUSH\nvarying vec3 vAt; ' + air.fragment + '\n#endif')
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec4 e = vLight * vLight * ${range.toFixed(1)}; ${DAY.add}\ne.rgb += e.a * flicker * vec3(1.0, 0.45, 0.17);
