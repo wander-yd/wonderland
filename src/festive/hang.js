@@ -22,7 +22,7 @@ import { paintAll } from '../painting.js';
 import { turn, breathe } from '../turns.js';
 import light from './light.js';
 
-const LISTS = ['blocks', 'solids', 'camBlocks', 'surfaces'];
+const LISTS = ['blocks', 'solids', 'camBlocks', 'surfaces', 'flats'];
 export function hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp, wish }) {
   const group = drawShapes(house.festive, sharp, light, 'festive'), mix = mixInto(group.userData.lights, bytes(light.data)); group.add(drawGlows({ glows: [], strings: house.strings })); scene.add(group);
   const lines = [...furniture];                                       // before the rooms bring theirs
