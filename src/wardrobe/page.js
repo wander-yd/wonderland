@@ -3,6 +3,7 @@
 // It also opens at the wardrobe in the dressing room upstairs.
 import { t } from '../words.js';
 import { SLOTS, slotsOf, pieces, sizes, change, tidy, whole, note, recall } from './pieces.js';
+import { addPaint } from './paint-page.js';
 import { addBrought, ready as brought } from './brought.js';
 import { read as stored, write } from '../kept.js';
 import { EVERYBODY, pictureOf } from '../people/all.js';
@@ -64,6 +65,7 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame })
   menu.add({ tab: 'pieces', kind: 'switch', zh: '移動和旋轉這件', when: () => able().some(s => PLACE.test(s.key)), get: () => fine, set: v => { fine = v; } });
   [...kinds.values()].filter(r => PLACE.test(r[0])).forEach(row);
   menu.add({ tab: 'pieces', kind: 'button', zh: '這件的大小和位置回到原本', when: () => able().some(s => value(s) !== s.plain), run: () => set(Object.fromEntries(able().map(s => [s.key, undefined]))) });
+  addPaint({ menu, now, apart, choice, show: s => { part = s; frame?.off(); }, at, closet: () => homes.get(now())?.her?.closet, paint(values) { const id = now(), c = choice(); drafts.set(id, tidy({ ...c, paint: { ...c.paint, ...values } })); follow(id); } });
   // dressed: everyone is here, in the clothes that were chosen last time.
   return { dressed, open() { menu.show(tab); menu.open(true); } };
 }
