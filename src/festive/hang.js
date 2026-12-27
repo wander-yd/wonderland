@@ -22,9 +22,10 @@ import { paintAll } from '../painting.js';
 import { turn, breathe } from '../turns.js';
 import light from './light.js';
 
-const LISTS = ['blocks', 'solids', 'camBlocks', 'surfaces', 'flats'];
+const LISTS = ['blocks', 'solids', 'camBlocks', 'surfaces', 'flats', 'drawn'];
 export function hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp, wish }) {
   const group = drawShapes(house.festive, sharp, light, 'festive'), mix = mixInto(group.userData.lights, bytes(light.data)); group.add(drawGlows({ glows: [], strings: house.strings })); scene.add(group);
+  const replaced = house.swaps.flatMap(s => s.parts);                // what is not drawn every day
   const lines = [...furniture];                                       // before the rooms bring theirs
   let daily = null, asked = null, plain = false, off = new Set(), learned = false, dress = null, floor = null;
   const lay = () => { if (floor) { scene.remove(floor); floor.geometry.dispose(); } const gone = new Set(plain ? daily.gone : []); floor = drawShadows(houseShadows(world.blocks, [...lines.filter(f => !gone.has(f)), ...plain ? daily.lines : []]), world.trees); scene.add(floor); };
@@ -55,6 +56,7 @@ export function hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp
     daily.group.visible = plain; relight();
     daily.old ??= Object.fromEntries(LISTS.map(k => [k, world[k].filter(b => gone.has(b.line))]));
     for (const k of LISTS) swap(world[k], ...plain ? [daily.old[k], daily.put[k]] : [daily.put[k], daily.old[k]]);
+    for (const d of world.drawn) if (d.groups === house.groups) d.without = plain ? replaced : null;
     swap(furniture, ...plain ? [daily.gone, daily.lines] : [daily.lines, daily.gone]);
     house.occluders = plain ? daily.stops : christmas; stops(tracer, house); lay();
   }
