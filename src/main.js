@@ -51,12 +51,13 @@ import { createBeside } from './beside.js';
 import { within, box } from './reach.js';
 import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
-import { addCloset } from './wardrobe/page.js';
 import { createCrew } from './people/crew.js';
 import { pictureOf } from './people/all.js';
 import { createCast } from './cast.js';
-import { addMaker, lookOf } from './maker/page.js';
+import { lookOf } from './maker/page.js';
+import { createCreator } from './maker/creator.js';
 import { createFrame } from './maker/frame.js';
+import { PLUS } from './maker/newcomers.js';
 import { addGuests } from './guest/upload.js';
 import { createLife } from './life/life.js';
 import { createHabits } from './life/habits.js';
@@ -123,7 +124,7 @@ const free = () => { if (!document.body.classList.contains('menu') || photo.on) 
 const SHOWS = { moves: true, wear: true, look: true };
 function makeRoom() { const [w, h] = free(); if (w < innerWidth || h < innerHeight) lens.setViewOffset(innerWidth, innerHeight, (innerWidth - w) / 2, (innerHeight - h) / 2, innerWidth, innerHeight); else lens.clearViewOffset(); lens.updateProjectionMatrix(); }
 const photo = createPhoto({ view, tip: $('tip'), changed: () => { if (photo.on) guide.close(); makeRoom(); stage?.fit(); } });
-let posing = null, stage = null, cast = null, lifePage = { about: null }, talking = null, entered = '';
+let posing = null, stage = null, cast = null, lifePage = { about: null }, newcomers = null, talking = null, entered = '';
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
 const menu = createMenu({
   panel: $('menu'), button: $('open'), gear: $('gear'), me: () => { const p = cast?.list().find(p => p.id === cast.who); return p && { name: p.zh, pic: portrait(p) }; }, moved: () => { makeRoom(); stage?.fit(); },
@@ -158,8 +159,8 @@ sound = createSound(world); sound.blow(sky.shown.wind); const stepped = () => so
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
 cast = createCast({ world, player, camera, rest, scene, quality, wish: wish.get('who') ?? (still ? 'wander' : null), fade, stepped, changed: () => menu.refresh() });
-const portrait = p => p.load ? new URL('./guest/guest.svg', import.meta.url).href : pictureOf(p.id);
-menu.add({ tab: 'walk', kind: 'pictures', tall: true, zh: '你是', bare: true, options: () => cast.list().map(p => ({ id: p.id, zh: p.zh, own: true, pic: portrait(p) })), get: () => cast.who, set: async id => { await cast.play(id); } });
+const portrait = p => p.pic?.() ?? (p.load ? new URL('./guest/guest.svg', import.meta.url).href : pictureOf(p.id));
+menu.add({ tab: 'walk', kind: 'pictures', tall: true, zh: '你是', bare: true, order: -2, when: () => !newcomers?.forming, options: () => [...cast.list().map(p => ({ id: p.id, zh: p.zh, own: true, pic: portrait(p) })), { id: 'new', zh: '＋ 新的人物', pic: PLUS }], get: () => newcomers?.forming ? 'new' : cast.who, set: async id => { newcomers.open(id === 'new'); if (id !== 'new') await cast.play(id); } });
 const pickWho = () => { if (menu.isOpen && menu.at === 'walk') return menu.open(false); menu.show('walk'); menu.open(true); };
 $('eye').addEventListener('click', () => { setZoom(); view.focus(); }); $('photo').addEventListener('click', () => photo.set(true)); $('plan').addEventListener('click', () => { plan.toggle(); view.focus(); });
 const pickPose = () => { if (posing.on) return menu.open(false); menu.show('pose'); menu.open(true); };
@@ -203,8 +204,8 @@ cast.settle();
 const everyone = crew.list.map(o => [o.id, o.zh, o.ready, !!o.person.dresses]);
 // Turns the picture to where a change shows, and holds it there while the creator is open.
 stage = createStage({ world, player, camera, rest, lens, cast, input, free, quick, view });
-const maker = addMaker({ menu, cast, people: everyone, stage, frame: pull });
-const wardrobe = addCloset({ menu, who: () => cast.who, chosen: maker.wearing, people: everyone, frame: pull });
+const creator = createCreator({ menu, cast, people: everyone, stage, frame: pull, env: { scene, lens, tracer, world, player, stepped }, renderer, quality, redraw: () => draw(), quick }), { maker, wardrobe } = creator; newcomers = creator.newcomers;
+const madeReady = !still && cast.list().find(p => p.id === lastWho)?.come ? cast.play(lastWho).catch(e => console.warn('Not here again:', e)) : null;
 
 // What the others do all day, and what you can do with them. ?still keeps them where they are.
 // Whoever is still out of sight has no home yet for the others.
@@ -220,7 +221,7 @@ talking = addTalk({ find: $, menu, cast, life, lens, world, player, camera, port
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
 const here = () => cast.list().flatMap(p => {
-  const you = p.id === cast.who, one = crew.by(p.id), motion = one ? one.motion : you ? p.here?.figure?.motion : null; if (!motion) return [];
+  const you = p.id === cast.who, one = crew.by(p.id), motion = one ? one.motion : you ? p.here?.figure?.motion ?? p.here?.motion : null; if (!motion) return [];
   if (you) return [{ id: p.id, zh: p.zh, own: !!p.load, motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air || Math.abs(player.vy) > 0.1 ? 'walks' : player.moves.stance }];
   const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!one.home.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
 });
@@ -277,7 +278,7 @@ const gone = []; const empty = on => { if (on) { for (const o of [figure, ground
 const unseen = createUnseen({ world, bodies: () => cast.list().map(p => p.body) });
 const picture = (lens, draw, behind) => { unseen.hide(lens, behind); try { draw(); } finally { unseen.back(); } };
 // Whoever is in the picture, or in a mirror, for the shadows at their feet.
-function* shadowed() { for (const { id, figure: b } of crew.list) if (b?.group.visible) yield id === 'lumo' ? { group: b.group, small: true } : b; if (self && !crew.by(cast.who) && self.visible) yield { group: self }; }
+function* shadowed() { for (const { id, figure: b } of crew.list) if (b?.group.visible) yield id === 'lumo' ? { group: b.group, small: true } : b; if (self && !crew.by(cast.who) && self.visible) yield cast.now.here?.her ?? { group: self }; }
 function draw() {
   mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
@@ -295,12 +296,12 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
   try {
-    await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.filter((_, i) => crew.list[i].soon), guestsReady], progress: share => $('loading').style.setProperty('--done', share) });
+    await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.filter((_, i) => crew.list[i]?.soon), guestsReady, madeReady], progress: share => $('loading').style.setProperty('--done', share) });
   } catch (e) { console.warn('Not everything was ready:', e); }       // it gets ready as it comes into view
   await new Promise(k => requestAnimationFrame(t => { last = t; frame(t); k(); }));
 }

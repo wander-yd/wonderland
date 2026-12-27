@@ -7,6 +7,7 @@
 //   reach    where the hands rest over thick clothes, by outfit (src/wardrobe/reach.js). lies: the same for their own outfit while it hangs from its own bones
 //   finish   what each part is made of, by its name (src/finish/finish.js)
 //   head     files, art, shut: the model, its folder and the picture with closed eyes. chin, crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture (src/maker/heads.js)
+//   mark     parts that are this character's own mark, which a new person built on them does not have (src/maker/newcomers.js). Not all have some
 //   hair     zh: its name in the creator. tint: the colours it has by itself. chains: how it swings on somebody else
 export const ARM = [[0, 0.036, 0.040, 0.042], [0.5, 0.030, 0.034, 0.034], [1, 0.027, 0.029, 0.030], [1.4, 0.027, 0.029, 0.030], [2, 0.019, 0.022, 0.022]];
 export const LEG = [[0, 0.030, 0.027, 0.030, 0.036], [0.4, 0.040, 0.029, 0.024, 0.052], [0.7, 0.047, 0.033, 0.030, 0.058], [1, 0.041, 0.038, 0.046, 0.044], [1.5, 0.055, 0.050, 0.067, 0.048], [2, 0.063, 0.060, 0.075, 0.068]];

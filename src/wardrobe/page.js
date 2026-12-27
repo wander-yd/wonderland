@@ -6,11 +6,13 @@ import { SLOTS, slotsOf, pieces, sizes, change, tidy, whole, note, recall } from
 import { addBrought, ready as brought } from './brought.js';
 import { read as stored, write } from '../kept.js';
 import { EVERYBODY, pictureOf } from '../people/all.js';
+import { origin } from '../maker/made.js';
 
-const OWN = Object.fromEntries(EVERYBODY.map(p => [p.id, p.outfit]));
+const OUTFIT = Object.fromEntries(EVERYBODY.map(p => [p.id, p.outfit])), own = id => OUTFIT[origin(id)];
 const small = (slot, id) => new URL(`./pictures/pieces/${slot}-${id}.webp`, import.meta.url).href;
 const NOTHING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="#e9e1d6"/><circle cx="90" cy="90" r="34" fill="none" stroke="#a79c90" stroke-width="6"/><path d="M66 114l48-48" stroke="#a79c90" stroke-width="6"/></svg>');
-const kept = id => recall(stored('wears:' + id)), keep = (id, v) => write('wears:' + id, note(v));
+// The clothes somebody was left with, for a new person too. null takes them out of the browser.
+export const kept = id => recall(stored('wears:' + id)), keep = (id, v) => write('wears:' + id, v && note(v));
 
 // The front of the wardrobe in the dressing room (layout.js).
 
@@ -18,34 +20,44 @@ const kept = id => recall(stored('wears:' + id)), keep = (id, v) => write('wears
 const PLACE = /\.(up|side|front|turn|tilt|nod)$/, signed = v => (v > 0 ? '+' : '') + v, read = (key, v) => /\.(up|side|front)$/.test(key) ? t('{cm} 公分', { cm: signed(v) }) : /\.(turn|tilt|nod)$/.test(key) ? signed(v) + '°' : Math.round(v * 100) + '%';
 
 // people: [id, name, a promise of their home { wear(what), wears }, whether that home remembers the clothes itself]. who: () => the one you are.
+// changing(id, kind): called before clothes change, so that it can be undone; one pull at a slider is one kind. done(id): they are on.
 // chosen: () => whose clothes to show (null: nobody's), for a page that has its own row for that. frame: see src/maker/frame.js; it pulls at a piece you wear yourself.
-export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame }) {
+export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame, changing = () => {}, done = () => {} }) {
   const homes = new Map(), drafts = new Map(), late = new Map(); let shown = null, part = 'top', fine = false; const known = id => people.some(p => p[0] === id), now = () => { if (chosen) return chosen(); const id = shown ?? who?.(); return known(id) ? id : people[0][0]; };
-  const dressed = people.map(([id, , ready, own]) => ready.then(async h => { homes.set(id, h); await brought; const v = own ? null : id === 'lumo' ? lumoKept() : kept(id); if (v && v !== OWN[id]) await h.wear(v); menu.refresh(); }).catch(e => console.warn(`${id} keeps their own clothes:`, e)));
-  const wears = id => drafts.get(id) ?? homes.get(id)?.wears ?? OWN[id], put = async (id, what) => { const [, , ready, own] = people.find(p => p[0] === id), h = await ready; await h.wear(what); if (!own) keep(id, h.wears); };
+  const join = ([id, , ready, self]) => ready.then(async h => { homes.set(id, h); await brought; const v = self ? null : id === 'lumo' ? lumoKept() : kept(id); if (v && v !== own(id)) await h.wear(v); menu.refresh(); }).catch(e => console.warn(`${id} keeps their own clothes:`, e)), dressed = people.map(join);
+  // wanted: what they are putting on right now. The last wish counts.
+  const wanted = new Map(), wears = id => drafts.get(id) ?? wanted.get(id) ?? homes.get(id)?.wears ?? own(id);
+  async function dress(id, what) {
+    const [, , ready, self] = people.find(p => p[0] === id); wanted.set(id, what);
+    try { const h = await ready; await h.wear(what); if (!self) keep(id, h.wears); } finally { if (wanted.get(id) === what) wanted.delete(id); done(id); }
+  }
+  const put = (id, what) => { if (note(what) !== note(wears(id))) changing(id, ''); drafts.delete(id); return dress(id, what); };
   if (!chosen) menu.add({ tab, kind: 'pick', zh: '誰要換衣服', options: people.map(([id, zh]) => [id, zh]), get: now, set: id => { shown = id; } });
   // A page for a whole outfit, and one for each piece by itself. Lumo only has whole sets.
   const both = () => !!now() && now() !== 'lumo', apart = () => both();
   for (const [id, zh] of people) menu.add({
     tab, kind: 'pictures', tall: true, zh: `${zh} 的衣服`, bare: true, when: () => now() === id,
-    options: () => [...(id === 'lumo' ? [{ id: 'own', zh: '不穿' }] : []), ...whole()].map(o => ({ ...o, pic: pictureOf(id, o.id) })), get: () => wears(id), set: v => { drafts.delete(id); return put(id, v); },
+    options: () => [...(id === 'lumo' ? [{ id: 'own', zh: '不穿' }] : []), ...whole()].map(o => ({ ...o, pic: pictureOf(id, o.id) })), get: () => wears(id), set: v => put(id, v),
   });
-  const at = () => slotsOf(now()).some(s => s.id === part) ? part : 'top';
-  menu.add({ tab: 'pieces', kind: 'pick', strip: true, bare: true, zh: '單件自由配搭', when: apart, options: () => apart() ? slotsOf(now()).map(s => [s.id, s.zh]) : [], get: () => apart() ? at() : null, set: v => { part = v; frame?.off(); } });
+  // A new person: the pictures of the one they are built on.
+  const guest = () => { const id = now(); return id && origin(id) !== id ? id : null; };
+  menu.add({ tab, kind: 'pictures', tall: true, zh: '整套', bare: true, when: () => !!guest(), options: () => guest() ? whole().map(o => ({ ...o, pic: pictureOf(origin(guest()), o.id) })) : [], get: () => guest() && wears(guest()), set: v => put(now(), v) });
+  const at = () => slotsOf(origin(now())).some(s => s.id === part) ? part : 'top';
+  menu.add({ tab: 'pieces', kind: 'pick', strip: true, bare: true, zh: '單件自由配搭', when: apart, options: () => apart() ? slotsOf(origin(now())).map(s => [s.id, s.zh]) : [], get: () => apart() ? at() : null, set: v => { part = v; frame?.off(); } });
   for (const { id: slot, zh } of SLOTS) menu.add({
     tab: 'pieces', kind: 'pictures', zh, bare: true, small: true, when: () => apart() && at() === slot, options: () => [{ id: '', zh: '不穿', pic: NOTHING }, ...pieces(slot).map(p => ({ id: p.id, zh: p.zh, own: p.own, pic: p.pic ?? small(slot, p.id) }))],
-    get: () => change(wears(now()))[slot] ?? '', set(v) { const id = now(), next = change(wears(id), slot, v || null); drafts.delete(id); return put(id, next); },
+    get: () => change(wears(now()))[slot] ?? '', set(v) { const id = now(), next = change(wears(id), slot, v || null); return put(id, next); },
   });
   addBrought({ menu, tab: 'pieces', when: apart, now, get: wears, put, part: at, show: s => { part = s; }, homes: () => homes });
 
   // The size and place of the piece in this slot. While a slider or the frame is pulled, the clothes follow a few times a second.
   const choice = () => change(wears(now())), able = () => { if (!apart()) return []; const id = choice()[at()]; return id ? sizes(at(), id) : []; }, value = s => choice().size?.[s.key] ?? s.plain;
   function set(values) {
-    const id = now(), c = choice(); drafts.set(id, tidy({ ...c, size: { ...c.size, ...values } })); follow(id);
+    const id = now(), c = choice(); changing(id, Object.keys(values)[0].split('.')[0]); drafts.set(id, tidy({ ...c, size: { ...c.size, ...values } })); follow(id);
   }
   function follow(id) {
     if (late.has(id)) return;
-    late.set(id, setTimeout(async () => { const what = drafts.get(id); try { if (what) await put(id, what); } catch (e) { console.warn(e); } late.delete(id); if (drafts.get(id) === what) drafts.delete(id); else follow(id); menu.refresh(); }, 150));
+    late.set(id, setTimeout(async () => { const what = drafts.get(id); try { if (what) await dress(id, what); } catch (e) { console.warn(e); } late.delete(id); if (drafts.get(id) === what) drafts.delete(id); else follow(id); menu.refresh(); }, 150));
   }
   const key = k => at() + (k === 'long' ? '' : '.' + k), one = k => able().find(s => s.key === key(k)), worn = () => homes.get(now())?.her;
   const pull = {
@@ -65,6 +77,6 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame })
   [...kinds.values()].filter(r => PLACE.test(r[0])).forEach(row);
   menu.add({ tab: 'pieces', kind: 'button', zh: '這件的大小和位置回到原本', when: () => able().some(s => value(s) !== s.plain), run: () => set(Object.fromEntries(able().map(s => [s.key, undefined]))) });
   // dressed: everyone is here, in the clothes that were chosen last time.
-  return { dressed, open() { menu.show(tab); menu.open(true); } };
+  return { dressed, wears, put, get busy() { return wanted.size + drafts.size > 0; }, join, leave(id) { homes.delete(id); drafts.delete(id); }, dress, open() { menu.show(tab); menu.open(true); } };
 }
 const lumoKept = () => { const v = stored('wears:lumo'); return v === 'own' ? null : recall(v); };

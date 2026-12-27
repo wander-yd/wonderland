@@ -35,7 +35,7 @@ export async function createHome(person, env) {
     her: null, look, place: null, floor: 0, sits: kept(KEY), mine: false, risen: false, abroad: false, wait: 0, busy: 0, lit: false, level: 'high', world, calm, seating: world && createSeating(world),
     // At home they stand on the floor of their place. While you are them, or they are about the house, they walk on the real one.
     ground: Object.assign((x, z, y) => out() ? real(x, z, y) : h.floor, { wall: (x, z, y) => out() && real.wall(x, z, y), tread: (x, z, y) => out() ? real.tread(x, z, y) : undefined, soft: (x, z, y) => out() ? real.soft(x, z, y) : 0 }),
-    get him() { return h.her; }, get group() { return h.her.group; }, get motion() { return h.her.motion; }, get tall() { return h.her.tall; }, get share() { return h.her.share; }, get wears() { return h.her.closet.wears; }, get seated() { return h.sits; }, get up() { return !h.her.seated; },
+    get him() { return h.her; }, get group() { return h.her.group; }, get motion() { return h.her.motion; }, get tall() { return h.her.tall; }, get share() { return h.her.share; }, get wears() { return h.her.closet.wears; }, get shine() { return light; }, get seated() { return h.sits; }, get up() { return !h.her.seated; },      // shine: the light they are drawn in now
     hairBox: () => hairBox(h.her), wear: v => h.her.wear(v),
 
     // ---- the figure
