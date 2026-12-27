@@ -29,6 +29,7 @@ export default {
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
   '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
   '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '霧': 'Fog', '換時間和天氣': 'Change the time and weather',
+  '畫風': 'Painting style', '柔光': 'Soft light', '油畫筆觸': 'Brush strokes', '整間屋子像用油畫筆畫的，火和燈旁邊有一點光暈。筆觸要幾秒才畫好。': 'The whole house looks painted with a brush, with a little glow round the fire and the lamps. The strokes take a few seconds.',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
   '影音休息室': 'TV lounge', '大沙發': 'Big sofa', '地上的軟墊': 'Floor mattress', '去遊戲室玩': 'Play in the game room', '回自己的房間': 'Spend time in their own room',
@@ -100,6 +101,7 @@ export default {
   '按住再走': 'Hold it and walk', '再按一次起來': 'Again to get up', '或直接走開': 'or just walk away', '在地板沙發上滾': 'Roll on the floor sofa', '先躺下': 'Lie down first', '看': 'Look',
   '右邊用兩指': 'Two fingers on the right', '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',
   '再按一次就不用跟了': 'Again to stop following', '房間和家具': 'Rooms and furniture', '走近燈或牆上的開關': 'Beside a lamp or a wall switch', '在廚房': 'In the kitchen', '在二樓的衣帽間': 'In the dressing room upstairs', '換電視節目': 'Change what is on TV',
+  '這裏怪怪的': 'Something is odd here', '「這裏怪怪的」按鈕': 'Button for “something is odd here”', '存一張圖，之後能重現這個畫面': 'Saves a picture from which this view can be set up again', '這裏存不了圖片，請用瀏覽器打開': 'Pictures cannot be saved here. Please open it in a browser', '存好了，圖片在「下載」裏。把圖片傳出去，就能重現這個畫面': 'Saved to your downloads. Whoever gets the picture can set this view up again', '沒存成，請再試一次': 'Not saved, please try again',
   '創作和拍照': 'Create and photo', '拖曳身上的圓點': 'Drag the dots on the body', '藏起所有按鈕來拍照': 'Hide all buttons for a photo', '再按一次就回來': 'Again to bring them back', '點一下畫面就回來': 'Tap the picture to bring them back',
   '在選單裏': 'In the menu', '走動時按一下，所有按鍵就會出現在畫面上': 'Press it while playing to see every key over the picture', '鍵盤': 'Keyboard', '按 ? 看所有按鍵': '? shows every key', '所有按鍵': 'All keys',
   '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around',
@@ -143,13 +145,13 @@ export default {
   '替大家說話': 'Speak for everyone', '前面加前綴換人說，例如 w: 或 l:': 'A tag in front picks who says it, such as w: or l:', '對話和前綴': 'Chat and tags',
 
   // New people and saved looks
-  '造型': 'Looks', '存下的造型': 'Saved looks', '＋ 存現在的': '+ Save this one',
+  '造型': 'Saved', '存下的造型': 'Saved looks', '＋ 存起來': '+ Save',
   '造型 {n}': 'Look {n}', '造型的名字': 'Name of the look', '把改動存進「{name}」': 'Save changes to “{name}”',
   '複製代碼': 'Copy code', '刪掉': 'Delete', '用代碼加入': 'Add from a code',
   '加入': 'Add', '取消': 'Cancel', '貼上造型代碼': 'Paste a look code',
   '造型代碼': 'Look code', '救回「{name}」': 'Bring back “{name}”', '把現在的外形和整套衣服存成一個造型，之後按一下就能換回來。': 'Save how you look and what you wear as a look. One tap brings it back later.',
   '已複製「{name}」的代碼。貼到記事本或訊息裏，之後可以用代碼加回來。': 'Copied the code of “{name}”. Paste it into a note or a message; it can be added again later.', '這個瀏覽器不讓網頁自動複製，請把下面這串全部選取再複製：': 'This browser does not let the page copy by itself. Select all of this and copy it:', '這串代碼打不開，請整串複製再貼一次': 'This code can’t be read. Please copy all of it and paste it again',
-  '＋ 新的人物': '+ New person', '人物的名字': 'Name of the person', '做出來': 'Create', '從誰開始': 'Start from',
+  '＋ 新人物': '+ New person', '回到改之前的「{name}」': 'Back to “{name}” before the change', '這個造型有些匯入的衣服不在這個瀏覽器裏，所以沒有穿上。': 'Some imported clothes of this look are not in this browser, so they were left out.', '已複製「{name}」存好的樣子，後來的改動不在代碼裏。': 'Copied “{name}” as it was saved. What you changed since is not in the code.', '已複製「{name}」的代碼。匯入的衣服不在代碼裏，別人收到時會少了那幾件。': 'Copied the code of “{name}”. Imported clothes are not in it, so others will get it without them.', '人物的名字': 'Name of the person', '做出來': 'Create', '從誰開始': 'Start from',
   '新人物 {n}': 'Person {n}', '有造型代碼的話，貼在這裏': 'If you have a look code, paste it here', '這位現在的樣子就是起點，原本那位不會變。': 'They start out looking just like the one you choose, who stays as they are.',
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
 };

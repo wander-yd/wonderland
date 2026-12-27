@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import '../tools/clipping.mjs';                                             // first: it makes the models load in Node
 const { wholeWorld, wear, takeOff } = await import('../tools/world.mjs'), { bumps } = await import('../src/bumps.js'), { shapesOf } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js');
-const world = wholeWorld(), lists = ['blocks', 'solids', 'camBlocks', 'surfaces'], sizes = () => lists.map(k => world[k].length).join(), left = (shapes, name) => { const b = bumps(shapes, world), all = [...b.solids, ...b.surfaces]; assert.equal(all.length, 0, `${name}: ${all.length} drawn things have no shape to bump into, such as ${JSON.stringify(all[0])}`); };
+const world = wholeWorld(), lists = ['blocks', 'solids', 'camBlocks', 'surfaces', 'flats'], sizes = () => lists.map(k => world[k].length).join(), left = (shapes, name) => { const b = bumps(shapes, world), all = [...b.solids, ...b.surfaces]; assert.equal(all.length, 0, `${name}: ${all.length} drawn things have no shape to bump into, such as ${JSON.stringify(all[0])}`); };
 left(world.house, 'the house'); left(world.house.kitchen.fixed, 'the kitchen');
 
 // Every look, put on and taken off again.

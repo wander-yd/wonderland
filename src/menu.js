@@ -29,7 +29,7 @@ const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.crea
 let serial = 0;
 
 // Brings a card or a name into the middle of its own line, without moving the page.
-const sideways = e => { const line = e.parentElement; if (line.scrollWidth > line.clientWidth) line.scrollLeft += e.getBoundingClientRect().left + e.offsetWidth / 2 - line.getBoundingClientRect().left - line.clientWidth / 2; };
+export const sideways = e => { const line = e.parentElement; if (line.scrollWidth > line.clientWidth) line.scrollLeft += e.getBoundingClientRect().left + e.offsetWidth / 2 - line.getBoundingClientRect().left - line.clientWidth / 2; };
 
 // A line that slides: with a finger, with the wheel, or with the round buttons at its ends when there is a mouse.
 const lines = new Map();
@@ -44,10 +44,10 @@ export function sliding(line) {
 const KINDS = {
   pictures(item, act, name) {
     const cards = make('div', { className: 'cards' + (item.small ? ' small' : '') + (item.tall ? ' tall' : '') }), box = make('fieldset', { className: 'whole' + (item.bare ? ' bare' : '') }, say(make('legend'), item.zh), sliding(cards)), all = () => typeof item.options === 'function' ? item.options() : item.options; let inputs = [], drawn = '';
-    // Options may be a function, for a list that grows. own: the name is somebody's own, leave it as it is.
-    const fill = () => { const list = all(), key = list.map(o => [t(o.zh), o.id, o.pic]).join(); if (key === drawn) return; drawn = key; inputs = list.map(o => make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) })); cards.replaceChildren(...list.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), make('span', { textContent: o.own ? o.zh : t(o.zh) })))); };
+    // Options may be a function, for a list that grows. own: the name is somebody's own, leave it as it is. run: a card that does something instead of being chosen; the arrow keys pass it by.
+    const fill = () => { const list = all(), key = list.map(o => [t(o.zh), o.id, o.pic]).join(); if (key === drawn) return; drawn = key; inputs = list.map(o => o.run ? make('button', { type: 'button', ariaLabel: t(o.zh), onclick: () => act(o.run) }) : make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) })); cards.replaceChildren(...list.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), make('span', { textContent: o.own ? o.zh : t(o.zh) })))); };
     if (item.go) { const go = say(make('button', { type: 'button', className: 'go-see', onclick: item.go }), '去看看'); box.classList.add('visit'); box.append(go); }
-    return [box, () => { fill(); const v = item.get(); for (const i of inputs) { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) sideways(i.parentElement); } }];
+    return [box, () => { fill(); const v = item.get(); for (const i of inputs) if (i.type === 'radio') { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) sideways(i.parentElement); } }];
   },
   pick(item, act, name) {                          // options may be a function, for a list that grows. More than three slide on one line
     item.strip ??= !item.place && item.options.length > 3; const row = make('div', { className: 'pick' }), box = make('fieldset', {}, say(make('legend'), item.zh), item.strip ? sliding(row) : row), all = () => typeof item.options === 'function' ? item.options() : item.options; let options = [], inputs = [];

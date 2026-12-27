@@ -30,6 +30,6 @@ export function addHistory({ menu, history, who, icon, say }) {
   } });
   addEventListener('keydown', e => {
     if (!menu.isOpen || !here(menu.part) || !(e.ctrlKey || e.metaKey) || e.altKey || !['KeyZ', 'KeyY'].includes(e.code) || e.target.matches?.('[type=text],textarea')) return;
-    e.preventDefault(); go(e.code === 'KeyY' || e.shiftKey ? 'redo' : 'undo');
+    e.preventDefault(); go(e.shiftKey || e.ctrlKey && e.code === 'KeyY' ? 'redo' : 'undo');
   });
 }

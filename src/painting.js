@@ -2,8 +2,9 @@
 // The house opens with rough pictures, 16 points wide. The fine ones are painted here: two workers do it beside the page, or, where a browser has no such workers, the page itself does.
 import { fill as house } from './paint.js';
 import { fill as kitchen } from './kitchen/paint.js';
+import { fill as brush } from './brush.js';
 
-const waiting = [], by = { house, kitchen };
+const waiting = [], by = { house, kitchen, brush };
 // job: { from, name, w, h, put(bytes) }
 export const later = job => waiting.push(job);
 // Paints the next one here and now, and says how many are left.

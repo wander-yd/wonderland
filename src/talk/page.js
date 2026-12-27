@@ -24,7 +24,7 @@ export function addTalk({ find, menu, cast, life, lens, world, player, camera, p
     const list = make('div', { className: 'signs' }), note = make('p', { className: 'sorry', hidden: true }), box = make('fieldset', { className: 'whole' }, say(make('legend'), '每個人的前綴'), list, note); note.setAttribute('role', 'status'); let drawn = '', fields = [];
     const put = (p, i) => { const has = talk.tag(p.id, i.value); note.hidden = !has; if (has) note.textContent = t('{name} 已經用了「{tag}」，換一個吧。', { name: people().find(q => q.id === has[0])?.zh ?? has[0], tag: has[1] }); };
     return [box, () => {
-      const all = people(), key = JSON.stringify([all.map(p => [p.id, p.zh]), language.now]); if (key !== drawn) {
+      const all = people(), key = JSON.stringify([all.map(p => [p.id, p.zh, p.pic?.slice(-24)]), language.now]); if (key !== drawn) {
         drawn = key; fields = all.map(p => { const i = make('input', { type: 'text', maxLength: 60, autocomplete: 'off', autocapitalize: 'none', spellcheck: false, onchange: () => { put(p, i); menu.refresh(); } }); i.setAttribute('aria-label', t('{name} 的前綴', { name: p.zh })); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter' && !e.isComposing && e.keyCode !== 229) i.blur(); }); return [p.id, i]; });
         list.replaceChildren(...all.map((p, n) => make('label', {}, faceOf(p.id, 34, p), make('span', { textContent: p.zh }), fields[n][1])));
       }

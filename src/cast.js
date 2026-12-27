@@ -82,7 +82,8 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
     // now: { seen, felt, eye }: whether you see yourself, the light on you, and where the camera is.
     update(dt, now) {
       if (aside) { const dx = aside.x - player.x, dz = aside.z - player.z, d = Math.hypot(dx, dz), v = Math.min(d, 1.2 * dt); if (d < 0.01 || rest.seat || d > 2.6) aside = null; else { player.x += dx / d * v; player.z += dz / d * v; } }
-      cast.now?.here?.play(dt, { player, rest, ...now });
+      const here = cast.now?.here; player.girth = here?.figure?.girth ?? here?.motion?.guard?.girth ?? null;      // how wide you are now
+      here?.play(dt, { player, rest, ...now });
     },
   };
   return cast;

@@ -29,7 +29,11 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame, c
   const wanted = new Map(), wears = id => drafts.get(id) ?? wanted.get(id) ?? homes.get(id)?.wears ?? own(id);
   async function dress(id, what) {
     const [, , ready, self] = people.find(p => p[0] === id); wanted.set(id, what);
-    try { const h = await ready; await h.wear(what); if (!self) keep(id, h.wears); } finally { if (wanted.get(id) === what) wanted.delete(id); done(id); }
+    try {
+      const h = await ready; await h.wear(what);
+      // The figure may have been made anew meanwhile, in what the old one still wore: then it puts them on as well.
+      const is = note(recall(note(what)) ?? what); for (let i = 0; i < 4 && wanted.get(id) === what && note(h.wears) !== is; i++) await h.wear(what); if (!self) keep(id, h.wears);
+    } finally { if (wanted.get(id) === what) wanted.delete(id); done(id); }
   }
   const put = (id, what) => { if (note(what) !== note(wears(id))) changing(id, ''); drafts.delete(id); return dress(id, what); };
   if (!chosen) menu.add({ tab, kind: 'pick', zh: '誰要換衣服', options: people.map(([id, zh]) => [id, zh]), get: now, set: id => { shown = id; } });
@@ -77,6 +81,6 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame, c
   [...kinds.values()].filter(r => PLACE.test(r[0])).forEach(row);
   menu.add({ tab: 'pieces', kind: 'button', zh: '這件的大小和位置回到原本', when: () => able().some(s => value(s) !== s.plain), run: () => set(Object.fromEntries(able().map(s => [s.key, undefined]))) });
   // dressed: everyone is here, in the clothes that were chosen last time.
-  return { dressed, wears, put, get busy() { return wanted.size + drafts.size > 0; }, join, leave(id) { homes.delete(id); drafts.delete(id); }, dress, open() { menu.show(tab); menu.open(true); } };
+  return { dressed, wears, put, get busy() { return wanted.size + drafts.size > 0; }, join, leave(id) { homes.delete(id); drafts.delete(id); }, dress(id, what) { drafts.delete(id); return dress(id, what); }, open() { menu.show(tab); menu.open(true); } };
 }
 const lumoKept = () => { const v = stored('wears:lumo'); return v === 'own' ? null : recall(v); };

@@ -33,6 +33,7 @@ const LINES = {
   carry: '<circle cx="12" cy="7.5" r="4"/><path d="M3 11v3.5a5 5 0 0 0 5 5h8a5 5 0 0 0 5-5V11M7.5 15h9"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   camera: '<path d="M4 7.5h3.5L9 5h6l1.5 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>',
+  odd: '<path d="M6 21V4M6 4.5c4-2 7 2 12 0v9c-5 2-8-2-12 0"/>',
   map: '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/>',
   mouse: '<rect x="8" y="5" width="8" height="13" rx="4"/><path d="M12 5v4.5M4.5 9L2 11.5 4.5 14M19.5 9l2.5 2.5-2.5 2.5"/>',
   click: '<path d="M9 9l10.5 4-4.6 1.9L13 19.5zM9 2.5v3M2.5 9h3M4.4 4.4l2.1 2.1M13.6 4.4l-2.1 2.1"/>',

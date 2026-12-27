@@ -13,7 +13,11 @@ import { PEOPLE, person } from '../people/all.js';
 
 // 可以改：名字最多幾個字。
 export const LONGEST = 24;
-export const nameFrom = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, LONGEST).trim();
+// Whole signs: an emoji of several parts stays in one piece.
+const signs = globalThis.Intl?.Segmenter ? s => Array.from(new Intl.Segmenter().segment(s), g => g.segment) : s => [...s];
+export const nameFrom = text => signs(String(text ?? '').slice(0, 400).replace(/[^\P{C}\u200d\p{Cn}\p{Co}]+|[\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, LONGEST).join('').trim();
+// A name with the next number that nobody has: next('造型 {n}', names), in the player's language.
+export const next = (called, names) => { let n = names.length + 1; while (names.includes(called(n))) n++; return called(n); };
 const data = v => v && typeof v === 'object' && !Array.isArray(v), lives = id => PEOPLE.some(p => p.id === id);
 
 export const made = shelf('made', e => typeof e?.id === 'string' && /^new-[\w-]+$/.test(e.id) && lives(e.from) ? { ...e, name: nameFrom(e.name) || '…' } : null);

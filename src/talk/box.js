@@ -5,7 +5,7 @@
 import { t, say, language } from '../words.js';
 import { icon } from '../icons.js';
 import { keyOf } from '../keys.js';
-import { sliding } from '../menu.js';
+import { sliding, sideways } from '../menu.js';
 import { EVERYBODY, pictureOf } from '../people/all.js';
 
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
@@ -25,9 +25,9 @@ export function createBox({ panel, button, talk, people, opened, leave }) {
 
   const usual = () => editing ? picked ?? editing.who : picked ?? talk.usual, now = () => talk.read(input.value, usual());
   function look() {
-    const all = people(), { tags } = talk, key = JSON.stringify([all.map(p => [p.id, p.zh]), tags]), { who } = now();
+    const all = people(), { tags } = talk, key = JSON.stringify([all.map(p => [p.id, p.zh, p.pic?.slice(-24)]), tags]), { who } = now();
     if (key !== drawn) { drawn = key; faces.replaceChildren(...all.map(p => { const b = make('button', { type: 'button', title: p.zh, onclick: () => pick(p.id) }, faceOf(p.id, 34, p), make('small', { textContent: tags[p.id][0] ?? p.zh })); b.dataset.who = p.id; b.setAttribute('aria-label', p.zh); return b; })); }
-    for (const b of faces.children) b.setAttribute('aria-pressed', b.dataset.who === who); input.placeholder = t('{name} 說…', { name: all.find(p => p.id === who)?.zh ?? who }); drop.hidden = !editing; full.hidden = talk.safe;
+    for (const b of faces.children) { const on = b.dataset.who === who, news = on && b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); if (news && b.offsetParent) sideways(b); } input.placeholder = t('{name} 說…', { name: all.find(p => p.id === who)?.zh ?? who }); drop.hidden = !editing; full.hidden = talk.safe;
   }
   function row(l) {
     const e = make('li', {}, faceOf(l.who, 26, people().find(p => p.id === l.who)), make('div', {}, make('b', { textContent: people().find(p => p.id === l.who)?.zh ?? l.name }), make('time', { textContent: new Date(l.at).toLocaleTimeString(language.now, { hour: '2-digit', minute: '2-digit' }), title: new Date(l.at).toLocaleString(language.now) }), make('p', { textContent: l.text })), make('button', { type: 'button', className: 'edit', onclick: () => edit(l) }, icon('pencil')));

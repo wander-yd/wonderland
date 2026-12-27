@@ -2,14 +2,14 @@
 // What is kept can be read again, also what this version does not know; a code is read or refused, never half; and a new person has nothing of the one they are built on that is that one's own mark.
 import assert from 'node:assert/strict';
 import { kept } from './setup/plain.mjs';
-const { made, saved, origin, addSaved, nameFrom, pack, unpack, carry, LONGEST } = await import('../src/maker/made.js'), { tidy } = await import('../src/maker/look.js'), { createHistory } = await import('../src/maker/history.js');
+const { made, saved, origin, addSaved, nameFrom, next, pack, unpack, carry, LONGEST } = await import('../src/maker/made.js'), { tidy } = await import('../src/maker/look.js'), { createHistory } = await import('../src/maker/history.js');
 const { BASES } = await import('../src/maker/bases.js'), { HAIR, FACES, EYES, MOUTHS } = await import('../src/maker/heads.js'), { PEOPLE, person } = await import('../src/people/all.js'), { recall, note } = await import('../src/wardrobe/pieces.js'), known = { bases: Object.keys(BASES), heads: { hair: HAIR, face: FACES, eyes: EYES, mouth: MOUTHS } };
 
 // New people. Entries this version can't use stay in the browser, unseen.
 kept.set('wonderland:made', JSON.stringify({ v: 1, list: [{ id: 'new-later', name: 'Later', from: 'somebody-new', extra: 1 }, { id: 'wander', name: 'Trick', from: 'lotus' }, null] }));
 made.put({ id: 'new-1', name: '  小\n雨\u202e ', from: 'daisy', hat: 'red' }); assert.deepEqual(made.list(), [{ id: 'new-1', name: '小 雨', from: 'daisy', hat: 'red' }]); assert.equal(origin('new-1'), 'daisy'); assert.equal(origin('wander'), 'wander'); assert.equal(origin('guest-7'), 'guest-7');
 const stored = () => JSON.parse(kept.get('wonderland:made')).list; assert.equal(stored().length, 4); assert.equal(stored()[0].extra, 1); made.remove('new-1'); assert.equal(stored().length, 3); made.put({ id: 'new-1', name: 'Rain', from: 'daisy' });
-assert.equal(nameFrom('x'.repeat(99)).length, LONGEST); assert.equal(nameFrom(null), '');
+assert.equal(nameFrom('x'.repeat(99)).length, LONGEST); assert.equal(nameFrom(null), ''); assert.equal(nameFrom('👨‍👩‍👧 小雨'), '👨‍👩‍👧 小雨'); assert.equal(nameFrom('👨‍👩‍👧'.repeat(30)), '👨‍👩‍👧'.repeat(LONGEST)); assert.equal(next(n => 'P' + n, ['P1', 'P3']), 'P4');
 
 // Their look is measured against the one they are built on: what is the same as theirs is no change.
 assert.deepEqual(tidy('new-1', { hair: 'daisy', cm: person('daisy').cm, eyes: 'daisy', dye: '#112233' }, known), { dye: '#112233' }); assert.deepEqual(tidy('new-1', { hair: 'wander', face: 'lotus', eyes: 'daisy' }, known), { hair: 'wander', face: 'lotus', eyes: 'daisy' }); assert.deepEqual(tidy('new-9', { cm: 150 }, known), {});
@@ -21,7 +21,7 @@ const s = addSaved('new-1', 'Out', { hair: 'made-tomorrow', cm: 150 }, '{"top":"
 const look = { v: 1, base: 'a', hair: 'twin', eyes: 'lotus', dye: '#d98aa8', cm: 160, 'hair.long': 1.2 };
 for (const { id } of PEOPLE) for (const wears of ['uniform', note({ top: 'knit', bottom: 'uniform', size: { bottom: 1.2 } }), null]) { const text = pack({ name: '小雨 🌧', from: id, look, wears }); assert.match(text, /^WL1\.[\w-]+$/); assert.deepEqual(unpack(text), { name: '小雨 🌧', from: id, look, wears }); assert.deepEqual(unpack('  ' + text.replace(/(.{40})/g, '$1\n')), unpack(text), 'a mail may break the line'); }
 const good = pack({ name: 'A', from: 'lotus', look, wears: 'knit' }), raw = o => 'WL1.' + Buffer.from(JSON.stringify(o)).toString('base64url'); for (const bad of ['', null, 'hello', good.slice(0, -5), good.slice(4), 'WL2' + good.slice(3), 'WL1.' + 'A'.repeat(9000), raw({ n: 'A', f: 'nobody', l: {} }), raw({ n: 'A', f: 'lotus', l: [] }), raw({ f: '__proto__', l: {} }), raw(null), raw(7), raw('x')]) assert.equal(unpack(bad), null, String(bad).slice(0, 30));
-assert.deepEqual(tidy('lotus', unpack(raw({ n: 'A', f: 'lotus', l: JSON.parse('{"__proto__":{"cm":150},"hair":"toString","cm":"170","skin":"url(x)"}') })).look, known), {}); assert.equal(({}).cm, undefined);
+assert.deepEqual(tidy('lotus', unpack(raw({ n: 'A', f: 'lotus', l: JSON.parse('{"__proto__":{"cm":150},"hair":"toString","cm":"170","skin":"url(x)"}') })).look, known), {}); assert.equal(({}).cm, undefined); for (const w of ['constructor', '__proto__', 'toString', '{"top":"constructor"}']) assert(['null', '{}'].includes(JSON.stringify(recall(w))), w);
 // On a body built on somebody else the hair, face, skin and height come along.
 assert.deepEqual(tidy('wander', carry({ dye: '#112233' }, 'lotus', 'wander'), known), { hair: 'lotus', face: 'lotus', skin: person('lotus').measures.head.skin, dye: '#112233', cm: 158 }); assert.deepEqual(carry(look, 'lotus', 'lotus'), look); assert.equal(carry(look, 'lotus', 'daisy').hair, 'twin');
 
