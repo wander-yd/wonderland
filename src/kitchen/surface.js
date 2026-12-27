@@ -43,7 +43,7 @@ export function skin(name, sharp) {
     Object.assign(s.uniforms, { flicker: clock.flicker, relief, spots: { value: spots } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; varying vec4 vLight; varying vec3 vAt, vOut; ' + DAY.vertex)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + DAY.read + ' vLight = light; vAt = (modelMatrix * vec4(position, 1.0)).xyz; vOut = mat3(modelMatrix) * normal;');
-    DAY.uniforms(s);
+    DAY.uniforms(s); painting.uniforms(s);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       ${DAY.fragment} ${PAINTED} varying vec4 vLight; varying vec3 vAt, vOut; uniform float flicker, relief; uniform vec4 spots[${spots.length}];
       float within(float a, float b, float v, float s) { return smoothstep(a - s, a + s, v) * (1.0 - smoothstep(b - s, b + s, v)); }

@@ -13,7 +13,7 @@ const LINES = /^(ink|hem|underhem|halo|glow|wing)$/;                            
 // skins: the meshes that are worn now, modelled in a frame where joint n stands at at[n].
 export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const tubes = TUBES.filter(([a, b]) => at[a] && at[b]).map(([name, next]) => { const axis = at[next].clone().sub(at[name]), long = axis.length(); return { name, bone: bones[name], axis: axis.normalize(), long, wide: new Float32Array((SLICES + 1) * WAYS), bent: name.startsWith('upperLeg') ? new Float32Array((SLICES + 1) * WAYS) : null, m: new THREE.Matrix4(), inv: new THREE.Matrix4() }; });
-  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, girth = { side: 0, deep: 0 }; let ready = false;
+  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }; let ready = false;
   const parent = { spine: of.hips, chest: of.spine, upperLegL: of.hips, upperLegR: of.hips, lowerLegL: of.upperLegL, lowerLegR: of.upperLegR };
 
   // A wide skirt lies lower on a lap than it stands round a leg. So the thighs have a second shape, measured with every corner where it goes when both legs bend to sit.
@@ -23,12 +23,13 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   function note(t, W, v) { const k = v.dot(t.axis); v.addScaledVector(t.axis, -k); const row = ((k / t.long - LOW) / (HIGH - LOW)) * SLICES; if (row < 0 || row > SLICES) return; const way = Math.round((Math.atan2(v.x, v.z) / TAU + 1) * WAYS) % WAYS, r = v.length(); for (const n of [Math.floor(row), Math.ceil(row)]) { const q = n * WAYS + way; if (r > W[q]) W[q] = r; } }
 
   function measure(skins) {
-    for (const t of tubes) { t.wide.fill(0); t.bent?.fill(0); } const arms = { L: [], R: [] }, uppers = { L: [], R: [] }; let skirt = 0;
+    for (const t of tubes) { t.wide.fill(0); t.bent?.fill(0); } const arms = { L: [], R: [] }, uppers = { L: [], R: [] }, behind = []; let skirt = 0;
     for (const mesh of skins) {
       if (!mesh.isSkinnedMesh || LINES.test(mesh.name) || mesh.material.side === THREE.BackSide || mesh.material.transparent) continue; const g = mesh.geometry, { position: p, skinIndex: j, skinWeight: s } = g.attributes, seen = new Uint8Array(p.count), names = mesh.skeleton.bones.map(b => b.name), home = mesh.skeleton.bones.map(b => {
-        for (let o = b; o?.isBone; o = o.parent) { if (ARM.test(o.name)) return /^(lowerArm|upperArm)[LR]$/.test(o.name) ? 'arm ' + o.name : null; if (FREE.test(o.name)) return null; if (of[o.name]) return o.name; } return null; });
+        for (let o = b; o?.isBone; o = o.parent) { if (o === b && o.name === 'head') return 'skull'; if (ARM.test(o.name)) return /^(lowerArm|upperArm)[LR]$/.test(o.name) ? 'arm ' + o.name : null; if (FREE.test(o.name)) return null; if (of[o.name]) return o.name; } return null; });
       for (const i of g.index.array) {
         if (seen[i]) continue; seen[i] = 1; let b = 0; for (let c = 1; c < 4; c++) if (s.getComponent(i, c) > s.getComponent(i, b)) b = c; let name = home[j.getComponent(i, b)]; if (!name) continue; v.fromBufferAttribute(p, i);
+        if (name === 'skull') { v.sub(at.head); if (v.y > 0.05 * size && v.y < 0.16 * size && Math.abs(v.x) < 0.06 * size && v.z < 0) behind.push(-v.z); continue; }
         if (name.startsWith('arm')) { const l = name.at(-1), low = name[4] === 'l', a = at[name.slice(4)], e = w.copy(at[(low ? 'hand' : 'lowerArm') + l]).sub(a), long = e.length(), k = v.sub(a).dot(e.divideScalar(long)); if (k > 0 && k < long) (low ? arms : uppers)[l].push(v.addScaledVector(e, -k).length()); continue; }
         if (/^(hips|spine)$/.test(name) && v.y < at.upperLegL.y - 0.08 * size) name = 'upperLeg' + (v.x > 0 ? 'L' : 'R');      // a skirt goes with the legs
         if (name.startsWith('upperLeg') && v.y < at['lowerLeg' + name.at(-1)].y) name = 'lowerLeg' + name.at(-1);
@@ -44,6 +45,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
     const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); }
     // How much room they take in all, standing: half their width and half their depth. The arms count close to the body, since they give way.
     girth.side = at.upperArmL.x + 2 * upper.L; girth.deep = 0; for (const t of tubes) for (let i = 0; i < t.wide.length; i++) { const a = (i % WAYS) / WAYS * TAU, r = t.wide[i]; girth.side = Math.max(girth.side, Math.abs(at[t.name].x + r * Math.sin(a))); girth.deep = Math.max(girth.deep, Math.abs(at[t.name].z + r * Math.cos(a))); }
+    behind.sort((a, b) => a - b); skull.back = Math.min(0.16 * size, behind[Math.floor(behind.length * 0.9)] ?? 0.1 * size);
     ready = true;
   }
   // How wide a tube is at a height (in rows) and a direction (in ways round).
@@ -116,5 +118,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
     for (const t of legs) { const d = push(t, h, 0.01 * size, f); t.hit = d > 0; if (d > 0) { h.addScaledVector(f, d); hit = true; } }
     if (hit) point.copy(h).applyMatrix4(home);
   }
-  return { measure, apply, hair, tubes, sleeve, girth };
+  // skull.back: how far the head with its hair reaches behind its joint. rear: the same for a bone of the trunk, this share of the way along it.
+  const rear = (bone, share) => { const t = of[bone]; return t && ready ? widthAt(t.wide, clamp((share - LOW) / (HIGH - LOW) * SLICES, 0, SLICES - 0.001), WAYS / 2) : 0.1 * size; };
+  return { measure, apply, hair, tubes, sleeve, girth, skull, rear };
 }
