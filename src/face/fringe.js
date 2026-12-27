@@ -8,9 +8,9 @@
 // Only the front of the hair is used: that is quicker, and nobody throws a shadow on somebody standing behind them.
 import * as THREE from 'three';
 import { mark, FACE } from './marks.js';
-// 可以改：COLOUR 是影子的顏色（紅、綠、藍，1 是不變暗）。DOWN 是影子往下多長，ASIDE 是往旁邊最多多長，單位是公尺。
-export const COLOUR = [0.91, 0.81, 0.82], DOWN = 0.011, ASIDE = 0.007;
-const FACES = new Set(['face', 'portrait']), LOCKS = new Set(['hair', 'front', 'slit', 'braid']), marks = new WeakMap();
+// 可以改：COLOUR 是影子的顏色（紅、綠、藍，1 是不變暗）。DOWN 是影子往下多長，ASIDE 是往旁邊最多多長，單位是公尺。FAR 是離多遠就不畫，那時影子只剩一點點寬，看不出來。
+export const COLOUR = [0.91, 0.81, 0.82], DOWN = 0.011, ASIDE = 0.007, FAR = 5;
+const FACES = new Set(['face', 'portrait']), LOCKS = new Set(['hair', 'front', 'slit', 'braid']), marks = new WeakMap(), at = new THREE.Vector3();
 
 // Whether what is drawn into has a stencil buffer. A mirror has none, and there the shadow would lie on all of the hair.
 function marked(renderer) {
@@ -37,7 +37,7 @@ export function createFringe({ group, sun }) {
     };
     m.customProgramCacheKey = () => 'fringe';
     const s = new THREE.SkinnedMesh(g, m); s.name = 'fringe'; s.frustumCulled = false; s.renderOrder = 0.4; s.bind(hair.skeleton, hair.bindMatrix);      // before the brows that show through the hair
-    s.onBeforeRender = r => { m.colorWrite = hair.visible && marked(r); }; list.push(s);
+    s.onBeforeRender = (r, scene, camera) => { const near = at.setFromMatrixPosition(s.matrixWorld).distanceTo(camera.position) < FAR * camera.projectionMatrix.elements[5]; g.setDrawRange(0, near && hair.visible && marked(r) ? Infinity : 0); }; list.push(s);
   }
   if (!list.length) return null;
   for (const o of all) if (FACES.has(o.name)) mark(o.material, FACE, true); else if (LOCKS.has(o.name) || o.name === 'inner') mark(o.material, FACE, false);

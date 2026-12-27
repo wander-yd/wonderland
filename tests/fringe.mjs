@@ -17,8 +17,8 @@ for (const p of PEOPLE) {
     const I = s.geometry.index, all = parts.filter(o => LOCKS.includes(o.name)).reduce((n, o) => n + o.geometry.index.count, 0); assert(I.count < all, `${p.id}: all of the hair is drawn again`);
     for (let i = 0; i < I.count; i++) { v.fromBufferAttribute(s.geometry.attributes.position, I.getX(i)); assert(v.z > min.z - near && v.x > min.x - near && v.x < max.x + near, `${p.id}: hair from behind the head throws a shadow`); }
     // Drawn on the screen, not into a mirror, which has no marks; and not when the hair is hidden.
-    const into = (target, stencil = true) => { s.onBeforeRender({ getRenderTarget: () => target, getContextAttributes: () => ({ stencil }) }); return s.material.colorWrite; };
-    assert(into(null)); assert(!into({ stencilBuffer: false }), `${p.id}: the shadow lies on the hair in a mirror`); assert(!into(null, false));
+    const eye = new THREE.PerspectiveCamera(50, 1, 0.1, 100), into = (target, stencil = true, far = 1) => { eye.position.set(0, 1.4, far); s.onBeforeRender({ getRenderTarget: () => target, getContextAttributes: () => ({ stencil }) }, null, eye); return s.geometry.drawRange.count > 0; };
+    assert(into(null)); assert(!into({ stencilBuffer: false }), `${p.id}: the shadow lies on the hair in a mirror`); assert(!into(null, false)); assert(!into(null, true, 30), 'drawn where nobody can see it');
     const hair = parts.filter(o => LOCKS.includes(o.name)); hair.forEach(o => { o.visible = false; }); assert(!into(null), `${p.id}: hidden hair throws a shadow`); hair.forEach(o => { o.visible = true; });
     // The place for its shift is still in the shader of three.js.
     const q = { uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; s.material.onBeforeCompile(q); assert.match(q.vertexShader, /mvPosition\.xy \+=/); assert.match(q.fragmentShader, /outgoingLight = vec3/); assert.doesNotMatch(q.fragmentShader, /colorspace_fragment/); assert.equal(q.uniforms.sun, her.sun);
