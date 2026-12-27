@@ -85,13 +85,15 @@ flowchart LR
 這一行資料會分給三個檔案用：
 
 - `src/world.js` 把它變成看不見的方塊，讓你撞到它、走不過去。
-- `src/bumps.js` 從畫出來的形狀補上方塊沒有的部分：燈罩、壁爐架、懶骨頭。新佈置在 `build(s)` 裏畫的東西會自己擋住人，矮的可以踩上去，不用另外加方塊。`props()` 加的小東西不算。多矮不用理、多薄的窗框和窗簾不擋路，在檔案開頭改。
+- `src/bumps.js` 從畫出來的形狀補上方塊沒有的部分：燈罩、壁爐架、懶骨頭。新佈置在 `build(s)` 裏畫的東西會自己擋住人，矮的可以踩上去，不用另外加方塊。`props()` 加的小東西不算。多矮不用理、多薄的窗框和窗簾不擋路，在檔案開頭改。平貼在牆上的東西（窗框、窗簾、收起的門）不擋路，但手臂和身體寬的人會避開。
+- 每個人連衣服實際有多寬，由 `src/people/guard.js` 從模型量出來（`girth`）。比 `BODY.half` 寬的人會離牆遠一點，窄的地方就走中間；離開的速度是 `src/player.js` 的 `GIVE`，寫 0 就不讓開。
 - `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
 - `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。
 
 另外幾個檔案：
 
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子本身沒有貼圖檔。
+- `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
 - `src/kitchen/` 是廚房。`src/festive/` 是大家共用的房間平時和聖誕的樣子。
 
@@ -109,7 +111,7 @@ flowchart LR
 
 `src/layout.js` 的 `lamps` 是公用空間的燈，`p` 是亮度，`k` 是燈的樣子。壁爐是 `fire`。`s` 是這盞燈歸哪個開關管，開關的清單是同一個檔案裏的 `switches`。五個可換佈置的房間，燈寫在各自的佈置檔裏。
 
-`src/lamps/` 讓你在屋子裏開關燈：天花板的燈用門邊牆上的開關（`switches` 的 `plates`，寫着牆上的位置），立燈和桌燈拉鏈子（位置在 `chain.js`）。蠟燭也是 `switches` 裏的一行，用 `candles` 寫位置，走過去點或吹。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 決定，改了也要烘焙。
+`src/lamps/` 讓你在屋子裏開關燈：天花板的燈用門邊牆上的開關（`switches` 的 `plates`，寫着牆上的位置），立燈和桌燈拉鏈子（位置在 `chain.js`）。蠟燭也是 `switches` 裏的一行，用 `candles` 寫位置，走過去點或吹。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 和 `LEAST` 決定，改了也要烘焙。
 
 `src/sky/` 是時間和天氣。所有數字都在 `times.js`：天空、太陽、霧、樹和雪花的顏色，雪有多大，風有多響。改完重新整理就看得到，不用烘焙。黃昏加小雪是原本的樣子；換成別的時間時，才會載入「每個角落照得到多少天光」的檔案（`light/`，由 `tools/day.mjs` 產生，`npm run bake` 會一起做）。
 
@@ -154,6 +156,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
+- `src/odd.js` 是「這裏怪怪的」按鈕（B 鍵或旗子）：存一張圖，圖底下的灰色方格記着鏡頭、衣服、外形、房間、燈和每個關節。圖可以縮小，不能裁掉底下。說過的話不會放進去。`node tools/replay.cjs 圖片` 會重現同一個畫面，新舊並排給你看。最上面的 `LONG`、`CELL` 是圖片和方格的大小。
 - `src/map.js` 是右上角的小地圖，每個角色的小圓臉和外圈顏色在各自 `person.js` 的 `face`。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上的名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
 - `src/hint.js` 是那個亮光，全屋共用一份。座位會亮出你身體會在的地方，從 `seats` 裏的位置、方向、高度和姿勢算出來；其他東西用自己的外形描邊。**加新家具不用另外寫提示。** 想改顏色或粗細，改檔案最上面的 `EDGE`、`FILL`、`PX`。`node tools/hint.cjs` 會走遍全屋，有哪個能點的東西沒有提示就不通過。
@@ -380,7 +383,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 壁爐的亮度 | `src/layout.js` | `fire` 的 `p` | 要 |
 | 燈光的顏色 | `src/light.js` | `LAMP` | 要 |
 | 哪些燈一起開關 | `src/layout.js` | `switches`，和燈的 `s` | 要 |
-| 關燈後有多暗 | `src/lamps/mix.js` | `EYES` | 要 |
+| 關燈後有多暗 | `src/lamps/mix.js` | `EYES`、`LEAST` | 要 |
+| 亮部、暗部的顏色，分層多明顯 | `src/painted.js` | `LOOK`（`soft` 柔光，`brush` 油畫筆觸） | |
+| 油畫的筆觸多長、多寬、多亂 | `src/brush.js` | `BRUSH` | |
 | 早上、白天、黃昏、晚上的顏色 | `src/sky/times.js` | `TIMES` | |
 | 雪有多大、霧有多濃、風有多響 | `src/sky/times.js` | `WEATHERS` | |
 | 跟著時鐘時，幾點是什麼時間 | `src/sky/times.js` | `HOURS` | |
@@ -551,6 +556,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `clipping` | 手、手臂、頭髮、皮膚有沒有比上次穿得更深。失敗會寫是誰、哪套衣服、哪個動作 |
+| `width` | 身體寬的人不貼着牆、每條窄路都走得過，手臂不穿進牆 |
 | `bumps` | 屋子和每種佈置裏畫出來的東西都會擋住人或可以踩上去，換佈置時會跟着收走 |
 | `contact` | 站在樓梯上腿有沒有彎，身體有沒有進到東西裏，頭有沒有靠到，手有沒有碰到拿着的東西 |
 | `pose` `life` | 姿勢、日常 |

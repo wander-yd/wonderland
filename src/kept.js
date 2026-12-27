@@ -7,7 +7,7 @@
 //   write(name, value)  text as it is, anything else as data; null takes it away. Says whether it was kept.
 //
 // The names below are what players' browsers already hold. Never rename one: what was kept under it would be lost.
-//   v1 where you were · who · quality · brightness · buttons · sound · sky · decor · lamps-off · baths · tv · hint · language · later (news) · life (habits) · live (capture) · poses · motions
+//   v1 where you were · who · quality · brightness · buttons · sound · sky · decor · lamps-off · painting · baths · tv · hint · language · later (news) · odd (the button for faults) · life (habits) · live (capture) · poses · motions
 //   chat (tags, who speaks) · chat-lines (what was said)
 //   lids (of the toilets) · hearth (whether the fire burns, how much wood)
 //   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · lotus-room, daisy-room, metachan-room, game-room, bedroom
@@ -17,6 +17,8 @@ export const readData = (name, store) => { try { return JSON.parse(read(name, st
 export function write(name, value, store) {
   try { const s = place(store); if (value === null) s.removeItem(FRONT + name); else s.setItem(FRONT + name, typeof value === 'string' ? value : JSON.stringify(value)); return true; } catch { return false; }
 }
+// All that is kept, as text: { name: text }, without the names in `not`. For src/odd.js.
+export function everything(not = [], store) { const out = {}; try { const s = place(store); for (let i = 0; i < s.length; i++) { const k = s.key(i); if (k?.startsWith(FRONT) && !not.includes(k.slice(FRONT.length))) out[k.slice(FRONT.length)] = s.getItem(k); } } catch {} return out; }
 // One of a list of choices, remembered. usual: what it is until something is chosen. old: a name it was kept under before.
 export function choice(name, ids, usual, store, old) {
   const known = v => ids.includes(v), was = [read(name, store), old && read(old, store)].find(known); let now = was ?? usual;

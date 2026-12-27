@@ -83,10 +83,14 @@ async function stairs(P) {
 }
 
 async function stand(P, { step = 0.24 } = {}) {
-  const her = await make(P, () => 0), seen = new Set(), out = {}, worst = []; her.place(0, 0, 0, 0); for (let i = 0; i < 90; i++) her.update(1 / 60);
-  const body = points(her, 220).filter(p => { const k = [p.x, p.y, p.z].map(v => Math.round(v / 0.035)).join() + p.part; return p.y > 0.12 && !seen.has(k) && seen.add(k); });      // shoes on the floor are the other check's
+  const floor = { y: 0, near: () => null }, ground = Object.assign(() => floor.y, { near: (...a) => floor.near(...a) }), her = await make(P, ground), seen = new Set(), keep = new Set(), out = {}, worst = []; her.place(0, 0, 0, 0); for (let i = 0; i < 90; i++) her.update(1 / 60);
+  const body = points(her, 220).filter((p, i) => { const k = [p.x, p.y, p.z].map(v => Math.round(v / 0.035)).join() + p.part; return p.y > 0.12 && !seen.has(k) && seen.add(k) && keep.add(i); });      // shoes on the floor are the other check's
   for await (const place of places()) {
-    const inside = solidOf(triangles(place.own, GROUND)), player = createPlayer(place.world), found = { spots: 0, bad: 0, none: 0, wide: 0, low: 0 }, by = new Map();
+    const inside = solidOf(triangles(place.own, GROUND)), player = createPlayer(place.world), found = { spots: 0, bad: 0, none: 0, wide: 0, low: 0 }, by = new Map(), { near } = groundOf(place.world);
+    // Where the pose for an empty room touches something they are looked at again as they stand there really: a wide body steps aside and arms give way.
+    const real = (x, y, z, facing) => {
+      const p = createPlayer(place.world, { x, y, z, facing }); p.girth = her.motion.guard.girth; for (let i = 0; i < 40; i++) p.update(1 / 30, 0, 0, false); floor.y = p.y; floor.near = near; her.place(p.x, p.y, p.z, facing); for (let i = 0; i < 24; i++) her.update(1 / 30); const l = points(her, 220).filter((_, i) => keep.has(i)); floor.near = () => null; return { l, y: p.y };
+    };
     const why = (x, y, z, feet) => { let c = 'none'; for (const b of place.world.solids) if (x > b.x0 - 0.05 && x < b.x1 + 0.05 && y > b.y0 - 0.05 && y < b.y1 + 0.05 && z > b.z0 - 0.05 && z < b.z1 + 0.05) { if (b.y1 > reach(feet)) return 'wide'; c = 'low'; } return c; };
     // What one steps on lifts the foot (src/people/ground.js), so a leg below its top is not in it.
     const steps = [...place.world.surfaces, ...place.world.blocks.filter(b => b.kind === 'step').map(b => ({ ...b, y: b.yA }))], lifted = (x, y, z, feet) => steps.some(s => s.y > feet + 0.01 && s.y < feet + 0.36 && y < s.y + 0.03 && x > s.x0 - 0.05 && x < s.x1 + 0.05 && z > s.z0 - 0.05 && z < s.z1 + 0.05);
@@ -96,7 +100,9 @@ async function stand(P, { step = 0.24 } = {}) {
     const every = Math.round(step / 0.12); for (const [i, j, y] of spots.values()) {
       const x = i * 0.12, z = j * 0.12, room = roomAt(x, y + 0.5, z)?.id; if (i % every || j % every || place.room && room !== place.room) continue; const causes = new Set(); found.spots++;
       for (let f = 0; f < 4; f++) {
-        const c = [1, 0, -1, 0][f], s = [0, 1, 0, -1][f], hits = {}; for (const p of body) { const px = x + p.x * c + p.z * s, py = y + p.y, pz = z - p.x * s + p.z * c, r = inside(px, py, pz); if (r && r[0] > 0.015 && !lifted(px, py, pz, y)) (hits[`${p.part} in ${r[1]}, ${why(px, py, pz, y)}`] ??= []).push(r[0]); }
+        const c = [1, 0, -1, 0][f], s = [0, 1, 0, -1][f], touching = (l, y) => { const hits = {}; for (const p of l) { const r = inside(p.x, p.y, p.z); if (r && r[0] > 0.015 && !lifted(p.x, p.y, p.z, y)) (hits[`${p.part} in ${r[1]}, ${why(p.x, p.y, p.z, y)}`] ??= []).push(r[0]); } return hits; };
+        let hits = touching(body.map(p => ({ part: p.part, x: x + p.x * c + p.z * s, y: y + p.y, z: z - p.x * s + p.z * c })), y); if (!Object.values(hits).some(h => h.length >= 3)) continue;
+        { const now = real(x, y, z, f * Math.PI / 2); hits = touching(now.l, now.y); }
         for (const k in hits) if (hits[k].length >= 3) { const id = `${place.label === 'house' ? room : place.label}: ${k}`, o = by.get(id) ?? { n: 0, most: 0 }; causes.add(k.split(', ')[1]); o.n++; if (hits[k].length > o.most) { o.most = hits[k].length; o.at = `${[x, y, z].map(v => v.toFixed(2))} facing ${f * 90}°`; } by.set(id, o); }
       }
       if (causes.size) found.bad++; for (const c of causes) found[c]++;

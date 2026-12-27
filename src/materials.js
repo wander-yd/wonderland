@@ -3,12 +3,14 @@
 // Each one repeats seamlessly; SIZE says how many metres one repeat covers.
 import * as THREE from 'three';
 import { PAINT, fill, noise, rnd } from './paint.js';
+import { hasBrush, fill as strokes } from './brush.js';
 import { later } from './painting.js';
+import { PAINTED, painting } from './painted.js';
+import { air } from './air.js';
 import { FULL } from './sky/sun.js';
 import { DUSK_SKY } from './sky/times.js';
 
-const N = 256, canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-const show = (d, w, h) => { const c = canvas(w, h); c.getContext('2d').putImageData(new ImageData(d, w, h), 0, 0); return c; };
+const N = 256;
 function books() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#1c130d'; g.fillRect(0, 0, 1024, 256);
@@ -39,15 +41,35 @@ export const DAY = { vertex: 'attribute vec4 day; varying vec3 vDay;', read: 'vD
   // What is darker than dusk takes light away: only as much as came straight from the sky, and never a greater share than the sky itself has lost, so lamplight keeps its colour.
   add: `{ vec3 d = vDay * vDay * ${FULL.toFixed(1)}, less = min(daySky, 0.0); e.rgb = max(e.rgb * (1.0 + less / vec3(${DUSK_SKY.join()})), e.rgb + less * min(d.x, d.x * d.x)) + d.x * max(daySky, 0.0) + d.y * dayMorning + d.z * dayNoon; }`,
   uniforms(s) { s.uniforms.daySky = daylight.sky; s.uniforms.dayMorning = daylight.morning; s.uniforms.dayNoon = daylight.noon; s.uniforms.dayPane = daylight.pane; } };
-// Reads the baked light: three parts lamp and sky colour, one part fire. centroid: a surface seen nearly edge-on would otherwise get dark dots along its rim.
-export function lit(material, range) {
+// Reads the baked light: three parts lamp and sky colour, one part fire. painted.js says how it is laid on. With the brush, BRUSH is set; HEIGHT too where the texture knows how high the paint lies.
+// centroid: a surface seen nearly edge-on would otherwise get dark dots along its rim.
+export function lit(material, range, height = false) {
+  material.defines = {}; painting.follow(brush => { material.defines = brush ? { BRUSH: 1, ...height && { HEIGHT: 1 } } : {}; material.needsUpdate = true; });
   material.onBeforeCompile = s => {
-    s.uniforms.flicker = clock.flicker; DAY.uniforms(s);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; centroid varying vec4 vLight; ' + DAY.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; ' + DAY.read);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec4 vLight; uniform float flicker; ' + DAY.fragment)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nvec4 e = vLight * vLight * ${range.toFixed(1)}; ${DAY.add}\ndiffuseColor.rgb *= e.rgb + e.a * flicker * vec3(1.0, 0.45, 0.17);`);
+    s.uniforms.flicker = clock.flicker; DAY.uniforms(s); air.uniforms(s);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; centroid varying vec4 vLight;\n#ifdef BRUSH\nvarying vec3 vAt;\n#endif\n' + DAY.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; ' + DAY.read + '\n#ifdef BRUSH\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec4 vLight; uniform float flicker; ' + DAY.fragment + PAINTED + '\n#ifdef BRUSH\nvarying vec3 vAt; ' + air.fragment + '\n#endif')
+      .replace('#include <color_fragment>', `#include <color_fragment>\nvec4 e = vLight * vLight * ${range.toFixed(1)}; ${DAY.add}\ne.rgb += e.a * flicker * vec3(1.0, 0.45, 0.17);
+#ifdef HEIGHT
+diffuseColor.rgb *= painted(e.rgb, sampledDiffuseColor.a);
+#else
+diffuseColor.rgb *= painted(e.rgb, 0.5);
+#endif
+#ifdef BRUSH
+diffuseColor.rgb += hazy(vAt);
+#endif`);
   };
   return material;
+}
+// A painted texture. It starts rough, 16 points wide; the fine one follows, and once more when the style changes. What was painted before is kept.
+function woven(name, w, h) {
+  const t = new THREE.DataTexture(null, 16, 16), ready = {}, show = (data, w, h) => { t.dispose(); t.image = { data: new Uint8Array(data.buffer), width: w, height: h }; t.needsUpdate = true; }; let now;
+  t.flipY = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  painting.follow(brush => {
+    const from = brush && hasBrush(name) ? 'brush' : 'house', first = !now; if (from === now) return; now = from; if (ready[from]) return show(ready[from], w, h);
+    if (first) show((from === 'brush' ? strokes : fill)(name, 16, 16), 16, 16); later({ from, name, w, h, put(d) { ready[from] = d; if (now === from) show(d, w, h); } });
+  });
+  return t;
 }
 export function createMaterial(name, range, sharp) {
   if (name === 'glass') return new THREE.MeshBasicMaterial({ color: 0x9fc3e6, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
@@ -62,9 +84,8 @@ export function createMaterial(name, range, sharp) {
   if (name === 'metal') m.side = THREE.DoubleSide;
   const p = PAINT[name], drawn = DRAWN[name];
   if (p || drawn) {
-    const t = new THREE.CanvasTexture(drawn ? drawn() : show(fill(name, 16, 16), 16, 16)), w = p?.[2] ?? N, h = p?.[3] ?? N;
-    if (p) later({ from: 'house', name, w, h, put(d) { t.dispose(); t.image = show(d, w, h); t.needsUpdate = true; } });
+    const t = drawn ? new THREE.CanvasTexture(drawn()) : woven(name, p[2] ?? N, p[3] ?? N);
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.setScalar(1 / (p?.[0] ?? 1)); t.anisotropy = sharp; m.map = t;
   }
-  return lit(m, range);
+  return lit(m, range, hasBrush(name));
 }

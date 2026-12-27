@@ -19,7 +19,7 @@ export function toiletShapes(s, f, y, { white, brass, wood }) {
   loft(s, [tank(low - 0.03, 0.12, D - 0.05), tank(low, h - 0.03, D - 0.02), tank(low + 0.025, h - 0.012, D - 0.006), tank(top - 0.02, h - 0.004, D - 0.002), tank(top, h - 0.004, D - 0.002)], 'plain', white, { open: 0.012 });
   loft(s, [tank(top - 0.004, h - 0.012, D - 0.01), tank(top, h + 0.008, D + 0.012), tank(top + 0.018, h + 0.01, D + 0.014), tank(top + 0.027, h + 0.004, D + 0.008), tank(top + 0.03, h - 0.012, D - 0.008)], 'plain', white, { shut: true, fine: true, open: 0.012 });
   // What carries the tank: the back of the bowl, which widens upwards to the wall.
-  { const deck = (up, a, front, k = 4) => ({ y: y + up, ring: egg(m, z + 0.14, a, front, 0.13, k) }); loft(s, [deck(0, 0.07, 0.1), deck(0.02, 0.072, 0.1), deck(0.2, 0.066, 0.1), deck(0.29, 0.09, 0.1), deck(0.35, 0.128, 0.1), deck(0.385, 0.14, 0.1), deck(RIM - 0.004, 0.138, 0.098)], 'plain', white, { shut: true, open: 0.012 }); }
+  { const deck = (up, a, front, k = 4) => ({ y: y + up, ring: egg(m, z + 0.14, a, front, 0.13, k) }); loft(s, [deck(0, 0.096, 0.1), deck(0.02, 0.098, 0.1), deck(0.2, 0.09, 0.1), deck(0.29, 0.102, 0.1), deck(0.35, 0.128, 0.1), deck(0.385, 0.14, 0.1), deck(RIM - 0.004, 0.138, 0.098)], 'plain', white, { shut: true, open: 0.012 }); }
   s.occluders.push({ lo: [m - 0.17, y + 0.4, z + 0.01], hi: [m + 0.17, y + top, z + D - 0.01], col: [0.8, 0.78, 0.74] });
   // The button on the tank, and the hinges.
   const { button: [bx, , bz] } = partsOf(f); s.lathe(bx, bz, [[0.03, y + top + 0.029], [0.03, y + top + 0.034], [0.024, y + top + 0.036]], 'plain', brass, 16);

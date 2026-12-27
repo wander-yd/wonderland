@@ -26,7 +26,7 @@ export function basinShapes(s, f, y, { white, brass, wood, dark, stone }) {
   // The bowl: up on the outside, over a thin rim, down to the drain. In a narrow one the bowl is narrower too.
   const c = at(0, deep / 2 + 0.035, 0), A = Math.min(0.2, wide / 2 - 0.05), B = deep / 2 - 0.06, ring = (up, k, q = 2.4) => ({ y: y + top + up, ring: egg(c[0], c[2], (west ? B : A) * k, (west ? A : B) * k, undefined, q) });
   { const [p, q] = west ? [B, A] : [A, B], v = y + top + 0.0015, e = 0.95; s.face([c[0] - p * e, v, c[2] + q * e], [c[0] + p * e, v, c[2] + q * e], [c[0] + p * e, v, c[2] - q * e], [c[0] - p * e, v, c[2] - q * e], 'contact', 0xffffff, { uv: [[0, 0], [1, 0], [1, 1], [0, 1]], cell: 9 }); }      // the soft shadow under it
-  loft(s, [ring(0, 0.62), ring(0.012, 0.68), ring(0.05, 0.88), ring(0.085, 0.97), ring(TOP - 0.004, 1), ring(TOP, 0.985), ring(TOP - 0.003, 0.955), ring(0.08, 0.92), ring(0.05, 0.8), ring(0.032, 0.6, 2.1), ring(0.026, 0.2, 2)], 'plain', white, { shut: true });
+  loft(s, [ring(0, 0.62), ring(0.01, 0.68), ring(0.028, 0.79), ring(0.055, 0.895), ring(0.085, 0.97), ring(TOP - 0.004, 1), ring(TOP, 0.985), ring(TOP - 0.003, 0.955), ring(0.08, 0.92), ring(0.05, 0.8), ring(0.032, 0.6, 2.1), ring(0.026, 0.2, 2)], 'plain', white, { shut: true });
   s.lathe(c[0], c[2], [[0.021, y + top + 0.0265], [0.02, y + top + 0.03], [0.012, y + top + 0.031], [0, y + top + 0.028]], 'plain', brass, 14);
   // The tap: a pillar, a spout with a lip, and two handles that turn.
   const lathe = (a, prof) => { const p = at(a, 0.05, 0); s.lathe(p[0], p[2], prof.map(([r, u]) => [r, y + top + u]), 'plain', brass, 12); };

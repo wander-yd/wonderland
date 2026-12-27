@@ -6,13 +6,15 @@ const bytes = text => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(
 // Lamplight has about this much green for its red, and blue for its green (as roots).
 export const tint = (v, k) => Math.round(v * (k ? 0.767 : 0.8246));
 const colours = text => { const a = bytes(text), n = a.length / 3; for (let i = 0; i < n; i++) { a[i + n] += tint(a[i], 0); a[i + 2 * n] += tint(a[i + n], 1); } return a; };
-// Eyes get used to the dark: a little of the light that is gone stays, without its colour, so that you can still find your way.
+// Eyes get used to the dark: where a lamp went out, what light there still is looks brighter, and paler, so that you can still find your way.
+// It must not grow with the light that is gone, or the shape of the lamp would stay on the wall. tests/dusk.mjs checks that.
 // light: what is left, as squares, from i on. was(k): the light with every lamp on.
-// 可以改：EYES 是關燈後還看得到多少（紅、綠、藍），越大越亮。改完跑 npm run bake。
-const EYES = [0.07, 0.083, 0.11], PALE = [0.82, 1, 1.28], lum = (r, g, b) => 0.3 * r + 0.6 * g + 0.1 * b;
+// 可以改：EYES 是關燈後，剩下的光看起來亮多少；LEAST 是再黑也看得到多少。越大越亮。改完跑 npm run bake。
+const EYES = 1, LEAST = 450, PALE = [0.82, 1, 1.28], lum = (r, g, b) => 0.3 * r + 0.6 * g + 0.1 * b;
 export function dusk(light, i, was) {
-  const all = lum(was(0), was(1), was(2)), here = lum(light[i], light[i + 1], light[i + 2]), gone = Math.max(0, all - here), pale = all > 0 ? 0.6 * gone / all : 0;
-  for (let k = 0; k < 3; k++) light[i + k] += pale * (here * PALE[k] - light[i + k]) + gone * EYES[k];
+  const all = lum(was(0), was(1), was(2)), here = lum(light[i], light[i + 1], light[i + 2]), gone = all > 0 ? Math.max(0, all - here) / all : 0;      // gone: how much of it, 0 to 1
+  const more = Math.min(gone * (EYES * here + LEAST), all - here);      // never brighter than with the lamps on
+  for (let k = 0; k < 3; k++) light[i + k] += gone * 0.85 * (here * PALE[k] - light[i + k]) + Math.max(0, more) * PALE[k];
 }
 // The packing of tools/bake.mjs undone: { dark, parts: Map(switch, { index, data }) }, each colour on its own.
 export function unpackLamps({ dark, parts }) {

@@ -15,6 +15,11 @@ export const groundOf = world => {
     return top;
   };
   ground.wall = (x, z, y) => world.solids.some(b => x > b.x0 - 0.05 && x < b.x1 + 0.05 && z > b.z0 - 0.05 && z < b.z1 + 0.05 && b.y1 > y + 0.36 && b.y0 < y + 1);
+  // What stands or hangs beside somebody at x, z, at the height of their arms: they give way to it (src/people/guard.js). One list, made again at every call.
+  const beside = [], FAR = 0.62; ground.near = (x, z, y) => {
+    beside.length = 0; for (const list of [world.solids, world.flats ?? []]) for (const b of list) if (b.x0 < x + FAR && b.x1 > x - FAR && b.z0 < z + FAR && b.z1 > z - FAR && b.y0 < y + 1.9 && b.y1 > y + 0.4 && !(x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) beside.push(b);
+    return beside;
+  };
   // How far the snow comes up over the ground that feet stand on.
   ground.soft = (x, z, y) => y < GROUND_Y + 0.02 ? Math.max(0, snowY(x, z) - GROUND_Y) : 0;
   // The stair at this spot, or nothing.

@@ -54,10 +54,10 @@ export function tubShapes(s, f, y, white, brass) {
   // The drain, and the plug on its chain: once in the drain (in), once hung over the rim (out). src/bath/water.js shows one of them.
   const { drain: [qx, qy, qz], chain: [cx, , cz] } = spoutOf(f), low = y + qy; s.lathe(qx, qz, [[0.034, low + 0.001], [0.034, low + 0.004], [0.024, low + 0.005], [0.022, low + 0.002], [0, low + 0.0015]], 'plain', brass, 16);
   s.lathe(cx, cz, [[0.008, y + h - 0.002], [0.008, y + h + 0.008], [0, y + h + 0.012]], 'plain', brass, 8);
-  const plug = (a, b, c) => { s.lathe(a, c, [[0.021, b], [0.026, b + 0.012], [0.024, b + 0.018], [0, b + 0.02]], 'plain', 0x2f2b2a, 14); s.puff(a - 0.006, b + 0.018, c - 0.006, a + 0.006, b + 0.03, c + 0.006, 'plain', brass, 2, 5); };
+  const plug = (a, b, c) => { s.lathe(a, c, [[0.021, b], [0.026, b + 0.012], [0.024, b + 0.018], [0, b + 0.02]], 'plain', 0x55504d, 14); s.puff(a - 0.006, b + 0.018, c - 0.006, a + 0.006, b + 0.03, c + 0.006, 'plain', brass, 2, 5); };
   const beads = way => { const l = way.slice(1).map((p, i) => Math.hypot(...p.map((v, k) => v - way[i][k]))); way.slice(1).forEach((p, i) => { const n = Math.max(1, Math.round(l[i] / 0.0145)); for (let j = 0; j < n; j++) { const [a, b, c] = p.map((v, k) => way[i][k] + (v - way[i][k]) * (j + 0.5) / n), r = 0.0058; s.puff(a - r, b - r, c - r, a + r, b + r, c + r, 'plain', brass, 2, 4); } }); };
   // along(t, up): t of the way from the rim to the drain, following the inside of the tub.
   const over = [cx + dx * 0.036, y + h - 0.004, cz + dz * 0.036], wall = (t, up) => [cx + (qx - cx) * t, y + up, cz + (qz - cz) * t];
   s.moving('plug-in:' + f.id, [qx, low, qz], () => { plug(qx, low + 0.003, qz); beads([[cx, y + h + 0.006, cz], over, wall(0.24, h * 0.66), wall(0.38, 0.24), wall(0.66, 0.13), [qx, low + 0.03, qz]]); });
-  s.moving('plug-out:' + f.id, [cx, y + h, cz], () => { const e = wall(0.23, h - 0.2); plug(e[0], e[1] - 0.03, e[2]); beads([[cx, y + h + 0.006, cz], over, wall(0.18, h - 0.09), e]); });
+  s.moving('plug-out:' + f.id, [cx, y + h, cz], () => { const e = wall(0.23, h - 0.2); plug(e[0], e[1] - 0.03, e[2]); beads([[cx, y + h + 0.006, cz], over, e]); });
 }

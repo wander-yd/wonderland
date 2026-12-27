@@ -97,7 +97,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     try {
       while (path.length) {
         if (until?.()) return true;
-        const p = path[0], dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz), last = path.length === 1; if (d < (last ? (exact ? 0.035 : 0.09) : 0.16)) { path.shift(); continue; }
+        const p = path[0], dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz), last = path.length === 1; body.gives = !last || d > 0.5; if (d < (last ? (exact ? 0.035 : 0.09) : 0.16)) { path.shift(); continue; }
         const v = (typeof pace === 'function' ? pace() : pace) * (last ? clamp(d / 0.4, 0.16, 1) : 1); r.go.x = dx / d; r.go.z = dz / d; r.go.pace = v;
         if ((tick += r.dt) > 0.7) {
           if (Math.hypot(body.x - x, body.z - z) < Math.min(0.1, v * 0.2)) {        // not getting on: round whoever is there, and at last between them
@@ -108,7 +108,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
         yield;
       }
       return true;
-    } finally { r.go.x = r.go.z = 0; }
+    } finally { r.go.x = r.go.z = 0; body.gives = !exact; }
   }
   // Up from wherever they sit, ready to walk.
   function* up(r) {
@@ -151,7 +151,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     const id = name.slice(2), c = motions()?.get(id); if (!c) return 0; a.play2(motions().player(id, { loop: false })); return c.seconds ?? 4;
   }
   function* small(r, name = chance(wants(r))) {
-    const a = acts(r), s = habits.now(r.id); if (a && name) { r.state = 'idle'; if (['read', 'draw', 'doze'].includes(name)) r.look = null; let left = start(a, name, name === 'draw' ? { on: r.rest.seat.sheet } : undefined); if (name === 'play') { while ((left -= r.dt) > 0 && watching(r.rest.seat)?.mode === 'game') yield; if (left > 0) a.stop(); return; } yield* wait(r, left); r.look = undefined; }      // the controller goes away when something else is on
+    const a = acts(r), s = habits.now(r.id); while (r.answer > 0 || a?.name === 'wave') yield;      // first they wave back
+    if (a && name) { r.state = 'idle'; if (['read', 'draw', 'doze'].includes(name)) r.look = null; let left = start(a, name, name === 'draw' ? { on: r.rest.seat.sheet } : undefined); if (name === 'play') { while ((left -= r.dt) > 0 && watching(r.rest.seat)?.mode === 'game') yield; if (left > 0) a.stop(); return; } yield* wait(r, left); r.look = undefined; }      // the controller goes away when something else is on
     r.state = 'free'; yield* wait(r, mix(22, 3.5, s.lively / 100) * between(0.6, 1.4) / calm); r.state = 'idle';
   }
   const tripsOf = s => [['stroll', s.stroll], ['window', s.window], ['fire', s.fire], ['social', s.social], ['games', s.games], ['room', s.room], ['follow', s.follow]];
@@ -334,7 +335,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       s.share = clamp(s.share + (s.up ? -dt : dt) / SIT, 0, 1); const k = glide(s.share), [x, z] = s.seat.at; body.x = mix(s.from.x, x, k); body.z = mix(s.from.z, z, k); body.facing = s.from.facing + turn(s.seat.facing - s.from.facing) * k; body.vx = body.vz = body.wx = body.wz = body.speed = 0;
       if (s.up && !s.share) { s.seat.taken = null; s.seat = null; }
     } else {
-      const was = body.facing; body.update(dt, go.x, go.z, false, go.pace); if (r.held != null) body.facing = was + turn(r.held - was) * (1 - Math.exp(-dt * 8)); else if (!go.x && !go.z && r.face !== null) { const d = turn((typeof r.face === 'function' ? r.face() : r.face) - body.facing); body.facing += clamp(d * (1 - Math.exp(-dt * 5)), -3.2 * dt, 3.2 * dt); }
+      const was = body.facing; body.girth = h.motion?.guard?.girth ?? null; body.update(dt, go.x, go.z, false, go.pace); if (r.held != null) body.facing = was + turn(r.held - was) * (1 - Math.exp(-dt * 8)); else if (!go.x && !go.z && r.face !== null) { const d = turn((typeof r.face === 'function' ? r.face() : r.face) - body.facing); body.facing += clamp(d * (1 - Math.exp(-dt * 5)), -3.2 * dt, 3.2 * dt); }
     }
     Object.assign(r.person, { x: body.x, y: body.y, z: body.z, on: !s.seat && !(apart && hugging?.r === r) }); r.seen = visible(r);
     if (hands.tie?.r === r) hands.join(r); h.drive(dt, { player: body, rest: s, seen: r.seen, who: gaze(r) });

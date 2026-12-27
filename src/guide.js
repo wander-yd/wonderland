@@ -66,6 +66,7 @@ const GROUPS = [
     { what: '擺姿勢、做動作', keys: 'pose', note: '拖曳身上的圓點' },
     { what: '藏起所有按鈕來拍照', keys: 'photo', touch: '@camera', note: '再按一次就回來', tapNote: '點一下畫面就回來' },
     { what: '換角色', keys: 'people' },
+    { what: '這裏怪怪的', keys: 'odd', note: '存一張圖，之後能重現這個畫面' },
   ]],
 ];
 // What is only a page of the menu: a button that goes there. [name, page, drawing]

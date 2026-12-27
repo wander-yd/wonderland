@@ -85,14 +85,14 @@ export function drawFire(at) {
       void main(){ float x = (u.x - 0.5) * 2.0, y = u.y;
         float a = n(vec2(u.x * 4.0 + own * 7.0, y * 2.6 - time * 1.9)) * 0.65 + n(vec2(u.x * 9.0 + own * 5.0, y * 5.0 - time * 3.1)) * 0.35;
         float s = smoothstep(0.0, 0.5, (1.0 - x * x) * (0.55 + 0.7 * a) - y * 1.05);
-        vec3 c = mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.6, 0.16), smoothstep(0.15, 0.95, s * (1.15 - y * 0.6)));
+        vec3 c = mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.52, 0.11), smoothstep(0.15, 0.95, s * (1.15 - y * 0.6)));
         s *= smoothstep(0.0, 0.3, y + 0.12 * a) * (0.62 + 0.5 * smoothstep(0.0, 0.55, y));                 // its foot fades into the logs
-        gl_FragColor = vec4(c * s * 1.25 * power, s * power);
+        gl_FragColor = vec4(c * s * power, s * power);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
   // 可以改：每一朵火焰：[往前, 往旁邊, 寬, 高]，公尺。
-  const g = new THREE.Group(), pos = [], uv = [], one = [], idx = []; [[-0.16, 0, 0.62, 0.66], [-0.14, -0.2, 0.42, 0.46], [-0.14, 0.21, 0.4, 0.5], [0, -0.1, 0.3, 0.42], [0, 0.13, 0.32, 0.46]].forEach(([x, z, w, h], i) => { for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { pos.push((a - 0.5) * w, b * h, 0); uv.push(a, b); one.push(x, 0, z, i); } idx.push(...[0, 1, 2, 0, 2, 3].map(v => v + i * 4)); });
+  const g = new THREE.Group(), pos = [], uv = [], one = [], idx = []; [[-0.16, 0, 0.62, 0.66], [-0.14, -0.2, 0.42, 0.46], [-0.14, 0.21, 0.4, 0.5], [0, -0.1, 0.3, 0.42], [0, 0.13, 0.32, 0.46], [0.13, -0.06, 0.2, 0.3], [0.13, 0.19, 0.16, 0.24]].forEach(([x, z, w, h], i) => { for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { pos.push((a - 0.5) * w, b * h, 0); uv.push(a, b); one.push(x, 0, z, i); } idx.push(...[0, 1, 2, 0, 2, 3].map(v => v + i * 4)); });
   const b = new THREE.BufferGeometry(); for (const [k, list, n] of [['position', pos, 3], ['uv', uv, 2], ['one', one, 4]]) b.setAttribute(k, new THREE.Float32BufferAttribute(list, n)); b.setIndex(idx); b.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), 0.7); g.add(new THREE.Mesh(b, m));
   g.position.set(...at); g.renderOrder = 3; return { group: g, time, power };
 }

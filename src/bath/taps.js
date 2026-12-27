@@ -19,7 +19,7 @@ const film = 'varying vec2 at; uniform float time, amount; uniform vec3 light; v
 export function createTaps({ scene, moving, lit, list = tapList() }) {
   const time = { value: 0 };
   for (const q of list) {
-    q.jet = new THREE.Mesh(new THREE.CylinderGeometry(JET, JET * 0.72, 1, 8, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false })); q.jet.position.set(...q.mouth); q.jet.name = 'jet-' + q.id; q.jet.renderOrder = 2;
+    q.jet = new THREE.Mesh(new THREE.CylinderGeometry(JET, JET * 0.72, 1, 8, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false })); q.jet.position.set(...q.mouth); q.jet.name = 'jet-' + q.id; q.jet.renderOrder = 2;
     q.film = new THREE.Mesh(new THREE.CircleGeometry(0.1, 24).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { time, amount: { value: 0 }, light: { value: new THREE.Color() } }, vertexShader: 'varying vec2 at; void main(){ at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: film, transparent: true, depthWrite: false, toneMapped: false }));
     q.film.position.set(q.drain[0], q.drain[1] + 0.006, q.drain[2]); q.film.renderOrder = 1; q.jet.visible = q.film.visible = false; q.run = 0; q.alone = 0; scene.add(q.jet, q.film);
   }

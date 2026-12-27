@@ -171,7 +171,7 @@ function timber(s, world) {
 
 // A round log from a to b, a little uneven, with its cut ends lighter.
 function log(s, a, b, r, bark, cut) {
-  const n = 10, d = b.map((v, i) => v - a[i]), l = Math.hypot(...d), u = d.map(v => v / l), up = [0, 1, 0], e = [u[1] * up[2] - u[2] * up[1], u[2] * up[0] - u[0] * up[2], u[0] * up[1] - u[1] * up[0]], el = Math.hypot(...e), E = e.map(v => v / el), F = [u[1] * E[2] - u[2] * E[1], u[2] * E[0] - u[0] * E[2], u[0] * E[1] - u[1] * E[0]];
+  const n = 14, d = b.map((v, i) => v - a[i]), l = Math.hypot(...d), u = d.map(v => v / l), up = [0, 1, 0], e = [u[1] * up[2] - u[2] * up[1], u[2] * up[0] - u[0] * up[2], u[0] * up[1] - u[1] * up[0]], el = Math.hypot(...e), E = e.map(v => v / el), F = [u[1] * E[2] - u[2] * E[1], u[2] * E[0] - u[0] * E[2], u[0] * E[1] - u[1] * E[0]];
   const at = (t, i, k = 1) => { const w = i / n * Math.PI * 2, q = r * k * (1 + 0.09 * Math.sin(i * 2.4 + a[0] * 90) + 0.04 * Math.sin(t * 9 + i)); return a.map((v, j) => v + d[j] * t + (E[j] * Math.cos(w) + F[j] * Math.sin(w)) * q); }, no = { shade: false };
   for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) s.face(at(j / 3, i + 1), at((j + 1) / 3, i + 1), at((j + 1) / 3, i), at(j / 3, i), 'timber', bark, no); s.face(a, at(0, i + 1), at(0, i), a, 'plain', cut, no); s.face(b, at(1, i), at(1, i + 1), b, 'plain', cut, no); }
 }
