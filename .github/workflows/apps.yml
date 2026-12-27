@@ -86,10 +86,12 @@ jobs:
               Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 | Format-List CommandLine
               exit $code
             }
+            # Without a graphics card the house takes the whole processor, and nothing else gets on: starting the exe once more took over 20 s.
+            Get-Process Wonderland, msedgewebview2 -ErrorAction SilentlyContinue | ForEach-Object { try { $_.PriorityClass = 'BelowNormal' } catch { } }
             [System.Windows.Forms.SendKeys]::SendWait('{F11}'); Start-Sleep 3
             $r = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle).Current.BoundingRectangle
             if ($r.Width -ne $b.Width -or $r.Height -ne $b.Height) { throw "F11 does not fill the screen: $r" }
-            $q = Start-Process out\Wonderland.exe -PassThru; if (-not $q.WaitForExit(20000)) { throw 'a second window opened' }
+            $q = Start-Process out\Wonderland.exe -PassThru; if (-not $q.WaitForExit(60000)) { throw 'a second window opened' }
             Start-Sleep 5; [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(20000)) { throw 'the window does not close' }
             Start-Sleep 5
           }

@@ -44,6 +44,7 @@ function CloseHouse { [Win]::Close([Win]::House($p.Id)); Until 'the house is clo
 
 $p = Start-Process out\Wonderland.exe -PassThru
 node apps/windows/pet.mjs 9333; if ($LASTEXITCODE) { throw 'the house could not send her out' }
+Get-Process Wonderland, msedgewebview2 -ErrorAction SilentlyContinue | ForEach-Object { try { $_.PriorityClass = 'BelowNormal' } catch { } }      # without a graphics card they would take the whole processor from the mouse
 $pet = [IntPtr]::Zero; Until 'she is on the desktop' 120 { $script:pet = [Win]::Pet($p.Id, $true); $script:pet -ne [IntPtr]::Zero }
 CloseHouse
 
@@ -71,7 +72,7 @@ Get-Process -Id $family | ForEach-Object { "$($_.ProcessName) $([int]($_.Private
 $a = (Get-Process -Id $family | Measure-Object CPU -Sum).Sum; Wait 20000; "processor: $([Math]::Round(((Get-Process -Id $family | Measure-Object CPU -Sum).Sum - $a) / 20 * 100)) % of one core, drawn without a graphics card"
 
 # The app opened again shows the house, and she stays.
-$again = Start-Process out\Wonderland.exe -PassThru; if (-not $again.WaitForExit(20000)) { throw 'the second one does not end' }
+$again = Start-Process out\Wonderland.exe -PassThru; if (-not $again.WaitForExit(60000)) { throw 'the second one does not end' }
 Until 'the house opens again' 30 { [Win]::House($p.Id) -ne [IntPtr]::Zero }
 node apps/windows/pet.mjs 9333 out; if ($LASTEXITCODE) { throw 'the house does not know that she is out' }
 CloseHouse
