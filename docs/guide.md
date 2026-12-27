@@ -91,7 +91,7 @@ flowchart LR
 
 另外幾個檔案：
 
-- `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子本身沒有貼圖檔。
+- `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子大部分沒有貼圖檔。只有地板和桌子這類木頭用實拍的木紋，圖在 `src/wood/`，由 `src/materials.js` 的 `PHOTO` 決定；圖只管紋路，顏色仍然由屋子決定。載入不到圖，就用算式畫的。
 - `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
 - `src/kitchen/` 是廚房。`src/festive/` 是大家共用的房間平時和聖誕的樣子。
@@ -244,7 +244,7 @@ node tools/turnaround.cjs /tmp/看 模型/base.json,模型/shoes.json --hide=hai
 
 Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，畫在描邊的裏面，只在高畫質、走近時才有；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
 
-`src/around.js` 讓角色接到房間的光：算出站的地方有多亮、是甚麼顏色、從哪一邊來，所以靠壁爐的一邊會變暖，靠窗的一邊偏冷，背光時邊緣有一圈光。為了保持手繪感，明暗是一級一級的，只有顏色慢慢變，臉上和 Lumo 身上不分級，描邊也會跟着沾一點光。最上面的數字可以自己調：`SIDES` 是兩側差多少，`DARK` 是暗的一邊有多暗，`STEPS` 是分幾級，`RIM` 是邊緣光多亮，`LINE` 是描邊沾多少光。改完重新整理就看得到，不用烘焙。`src/grounded.js` 畫腳下和坐着的地方的影子。
+`src/around.js` 讓角色接到房間的光：算出站的地方有多亮、是甚麼顏色、從哪一邊來，所以靠壁爐的一邊會變暖，靠窗的一邊偏冷，背光時邊緣有一圈光。為了保持手繪感，明暗是一級一級的，只有顏色慢慢變，臉上和 Lumo 身上不分級，描邊也會跟着沾一點光。最上面的數字可以自己調：`SIDES` 是兩側差多少，`DARK` 是暗的一邊有多暗，`STEPS` 是分幾級，`RIM` 是邊緣光多亮，`LINE` 是描邊沾多少光。改完重新整理就看得到，不用烘焙。`src/grounded.js` 畫腳下和坐着的地方的影子。`src/tracks.js` 在屋外的雪上留下腳印，下雪時會慢慢被蓋住。
 
 `src/face/` 是會動的臉，現在只有 Wander 有。`wander.js` 把眉毛、眼睛、嘴一筆一筆畫在畫布上；`face.js` 決定每一筆現在在哪裏；`through.js` 讓被瀏海擋住的眉眼在做表情時淡淡透出來。`fringe.js` 是頭髮落在臉上的影子，每位角色都有：把臉前面的頭髮再畫一次，往下、往背光的一邊移一點，只畫在看得見臉的地方。
 
@@ -394,6 +394,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 釘扣沙發的形狀 | `src/festive/everyday-shapes.js` | `arm`、`top`、`at` | 要 |
 | 波斯地毯的花紋 | `src/paint.js` | `persian` | |
 | 木紋、石紋 | `src/paint.js` | | |
+| 地板和桌子的實拍木紋 | `src/materials.js` | `PHOTO`，拿掉一項就變回畫的 | |
+| 雪地上的腳印 | `src/tracks.js` | `DEEP` 是深淺，`FILL` 是要下多久的雪才蓋住，`MOST` 是最多留幾個 | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |
 | 房間名稱 | `src/layout.js` | `rooms` 的 `zh`、`en` | |
