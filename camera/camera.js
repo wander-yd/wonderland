@@ -1,6 +1,6 @@
 // The camera page, for a tablet or a phone: follows your face, head, arms and fingers and sends the movement to the house on the computer.
 // The trackers run in workers, so that the picture and the sending don't wait for them. Which way is fastest differs from chip to chip, so it is tried out once.
-import { faceOf, headOf, limbsOf, sidesOf, named, createCenter, createStill, placeOf, spotOf, bodyOf, straighten, pieceOf, whole, adviceOf, WHOLE, SEARCH } from './track.js';
+import { faceOf, headOf, limbsOf, sidesOf, named, createCenter, createStill, placeOf, spotOf, bodyOf, wholeOf, headSpotOf, straighten, pieceOf, whole, adviceOf, WHOLE, SEARCH } from './track.js';
 import { quicken } from './light.js';
 const $ = id => document.getElementById(id), video = Object.assign(document.createElement('video'), { muted: true, playsInline: true }), view = document.querySelector('canvas'), pen = view.getContext('2d'), key = new URLSearchParams(location.search).get('k') ?? '';
 const say = (t, bad = false) => { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; }, tick = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -95,13 +95,13 @@ function arrived(found, piece) {
   if ('face' in r) { seen.face = r.face; if (r.face) { const v = named(r.face.shapes); seen.shapes = v; if (counting && performance.now() > counting) center.add(v, r.face.turn); } }
   const now = performance.now(); if ('pose' in r) { seen.pose = r.pose; still.see('pose', r.pose ? [11, 12, 13, 14, 15, 16].map(i => r.pose.flat[i]) : [], now); }
   if (counting && now > counting) {
-    if (r.pose && Math.min(r.pose.flat[11].visibility, r.pose.flat[12].visibility) > 0.5) center.body(r.pose.solid, spotOf(where(), r.pose.flat, aspect()));
+    if (r.pose && Math.min(r.pose.flat[11].visibility, r.pose.flat[12].visibility) > 0.5) center.body(r.pose.solid, spotOf(where(), r.pose.flat, aspect()), seen.face && headSpotOf(where(), aspect()));
     // The body may be out of the picture; then the face has to do after a while.
     const face = !$('face').checked || center.n >= 12, body = !$('arms').checked || center.bodies >= 10 || $('face').checked && now > counting + 4000; if (face && body) { rest = center.take(); store.set('rest', rest); counting = 0; $('big').textContent = ''; say('好了！現在 Wonderland 的角色會跟着你動。'); }
   }
   if ('hand' in r) { seen.hands = sidesOf(r.hand, seen.pose?.flat, aspect()); still.see('hand', ['L', 'R'].flatMap(s => seen.hands?.[s]?.flat ?? []), now); } seen.new = true;
 }
-const aspect = () => video.videoWidth / Math.max(1, video.videoHeight), limbs = () => limbsOf({ box: seen.face?.box, pose: $('arms').checked ? seen.pose : null, hands: $('hands').checked ? seen.hands : null, turn: seen.face?.turn, rest }, aspect()), torso = () => $('arms').checked && seen.pose && (seen.face || !$('face').checked) ? bodyOf(straighten(seen.pose.solid, rest), spotOf(where(), seen.pose.flat, aspect()), rest) : null;
+const aspect = () => video.videoWidth / Math.max(1, video.videoHeight), limbs = () => limbsOf({ box: seen.face?.box, pose: $('arms').checked ? seen.pose : null, hands: $('hands').checked ? seen.hands : null, turn: seen.face?.turn, rest }, aspect()), torso = () => { if (!$('arms').checked || !seen.pose || !seen.face && $('face').checked) return null; const place = where(), spot = spotOf(place, seen.pose.flat, aspect()); return wholeOf(bodyOf(straighten(seen.pose.solid, rest), spot, rest), seen.face?.turn, spot, headSpotOf(place, aspect()), rest); };
 function measure() { center = createCenter(); counting = performance.now() + 2200; $('big').textContent = '坐好，看着電腦，放鬆臉'; }
 
 let sending = false, n = 0, sent = 0, fine = true;
