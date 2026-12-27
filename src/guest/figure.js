@@ -114,9 +114,10 @@ function person(model, world, height, calm) {
   const real = groundOf(world); let k = 1;                            // k: how much bigger or smaller than Wander they are
   const ground = (x, z, y) => real(x * k, z * k, y * k) / k; ground.wall = (x, z, y) => real.wall(x * k, z * k, y * k); ground.soft = (x, z, y) => real.soft(x * k, z * k, y * k) / k;
   const scaled = t => t && { ...t, y: t.y / k, mid: t.mid / k, deep: t.deep / k, next: by => scaled(t.next(by)) }; ground.tread = (x, z, y) => scaled(real.tread(x * k, z * k, y * k));
+  ground.near = (x, z, y) => real.near(x * k, z * k, y * k).map(b => k === 1 ? b : { x0: b.x0 / k, x1: b.x1 / k, y0: b.y0 / k, y1: b.y1 / k, z0: b.z0 / k, z1: b.z1 / k });
   const motion = createMotion({ group: body, bones: rig, at }, ground, { spread: Math.min(0.2, Math.max(0.06, at.upperLegL.x + 0.01)) });
   motion.guard = guardOf(scene, body, rig, at, owner, pass);
-  const own = { eye: 1.5, height: 0, natural, resize(h) { own.height = h; k = h / natural * leg / LEG; group.scale.setScalar(k); own.eye = Math.max(0.2, (head.y - low + Math.min(top - head.y, 0.13 * tall) * 0.5) * h / natural); motion.state.fresh = true; } };
+  const own = { eye: 1.5, height: 0, natural, get girth() { const { side, deep } = motion.guard.girth; return { side: side * k, deep: deep * k }; }, resize(h) { own.height = h; k = h / natural * leg / LEG; group.scale.setScalar(k); own.eye = Math.max(0.2, (head.y - low + Math.min(top - head.y, 0.13 * tall) * 0.5) * h / natural); motion.state.fresh = true; } };
   own.resize(height ?? heightFor(natural));
   const small = p => p && { ...p, x: p.x / k, y: p.y / k, z: p.z / k };
   const benches = new Map(), bench = s => { if (!benches.has(s)) { const x = s.at[0] + Math.sin(s.facing) * 0.6, z = s.at[1] + Math.cos(s.facing) * 0.6, on = FLOOR_Y[s.f] + s.h; benches.set(s, s.pose === 'sit' && s.h >= 0.35 && world.blocks.some(b => b.kind === 'item' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && Math.abs(b.y1 - on) < 0.12)); } return benches.get(s); };
@@ -132,7 +133,7 @@ function person(model, world, height, calm) {
   return Object.defineProperties({ ...base, motion, update, detail(level) { if (level === 'low' && high) vrm?.springBoneManager?.reset(); high = level !== 'low'; base.ink(high); }, bones: its, rig, at }, Object.getOwnPropertyDescriptors(live(own)));
 }
 // Reads eye and height afresh, since the size can change while you play.
-const live = own => ({ get eye() { return own.eye; }, get height() { return own.height; }, get natural() { return own.natural; }, resize: h => own.resize(h) });
+const live = own => ({ get eye() { return own.eye; }, get height() { return own.height; }, get natural() { return own.natural; }, get girth() { return own.girth; }, resize: h => own.resize(h) });
 
 function thing(model, height, turn) {
   const { scene, clips } = model, group = new THREE.Group(), holder = new THREE.Group(), mixer = clips.length ? new THREE.AnimationMixer(scene) : null, find = re => clips.find(c => re.test(c.name)), steps = new Set();
