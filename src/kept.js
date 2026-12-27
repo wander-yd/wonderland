@@ -7,7 +7,7 @@
 //   write(name, value)  text as it is, anything else as data; null takes it away. Says whether it was kept.
 //
 // The names below are what players' browsers already hold. Never rename one: what was kept under it would be lost.
-//   v1 where you were · who · quality · brightness · buttons · sound · sky · decor · lamps-off · baths · tv · hint · language · later (news) · life (habits) · live (capture) · poses · motions
+//   v1 where you were · who · quality · brightness · buttons · sound · sky · decor · lamps-off · painting · baths · tv · hint · language · later (news) · life (habits) · live (capture) · poses · motions
 //   chat (tags, who speaks) · chat-lines (what was said)
 //   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · lotus-room, daisy-room, metachan-room, game-room, bedroom
 const FRONT = 'wonderland:', place = store => store ?? globalThis.localStorage;
