@@ -97,15 +97,31 @@ export function bonesOf({ bones, at }) {
   return { group, bones: out, at };
 }
 
+// How long somebody's hand is, and where their chin is as seen from the head joint, read from what is drawn. Somebody without a face of their own gets Wander's, at their size.
+const sizes = new WeakMap();
+function sizesOf(rig, size) {
+  if (sizes.has(rig)) return sizes.get(rig); const { group, bones, at } = rig, p = V(), out = { hand: 0, chin: null };
+  group.traverse(({ isSkinnedMesh, name, geometry, skeleton }) => {
+    if (!isSkinnedMesh) return; const { position, skinIndex, skinWeight } = geometry.attributes, hand = skeleton.bones.indexOf(bones.handR), middle = [];
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i); if (name === 'face' && Math.abs(p.x) < 0.012) middle.push(p.clone());
+      if (name !== 'ink') for (let c = 0; c < 4; c++) if (skinIndex.getComponent(i, c) === hand && skinWeight.getComponent(i, c) > 0.5) out.hand = Math.max(out.hand, p.distanceTo(at.handR));
+    }
+    if (middle.length) { const front = Math.max(...middle.map(v => v.z)); out.chin = V(0, Math.min(...middle.filter(v => v.z > front * 0.62).map(v => v.y)), front).sub(at.head); }
+  });
+  out.hand ||= 0.175 * size; out.chin ??= V(0, -0.015, 0.12).multiplyScalar(size); sizes.set(rig, out); return out;
+}
+
 // A gesture that was made beforehand, for acts.play2 or motion.act: { apply(rig, dt), done, stop(), legs, hands }.
 // The arms that do something point the way the clip says, seen from the figure. Everything else keeps doing what it did, and only what the clip adds to it comes on top:
 // so the same wave fits somebody who stands, walks or sits. Standing still, the weight shifts as well, over feet that stay where they are.
-// clip.aim: { R: { to: [x, y, z], from, till } }: where a hand belongs on their own face, in metres from the head joint at Wander's size (x outwards), and when. Heads and arms differ too much between people to leave that to the clip.
-// on: 'elbow' is the other elbow instead of the face, for an arm that carries the other one.
+// clip.aim: { R: { on, to: [x, y, z], from, till } }: where a wrist belongs, counted in lengths of their own hand (x outwards), and when. Heads and arms differ too much between people to leave that to the clip.
+// on: 'chin', or 'elbow' for the other elbow, for an arm that carries the other one.
 // clip.hands: 'L', 'R' or 'both'. still(): whether they stand still.
 export function createGesture(motion, clip, { pace = 1, still = () => false } = {}) {
   const { rig, legs, arms, solve } = motion, { bones } = rig, back = new THREE.Matrix4(), c = fit(clip, rig), first = Object.fromEntries(NAMES.map(n => [n, Q()])), from = V(); c.at(0); for (const n of NAMES) first[n].copy(c.now.W[n]).invert(); from.copy(c.now.hips);
   const busy = n => /^(shoulder|upperArm|lowerArm|hand)/.test(n) && (clip.hands === 'both' || clip.hands === n.at(-1)), W = {}, live = {}, a = Q(), inv = Q(), own = Q(), UPPER = NAMES.filter(n => !/Leg|foot|toe/.test(n) && n !== 'hips');
+  const size = clip.aim && sizesOf(rig, motion.size);
   let t = 0, w = 0, stand = 0, leaving = false;
   const me = {
     get legs() { return stand > 0 && w > 0; }, hands: clip.hands, name: null, get done() { return leaving ? w <= 0 : t >= c.seconds; }, stop() { leaving = true; },
@@ -122,8 +138,8 @@ export function createGesture(motion, clip, { pace = 1, still = () => false } = 
       } else W.hips.copy(live.hips);
       for (const n of UPPER) bones[n].quaternion.copy(inv.copy(W[bones[n].parent.name]).invert()).multiply(W[n]);
       for (const l in clip.aim) {
-        const { to, from: a0, till } = clip.aim[l], much = e * smooth(t, a0 - 0.35, a0 + 0.05) * (1 - smooth(t, till, till + 0.4)); if (much <= 0) continue; const sh = bones['shoulder' + l], up = bones['upperArm' + l], lo = bones['lowerArm' + l], hand = bones['hand' + l], j = l === 'L' ? 1 : -1;
-        for (const n of ['neck', 'head', 'shoulder' + l]) bones[n].updateMatrix(); const goal = V(to[0] * j, to[1], to[2]).multiplyScalar(motion.size); if (clip.aim[l].on === 'elbow') { const o = l === 'L' ? 'R' : 'L'; for (const n of ['shoulder', 'upperArm']) bones[n + o].updateMatrix(); goal.add(bones['lowerArm' + o].position.clone().applyMatrix4(bones['upperArm' + o].matrix).applyMatrix4(bones['shoulder' + o].matrix)); } else goal.applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix); goal.applyMatrix4(back.copy(sh.matrix).invert());
+        const { on, to, from: a0, till } = clip.aim[l], much = e * smooth(t, a0 - 0.35, a0 + 0.05) * (1 - smooth(t, till, till + 0.4)); if (much <= 0) continue; const sh = bones['shoulder' + l], up = bones['upperArm' + l], lo = bones['lowerArm' + l], hand = bones['hand' + l], j = l === 'L' ? 1 : -1;
+        for (const n of ['neck', 'head', 'shoulder' + l]) bones[n].updateMatrix(); const goal = V(to[0] * j, to[1], to[2]).multiplyScalar(size.hand); if (on === 'elbow') { const o = l === 'L' ? 'R' : 'L'; for (const n of ['shoulder', 'upperArm']) bones[n + o].updateMatrix(); goal.add(bones['lowerArm' + o].position.clone().applyMatrix4(bones['upperArm' + o].matrix).applyMatrix4(bones['shoulder' + o].matrix)); } else goal.add(size.chin).applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix); goal.applyMatrix4(back.copy(sh.matrix).invert());
         const el = arms[l].u.clone().applyQuaternion(up.quaternion), now = el.clone().add(arms[l].l.clone().applyQuaternion(own.copy(up.quaternion).multiply(lo.quaternion))), line = now.clone().normalize(), keep = [up, lo].map(b => b.quaternion.clone());      // the elbow stays on the side where the clip has it
         solve(up, lo, arms[l], up.position.clone().add(now).lerp(goal, much), V(0, 0, -1), el.addScaledVector(line, -el.dot(line)).normalize()); own.copy(W['shoulder' + l]).multiply(up.quaternion).multiply(lo.quaternion); hand.quaternion.copy(own.invert()).multiply(W['hand' + l]);
       }
