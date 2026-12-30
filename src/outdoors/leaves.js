@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { outside, WIND, FOG, haze } from './outside.js';
 import { LAND, LIT } from './plants.js';
+import { NEW, shadeParts } from './shade.js';
 
 // 可以改：FALLING 是空中有幾片，FLOATING 是溪上有幾片，KICKS 乘 EACH 是腳邊踢起來的。
 const FALLING = 140, FLOATING = 46, KICKS = 8, EACH = 10, NEAR = 12;      // NEAR: from how many trees round the camera leaves fall
@@ -11,9 +12,9 @@ const COLOURS = 'vec3 tint(float k){ return mix(mix(vec3(0.72, 0.42, 0.06), vec3
 const SPIN = 'mat3 about(vec3 a, float t){ float c = cos(t), s = sin(t), q = 1.0 - c; return mat3(c + a.x*a.x*q, a.y*a.x*q + a.z*s, a.z*a.x*q - a.y*s, a.x*a.y*q - a.z*s, c + a.y*a.y*q, a.z*a.y*q + a.x*s, a.x*a.z*q + a.y*s, a.y*a.z*q - a.x*s, c + a.z*a.z*q); }';
 
 export function createLeaves({ scene, leafy, water, picture }) {
-  let s = 555; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, group = new THREE.Group(), u = { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, late: outside.late, ...picture, ...haze(scene) };
+  let s = 555; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, group = new THREE.Group(), u = { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, late: outside.late, ...NEW && shadeParts, ...picture, ...haze(scene) };
   const many = (n, f, head, body, parts, name) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(SHAPE.pos, 3)); g.setIndex(SHAPE.idx); g.setAttribute('who', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n }, (_, i) => f(i)).flat()), 4)); g.instanceCount = n;
-    const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...u, ...parts }, vertexShader: `attribute vec4 who; varying vec3 vC; varying float far; ${WIND} ${LAND} ${LIT} ${COLOURS} ${SPIN} ${head} void main(){ vec3 p; float size = 1.0; vec3 n = vec3(0.0, 1.0, 0.0); ${body} vC = tint(fract(who.w * 5.3)) * (0.7 + 0.45 * abs(n.y)) * lit(texture2D(net2, onNet(p.xz))); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = size > 0.01 ? projectionMatrix * e : vec4(2.0, 2.0, 2.0, 1.0); }`,
+    const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...u, ...parts }, vertexShader: `attribute vec4 who; varying vec3 vC; varying float far; ${WIND} ${LAND} ${LIT} ${COLOURS} ${SPIN} ${head} void main(){ vec3 p; float size = 1.0; vec3 n = vec3(0.0, 1.0, 0.0); ${body} vC = tint(fract(who.w * 5.3)) * (0.7 + 0.45 * abs(n.y)) * lit(texture2D(net2, onNet(p.xz)), p); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = size > 0.01 ? projectionMatrix * e : vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `varying vec3 vC; varying float far; ${FOG} void main(){ gl_FragColor = vec4(mix(vC, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

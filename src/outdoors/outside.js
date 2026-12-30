@@ -5,6 +5,7 @@ import { daylight } from '../materials.js';
 import { DUSK_SKY } from '../sky/times.js';
 import { SUNS } from '../sky/sun.js';
 import { lay } from '../painted.js';
+import { NEW, sunlit, shadeParts, HAZY, hazeParts } from './shade.js';
 
 export const PUSHERS = 6, PUSHED = 12;                                   // who leans on the plants now, and the last places that were let go
 const many = (n, w = 0) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(0, -99, 0, w)) });
@@ -23,8 +24,8 @@ export const WIND = `uniform float time; uniform vec4 wind;
   float gust(vec2 p){ float a = dot(p, wind.xy) * 0.22 - wind.w, b = dot(p, vec2(-wind.y, wind.x)); float g = 0.5 + 0.5 * sin(a + 1.4 * sin(b * 0.13 + time * 0.07)); return g * g * (0.75 + 0.25 * sin(a * 2.7 + b * 0.3)); }`;
 export const gust = (x, z) => { const w = outside.wind.value, a = (x * w.x + z * w.y) * 0.22 - w.w, b = z * w.x - x * w.y, g = 0.5 + 0.5 * Math.sin(a + 1.4 * Math.sin(b * 0.13 + outside.time.value * 0.07)); return g * g * (0.75 + 0.25 * Math.sin(a * 2.7 + b * 0.3)); };
 // Haze, as three.js does it for its own materials. FOG goes before main, HAZE at its end. far: metres from the eye.
-export const FOG = 'uniform vec3 fogColor; uniform float fogNear, fogFar;';
-export const haze = scene => ({ fogColor: { value: scene.fog.color }, fogNear: { get value() { return scene.fog.near; } }, fogFar: { get value() { return scene.fog.far; } } });
+export const FOG = 'uniform vec3 fogColor; uniform float fogNear, fogFar;' + (NEW ? HAZY + '\n#define fogColor hazy(fogColor)\n' : '');
+export const haze = scene => ({ ...NEW && hazeParts, fogColor: { value: scene.fog.color }, fogNear: { get value() { return scene.fog.near; } }, fogFar: { get value() { return scene.fog.far; } } });
 
 // The light on open snow at this hour, by the same sums as on the ground (DAY.add in src/materials.js, then src/painted.js).
 function open(sky = 1, sun = 1) {
@@ -33,17 +34,17 @@ function open(sky = 1, sun = 1) {
 }
 // The material of everything solid out here that is not the ground: rocks, foam, leaves. Its light comes from which way a side faces; what looks up wears the season (snow, moss).
 // move: GLSL that may change vec3 p (the place), vec3 n (the way it faces) and vec3 c (the colour), all in the world. parts: more uniforms. head: more GLSL before main.
-export function solid(scene, { move = '', head = '', parts = {}, cover = null, side = THREE.FrontSide } = {}) {
-  return new THREE.ShaderMaterial({ side, vertexColors: true, uniforms: { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, sunAt: outside.sunAt, ...haze(scene), ...cover && { cover: cover.colour, from: cover.from }, ...parts },
-    vertexShader: `varying vec3 vC, vN; varying float far; ${WIND} ${head} void main(){ mat4 m = modelMatrix;
+export function solid(scene, { move = '', head = '', parts = {}, cover = null, side = THREE.FrontSide, leafy = false } = {}) {
+  return new THREE.ShaderMaterial({ side, vertexColors: true, uniforms: { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, sunAt: outside.sunAt, ...haze(scene), ...cover && { cover: cover.colour, from: cover.from }, ...NEW && shadeParts, ...parts },
+    vertexShader: `varying vec3 vC, vN, vP; varying float far; ${WIND} ${head} void main(){ mat4 m = modelMatrix;
       #ifdef USE_INSTANCING
       m = m * instanceMatrix;
       #endif
       vec3 p = (m * vec4(position, 1.0)).xyz, n = normalize(mat3(m) * normal), c = color; ${move}
-      vC = c; vN = n; vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }`,
-    fragmentShader: `varying vec3 vC, vN; varying float far; uniform vec3 lum, dim, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG}
+      vC = c; vN = n; vP = p; vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }`,
+    fragmentShader: `varying vec3 vC, vN, vP; varying float far; uniform vec3 lum, dim, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG} ${NEW ? WIND + sunlit(true) : ''}
       void main(){ vec3 n = normalize(gl_FrontFacing ? vN : -vN), c = vC; ${cover ? 'c = mix(c, cover, smoothstep(from, from + 0.08, n.y));' : ''}
-        float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0), sunny), 0.0, 1.0); c *= mix(dim, lum, k);
+        float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0)${NEW && !leafy ? ' * sunlit(vP + sunAt * 1.2, 1.0)' : ''}, sunny), 0.0, 1.0); c *= mix(dim, lum, k);
         gl_FragColor = vec4(mix(c, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

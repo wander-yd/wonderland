@@ -15,6 +15,9 @@ import { DUSK_SKY } from '../sky/times.js';
 import { noise } from '../paint.js';
 import { mix, clamp, smoothstep } from '../maths.js';
 import { TOP } from './map.js';
+import { TIMES } from '../sky/times.js';
+import { NEW, sunlit, shadeParts, HAZY, hazeParts } from './shade.js';
+import { outside, WIND } from './outside.js';
 
 // 可以改：CELL 是地面一格多寬（公尺），FINE 是水邊每格再分幾份，PIECE 是幾格畫成一塊。越細越圓滑，也越吃力。
 const CELL = 0.55, FINE = 3, PIECE = 24, NEAR = 1.7;                     // NEAR: metres from the water that get the finer squares
@@ -85,8 +88,8 @@ export function createGround({ land, trees, sharp, old = null }) {
       pos.push(x, y, z); uv.push(x, z);
       const mine = small && corner(p, q), w = mine ? mine[2] : coarse(wet, u, v), way = mine ? mine[3] : coarse(path, u, v), deep = w < 0 ? Math.min(1, -w / 0.8) : 0, sky = (0.5 + 0.5 * nor[1]) * coarse(crown, u, v) * (1 - 0.3 * deep), was = lamp(x, z);
       for (let c = 0; c < 4; c++) li.push(65535 * Math.sqrt(clamp((c < 3 ? was[c] * sky : was[3]) / RANGE)));
-      const sun = [0, 1].map(k => { const c = dot(nor, S[k]); return c <= 0 ? 0 : c * coarse(shade[k ? 'noon' : 'morning'], u, v) * (x > -24 && x < 42 && z > -26 && z < 34 && hidden(x, y, z, S[k]) ? 0 : 1); });
-      da.push(...[sky, ...sun].map(v => 65535 * Math.sqrt(clamp(v / FULL))), 0);
+      const sun = [0, 1].map(k => { const c = dot(nor, S[k]); return c <= 0 ? 0 : c * (NEW ? 1 : coarse(shade[k ? 'noon' : 'morning'], u, v)) * (x > -24 && x < 42 && z > -26 && z < 34 && hidden(x, y, z, S[k]) ? 0 : 1); });
+      da.push(...[sky, ...sun, NEW ? sky * Math.max(0, dot(nor, WEST)) : 0].map(v => 65535 * Math.sqrt(clamp(v / FULL))));
       for (const name in col) col[name].push(...paint(name, x, z, nor[1], w, way)); return at;
     };
     for (let j = J; j < Math.min(NZ, J + PIECE); j++) for (let i = I; i < Math.min(NX, I + PIECE); i++) {
@@ -109,11 +112,30 @@ export function createGround({ land, trees, sharp, old = null }) {
   const materials = {};
   return {
     group, firm: (x, z) => read(x, z, false), top: (x, z) => read(x, z, true), soft: (x, z) => Math.max(0, read(x, z, true) - read(x, z, false)), wet: (x, z) => coarse(wet, clamp((x - X0) / CELL, 0, NX - 1e-6), clamp((z - Z0) / CELL, 0, NZ - 1e-6)),
-    dress(name) { const m = materials[name] ??= createMaterial(LOOK[name].picture, RANGE, sharp); pieces.forEach((p, i) => { p.material = m; p.geometry.setAttribute('color', looks[name][i]); }); },
+    dress(name) { const m = materials[name] ??= shaded(createMaterial(LOOK[name].picture, RANGE, sharp), name === 'winter'); pieces.forEach((p, i) => { p.material = m; p.geometry.setAttribute('color', looks[name][i]); }); },
     net: { X0, Z0, NX, NZ, CELL, firm, soft, wet, path, crown, shade },               // for plants that read it in a shader
     get triangles() { return pieces.reduce((a, p) => a + p.geometry.index.count / 3, 0); },
   };
 }
+
+const WEST = (([x, z]) => [x * 0.97, 0.25, z * 0.97])(TIMES.dusk.way);
+// Trial: the sun on the ground less the shade of trees and people, point by point; slopes that face the last light take some of it; snow has a few grains that shine.
+function shaded(m, snow) {
+  if (!NEW) return m; const before = m.onBeforeCompile;
+  m.onBeforeCompile = s => {
+    before(s); Object.assign(s.uniforms, shadeParts, hazeParts, { time: outside.time, wind: outside.wind, sun: outside.sun, lum: outside.lum });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vWest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz; vWest = day.w;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPlace; varying float vWest; uniform vec3 sun, lum; ${WIND} ${sunlit(true)} ${HAZY}
+      vec3 some(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }`)
+      .replace('d.y * dayMorning + d.z * dayNoon', '(d.y * dayMorning + d.z * dayNoon) * sunlit(vPlace, 1.0) + vWest * vWest * 2.0 * hazeGlow * (1.0 - shadeOn)')
+      .replace('#include <fog_fragment>', `${snow ? GRAINS : ''}\nfloat fogFactor = smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazy(fogColor), fogFactor);`);
+  };
+  const key = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => 'outdoor-shade' + snow + (key ? key() : ''); return m;
+}
+// One grain of snow in each small square: a tiny mirror with its own tilt. It lights up while it happens to face half way between the eye and the light, softly, as one walks past. Only near by, where a grain is larger than a point of the screen.
+const GRAINS = `{ float far = distance(cameraPosition, vPlace); if (far < 11.0) { vec2 g = vPlace.xz * 9.0, i = floor(g); vec3 r = some(i); vec2 f = fract(g) - 0.5 - 0.7 * (r.xy - 0.5); float dotSize = 0.055 + 0.004 * far;
+  if (r.z > 0.45 && dot(f, f) < dotSize * dotSize) { vec3 r2 = some(i + 71.7), tilt = normalize(vec3(r2.x - 0.5, 0.75, r2.y - 0.5)), v = normalize(cameraPosition - vPlace), l = shadeOn > 0.01 ? hazeAt : normalize(vec3(hazeWay.x, 0.35, hazeWay.y));
+    float shine = pow(max(dot(normalize(v + l), tilt), 0.0), 90.0) * smoothstep(dotSize, dotSize * 0.3, length(f)) * smoothstep(11.0, 6.0, far); gl_FragColor.rgb += shine * (sun * 0.9 * sunlit(vPlace, 1.0) + lum * 2.2 + hazeGlow * 2.0); } } }`;
 
 // The light that lay on the old ground at any place: lamps behind windows, and the shadow of the house at dusk. Beyond it, the open sky.
 function oldLight(mesh) {
