@@ -2,6 +2,7 @@
 // What feet stand on in this house. A place without a house can give its own: a function (x, z, y) => height, with wall, tread and soft on it.
 import { GROUND_Y } from '../world.js';
 import { snowY } from '../house.js';
+import { createUnder } from './under.js';
 
 // The top of what a foot at x, z would land on, when the body is at height y. Real stair treads, not the slope the player glides on.
 export const groundOf = world => {
@@ -20,6 +21,8 @@ export const groundOf = world => {
     beside.length = 0; for (const list of [world.solids, world.flats ?? []]) for (const b of list) if (b.x0 < x + FAR && b.x1 > x - FAR && b.z0 < z + FAR && b.z1 > z - FAR && b.y0 < y + 1.9 && b.y1 > y + 0.4 && !(x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) beside.push(b);
     return beside;
   };
+  // How high everything drawn under a seat is, for whoever lies on it (src/people/under.js).
+  world.under ??= createUnder(world); ground.under = seat => world.under(seat);
   // How far the snow comes up over the ground that feet stand on.
   ground.soft = (x, z, y) => y < GROUND_Y + 0.02 ? Math.max(0, snowY(x, z) - GROUND_Y) : 0;
   // The stair at this spot, or nothing.

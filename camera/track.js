@@ -43,14 +43,38 @@ const turnOf = points => { const l = points[11], r = points[12]; return Math.ata
 // How the upper body leans and turns: [to their left, forward, to their right side], in degrees, next to how it was at rest. body: straightened points; spot: from spotOf, now and at rest.
 const LONG = 0.55, HIGH = 0.72;       // metres from the waist to the shoulders and to the face, about: sideways the shoulders tell, ahead the size of the face
 export const spotOf = (place, flat, aspect) => { if (!place || !flat || Math.min(flat[11].visibility ?? 1, flat[12].visibility ?? 1) < 0.5) return null; const far = 0.18 * LENS / place.high, x = ((flat[11].x + flat[12].x) / 2 - 0.5) * aspect / LENS, y = (0.5 - (flat[11].y + flat[12].y) / 2) / LENS; return [x * far, y * far, -far]; };       // the middle of the shoulders, in metres from the camera; a face is about 18 cm high
+// How far something has moved since the rest, in metres, seen from the person: [to their left, up, ahead]. What the trackers call straight ahead is the line from the camera to you, not the middle of the picture.
+function movedOf(spot, from, rest) { const one = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, z = one(rest.spot.map(x => -x)), x = one([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]]; return seenFrom(axesOf(rest.turn), seenFrom([x, y, z], spot.map((v, i) => v - from[i]))); }
 const TURNS = 1.5;       // the tracker sees less of a turn than there is, because it guesses how far away each shoulder is
 const LENS = 0.9;        // how far the camera's lens sees: the distance at which the picture is as high as what it shows. Tablets are near this.
 export function bodyOf(points, spot, rest) {
   if (!points || !rest?.turn || !rest.spot || !spot) return null;
-  // What the trackers call straight ahead is the line from the camera to you, not the middle of the picture.
-  const one = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, z = one(rest.spot.map(x => -x)), x = one([z[2], 0, -z[0]]), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], [side, , ahead] = seenFrom(axesOf(rest.turn), seenFrom([x, y, z], spot.map((v, i) => v - rest.spot[i])));
+  const [side, , ahead] = movedOf(spot, rest.spot, rest);
   const turn = turnOf(points) * D; if (Math.abs(turn) > 80) return null;       // taken for someone seen from behind
   return [Math.sign(turn) * Math.max(0, Math.abs(turn) - 2) * TURNS, Math.atan(ahead / HIGH) * D, -Math.atan(side / LONG) * D].map(x => Math.round(x * 10) / 10);
+}
+
+// The camera sees no waist and no hips. What they do is worked out from the head and the shoulders, with shares fitted once on 335 recorded pieces of movement of 24 people (CMU Graphics Lab Motion Capture Database, https://mocap.cs.cmu.edu), tested on people left out.
+// One row for each thing that is seen, one column for each number that comes out: chest [turned to their left, forward, to their right side], hips the same, in degrees, and the hips moved [to their left, up, ahead] in cm.
+const SHARES = [
+  [0.18, 0, -0.02, 0.08, 0, -0.01, -0.02, 0, 0],       // the head turned
+  [0, -0.02, 0, 0, -0.08, 0, 0, 0, -0.08],       // down
+  [0.20, 0, 0.17, 0.07, 0, 0.03, 0.02, 0, 0],       // to the right shoulder
+  [0.71, 0, -0.41, 0.40, 0, -0.16, -0.25, 0, 0],       // the head moved to their left
+  [0, -0.34, 0, 0, -0.28, 0, 0, -0.07, -0.04],       // up
+  [0, 0.78, 0, 0, 0.45, 0, 0, 0.08, 0.25],       // ahead
+  [-0.73, 0, -0.17, -0.44, 0, 0.01, 0.82, 0, 0],       // the shoulders moved to their left
+  [0, -0.74, 0, 0, -0.08, 0, 0, 0.31, 0.42],       // up
+  [0.44, 0, -0.05, 0.24, 0, -0.03, -0.04, 0, 0],       // the turn the tracker sees
+];
+const SEEN_TURN = 0.5;       // 可以改：轉身有多少直接聽追蹤器的，0 到 1；大一點轉得多，但抖得多。  How much of the turn is the tracker's own; the rest comes from the shares, which are steadier but see less of a big turn.
+const FACE = [0, 0.07, 0.08];       // metres from where the head sits on the neck to the middle of the face: nodding moves the face, not the neck
+export const headSpotOf = (place, aspect) => { if (!place) return null; const far = 0.18 * LENS / place.high; return [(place.middle[0] - 0.5 * aspect) / LENS * far, (0.5 - place.middle[1]) / LENS * far, -far]; };
+// body: from bodyOf; matrix: how the head stands to the camera; head: from headSpotOf. Gives those nine numbers, or body as it is when the face or its rest is not known.
+export function wholeOf(body, matrix, spot, head, rest) {
+  if (!body || !matrix || !head || !spot || !rest?.head || !rest.spot) return body; const cm = v => clamp(v * 100, -40, 40), ways = axesOf(matrix).map(v => seenFrom(axesOf(rest.turn), v)), nod = FACE.map((v, i) => ways[0][i] * FACE[0] + ways[1][i] * FACE[1] + ways[2][i] * FACE[2] - v);
+  const seen = [...headOf(matrix, rest.turn), ...movedOf(head, rest.head, rest).map((v, i) => cm(v - nod[i])), ...movedOf(spot, rest.spot, rest).slice(0, 2).map(cm), body[0]], out = SHARES[0].map((_, c) => seen.reduce((sum, v, r) => sum + v * SHARES[r][c], 0));
+  out[0] = SEEN_TURN * body[0] + (1 - SEEN_TURN) * out[0]; return out.map(v => Math.round(v * 10) / 10);
 }
 
 // Which way the upper and the lower arms point, from MediaPipe's points in metres. The body may stand askew to the camera; the arms are told from the chest.
@@ -122,14 +146,14 @@ export function sidesOf(list, body, aspect) {
 
 // The rest that everything is measured from: the middle of what was seen for about a second.
 export function createCenter() {
-  let faces = [], turns = [], yaws = [], spots = []; const mid = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)], each = list => list.length ? list[0].map((_, i) => mid(list.map(t => t[i]))) : null;
+  let faces = [], turns = [], yaws = [], spots = [], heads = []; const mid = list => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)], each = list => list.length ? list[0].map((_, i) => mid(list.map(t => t[i]))) : null;
   return {
     add(shapes, matrix) { faces.push(shapes); turns.push(matrix); }, get n() { return faces.length; },
-    body(points, spot) { yaws.push(points); if (spot) spots.push(spot); }, get bodies() { return yaws.length; },
+    body(points, spot, head = null) { yaws.push(points); if (spot) spots.push(spot); if (head) heads.push(head); }, get bodies() { return yaws.length; },
     take() {
       const turn = each(turns), rest = { face: Object.fromEntries(Object.keys(faces[0] ?? {}).map(k => [k, mid(faces.map(f => f[k]))])), turn };
       // Without the face the camera is taken to stand upright, and only at one side.
-      if (yaws.length) { rest.turn ??= STRAIGHT.flatMap(v => [...v, 0]).concat(0, 0, 0, 1); rest.yaw = mid(yaws.map(p => turnOf(straighten(p, { turn: rest.turn })))); rest.spot = each(spots); } faces = []; turns = []; yaws = []; spots = []; return rest;
+      if (yaws.length) { rest.turn ??= STRAIGHT.flatMap(v => [...v, 0]).concat(0, 0, 0, 1); rest.yaw = mid(yaws.map(p => turnOf(straighten(p, { turn: rest.turn })))); rest.spot = each(spots); rest.head = each(heads); } faces = []; turns = []; yaws = []; spots = []; heads = []; return rest;
     },
   };
 }
