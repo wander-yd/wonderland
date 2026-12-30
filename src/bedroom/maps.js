@@ -115,11 +115,15 @@ export function props(THREE, k) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 352; const picture = tex(c); drawPages(c.getContext('2d'), 0, 0);
     const n = box(14.45, 0.75, 11.4, 0.36, 0.014, 0.25, char), page = add(new THREE.PlaneGeometry(0.34, 0.234), mat(0xffffff, { map: picture }), 14.45, 0.7655, 11.4); page.rotation.set(-Math.PI / 2, 0, Math.PI + 0.1); n.rotation.y = 0.1;
     // Turning a page: the sheet goes over from the right to the left; below it the next one shows at once, on the left when it lies down.
-    const sheet = part(14.45, 0.7665, 11.4, () => { box(14.365, 0.7665, 11.4, 0.168, 0.0008, 0.23, mat(0xefe6d5)); }); sheet.rotation.order = 'YXZ'; let shows = '0,0';
+    // The sheet carries the old sketch on top and the new writing underneath.
+    const c2 = document.createElement('canvas'); c2.width = 512; c2.height = 352; const both = tex(c2), over = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI); drawPages(c2.getContext('2d'), 0, 0);
+    const sheet = part(14.45, 0.7665, 11.4, () => { for (const back of [false, true]) { const g = new THREE.PlaneGeometry(0.17, 0.234), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / 2 + (back ? 0 : 0.5)); const q = add(g, mat(0xffffff, { map: both }), 14.365, 0.7665 - (back ? 0.0004 : 0), 11.4); q.rotation.set(-Math.PI / 2, 0, Math.PI); if (back) { q.quaternion.premultiply(over); for (let i = 0; i < u.count; i++) g.attributes.normal.setZ(i, -1); }      // lit as it lies when it has gone over
+       } }); sheet.rotation.order = 'YXZ'; let shows = '0,0', carries = '0,0';
     const show = (left, right) => { if (shows === (shows = left + ',' + right)) return; drawPages(c.getContext('2d'), left, right); picture.needsUpdate = true; };
-    use({ id: 'notebook', icon: 'book', zh: n => n === PAGES - 1 ? '翻回第一頁' : '翻一頁', at: [14.45, 0.77, 11.4], size: [0.17, 0.05, 0.13], steps: PAGES, long: 0.95, stay: 0.85, sound: () => 'leaf',
-      hand: t => { const a = Math.PI * smooth(t, 0.05, 0.9); return [14.45 - Math.cos(a) * 0.15, 0.775 + Math.sin(a) * 0.15, 11.36]; },
-      run(t, n) { const now = n % PAGES, was = (n + PAGES - 1) % PAGES, a = smooth(t, 0.05, 0.9); sheet.visible = n > 0 && t < 0.95; sheet.rotation.set(0, 0.1, -Math.PI * a); show(t < 0.9 && n ? was : now, now); } });
+    const carry = (under, top) => { if (carries === (carries = under + ',' + top)) return; drawPages(c2.getContext('2d'), under, top); both.needsUpdate = true; };
+    use({ id: 'notebook', icon: 'book', zh: n => n === PAGES - 1 ? '翻回第一頁' : '翻一頁', at: [14.45, 0.77, 11.4], size: [0.17, 0.05, 0.13], steps: PAGES, long: 1.6, stay: 1.5, grip: 0.7, palm: () => 'down', sound: () => null, later: [[0.3, 'leaf']],
+      hand: t => { const a = Math.PI * smooth(t, 0.2, 1.45); return [14.45 - Math.cos(a) * 0.165, 0.775 + Math.sin(a) * 0.165, 11.33]; },
+      run(t, n) { const now = n % PAGES, was = (n + PAGES - 1) % PAGES, a = smooth(t, 0.2, 1.45); sheet.visible = n > 0 && t < 1.55; carry(now, was); sheet.rotation.set(0, 0.1, -Math.PI * a); show(t < 1.5 && n ? was : now, now); } });
     roll(14.2, 0.757, 11.34, 0.005, 0.15, [Math.PI / 2, 0, 0.5], plum); cup(14.82, 0.75, 11.42, mat(0xc08a57)); cyl(14.82, 0.79, 11.42, 0.036, 0.036, 0.002, mat(0x3c2a22));
     cyl(13.55, 0.75, 11.68, 0.035, 0.04, 0.1, gray); [0x453f42, 0x7d7090, 0xb87a45, 0xd3c8b7].forEach((q, i) => roll(13.55 + Math.sin(i * 1.7) * 0.018, 0.86, 11.68 + Math.cos(i * 1.7) * 0.018, 0.004, 0.17, [Math.cos(i * 1.7) * 0.16, 0, -Math.sin(i * 1.7) * 0.16], mat(q)));
     [[0x6d7c80, 0.27], [0xd3c8b7, 0.25], [0x5d5563, 0.23]].forEach(([q, w], i) => { box(13.78, 0.75 + i * 0.032, 11.6, w, 0.03, 0.19, mat(q)).rotation.y = i * 0.14 - 0.1; });

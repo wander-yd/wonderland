@@ -35,7 +35,7 @@ export function cutCake(T, { mat, add, cyl, ball, box, part, use, F }, { X, Y, Z
   const LAST = 2 * COUNT + 1, step = n => ({ cut: n > 0 && n < LAST && n % 2 === 1, eat: n > 0 && n < LAST && n % 2 === 0, k: Math.ceil(n / 2) });      // the n-th use, and which piece it is about
   return use({
     id: 'cake', icon: 'cake', zh: n => n === LAST - 1 ? '端上新蛋糕' : n % 2 ? '吃蛋糕' : '切蛋糕', at: [X, Y + 0.06, Z], size: [0.15, 0.09, 0.15], steps: LAST, long: LONG, sound: () => null, later: n => step(n).cut ? [[1.4, 'pat'], [2.6, 'latch']] : step(n).eat ? BITES.map(b => [b, 'crumbs']) : [[0.8, 'latch']],
-    stay: n => step(n).cut ? 3.6 : step(n).eat ? 3 : 0.3, grip: 0.8, palm: (t, n) => step(t ? n : n + 1).eat && t > 0.3 ? 'up' : 'down', start(who) { eater = who; },
+    stay: n => step(n).cut ? 3.6 : step(n).eat ? 3 : 0.3, grip: 0.8, palm: (t, n) => step(t ? n : n + 1).eat && t > 0.3 ? 'mouth' : 'down', start(who) { eater = who; },
     hand(t, n) { const s = step(t ? n : n + 1); if (s.eat) { const { at } = eaten(Math.min(t, 2.8)); return [at[0], at[1] + 0.03 * (1 - smooth(t, 0.3, 0.7)), at[2]]; } if (!s.cut) return [X, Y + 0.02, Z - 0.12]; const { at, yaw } = knifeAt(t); return [at[0] + Math.cos(yaw) * 0.09, at[1] + 0.012, at[2] - Math.sin(yaw) * 0.09]; },
     run(t, n) {
       const { cut, eat, k } = step(n), whole = !cut && !eat, lies = { at: KNIFE.slice(0, 3), yaw: KNIFE[3], roll: 0 }, kn = cut ? knifeAt(t) : lies, now = turned(whole ? 1 : k), next = turned(whole ? 1 : k + 1), angle = now + (cut && k < COUNT ? near(next - now, 0) * smooth(t, 3.4, LONG) : eat ? near(next - now, 0) : 0);

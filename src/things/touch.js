@@ -3,7 +3,7 @@
 // It never makes anybody wait: walking off, or using the next thing, does at once what was still to come. Who has no arms does it at once too.
 //
 //   const touch = createTouch();
-//   touch.go(who, [[x, y, z], ...], k => { ... }, { act, holds, stay, deep, grip, palm })    one point after the other; the function is called at each touch. act: another gesture than `reach`. holds(k): what is in the hand on the way there. stay: how many seconds it stays at the last point, which may move meanwhile. deep: how many arms below the shoulder one goes down on one's heels. grip: how far the fingers close on it, 0 to 1, for something small that is taken along. palm(): 'up' or 'down', where the palm looks meanwhile
+//   touch.go(who, [[x, y, z], ...], k => { ... }, { act, holds, stay, deep, grip, palm })    one point after the other; the function is called at each touch. act: another gesture than `reach`. holds(k): what is in the hand on the way there. stay: how many seconds it stays at the last point, which may move meanwhile. deep: how many arms below the shoulder one goes down on one's heels. grip: how far the fingers close on it, 0 to 1, for something small that is taken along. palm(): 'up' or 'down', where the palm looks meanwhile; 'mouth': the hand comes from in front, its fingers towards the face
 //   touch.step(dt)
 //
 // The movement itself is the gesture `reach` of src/life/acts.js, so a better one can take its place there.
@@ -31,11 +31,15 @@ export function createTouch() {
   }
   function place(g) {
     const p = g.points[g.k]; measure(g.motion, g.side); const f = g.grip && facing(g);
-    if (f) { wrist.set(...p).addScaledVector(f.along, -g.arm * HELD * 0.9).addScaledVector(new THREE.Vector3(...f.face), f.face[1] > 0 ? -0.012 : -0.032); return wrist; }      // what is held lies in the palm
+    if (f) { wrist.set(...p).addScaledVector(f.along, -g.arm * HELD * 0.9).addScaledVector(new THREE.Vector3(...f.face), f.face[1] > 0 ? 0.01 : -0.032); return wrist; }      // what is held lies in the palm
     wrist.set(...p).sub(shoulder); const d = wrist.length() || 1; return wrist.multiplyScalar(Math.max(0.12, d - g.arm * (g.grip ? HELD : PALM)) / d).add(shoulder);
   }
-  const FACES = { up: [0, 1, 0], down: [0, -1, 0] }, along = new THREE.Vector3();
-  function facing(g) { const f = FACES[g.palm()]; if (!f) return null; along.set(g.points[g.k][0] - g.who.body.x, 0, g.points[g.k][2] - g.who.body.z).normalize(); return { face: f, along: along.clone() }; }
+  const FACES = { up: [0, 1, 0], down: [0, -1, 0], mouth: [0, 0.8, 0] }, along = new THREE.Vector3();
+  function facing(g) {
+    const now = g.palm(), f = FACES[now]; if (!f) return null;
+    if (now === 'mouth') { const a = g.who.body.facing, s = g.side === 'R' ? 1 : -1; return { face: f, along: new THREE.Vector3(-Math.sin(a) * 0.6 + Math.cos(a) * 0.7 * s, 0.35, -Math.cos(a) * 0.6 - Math.sin(a) * 0.7 * s).normalize() }; }
+    along.set(g.points[g.k][0] - g.who.body.x, 0, g.points[g.k][2] - g.who.body.z).normalize(); return { face: f, along: along.clone() };
+  }
   const gap = g => { measure(g.motion, g.side); return Math.hypot(shoulder.x - g.points[g.k][0], shoulder.y - g.points[g.k][1], shoulder.z - g.points[g.k][2]); };
   function end(g) { going.delete(g.who.id); if (g.acts.name === g.act) g.acts.stop(); if (g.down && g.who.body.moves.stance === 'crouch') g.who.body.moves.take('stand'); }
   function finish(g) { end(g); for (; g.k < g.points.length; g.k++) if (!g.did) g.at(g.k); else g.did = false; }
