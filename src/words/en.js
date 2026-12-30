@@ -26,6 +26,8 @@ export default {
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
   '浴缸': 'bathtub', '放水': 'Run a bath', '拔塞子': 'Pull the plug', '塞上塞子': 'Put the plug in', '開水': 'Turn on the tap', '關水': 'Turn off the tap', '馬桶': 'toilet', '掀起馬桶蓋': 'Lift the lid', '蓋上馬桶蓋': 'Close the lid', '沖水': 'Flush', '壁爐上的蠟燭': 'candles on the mantel', '茶几上的蠟燭': 'candles on the coffee table', '餐桌上的蠟燭': 'candles on the dining table',
+  '廚房的櫃子和抽屜': 'Kitchen cupboards and drawers', '焗爐也可以；想開下面的抽屜，蹲下或直接點它': 'The oven too. For a lower drawer, crouch or click it', '爐火': 'The stove', '每個爐頭都能開；水壺燒滾會響': 'Every burner works; the kettle whistles when it boils',
+  '打開櫃子': 'Open the cupboard', '關上櫃子': 'Close the cupboard', '拉開抽屜': 'Open the drawer', '推回抽屜': 'Close the drawer', '打開焗爐': 'Open the oven', '關上焗爐': 'Close the oven', '開火': 'Turn on the stove', '關火': 'Turn off the stove',
   '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
   '開關燈': 'Lights on and off',
   '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',

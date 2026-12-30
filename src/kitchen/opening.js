@@ -20,9 +20,14 @@ export function footOf(q, k) {
   const out = q.kind === 'oven' ? (q.hi[1] - q.lo[1]) * Math.sin(Math.hypot(...q.turn) * k) : Math.hypot(...q.shift) * k; return [ax + wx * out, az + wz * out, bx + wx * out, bz + wz * out];
 }
 const toLine = ([a, b, c, d], x, z) => { const dx = c - a, dz = d - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a - dx * t, z - b - dz * t); };
-const meet = (a, b) => [0, 1, 2].every(i => a.lo[i] < b.hi[i] - 0.01 && a.hi[i] > b.lo[i] + 0.01);
-// Whether two of them are in each other's way: both open, or one open and the other shut.
-export const clash = (a, b) => meet(a.wide, b.wide) || meet(a.wide, b) || meet(b.wide, a);
+// Whether two of them are in each other's way: when both stand open, or while one opens beside the other. NEAR leaves room for the knobs.
+const NEAR = 0.03, dots = (q, k) => { const [a, b, c, d] = footOf(q, k), [ax, , az] = q.line[0], [bx, , bz] = q.line[1], out = [], lines = q.kind === 'door' ? [[a, b, c, d]] : [[a, b, c, d], [ax, az, a, b], [bx, bz, c, d]]; for (const [x, z, X, Z] of lines) for (let i = 0; i <= 12; i++) out.push([x + (X - x) * i / 12, z + (Z - z) * i / 12]); return out; };
+const met = new Map();
+export function clash(a, b) {
+  if (a.lo[1] > b.hi[1] - 0.01 && a.kind !== 'oven' || b.lo[1] > a.hi[1] - 0.01 && b.kind !== 'oven' || [0, 2].some(i => a.wide.lo[i] > b.wide.hi[i] || b.wide.lo[i] > a.wide.hi[i])) return false; const name = [a.id, b.id].sort().join();
+  if (!met.has(name)) met.set(name, [[a, b], [b, a]].some(([p, q]) => { const still = dots(p, 1); return [0.25, 0.5, 0.75, 1].some(k => { const mine = dots(q, k); return still.some(([x, z]) => mine.some(([u, v]) => Math.hypot(x - u, z - v) < NEAR)); }); }));
+  return met.get(name);
+}
 
 export function createOpening({ list, moving, prepare, heard = () => {}, store }) {
   let inside = null, asked = null, time = 0, tinted = null; const was = recall(store);

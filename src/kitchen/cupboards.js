@@ -56,7 +56,7 @@ function door([k, n], id, x, y, z, w, h, right) {
     for (const v of [0.05, h - 0.09]) crate(n, q + 0.05, v, -THICK - 0.012, q + w - 0.05, v + 0.04, -THICK, W, WOOD); for (const v of [0.09, h - 0.13]) crate(n, right ? -0.05 : 0.004, v, -THICK - 0.004, right ? -0.004 : 0.05, v + 0.03, -THICK, M, BRASS);
   }));
   const four = [0, w].flatMap(u => [0, h].flatMap(v => [-THICK, 0].map(d => [right ? -u : u, v, d]))), near = [right ? kx - w : kx, ky, 0.03];
-  opens(k, id, 'door', { turn: [0, a, 0], hand: near.map((v, i) => v + at[i]), held: p(near), corners: four.map(q => q.map((v, i) => v + at[i])), away: four.map(p), line: [at, [right ? x : x + w, y, at[2]]] });
+  opens(k, id, 'door', { turn: [0, a, 0], hand: near.map((v, i) => v + at[i]), held: p(near), corners: four.map(q => q.map((v, i) => v + at[i])), away: [...four, near].map(p), line: [at, [right ? x : x + w, y, at[2]]] });
 }
 // A drawer: its front slides out with a box behind it. fill(n, w, d): what lies in it, on a floor w wide and d deep, z from -d to 0.
 function drawer([k, n], id, x, y, z, w, h, deep, wide, fill) {
@@ -68,7 +68,7 @@ function drawer([k, n], id, x, y, z, w, h, deep, wide, fill) {
     n.with({ at: [w / 2, 0.0205, -0.006] }, () => fill(n, w - 2 * X - 0.024, L - 0.02, tall));
   }));
   const hand = [x + w / 2, y + h / 2, z + 0.05], four = [0, w].flatMap(u => [0, h].flatMap(v => [0, THICK].map(d => [x + u, y + v, z + d])));
-  opens(k, id, 'drawer', { shift: [0, 0, OUT], hand, held: hand.map((v, i) => i === 2 ? v + OUT : v), corners: four, away: [...four, ...four.map(([a, b, c]) => [a, b, c + OUT])], line: [[x, y, z + THICK], [x + w, y, z + THICK]] });
+  opens(k, id, 'drawer', { shift: [0, 0, OUT], hand, held: hand.map((v, i) => i === 2 ? v + OUT : v), corners: four, away: [...four, ...four.map(([a, b, c]) => [a, b, c + OUT + 0.036])], line: [[x, y, z + THICK], [x + w, y, z + THICK]] });
 }
 
 // One run of cupboards along a wall: x from 0, back at z = 0, front at z = deep. units: [kind, width, what is inside, from the bottom up for drawers, first the doors and then the small drawers for a pair].
@@ -115,7 +115,7 @@ export function oven([k, n], w, high, D, black) {
   n.box(a + 0.03, 0.325, 0.12, c - 0.03, 0.337, D - 0.06, M, 0x6a6560, { b: 0.003 }); for (let i = 0; i < 6; i++) { const x = a + 0.1 + (i % 3) * 0.09, z = 0.24 + (i > 2 ? 0.17 : 0); n.turn(x, 0.336, z, [[0.036, 0], [0.04, 0.012], [0.034, 0.028], [0.016, 0.036], [0, 0.034]], C, 0xc98a4a, 14); n.turn(x, 0.366, z, [[0.022, 0], [0.02, 0.006], [0, 0.008]], C, 0x8a5226, 10); }
   n.ball(BAKE.at[0], b + 0.44, 0.075, 0.014, 'glow', 0xffc070);
   const hand = [(wide[0] + wide[1]) / 2, 0.63 - y0, 0.06], four = wide.flatMap(u => [0, tall].flatMap(v => [0, 0.034].map(d => [u, v, d])));
-  opens(k, 'oven', 'oven', { turn: [DOWN, 0, 0], hand: hand.map((v, i) => v + at[i]), held: p(hand), corners: four.map(q => q.map((v, i) => v + at[i])), away: four.map(p), line: wide.map(x => [x, y0, D + 0.03]) });
+  opens(k, 'oven', 'oven', { turn: [DOWN, 0, 0], hand: hand.map((v, i) => v + at[i]), held: p(hand), corners: four.map(q => q.map((v, i) => v + at[i])), away: [...four, hand].map(p), line: wide.map(x => [x, y0, D + 0.03]) });
 }
 
 // ------------------------------------------------------------------ what is inside

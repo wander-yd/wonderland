@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { smooth } from './maths.js';
 
-const FAR = 7;                                                     // metres: a brass handle is a dot from there
+const FAR = 7, WIDE = 40;                                           // metres: a brass handle is a dot from there, a cupboard door is not
 
 export function createMoving(sets) {
   const all = new Map(), going = new Map(), hosts = new Map();      // hosts: the meshes of the house that have pieces, with those pieces
@@ -34,7 +34,7 @@ export function createMoving(sets) {
         const m = new THREE.Mesh(g, house.material); m.name = mat; m.renderOrder = house.renderOrder; m.userData.of = house; if (!hosts.has(house)) hosts.set(house, { list: [], grown: new Map() }); hosts.get(house).list.push(m); inner.add(m); mine.push(m);
       }
       for (const q of [pivot, inner, ...mine]) { q.matrixAutoUpdate = false; q.updateMatrix(); }      // nothing to work out while it lies still
-      group.parent.add(pivot); pivot.name = id; all.set(id, { pivot, hinge, parts: mine, on: true, home: true, at: { turn: [0, 0, 0], shift: [0, 0, 0] } });
+      group.parent.add(pivot); pivot.name = id; all.set(id, { pivot, hinge, parts: mine, far: mine.some(m => m.geometry.boundingBox.getSize(new THREE.Vector3()).length() > 0.3) ? WIDE : FAR, on: true, home: true, at: { turn: [0, 0, 0], shift: [0, 0, 0] } });
     }
     for (const o of all.values()) for (const m of o.parts) m.userData.piece = o; for (const [house, h] of hosts) host(house, h);
   }
@@ -53,7 +53,7 @@ export function createMoving(sets) {
       for (const [id, g] of going) { const o = all.get(id), k = smooth(g.t = Math.min(1, g.t + dt / g.seconds)); for (const w of ['turn', 'shift']) o.at[w] = g.from[w].map((v, i) => v + (g.to[w][i] - v) * k); lay(o); if (g.t === 1) { if (going.get(id) === g) going.delete(id); g.done?.(); } }
       for (const [house, h] of hosts) if (house.geometry.index !== h.now) host(house, h);
       for (const [id, o] of all) {
-        settle(id, o); if (!(o.pivot.visible = o.on && !o.home && Math.abs(o.hinge[1] - p.y) < 3.2 && Math.hypot(o.hinge[0] - p.x, o.hinge[2] - p.z) < FAR)) continue;
+        settle(id, o); if (!(o.pivot.visible = o.on && !o.home && Math.abs(o.hinge[1] - p.y) < 3.2 && Math.hypot(o.hinge[0] - p.x, o.hinge[2] - p.z) < o.far)) continue;
         for (const m of o.parts) { const now = m.userData.of.geometry.attributes; if (m.geometry.attributes.day !== now.day) m.geometry.setAttribute('day', now.day); }      // the daylight comes as a new list each time
       }
     },
