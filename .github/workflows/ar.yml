@@ -17,9 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 35, window: '-no-window' }
-          - { api: 35, window: '' }
-          - { api: 33, window: '-no-window' }
+          - { api: 30, window: '-no-window' }
+          - { api: 32, window: '-no-window' }
+          - { api: 34, window: '-no-window' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
