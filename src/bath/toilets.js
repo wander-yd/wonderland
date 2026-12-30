@@ -26,7 +26,7 @@ export function createToilets({ scene, moving, lit, heard = () => {}, list = toi
   const kept = recall(), time = { value: 0 }, keep = q => { kept[q.id] = q.open; write('lids', kept); };
   for (const q of list) {
     const ring = egg(0, 0, 0.083, 0.076, 0.098, 2), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, ...ring.flatMap(([x, z]) => [x, 0, z])], 3)); g.setIndex(ring.flatMap((_, i) => [0, (i + 1) % ring.length + 1, i + 1]));
-    q.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { time, whirl: { value: 0 }, light: { value: null } }, vertexShader: 'varying vec2 at; void main(){ at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: water, transparent: true, depthWrite: false, toneMapped: false })); q.mesh.name = 'water-wc-' + q.id; q.mesh.position.set(q.bowl[0], q.y + WATER + TOP, q.bowl[2]); q.mesh.visible = false; scene.add(q.mesh);
+    q.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { time, whirl: { value: 0 }, light: { value: new THREE.Color(1, 1, 1) } }, vertexShader: 'varying vec2 at; void main(){ at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: water, transparent: true, depthWrite: false, toneMapped: false })); q.mesh.name = 'water-wc-' + q.id; q.mesh.position.set(q.bowl[0], q.y + WATER + TOP, q.bowl[2]); q.mesh.visible = false; scene.add(q.mesh);
     if (kept[q.id] === true) { q.open = true; moving?.get('lid:' + q.id).turn(UP, 0, 0); } q.seat.shut = !q.open;
   }
   const settle = q => { q.seat.shut = !q.open || q.used || q.done; };       // one sits down only on an open one, and F offers what comes next instead once it was used
@@ -34,7 +34,7 @@ export function createToilets({ scene, moving, lit, heard = () => {}, list = toi
     list, next: q => !q.open ? 'open' : q.used ? 'flush' : q.done ? 'shut' : 'sit',
     lid(q, open = !q.open) { if (open === q.open || q.seat.taken) return; q.open = open; q.used = q.done = false; settle(q); keep(q); moving?.go('lid:' + q.id, { turn: [open ? UP : 0, 0, 0] }, open ? 0.55 : 0.7, () => { if (!q.open) heard('lid', q.edge); }); },
     flush(q) { if (q.t < FLUSH) return; q.t = 0; q.used = false; q.done = q.open; settle(q); const b = 'button:' + q.id; moving?.go(b, { shift: [0, -0.008, 0] }, 0.08, () => moving.go(b, { shift: [0, 0, 0] }, 0.25)); },
-    forget() { for (const q of list) q.mesh.material.uniforms.light.value = null; }, reset() { for (const q of list) all.lid(q, false); },
+    forget() { for (const q of list) q.known = false; }, reset() { for (const q of list) all.lid(q, false); },
     // rest: who sits, you or a resident; a list of them.
     update(dt, p, rests) {
       time.value += dt;
@@ -42,7 +42,7 @@ export function createToilets({ scene, moving, lit, heard = () => {}, list = toi
         for (const { seat, up } of rests) if (seat === q.seat && !up && !q.used) { q.used = true; settle(q); }
         q.t += dt; const u = q.mesh.material.uniforms, { t } = q, low = smooth(t, FLUSH * 0.45, FLUSH * 0.85) * (1 - smooth(t, FLUSH, FLUSH + REFILL)), k = 1 - 0.45 * low; u.whirl.value = smooth(t, 0.05, 0.5) * (1 - smooth(t, FLUSH * 0.8, FLUSH));
         q.mesh.visible = q.open && Math.abs(p.y - q.y) < 1 && Math.hypot(p.x - q.bowl[0], p.z - q.bowl[2]) < FAR; if (!q.mesh.visible) continue;
-        u.light.value ??= lit([q.bowl[0], q.y + 0.6, q.bowl[2]]).clone(); q.mesh.scale.set(k, 1, k); q.mesh.position.y = q.y + WATER + TOP - 0.05 * low;
+        if (!q.known) { u.light.value.copy(lit([q.bowl[0], q.y + 0.6, q.bowl[2]])); q.known = true; } q.mesh.scale.set(k, 1, k); q.mesh.position.y = q.y + WATER + TOP - 0.05 * low;
       }
     },
   };
