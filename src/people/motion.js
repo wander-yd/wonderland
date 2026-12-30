@@ -127,6 +127,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   }
 
   // seat: { x, y, z, facing, h, pose, share } while sitting or lying; share runs 0..1 and back.
+  // tuck: how far the feet go back under the seat, where something stands close in front of it.
   // pose 'lounge' half lies: lean says how far the back goes over (degrees), the legs lie on the seat, or stand on the floor with floor: true. mirror: the other knee is up.
   function settle(b, seat) {
     if (!st.seated) { st.seated = true; st.moving = false; for (const [s] of SIDES) { const F = feet[s]; F.air = false; F.keep = home(s, seat.from.x, seat.from.z, seat.from.facing); F.keep.y = floor(F.keep.x, F.keep.z, seat.from.y, seat.from.facing); F.start = F.p.clone(); F.startYaw = F.yaw; } }
@@ -138,7 +139,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       }
       // Shins longer than the seat is high go forward, so the knees stay level with the lap.
       const room = seat.h + M.seatThick + (M.level ?? 0.05) - ankleH, shin = legs.L.l.length(), ahead = shin > room ? Math.min(0.3, Math.sqrt(shin * shin - room * room)) : 0;
-      const F = feet[s], lie = seat.pose === 'lie', long = seat.mirror ? -F.k : F.k, neat = seat.pose === 'lounge' && !M.casual, out = F.k * (low ? -0.1 : lie || seat.flat ? 0.1 : neat ? Math.min(0.05, M.seatOut) : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.flat ? 0.76 * size : neat && seat.along ? (long > 0 ? 0.70 : 0.62) * size : seat.along ? (long > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
+      const F = feet[s], lie = seat.pose === 'lie', long = seat.mirror ? -F.k : F.k, neat = seat.pose === 'lounge' && !M.casual, out = F.k * (low ? -0.1 : lie || seat.flat ? 0.1 : neat ? Math.min(0.05, M.seatOut) : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.flat ? 0.76 * size : neat && seat.along ? (long > 0 ? 0.70 : 0.62) * size : seat.along ? (long > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead - (seat.tuck ?? 0), to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
       to.y = low ? seat.y + (F.k > 0 ? 0.11 : 0.06) : lie && seat.bed > 0 ? seat.y + seat.bed + roll(-1.25).h - 0.08 - HEELS : lie || seat.along ? seat.y + seat.h + 0.03 : Math.max(seat.y, seat.y + seat.h + 0.06 - legs.L.l.length() - ankleH - 0.02);
       const t = clamp((k - (F.k > 0 ? 0.05 : 0.35)) / 0.6, 0, 1), e = smooth(t); F.p.lerpVectors(st.rising ? F.keep : F.start, to, e); F.p.y += M.step * Math.sin(Math.PI * t) + (lie ? 0.35 * Math.sin(Math.PI * t) : 0);
       F.yaw = (st.rising ? seat.from.facing : F.startYaw) + turn(seat.facing + F.k * (low ? -0.9 : M.toesOut) - (st.rising ? seat.from.facing : F.startYaw)) * e; F.pitch = lie || seat.flat ? mix(0, -1.25, smooth(k, 0.4, 1)) : neat && seat.along ? -0.35 * smooth(k, 0.4, 1) : seat.along && long > 0 ? -1.2 * smooth(k, 0.4, 1) : 0;

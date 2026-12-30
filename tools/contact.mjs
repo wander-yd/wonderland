@@ -25,7 +25,7 @@ const bare = ({ groups, covers }) => Object.fromEntries(Object.entries(groups).m
 const curtainsOf = ({ groups, moves = [] }) => Object.fromEntries(moves.filter(m => m.id.startsWith('curtain:')).flatMap(m => m.parts.map(({ mat, idx }) => [`${mat}, ${m.id}`, { pos: groups[mat].pos, idx }])));
 const world = wholeWorld(), { house: H } = world, house = [H.groups, curtainsOf(H), H.kitchen.fixed.groups, H.kitchen.small.groups], AIR = /^(glow|flame|fire|glass)$/, GROUND = /^(floor|ground|snow)$/;
 // Triangles no longer than 25 cm, as { at: nine numbers each, name: what they are made of }.
-function triangles(sets, skip) {
+export function triangles(sets, skip) {
   const at = [], name = [], long = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), mid = (p, q) => p.map((v, i) => (v + q[i]) / 2);
   const add = (a, b, c, n, deep = 0) => {
     const ab = long(a, b), bc = long(b, c), ca = long(c, a), most = Math.max(ab, bc, ca); if (most < 0.25 || deep > 14) { at.push(...a, ...b, ...c); name.push(n); return; }
@@ -37,14 +37,14 @@ function triangles(sets, skip) {
   return { at: Float32Array.from(at), name, count: name.length };
 }
 // The house alone, and each look with its own furniture in the world.
-// last: the toilets too, after everything else. A figure breathes and looks round on from seat to seat, so a new seat before the others would shift their numbers a little.
-async function* places(last = false) {
-  const own = { label: 'house', world, sets: house, own: house }; yield { ...own, seats: seats.filter(s => !s.wc) };
+// last: the toilets too, after everything else, and then what the furniture list gives a seat (seatOn in src/layout.js). A figure breathes and looks round on from seat to seat, so a new seat before the others would shift their numbers a little.
+export async function* places(last = false) {
+  const own = { label: 'house', world, sets: house, own: house }; yield { ...own, seats: seats.filter(s => !s.wc && !s.on) };
   for (const [at, room] of LOOKS) for (const id of (await import(`../src/${at}/styles.js`)).styles.map(s => s.id)) {
     const look = await import(`../src/${at}/${id}.js`), made = shapesOf(look), own = [bare(made), curtainsOf(made)], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
     yield { label: `${at}/${id}`, room, world: here, own, sets: [...house, ...own], seats: upstairs(look.seats) };
   }
-  if (last) yield { ...own, seats: seats.filter(s => s.wc) };
+  if (last) for (const which of ['wc', 'on']) yield { ...own, seats: seats.filter(s => s[which]) };
 }
 // How deep a point is in the nearest drawn surface, looked up in small cells: [metres, what it is], or nothing.
 function solidOf(T) {

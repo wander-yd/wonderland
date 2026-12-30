@@ -181,6 +181,15 @@ export const furniture = [
 // Places to sit or lie down: at = [x, z] of your hips, or of your head when lying,
 // h = height of the cushion, facing = where your body points, look = what you see first.
 const S = 0, E = Math.PI / 2, N = Math.PI, W = -E, HEARTH = [7.3, 1.05, 7.7];
+// 可以改：新的椅子、高腳凳、長凳加進上面的 furniture 就能坐，不用另外寫座位。forward 是坐得多靠前（公尺），免得背貼進椅背。
+// A chair faces its table, a stool the island in front of it, a bench away from the wall it stands at.
+function seatOn({ f, r: [x, z, w, d], h, k, face }) {
+  const mid = [x + w / 2, z + d / 2], at = (forward, facing) => [mid[0] + Math.sin(facing) * forward, mid[1] + Math.cos(facing) * forward], sit = (at, facing, high, zh) => ({ f, at, h: high, facing, look: [at[0] + Math.sin(facing) * 2, f * 3 + 1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh, on: k });
+  if (k === 'chair') { const facing = face === 's' ? S : N; return [sit(at(0.03, facing), facing, h, '餐椅')]; }
+  if (k === 'stool') return [{ ...sit([mid[0], mid[1] + 0.05], N, h + 0.01, '高腳凳'), tuck: 0.12 }];      // the front of the island is close: a little back, and the feet over the rungs
+  if (k === 'bench') return [-0.27, 0.27].map(q => sit([mid[0] + 0.04, mid[1] + q], E, h, '玄關長凳'));
+  return [];
+}
 export const seats = [
   ...[6.95, 7.7, 8.45].map(z => ({ f: 0, at: [11.02, z], h: 0.47, facing: W, look: HEARTH, pose: 'sit', zh: '沙發' })),
   ...[8.87, 9.53].map(x => ({ f: 0, at: [x, 6.14], h: 0.47, facing: S, look: HEARTH, pose: 'sit', zh: '沙發' })),
@@ -190,6 +199,8 @@ export const seats = [
   { f: 0, at: [16.05, 11.52], h: 0.48, facing: W, look: [14.6, 1.15, 13.4], pose: 'sit', zh: '窗邊' },
   { f: 1, at: [5.8, 11.55], h: 0.45, facing: N, look: [10.5, 3.9, 6.8], pose: 'sit', zh: '迴廊窗邊' },
   ...[14.45, 15.55].map(x => ({ f: 1, at: [x, 3.98], h: 0.47, facing: N, look: [15, 4.3, 0], pose: 'sit', zh: '沙發' })),
+  // on every chair, stool and bench of the list above, so that moving one there moves its seat too
+  ...furniture.flatMap(seatOn),
   // in the bathtubs, with your back against the end away from the tap; along: your legs lie along the seat. tub: the id of the bathtub
   { f: 1, at: [0.55, 4.93], h: 0.1, facing: N, look: [0, 4.4, 3.9], pose: 'sit', along: true, tub: 'bath', zh: '浴缸' },
   { f: 1, at: [16.33, 6.92], h: 0.1, facing: E, look: [18.6, 4.35, 6.6], pose: 'sit', along: true, tub: 'ensuite', zh: '浴缸' },
