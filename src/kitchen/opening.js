@@ -1,0 +1,70 @@
+// 打開和關上廚房的櫃門、抽屜和焗爐。
+// Opens and shuts the cupboards, drawers and the oven. Their shapes are in cupboards.js.
+// What is inside is made a while after the house has opened, so that it doesn't make anybody wait; until then nothing opens.
+//
+//   const cupboards = createOpening({ list, moving, scene, prepare, heard })    list: `opens` of the kitchen's fixed shapes. prepare(): makes the inside, a promise of { group, moves, daily(on) }
+//   cupboards.set(q, open)     q: one of cupboards.list: { id, kind, open, now: where its handle is, ... }
+//   cupboards.step(dt, bodies, plain)   bodies: everybody, as { x, y, z, blocked(x, z, y) }. plain: whether the house has its everyday colours
+import { readData, write } from '../kept.js';
+import { smooth } from '../maths.js';
+
+// 可以改：開和關各要幾秒。BODY 是門會離身體多遠（公尺）。
+const OPEN = { door: 0.75, drawer: 0.6, oven: 0.9 }, SHUT = { door: 0.6, drawer: 0.5, oven: 0.8 }, BODY = 0.27;
+const SOON = 6, HERE = { x: 9, z: 7 };                                // seconds after the start, or as soon as you are close to the kitchen
+export const recall = store => { const o = readData('cupboards', store); return Array.isArray(o) ? o : []; };
+
+// The foot of a front when it is open by a share k: [x0, z0, x1, z1].
+export function footOf(q, k) {
+  const [[ax, , az], [bx, , bz]] = q.line, [wx, , wz] = q.way;
+  if (q.kind === 'door') { const a = q.turn[1] * k, c = Math.cos(a), s = Math.sin(a), dx = bx - ax, dz = bz - az; return [ax, az, ax + dx * c + dz * s, az - dx * s + dz * c]; }
+  const out = q.kind === 'oven' ? (q.hi[1] - q.lo[1]) * Math.sin(Math.hypot(...q.turn) * k) : Math.hypot(...q.shift) * k; return [ax + wx * out, az + wz * out, bx + wx * out, bz + wz * out];
+}
+const toLine = ([a, b, c, d], x, z) => { const dx = c - a, dz = d - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a - dx * t, z - b - dz * t); };
+const meet = (a, b) => [0, 1, 2].every(i => a.lo[i] < b.hi[i] - 0.01 && a.hi[i] > b.lo[i] + 0.01);
+// Whether two of them are in each other's way: both open, or one open and the other shut.
+export const clash = (a, b) => meet(a.wide, b.wide) || meet(a.wide, b) || meet(b.wide, a);
+
+export function createOpening({ list, moving, prepare, heard = () => {}, store }) {
+  let inside = null, asked = null, time = 0, tinted = null; const was = recall(store);
+  for (const q of list) Object.assign(q, { open: false, k: 0, t: 1, from: 0, now: [...q.hand], age: 9 });
+  const keep = () => write('cupboards', list.filter(q => q.open).map(q => q.id), store);
+  const pose = q => {
+    const a = q.turn.map(v => v * q.k), b = q.shift.map(v => v * q.k), front = moving.get(q.id), back = moving.get('in:' + q.id);
+    front.turn(...a); front.shift(...b); back.turn(...q.turn.map((v, i) => a[i] - v)); back.shift(...q.shift.map((v, i) => b[i] - v)); back.show(q.k > 0);
+    if (q.kind === 'drawer') q.now.splice(0, 3, ...q.hand.map((v, i) => v + b[i])); else { const [x0, z0, x1, z1] = footOf(q, q.k), share = q.kind === 'door' ? q.along : 0.5, t = Math.hypot(...q.turn) * q.k, up = q.hand[1] - q.lo[1]; q.now.splice(0, 3, x0 + (x1 - x0) * share, q.kind === 'oven' ? q.lo[1] + up * Math.cos(t) + 0.06 * Math.sin(t) : q.hand[1], z0 + (z1 - z0) * share); if (q.kind === 'oven') { const out = up * Math.sin(t) + 0.06 * Math.cos(t); q.now[0] = q.hand[0] + q.way[0] * (out - 0.06); q.now[2] = q.hand[2] + q.way[2] * (out - 0.06); } }
+  };
+  for (const q of list) { const [[ax, , az], [bx, , bz]] = q.line; q.along = Math.min(1, Math.hypot(q.hand[0] - ax, q.hand[2] - az) / Math.hypot(bx - ax, bz - az)); }
+  const load = () => asked ??= prepare().then(made => {
+    inside = made; moving.add([made]); for (const q of list) { if (was.includes(q.id)) { q.open = true; q.k = 1; } pose(q); }
+  }).catch(e => { console.warn('The cupboards stay shut:', e); });
+  const all = {
+    list, load, get ready() { return !!inside; },
+    set(q, open = !q.open) {
+      if (!inside || open === q.open) return; q.open = open; q.from = q.k; q.t = 0; q.age = 0; keep();
+      if (open) for (const o of list) if (o !== q && o.open && clash(o, q)) all.set(o, false);
+    },
+    reset() { for (const q of list) all.set(q, false); },
+    step(dt, bodies, plain) {
+      if (!inside) { if ((time += dt) > SOON || bodies[0] && bodies[0].x > HERE.x && bodies[0].z < HERE.z && bodies[0].y < 1) load(); return; }
+      if (plain !== tinted) inside.daily(tinted = plain);
+      let any = false;
+      for (const q of list) {
+        q.age += dt; const to = q.open ? 1 : 0;
+        if (q.k !== to) { q.t = Math.min(1, q.t + dt / (q.open ? OPEN : SHUT)[q.kind]); q.k = q.from + (to - q.from) * smooth(q.t); if (q.t === 1) { q.k = to; if (!to) heard(q.kind === 'drawer' ? 'shove' : 'knock', q.hand); } pose(q); }
+        if (!q.k) continue; any = true;
+        const foot = footOf(q, q.k), [wx, , wz] = q.way, [ax, , az] = q.line[0];
+        for (const p of bodies) {
+          if (Math.abs(p.y - (q.lo[1] > 3 ? 3 : 0)) > 0.4) continue; const d = toLine(foot, p.x, p.z), before = (p.x - ax) * wx + (p.z - az) * wz; if (before < 0) continue;
+          // Whoever stands there steps back while it opens. Once it is open, somebody who walks into it pushes it shut.
+          const near = d < BODY || q.kind !== 'door' && d < 0.5 && (p.x - foot[0]) * wx + (p.z - foot[1]) * wz < BODY && inBetween(q.line, p, BODY); if (!near) continue;
+          if (q.open && q.age < 1.2) { const v = Math.min(dt * 1.6, BODY - Math.min(d, BODY) + 0.02), x = p.x + wx * v, z = p.z + wz * v; if (!p.blocked?.(x, z, p.y)) { p.x = x; p.z = z; } }
+          else if (q.open && Math.hypot(p.wx ?? 0, p.wz ?? 0) > 0.3) all.set(q, false);
+        }
+      }
+      inside.group.visible = any;
+    },
+  };
+  return all;
+}
+// Whether p stands within the width of the front, give or take.
+const inBetween = ([[ax, , az], [bx, , bz]], p, more) => { const l = Math.hypot(bx - ax, bz - az), u = ((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / l; return u > -more && u < l + more; };
