@@ -97,7 +97,7 @@ export function buildWorld() {
   add('hidden', sx - 0.5, sz - 0.5, sx + 0.5, sz + 0.5, -0.12, 1.9, 1.9, { cam: false });
 
   const trees = plantTrees();
-  for (const t of trees) { const r = t.h * 0.13; const y = lift(t.x, t.z); add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, landY(t.x, t.z), 4 + y, 4 + y, { cam: false }); blocks.at(-1).tree = true; }
+  for (const t of trees) { const r = t.h * 0.13, y = lift(t.x, t.z); add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, landY(t.x, t.z), 4 + y, 4 + y, { cam: false }); blocks.at(-1).tree = true; }
 
   return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, ramps, trees, doors, flats: [], drawn: [] };
 }
