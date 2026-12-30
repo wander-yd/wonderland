@@ -219,4 +219,13 @@ export default {
   '＋ 新人物': '+ New person', '回到改之前的「{name}」': 'Back to “{name}” before the change', '這個造型有些匯入的衣服或圖案不在這個瀏覽器裏，所以沒有用上。': 'Some imported clothes or patterns of this look are not in this browser, so they were left out.', '已複製「{name}」存好的樣子，後來的改動不在代碼裏。': 'Copied “{name}” as it was saved. What you changed since is not in the code.', '已複製「{name}」的代碼。匯入的衣服和自己的圖案不在代碼裏，別人收到時會少了這些。': 'Copied the code of “{name}”. Imported clothes and your own patterns are not in it, so others will get it without them.', '人物的名字': 'Name of the person', '做出來': 'Create', '從誰開始': 'Start from',
   '新人物 {n}': 'Person {n}', '有造型代碼的話，貼在這裏': 'If you have a look code, paste it here', '這位現在的樣子就是起點，原本那位不會變。': 'They start out looking just like the one you choose, who stays as they are.',
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
+
+  // In your own room (src/ar)
+  '換位置': 'Move', '離開': 'Leave', '在我的房間裡看 {who}': 'See {who} in my room', '真實身高 {cm} 公分': 'Real height: {cm} cm',
+  '慢慢移動手機，照着地板。': 'Move the phone slowly and point it at the floor.', '圓圈放在哪裡，{who} 就站在哪裡。按一下畫面。': '{who} will stand where the ring is. Tap the screen.',
+  '{who} 來了。把手機抬高一點。': '{who} is here. Lift the phone a little.', '還找不到地板。開多一點燈，照有花紋的地方，地板太光滑會難找。': 'No floor yet. Turn on more light and point at something with a pattern; a shiny floor is hard to find.',
+  'AR 沒有打開。看看 Chrome 能不能用鏡頭（網址左邊的圖示 > 權限），還有 Play 商店裡「Google Play Services for AR」是不是最新的，再按一次。\n（{why}）': 'AR did not open. See whether Chrome may use the camera (the icon left of the address > Permissions) and whether “Google Play Services for AR” is up to date in the Play Store, then tap again.\n({why})', '打不開 AR：{why}': 'AR did not open: {why}', '打不開：{why}': 'It did not open: {why}',
+  '剛才平均每秒 {fps} 格。': 'That ran at {fps} pictures a second.', '{who} 正在過來……': '{who} is on the way…',
+  '這部手機的 Chrome 說它不支援 AR。先到 Play 商店安裝或更新「Google Play Services for AR」和 Chrome，再打開一次。如果還是一樣，這個型號就是不能用 AR。': 'Chrome says this phone has no AR. Install or update “Google Play Services for AR” and Chrome from the Play Store, then open this again. If that changes nothing, this model can’t do AR.',
+  '這裡只能看到 {who}。要放進房間，請用 Android 手機的 Chrome。': 'Here you can only look at {who}. To put them in your room, use Chrome on an Android phone.',
 };

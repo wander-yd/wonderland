@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- 在你的房間裡看角色（AR 試用頁）。 See a character in your own room: the trial page. How it works: ar.js -->
+<html lang="zh-Hant"><meta charset="utf-8"><title>Wonderland AR</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<script>try { document.documentElement.lang = localStorage.getItem('wonderland:language') || (/^zh/i.test(navigator.language) ? 'zh-Hant' : 'en'); } catch { /* storage is off */ }</script>
+<script type="importmap">{"imports":{"three":"../../vendor/three/three.module.js"}}</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2736; color: #f4ead9; font: 17px/1.5 system-ui, sans-serif; overflow: hidden }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100% }
+  #ui { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; box-sizing: border-box; padding: max(20px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); pointer-events: none }
+  #ui.ar { background: none } #say { max-width: 22em; padding: 10px 16px; border-radius: 14px; background: #1d2736e0; text-align: center; white-space: pre-line } #say:empty { visibility: hidden }
+  #row { display: flex; gap: 12px } button { pointer-events: auto; min-height: 52px; padding: 0 24px; border: 0; border-radius: 26px; background: #e0a458; color: #22180d; font: 600 18px system-ui, sans-serif } button.quiet { background: #1d2736e0; color: #f4ead9 } button[hidden] { display: none }
+</style>
+<canvas id="c"></canvas>
+<div id="ui"><div id="say" role="status"></div><div id="row"><button id="go" hidden></button><button id="move" class="quiet" hidden></button><button id="out" class="quiet" hidden></button></div></div>
+<script type="module" src="./ar.js"></script>
+</html>

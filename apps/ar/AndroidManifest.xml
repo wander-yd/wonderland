@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A trial beside the real app. A page inside an app can't do AR, only Chrome can, and Chrome does AR only for https or for the phone itself.
+     So this app hands its files to Chrome at http://localhost, which no other device can reach. INTERNET is needed for that alone. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.wonderland.ar">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <application android:label="@string/app_name" android:icon="@mipmap/icon" android:theme="@style/House" android:allowBackup="false" android:hasCode="true">
+        <activity android:name=".ArActivity" android:exported="true" android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".Lender" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Hands the AR page to Chrome on this phone" />
+        </service>
+    </application>
+</manifest>
