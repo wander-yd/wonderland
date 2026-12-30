@@ -1,0 +1,76 @@
+// 小溪、水潭和池塘的水面：一條薄薄的水，會流、會反光、會結冰。
+// The surface of all water outside, as one mesh. The bed is the ground itself (ground.js), seen through it; nothing is drawn a second time.
+// How it flows: every corner knows how many seconds the water has been under way (T). The picture of the ripples is laid along T minus the time.
+// So it runs exactly as fast as the water, stretches by itself where the brook is quick, and never tears.
+// Reflections: the colours of the sky by the hour, below a line of tree tops. Ice grows from the banks: one number, `ice`.
+//
+//   water.flow(x, z)    { fx, fz, y } on the water, or null        water.way: the middle of the brook by seconds, for whatever swims on it
+import * as THREE from 'three';
+import { GROUND_Y } from '../land.js';
+import { WIDE, DEEP, POOL, POND, LEVELS, TOP } from './map.js';
+import { near, along } from './land.js';
+import { ripple } from './ripple.js';
+import { outside, FOG, haze } from './outside.js';
+import { clamp, mix, smoothstep } from '../maths.js';
+
+const ACROSS = [-1.3, -0.95, -0.6, 0, 0.6, 0.95, 1.3], RINGS = 9, ROUND = 44;     // where the corners lie across, as shares of WIDE; the pool and the pond as rings
+export const FOOT = [34, -25.75];                                          // where the waterfall lands
+
+const vertex = `attribute vec4 flow; attribute vec2 more; varying vec3 at; varying vec4 f; varying vec2 g; varying float far;
+  void main(){ vec4 p = modelMatrix * vec4(position, 1.0), e = viewMatrix * p; at = p.xyz; f = flow; g = more; far = -e.z; gl_Position = projectionMatrix * e; }`;
+const pixel = `varying vec3 at; varying vec4 f; varying vec2 g; varying float far; uniform float time, ice; uniform sampler2D ripple; uniform vec3 lum, sun, sunAt, deep, wood, snow, low, mid, high, glow; uniform vec2 way; ${FOG}
+  void main(){
+    vec2 p = vec2(f.y, f.x - time); vec4 a = texture2D(ripple, p * vec2(0.62, 0.36)), b = texture2D(ripple, p * vec2(0.37, 0.61) + vec2(0.31, 0.04 * time));
+    vec2 s = (a.xy + b.xy - 1.0) * g.y; vec3 n = normalize(vec3(-s.x, 1.0, -s.y)), v = normalize(cameraPosition - at);
+    float c = max(dot(n, v), 0.03), mirror = 0.02 + 0.98 * pow(1.0 - c, 5.0), veil = 1.0 - exp(-2.5 * max(f.z, 0.0) / max(v.y, 0.35));
+    vec3 r = reflect(-v, n); r.y = abs(r.y); vec2 w = normalize(r.xz + 1e-4);
+    float tops = 0.27 + 0.10 * sin(w.x * 9.0 + at.x * 0.6) + 0.07 * sin(w.y * 19.0 - at.z * 0.8);                                                        // how high the trees stand against the sky
+    vec3 sky = mix(mix(low, mid, smoothstep(0.0, 0.35, r.y)), high, smoothstep(0.25, 0.95, r.y)) + glow * pow(max(dot(w, way), 0.0), 5.0) * exp(-r.y * 7.0);
+    vec3 back = mix(wood * lum, sky, smoothstep(tops - 0.12, tops + 0.12, r.y)) + sun * 1.6 * pow(max(dot(r, sunAt), 0.0), 220.0);
+    vec3 c0 = deep * lum * veil * (1.0 - mirror) + back * mirror + sun * 0.10 * a.a * b.a * (1.0 - veil) * smoothstep(0.0, 0.08, f.z); float alpha = 1.0 - (1.0 - veil) * (1.0 - mirror);
+    float edge = min(g.x * (0.52 + 0.4 * smoothstep(0.06, 0.0, f.z)), 0.52), foam = smoothstep(1.0 - edge, 1.12 - edge, 0.55 * (a.z + b.z)); c0 = mix(c0, lum * 0.92, foam); alpha = mix(alpha, 1.0, foam);
+    if (ice > 0.0) { float q = f.w + 0.35 * (texture2D(ripple, at.xz * 0.23).z - 0.5) + 0.10 * (texture2D(ripple, at.xz * 0.9).z - 0.5) + g.x, on = 1.0 - smoothstep(ice - 0.012, ice + 0.012, q), rim = smoothstep(ice - 0.10, ice - 0.02, q); c0 = mix(c0, snow * lum * (1.0 - 0.28 * rim * vec3(1.0, 0.75, 0.45)), on); alpha = mix(alpha, 1.0, on); }
+    gl_FragColor = vec4(mix(c0 / max(alpha, 0.001), fogColor, smoothstep(fogNear, fogFar, far)), alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    gl_FragColor.rgb *= gl_FragColor.a;
+  }`;
+
+// 可以改：每個季節水的顏色和結冰多少。ice 0 是沒有冰，1 是全部結冰。
+export const WATER = {
+  winter: { ice: 0.42, deep: [0.075, 0.13, 0.135], wood: [0.30, 0.34, 0.37], snow: [0.80, 0.86, 0.93] },
+  autumn: { ice: 0, deep: [0.085, 0.135, 0.095], wood: [0.15, 0.135, 0.055], snow: [0.8, 0.86, 0.93] },
+};
+
+export function createWater({ land, scene, air }) {
+  const pos = [], flow = [], more = [], idx = [], way = [];
+  const put = (x, z, level, T, side, share, white, rough) => { pos.push(x, GROUND_Y + level, z); flow.push(T, side, level - land.y(x, z), share); more.push(white, rough); return pos.length / 3 - 1; };
+  // Still water first: pool and pond. T counts from where the water comes in, so everything drifts away from there.
+  for (const [[x0, z0, a, b], level, from, pace, rough, white] of [[POOL, LEVELS[0][1], FOOT, r => r / (0.75 / (1 + r * 0.35)), r => mix(1.5, 0.35, smoothstep(0.5, 3.5, r)), r => 0.95 - r * 0.75], [POND, LEVELS.at(-1)[1], [33, 30.2], r => r / 0.16, () => 0.22, () => 0]]) {
+    const first = pos.length / 3; for (let j = 0; j <= RINGS; j++) for (let i = 0; i < ROUND; i++) {
+      const k = j / RINGS * 1.12, t = i / ROUND * 2 * Math.PI, x = x0 + a * k * Math.cos(t), z = z0 + b * k * Math.sin(t), dx = x - from[0], dz = z - from[1], r = Math.hypot(dx, dz); put(x, z, level, pace(r), Math.atan2(dx, dz) * Math.max(r, 0.4), clamp(1 - k) * 2.2, Math.max(0, white(r)), rough(r));
+    }
+    for (let j = 0; j < RINGS; j++) for (let i = 0; i < ROUND; i++) { const p = first + j * ROUND + i, q = first + j * ROUND + (i + 1) % ROUND; idx.push(p, q, p + ROUND, q, q + ROUND, p + ROUND); }
+  }
+  // Then what runs: a strip along each line, 5 mm lower, so that where they meet only the first is seen.
+  const round = ([x0, z0, a, b], x, z) => Math.hypot((x - x0) / a, (z - z0) / b), high = [[0, TOP - 0.1], [99, TOP - 0.1]], low = [[0, LEVELS.at(-1)[1]], [99, LEVELS.at(-1)[1]]];
+  for (const [line, list, main] of [[land.brook, LEVELS, true], [land.top, high], [land.out, low]]) {
+    let T = 0, last = -1, s = 0; const rows = [];
+    while (s <= line.long) { rows.push(s); s += Math.abs(along(list, s + 0.35) - along(list, s - 0.35)) > 0.01 ? 0.13 : 0.45; }
+    for (const [r, s] of rows.entries()) {
+      let i = 1; while (i < line.length - 1 && line[i][2] < s) i++; const [ax, az, as] = line[i - 1], [bx, bz, bs] = line[i], t = clamp((s - as) / (bs - as || 1)), x = mix(ax, bx, t), z = mix(az, bz, t); let dx = line[Math.min(line.length - 1, i + 1)][0] - line[Math.max(0, i - 2)][0], dz = line[Math.min(line.length - 1, i + 1)][1] - line[Math.max(0, i - 2)][1]; const l = Math.hypot(dx, dz); dx /= l; dz /= l;
+      const v = land.speed(list, s), fall = clamp((v - 0.35) / 0.55), level = along(list, s) - 0.005; if (r) T += (s - rows[r - 1]) / v; if (main) way.push([T, x, z, GROUND_Y + level, dx, dz, s]);
+      if (round(POOL, x, z) < 0.8 || round(POND, x, z) < 0.8) { last = -1; continue; }
+      const now = pos.length / 3; for (const k of ACROSS) put(x - dz * k * WIDE, z + dx * k * WIDE, level, T, k * WIDE, clamp(1 - Math.abs(k)), fall * (1 - 0.35 * Math.abs(k)), 0.55 + 0.9 * fall);
+      if (last >= 0) for (let c = 0; c + 1 < ACROSS.length; c++) idx.push(last + c, last + c + 1, now + c, last + c + 1, now + c + 1, now + c); last = now;
+    }
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, list, n] of [['position', pos, 3], ['flow', flow, 4], ['more', more, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(list, n)); g.setIndex(idx);
+  const three = () => ({ value: new THREE.Vector3() }), u = { time: outside.time, lum: outside.lum, sun: outside.sun, sunAt: outside.sunAt, ripple: { value: ripple() }, ice: { value: 0 }, deep: three(), wood: three(), snow: three(), low: air.low, mid: air.mid, high: air.high, glow: air.glow, way: air.way, ...haze(scene) };
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: pixel, transparent: true, premultipliedAlpha: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 0 })); mesh.name = 'outdoor-water'; mesh.renderOrder = 1;
+  return {
+    mesh, way, u,
+    dress(name) { const w = WATER[name]; u.ice.value = w.ice; for (const k of ['deep', 'wood', 'snow']) u[k].value.set(...w[k]); },
+    flow(x, z) { const w = land.water(x, z); return w && { fx: w.fx, fz: w.fz, y: GROUND_Y + w.level, deep: w.deep, share: w.share, what: w.what }; },
+  };
+}

@@ -1,6 +1,6 @@
 // 腳踩在哪裏：地板、每一級樓梯、家具上面和雪地。
 // What feet stand on in this house. A place without a house can give its own: a function (x, z, y) => height, with wall, tread and soft on it.
-import { landY } from '../land.js';
+import { landY, shape } from '../land.js';
 import { snowY } from '../house.js';
 import { createUnder } from './under.js';
 
@@ -24,7 +24,7 @@ export const groundOf = world => {
   // How high everything drawn under a seat is, for whoever lies on it (src/people/under.js).
   world.under ??= createUnder(world); ground.under = seat => world.under(seat);
   // How far the snow comes up over the ground that feet stand on.
-  ground.soft = (x, z, y) => { const land = landY(x, z); return y < land + 0.02 ? Math.max(0, snowY(x, z) - land) : 0; };
+  ground.soft = (x, z, y) => { const land = landY(x, z); return y < land + 0.02 ? shape.soft ? shape.soft(x, z) : Math.max(0, snowY(x, z) - land) : 0; };
   // The stair at this spot, or nothing.
   ground.tread = (x, z, y) => flights.find(t => x >= t.x0 && x <= t.x1 && z >= t.z0 && z <= t.z1 && Math.abs(t.y - y) < 0.4);
   return ground;

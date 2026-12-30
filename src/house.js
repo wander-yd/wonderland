@@ -4,7 +4,7 @@ import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
 import { C } from './colours.js';
 import { distToPath } from './world.js';
-import { landY } from './land.js';
+import { landY, shape } from './land.js';
 import { buildKitchen } from './kitchen/kitchen.js';
 import { cords } from './veil.js';
 import { recordShapes } from './hearing/record-player.js';
@@ -404,6 +404,7 @@ let heights;
 const grid = () => heights ??= GZ.map(z => GX.map(x => far(x, z) ? landY(x, z) + 0.05 : snowY(x, z)));
 // How high the snow is as it is drawn, between its corners too.
 export function snowTop(x, z) {
+  if (shape.top) return shape.top(x, z);
   const H = grid(), i = Math.max(0, GX.findLastIndex(v => v <= x)), j = Math.max(0, GZ.findLastIndex(v => v <= z)), s = (x - GX[i]) / (GX[i + 1] - GX[i]), t = (z - GZ[j]) / (GZ[j + 1] - GZ[j]);
   const a = H[j][i], b = H[j + 1][i], c = H[j + 1][i + 1], d = H[j][i + 1]; return s < t ? a + (b - a) * t + (c - b) * s : a + (d - a) * s + (c - d) * t;
 }
