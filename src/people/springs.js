@@ -9,6 +9,8 @@ const STEP = 1 / 60;
 // 可以改：PACE 是走路跑步速度穩定時，頭髮跟著身體走多少（0 到 1）；越小越往後飄。GIVE 是擺到限度的幾成就開始變慢，1 是硬硬地停住。
 // AFTER 是起跑和停下以後，頭髮還跟著原來的速度多久（秒）；太久頭髮會停在前面不回來。NEAR 是短髮可以比原本的位置貼近頭多少，1 是一點也不行。
 export const PACE = 0.85, GIVE = 0.45, AFTER = 0.18, NEAR = 1;
+// 可以改：濕頭髮多重（fall）、擺動多快停下來（drag）。
+export const WET = { fall: 1.2, drag: 0.2 };
 
 // chains: lists of { names, stiff, drag, fall, sway, keep, along } from the root down. keep(point, i) may move a point out of the way.
 // limit: how far it may swing from its place, in radians, or a function of the way that place points now.
@@ -30,7 +32,7 @@ export function createSprings(fig, chains) {
   const own = new Map(all.map(b => [b.bone, b])), still = new Map(); let shot = 0; for (const b of all) b.turn = new THREE.Quaternion();
   const parent = p => { if (!still.has(p)) still.set(p, { q: new THREE.Quaternion(), back: new THREE.Matrix4(), shot: -1, backShot: -1 }); return still.get(p); };
   const link = live => { for (const b of all) { const p = b.bone.parent, o = own.get(p); b.above = o && live.includes(o) ? o : null; b.held = b.above ? null : parent(p); if (b.c.skull) b.skull = parent(b.c.skull); } }; link(all);
-  let left = 0, time = 0, fresh = true, live = all, basin = null, guard = null, rug = null;
+  let wet = 0, time = 0, fresh = true, h = STEP, last = STEP, share = 1, much = 1, part = 1, live = all, basin = null, guard = null, rug = null;
   for (const c of chains) c.long = c.hair || /^(back|lock|wisp|braid|ext)/.test(c.names[0]);
   function place(b) {
     if (b.above) pq.copy(b.above.turn); else { if (b.held.shot !== shot) { b.held.shot = shot; b.bone.parent.matrixWorld.decompose(v, b.held.q, s); } pq.copy(b.held.q); }
@@ -53,12 +55,15 @@ export function createSprings(fig, chains) {
     const m = b.c.skull.matrixWorld; if (b.skull.backShot !== shot) { b.skull.backShot = shot; b.skull.back.copy(m).invert(); } v.copy(next).applyMatrix4(b.skull.back); const d = Math.min(0, v.x * b.out.x + v.z * b.out.z - b.off), side = v.x * b.out.z - v.z * b.out.x, over = b.c.side ? side - clamp(side, -b.c.side * b.off, b.c.side * b.off) : 0; if (!d && !over) return;
     v.x -= b.out.x * d + b.out.z * over; v.z -= b.out.z * d - b.out.x * over; next.copy(v.applyMatrix4(m));
   }
-  function once(b) {
+  // One step of h seconds, one of `share` in this picture. A picture hardly ever takes a whole number of steps, and the body has already gone all the way when they begin:
+  // so what it went is shared out evenly over them, or hair would jerk whenever pictures come unevenly. After a very long picture only `part` of it counts, the rest it is simply carried along.
+  function once(b, k) {
     const { c, i } = b, rest = place(b);
-    if (c.hair) { v.copy(root).sub(b.root); b.pace.lerp(v, STEP / AFTER); const own = c.along ?? 0; v.multiplyScalar(own).addScaledVector(b.pace, Math.max(0, (c.pace ?? PACE) - own)); b.now.add(v); b.was.add(v); }
+    if (share > 1) { if (!i && !k) c.went = (c.went ?? new THREE.Vector3()).copy(root).sub(b.root); const by = k ? -part / share : 1 - part / share; for (const p of [b.now, b.was, b.root]) p.addScaledVector(c.went, by); }
+    if (c.hair) { v.copy(root).sub(b.root); b.pace.lerp(v.multiplyScalar(STEP / h), Math.min(1, h / AFTER)); v.copy(root).sub(b.root); const own = c.along ?? 0; v.multiplyScalar(own).addScaledVector(b.pace, Math.max(0, (c.pace ?? PACE) - own) * h / STEP); b.now.add(v); b.was.add(v); }
     else if (c.along) { v.copy(root).sub(b.root).multiplyScalar(c.along); b.now.add(v); b.was.add(v); } b.root.copy(root);
-    next.copy(b.now).addScaledVector(v.copy(b.now).sub(b.was), 1 - c.drag).addScaledVector(rest, c.stiff * STEP * b.long); next.y -= c.fall * STEP * b.long;
-    if (c.sway) { const k = c.sway * STEP * b.long, t = time * 1.3 - i * 0.7; next.x += Math.sin(t) * k; next.z += Math.cos(t * 0.8 + 1) * k; }
+    const slow = 1 - c.drag - wet * WET.drag; next.copy(b.now).addScaledVector(v.copy(b.now).sub(b.was), h === last && h === STEP ? slow : slow ** (h / STEP) * h / last).addScaledVector(rest, c.stiff * much * b.long); next.y -= (c.fall + wet * WET.fall) * much * b.long;
+    if (c.sway) { const w = c.sway * (1 - 0.8 * wet) * much * b.long, t = time * 1.3 - i * 0.7; next.x += Math.sin(t) * w; next.z += Math.cos(t * 0.8 + 1) * w; }
     const hold = () => next.sub(root).setLength(b.long).add(root), most = typeof c.limit === 'function' ? c.limit(rest) : c.limit; hold();
     if (most && c.hair) turnBack(b, rest, most * GIVE, most);      // before anything pushes it aside, or it would be pulled back into a sleeve
     if (c.skull) { onSkull(b); hold(); }
@@ -72,13 +77,13 @@ export function createSprings(fig, chains) {
   // seat: where they sit, or null. In a bathtub nothing goes through its sides. chest: the bone whose back rests on something, or null.
   function update(dt, seat = null) {
     shot++; basin = seat?.basin && seat.share > 0.6 ? seat.basin : null; rug = seat?.chest && seat.share > 0.6 ? lean(seat.chest) : null;
-    if (fresh) { time = 0; for (const b of live) { const d = place(b); b.now.copy(root).addScaledVector(d, b.long); b.was.copy(b.now); b.root.copy(root); b.pace.set(0, 0, 0); aim(b); } fresh = false; left = 0; }
-    left = Math.min(left + dt, STEP * 4); let ran = false;
-    while (left >= STEP - 1e-6) { left -= STEP; time += STEP; for (const b of live) once(b); ran = true; }
-    if (!ran) for (const b of live) { place(b); aim(b); }
+    if (fresh) { time = 0; for (const b of live) { const d = place(b); b.now.copy(root).addScaledVector(d, b.long); b.was.copy(b.now); b.root.copy(root); b.pace.set(0, 0, 0); aim(b); } fresh = false; last = STEP; }
+    if (dt < 1e-4) { for (const b of live) { place(b); aim(b); } return; }
+    const long = Math.min(dt, STEP * 4); part = long / dt; share = Math.max(1, Math.ceil(long / STEP - 0.6)); h = share === 1 && Math.abs(long - STEP) < 1e-6 ? STEP : long / share; much = h * h / STEP;
+    for (let k = 0; k < share; k++) { time += h; for (const b of live) once(b, k); last = h; }
   }
   // guard: what keeps long hair out of arms and laps (guard.js), or null.
-  return { update, reset() { fresh = true; }, all, set guard(g) { guard = g; },
+  return { update, reset() { fresh = true; }, all, set guard(g) { guard = g; }, set wet(k) { wet = k; },      // wet: 0 to 1, wet hair is heavy and slow
     // Which chains still move: a test on the chain, or null for all. The others go back to how they were modeled.
     only(test) { live = test ? all.filter(b => test(b.c)) : all; for (const b of all) if (!live.includes(b)) b.bone.quaternion.identity(); link(live); fresh = true; } };
 }
