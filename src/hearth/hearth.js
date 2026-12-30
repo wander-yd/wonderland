@@ -22,7 +22,7 @@ export const burns = fuel => EMBERS + (1 - EMBERS) * smooth(fuel, 0.02, 0.4);
 const shaded = g => { const p = g.attributes.position, col = []; for (let i = 0; i < p.count; i += 3) { const up = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, side = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, v = 0.62 + 0.42 * up + 0.2 * side; for (let k = 0; k < 9; k++) col.push(v); } return g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); };
 
 export function createHearth({ scene, flames, heard = () => {}, changed = () => {} }) {
-  const s = recall(), full = flame.p; let level = s.lit ? burns(s.fuel) : 0, told = level, saved = s.fuel, hot = level, flare = 0, time = 0, kept = 0;
+  const s = recall(), full = flame.p; let level = s.lit ? burns(s.fuel) : 0, told = level, saved = s.fuel, hot = level, flare = 0, time = 0, kept = 0, turn = 3;
   const [X, Y, Z] = fire.logs, keep = () => { saved = s.fuel; write('hearth', { lit: s.lit, fuel: Math.round(s.fuel * 100) / 100 }); };
   // The embers under the logs: small lumps that glow by themselves, and grey ash round them.
   const lumps = 170, coal = new THREE.InstancedMesh(shaded(new THREE.IcosahedronGeometry(1, 0)), new THREE.MeshBasicMaterial({ toneMapped: false, vertexColors: true }), lumps), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = [], c = new THREE.Color(), rnd = i => { const v = Math.sin(i * 91.7 + 4.1) * 43758.5; return v - Math.floor(v); };
@@ -41,7 +41,8 @@ export function createHearth({ scene, flames, heard = () => {}, changed = () => 
       flare = Math.max(0, flare - dt * 0.6); const want = s.lit ? Math.min(1.12, burns(s.fuel) + 0.18 * flare) : 0; level += (want - level) * (1 - Math.exp(-dt * (want > level ? 0.9 : s.lit ? 0.7 : 2.6))); if (Math.abs(want - level) < 0.003) level = want;
       hot += ((s.lit ? 1 : 0) - hot) * (1 - Math.exp(-dt * (s.lit ? 0.8 : 0.35))); flame.p = full * level;
       flames.group.visible = level > 0.02; flames.power.value = smooth(level, 0, 0.45); const tall = 0.3 + 0.7 * smooth(level, EMBERS * 0.8, 1); flames.group.scale.set(1, tall, 0.55 + 0.45 * tall);
-      if (hot > 0.004 || coal.userData.on) { coal.userData.on = hot > 0.004; at.forEach(({ far, beat, ash }, i) => { const grey = 0.01 + 0.03 * ash ** 3, k = Math.max(0, hot * 1.1 - 0.1) * (1 - 0.6 * far) * (0.72 + 0.28 * Math.sin(time * 1.3 + beat)); coal.setColorAt(i, c.setRGB(grey + 1.9 * k ** 1.2, grey * 0.8 + 0.55 * k ** 1.9, grey * 0.62 + 0.03 * k ** 3)); }); coal.instanceColor.needsUpdate = true; }
+      if ((turn = (turn + 1) % 4) === 0 && (hot > 0.004 || coal.userData.on)) {      // every fourth picture is enough for a slow glow
+        coal.userData.on = hot > 0.004; at.forEach(({ far, beat, ash }, i) => { const grey = 0.01 + 0.03 * ash ** 3, k = Math.max(0, hot * 1.1 - 0.1) * (1 - 0.6 * far) * (0.72 + 0.28 * Math.sin(time * 1.3 + beat)); coal.setColorAt(i, c.setRGB(grey + 1.9 * k ** 1.2, grey * 0.8 + 0.55 * k ** 1.9, grey * 0.62 + 0.03 * k ** 3)); }); coal.instanceColor.needsUpdate = true; }
       if (sparks.visible) { let any = false; way.forEach((w, i) => { w.t += dt; if (w.t > 0 && w.t < 1.1) { any = true; for (let k = 0; k < 3; k++) pos[i * 3 + k] += w.v[k] * dt * (k === 1 ? 1 - w.t * 0.5 : 1); pos[i * 3] = Math.min(pos[i * 3], X + 0.24); } else if (w.t >= 1.1) pos[i * 3 + 1] = -99; else any = true; }); sparks.geometry.attributes.position.needsUpdate = true; sparks.visible = any; }
       if (Math.abs(level - told) > 0.12 || level === 0 && told > 0) { told = level; changed(); }       // mirrors and water show it anew
       return flicker * level;

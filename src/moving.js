@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { smooth } from './maths.js';
 
-const FAR = 11;                                                     // metres: a brass handle is a dot from there
+const FAR = 7;                                                     // metres: a brass handle is a dot from there
 
 export function createMoving(sets) {
   const all = new Map(), going = new Map();
@@ -20,9 +20,10 @@ export function createMoving(sets) {
       for (const [k, a] of Object.entries(house.geometry.attributes)) g.setAttribute(k, a); g.setIndex(idx); for (const i of idx) box.expandByPoint(v.fromBufferAttribute(position, i)); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
       const m = new THREE.Mesh(g, house.material); m.name = mat; m.renderOrder = house.renderOrder; m.userData.of = house; inner.add(m); mine.push(m);
     }
+    for (const q of [pivot, inner, ...mine]) { q.matrixAutoUpdate = false; q.updateMatrix(); }      // nothing to work out while it lies still
     group.parent.add(pivot); pivot.name = id; all.set(id, { pivot, hinge, parts: mine, on: true, at: { turn: [0, 0, 0], shift: [0, 0, 0] } });
   }
-  const lay = o => { const { turn: [x, y, z], shift: [a, b, c] } = o.at; o.pivot.rotation.set(x, y, z); o.pivot.position.set(o.hinge[0] + a, o.hinge[1] + b, o.hinge[2] + c); };
+  const lay = o => { const { turn: [x, y, z], shift: [a, b, c] } = o.at; o.pivot.rotation.set(x, y, z); o.pivot.position.set(o.hinge[0] + a, o.hinge[1] + b, o.hinge[2] + c); o.pivot.updateMatrix(); o.pivot.matrixWorldNeedsUpdate = true; };
   const api = {
     has: id => all.has(id), ids: () => [...all.keys()],
     get(id) { const o = all.get(id); return { turn(...v) { o.at.turn = v; lay(o); }, shift(...v) { o.at.shift = v; lay(o); }, show(on) { o.on = on; } }; },
