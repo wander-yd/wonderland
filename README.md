@@ -182,6 +182,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 F near the television, or from a seat that faces it, goes round: game, film, off. 選單 > 房間 has the same choice, and 我的影片 to pick a video from your own device.
 
 - `tv.js` keeps what is on and shows it (`show()` makes the screen and its light in the room). Your own video is opened in the browser only: it is never sent or kept, and has to be picked again after a reload. It waits when you are more than 11 m away or upstairs. What plays is what the browser can: MP4 and WebM usually.
+- YouTube is `tube.js`: `YouTube` in the menu, or F once it is on, brings the camera close and straight before the screen, and YouTube's own player lies exactly on it. [YouTube's rules](https://developers.google.com/youtube/terms/required-minimum-functionality) shape all of it: nothing may lie in front of the player, it is at least 200 x 200 points, and it never goes on out of sight. So whoever stands between is not drawn, and leaving pauses it. The website isolates its pages (`vercel.json`, for the voice), so the player goes in as a `credentialless` frame, which Chrome and Edge know; Safari and Firefox get a message instead. Nothing is loaded from YouTube before you play a link, and the link is not kept. `node tools/tube.cjs [folder]` checks it with a stand-in for YouTube.
 - The screen over the floor sofa (`OVER` in `lounge.js`) shows the same picture for whoever lies on their back, and the menu turns it off (頭頂銀幕). It is a `second()` of the first screen. `above` on a seat says what to look at there.
 - `films.js` draws the game for two (`foxes`) and the short film (`lastTrain`), both made for this house. To add a film, write a function `(g, w, h, t)` that draws the picture at `t` seconds and use it in `show()`.
 - `tv-page.js` has the rows in the menu.
@@ -342,14 +343,14 @@ The website, the APK and the EXE share one version number: `version` in `package
 
 ## Android and Windows apps
 
-`apps/` packs the same house into an APK and an EXE. Both work without the internet; `apps/check.mjs` compares every file in them with the ones the website serves. A release is the website, the APK and the EXE from one commit:
+`apps/` packs the same house into an APK and an EXE. Both work without the internet, all but YouTube on the television; `apps/check.mjs` compares every file in them with the ones the website serves. A release is the website, the APK and the EXE from one commit:
 
 1. Raise `version` in `package.json` (1.2.0; the last two parts stay below 100). A phone refuses an APK whose number did not go up.
 2. `apps/release.sh main <folder>` makes `Wonderland-<version>-unsigned.apk` and `Wonderland-<version>.exe`.
 3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
 4. Only when Andrew says so: deploy the website, and publish the two files.
 
-- Both apps ask GitHub at the start (up to three times if there is no network yet) for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself still can't reach the internet, and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
+- Both apps ask GitHub at the start (up to three times if there is no network yet) for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself can only reach what YouTube's player needs (`Tube` in `Program.cs` and `TUBE` in `HouseActivity.java`, the same list), and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
 - `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
 - `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
 - The website, the APK and the EXE each keep their own looks, clothes and models.

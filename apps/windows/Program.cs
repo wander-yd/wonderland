@@ -109,7 +109,7 @@ namespace Wonderland {
     }
   }
 
-  // The window of the house. The page is answered from inside the exe and can't reach the internet. Only the question for a newer version goes out.
+  // The window of the house. The page is answered from inside the exe and reaches only YouTube's player on the internet. The question for a newer version goes out besides.
   class House : Form {
     readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x1d, 0x27, 0x36) };
     readonly Shell shell;

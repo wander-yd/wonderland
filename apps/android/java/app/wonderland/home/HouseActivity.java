@@ -42,8 +42,9 @@ public class HouseActivity extends Activity {
     static final String START = "https://" + HOST + "/index.html";
     static final int FILES = 1;
     static final String RELEASES = "https://github.com/wander-yd/wonderland/releases/latest";
-    // Closes the menu if it is open, and says whether it did.
-    static final String CLOSE_MENU = "(function(){if(!document.body.classList.contains('menu'))return false;"
+    // Leaves the television, or closes the menu if it is open, and says whether it did.
+    static final String CLOSE_MENU = "(function(){if(window.wonderland&&wonderland.watch&&wonderland.watch.on){wonderland.watch.leave();return true}"
+            + "if(!document.body.classList.contains('menu'))return false;"
             + "dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));"
             + "return !document.body.classList.contains('menu')})()";
 
