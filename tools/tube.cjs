@@ -15,7 +15,7 @@ addEventListener('message', e => { const m = JSON.parse(e.data); if (m.event ===
     await p.goto(`http://localhost:${s.address().port}/index.html?still&lang=${lang}&game=lounge&time=night`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 }); await p.evaluate(() => Promise.all(['homeReady', 'daisyReady', 'metachanReady', 'wanderReady', 'lumoReady'].map(k => wonderland[k])));
     const get = (f, a) => p.evaluate(f, a), run = (n = 3) => get(n => { for (let i = 0; i < n; i++) wonderland.step(1 / 30); wonderland.draw(); }, n), until = async f => { for (let i = 0; i < 60; i++) { await run(1); if (await get(f)) return; await p.waitForTimeout(60); } assert.fail(`${name}: never ${f}`); };
     const shot = async n => { if (out) { await run(); await p.waitForTimeout(300); await p.screenshot({ path: path.join(out, `${name}-${n}.jpg`), type: 'jpeg', quality: 85 }); } }, press = q => touch ? p.locator(q).tap() : p.locator(q).click();
-    if (await get(() => wonderland.rooms.find(r => r.id === 'game').room.look.id) !== 'lounge') await get(() => wonderland.changeRoom('game', 'lounge'));
+    if (await get(() => wonderland.rooms.find(r => r.id === 'game').room.look.id) !== 'lounge') await get(() => wonderland.changeRoom(wonderland.rooms.find(r => r.id === 'game'), 'lounge'));
     await get(() => { const w = wonderland; w.input.used = true; Object.assign(w.player, { x: 4.2, y: 0, z: 1.5, facing: Math.PI / 2 }); w.camera.yaw = -Math.PI / 2; }); await run(20); await shot('0-room');
     await get(() => wonderland.watch.open()); await run(30); assert(await get(() => wonderland.watch.arrived)); await shot('1-empty');
     const link = async v => { await p.fill('#watch input', v); await press('#watch button[type=submit]'); };
