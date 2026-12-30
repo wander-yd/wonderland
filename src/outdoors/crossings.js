@@ -9,17 +9,17 @@ import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { solid } from './outside.js';
 import { near } from './land.js';
-import { CROSSINGS, STEPS, WIDE } from './map.js';
+import { CROSSINGS, STEPS, WIDE, PLACES } from './map.js';
 import { clamp, mix } from '../maths.js';
 
 // 可以改：顏色 [紅, 綠, 藍]，0 到 1。TOPS 最後一組是整座橋和石階在那個季節變暗多少。WOOD 是木板，BARK 是獨木橋的樹皮，STONE 是石板和石階。SNOW、MOSS 是扶手上面積的東西。
-const WOOD = [0.20, 0.125, 0.07], BARK = [0.12, 0.08, 0.05], STONE = [0.25, 0.245, 0.25], TOPS = { winter: [[0.80, 0.86, 0.93], 0.9, [1, 1, 1]], autumn: [[0.10, 0.125, 0.035], 2, [0.66, 0.60, 0.52]] };
+const WOOD = [0.20, 0.125, 0.07], BARK = [0.13, 0.095, 0.07], STONE = [0.25, 0.245, 0.25], TOPS = { winter: [[0.80, 0.86, 0.93], 0.9, [1, 1, 1]], autumn: [[0.10, 0.125, 0.035], 2, [0.66, 0.60, 0.52]] };
 // 可以改：RISE 是一級石階最高多少，RAIL 是扶手多高，ARCH 是木橋中間拱起多少，公尺。
 const RISE = 0.15, RAIL = 0.86, ARCH = 0.13;
 
 export function createCrossings({ land, ground, scene }) {
   let s = 99; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, off = v => (rnd() - 0.5) * 2 * v;
-  const decks = [], blocks = [], plain = { pos: [], col: [] }, capped = { pos: [], col: [] };                   // plain: what is walked on and stays clear; capped: what wears snow or moss on top
+  const decks = [], blocks = [], plain = { pos: [], col: [] }, capped = { pos: [], col: [] }, white = { pos: [], col: [] };                   // plain: what is walked on and stays clear; capped: what wears snow or moss on top
   const firm = (x, z) => ground.firm(x, z), at = (line, d) => { let i = 1; while (i < line.length - 1 && line[i][2] < d) i++; const [ax, az, as] = line[i - 1], [bx, bz, bs] = line[i], t = clamp((d - as) / (bs - as || 1)), l = Math.hypot(bx - ax, bz - az) || 1; return [mix(ax, bx, t), mix(az, bz, t), (bx - ax) / l, (bz - az) / l]; };
   // A flat body with any outline: ring [[x, z], ...], from its top down to `thick` below it. y: a height, or one for each corner.
   function slab(into, ring, y, thick, colour, round = 0) {
@@ -43,6 +43,22 @@ export function createCrossings({ land, ground, scene }) {
   }
   // Whoever stands in the water bumps into the bridge instead of walking through it.
   const under = (q, wide, high) => { for (let u = 0.5; u < q.long - 0.4; u += 0.4) for (let v = -wide / 2 + 0.2; v < wide / 2 - 0.1; v += 0.4) stop(...q.go(u, v), 0.2, high(u) - 0.3, high(u) - 0.04); };
+  // Snow that has stayed lying: a low heap with an uneven rim, [x, z, how long, how wide, which way, height of what it lies on]. Only in winter.
+  function heap(x, z, dx, dz, long, wide, y, tall = 0.05) {
+    const n = 15, jag = Array.from({ length: n }, () => 0.68 + 0.5 * rnd()), ring = Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI, c = Math.cos(a), e = Math.sin(a), u = Math.sign(c) * Math.abs(c) ** 0.7 * long / 2 * jag[i], v = Math.sign(e) * Math.abs(e) ** 0.7 * wide / 2 * jag[i]; return [x + dx * u - dz * v, z + dz * u + dx * v]; }), at = typeof y === 'function' ? y : () => y, low = ring, high = low.map(([a, b]) => [mix(a, x, 0.35), mix(b, z, 0.35)]), tri = (...p) => { for (const v of p) { white.pos.push(...v); white.col.push(0.80, 0.86, 0.93); } };
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, P = ([a, b], h) => [a, at(a, b) + h, b], [a, b, c, d] = [P(low[i], -0.012), P(low[j], -0.012), P(high[i], tall * 0.8), P(high[j], tall * 0.8)]; tri(a, c, b); tri(b, c, d); tri(c, [x, at(x, z) + tall, z], d); }
+  }
+  // A fallen trunk. q: from where to where, as span() gives it. top: how high its upper side is, u metres from its start. It gets thinner towards its end, the stumps of branches stand off it, and its ends lie in the snow.
+  function trunk(q, top, { r = 0.25, root = true, snowy = true } = {}) {
+    const sides = 11, m = Math.max(5, Math.round(q.long / 0.45)), thick = u => r * (1.12 - 0.3 * u / q.long), waves = Array.from({ length: m + 1 }, () => Array.from({ length: sides }, () => 0.93 + 0.13 * rnd())), tri = (dark, colour, ...p) => { for (const v of p) { plain.pos.push(...v); plain.col.push(...colour.map(c => c * dark)); } };
+    const ring = k => { const u = k / m * q.long, w = thick(u), y = top(u); return Array.from({ length: sides }, (_, i) => { const a = i / sides * 2 * Math.PI, b = waves[k][i], [x, z] = q.go(u, w * b * Math.sin(a)); return [x, y - w + w * Math.min(0.94, Math.cos(a) * b), z]; }); }, rings = Array.from({ length: m + 1 }, (_, k) => ring(k));
+    for (let k = 0; k < m; k++) for (let i = 0; i < sides; i++) { const j = (i + 1) % sides, d = 0.72 + 0.5 * rnd(), c = i === 0 || i === sides - 1 ? BARK.map((v, n) => mix(v, WOOD[n], 0.5)) : BARK, [a, b] = [rings[k], rings[k + 1]]; tri(d, c, a[i], a[j], b[j]); tri(d, c, a[i], b[j], b[i]); }
+    for (const [k, u] of [[0, 0], [m, q.long]]) { const e = rings[k], w = thick(u), [x, z] = q.go(u), p = [x, top(u) - w, z], half = e.map(v => v.map((c, n) => mix(c, p[n], 0.45))); for (let i = 0; i < sides; i++) { const j = (i + 1) % sides, order = (...t) => k ? t : [t[0], t[2], t[1]]; tri(1.9, WOOD, ...order(p, half[i], half[j])); tri(1.4, WOOD, ...order(half[i], e[i], e[j])); tri(1.4, WOOD, ...order(half[i], e[j], half[j])); } }      // the cut ends show their rings
+    for (let i = 0; i < 3; i++) { const u = q.long * (0.24 + 0.24 * i + 0.08 * rnd()), v = i % 2 ? 1 : -1, w = thick(u), l = 0.22 + 0.2 * rnd(), [ax, az] = q.go(u, v * w * 0.7), [bx, bz] = q.go(u + 0.12, v * (w + l)); bar([ax, top(u) - w * 0.7, az], [bx, top(u) - w * 0.4 + 0.1, bz], 0.06, BARK, plain); }
+    if (root) for (const u of [0.05, q.long - 0.05]) heap(...q.go(u), q.dx, q.dz, 0.75, 1.15, (x, z) => ground.top(x, z), Math.max(0.04, Math.min(0.16, top(u) - ground.top(...q.go(u)) - 0.1)));
+    if (snowy) for (const u of [0.22, 0.55, 0.8]) { const v = (rnd() < 0.5 ? -1 : 1) * 0.1, d = u * q.long; heap(...q.go(d, v), q.dx, q.dz, 0.5 + 0.4 * rnd(), 0.2, top(d) - 0.022, 0.035); }
+    const n = Math.ceil(q.long / 0.35); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * q.long; deck(...q.go(u), q.dx, q.dz, q.long / n + 0.01, 0.46, top(u), 'wood'); }
+  }
   const KINDS = {
     wood(c) {
       const q = span(c, 0.75), wide = 1.85, n = Math.round(q.long / 0.2), one = q.long / n, high = u => mix(q.yA, q.yB, u / q.long) + 0.05 + ARCH * Math.sin(Math.PI * u / q.long);
@@ -54,22 +70,18 @@ export function createCrossings({ land, ground, scene }) {
         for (let k = 0; k <= posts; k++) { const p = place(k); slab(capped, oblong(p[0], p[2], q.dx, q.dz, 0.09, 0.09), p[1] + RAIL + 0.06, RAIL + 0.35, WOOD.map(c => c * 0.8)); if (k) { const o = place(k - 1); for (const [h, t] of [[RAIL, 0.075], [RAIL * 0.52, 0.05]]) bar([o[0], o[1] + h, o[2]], [p[0], p[1] + h, p[2]], t, WOOD); } }
         for (let u = 0.25; u <= q.long - 0.2; u += 0.14) { const [x, z] = q.go(u, v); stop(x, z, 0.05, high(u) - 0.2, high(u) + RAIL); }
       }
+      for (let i = 0; i < 5; i++) { const u = q.long * (i + 0.3 + 0.4 * rnd()) / 5, v = (i % 2 ? 1 : -1) * 0.78; heap(...q.go(u, v), q.dx, q.dz, 0.7 + 0.5 * rnd(), 0.17, high(u), 0.05); }
       under(q, wide, high); return q;
     },
     slab(c) {
       const q = span(c, 0.55), wide = 1.6, n = 3, high = u => mix(q.yA, q.yB, u / q.long) + 0.05;
       for (let i = 0; i < n; i++) for (const v of [-1, 1]) { const u = (i + 0.5) / n * q.long, [x, z] = q.go(u, v * wide / 4); slab(plain, oblong(x, z, q.dx, q.dz, q.long / n - 0.04, wide / 2 - 0.04, 0.05), high(u) + off(0.006), 0.2, STONE, 0.07); }
       for (const u of [q.long / 3, q.long * 2 / 3]) { const [x, z] = q.go(u); slab(plain, oblong(x, z, q.dx, q.dz, 0.4, wide * 0.8, 0.05), high(u) - 0.18, 0.6, STONE.map(c => c * 0.7)); }
+      for (const [u, v] of [[0.12, 0.7], [0.3, -0.71], [0.55, 0.73], [0.86, -0.7]]) heap(...q.go(u * q.long, v), q.dx, q.dz, 0.7 + 0.5 * rnd(), 0.2, high(u * q.long) + 0.002, 0.045);
       for (let i = 0; i < 3 * n; i++) { const u = (i + 0.5) / 3 / n * q.long; deck(...q.go(u), q.dx, q.dz, q.long / 3 / n + 0.01, wide, high(u), 'stone'); }
       under(q, wide, high); return q;
     },
-    log(c) {
-      const q = span(c, 0.8), r = 0.24, y = Math.max(q.yA, q.yB) + 0.16, sides = 9, end = u => Array.from({ length: sides }, (_, i) => { const a = (i + 0.5) / sides * 2 * Math.PI, [x, z] = q.go(u, r * Math.sin(a)); return [x, y - r + r * Math.min(0.97, Math.cos(a)), z]; });
-      const tri = (dark, colour, ...p) => { for (const v of p) { plain.pos.push(...v); plain.col.push(...colour.map(c => c * dark)); } }, m = 7;
-      for (let k = 0; k < m; k++) { const a = end(k / m * q.long), b = end((k + 1) / m * q.long); for (let i = 0; i < sides; i++) { const j = (i + 1) % sides, d = 0.8 + 0.4 * rnd(), top = i === 0 || i === sides - 1 ? WOOD : BARK; tri(d, top, a[i], a[j], b[j]); tri(d, top, a[i], b[j], b[i]); } }
-      for (const u of [0, q.long]) { const e = end(u), [x, z] = q.go(u); for (let i = 0; i < sides; i++) { const p = [x, y - r, z], a = e[i], b = e[(i + 1) % sides]; tri(1.5, WOOD, ...(u ? [p, a, b] : [p, b, a])); } }
-      deck(...q.go(q.long / 2), q.dx, q.dz, q.long, 0.46, y, 'wood'); for (let u = 0.6; u < q.long - 0.5; u += 0.3) stop(...q.go(u), 0.15, y - 0.45, y - 0.04); return { ...q, slim: true };
-    },
+    log(c) { const q = span(c, 0.85), lift = 0.17; trunk(q, u => mix(q.yA, q.yB, u / q.long) + lift); for (let u = 0.9; u < q.long - 0.8; u += 0.3) { const y = mix(q.yA, q.yB, u / q.long) + lift; stop(...q.go(u), 0.15, y - 0.45, y - 0.04); } return { ...q, slim: true }; },
     // Stones to step on, close together on a path, or with a gap to jump beside it (jump: true).
     stones(c) {
       let q; if (c.jump) { const n = near(land.brook, ...c.at), [x, z, dx, dz] = at(land.brook, n.s), h = WIDE + 0.5; q = { long: 2 * h, dx: -dz, dz: dx, water: GROUND_Y + land.water(x, z).level, go: (u, v = 0) => [x - dz * (u - h) - dx * v, z + dx * (u - h) - dz * v] }; } else q = span(c, 0);
@@ -86,18 +98,25 @@ export function createCrossings({ land, ground, scene }) {
     const way = Math.sign(b - a), low = y(a), n = Math.ceil((y(b) - low) / RISE), rise = (y(b) - low) / n; let d = a, last = a, count = 0;
     for (let k = 1; k <= n; k++) {
       while ((b - d) * way > 0 && y(d) < low + k * rise - 1e-3) d += way * 0.02; const deep = Math.min(0.95, Math.abs(d - last) + 0.05), [x, z, dx, dz] = at(line, d - way * deep / 2), top = low + k * rise + 0.012, wide = 1.45; last = d; if (deep < 0.1) continue; count++;
-      const cut = 0.3 + 0.4 * rnd(); for (const [m, w] of [[-(1 - cut) / 2, cut], [cut / 2, 1 - cut]]) slab(plain, oblong(x - dz * m * wide, z + dx * m * wide, dx, dz, deep + 0.03, w * wide - 0.03, 0.03), top + off(0.005), 0.34, STONE, 0.06);
+      slab(plain, oblong(x, z, dx, dz, deep + 0.05, wide, 0.03), top + off(0.004), 0.34, STONE, 0.05); for (const v of [-1, 1]) if (rnd() < 0.7) { const w = 0.18 + 0.3 * rnd(), e = wide / 2 - w * 0.45; heap(x - dz * v * e, z + dx * v * e, dx, dz, deep * 0.95, w, top, 0.045); };
       deck(x, z, dx, dz, deep + 0.02, wide, top, 'stone');
     }
     return { a: Math.min(a, b), b: Math.max(a, b), line, count };
   });
 
-  const group = new THREE.Group(), tint = { value: new THREE.Vector3(1, 1, 1) }, tone = { head: 'uniform vec3 tint;', move: 'c *= tint;', parts: { tint } }, cover = { colour: { value: new THREE.Vector3() }, from: { value: 2 } }; group.name = 'outdoor-crossings';
-  for (const [name, { pos, col }, material] of [['outdoor-crossings', plain, solid(scene, tone)], ['outdoor-rails', capped, solid(scene, { ...tone, cover })]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, material); m.name = name; m.renderOrder = 0.3; group.add(m); }
+  // Trunks beside the paths, to balance on; and half trunks to sit on, on two short pieces of wood.
+  const lying = PLACES.logs.map(({ a: [ax, az], b: [bx, bz], high }) => { const long = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / long, dz = (bz - az) / long, q = { long, dx, dz, go: (u, v = 0) => [ax + dx * u - dz * v, az + dz * u + dx * v] }; trunk(q, u => { const [x, z] = q.go(u); return firm(x, z) + 0.36 + mix(high[0], high[1], u / long); }, { r: 0.27 }); return q; });
+  const benches = PLACES.seats.map(([x, z, t]) => {
+    const fx = Math.sin(t), fz = Math.cos(t), dx = fz, dz = -fx, y = firm(x, z) + 0.45, long = 1.7; for (const u of [-0.55, 0.55]) slab(plain, oblong(x + dx * u, z + dz * u, dx, dz, 0.2, 0.34, 0.01), y - 0.12, 0.6, BARK);
+    slab(plain, oblong(x, z, dx, dz, long, 0.4, 0.02), y, 0.05, WOOD.map(c => c * 1.25), 0.05); slab(plain, oblong(x, z, dx, dz, long - 0.02, 0.33, 0.01), y - 0.05, 0.1, BARK); heap(x + dx * 0.66 - fx * 0.05, z + dz * 0.66 - fz * 0.05, dx, dz, 0.42, 0.26, y, 0.06); heap(x - dx * 0.7, z - dz * 0.7, dx, dz, 0.3, 0.3, y, 0.05);
+    for (const u of [-0.65, -0.33, 0, 0.33, 0.65]) stop(x + dx * u, z + dz * u, 0.17, y - 0.5, y); return { x, z };
+  });
+  const group = new THREE.Group(), tint = { value: new THREE.Vector3(1, 1, 1) }, tone = { head: 'uniform vec3 tint;', move: 'c *= tint;', parts: { tint } }, cover = { colour: { value: new THREE.Vector3() }, from: { value: 2 } }; let heaps; group.name = 'outdoor-crossings';
+  for (const [name, { pos, col }, material] of [['outdoor-crossings', plain, solid(scene, tone)], ['outdoor-rails', capped, solid(scene, { ...tone, cover })], ['outdoor-heaps', white, solid(scene)]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, material); m.name = name; if (name === 'outdoor-heaps') heaps = m; m.renderOrder = 0.3; group.add(m); }
   return {
-    group, decks, blocks, stairs, dress(name) { cover.colour.value.set(...TOPS[name][0]); cover.from.value = TOPS[name][1]; tint.value.set(...TOPS[name][2]); },
+    group, decks, blocks, stairs, dress(name) { cover.colour.value.set(...TOPS[name][0]); cover.from.value = TOPS[name][1]; tint.value.set(...TOPS[name][2]); heaps.visible = name === 'winter'; },
     put(world) { world.surfaces.push(...decks); world.solids.push(...blocks); },
-    near: (x, z, more = 0.5) => spans.some(q => { const [ax, az] = q.go(0), u = (x - ax) * q.dx + (z - az) * q.dz, v = (z - az) * q.dx - (x - ax) * q.dz; return u > -more && u < q.long + more && Math.abs(v) < (q.slim ? 0.35 : 0.95) + more; }) || stairs.some(q => { const n = near(q.line, x, z, 1.6); return n.d < 1.1 + more * 0.5 && n.s > q.a - 0.3 && n.s < q.b + 0.3; }),
+    near: (x, z, more = 0.5) => [...benches.map(b => Math.hypot(b.x - x, b.z - z) < 0.9 + more), ...lying.map(q => { const [ax, az] = q.go(0), u = (x - ax) * q.dx + (z - az) * q.dz, v = (z - az) * q.dx - (x - ax) * q.dz; return u > -0.2 && u < q.long + 0.2 && Math.abs(v) < 0.4 + more; })].some(Boolean) || spans.some(q => { const [ax, az] = q.go(0), u = (x - ax) * q.dx + (z - az) * q.dz, v = (z - az) * q.dx - (x - ax) * q.dz; return u > -more && u < q.long + more && Math.abs(v) < (q.slim ? 0.35 : 0.95) + more; }) || stairs.some(q => { const n = near(q.line, x, z, 1.6); return n.d < 1.1 + more * 0.5 && n.s > q.a - 0.3 && n.s < q.b + 0.3; }),
     kind(x, y, z) { let best = null; for (const d of decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1 && Math.abs(d.y - y) < 0.12 && d.on(x, z) && (!best || d.y > best.y)) best = d; return best?.kind ?? null; },
   };
 }

@@ -16,9 +16,9 @@ import { clamp, mix, smoothstep } from '../maths.js';
 const ACROSS = [-1.3, -0.95, -0.6, 0, 0.6, 0.95, 1.3], RINGS = 9, ROUND = 44;     // where the corners lie across, as shares of WIDE; the pool and the pond as rings
 export const FOOT = [34, -25.75];                                          // where the waterfall lands
 
-const vertex = `attribute vec4 flow; attribute vec2 more; varying vec3 at; varying vec4 f; varying vec2 g; varying float far;
+const vertex = `attribute vec4 flow; attribute vec3 more; varying vec3 at; varying vec4 f; varying vec3 g; varying float far;
   void main(){ vec4 p = modelMatrix * vec4(position, 1.0), e = viewMatrix * p; at = p.xyz; f = flow; g = more; far = -e.z; gl_Position = projectionMatrix * e; }`;
-const pixel = `varying vec3 at; varying vec4 f; varying vec2 g; varying float far; uniform float time, ice; uniform sampler2D ripple; uniform vec3 lum, sun, sunAt, deep, wood, snow, low, mid, high, glow; uniform vec2 way; ${FOG}
+const pixel = `varying vec3 at; varying vec4 f; varying vec3 g; varying float far; uniform float time, ice; uniform sampler2D ripple; uniform vec3 lum, sun, sunAt, deep, wood, snow, low, mid, high, glow; uniform vec2 way; ${FOG}
   void main(){
     vec2 p = vec2(f.y, f.x - time); vec4 a = texture2D(ripple, p * vec2(0.62, 0.36)), b = texture2D(ripple, p * vec2(0.37, 0.61) + vec2(0.31, 0.04 * time));
     vec2 s = (a.xy + b.xy - 1.0) * g.y; vec3 n = normalize(vec3(-s.x, 1.0, -s.y)), v = normalize(cameraPosition - at);
@@ -33,7 +33,7 @@ const pixel = `varying vec3 at; varying vec4 f; varying vec2 g; varying float fa
     gl_FragColor = vec4(mix(c0 / max(alpha, 0.001), fogColor, smoothstep(fogNear, fogFar, far)), alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    gl_FragColor.rgb *= gl_FragColor.a;
+    gl_FragColor.a *= g.z; gl_FragColor.rgb *= gl_FragColor.a;
   }`;
 
 // 可以改：每個季節水的顏色和結冰多少。ice 0 是沒有冰，1 是全部結冰。
@@ -43,17 +43,19 @@ export const WATER = {
 };
 
 export function createWater({ land, scene, air }) {
-  const pos = [], flow = [], more = [], idx = [], way = [];
-  const put = (x, z, level, T, side, share, white, rough) => { pos.push(x, GROUND_Y + level, z); flow.push(T, side, level - land.y(x, z), share); more.push(white, rough); return pos.length / 3 - 1; };
-  // Still water first: pool and pond. T counts from where the water comes in, so everything drifts away from there.
+  const pos = [], flow = [], more = [], idx = [], pools = [], way = [];
+  const put = (x, z, level, T, side, share, white, rough, here = 1) => { pos.push(x, GROUND_Y + level, z); flow.push(T, side, level - land.y(x, z), share); more.push(white, rough, here); return pos.length / 3 - 1; };
+  // Where the brook comes into still water both are drawn, one fading into the other, and the ice keeps to the banks of both together.
+  const round = ([x0, z0, a, b], x, z) => Math.hypot((x - x0) / a, (z - z0) / b), mouth = (x, z) => clamp(1 - Math.min(near(land.brook, x, z, 9).d, near(land.out, x, z, 9).d) / WIDE), still = (x, z) => clamp(1 - Math.min(round(POOL, x, z), round(POND, x, z))) * 2.2;
+  // Still water: pool and pond. T counts from where the water comes in, so everything drifts away from there.
   for (const [[x0, z0, a, b], level, from, pace, rough, white] of [[POOL, LEVELS[0][1], FOOT, r => r / (0.75 / (1 + r * 0.35)), r => mix(1.5, 0.35, smoothstep(0.5, 3.5, r)), r => 0.95 - r * 0.75], [POND, LEVELS.at(-1)[1], [33, 30.2], r => r / 0.16, () => 0.22, () => 0]]) {
     const first = pos.length / 3; for (let j = 0; j <= RINGS; j++) for (let i = 0; i < ROUND; i++) {
-      const k = j / RINGS * 1.12, t = i / ROUND * 2 * Math.PI, x = x0 + a * k * Math.cos(t), z = z0 + b * k * Math.sin(t), dx = x - from[0], dz = z - from[1], r = Math.hypot(dx, dz); put(x, z, level, pace(r), Math.atan2(dx, dz) * Math.max(r, 0.4), clamp(1 - k) * 2.2, Math.max(0, white(r)), rough(r));
+      const k = j / RINGS * 1.12, t = i / ROUND * 2 * Math.PI, x = x0 + a * k * Math.cos(t), z = z0 + b * k * Math.sin(t), dx = x - from[0], dz = z - from[1], r = Math.hypot(dx, dz); put(x, z, level, pace(r), Math.atan2(dx, dz) * Math.max(r, 0.4), Math.max(clamp(1 - k) * 2.2, mouth(x, z)), Math.max(0, white(r)), rough(r), 1 - smoothstep(0.98, 1.11, k) * smoothstep(0, 0.1, mouth(x, z)));
     }
-    for (let j = 0; j < RINGS; j++) for (let i = 0; i < ROUND; i++) { const p = first + j * ROUND + i, q = first + j * ROUND + (i + 1) % ROUND; idx.push(p, q, p + ROUND, q, q + ROUND, p + ROUND); }
+    for (let j = 0; j < RINGS; j++) for (let i = 0; i < ROUND; i++) { const p = first + j * ROUND + i, q = first + j * ROUND + (i + 1) % ROUND; pools.push(p, q, p + ROUND, q, q + ROUND, p + ROUND); }
   }
   // Then what runs: a strip along each line, 5 mm lower, so that where they meet only the first is seen.
-  const round = ([x0, z0, a, b], x, z) => Math.hypot((x - x0) / a, (z - z0) / b), high = [[0, TOP - 0.1], [99, TOP - 0.1]], low = [[0, LEVELS.at(-1)[1]], [99, LEVELS.at(-1)[1]]];
+  const high = [[0, TOP - 0.1], [99, TOP - 0.1]], low = [[0, LEVELS.at(-1)[1]], [99, LEVELS.at(-1)[1]]];
   for (const [line, list, main] of [[land.brook, LEVELS, true], [land.top, high], [land.out, low]]) {
     let T = 0, last = -1, s = 0; const rows = [];
     while (s <= line.long) { rows.push(s); s += Math.abs(along(list, s + 0.35) - along(list, s - 0.35)) > 0.01 ? 0.13 : 0.45; }
@@ -61,11 +63,11 @@ export function createWater({ land, scene, air }) {
       let i = 1; while (i < line.length - 1 && line[i][2] < s) i++; const [ax, az, as] = line[i - 1], [bx, bz, bs] = line[i], t = clamp((s - as) / (bs - as || 1)), x = mix(ax, bx, t), z = mix(az, bz, t); let dx = line[Math.min(line.length - 1, i + 1)][0] - line[Math.max(0, i - 2)][0], dz = line[Math.min(line.length - 1, i + 1)][1] - line[Math.max(0, i - 2)][1]; const l = Math.hypot(dx, dz); dx /= l; dz /= l;
       const v = land.speed(list, s), fall = clamp((v - 0.35) / 0.55), level = along(list, s) - 0.005; if (r) T += (s - rows[r - 1]) / v; if (main) way.push([T, x, z, GROUND_Y + level, dx, dz, s]);
       if (round(POOL, x, z) < 0.8 || round(POND, x, z) < 0.8) { last = -1; continue; }
-      const now = pos.length / 3; for (const k of ACROSS) put(x - dz * k * WIDE, z + dx * k * WIDE, level, T, k * WIDE, clamp(1 - Math.abs(k)), fall * (1 - 0.35 * Math.abs(k)), 0.55 + 0.9 * fall);
+      const now = pos.length / 3; for (const k of ACROSS) { const a = x - dz * k * WIDE, b = z + dx * k * WIDE; put(a, b, level, T, k * WIDE, Math.max(clamp(1 - Math.abs(k)), still(a, b)), fall * (1 - 0.35 * Math.abs(k)), 0.55 + 0.9 * fall, smoothstep(0.84, 0.97, Math.min(round(POOL, a, b), round(POND, a, b)))); }
       if (last >= 0) for (let c = 0; c + 1 < ACROSS.length; c++) idx.push(last + c, last + c + 1, now + c, last + c + 1, now + c + 1, now + c); last = now;
     }
   }
-  const g = new THREE.BufferGeometry(); for (const [k, list, n] of [['position', pos, 3], ['flow', flow, 4], ['more', more, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(list, n)); g.setIndex(idx);
+  const g = new THREE.BufferGeometry(); for (const [k, list, n] of [['position', pos, 3], ['flow', flow, 4], ['more', more, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(list, n)); g.setIndex([...idx, ...pools]);
   const three = () => ({ value: new THREE.Vector3() }), u = { time: outside.time, lum: outside.lum, sun: outside.sun, sunAt: outside.sunAt, ripple: { value: ripple() }, ice: { value: 0 }, deep: three(), wood: three(), snow: three(), low: air.low, mid: air.mid, high: air.high, glow: air.glow, way: air.way, ...haze(scene) };
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: pixel, transparent: true, premultipliedAlpha: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 0 })); mesh.name = 'outdoor-water'; mesh.renderOrder = 1;
   return {

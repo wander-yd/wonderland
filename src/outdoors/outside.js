@@ -33,7 +33,7 @@ function open(sky = 1, sun = 1) {
 }
 // The material of everything solid out here that is not the ground: rocks, foam, leaves. Its light comes from which way a side faces; what looks up wears the season (snow, moss).
 // move: GLSL that may change vec3 p (the place), vec3 n (the way it faces) and vec3 c (the colour), all in the world. parts: more uniforms. head: more GLSL before main.
-export function solid(scene, { move = '', head = '', parts = {}, cover = null, side = THREE.FrontSide } = {}) {
+export function solid(scene, { move = '', head = '', parts = {}, cover = null, cut = '', side = THREE.FrontSide } = {}) {
   return new THREE.ShaderMaterial({ side, vertexColors: true, uniforms: { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, sunAt: outside.sunAt, ...haze(scene), ...cover && { cover: cover.colour, from: cover.from }, ...parts },
     vertexShader: `varying vec3 vC, vN; varying float far; ${WIND} ${head} void main(){ mat4 m = modelMatrix;
       #ifdef USE_INSTANCING
@@ -42,7 +42,7 @@ export function solid(scene, { move = '', head = '', parts = {}, cover = null, s
       vec3 p = (m * vec4(position, 1.0)).xyz, n = normalize(mat3(m) * normal), c = color; ${move}
       vC = c; vN = n; vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }`,
     fragmentShader: `varying vec3 vC, vN; varying float far; uniform vec3 lum, dim, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG}
-      void main(){ vec3 n = normalize(gl_FrontFacing ? vN : -vN), c = vC; ${cover ? 'c = mix(c, cover, smoothstep(from, from + 0.08, n.y));' : ''}
+      ${cut} void main(){ ${cut && 'thinned();'} vec3 n = normalize(gl_FrontFacing ? vN : -vN), c = vC; ${cover ? 'c = mix(c, cover, smoothstep(from, from + 0.08, n.y));' : ''}
         float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0), sunny), 0.0, 1.0); c *= mix(dim, lum, k);
         gl_FragColor = vec4(mix(c, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
         #include <tonemapping_fragment>

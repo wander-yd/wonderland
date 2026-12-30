@@ -9,7 +9,7 @@ import { ripple } from './ripple.js';
 import { outside, FOG, haze, solid } from './outside.js';
 
 // 可以改：每一片水：[往旁邊, 寬, 往外, 有多破（0 到 1）]。LUMPS 是白色水花有幾團，PUFFS 是水霧有幾團（最吃力，弱的電腦不畫）。
-const SHEETS = [[0, 1.75, 0, 0.30], [-0.12, 1.25, 0.16, 0.50], [1.35, 0.42, -0.10, 0.44]], LUMPS = 26, PUFFS = 8;
+const SHEETS = [[0, 1.75, 0, 0.30], [-0.12, 1.25, 0.16, 0.50], [0.92, 0.62, -0.06, 0.58]], LUMPS = 26, PUFFS = 8;
 const G = 9.81, OUT = 1.15, BACK = 0.55;                                   // how fast it leaves the edge, metres a second; how far back it starts, seconds
 
 export function createFall({ scene }) {
@@ -17,7 +17,7 @@ export function createFall({ scene }) {
   for (const [k, [aside, wide, ahead, torn]] of SHEETS.entries()) {
     const first = pos.length / 3; for (let j = 0; j <= DO; j++) for (let i = 0; i <= AC; i++) {
       const u = i / AC * 2 - 1, t = -BACK + (end + BACK) * j / DO, f = Math.max(0, t), w = wide * (0.92 + 0.28 * f / end) / 2;
-      pos.push(x0 + aside + u * w + 0.05 * Math.sin(u * 7 + k), GROUND_Y + high + 0.015 - G * f * f / 2 - 0.05 * u * u, z0 + OUT * t + ahead * Math.min(1, f * 3) - 0.22 * u * u * f / end); fall.push(u * wide / 2 + k * 3.7, t, 1 - Math.abs(u), torn + 0.16 * f / end); }
+      pos.push(x0 + aside + u * w + 0.05 * Math.sin(u * 7 + k), GROUND_Y + high + 0.015 - G * f * f / 2 - 0.05 * u * u, z0 + OUT * t + ahead * Math.min(1, f * 3) - 0.22 * u * u * f / end); fall.push(u * wide / 2 + k * 3.7, t, 1 - Math.abs(u), torn + 0.16 * f / end + 1.5 * Math.max(0, -t / BACK - 0.12)); }
     for (let j = 0; j < DO; j++) for (let i = 0; i < AC; i++) { const a = first + j * (AC + 1) + i, b = a + AC + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fall', new THREE.Float32BufferAttribute(fall, 4)); g.setIndex(idx);
@@ -25,7 +25,7 @@ export function createFall({ scene }) {
     vertexShader: 'attribute vec4 fall; varying vec4 f; varying float far; void main(){ f = fall; vec4 e = viewMatrix * modelMatrix * vec4(position, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }',
     fragmentShader: `varying vec4 f; varying float far; uniform float time; uniform sampler2D ripple; uniform vec3 lum, dim; ${FOG}
       void main(){ float t = f.y - time, q = 0.62 * texture2D(ripple, vec2(f.x * 0.85, t * 0.42)).z + 0.38 * texture2D(ripple, vec2(f.x * 2.3 + 0.3, t * 0.9)).z, need = f.w * 0.5 + 0.12 + 0.34 * (1.0 - smoothstep(0.0, 0.30, f.z));
-        if (q < need) discard; float k = smoothstep(need, need + 0.05, q) * 0.5 + smoothstep(0.50, 0.53, q) * 0.5; vec3 c = mix(mix(dim, lum, 0.45) * vec3(0.62, 0.80, 0.90), lum * 1.06, k);
+        if (q < need) discard; float k = smoothstep(need, need + 0.05, q) * 0.5 + smoothstep(0.50, 0.53, q) * 0.5; vec3 c = mix(mix(dim, lum, 0.35) * vec3(0.50, 0.72, 0.84), lum * 1.06, k * (0.55 + 0.45 * smoothstep(0.44, 0.60, texture2D(ripple, vec2(f.x * 1.4 + 0.6, t * 0.22)).z)));
         gl_FragColor = vec4(mix(c, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

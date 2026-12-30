@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { solid } from './outside.js';
 import { near, along } from './land.js';
-import { EDGE, LEVELS, POOL, POND, WIDE, TOP } from './map.js';
+import { EDGE, LEVELS, POOL, POND, WIDE, TOP, PLACES } from './map.js';
 import { noise } from '../paint.js';
 import { clamp, mix, smoothstep } from '../maths.js';
 
@@ -20,12 +20,14 @@ function stone(kind) {                                                    // a b
 
 export function createRocks({ land, scene, clear = () => false }) {
   let s = 4711; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, list = [], cover = { colour: { value: new THREE.Vector3() }, from: { value: 0.5 } }, grey = { value: new THREE.Vector3() }, tone = { cover, head: 'uniform vec3 grey;', move: 'c *= grey;', parts: { grey } };
-  const lay = (x, z, size, { sink = 0.35, flat = 1, y = null } = {}) => { const r = { x, z, y: GROUND_Y + (y ?? land.y(x, z)) + size * (0.75 * flat - sink), size, flat, turn: rnd() * 6.28, kind: list.length % 3, tip: (rnd() - 0.5) * 0.3 }; if (!clear(x, z, 0.2 + size)) list.push(r); };      // clear: where a bridge or steps are
+  const lay = (x, z, size, { sink = 0.35, flat = 1, y = null, always = false } = {}) => { const r = { x, z, y: GROUND_Y + (y ?? land.y(x, z)) + size * (0.75 * flat - sink), size, flat, turn: rnd() * 6.28, kind: list.length % 3, tip: (rnd() - 0.5) * 0.3 }; if (always || !clear(x, z, 0.2 + size)) list.push(r); };      // clear: where a bridge or steps are
   const at = (line, s) => { let i = 1; while (i < line.length - 1 && line[i][2] < s) i++; const [ax, az, as] = line[i - 1], [bx, bz, bs] = line[i], t = clamp((s - as) / (bs - as || 1)), l = Math.hypot(bx - ax, bz - az) || 1; return [mix(ax, bx, t), mix(az, bz, t), (bx - ax) / l, (bz - az) / l]; };
   // Every small fall is a row of stones that holds the water back; then some along the banks, never on a path.
-  for (let i = 1; i + 1 < LEVELS.length; i += 2) { const [x, z, dx, dz] = at(land.brook, LEVELS[i][0]); for (const k of [-1.25, -0.86, -0.5, -0.12, 0.3, 0.68, 1.08, 1.4]) { const by = (rnd() - 0.5) * 0.26, size = (Math.abs(k) > 1 ? 0.34 : 0.17) + rnd() * 0.12; lay(x - dz * k * WIDE + dx * by, z + dx * k * WIDE + dz * by, size, { y: LEVELS[i][1] - (Math.abs(k) > 1 ? 0.05 : 0.12) + 0.06 * rnd(), sink: 0.45 }); } }
+  for (let i = 1; i + 1 < LEVELS.length; i += 2) { const [x, z, dx, dz] = at(land.brook, LEVELS[i][0]); for (const k of [-1.3, -0.98, -0.52, 0.2, 0.74, 1.05, 1.4]) { const by = (rnd() - 0.5) * 0.26, size = (Math.abs(k) > 1 ? 0.34 : 0.14) + rnd() * 0.11; lay(x - dz * k * WIDE + dx * by, z + dx * k * WIDE + dz * by, size, { y: LEVELS[i][1] - (Math.abs(k) > 1 ? 0.05 : 0.15) + 0.06 * rnd(), sink: 0.45 }); } }
   for (let d = 5; d < land.brook.long - 3; d += 0.9) { const [x, z, dx, dz] = at(land.brook, d); if (rnd() < 0.45) continue; const side = rnd() < 0.5 ? -1 : 1, off = WIDE * (0.86 + rnd() * 0.5) * side, a = x - dz * off, b = z + dx * off; if (land.trail(a, b, 2).d > 1.1) lay(a, b, 0.12 + 0.3 * rnd() ** 2); }
   for (const [[x0, z0, a, b], n, big] of [[POOL, 26, 0.75], [POND, 24, 0.5]]) for (let i = 0; i < n; i++) { const t = (i + rnd() * 0.6) / n * 6.283, k = 0.97 + rnd() * 0.12, x = x0 + a * k * Math.cos(t), z = z0 + b * k * Math.sin(t); if (land.trail(x, z, 2).d > 1.1 && near(land.brook, x, z, 2).d > 1.1 && near(land.out, x, z, 2).d > 1.1) lay(x, z, 0.16 + big * rnd() ** 1.6); }
+
+  for (const [x, z, size] of PLACES.climb) lay(x, z, size, { sink: 0.3, always: true });
 
   // The cliff: a wall of blocks along the edge, in front of the steep ground. Its foot stands lower than the water.
   const from = near(land.edge, 44, -22.2).s, to = near(land.edge, 22, -25).s, cols = Math.round(Math.abs(to - from) / 0.62), rows = 8, P = [], pos = [], col = [];

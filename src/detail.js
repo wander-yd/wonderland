@@ -25,8 +25,9 @@ export function createTrees(meshes, fog) {
       lens.updateMatrixWorld(); m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse);
       if (!fresh && !glass?.on && m.equals(was)) return; was.copy(m); fresh = !!glass?.on; view.setFromProjectionMatrix(m);
       for (const { mesh, list } of all) {
-        let n = 0;
+        let n = 0; const span = mesh.userData.span;                      // span: only those from here to there, metres, where another mesh has the same trees finer or plainer
         for (const t of list) {
+          if (span) { const d = Math.hypot(t.x - lens.position.x, t.z - lens.position.z); if (d < span[0] || d >= span[1]) continue; }
           const k = far === Infinity ? 1 : Math.min(1, (far - Math.hypot(t.x - lens.position.x, t.z - lens.position.z)) / 6);
           if (k <= 0.02 || !view.intersectsSphere(t.ball) && !glass?.sees(t.ball)) continue;
           mesh.setMatrixAt(n++, k === 1 ? t.m : m.copy(t.m).scale(size.setScalar(k)));
