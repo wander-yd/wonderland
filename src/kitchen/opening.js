@@ -4,12 +4,12 @@
 //
 //   const cupboards = createOpening({ list, moving, scene, prepare, heard })    list: `opens` of the kitchen's fixed shapes. prepare(): makes the inside, a promise of { group, moves, daily(on) }
 //   cupboards.set(q, open)     q: one of cupboards.list: { id, kind, open, now: where its handle is, ... }
-//   cupboards.step(dt, bodies, plain)   bodies: everybody, as { x, y, z, blocked(x, z, y) }. plain: whether the house has its everyday colours
+//   cupboards.step(dt, bodies, plain)   bodies: everybody, as in src/player.js. plain: whether the house has its everyday colours
 import { readData, write } from '../kept.js';
 import { smooth } from '../maths.js';
 
-// 可以改：開和關各要幾秒。BODY 是門會離身體多遠（公尺）。
-const OPEN = { door: 0.75, drawer: 0.6, oven: 0.9 }, SHUT = { door: 0.6, drawer: 0.5, oven: 0.8 }, BODY = 0.27;
+// 可以改：開和關各要幾秒。BODY 是門會離身體多遠（公尺），BACK 是讓開時每秒退幾公尺。
+const OPEN = { door: 0.85, drawer: 0.75, oven: 1.1 }, SHUT = { door: 0.6, drawer: 0.5, oven: 0.8 }, BODY = 0.27, BACK = 0.95;
 const SOON = 6, HERE = { x: 9, z: 7 };                                // seconds after the start, or as soon as you are close to the kitchen
 export const recall = store => { const o = readData('cupboards', store); return Array.isArray(o) ? o : []; };
 
@@ -62,7 +62,7 @@ export function createOpening({ list, moving, prepare, heard = () => {}, store }
           if (Math.abs(p.y - (q.lo[1] > 3 ? 3 : 0)) > 0.4) continue; const d = toLine(foot, p.x, p.z), before = (p.x - ax) * wx + (p.z - az) * wz; if (before < 0) continue;
           // Whoever stands there steps back while it opens. Once it is open, somebody who walks into it pushes it shut.
           const near = d < BODY || q.kind !== 'door' && d < 0.5 && (p.x - foot[0]) * wx + (p.z - foot[1]) * wz < BODY && inBetween(q.line, p, BODY); if (!near) continue;
-          if (q.open && q.age < 1.2) { const v = Math.min(dt * 1.6, BODY - Math.min(d, BODY) + 0.02), x = p.x + wx * v, z = p.z + wz * v; if (!p.blocked?.(x, z, p.y)) { p.x = x; p.z = z; } }
+          if (q.open && q.age < 1.2) { const v = Math.min(BACK, (BODY - Math.min(d, BODY)) * 9 + 0.15) * Math.exp(12 * dt); p.vx = wx * v; p.vz = wz * v; }      // as a speed, so that the feet step along; the body eases it off again (src/player.js)
           else if (q.open && Math.hypot(p.wx ?? 0, p.wz ?? 0) > 0.3) all.set(q, false);
         }
       }
