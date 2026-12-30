@@ -7,12 +7,15 @@ import { groundOf } from './people/ground.js';
 const MOST = 60, HIP = 0.09, RUG = 0.03;      // HIP: from the hip bone down to what one sits on
 const spot = new THREE.Vector3(), hip = new THREE.Vector3(), ahead = new THREE.Vector3(), m = new THREE.Matrix4(), box = new THREE.Vector3(), turn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
+// The colour of the shadows and how strong they are, 0 to 1. Outdoors the sun makes them blue (src/outdoors/outdoors.js).
+export const contact = { ink: { value: new THREE.Vector3(0.012, 0.006, 0.004) }, much: { value: 1 } };
+
 export function createGrounded(world) {
   const g = new THREE.InstancedBufferGeometry(), sheet = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), dark = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), real = groundOf(world), ground = (x, z, y) => { const at = real(x, z, y); return at + real.soft(x, z, at); };
   g.index = sheet.index; g.attributes.position = sheet.attributes.position; g.setAttribute('dark', dark);
-  const mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+  const mesh = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { ink: contact.ink, share: contact.much },
     vertexShader: 'attribute float dark; varying vec2 at; varying float much; void main(){ at = position.xz; much = dark; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 at; varying float much; void main(){ float k = max(0.0, 1.0 - dot(at, at)); gl_FragColor = vec4(0.012, 0.006, 0.004, much * k * k); }' }), MOST);
+    fragmentShader: 'varying vec2 at; varying float much; uniform vec3 ink; uniform float share; void main(){ float k = max(0.0, 1.0 - dot(at, at)); gl_FragColor = vec4(ink, share * much * k * k); }' }), MOST);
   mesh.name = 'grounded'; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.count = 0;
   let n = 0;
   const lay = (x, y, z, wide, long, facing, much) => { if (n >= MOST || much < 0.02) return; mesh.setMatrixAt(n, m.compose(spot.set(x, y, z), turn.setFromAxisAngle(UP, facing), box.set(wide, 1, long))); dark.array[n++] = Math.min(0.9, much); };

@@ -5,6 +5,7 @@ import { GROUND_Y } from '../land.js';
 import { createTrees } from '../detail.js';
 import { outside, WIND, FOG, haze, solid } from './outside.js';
 import { mix } from '../maths.js';
+import { NEW, SHADE, SHADE_AT, shadeParts, HAZE_AT, hazeParts } from './shade.js';
 
 // 可以改：LEAVES 是一棵樹畫幾片葉子，越多越吃力。TINTS 是每種樹的兩個顏色，葉子在中間挑。
 const LEAVES = 880, TINTS = [[[0.72, 0.42, 0.05], [0.60, 0.22, 0.03]], [[0.62, 0.14, 0.03], [0.70, 0.30, 0.05]], [[0.66, 0.50, 0.09], [0.34, 0.34, 0.06]], [[0.74, 0.55, 0.07], [0.62, 0.42, 0.04]]], BARK = [0.105, 0.078, 0.06], BIRCH = [0.42, 0.40, 0.37];
@@ -61,13 +62,22 @@ function boughs(kind) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
 }
 
+// Trial: the colours of a pine were made for dusk, the same all round. Here its sunny side gets the sun, the other the blue of the sky, and what stands before it takes the sun away.
+function sided(s) {
+  Object.assign(s.uniforms, shadeParts, hazeParts, { time: outside.time, wind: outside.wind, sunAt: outside.sunAt, sunny: outside.sunny });
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 sunAt, west; uniform float sunny; varying vec3 vHaze; ${WIND} ${SHADE} ${SHADE_AT}\n${HAZE_AT}`).replace('float white =', `mat4 whole = modelMatrix * instanceMatrix; vec3 here = (whole * vec4(position, 1.0)).xyz, off = here - (whole * vec4(0.0, position.y, 0.0, 1.0)).xyz, face = normalize(vec3(off.x, 0.45 * length(off.xz) + 0.02, off.z)); vHaze = hazeAt(here);
+    vec3 sided = mix(vec3(1.0), mix(vec3(0.50, 0.60, 0.80), vec3(1.42, 1.24, 0.98), smoothstep(-0.25, 0.75, dot(face, sunAt)) * (1.0 - keptTrees(inStill(here, 2.5)))), sunny) + west * 0.6 * max(dot(face, normalize(vec3(hazeWay.x, 0.2, hazeWay.y))), 0.0);
+    float white =`).replace('vColor.rgb = mix(vColor.rgb,', 'vColor.rgb = sided * mix(vColor.rgb,');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHaze;').replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vHaze, smoothstep(fogNear, fogFar, vFogDepth));');
+}
+
 // leafy, far: [{ x, z, h, turn, y }]. pines: the pines of the house (src/forest.js), whose colours have the snow in them.
 export function createWood({ scene, leafy, far, pines, cover, fog }) {
   const group = new THREE.Group(), all = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), place = (mesh, list, k) => { list.forEach((t, i) => mesh.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, GROUND_Y + t.y - 0.03, t.z), q.setFromAxisAngle(up, t.turn), new THREE.Vector3(...k.map(v => v * t.h))))); mesh.renderOrder = 0.5; group.add(mesh); all.push(mesh); return mesh; };
-  const clear = { value: 0 }, leaf = solid(scene, { side: THREE.DoubleSide, parts: { sun: outside.sun }, head: 'attribute vec2 leaf; uniform vec3 sun, sunAt;', move: `vec3 o = (m * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float g = gust(o.xz), high = p.y - o.y; p.xz += wind.xy * wind.z * 0.006 * high * high * (0.3 + g); p += n * 0.05 * leaf.y * sin(time * (3.0 + 4.0 * leaf.x) + leaf.x * 40.0) * (0.25 + g) * wind.z;
-    c *= 1.0 + 0.55 * min(1.0, length(sun)) * pow(max(dot(normalize(p - cameraPosition), sunAt), 0.0), 3.0);` }), bark = solid(scene, { cover, parts: { clear }, cut: CLEAR });      // the last line: leaves glow when the sun is behind them
+  const clear = { value: 0 }, leaf = solid(scene, { side: THREE.DoubleSide, soft: null, parts: { sun: outside.sun }, head: 'attribute vec2 leaf; uniform vec3 sun, sunAt;', move: `vec3 o = (m * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float g = gust(o.xz), high = p.y - o.y; p.xz += wind.xy * wind.z * 0.006 * high * high * (0.3 + g); p += n * 0.05 * leaf.y * sin(time * (3.0 + 4.0 * leaf.x) + leaf.x * 40.0) * (0.25 + g) * wind.z;
+    c *= 1.0 + 0.55 * min(1.0, length(sun)) * pow(max(dot(normalize(p - cameraPosition), sunAt), 0.0), 3.0);` }), bark = solid(scene, { cover, parts: { clear }, cut: CLEAR, soft: 2.2, off: 0.7 });      // the last line: leaves glow when the sun is behind them
   const crowns = [0, 1, 2, 3].map(k => { const list = leafy.filter((o, i) => o.birch ? k === 3 : i % 3 === k), g = grow(k); place(new THREE.InstancedMesh(g.wood, bark, list.length), list, [1, 1, 1]).name = 'outdoor-wood'; const c = place(new THREE.InstancedMesh(g.leaves, leaf, list.length), list, [1, 1, 1]); c.name = 'outdoor-leaves'; return c; });
-  const old = pines[0].material, bare = { value: 0 }, green = { value: new THREE.Vector3(0.017, 0.036, 0.013) }; old.onBeforeCompile = s => { s.uniforms.bare = bare; s.uniforms.green = green; s.vertexShader = s.vertexShader.replace('void main() {', 'uniform float bare; uniform vec3 green; void main() {').replace('#include <color_vertex>', '#include <color_vertex>\nfloat white = smoothstep(0.08, 0.5, color.b); vColor.rgb = mix(vColor.rgb, green * (0.55 + 1.5 * white), bare);'); s.uniforms.clear = clear; s.fragmentShader = s.fragmentShader.replace('void main() {', CLEAR + 'void main() { thinned();'); }; old.customProgramCacheKey = () => 'pine-by-season'; old.needsUpdate = true;
+  const old = pines[0].material, bare = { value: 0 }, green = { value: new THREE.Vector3(0.017, 0.036, 0.013) }; old.onBeforeCompile = s => { s.uniforms.bare = bare; s.uniforms.green = green; s.vertexShader = s.vertexShader.replace('void main() {', 'uniform float bare; uniform vec3 green; void main() {').replace('#include <color_vertex>', '#include <color_vertex>\nfloat white = smoothstep(0.08, 0.5, color.b); vColor.rgb = mix(vColor.rgb, green * (0.55 + 1.5 * white), bare);'); s.uniforms.clear = clear; s.fragmentShader = s.fragmentShader.replace('void main() {', CLEAR + 'void main() { thinned();'); if (NEW) sided(s); }; old.customProgramCacheKey = () => 'pine-by-season'; old.needsUpdate = true;
   // Pines close by are drawn bough by bough instead (see `span` in src/detail.js).
   for (const [k, p] of pines.entries()) { const g = boughs(k), fine = new THREE.InstancedMesh(g, old, p.count); for (let i = 0; i < p.count; i++) { p.getMatrixAt(i, m); fine.setMatrixAt(i, m); } fine.name = 'outdoor-near-pines'; fine.renderOrder = 0.49; fine.userData.span = [0, NEAR]; p.userData.span = [NEAR, Infinity]; group.add(fine); all.push(fine); }
   place(new THREE.InstancedMesh(plain(), old, far.length), far, [0.95, 1.15, 0.95]).name = 'outdoor-far-pines'; const trees = createTrees(all, fog);

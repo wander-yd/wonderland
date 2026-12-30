@@ -4,6 +4,7 @@
 //   reeds    along the water, in every season         shrubs   beside the paths, at the height of a hand; touched, they let go what they carry: snow or leaves
 import * as THREE from 'three';
 import { outside, PUSHERS, PUSHED, WIND, FOG, haze } from './outside.js';
+import { NEW, SHADE, SHADE_AT, shadeParts } from './shade.js';
 import { noise } from '../paint.js';
 import { PLACES } from './map.js';
 import { clamp, mix, smoothstep } from '../maths.js';
@@ -18,9 +19,10 @@ export const GIVE = `uniform vec4 push[${PUSHERS}], pushed[${PUSHED}];
     return s; }
   float clearOf(vec3 p){ return smoothstep(0.9, 1.8, distance(cameraPosition.xz, p.xz)); }                         // nothing grows right before the camera
   vec3 bend(vec3 p, vec2 s, float h){ float l = length(s) + 1e-4, a = min(l, 1.4) * h; return vec3(p.x + s.x / l * sin(a) * p.y, p.y * cos(a), p.z + s.y / l * sin(a) * p.y); }`;
-const given = scene => ({ time: outside.time, wind: outside.wind, push: outside.push, pushed: outside.pushed, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, late: outside.late, ...haze(scene) });
+const given = scene => ({ time: outside.time, wind: outside.wind, push: outside.push, pushed: outside.pushed, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, late: outside.late, ...NEW && shadeParts, ...haze(scene) });
 // The light on a plant: the open sky, less what the trees take, and the sun if no tree stands before it. shade: x, y: the sun of the morning and of noon gets here; w: share of the sky.
-export const LIT = 'uniform vec3 lum, dim; uniform float sunny, late; vec3 lit(vec4 shade){ return mix(dim * 1.45, lum, mix(1.0, mix(shade.x, shade.y, late), sunny)) * shade.w; }';
+// at: where it stands. Only the trial of light outside asks for it: the shade of trees and people falls on plants too.
+export const LIT = 'uniform vec3 lum, dim; uniform float sunny, late; ' + (NEW ? SHADE + SHADE_AT : '') + `vec3 lit(vec4 shade, vec3 at){ return mix(dim * 1.45, lum, mix(1.0, ${NEW ? '1.0 - kept(inStill(at, 2.0), inPeople(at))' : 'mix(shade.x, shade.y, late)'}, sunny)) * shade.w; }`;
 const flat = scene => ({ side: THREE.DoubleSide, fragmentShader: `varying vec3 vC; varying float far; ${FOG} void main(){ gl_FragColor = vec4(mix(vC, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -38,12 +40,12 @@ export function createTouch() {
   };
 }
 
-// The land as two small pictures: [height, how much grows, , ] and [sun of the morning, of noon, which colour, share of the sky].
+// The land as two small pictures: [height, how much grows, how much untrodden snow, ] and [sun of the morning, of noon, which colour, share of the sky].
 export function landPicture(ground) {
   const { X0, Z0, NX, NZ, CELL, firm, soft, wet, path, crown, shade } = ground.net, W = NX + 1, H = NZ + 1, a = new Float32Array(W * H * 4), b = new Uint8Array(W * H * 4);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const k = j * W + i, x = X0 + i * CELL, z = Z0 + j * CELL, i1 = Math.min(NX, i + 1), j1 = Math.min(NZ, j + 1), steep = Math.hypot(firm[j * W + i1] - firm[k], firm[j1 * W + i] - firm[k]) / CELL, house = Math.hypot(Math.max(-x, x - 18, 0), Math.max(-z, z - 12, 0)), n = noise(x / 27 + 9, z / 27 + 9, 13, 13, 3);
-    a[k * 4] = firm[k] + soft[k]; a[k * 4 + 1] = smoothstep(0.75, 1.7, path[k]) * smoothstep(0.2, 0.7, wet[k]) * (1 - smoothstep(0.55, 0.8, steep)) * smoothstep(0.5, 1.6, house) * mix(0.25, 1, smoothstep(0.35, 0.62, n)); a[k * 4 + 3] = 1;
+    a[k * 4] = firm[k] + soft[k]; a[k * 4 + 1] = smoothstep(0.75, 1.7, path[k]) * smoothstep(0.2, 0.7, wet[k]) * (1 - smoothstep(0.55, 0.8, steep)) * smoothstep(0.5, 1.6, house) * mix(0.25, 1, smoothstep(0.35, 0.62, n)); a[k * 4 + 2] = smoothstep(0.7, 1.2, path[k]) * smoothstep(0.1, 0.5, wet[k]) * smoothstep(0.3, 0.9, house) * (1 - smoothstep(0.55, 0.8, steep)); a[k * 4 + 3] = 1;
     b.set([255 * shade.morning[k], 255 * shade.noon[k], 255 * noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), 255 * clamp(crown[k])], k * 4);
   }
   const tex = (d, type, sharp) => { const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, type); t.minFilter = t.magFilter = sharp ? THREE.NearestFilter : THREE.LinearFilter; t.needsUpdate = true; return t; }, half = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) half[i] = THREE.DataUtils.toHalfFloat(a[i]);
@@ -81,7 +83,7 @@ export function createPlants({ scene, land, ground, picture, clear = () => false
       void main(){ vec2 q = mod(who.xy * ${SIDE}.0 - centre + ${SIDE / 2}, ${SIDE}.0) - ${SIDE / 2}, xz = centre + q; vec4 l = texture2D(net, onNet(xz)), k = texture2D(net2, onNet(xz));
         float size = step(who.z, l.g) * smoothstep(${SIDE / 2}, ${SIDE / 2 - 4}, length(q)) * (0.6 + 0.8 * who.w) * (0.6 + 0.4 * l.g); if (size < 0.05) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float t = fract(who.w * 7.31) * 6.283, c = cos(t), z = sin(t); vec3 root = vec3(xz.x, l.r - 0.03, xz.y); size *= clearOf(root); vec3 p = root + bend(vec3(c * position.x + z * position.z, position.y, c * position.z - z * position.x) * size, give(root, 0.15), h);
-        vC = mix(a, b, clamp(smoothstep(0.35, 0.7, k.z) + 0.6 * (fract(who.w * 3.7) - 0.5), 0.0, 1.0)) * mix(0.35, 1.0 + 0.35 * gust(xz), h) * lit(k); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); grass.frustumCulled = false; grass.name = 'outdoor-grass'; grass.renderOrder = 0.32; group.add(grass);
+        vC = mix(a, b, clamp(smoothstep(0.35, 0.7, k.z) + 0.6 * (fract(who.w * 3.7) - 0.5), 0.0, 1.0)) * mix(0.35, 1.0 + 0.35 * gust(xz), h) * lit(k, p); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); grass.frustumCulled = false; grass.name = 'outdoor-grass'; grass.renderOrder = 0.32; group.add(grass);
 
   // Reeds stand where they stand: along the banks, away from the paths.
   const at = [], own = [], put = (x, z, size) => { if (clear(x, z, 0.1)) return; at.push(x, ground.top(x, z) - 0.04, z, rnd() * 6.283); own.push(size, rnd(), 0, 0); };
@@ -91,7 +93,7 @@ export function createPlants({ scene, land, ground, picture, clear = () => false
   const reeds = new THREE.Mesh(instanced(tuft({ blades: 9, long: 0.85, wide: 0.012, out: 0.24, seed: 11, ears: 3 }), at.length / 4, { at, own }), new THREE.ShaderMaterial({ ...flat(), uniforms: { ...given(scene), ...picture, reed, snow },
     vertexShader: `attribute vec4 at, own; attribute float h; uniform vec3 reed; uniform float snow; varying vec3 vC; varying float far; ${WIND} ${GIVE} ${LAND} ${LIT}
       void main(){ float c = cos(at.w), z = sin(at.w); vec3 p = at.xyz + bend(vec3(c * position.x + z * position.z, position.y, c * position.z - z * position.x) * own.x * clearOf(at.xyz), give(at.xyz, 0.2), h);
-        vC = mix(reed * (0.75 + 0.5 * own.y), vec3(0.8, 0.86, 0.93), snow * smoothstep(0.80, 0.86, h)) * mix(0.4, 1.0, h) * lit(texture2D(net2, onNet(at.xz))); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); reeds.frustumCulled = false; reeds.name = 'outdoor-reeds'; reeds.renderOrder = 0.32; group.add(reeds);
+        vC = mix(reed * (0.75 + 0.5 * own.y), vec3(0.8, 0.86, 0.93), snow * smoothstep(0.80, 0.86, h)) * mix(0.4, 1.0, h) * lit(texture2D(net2, onNet(at.xz)), p); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); reeds.frustumCulled = false; reeds.name = 'outdoor-reeds'; reeds.renderOrder = 0.32; group.add(reeds);
 
   // Shrubs. Every leaf (in winter: every lump of snow) hangs at one place of a stem and has a number; when the shrub is touched, those with a low number let go and fall, later they are there again.
   const { geometry, leaves } = shrub(), spots = []; for (const [k, line] of Object.entries(land.ways)) if (k !== 'door') for (let d = 3 + rnd() * 3; d < line.long - 2; d += 2.6 + rnd() * 5) { let i = 1; while (line[i][2] < d) i++; const p = line[i - 1], q = line[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, off = (rnd() < 0.5 ? -1 : 1) * (1.15 + 0.35 * rnd()), x = p[0] - (q[1] - p[1]) / l * off, z = p[1] + (q[0] - p[0]) / l * off; if (land.trail(x, z, 3).d < 1.05 || land.shore(x, z, 3).d < 0.5 || land.free(x, z) < 0.25 || clear(x, z, 0.3) || [...PLACES.grass, ...PLACES.flowers].some(([a, b, far]) => Math.hypot(a - x, b - z) < far + 0.6) || x > 9 && x < 21.2 && z > 11.5 && z < 21) continue; if (spots.some(s => Math.hypot(s.x - x, s.z - z) < 1.8)) continue; spots.push({ x, z, y: ground.top(x, z) - 0.05, size: 0.8 + 0.45 * rnd(), last: -99 }); }
@@ -103,14 +105,14 @@ export function createPlants({ scene, land, ground, picture, clear = () => false
         float berry = step(hang.w, -1.5); vec3 p = hang.xyz + (mix(position, pad, snow * leaf) - hang.xyz) * mix(1.0, back, on * step(40.0, age)) * (1.0 - berry * step(own.y, 0.4)); p = vec3(c * p.x + z * p.z, p.y, c * p.z - z * p.x) * own.x * clearOf(at.xyz); vec2 s = give(at.xyz, 0.45) * 0.7; float k = h * h; p = bend(p, s, h); p.xz *= 1.0 + 0.16 * load * k; p.y *= 1.0 - 0.24 * load * k; p.y += 0.10 * k * (1.0 - load) * snow * exp(-2.2 * age) * cos(9.0 * age);
         p.y -= down; p.xz += on * (1.0 - snow) * step(age, 40.0) * 0.12 * vec2(sin(3.1 * a + hang.w * 40.0), cos(2.7 * a + hang.w * 30.0)) * smoothstep(0.0, 0.6, a); if (down > 0.0 && p.y < 0.03) p = snow > 0.5 ? vec3(0.0) : vec3(p.x, 0.05, p.z);
         vec3 gold = mix(mix(vec3(0.62, 0.35, 0.05), vec3(0.55, 0.13, 0.03), smoothstep(0.3, 0.6, own.y)), vec3(0.25, 0.27, 0.05), step(0.78, own.y)) * (0.75 + 0.5 * fract(hang.w * 13.0));
-        vC = mix(vec3(0.19, 0.135, 0.095), mix(gold, vec3(0.8, 0.86, 0.93), snow), leaf) * mix(0.5, 1.0, max(h, leaf * 0.8)); vC = mix(vC, vec3(0.52, 0.035, 0.03) * (0.55 + 0.55 * (-2.0 - hang.w)), berry) * lit(texture2D(net2, onNet(at.xz))); vec4 e = viewMatrix * vec4(at.xyz + p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); shrubs.frustumCulled = false; shrubs.name = 'outdoor-shrubs'; shrubs.renderOrder = 0.31; group.add(shrubs);
+        vC = mix(vec3(0.19, 0.135, 0.095), mix(gold, vec3(0.8, 0.86, 0.93), snow), leaf) * mix(0.5, 1.0, max(h, leaf * 0.8)); vC = mix(vC, vec3(0.52, 0.035, 0.03) * (0.55 + 0.55 * (-2.0 - hang.w)), berry) * lit(texture2D(net2, onNet(at.xz)), at.xyz + p); vec4 e = viewMatrix * vec4(at.xyz + p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); shrubs.frustumCulled = false; shrubs.name = 'outdoor-shrubs'; shrubs.renderOrder = 0.31; group.add(shrubs);
   // Flowers, in small groups beside the paths: hellebores in the snow, asters in autumn. The same plant in other colours.
   const fa = [], fo = []; for (const [x0, z0, far, n] of PLACES.flowers) for (let i = 0; i < n; i++) { const t = i * 2.4 + rnd(), k = far * Math.sqrt((i + 0.4) / n), x = x0 + k * Math.cos(t), z = z0 + k * Math.sin(t); if (land.trail(x, z, 3).d < 0.75 || land.shore(x, z, 2).d < 0.3 || clear(x, z, 0.2)) continue; fa.push(x, ground.top(x, z) - 0.02, z, rnd() * 6.283); fo.push(0.8 + 0.5 * rnd(), rnd(), 0, 0); }
   const bloom = flower(), blossom = v3(), blossom2 = v3(), heart = v3(), green = v3(), bg = instanced(bloom, fa.length / 4, { at: fa, own: fo }); bg.setAttribute('part', new THREE.Float32BufferAttribute(bloom.part, 1));
   const flowers = new THREE.Mesh(bg, new THREE.ShaderMaterial({ ...flat(), uniforms: { ...given(scene), ...picture, blossom, blossom2, heart, green },
     vertexShader: `attribute vec4 at, own; attribute float h, part; uniform vec3 blossom, blossom2, heart, green; varying vec3 vC; varying float far; ${WIND} ${GIVE} ${LAND} ${LIT}
       void main(){ float c = cos(at.w), z = sin(at.w); vec3 p = at.xyz + bend(vec3(c * position.x + z * position.z, position.y, c * position.z - z * position.x) * own.x * smoothstep(0.35, 0.8, distance(cameraPosition.xz, at.xz)), give(at.xyz, 0.15) * 0.6, h);
-        vec3 petal = mix(blossom, blossom2, own.y); float k = fract(part); vC = part < 1.0 ? green * (0.55 + 0.9 * k) : part < 2.0 ? petal * (0.62 + 0.42 * k) : heart; vC *= lit(texture2D(net2, onNet(at.xz))); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); flowers.frustumCulled = false; flowers.name = 'outdoor-flowers'; flowers.renderOrder = 0.32; group.add(flowers);
+        vec3 petal = mix(blossom, blossom2, own.y); float k = fract(part); vC = part < 1.0 ? green * (0.55 + 0.9 * k) : part < 2.0 ? petal * (0.62 + 0.42 * k) : heart; vC *= lit(texture2D(net2, onNet(at.xz)), p); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); flowers.frustumCulled = false; flowers.name = 'outdoor-flowers'; flowers.renderOrder = 0.32; group.add(flowers);
   const cells = new Map(), key = (x, z) => Math.floor(x / 2) + ',' + Math.floor(z / 2); spots.forEach((s, i) => { const k = key(s.x, s.z); cells.has(k) ? cells.get(k).push(i) : cells.set(k, [i]); });
 
   // Any part of the tufts is spread evenly, because their order is shuffled: fewer of them is thinner grass everywhere.
