@@ -20,6 +20,8 @@ import { createSnowLight, createSnowMaterial } from './light.js';
 import { createLook } from './look.js';
 import { createTrail } from './trail.js';
 import { createPuff } from './puff.js';
+import { createField } from './field.js';
+import { createHills } from './hills.js';
 
 // 可以改：LONG 是每個動作幾秒：make 捏、lift 抱起、down 放下、stack 疊、toss 丟。
 export const LONG = { make: 1.25, lift: 0.95, down: 0.75, stack: 0.8, toss: 0.62 };
@@ -29,7 +31,7 @@ const GRIP = 0.42, BEND = 52, FREE = 0.42, NEAR = 0.95, THROW = 14, LOOSE = 0.2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), glide = (t, a, b) => smooth(t, a, b);
 
 export function createSnow({ scene, house, drawn, flakes, world, player, rest, motion, heard = () => {}, others = function* () {}, tip = () => {}, free = () => true, own = () => false, store }) {
-  const light = createSnowLight(drawn, house.land), look = createLook({ light, material: createSnowMaterial() }), trail = createTrail(), puff = createPuff(flakes); scene.add(look.group, trail.mesh, puff.mesh);
+  const light = createSnowLight(drawn, house.land), stuff = createSnowMaterial(), look = createLook({ light, material: stuff }), field = createField({ ground: snowTop }), hills = createHills({ field, light, material: stuff }), trail = createTrail(), puff = createPuff(flakes); scene.add(look.group, hills.group, trail.mesh, puff.mesh);
   let now = null, last = { x: player.x, z: player.z }, down = false, creak = 0, linked = null; const told = new Set(), once = (id, ...text) => { if (!told.has(id)) { told.add(id); tip(...text); } };
   const balls = createBalls({ world, store, told(what, b, at, hit) {
     if (what === 'splat') { puff.burst(at, b.r, b.v); heard('splat', at); if (hit && hit !== 'thing') for (const who of others()) if (who.id === hit) { const a = who.acts?.(); if (a && !a.busy) a.play('laugh'); } }
@@ -170,13 +172,13 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
     if (balls.room()) can.push(item('make', '捏雪球', 'snow', ahead(2.3), DO.make)); return can;
   }
   return {
-    balls, look, trail, puff, offers, tap, step, leave, light, get doing() { return now?.kind ?? null; }, get busy() { return !!now; },
+    balls, field, hills, look, trail, puff, offers, tap, step, leave, light, get doing() { return now?.kind ?? null; }, get busy() { return !!now; },
     // Where the hand goes for something of a snowman.
     handOn(m) { const top = m.worn < 2 || m.worn === 4 ? m.balls.at(-1) : m.balls.at(-2), a = m.worn ? m.facing : Math.atan2(player.x - top.x, player.z - top.z); return [top.x + Math.sin(a) * top.r, top.y, top.z + Math.cos(a) * top.r]; },
     pace(run) { if (!now) return undefined; const { kind, b } = now; if (kind === 'push') return (PUSH[0] + (PUSH[1] - PUSH[0]) * smooth(b.r, 0.1, BIG)) * (run ? 1.35 : 1); if (kind === 'hold') return b.r > TOSS ? (run ? 2.6 : 1.7) : undefined; return kind === 'toss' ? 1.4 : 0.35; },
     get any() { return balls.list.length > 0 || trail.many > 0; },
     clear() { if (now) rest0(); trail.clear(); balls.clear(); },
-    after(dt, fallen = 0) { trail.fall(fallen); look.update(balls, dt, b => balls.held === b || balls.flying.includes(b) ? -9 : snowTop(b.x, b.z)); },
+    after(dt, fallen = 0) { trail.fall(fallen); hills.step(dt); look.update(balls, dt, b => balls.held === b || balls.flying.includes(b) ? -9 : snowTop(b.x, b.z)); },
     // For the shadows on the ground (src/grounded.js).
     *shadows() { for (const b of balls.list) { if (b.man && b !== b.man.balls[0]) continue; const y = onSnow(b.x, b.z) ? snowTop(b.x, b.z) : player.y, up = Math.max(0, b.y - b.r - y); yield { spot: [b.x, y, b.z], wide: b.r * 1.55 + 0.15 * up, dark: 0.8 / (1 + 4 * up) }; } },
   };

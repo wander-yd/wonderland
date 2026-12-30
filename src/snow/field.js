@@ -4,7 +4,7 @@
 // It lies on the drawn ground and only comes out where something was heaped, so a place nobody touched costs nothing.
 //
 //   const field = createField({ ground })     ground(x, z): how high the snow there is by itself
-//   field.heap(x, z), field.dig(x, y, z), field.pat(x, y, z)     one stroke of the shovel each, in metres of the house. true when something changed
+//   field.heap(x, z), field.dig(x, y, z, within), field.pat(x, y, z)     one stroke of the shovel each, in metres of the house. true when something changed
 //   field.top(x, z, under)     how high the snow is there, the highest below `under`
 //   field.meet(o, d)           where a look from o in direction d meets the snow, or null
 //   field.mesh(id)             one block of the grid as triangles { pos, idx, nor, rough }
@@ -15,11 +15,13 @@
 import { clamp, smooth } from '../maths.js';
 
 // 可以改：PLACE 是可以堆雪的地方：從哪裏開始（x、z）、多寬、多深、最高堆多高（公尺）。
-export const PLACE = { x: 9, z: 19.5, w: 9, d: 9, h: 3 };
+export const PLACE = { x: 10.5, z: 12.9, w: 9.5, d: 6.5, h: 3.4 };
 // 可以改：一鏟雪堆多高（RISE）、雪堆的坡多陡（SLOPE）、挖一下挖多大（BITE，半徑）、拍一下拍多大（PALM，半徑）。單位是公尺。
-export const RISE = 0.17, SLOPE = 0.80, BITE = 0.36, PALM = 0.62;
+export const RISE = 0.24, SLOPE = 1.15, BITE = 0.36, PALM = 0.62;
+// 可以改：從旁邊或裏面挖的時候，頭上至少留多厚的雪（公尺），這樣屋頂不會破。
+export const ROOF = 0.3;
 export const CELL = 0.125, FLOOR = 0.05;                                 // FLOOR: so much snow is always left over the ground, so that the floor of a hut has its own light
-const LIM = 4, Q = 127 / LIM, B = 16, LOW = 0.25, UNDER = 0.07;           // LIM: how many cells the numbers reach. LOW: how far the grid goes below y = 0. UNDER: untouched snow lies so far below the drawn ground
+const LIM = 4, Q = 127 / LIM, B = 16, WIDE = 0.8, LOW = 0.25, UNDER = 0.07;           // LIM: how many cells the numbers reach. WIDE: how far round a shovelful spreads. LOW: how far the grid goes below y = 0. UNDER: untouched snow lies so far below the drawn ground
 const COL = 2;                                                           // a column that stands in the way is so many cells wide
 
 export function createField({ ground, place = PLACE }) {
@@ -49,28 +51,42 @@ export function createField({ ground, place = PLACE }) {
     if (x < X0 || z < Z0 || x > X0 + place.w || z > Z0 + place.d) return -9; let was = -LIM;
     for (let y = Math.min(under, Y0 + (Y - 1) * CELL - 0.001); y > Y0; y -= CELL) { const v = value(x, y, z); if (v > 0 && was <= 0) { return Math.min(under, y + CELL * v / (v - was || 1)); } was = v; } return -9;
   }
+  const topping = () => { const known = new Map(); return (n, a, e) => { let t = known.get(n); if (t === undefined) known.set(n, t = top(a, e)); return t; }; };      // the height of a column before a stroke, looked up once
   const lumps = (x, y, z) => 0.5 * Math.sin(x * 21 + 2 * Math.sin(z * 13)) * Math.sin(z * 19 + 1.7 * Math.sin(y * 15 + x * 7)) + 0.5 * Math.sin(y * 27 + x * 9 + z * 11);
+  // Every number becomes the middle of its neighbours. firm: how much of the roughness goes.
+  function soften(x, y, z, r, much, firm = 0) {
+    const old = V.slice(), T = X * Z; return each(x, y, z, r, (o, a, b, c, n, i, j, k) => {
+      const w = 1 - Math.hypot(a - x, b - y, c - z) / r; if (w <= 0 || !i || !j || !k || i === X - 1 || j === Y - 1 || k === Z - 1) return o; rough[n] = Math.round(rough[n] * (1 - Math.min(1, w * 1.6) * firm)); let t = 0;
+      for (let q = -T; q <= T; q += T) for (let v = -X; v <= X; v += X) t += old[n + q + v - 1] + old[n + q + v] + old[n + q + v + 1]; return Math.max(o + (t / 27 / Q - o) * Math.min(1, w * much), Math.min(o, (base[i + X * k] + FLOOR - b) / CELL)); });
+  }
+  // What hangs in the air and touches nothing falls to dust.
+  const seen = new Uint8Array(V.length), heap = new Int32Array(V.length);
+  function fall() {
+    const T = X * Z; seen.fill(0); let many = 0; for (let n = 0; n < T; n++) if (V[n] > 0) { seen[n] = 1; heap[many++] = n; }
+    const go = m => { if (V[m] > 0 && !seen[m]) { seen[m] = 1; heap[many++] = m; } }; while (many) { const n = heap[--many], i = n % X, k = Math.floor(n / X) % Z; if (i) go(n - 1); if (i < X - 1) go(n + 1); if (k) go(n - X); if (k < Z - 1) go(n + X); if (n >= T) go(n - T); if (n < V.length - T) go(n + T); }
+    for (let n = T; n < V.length; n++) if (V[n] > 0 && !seen[n]) { V[n] = set(-1); const j = Math.floor(n / T), k = Math.floor(n / X) % Z, i = n % X; mark(i, i, j, j, k, k); }
+  }
   const it = {
     V, touched, place, stamp: 0, empty: true, value, top, inside, clear,
-    // A shovelful: a cone with the slope that loose snow keeps, a little higher than what is there. Thrown on a slope it lands lower down, as snow does.
+    // A shovelful: everything round the spot rises a little, and what is too steep fills up to the slope that loose snow keeps.
     heap(x, z, high = RISE) {
-      if (!inside(x, z)) return false; const own = Math.max(top(x, z), ground(x, z)), y = Math.min(LID, own + high), c = 1 / Math.hypot(1, SLOPE), foot = Math.min(ground(x, z), own) - 0.1, wide = (y - foot) / SLOPE + 0.2;
-      return each(x, (y + foot) / 2, z, wide, (o, a, b, e, n) => { const cone = (y - b - Math.hypot(a - x, e - z) * SLOPE) * c / CELL + 0.30 * lumps(a, b, e); if (cone > o - 0.5) rough[n] = 255; return blend(o, Math.min(cone, edge(a, e) / CELL), 1.5); }, (y - foot) / 2 + 0.2);
+      if (!inside(x, z)) return false; const own = Math.max(top(x, z), ground(x, z)), y = Math.min(LID, own + high), c = 1 / Math.hypot(1, SLOPE), foot = Math.min(ground(x, z), own) - 0.1, wide = Math.max((y - foot) / SLOPE + 0.2, WIDE), tops = topping();
+      return each(x, (y + foot) / 2, z, wide, (o, a, b, e, n, i, j, k) => { const r = Math.hypot(a - x, e - z), was = Math.max(tops(i + X * k, a, e), base[i + X * k]), up = Math.min(LID, was + high * Math.max(0, 1 - (r / WIDE) ** 2) ** 1.5) - b, cone = Math.max((y - b - r * SLOPE) * c, r < WIDE && b > was - 0.1 ? up * 0.75 : -1) / CELL + 0.30 * lumps(a, b, e); if (cone > o - 0.5) rough[n] = 255; return blend(o, Math.min(cone, edge(a, e) / CELL), 1); }, (y - foot) / 2 + 0.3);
     },
-    // Takes a ball of snow away, but never the ground.
-    dig(x, y, z, r = BITE) {
-      return each(x, y, z, r + 0.35, (o, a, b, e, n, i, j, k) => { const ball = (r - Math.hypot(a - x, b - y, e - z)) / CELL, left = Math.min(o, (base[i + X * k] + FLOOR - b) / CELL), v = -blend(-o, ball, 1.2); if (ball > -1) rough[n] = Math.min(rough[n], 120); return Math.max(v, left); });
+    // Takes a ball of snow away, but never the ground. within: whoever digs stands inside, then a shell is left between them and the air outside. Without it the stroke goes through, and makes a door or a window.
+    dig(x, y, z, within = false, r = BITE) {
+      const tops = topping(), high = (i, k) => { const p = clamp(i, 0, X - 1), q = clamp(k, 0, Z - 1); return Math.max(tops(p + X * q, X0 + p * CELL, Z0 + q * CELL), base[p + X * q]); };
+      const shell = (b, i, k) => (high(i, k) - b) / Math.hypot(1, (high(i + 1, k) - high(i - 1, k)) / 2 / CELL, (high(i, k + 1) - high(i, k - 1)) / 2 / CELL);      // how far it is to the air outside, as if the slope went on straight
+      const bite = (r, keep) => each(x, y, z, r + 0.35, (o, a, b, e, n, i, j, k) => { const ball = (r - Math.hypot(a - x, b - y, e - z)) / CELL; if (ball < -2) return o; const left = Math.min(o, Math.max((base[i + X * k] + FLOOR - b) / CELL, keep ? (ROOF - shell(b, i, k)) / CELL : -LIM)); if (ball > -1) rough[n] = Math.min(rough[n], 120); return Math.max(-blend(-o, ball, 1.2), left); });
+      const any = bite(r, within); if (any) { if (!within) soften(x, y, z, r + 0.2, 0.5); fall(); } return any;
     },
-    pat(x, y, z, r = PALM) {
-      const old = V.slice(), T = X * Z; return each(x, y, z, r, (o, a, b, c, n, i, j, k) => {
-        const w = 1 - Math.hypot(a - x, b - y, c - z) / r; if (w <= 0 || !i || !j || !k || i === X - 1 || j === Y - 1 || k === Z - 1) return o; rough[n] = Math.round(rough[n] * (1 - Math.min(1, w * 1.6) * 0.6)); let t = 0;
-        for (let q = -T; q <= T; q += T) for (let v = -X; v <= X; v += X) t += old[n + q + v - 1] + old[n + q + v] + old[n + q + v + 1]; const m = t / 27 / Q, flat = o + (m - o) * Math.min(1, w * 2); return Math.max(flat, Math.min(o, (base[i + X * k] + FLOOR - b) / CELL)); });
-    },
+    // The flat of the shovel: smooth and firm.
+    pat(x, y, z, r = PALM) { return soften(x, y, z, r, 2, 0.6); },
     meet([x, y, z], [dx, dy, dz], far = 9) { let was = -LIM; for (let s = 0; s < far; s += 0.06) { const v = value(x + dx * s, y + dy * s, z + dz * s); if (v > 0 && was <= 0 && s) { const t = s - 0.06 * v / (v - was); return { at: [x + dx * t, y + dy * t, z + dz * t], far: t }; } was = v; } return null; },
     // Looks up and to the sides through the numbers. n: the way the surface faces.
     open(x, y, z, [nx, ny, nz]) {
       let sum = 0, all = 0; for (const [a, b, c, w] of WAYS) { const lean = a * nx + b * ny + c * nz; let dx = a, dy = b, dz = c; if (lean < 0) { dx -= 1.6 * lean * nx; dy -= 1.6 * lean * ny; dz -= 1.6 * lean * nz; } let free = 1; all += w; if (dy < 0.05) { sum += 0; continue; }
-        for (const s of [0.22, 0.45, 0.8, 1.3, 2]) free = Math.min(free, clamp(0.5 - 0.7 * value(x + nx * 0.08 + dx * s, y + ny * 0.08 + dy * s, z + nz * 0.08 + dz * s))); sum += free * w; }
+        for (const s of STEPS) { const v = value(x + nx * 0.1 + dx * s, y + ny * 0.1 + dy * s, z + nz * 0.1 + dz * s); free = Math.min(free, clamp(0.5 - 0.9 * v)); if (!free || v < -3.9 && s > 1) break; } sum += free * w; }
       return sum / all;
     },
     // What stands in the way: columns, joined where neighbours are alike. The highest of a slope is left out, so that one can walk up what isn't steep.
@@ -118,5 +134,6 @@ export function createField({ ground, place = PLACE }) {
   };
   const mark3 = new Int32Array((B + 1) ** 3); clear(); touched.clear(); return it;
 }
+const STEPS = [0.1, 0.19, 0.28, 0.37, 0.46, 0.55, 0.65, 0.75, 0.85, 0.96, 1.08, 1.2, 1.35, 1.5, 1.65, 1.8, 2];
 // Up, and leaning over all round, with how much each counts.
 const WAYS = [[0, 1, 0, 1.4], ...[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 + 0.3; return [Math.cos(a) * 0.75, 0.66, Math.sin(a) * 0.75, 1]; })];

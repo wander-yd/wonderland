@@ -4,7 +4,7 @@
 //
 //   const light = createSnowLight(group, land)    group: the drawn house. land: which corners of its snow are the ground (house.js)
 //   light.at(x, z)       { key, base: [r, g, b, fire], day: [sky, morning, noon], lamp: [x, z] }    base and day as amounts, lamp: which way it gets lighter, 0 to 1 long
-//   light.lay(geometry, matrix, at, near)    writes the attributes `light` and `day` of a mesh. near(x, y, z): what stands close leaves of the sky, 0 to 1
+//   light.lay(geometry, matrix, at, near)    writes the attributes `light` and `day` of a mesh. here may also be a function of x and z. near(x, y, z, i): what stands close leaves of the sky, 0 to 1
 //   createSnowMaterial()       the snow itself. Corners need position, normal, color, light, day and grain (0 smooth, 1 rough)
 import * as THREE from 'three';
 import { lit } from '../materials.js';
@@ -29,11 +29,12 @@ export function createSnowLight(group, land) {
       const gx = (lum(x + far, z) - lum(x - far, z)) / one, gz = (lum(x, z + far) - lum(x, z - far)) / one, g = Math.hypot(gx, gz), k = g > 1e-4 ? Math.min(1, g * 1.6) / g : 0;
       return { base, day, lamp: [gx * k, gz * k], key: [...base, ...day].map(v => v.toFixed(3)).join() };
     },
-    lay(g, matrix, { base, day, lamp }, near = null) {
+    lay(g, matrix, here, near = null) {
       const { position, normal, light, day: days } = g.attributes; turned.getNormalMatrix(matrix);
       for (let i = 0; i < position.count; i++) {
         p.fromBufferAttribute(position, i).applyMatrix4(matrix); n.fromBufferAttribute(normal, i).applyMatrix3(turned).normalize();
-        const up = UNDER + (1 - UNDER) * (0.5 + 0.5 * n.y) ** 0.85, open = near ? near(p.x, p.y, p.z) : 1, side = 1 + SIDE * (n.x * lamp[0] + n.z * lamp[1]), dark = 1 - up * open;
+        const { base, day, lamp } = typeof here === 'function' ? here(p.x, p.z) : here;
+        const up = UNDER + (1 - UNDER) * (0.5 + 0.5 * n.y) ** 0.85, open = near ? near(p.x, p.y, p.z, i) : 1, side = 1 + SIDE * (n.x * lamp[0] + n.z * lamp[1]), dark = 1 - up * open;
         for (let k = 0; k < 3; k++) light.array[i * 4 + k] = root(base[k] * up * open * Math.max(0.25, side) * (1 + (COOL[k] - 1) * dark) / RANGE); light.array[i * 4 + 3] = root(base[3] * open * Math.max(0, 0.5 + 0.5 * side - 0.5 * n.y * n.y) / RANGE);
         days.array[i * 4] = root(day[0] * up * open / FULL); ['morning', 'noon'].forEach((t, k) => { const s = SUNS[t]; days.array[i * 4 + k + 1] = root(day[k + 1] * clamp((n.x * s[0] + n.y * s[1] + n.z * s[2]) / s[1], 0, 1.7) * open / FULL); });
       }

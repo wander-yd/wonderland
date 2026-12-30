@@ -1,0 +1,36 @@
+// 把堆出來的雪畫出來：雪堆、雪屋的牆，和裏面比較暗的光。
+// Draws the snow of src/snow/field.js, block by block, with the light of the ground round it and what the snow itself leaves of the sky.
+//
+//   const hills = createHills({ field, light, material });  hills.group goes into the scene
+//   hills.step(dt)      once a picture: draws again what a stroke changed, and a little of the light round it
+import * as THREE from 'three';
+import { SNOW } from './light.js';
+import { clamp } from '../maths.js';
+
+// 可以改：BRIGHT 是堆起來的雪比旁邊的雪地亮多少倍，INSIDE 是完全看不到天空的地方還剩多少光。
+const BRIGHT = 1.5, INSIDE = 0.28;
+const AGAIN = 0.5, GRID = 0.75;                                          // seconds between two looks at whether a lamp was switched; metres between two readings of the ground's light
+
+export function createHills({ field, light, material }) {
+  const group = new THREE.Group(), blocks = new Map(), dim = new Set(), still = new THREE.Matrix4(), { place } = field; group.name = 'snow-hills'; let late = 0, key = '', map = null;
+  const W = Math.round(place.w / GRID) + 1, D = Math.round(place.d / GRID) + 1;
+  // The light of the ground on a coarse grid, so that a corner needn't look for its own.
+  function read() { map = []; let k = ''; for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) { const a = light.at(place.x + i * GRID, place.z + j * GRID); map.push([...a.base, ...a.day, ...a.lamp]); k += a.key; } const changed = k !== key; key = k; return changed; }
+  function here(x, z) {
+    const u = clamp((x - place.x) / GRID, 0, W - 1.001), v = clamp((z - place.z) / GRID, 0, D - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, n = i + W * j, p = map[n], q = map[n + 1], r = map[n + W], s = map[n + W + 1], o = p.map((c, k) => (c * (1 - a) + q[k] * a) * (1 - b) + (r[k] * (1 - a) + s[k] * a) * b); return { base: o.slice(0, 4), day: o.slice(4, 7), lamp: o.slice(7) };
+  }
+  function shine(id) { const o = blocks.get(id); if (!o) return; const nor = o.geometry.attributes.normal.array; light.lay(o.geometry, still, here, (x, y, z, i) => INSIDE + (1 - INSIDE) * field.open(x, y, z, [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]])); }
+  function build(id) {
+    const m = field.mesh(id), was = blocks.get(id); if (was) { group.remove(was); was.geometry.dispose(); blocks.delete(id); } if (!m || !m.idx.length) return;
+    const g = new THREE.BufferGeometry(), n = m.pos.length / 3, F = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', F(m.pos, 3)); g.setAttribute('normal', F(m.nor, 3)); g.setAttribute('grain', F(m.rough, 1)); g.setIndex(m.idx);
+    const col = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) col[i] = SNOW[i % 3] * BRIGHT; g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const o = new THREE.Mesh(light.ready(g), material); o.matrixAutoUpdate = false; o.userData.noHint = true; group.add(o); blocks.set(id, o);
+  }
+  return {
+    group, blocks,
+    step(dt, all = false) {
+      if (!map) read(); if (field.touched.size) { const now = [...field.touched]; field.touched.clear(); for (const id of now) { build(id); shine(id); } for (const id of blocks.keys()) if (!now.includes(id)) dim.add(id); }
+      if ((late -= dt) < 0 && blocks.size) { late = AGAIN; if (read()) for (const id of blocks.keys()) dim.add(id); }
+      for (const id of dim) { dim.delete(id); shine(id); if (!all) break; }
+    },
+  };
+}
