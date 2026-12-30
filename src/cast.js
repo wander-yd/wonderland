@@ -3,7 +3,8 @@
 //
 //   cast.add({ id, zh, eye, home, place })         someone who lives here. home: a promise of { away(on), spot(), play(dt, now) }
 //   cast.add({ id, zh, load: async () => figure })  a guest, only here while played. figure: { group, motion, update(dt, player, rest, felt, eye), detail(level), eye }
-//   await cast.play(id), cast.remove(id), cast.who
+//   cast.add({ id, zh, eye, come: async () => home })  a new person: only here while played too, but with a home like those who live here (src/maker/newcomers.js)
+//   await cast.play(id), cast.remove(id), cast.rename(id, zh), cast.who
 //   cast.house = { take(id), stay(id, was) }        who lives here by themselves (src/life): then nobody moves when you change over
 //
 // flies: gets about like Lumo, through the air and on the floor (src/lumo/fly.js).
@@ -13,7 +14,7 @@ import { seats } from './layout.js';
 import { createFlight } from './lumo/fly.js';
 import { read, write } from './kept.js';
 
-const FIRST = 'wander';
+const FIRST = 'wander', visits = p => !!(p.load || p.come);
 export function createCast({ world, player, camera, rest, scene, quality, wish = null, fade = async f => f(), stepped = () => {}, changed = () => {} }) {
   const people = new Map(); let who = FIRST, asked = wish, busy = false, aside = null;
   asked ??= read('who');
@@ -38,29 +39,30 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
     figure.group.visible = false; scene.add(figure.group); figure.motion?.onStep?.(() => stepped()); quality.follow(level => figure.detail?.(level));
     return { figure, get motion() { return figure.motion; }, away() { figure.group.visible = false; }, spot: () => null, play(dt, { seen, felt, eye }) { figure.update(dt, player, rest, felt, eye); figure.group.visible = seen; }, gone() { scene.remove(figure.group); } };
   }
-  const arrive = p => p.ready ??= (p.load ? p.load().then(f => guest(p, f)) : p.home).then(h => { p.here = h; p.id === who ? h.away(true) : h.away(false); changed(); return h; });
+  const arrive = p => p.ready ??= (p.load ? p.load().then(f => guest(p, f)) : p.come ? p.come() : p.home).then(h => { p.here = h; p.id === who ? h.away(true) : h.away(false); changed(); return h; });
 
   const cast = {
     get who() { return who; }, get now() { return people.get(who); }, list: () => [...people.values()],
     add(p) {
       people.set(p.id, p = { ...p, get body() { const h = this.here; return h?.figure?.group ?? h?.group ?? null; } });   // body: what is drawn of them
-      if (p.id === asked && !p.load) { const was = people.get(who); who = p.id; asked = null; if (was && was !== p) back(was); stand(p); }
+      if (p.id === asked && !visits(p)) { const was = people.get(who); who = p.id; asked = null; if (was && was !== p) back(was); stand(p); }
       if (p.id === who) p.place?.free();
-      if (!p.load) arrive(p).catch(e => { console.warn(`${p.id} stayed away:`, e); p.lost = true; p.place?.free(); if (who === p.id && who !== FIRST) cast.play(FIRST); });
+      if (!visits(p)) arrive(p).catch(e => { console.warn(`${p.id} stayed away:`, e); p.lost = true; p.place?.free(); if (who === p.id && who !== FIRST) cast.play(FIRST); });
       changed(); return p;
     },
-    async remove(id) { const p = people.get(id); if (!p || !p.load) return; if (who === id) await cast.play(FIRST); people.delete(id); p.here?.gone?.(); changed(); },
+    async remove(id) { const p = people.get(id); if (!p || !visits(p)) return; if (who === id) await cast.play(FIRST); if (who === id) return; people.delete(id); p.here?.gone?.(); changed(); },
+    rename(id, zh) { const p = people.get(id); if (p) { p.zh = zh; changed(); } },
     house: null,
     // Become someone else, where they are now, sitting or lying if they are. The one you were stays where you leave them, and goes on by themselves.
     async play(id) {
       const p = people.get(id); if (!p || busy || id === who) return false; busy = true;
       try {
-        await arrive(p).catch(e => { if (p.load) p.ready = null; throw e; });
+        await arrive(p).catch(e => { if (visits(p)) p.ready = null; throw e; });
         await fade(() => {
           // How you leave the one you were: in a seat, or on their feet. In their own seat they are at home.
           const was = people.get(who), { house } = cast, { seat, share, from } = rest, up = rest.up, { stance, crouch, prone } = player.moves, left = { x: player.x, y: player.y, z: player.z, facing: player.facing, stance, crouch, prone, rest: seat && { seat, share, from: { ...from }, up } };
           const home = !!seat && !up && (seat === was?.place?.seat || !!seat.own), now = house?.take(id) ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
-          who = id; leave(p); const stays = !!was && !home && !was.load && !!was.here && !!house?.stay(was.id, left); if (was) { if (stays) { was.place?.keep(); was.place?.empty(true); } else back(was); }
+          who = id; leave(p); const stays = !!was && !home && !visits(was) && !!was.here && !!house?.stay(was.id, left); if (was) { if (stays) { was.place?.keep(); was.place?.empty(true); } else back(was); }
           // And where the new one is.
           const seated = now?.rest ?? (now?.own ? { seat: p.place?.seat ?? seats.find(s => s.own), ...now.own, from: roomFor(spot) ?? spot } : null);
           if (seated?.seat) { stand(p); rest.take(seated.seat, seated.from, seated.share, seated.up); keep(id); return; }
