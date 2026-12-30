@@ -19,8 +19,11 @@ press() { local at i; for i in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/
 
 adb install "$1"; adb shell appops set $app SYSTEM_ALERT_WINDOW allow; adb shell pm grant $app android.permission.POST_NOTIFICATIONS; adb shell am start -W -n $app/.TrialActivity; sleep 3; picture trial-page "$2"
 press daisy; until_ 'Daisy is out' 90 big daisy; adb forward tcp:9444 "localabstract:webview_devtools_remote_$(adb shell pidof $app | tr -d '\r')"
+# The emulator has no graphics card: one picture takes it about as long as ten take a phone, and with ten a second nothing else gets on. So here she draws one a second.
+slow() { ask "$1" 'Object.defineProperty(desk.mind, "wait", { value: 1000, configurable: true }); "one picture a second"'; }
+slow daisy; ask daisy '(() => { const c = desk.click; desk.click = () => { desk.waved = 1; c(); }; return "listening"; })()'; sleep 5; ask daisy '(() => { const c = document.querySelector("canvas"), g = c.getContext("webgl2"), p = new Uint8Array(4); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); const t = performance.now(); g.clear(g.DEPTH_BUFFER_BIT); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return [c.width, c.height, "an empty round trip", Math.round(performance.now() - t), "ms"].join(" "); })()'
 adb shell input keyevent HOME; sleep 4; read -r l t r b <<< "$(frame daisy)"; echo "Daisy at $l,$t to $r,$b; $(adb shell wm size)"; picture phone "$2"
-adb shell input tap $(((l + r) / 2)) $(((t + b) / 2 + 40)); sleep 1; picture phone-wave "$2"; [ "$(ask daisy 'desk.mind.doing')" = stand ] && ok 'a tap reaches her' || fault 'a tap does not reach her'
+adb shell input tap $(((l + r) / 2)) $(((t + b) / 2 + 40)); waves() { [ "$(ask daisy 'desk.waved')" = 1 ]; }; until_ 'a tap reaches her' 10 waves; sleep 1; picture phone-wave "$2"
 # What Android and the page know about her, for when a picture shows nothing.
 why() {
   adb shell dumpsys window windows | tr -d '\r' | grep -A40 "Window #.*Wonderland $1}" | grep -vE "^ *(m?Insets|mConfig|mFull|mLast)" | head -40 | cut -c1-300
@@ -39,7 +42,7 @@ shown "$@" && ok 'she is to be seen on the screen' || { fault 'nothing to be see
 sleep 4; read -r l t r b <<< "$(frame daisy)"; x=$(((l + r) / 2)); y=$(((t + b) / 2)); adb shell input motionevent DOWN $x $y; for i in 1 2 3 4 5 6; do adb shell input motionevent MOVE $((x - 30 * i)) $((y - 100 * i)); done; up() { read -r _ _ _ b2 <<< "$(frame daisy)"; [ $((b - b2)) -gt 560 ] && [ $((b - b2)) -lt 640 ]; }; until_ 'she follows the finger' 15 up; picture phone-held "$2"; adb shell input motionevent UP $((x - 180)) $((y - 600))
 back() { read -r _ _ _ b3 <<< "$(frame daisy)"; [ $((b3 - b)) -ge -3 ] && [ $((b3 - b)) -le 3 ]; }; until_ 'she falls back' 15 back
 # Beside her the launcher gets the touch: a long press on the empty wallpaper opens its menu, so only the focus is looked at here.
-adb shell am start -W -n $app/.TrialActivity; sleep 2; press lotus; until_ 'Lotus is out too' 90 big lotus; adb shell input keyevent HOME; sleep 5; picture phone-two "$2"
+adb shell am start -W -n $app/.TrialActivity; sleep 2; press lotus; until_ 'Lotus is out too' 90 big lotus; slow lotus; adb shell input keyevent HOME; sleep 5; picture phone-two "$2"
 read -r l t r b <<< "$(frame daisy)"; read -r m _ _ _ <<< "$(frame lotus)"; echo "Daisy $l, Lotus $m"; [ $((l > m ? l - m : m - l)) -gt 100 ] && ok 'side by side' || fault 'one inside the other'
 # What it costs, without a graphics card.
 adb shell dumpsys meminfo $app | grep -E "TOTAL PSS" ; adb shell dumpsys meminfo | grep -iE "webview.*(sandboxed|render)|pettrial" | head -4; ask daisy 'desk.mind.doing'

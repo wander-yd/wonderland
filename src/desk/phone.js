@@ -30,7 +30,7 @@ globalThis.desk = {
     try {
       pet = await createPet({ canvas, scale, mind, wide: WIDE, tall: TALL }); canvas.style.width = pet.w / devicePixelRatio + 'px'; canvas.style.height = pet.h / devicePixelRatio + 'px';
       canvas.addEventListener('webglcontextlost', () => { asleep = true; }); canvas.addEventListener('webglcontextrestored', () => location.reload());
-      phone.ready(pet.w, pet.h); last = count.from = performance.now(); next();
+      await pet.warm(); phone.ready(pet.w, pet.h); last = count.from = performance.now(); next();
     } catch (e) { phone.failed(String(e?.message ?? e)); }
   },
   click() { mind.click(); wake(); }, hold(x, y) { mind.hold(x, y); wake(); }, drop() { mind.drop(); wake(); }, others(list) { mind.others = list; },

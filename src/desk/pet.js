@@ -54,6 +54,8 @@ export async function createPet({ canvas, scale, mind = createMind(), wide = WID
     },
     // The feet are lifted while they hang in the air, so the picture comes down by as much.
     draw() { cam.position.set(player.x, player.y, 7); cam.updateMatrixWorld(); renderer.render(scene, cam); },
+    // Gets the graphics card ready before the first picture, without holding up the app meanwhile.
+    warm: () => { cam.position.set(player.x, player.y, 7); return renderer.compileAsync(scene, cam); },
     corner: () => [Math.round(mind.x - w / 2), Math.round(mind.y + LOW * scale - h)],
     renderer, gl,
   };
