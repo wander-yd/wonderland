@@ -36,7 +36,7 @@ function triangles(sets, skip) {
 async function* places() {
   yield { label: 'house', world, sets: house, own: house, seats };
   for (const [at, room] of LOOKS) for (const id of (await import(`../src/${at}/styles.js`)).styles.map(s => s.id)) {
-    const look = await import(`../src/${at}/${id}.js`), own = [shapesOf(look).groups], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces] }; wear(here, look);
+    const look = await import(`../src/${at}/${id}.js`), own = [shapesOf(look).groups], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
     yield { label: `${at}/${id}`, room, world: here, own, sets: [...house, ...own], seats: upstairs(look.seats) };
   }
 }
@@ -81,10 +81,14 @@ async function stairs(P) {
 }
 
 async function stand(P, { step = 0.24 } = {}) {
-  const her = await make(P, () => 0), seen = new Set(), out = {}, worst = []; her.place(0, 0, 0, 0); for (let i = 0; i < 90; i++) her.update(1 / 60);
-  const body = points(her, 220).filter(p => { const k = [p.x, p.y, p.z].map(v => Math.round(v / 0.035)).join() + p.part; return p.y > 0.12 && !seen.has(k) && seen.add(k); });      // shoes on the floor are the other check's
+  const floor = { y: 0, near: () => null }, ground = Object.assign(() => floor.y, { near: (...a) => floor.near(...a) }), her = await make(P, ground), seen = new Set(), keep = new Set(), out = {}, worst = []; her.place(0, 0, 0, 0); for (let i = 0; i < 90; i++) her.update(1 / 60);
+  const body = points(her, 220).filter((p, i) => { const k = [p.x, p.y, p.z].map(v => Math.round(v / 0.035)).join() + p.part; return p.y > 0.12 && !seen.has(k) && seen.add(k) && keep.add(i); });      // shoes on the floor are the other check's
   for await (const place of places()) {
-    const inside = solidOf(triangles(place.own, GROUND)), player = createPlayer(place.world), found = { spots: 0, bad: 0, none: 0, wide: 0, low: 0 }, by = new Map();
+    const inside = solidOf(triangles(place.own, GROUND)), player = createPlayer(place.world), found = { spots: 0, bad: 0, none: 0, wide: 0, low: 0 }, by = new Map(), { near } = groundOf(place.world);
+    // Where the pose for an empty room touches something they are looked at again as they stand there really: a wide body steps aside and arms give way.
+    const real = (x, y, z, facing) => {
+      const p = createPlayer(place.world, { x, y, z, facing }); p.girth = her.motion.guard.girth; for (let i = 0; i < 40; i++) p.update(1 / 30, 0, 0, false); floor.y = p.y; floor.near = near; her.place(p.x, p.y, p.z, facing); for (let i = 0; i < 24; i++) her.update(1 / 30); const l = points(her, 220).filter((_, i) => keep.has(i)); floor.near = () => null; return { l, y: p.y };
+    };
     const why = (x, y, z, feet) => { let c = 'none'; for (const b of place.world.solids) if (x > b.x0 - 0.05 && x < b.x1 + 0.05 && y > b.y0 - 0.05 && y < b.y1 + 0.05 && z > b.z0 - 0.05 && z < b.z1 + 0.05) { if (b.y1 > reach(feet)) return 'wide'; c = 'low'; } return c; };
     // What one steps on lifts the foot (src/people/ground.js), so a leg below its top is not in it.
     const steps = [...place.world.surfaces, ...place.world.blocks.filter(b => b.kind === 'step').map(b => ({ ...b, y: b.yA }))], lifted = (x, y, z, feet) => steps.some(s => s.y > feet + 0.01 && s.y < feet + 0.36 && y < s.y + 0.03 && x > s.x0 - 0.05 && x < s.x1 + 0.05 && z > s.z0 - 0.05 && z < s.z1 + 0.05);
@@ -94,7 +98,9 @@ async function stand(P, { step = 0.24 } = {}) {
     const every = Math.round(step / 0.12); for (const [i, j, y] of spots.values()) {
       const x = i * 0.12, z = j * 0.12, room = roomAt(x, y + 0.5, z)?.id; if (i % every || j % every || place.room && room !== place.room) continue; const causes = new Set(); found.spots++;
       for (let f = 0; f < 4; f++) {
-        const c = [1, 0, -1, 0][f], s = [0, 1, 0, -1][f], hits = {}; for (const p of body) { const px = x + p.x * c + p.z * s, py = y + p.y, pz = z - p.x * s + p.z * c, r = inside(px, py, pz); if (r && r[0] > 0.015 && !lifted(px, py, pz, y)) (hits[`${p.part} in ${r[1]}, ${why(px, py, pz, y)}`] ??= []).push(r[0]); }
+        const c = [1, 0, -1, 0][f], s = [0, 1, 0, -1][f], touching = (l, y) => { const hits = {}; for (const p of l) { const r = inside(p.x, p.y, p.z); if (r && r[0] > 0.015 && !lifted(p.x, p.y, p.z, y)) (hits[`${p.part} in ${r[1]}, ${why(p.x, p.y, p.z, y)}`] ??= []).push(r[0]); } return hits; };
+        let hits = touching(body.map(p => ({ part: p.part, x: x + p.x * c + p.z * s, y: y + p.y, z: z - p.x * s + p.z * c })), y); if (!Object.values(hits).some(h => h.length >= 3)) continue;
+        { const now = real(x, y, z, f * Math.PI / 2); hits = touching(now.l, now.y); }
         for (const k in hits) if (hits[k].length >= 3) { const id = `${place.label === 'house' ? room : place.label}: ${k}`, o = by.get(id) ?? { n: 0, most: 0 }; causes.add(k.split(', ')[1]); o.n++; if (hits[k].length > o.most) { o.most = hits[k].length; o.at = `${[x, y, z].map(v => v.toFixed(2))} facing ${f * 90}°`; } by.set(id, o); }
       }
       if (causes.size) found.bad++; for (const c of causes) found[c]++;
@@ -105,8 +111,9 @@ async function stand(P, { step = 0.24 } = {}) {
 }
 
 async function sitting(P) {
-  const her = await make(P, groundOf(world)), out = {}, worst = [], turned = new THREE.Quaternion();
+  let real = groundOf(world); const her = await make(P, Object.assign((...a) => real(...a), Object.fromEntries(['wall', 'near', 'soft', 'tread', 'under'].map(k => [k, (...a) => real[k](...a)])))), out = {}, worst = [], turned = new THREE.Quaternion();
   for await (const place of places()) {
+    real = groundOf(place.world);
     const T = triangles(place.sets), seating = createSeating(place.world), count = {};
     for (const s of place.seats) {
       if (s.pad) continue;                                                  // anywhere on it; the seats on it are looked at one by one
@@ -115,7 +122,8 @@ async function sitting(P) {
       const N = around(T, [s.at[0], y + s.h, s.at[1]]), body = points(her, 300), deep = {}; for (const p of body) { const r = N.near(p.x - N.c[0], p.y - N.c[1], p.z - N.c[2], 0.12, () => true); if (r?.d < -0.03) (deep[p.part] ??= []).push(-r.d); }
       const e = { in: 0 }; for (const k in deep) if (deep[k].length >= 3) e.in = Math.max(e.in, +(Math.max(...deep[k]) * 100).toFixed(1));
       if (s.pose !== 'sit' && s.pose !== 'kneel') {
-        const h = her.bones.head; h.getWorldQuaternion(turned); const c = h.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.09, 0).applyQuaternion(turned)), back = new THREE.Vector3(0, 0, -1).applyQuaternion(turned), own = Math.max(...body.filter(p => /^head/.test(p.bone)).map(p => (p.x - c.x) * back.x + (p.y - c.y) * back.y + (p.z - c.z) * back.z)); e.head = +Math.min(100, (look(N, c, back) - own) * 100).toFixed(1);
+        const h = her.bones.head; h.getWorldQuaternion(turned); const c = h.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.09, 0).applyQuaternion(turned)), back = new THREE.Vector3(0, 0, -1).applyQuaternion(turned), own = Math.max(...body.filter(p => /^head/.test(p.bone)).map(p => { const v = new THREE.Vector3(p.x, p.y, p.z).sub(c), far = v.dot(back); return v.addScaledVector(back, -far).length() < 0.08 && far < 0.16 ? far : 0; }));
+        e.head = +Math.min(100, (look(N, c, back) - own) * 100).toFixed(1);
       }
       const id = `${place.label} ${s.zh}`, key = `${id} ${count[id] = (count[id] ?? 0) + 1}`; out[key] = e; worst.push([Math.max(e.in, e.head ?? 0), `${key}: ${e.head === undefined ? '' : `head ${e.head} cm off what is behind it, `}deepest ${e.in} cm${Object.keys(deep).length ? ` (${Object.keys(deep)})` : ''}`]);
     }

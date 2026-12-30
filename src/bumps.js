@@ -18,12 +18,12 @@ const around = points => {
   for (let i = 0; i < points.length; i += 3) { const x = points[i], y = points[i + 1], z = points[i + 2]; if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; if (z < b.z0) b.z0 = z; if (z > b.z1) b.z1 = z; }
   return b;
 };
-// Boxes round the drawn shapes { groups, parts }, as { x0, x1, y0, y1, z0, z1, mat }. matters(box): whether it is worth a closer look.
+// Boxes round the drawn shapes { groups, parts }, as { x0, x1, y0, y1, z0, z1, mat }. matters(box): whether it is worth a closer look, and 'flat' for what only hangs on a wall.
 export function boxesOf({ groups, parts }, matters = () => true) {
   const out = [];
   // corners: numbers in threes. triangles(): the triangles of the shape, as a list of [group, first index].
   function add(corners, mat, triangles, line) {
-    const b = { ...around(corners), line }; if (!matters(b)) return;
+    const b = { ...around(corners), line }, how = matters(b); if (!how) return; if (how === 'flat') return void out.push({ ...b, mat, flat: true });
     const long = b.x1 - b.x0 >= b.z1 - b.z0 ? 'x' : 'z', k = long === 'x' ? 0 : 2, from = b[long + '0'], far = b[long + '1'] - from, on = (v, a) => Math.abs(v - b[a + '0']) < 1e-4 || Math.abs(v - b[a + '1']) < 1e-4;
     let straight = far <= SLICE * 2; if (!straight) { straight = true; for (let i = 0; i < corners.length && straight; i += 3) straight = on(corners[i], 'x') || on(corners[i + 1], 'y') || on(corners[i + 2], 'z'); }
     if (straight) return void out.push({ ...b, mat });              // a box that stands straight has every corner on the outside of the box round it
@@ -33,7 +33,7 @@ export function boxesOf({ groups, parts }, matters = () => true) {
       for (let i = 0; i < m; i++) { const v = d.map((w, j) => g.pos[p + j] + w * i / m); cut[Math.max(0, Math.min(n - 1, Math.floor((v[k] - from) / far * n)))].push(...v); }
     }
     const rows = cut.flatMap((c, i) => c.length ? [{ ...around(c), line, mat, [long + '0']: from + far * i / n, [long + '1']: from + far * (i + 1) / n }] : []);
-    if (rows.length === n && rows.every(s => [...long === 'x' ? 'z' : 'x', 'y'].every(a => Math.abs(s[a + '0'] - b[a + '0']) < OUT && Math.abs(s[a + '1'] - b[a + '1']) < OUT))) out.push({ ...b, mat }); else out.push(...rows.filter(matters));
+    if (rows.length === n && rows.every(s => [...long === 'x' ? 'z' : 'x', 'y'].every(a => Math.abs(s[a + '0'] - b[a + '0']) < OUT && Math.abs(s[a + '1'] - b[a + '1']) < OUT))) out.push({ ...b, mat }); else for (const s of rows) { const how = matters(s); if (how) out.push(how === 'flat' ? { ...s, flat: true } : s); }
   }
   const known = {}, first = {}; for (const m in groups) { known[m] = new Uint8Array(groups[m].pos.length / 3); first[m] = null; }
   const trianglesOf = (mat, from, to) => { const { idx, pos } = groups[mat]; if (!first[mat]) { const f = first[mat] = Array(pos.length / 3); for (let t = 0; t < idx.length; t += 3) (f[idx[t]] ??= []).push(t); } const list = []; for (let i = from; i < to; i++) for (const t of first[mat][i] ?? []) list.push([groups[mat], t]); return list; };
@@ -58,28 +58,30 @@ function onWall(b, walls) {
   for (let i = 0; i < n; i++) { const v = b[long + '0'] + (b[long + '1'] - b[long + '0']) * (n > 1 ? i / (n - 1) : 0.5); if (!near.some(w => v >= w[long + '0'] - FLAT && v <= w[long + '1'] + FLAT && b[across + '0'] >= w[across + '0'] - FLAT && b[across + '1'] <= w[across + '1'] + FLAT)) return false; }
   return true;
 }
-// What the layout does not know yet, as { solids, surfaces } to add to the world: whatever is higher than a step stops you, whatever is lower gets stepped on.
+// What the layout does not know yet, as { solids, surfaces, flats } to add to the world: whatever is higher than a step stops you, whatever is lower gets stepped on.
+// flats: what hangs flat on a wall stops nobody, but arms give way to it (src/people/guard.js), and whoever has room keeps clear of it. Not the skin of the walls: that runs across the doors.
 export function bumps(shapes, { blocks, solids, surfaces }) {
   const walls = solids.filter(b => /^(wall|glass)$/.test(b.kind)), under = [...surfaces, ...blocks.filter(b => b.kind === 'step').map(b => ({ ...b, y: b.yA }))], upper = surfaces.filter(s => s.y > FLOOR_Y[1] - 0.1);
   // The floor it stands or hangs over: a mat under it counts as the floor.
   const floor = b => { const f = b.y1 > FLOOR_Y[1] + OVER && upper.some(s => meets(s, b, BODY.half)) ? FLOOR_Y[1] : FLOOR_Y[0]; return Math.max(f, ...surfaces.filter(s => s.y > f && s.y < b.y1 - OVER && s.y < f + BODY.step && holds(s, b, OUT)).map(s => s.y)); };
   const stops = f => s => s.y0 <= f + BODY.step && s.y1 > reach(f);
-  const list = boxesOf(shapes, b => {
+  const all = boxesOf(shapes, b => {
     const f = floor(b); if (b.y0 > f + HIGH || b.y1 < f + OVER) return false;
     if (under.some(s => s.y >= b.y1 - OUT && s.y < b.y1 + 0.4 && holds(s, b, OUT))) return false;                                     // part of something one walks on
-    return !solids.some(s => holds(s, b, OUT) && (stops(f)(s) || s.y0 <= b.y0 + OUT && s.y1 >= b.y1 - OUT)) && !onWall(b, walls);      // on, in or under something that stops you anyway
-  });
+    return !solids.some(s => holds(s, b, OUT) && (stops(f)(s) || s.y0 <= b.y0 + OUT && s.y1 >= b.y1 - OUT)) && (onWall(b, walls) ? 'flat' : true);      // on, in or under something that stops you anyway
+  }), list = all.filter(b => !b.flat);
   // Big ones first: what lies inside another says nothing new.
   const size = b => (b.x1 - b.x0) * (b.z1 - b.z0) * (b.y1 - b.y0), only = (list, same) => { const kept = []; for (const b of list.sort((a, b) => size(b) - size(a))) if (!kept.some(k => (!k.line || k.line === b.line) && holds(k, b, OUT) && same(k, b))) kept.push(b); return kept; };
   const low = b => b.y1 <= reach(floor(b));
   return {
     solids: only(list.filter(b => !low(b)), (k, b) => stops(floor(b))(k) || k.y0 <= b.y0 + OUT && k.y1 >= b.y1 - OUT).map(({ mat, ...b }) => ({ kind: 'part', solid: true, cam: false, alongX: b.x1 - b.x0 >= b.z1 - b.z0, ...b, yA: b.y1, yB: b.y1, k: mat })),
     surfaces: only(list.filter(b => low(b) && Math.min(b.x1 - b.x0, b.z1 - b.z0) > 0.1), (k, b) => k.y1 >= b.y1 - OUT).map(b => ({ x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y: b.y1, line: b.line, k: b.mat })),
+    flats: only(all.filter(b => b.flat && Math.min(b.x1 - b.x0, b.z1 - b.z0) > 0.01), (k, b) => k.y0 <= b.y0 + OUT && k.y1 >= b.y1 - OUT),
   };
 }
-// Adds them to the world and gives back what was added, so that a room can take it away again. gone: lines of the layout that don't stand there now.
+// Adds them to the world and gives back what was added, so that a room can take it away again. world.drawn: the shapes themselves, for whoever lies on them (src/people/resting.js). gone: lines of the layout that don't stand there now.
 export function thicken(world, shapes, gone = []) {
-  const more = { solids: [], surfaces: [] };
-  for (const s of [shapes, shapes.kitchen?.fixed]) if (s) { const b = bumps(s, world); for (const k in more) { const now = b[k].filter(q => !gone.includes(q.line)); world[k].push(...now); more[k].push(...now); } }
-  return more;
+  const more = { solids: [], surfaces: [], flats: [] }, kinds = Object.keys(more);
+  for (const s of [shapes, shapes.kitchen?.fixed]) if (s) { const b = bumps(s, world); for (const k of kinds) { const now = b[k].filter(q => !gone.includes(q.line)); world[k].push(...now); more[k].push(...now); } }
+  more.drawn = [shapes, shapes.kitchen?.fixed].filter(Boolean).map(({ groups }) => ({ groups, without: null })); (world.drawn ??= []).push(...more.drawn); return more;
 }

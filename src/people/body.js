@@ -12,6 +12,7 @@
 //   her.sit(seat), her.stand(), her.again(), her.place(x, y, z, facing)
 import * as THREE from 'three';
 import { createGaze, createBlink } from './look.js';
+import { rest } from './resting.js';
 import { clamp, glide, turn, D } from '../maths.js';
 
 // long: how many seconds sitting down takes. seat: what a seat has unless it says otherwise. lap(seat): changes the seat you take as them, like kneeling on low ones.
@@ -20,17 +21,28 @@ export function createBody(fig, { motion, knees, closet, calm = 1, long = 1.2, s
   const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
   // The head joins in with an expression, the neck does a third of it. Not while somebody poses it, a camera moves it, or it lies on a pillow.
   const join = ([y, x, z], much) => { for (const [o, k] of [[bones.neck, 0.3 * D * much], [bones.head, 0.7 * D * much]]) { o.rotation.x += x * k; o.rotation.y += y * k; o.rotation.z += z * k; } };
+  // Lying and half lying they fit themselves to what is really there: a little up or down the seat, and the neck to the pillow. Worked out once for a seat, and again when furniture or clothes change.
+  const { manner: M, rig, size } = motion; let fit = null, on = null, clothes = null, again = 0;
+  function fitted(seat, dt = 0) {
+    const { guard, ground } = motion; if (seat.pose !== 'lie' && seat.pose !== 'lounge' || !guard || !ground?.under) return seat; const key = seat.at ?? `${seat.x},${seat.z}`;
+    if (key !== on || (again -= dt) < 0) {
+      const same = on; on = key; again = 1; if (!(seat.rolling && fit)) { const under = ground.under(seat), worn = `${guard.girth.side}${guard.skull.back}`; if (same !== key || !fit || under !== fit.under || worn !== clothes) { clothes = worn; fit = { along: 0, up: 0, lean: 0, tilt: 0, ...rest(under, seat, { at: rig.at, back: guard.rear, skull: guard.skull.back, top: 0.21 * size, seatThick: M.seatThick, backThick: M.backThick }), under }; } }
+    }
+    if (!fit) return seat; const flat = seat.roll === undefined ? 1 : Math.max(0, Math.cos(seat.roll)), along = seat.roll === undefined ? fit.along : 0;      // whoever rolls about stays where they are, only the head goes down
+    return { ...seat, x: seat.x + Math.sin(seat.facing) * along, z: seat.z + Math.cos(seat.facing) * along, h: seat.h + fit.up * flat, ...seat.lean !== undefined && { lean: seat.lean + fit.lean }, tilt: fit.tilt * flat, along: seat.along };
+  }
   const b = {
     body, gaze, motion, seat: null, share: 0, up: false, level: 'high', springs: null, early: null, cloth: null, reset() {}, inv: new THREE.Matrix4(),      // inv: from the world into the chest, for hair that keeps clear of it
     get seated() { return !!b.seat; }, get leaving() { return b.up; },
     // The player's own walking and sitting move them.
-    follow({ player, seating }) {
+    follow({ player, seating }, dt) {
       if (Math.hypot(player.x - body.x, player.z - body.z) > 0.9 || Math.abs(player.y - body.y) > 1) { b.springs.reset(); b.reset(); }
       const { x, y, z, facing, vx, vz, wx, wz, moves } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz, moves }); b.seat = seating; b.share = seating?.share ?? 0; b.up = !!seating?.up;
+      if (b.seat) { const s = b.seat, e = glide(b.share); b.seat = fitted(s, dt); body.x += (b.seat.x - s.x) * e; body.z += (b.seat.z - s.z) * e; }
       if (lap && b.seat) b.seat = lap(b.seat, body, b.share); if (b.seat) takes?.(b.seat);
     },
     update(dt, who = null, drive = null) {
-      if (drive) b.follow(drive);
+      if (drive) b.follow(drive, dt);
       else {
         body.moves = null;
         if (b.seat) {
@@ -47,7 +59,7 @@ export function createBody(fig, { motion, knees, closet, calm = 1, long = 1.2, s
     },
     // s: { x, y, z, facing, h, back, wide, front, deep } the middle of the seat, its floor, the height of the cushion, how far behind them the chair's back stands, and its size.
     sit(s) {
-      if (b.seat) return false; const d = step(s), seat = b.seat = { pose: 'sit', y: 0, facing: 0, ...usual, ...s }; seat.from = { x: seat.x + Math.sin(seat.facing) * d, y: seat.y, z: seat.z + Math.cos(seat.facing) * d, facing: seat.facing };
+      if (b.seat) return false; const d = step(s), seat = b.seat = fitted({ pose: 'sit', y: 0, facing: 0, ...usual, ...s }); seat.from = { x: seat.x + Math.sin(seat.facing) * d, y: seat.y, z: seat.z + Math.cos(seat.facing) * d, facing: seat.facing };
       if (Math.hypot(body.x - seat.from.x, body.z - seat.from.z) < 0.6) seat.from = { ...body }; b.share = 0; b.up = false; takes?.(seat); return true;
     },
     // to: where they end up, if that is not where they sat down from.

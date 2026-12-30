@@ -98,7 +98,7 @@ export function buildWorld() {
   const trees = plantTrees();
   for (const t of trees) { const r = t.h * 0.13; add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, -0.12, 4, 4, { cam: false }); }
 
-  return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, ramps, trees, doors };
+  return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, ramps, trees, doors, flats: [], drawn: [] };
 }
 
 function block(kind, x0, z0, x1, z1, y0, yA, yB = yA, o = {}) {
@@ -122,7 +122,7 @@ export function furnish(list) {
       add('item', ...b, y, y + h, y + h, { cam: false, k: p.k, line: p });
     }
   }
-  return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces };
+  return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, flats: [], drawn: [] };
 }
 
 export const GROUND_Y = -0.12;

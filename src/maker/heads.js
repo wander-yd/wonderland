@@ -16,11 +16,11 @@ const HEADS = {
   b: { files: ['bases/b/base'], art: 'bases/b/', shut: 'face-shut.webp', chin: 1.4239, crown: 1.6700, half: 0.0901, back: -0.1001, front: 0.1055, skin: '#eed9cf', drawn: true },
   c: { files: ['bases/c/base'], art: 'bases/c/', shut: 'face-shut.webp', chin: 1.3933, crown: 1.6500, half: 0.0951, back: -0.1036, front: 0.1085, skin: '#ebd7cc', drawn: true },
   // Hair by itself, from free models (CREDITS.md). It is fetched when someone chooses it.
-  shino: { files: ['maker/hair/shino'], art: 'maker/hair/', chin: 1.3833, crown: 1.6250, half: 0.0931, back: -0.1162, front: 0.1080 },
+  shino: { files: ['maker/hair/shino'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   twin: { files: ['maker/hair/twin'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   cat: { files: ['maker/hair/cat'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   short: { files: ['maker/hair/short'], art: 'maker/hair/', chin: 1.4962, crown: 1.7496, half: 0.0914, back: -0.0995, front: 0.1277 },
-  duo: { files: ['maker/hair/duo'], art: 'maker/hair/', chin: 1.6242, crown: 1.8683, half: 0.0883, back: -0.0988, front: 0.1200 },
+  duo: { files: ['maker/hair/duo'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   curls: { files: ['maker/hair/curls'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   quiff: { files: ['maker/hair/quiff'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   waves: { files: ['maker/hair/waves'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
@@ -29,9 +29,9 @@ export const HAIR = [...OWN, 'shino', 'twin', 'cat', 'short', 'duo', 'curls', 'q
 // The colours each head of hair has by itself. streak: how much a point has of the second one, by its colour (linear), or by how far down it is: 0 at the ears, 1 at the ends.
 const TINTS = {
   ...theirs(m => m.hair.tint),
-  shino: { main: '#1e283b', ends: true }, twin: { main: '#25212b', ends: true }, short: { main: '#25202a', ends: true },
+  shino: { main: '#262d47', ends: true }, twin: { main: '#25212b', ends: true }, short: { main: '#25202a', ends: true },
   curls: { main: '#b5522f', ends: true }, quiff: { main: '#2b2526', ends: true }, waves: { main: '#dcb878', ends: true },
-  cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smoothstep(0.2, 0.4, r) }, duo: { main: '#e1b8a0', second: '#7f3db2', gain: 1, streak: ([r, , b]) => smoothstep(0, 0.3, (b - r) / (b + 1e-4)) },
+  cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smoothstep(0.2, 0.4, r) }, duo: { main: '#efc2a6', second: '#6d47a8', gain: 1, streak: ([r, , b]) => smoothstep(0, 0.3, (b - r) / (b + 1e-4)) },
 };
 const base = new URL('../', import.meta.url).href, files = new Map();
 const read = f => { if (!files.has(f)) files.set(f, readModel(base + f + '.json').catch(e => { files.delete(f); throw e; })); return files.get(f); };
