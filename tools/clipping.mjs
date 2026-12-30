@@ -44,7 +44,7 @@ export async function person(who, outfit) {
 }
 
 // ---- what is worn, as points and triangles
-const ARM = /^(lowerArm|elbow|hand|finger|thumb|cuff)/, HAND = /^(hand|finger|thumb)/, HAIR = /^(hair|front|flow|braid|scalp|inner)$/, HEAD = /^(face|ear|flat|slit|halo|glow|ink|hem|underhem|gloss|metal|gold|silver|stroke|leather|strap|lace|button|badge|toy|wing|tape|ribbon|bow|bag|pink)/, OWN_SKIN = /^(body|skin|hands?|leg|net|neck)$/;
+const ARM = /^(lowerArm|elbow|hand|finger|thumb|cuff)/, HAND = /^(hand|finger|thumb)/, HAIR = /^(hair|front|flow|braid|scalp|inner|sidehair|fronthair|hairline|bangs)$/, HEAD = /^(face|ear|flat|slit|halo|glow|ink|hem|underhem|gloss|metal|gold|silver|stroke|leather|strap|lace|button|badge|toy|wing|tape|ribbon|bow|bag|pink|sprout|bloom|legvine|legbloom)/, OWN_SKIN = /^(body|skin|hands?|leg|net|neck)$/;
 const LOOSE = /^(wing|tail|head|ext|ear|hair)/;                              // what is worn on the head or hangs behind is no cover
 const CELL = 0.03, FAR = 0.09;
 export function gather(her) {

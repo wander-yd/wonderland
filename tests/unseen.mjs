@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 const { wholeWorld } = await import('../tools/world.mjs'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js'), { seats } = await import('../src/layout.js');
-const { PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js'), study = await import('../src/room/study.js'), halo = await import('../src/meta/halo.js');
+const { RESIDENTS: PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js'), study = await import('../src/room/study.js'), halo = await import('../src/meta/halo.js');
 const world = wholeWorld([study, halo]);
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), scene = new THREE.Scene(), tracer = { lamp: () => 0.1, cast: () => ({ t: 0 }) }, player = createPlayer(world, undefined, 'you'), camera = { eye: 1.5, dist: 0 }, common = { scene, lens, tracer, world };
 const places = Object.fromEntries(PEOPLE.filter(p => p.place).map(p => [p.id, createPlace(world, p.place, p.id)]));

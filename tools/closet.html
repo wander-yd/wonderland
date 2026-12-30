@@ -7,6 +7,7 @@ import * as THREE from 'three';
 const make = {
   lotus: async (o, look) => (await import('../src/lotus/lotus.js')).createLotus(() => 0, 1, { outfit: o || undefined, shape: look }),
   daisy: async (o, look) => { const d = await (await import('../src/daisy-home/daisy.js')).createDaisy(() => 0, 1, { shape: look }); if (o) await d.wear(o); return d; },
+  coco: async (o, look) => { const c = await (await import('../src/coco/coco.js')).createCoco(() => 0, 1, { shape: look }); if (o) await c.wear(o); return c; },
   metachan: async (o, look) => { const m = await (await import('../src/metachan/metachan.js')).createMetachan(() => 0, 1, { shape: look }); if (o) await m.wear(o); return m; },
   lumo: async o => { const { buildLumo } = await import('../src/lumo/lumo.js'), { dressLumo } = await import('../src/wardrobe/lumo.js'), l = await buildLumo(await (await fetch('../src/lumo/lumo.json')).json(), '../src/lumo/'), closet = dressLumo(l); if (o) await closet.wear(o); l.setLight(new THREE.Color(1, 1, 1)); return l; },
   wander: async (o, look) => { const w = await (await import('../src/wander/wander.js')).createWander(() => 0, 1, { shape: look }); if (o) await w.wear(o); return w; },
@@ -23,7 +24,7 @@ window.plainBody = async ({ who, views: [{ yaw = 0, y = 0.86, tall = 1.95 }], w,
 window.ready = true;
 // views: [{ pose, yaw, zoom, y, x }]
 // alone: draws the clothes without whoever wears them.
-window.sheet = async ({ who, outfit, look, views, w = 420, h = 760, plain = false, alone = false }) => {
+window.sheet = async ({ who, outfit = '', look, views, w = 420, h = 760, plain = false, alone = false }) => {
   const mix = outfit[0] === '{' ? JSON.parse(outfit) : /=/.test(outfit) && outfit.split(',').map(p => p.split('=')).reduce((m, [k, v]) => { if (isNaN(v)) m[k] = v; else (m.size ??= {})[k] = +v; return m; }, {}) || outfit === 'mine' && (await import('../src/wardrobe/pieces.js')).apart('mine'), scene = new THREE.Scene(), her = await make[who](mix ? '' : outfit, look), g = her.group; if (mix) { await her.wear({}); await her.wear(mix); } scene.add(g); g.visible = true; let now = '';
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: 0xb9b1a8 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.002; scene.add(floor); floor.visible = !plain; renderer.setClearColor(plain ? 0xe9e1d6 : 0xcfc9c2);
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1, 0.5), new THREE.MeshBasicMaterial({ color: 0x9a8d80 })); scene.add(box); box.visible = false;
