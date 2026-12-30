@@ -14,7 +14,7 @@ import { clamp, glide, D } from '../maths.js';
 import { FREE, WAYS } from './guard.js';
 
 // 可以改：TRY 是手可以往膝蓋（正）或往腰（負）移多少來找更貼的地方（大腿長度的幾分之幾），LAND 是手放下去要幾秒，ROOM 是皮膚離布多遠（公尺），ROUGH 是還沒看清楚時先猜低多少（公尺），TILT 是寬袖口把手墊高的時候，手腕最多抬幾度，SOFT 是寬袖口可以被壓扁多少（公尺），END 是袖口最多把手墊高多少（公尺），OVER 是疊在上面的左手往左幾公尺，剛好蓋着右手的手指。
-const TRY = [0, 0.05, -0.05, 0.1, 0.15, 0.2], LAND = 0.45, ROOM = 0.007, ROUGH = 0.01, TILT = 24, SOFT = 0, END = 0.012, OVER = 0.045;
+const TRY = [0, 0.05, -0.05, -0.1, 0.1, 0.15, 0.2], LAND = 0.45, ROOM = 0.004, ROUGH = 0.01, TILT = 24, SOFT = 0, END = 0.012, OVER = 0.045;
 // How fine the map is, in metres, how far it reaches to the sides, back and ahead of the hips, and how many points are looked at in one picture.
 const CELL = 0.01, SIDE = 0.34, BACK = 0.06, AHEAD = 0.66, EACH = 1500, NONE = -9;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = [['L', 1], ['R', -1]], SKIN = /^(body|hands?|skin|gloves?)$/, ARMS = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff|chest)/, LINES = /^(ink|hem|underhem|halo|glow|wing)$/;
@@ -45,15 +45,15 @@ export function createPalms(motion, { meshes, names }) {
 
   // The skin of a palm down to the wrist, glove and all, as seen from the wrist.
   const skins = {}; function skinOf(s, back, moves, d) {
-    const key = s + moves; if (skins[key]) return skins[key]; const all = [], cuffs = [], ends = [], low = 'lowerArm' + s, name = 'hand' + s, mine = new RegExp(moves ? `^(hand|finger).*${s}$` : `^(hand|finger|thumb).*${s}$`), end = moves ? 0.09 * size : 1;      // fingers that can bend see to themselves beyond the knuckles (grip.js)
+    const key = s + moves; if (skins[key]) return skins[key]; const all = [], cuffs = [], ends = [], low = 'lowerArm' + s, name = 'hand' + s, mine = new RegExp(moves ? `^hand.*${s}$` : `^(hand|finger|thumb).*${s}$`), end = moves ? 0.09 * size : 1;      // fingers that can bend see to themselves (grip.js)
     for (const mesh of meshes()) { const home = names(mesh), k = home.indexOf(name); if (k < 0 || !mesh.isSkinnedMesh || !mesh.visible || LINES.test(mesh.name) || mesh.material.side === THREE.BackSide) continue; const cuff = !SKIN.test(mesh.name); const { position: P, skinIndex: J, skinWeight: W } = mesh.geometry.attributes; for (let i = 0; i < P.count; i++) { let much = 0, arm = 0; for (let c = 0; c < 4; c++) if (mine.test(home[J.getComponent(i, c)] ?? '')) much += W.getComponent(i, c); else if (home[J.getComponent(i, c)] === low) arm += W.getComponent(i, c); const p = V().fromBufferAttribute(P, i).sub(at[name]); if (much > 0.5 && p.dot(back) < 0 && p.y < 0.01 * size && p.dot(d) < end) (cuff ? cuffs : all).push(p); else if (cuff && arm + much > 0.9 && p.dot(back) < 0 && p.dot(d) > -0.02 * size) ends.push(p); } }
     const few = (l, n) => l.filter((_, i) => i % Math.ceil(l.length / n) === 0); if (!all.length) for (const a of [0, 0.5, 1]) all.push(V(0, -0.085 * a * size).addScaledVector(back, -0.013 * size));
     return skins[key] = [few(all, 260), few(cuffs, 120), few(ends, 80)];
   }
   // Lays one hand down: over its thigh, or further in, with the fingers turned inwards by some degrees. The usual place is not always a good one, as where a hem ends right behind the wrist.
-  // So some places before and after it are tried, and the one where the palm lies closest counts. The one on top follows the one beneath.
+  // So some places before and after it are tried, and the one where the palm lies closest counts. The one on top follows the one beneath, and the left one stays about level with the right.
   function lay(s, j, map, inward, bones) {
-    const h = hands[s], paired = inward > 0.5; let least = Infinity, best = null; for (const by of paired && j > 0 ? [shift] : TRY) { const cost = put(s, j, map, inward, by, bones) + Math.abs(by) * 0.1 * size; if (cost < least) { least = cost; best = [h.goal.clone(), h.turn.clone(), h.held]; if (j < 0) shift = by; } }
+    const h = hands[s], paired = inward > 0.5; let least = Infinity, best = null; for (const by of paired && j > 0 ? [shift] : TRY) { const cost = put(s, j, map, inward, by, bones) + (Math.abs(by) * 0.1 + (j > 0 ? Math.abs(by - shift) * 0.3 : 0)) * size; if (cost < least) { least = cost; best = [h.goal.clone(), h.turn.clone(), h.held]; if (j < 0) shift = by; } }
     if (!best) return false; h.goal.copy(best[0]); h.turn.copy(best[1]); h.held = best[2]; return true;
   }
   // One place: how far the palm is from the cloth there on average, in metres, and Infinity where nothing is.
@@ -82,7 +82,7 @@ export function createPalms(motion, { meshes, names }) {
     h.goal.set(x, top + ROOM * size, z); h.map = map; let gap = 0; for (let i = 0; i < flat; i++) gap += Math.min(0.05 * size, top - up[i]) / flat;
     // The sleeve behind the wrist comes down at a slant. What it would go through counts, too.
     for (const back of [0.03, 0.07]) { const y = high(map, x - along.x * back * size, z - along.z * back * size); if (y > -1) gap += 0.6 * Math.max(0, y + (motion.guard?.sleeve[s] ?? 0) * 0.8 - h.goal.y - back * 0.7 * size); }
-    return gap + 0.5 * Math.max(0, h.held);
+    return gap + 0.5 * Math.max(0, h.held) + 0.06 * size * Math.max(0, Math.hypot(gx, gz) - 0.3);      // and nobody rests a hand on a steep fold
   }
   // The one that lies on the other has that hand under it.
   function* both(map) {
