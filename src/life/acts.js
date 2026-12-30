@@ -15,7 +15,7 @@
 //           sat: [up, ahead] added while seated: the fingers that go round a thing from below, and wide sleeves, need room above the lap.
 //           loose: how much the hand lets go of the thing for a moment, 0 to 1.
 //           then: { on, to, k } goes a share k of the way to a second spot.
-//           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. grip: how far the fingers of a linked hand close, 0 to 1.
+//           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. grip: how far the fingers of a linked hand close, 0 to 1. holds: { shape, at }: or they close round a thing of grip.js that is there, a matrix in the house.
 //   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad', 'pencil' or 'log'.
 import * as THREE from 'three';
 import { clamp, D, smooth } from '../maths.js';
@@ -182,9 +182,10 @@ function createActs(motion) {
   }
   // Then the fingers close, seen from where the hand has ended up.
   function close(p, dt) {
+    if (!grip && acts.link) { const f = fingersOf(motion); if (f) grip = createGrip(f, size); }
     if (grip) for (const [s] of SIDES) {
       const l = acts.link?.[s], g = held(s, p); if (g) { g.updateMatrix(); if (prop === 'pencil') grip.writing(s, 1, dt); else grip.close(s, prop, inHand.copy(handAt(s)).invert().multiply(g.matrix), 1 - (p[s].loose ?? 0), dt); }
-      else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
+      else if (l?.holds) grip.close(s, l.holds.shape, inHand.copy(handAt(s)).invert().multiply(m.copy(group.matrixWorld).invert()).multiply(l.holds.at), 1, dt); else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
     }
   }
   // A thing in the hands: it stays between them until they have come down again. With one hand held by somebody, the other has it alone.

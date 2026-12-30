@@ -13,7 +13,7 @@ export function addHouse({ menu, sky, snow, lamps, festive, rooms, decor, paint,
   menu.add({ tab: 'sky', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
   let sure = 0; const asked = () => performance.now() < sure;      // everything built out there is lost, so it takes a second press
   menu.add({ tab: 'sky', kind: 'button', zh: '把雪地抹平', when: () => snow.any && !asked(), run: () => { sure = performance.now() + 6000; menu.refresh(); setTimeout(() => menu.refresh(), 6100); } });
-  menu.add({ tab: 'sky', kind: 'button', zh: '真的抹平？雪球和雪人都會不見', when: () => snow.any && asked(), run: () => { sure = 0; snow.clear(); menu.refresh(); } });
+  menu.add({ tab: 'sky', kind: 'button', zh: '真的抹平？雪球、雪人和雪屋都會不見', when: () => snow.any && asked(), run: () => { sure = 0; snow.clear(); menu.refresh(); } });
   menu.add({ tab: 'light', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
   menu.add({ tab: 'light', kind: 'button', zh: '全部關燈', when: () => lamps.anyOn, run: () => lamps.all(false) });
   menu.add({ tab: 'light', kind: 'button', zh: '全部放回原位', run: again });

@@ -182,6 +182,9 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
 - `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/snow/` 是玩雪。`balls.js` 是規則（多大、滾多快長大、能不能疊、丟多遠、記住什麼），`snow.js` 是你的動作和手放哪裏，`look.js` 是雪球和雪人的樣子，`trail.js` 是滾過的溝，`puff.js` 是散開的雪粉，`light.js` 讓雪球的顏色跟腳下的雪一樣。
+  - 雪屋：`field.js` 是雪本身，記住空地上每 12.5 公分有沒有雪，堆、拍、挖都是改這些數字；`hills.js` 把它畫出來；`site.js` 讓它會擋路、能走進去、下次還在（存在 `hills` 這個名字下）；`shovel.js` 是鏟子和三個動作；`campfire.js` 是雪屋裏的火；`bar.js` 是下面那排按鈕。
+  - 從裏面挖時頭上和旁邊一定留一層雪，所以屋頂不會破；要開窗就點牆。角色怎樣拿鏟子不用一位一位調：鏟子先走，兩隻手跟着握上去，手不夠長時整把鏟子靠近一點。
+  - 改完用 `node tests/hills.mjs` 檢查規則，用 `node tools/hills.cjs 資料夾 角色` 真的蓋一間並拍照。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -464,6 +467,11 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 雪人裝扮的順序和顏色 | `src/snow/balls.js`、`src/snow/look.js` | `DRESS`；`COAL`、`CARROT`、`STICK`、`SCARF` | |
 | 捏、抱、放、疊、丟各要幾秒，推雪球走多快 | `src/snow/snow.js` | `LONG`、`PUSH` | |
 | 雪球滾過的溝 | `src/snow/trail.js` | `DARK` 是深淺，`LONG` 是最多留多長 | |
+| 在哪裏可以堆雪、最高堆多高 | `src/snow/field.js` | `PLACE` | 只改 x、z，存過的雪屋會跟着移；改了大小，存過的就不見了 |
+| 一鏟堆多高、坡多陡、挖多大、屋頂留多厚 | `src/snow/field.js` | `RISE`、`SLOPE`、`BITE`、`PALM`、`ROOF` | `ROOF` 小過 0.25 牆會破洞 |
+| 堆、拍、挖各要幾秒，鏟子一開始在哪裏 | `src/snow/shovel.js` | `WAYS`、`HOME` | |
+| 堆起來的雪多亮、雪屋裏多暗 | `src/snow/hills.js` | `BRIGHT`、`INSIDE` | |
+| 雪屋裏的火多亮、光穿過多厚的雪 | `src/snow/campfire.js` | `GLOW`、`THROUGH`、`SHINE`、`TALL` | |
 | 雪地上的腳印 | `src/tracks.js` | `DEEP` 是深淺，`FILL` 是要下多久的雪才蓋住，`MOST` 是最多留幾個 | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |

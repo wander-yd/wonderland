@@ -9,6 +9,7 @@ export function createInput(el, camera, stick) {
   const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false, seated: false, flying: false, grab: null };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk. seated: the same again, so that a hand on the screen doesn't get you up; the button does. flying: Lumo in the air, where Shift goes down and ahead twice goes faster. grab: { down(x, y, e), move(x, y), up() }, somebody who may take a press for themselves (src/life/petting.js); then it neither walks nor turns the view
   // sinks: the Shift that is down was pressed in the air, so it never makes him run when he lands, and one from running doesn't pull him down when he takes off.
   const AGAIN = 300; let sinks = false, dash = false, ahead = -AGAIN;             // AGAIN: milliseconds between two taps
+  input.on = name => KEYS[name].some(c => down.has(c));                  // whether a key is held down now
   const typing = e => e.ctrlKey || e.metaKey || e.altKey;
   addEventListener('keydown', e => {
     if (typing(e)) return; const key = keyOf(e);
