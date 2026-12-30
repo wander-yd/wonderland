@@ -14,6 +14,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const AT = [0.01, -0.075, 0.06];
 // 可以改：他怎麼躺，角度：鼻子抬高多少、臉往外轉多少、背往你靠多少。
 export const TURN = [-18, 80, 8];
+// 可以改：坐着時鼻子抬高多少，低一點才不會擋住你的臉。放手後手臂等幾秒才放下。
+const SAT = -4, WAIT = 0.25;
 // 可以改：兩隻手按在他身上哪裏（他自己的座標，公尺），手指往哪邊伸（你的左、上、前）。L 從他胸口下面托過去，R 抱着他的屁股。
 export const HANDS = { L: { at: [0, 0.045, 0.07], along: [-1, 0.1, 0.1] }, R: { at: [-0.055, 0.09, -0.03], along: [1, 0, 0.3] } };
 
@@ -30,12 +32,15 @@ export function createHold(motion, lumo) {
   for (const s of ['L', 'R']) { spots[s] = lumo.hide.find(V(...HANDS[s].at)); on[s] = { at: V(), out: V(0, 1, 0), way: V(), arc: 0, lies: false, firm: true, lumo }; palms[s] = createPalm(motion, s, on[s]); }
   // What his gills give way to: your arms, your face, your chest and belly.
   const trunk = [0, 1].map(() => Object.assign(V(), { r: 0.13 * motion.size })), round = [];
-  let leaving = false; const by = { spots,
-    motion, hands: 'both', get deep() { return deep(motion); }, get done() { return palms.L.done && palms.R.done; }, stop() { leaving = true; palms.L.stop(); palms.R.stop(); }, palms,
+  let leaving = false, wait = WAIT; const was = V(), before = new THREE.Quaternion(), by = { spots,
+    motion, hands: 'both', get deep() { return deep(motion); }, get done() { return palms.L.done && palms.R.done; }, stop() { leaving = true; }, palms,
     apply(rig, dt) {
+      if (leaving && (wait -= dt) < 0) { palms.L.stop(); palms.R.stop(); }
       if (!leaving) {
-        createHold.place(motion, lumo, at, turned); lumo.group.position.copy(at); lumo.group.quaternion.copy(turned); lumo.group.updateMatrixWorld(true); lumo.hide.move();
+        // The hands go to where he will lie, also while he is still on his way.
+        was.copy(lumo.group.position); before.copy(lumo.group.quaternion); createHold.place(motion, lumo, at, turned); lumo.group.position.copy(at); lumo.group.quaternion.copy(turned); lumo.group.updateMatrixWorld(true); lumo.hide.move();
         for (const s of ['L', 'R']) { lumo.hide.palm(spots[s], 0.036, on[s].at, on[s].out); on[s].way.set(...HANDS[s].along).transformDirection(bones.chest.matrixWorld); }
+        lumo.group.position.copy(was); lumo.group.quaternion.copy(before); lumo.group.updateMatrixWorld(true);
       }
       palms.R.apply(rig, dt); palms.L.apply(rig, dt);
       if (!leaving && palms.L.round && palms.R.round) { round.splice(0, round.length, ...palms.L.round, ...palms.R.round.slice(0, 5), ...trunk); trunk.forEach((b, i) => b.set(0, (0.04 - 0.16 * i) * motion.size, by.deep - b.r).applyMatrix4(bones.chest.matrixWorld)); round[5].r = 0.2; lumo.mind.held = round; }
@@ -45,7 +50,8 @@ export function createHold(motion, lumo) {
 }
 createHold.place = (motion, lumo, at, turned) => {
   const { chest } = motion.rig.bones, s = motion.size, [up] = offClothes(motion); chest.updateWorldMatrix(true, false);
-  turned.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)).multiply(q.setFromEuler(e.set(0, TURN[1] * D, 0, 'YXZ'))).multiply(q.setFromEuler(e.set(TURN[0] * D, 0, TURN[2] * D, 'XYZ')));
+  const nose = TURN[0] + (SAT - TURN[0]) * Math.min(1, motion.state.k ?? 0);
+  turned.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)).multiply(q.setFromEuler(e.set(0, TURN[1] * D, 0, 'YXZ'))).multiply(q.setFromEuler(e.set(nose * D, 0, TURN[2] * D, 'XYZ')));
   // The middle of his body goes there, not his feet.
   at.set(AT[0] * s, AT[1] * s + up, deep(motion) + AT[2]).applyMatrix4(chest.matrixWorld).sub(V(0, 0.1 * lumo.group.scale.y, 0.03).applyQuaternion(turned));
 };

@@ -15,6 +15,8 @@ import { MID } from '../lumo/mind.js';
 import { clamp, glide } from '../maths.js';
 
 const PALM = 0.075, WIDE = 0.32, CLOSE = 0.52, RUN = 3.4, PAW = [0, -0.078, 0.006];      // metres: from the wrist to the middle of the palm; room between two shoulders; the closest two go; how fast a run is hand in hand; the paw from its joint
+// 可以改：Lumo 還有幾公尺到你懷裏時，手就開始伸出去（SOON）；放手時他幾秒轉出去（FREE）。
+const SOON = 0.7, FREE = 0.7, AWAY = 0.6;      // AWAY: how fast he sets off from you then, metres a second
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const into = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c - z * s, x * s + z * c]; }, out = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c + z * s, z * c - x * s]; };      // world to body and back: x to the left, z ahead
 
@@ -57,7 +59,7 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
     begin(kind, r = null) { hands.end(); tie = { kind, r, body: r?.body ?? player, side: 0, back: 0, near: 0.6, wrong: 0, other: 0, late: 0, on: false, hold: 0, swing: 0, me: mine() }; if (r) { r.body.mate = 'you'; player.mate = r.id; } return tie; },
     end() {
       if (!tie) return; const { r } = tie; if (r) { r.body.mate = player.mate = null; r.held = null; r.go.x = r.go.z = 0; if (r.body.moves.stance !== 'stand') r.body.moves.take('stand'); }
-      else { const l = pet(); if (l) { if (tie.kind === 'carry') loose = tie.hold; l.move.paw = l.mind.held = l.mind.led = null; } } unlink(); tie = null;
+      else { const l = pet(); if (l) { if (tie.kind === 'carry') { loose = tie.hold; if (loose) { const [x, z] = out(player, 0, AWAY); l.mind.me.vx += x; l.mind.me.vz += z; } } l.move.paw = l.mind.held = l.mind.led = null; } } unlink(); tie = null;
     },
     pace(run) {
       if (!tie?.on || rest.seat || tie.kind === 'carry') return tie?.on && run ? 4 : undefined;
@@ -103,11 +105,11 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
         l.move.paw = { side: near > 0 ? 'L' : 'R', to: A.clone().setY(p.y + 0.02) }; if (p.distanceTo(A) > armOf(motion) * 1.15) { unlink(); return; }
         const palm = place(motion.rig, 'hand' + s, player, V(0, -PALM * motion.size, 0.012 * motion.size)); t.miss ??= V(); if (linked.size) t.miss.addScaledVector(p.clone().sub(palm), 0.12).clampLength(0, 0.08); else t.miss.set(0, 0, 0); p.add(t.miss);      // what was missing a picture ago
         link(motion, { [s]: { ...spec(p, s, player, motion, false), elbow: [0.5, -0.8, -0.5], twist: -70 } });
-      } else if (t.on) { if (t.lap?.motion !== motion || !linked.size) { const by = t.lap = createHold(motion, l); link(motion, { L: by, R: by, by }); } } else unlink();
+      } else if (t.on || t.off < SOON) { if (t.lap?.motion !== motion || !linked.size) { const by = t.lap = createHold(motion, l); link(motion, { L: by, R: by, by }); } } else unlink();
     },
     // In your arms he goes where your chest goes, breath and steps and all.
     after(dt) {
-      const t = tie, motion = mine(), l = pet(); if (!t && l && loose > 0) { loose -= dt / 0.4; l.group.position.lerp(was.p, glide(Math.max(0, loose))); l.group.quaternion.slerp(was.q, glide(Math.max(0, loose))); }      // let go, he turns out of your arms and not in one jump
+      const t = tie, motion = mine(), l = pet(); if (!t && l && loose > 0) { loose -= dt / FREE; l.group.position.lerp(was.p, glide(Math.max(0, loose))); l.group.quaternion.slerp(was.q, glide(Math.max(0, loose))); }      // let go, he turns out of your arms and not in one jump
       if (!t || t.kind !== 'carry' || !motion || !l) return; t.hold = clamp(t.hold + (t.on ? dt : -dt) / 0.5, 0, 1); if (!t.hold) return;
       const g = l.group, k = glide(t.hold), at = V(); createHold.place(motion, l, at, q);
       g.position.lerp(at, k); g.quaternion.slerp(q, k); was.p.copy(g.position); was.q.copy(g.quaternion); if (t.hold === 1) { t.rel = [g.position.x - player.x, g.position.y + MID - player.y, g.position.z - player.z]; t.off = 0; }

@@ -43,7 +43,7 @@ export function createPalm(motion, s0, on) {
       bow = clamp(bow + clamp((far - most) * 14, -0.12, on.lies ? 1.9 : 1.1) * share * dt - (far < most ? dt * 0.12 : 0), 0, on.firm ? 0 : on.lies ? 1.25 : 0.62); tip += ((on.lies ? clamp(Math.atan2(C.x, Math.max(0.05, C.z)), -0.9, 0.9) : 0) - tip) * ease(4); yaw += (clamp(Math.atan2(C.x - j * -0.02, Math.max(0.2, C.z)) * 0.55, -0.5, 0.5) * +!on.firm - yaw) * ease(4);
       // The elbow goes round on its circle to where the wrist bends least, out of him and out of yourself.
       line.copy(H).sub(S); const reach = clamp(line.length(), Math.abs(long1 - long2) + 0.02, (long1 + long2) * 0.9995); line.normalize(); const k = (long1 * long1 + reach * reach - long2 * long2) / (2 * long1 * reach), wide = long1 * Math.sqrt(Math.max(0, 1 - k * k));
-      pole.set(j * 0.55, -0.85, -0.3); pole.addScaledVector(line, -pole.dot(line)).normalize(); side3.crossVectors(line, pole);
+      pole.set(j * (on.firm ? 0.25 : 0.55), -0.85, -0.3); pole.addScaledVector(line, -pole.dot(line)).normalize(); side3.crossVectors(line, pole);
       for (const [i, name] of ['tail2', 'chest', 'head'].entries()) body[i].setFromMatrixPosition(on.lumo.move.rig.bones[name].matrixWorld).applyMatrix4(inv);
       let least = Infinity, pick = 0; for (let i = -4; i <= 4; i++) {
         const turn0 = i * 0.24, c = Math.cos(turn0), sn = Math.sin(turn0); E.copy(S).addScaledVector(line, long1 * k).addScaledVector(pole, wide * c).addScaledVector(side3, wide * sn); x.copy(H).sub(E).normalize(); const up = Math.asin(clamp(-x.dot(N), -1, 1)) / (BEND * D); y.copy(x).addScaledVector(N, -x.dot(N)).normalize();
