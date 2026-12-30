@@ -21,16 +21,16 @@ export function createTight(world) {
   const known = new WeakMap(), sorted = new Map(), PART = 400;      // PART: how many triangles between two chances to pause
   // The triangles of one set of shapes, by square metre.
   function* byMetre(d) {
-    const was = sorted.get(d.groups); if (was && was.without === d.without) return was.cells;
+    const was = sorted.get(d.groups); if (was && was.gone === d.gone) return was.cells;
     const cells = new Map(); for (const mat in d.groups) {
-      if (LIGHT.test(mat)) continue; const { pos, idx } = d.groups[mat], away = (d.without ?? []).filter(w => w.mat === mat).map(w => w.corners);
+      if (LIGHT.test(mat)) continue; const { pos, idx } = d.groups[mat], away = (d.gone ?? []).filter(g => g.mat === mat).map(g => g.corners);      // gone: what doesn't stand there now, such as the sofas of Christmas. But blankets too, which whoever lies in bed leaves out (d.without): he lands on them
       for (let t = 0; t < idx.length; t += 3) {
         if (t % (PART * 9) === 0) yield;
         if (away.some(([from, to]) => t >= from && t < to)) continue; const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, one = [pos, a, b, c];
         for (let i = Math.floor(Math.min(pos[a], pos[b], pos[c])); i <= Math.max(pos[a], pos[b], pos[c]); i++) for (let k = Math.floor(Math.min(pos[a + 2], pos[b + 2], pos[c + 2])); k <= Math.max(pos[a + 2], pos[b + 2], pos[c + 2]); k++) { const key = i * 1000 + k; cells.get(key)?.push(one) ?? cells.set(key, [one]); }
       }
     }
-    sorted.set(d.groups, { without: d.without, cells }); return cells;
+    sorted.set(d.groups, { gone: d.gone, cells }); return cells;
   }
   function* cut(box) {
     const nx = Math.max(1, Math.ceil((box.x1 - box.x0) / FINE - 1e-6)), nz = Math.max(1, Math.ceil((box.z1 - box.z0) / FINE - 1e-6)), wx = (box.x1 - box.x0) / nx || 1, wz = (box.z1 - box.z0) / nz || 1, low = box.y0 + (FLOOR_Y.some(y => Math.abs(y - box.y0) < 0.15) ? 0.04 : 0), top = box.y1 + 0.01;

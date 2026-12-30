@@ -7,7 +7,7 @@ export function shapeKit(s, F = 3) {
   const T = F + 0.12, box = (x0, y0, z0, x1, y1, z1, m, c, o) => s.box(x0, F + y0, z0, x1, F + y1, z1, m, c, o), puff = (x0, y0, z0, x1, y1, z1, m, c, k = 5, n = 12) => s.puff(x0, F + y0, z0, x1, F + y1, z1, m, c, k, n);
   const legs = (x, z, X, Z, y, h, t, c) => { for (const a of [x, X - t]) for (const b of [z, Z - t]) box(a, y, b, a + t, h, b + t, 'timber', c, no); };
   const wardrobe = (body, front, knob) => { box(3.4, 0, 11.3, 4.9, 1.85, 11.86, 'timber', body); for (const a of [3.44, 4.165]) box(a, 0.08, 11.285, a + 0.695, 1.79, 11.3, 'timber', front, no); for (const a of [4.09, 4.19]) box(a, 0.9, 11.265, a + 0.02, 1.08, 11.285, 'plain', knob, no); };
-  const futon = (z, sheet, cover, pillow) => { puff(0.72, 0.12, z, 2.72, 0.29, z + 1.35, 'linen', sheet, 8); puff(1.3, 0.17, z - 0.03, 2.75, 0.36, z + 1.38, 'wool', cover, 8, 14); puff(1.22, 0.24, z - 0.02, 1.5, 0.385, z + 1.37, 'linen', sheet, 6, 12); puff(0.8, 0.24, z + 0.36, 1.18, 0.4, z + 1, 'linen', pillow, 3.6); };
+  const futon = (z, sheet, cover, pillow) => { puff(0.72, 0.12, z, 2.72, 0.29, z + 1.35, 'linen', sheet, 8); s.cover(F + 0.29, () => { puff(1.3, 0.17, z - 0.03, 2.75, 0.36, z + 1.38, 'wool', cover, 8, 14); puff(1.22, 0.24, z - 0.02, 1.5, 0.385, z + 1.37, 'linen', sheet, 6, 12); }); puff(0.8, 0.24, z + 0.36, 1.18, 0.4, z + 1, 'linen', pillow, 3.6); };
   const cushion = (x, z, c, y = 0.12, r = 0.27) => puff(x - r, y, z - r, x + r, y + 0.1, z + r, 'wool', c, 5);
   return { F, T, box, puff, legs, wardrobe, futon, cushion };
 }

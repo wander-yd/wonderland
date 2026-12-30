@@ -24,7 +24,7 @@ export function bodyOf(s) {
 const known = new WeakMap();
 function bundles(g) {
   let list = known.get(g); if (list) return list; list = []; known.set(g, list);
-  const p = g.attributes.position, idx = g.index?.array, n = idx?.length ?? p.count;
+  const p = g.attributes.position, idx = g.userData.whole ?? g.index?.array, n = idx?.length ?? p.count;
   for (let i = 0; i < n; i += SOME * 3) {
     const to = Math.min(n, i + SOME * 3), b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     for (let j = i; j < to; j++) { const v = idx ? idx[j] : j, q = [p.getX(v), p.getY(v), p.getZ(v)]; for (let k = 0; k < 3; k++) { if (q[k] < b[k]) b[k] = q[k]; if (q[k] > b[k + 3]) b[k + 3] = q[k]; } }
@@ -87,12 +87,12 @@ export function createHint({ scene, roots }) {
   function shapeOf(o, eye = [0, 0, 0]) {
     if (o.seat) { const body = bodyOf(o.seat), b = body.box; if (o.spot) for (const i of [0, 2, 3, 5]) b[i] = o.box[i]; const v = inside(roots(), b, true);      // a place anywhere on something big: all of it, once
       return { own: v.length > 0, v: v.length ? v : mat(body.box, body.y) }; }
-    const v = o.flat ? [] : inside(roots(), o.box); return { own: v.length > 0, v: v.length ? v : frame(o.box, eye) };
+    const b = o.lit ?? o.box, v = o.flat ? [] : inside(roots(), b); return { own: v.length > 0, v: v.length ? v : frame(b, eye) };
   }
   return {
     shapeOf, group,                                                    // group: only shown for the picture on the screen, not in mirrors, which have no stencil buffer
     get on() { return on; },
-    // thing: { id, zh, box, seat, flat, word }, or null. eye: where the camera is. w, h: the size of the screen.
+    // thing: { id, zh, box, lit, seat, flat, word }, or null. eye: where the camera is. w, h: the size of the screen.
     show(thing, dt, eye, w, h) {
       if (thing?.word) thing = null; size.value.set(w, h); left -= dt;
       const other = !!thing && (on?.id !== thing.id || !share), moved = !!thing?.seat && !same(seat, thing.seat);

@@ -56,7 +56,7 @@ export function hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp
     daily.group.visible = plain; relight();
     daily.old ??= Object.fromEntries(LISTS.map(k => [k, world[k].filter(b => gone.has(b.line))]));
     for (const k of LISTS) swap(world[k], ...plain ? [daily.old[k], daily.put[k]] : [daily.put[k], daily.old[k]]);
-    for (const d of world.drawn) if (d.groups === house.groups) d.without = plain ? replaced : null;
+    for (const d of world.drawn) if (d.groups === house.groups) d.without = d.gone = plain ? replaced : null;
     swap(furniture, ...plain ? [daily.gone, daily.lines] : [daily.lines, daily.gone]);
     house.occluders = plain ? daily.stops : christmas; stops(tracer, house); lay();
   }

@@ -159,11 +159,11 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const made = () => (motions()?.list() ?? []).filter(c => (motions().get(c.id)?.kind ?? 'person') === 'person');
   const wants = r => { const on = watching(r.rest.seat); if (on && r.rest.share === 1) return WATCH[on.mode] ?? WATCH.film; if (lies(r)) return BED; if (r.rest.seat?.does) return r.rest.seat.does; const s = habits.now(r.id), sit = seated(r), list = SMALL.filter(([k]) => !(k === 'sway' && sit)).map(([k]) => [k, s[k] * (k === 'read' && !sit ? 0.3 : 1)]); for (const c of made()) if (c.pose === 'any' || c.pose === (sit ? 'sit' : 'stand')) list.push(['m:' + c.id, s['m:' + c.id] ?? 0]); return list; };
   function start(a, name, o) {                         // how long it takes
-    if (!name.startsWith('m:')) { a.play(name, o); return ACTS[name].long; }
+    if (!name.startsWith('m:')) { a.play(name, o); return a.long; }
     const id = name.slice(2), c = motions()?.get(id); if (!c) return 0; a.play2(motions().player(id, { loop: false })); return c.seconds ?? 4;
   }
   function* small(r, name = chance(wants(r))) {
-    const a = acts(r), s = habits.now(r.id); while (r.answer > 0 || a?.name === 'wave') yield;      // first they wave back
+    const a = acts(r), s = habits.now(r.id); for (let t = 0; t < 4 && (r.answer > 0 || a?.name === 'wave'); t += r.dt) yield;      // first they wave back. Not for ever: a gesture stands still while nobody sees them
     if (a && name) { r.state = 'idle'; if (['read', 'draw', 'doze'].includes(name)) r.look = null; let left = start(a, name, name === 'draw' ? { on: r.rest.seat.sheet } : undefined); if (name === 'play') { while ((left -= r.dt) > 0 && watching(r.rest.seat)?.mode === 'game') yield; if (left > 0) a.stop(); return; } yield* wait(r, left); r.look = undefined; }      // the controller goes away when something else is on
     r.state = 'free'; yield* wait(r, mix(22, 3.5, s.lively / 100) * between(0.6, 1.4) / calm); r.state = 'idle';
   }

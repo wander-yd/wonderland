@@ -11,6 +11,7 @@ export const blocks = [
 ];
 export const seats = [
   { at: [1.27, 9.72], h: 0.52, facing: -Math.PI / 2, look: [0.2, 4.15, 9.75], pose: 'sit', zh: '書桌前' },
+  { at: [0.5, 11.28], h: 0.54, facing: Math.PI / 2, look: [4.6, 4.5, 10.4], pose: 'lie', zh: '床' },
 ];
 // Lotus's own place: the velvet armchair, and the rug in front of it.
 export const lotus = { at: [3.2, 9.13], y: 0.02, h: 0.455, facing: 0, pose: 'sit', back: 0.34, step: 0.43 };
@@ -37,8 +38,8 @@ export function build(s) {
   for (const a of [X0, 1.885, X1 - 0.03]) box(a, 0, 8.29, a + 0.03, h, 8.62, 'timber', md, no);
   // bed along the south wall, headboard to the west
   box(0.17, 0, 10.72, 0.24, 1.0, 11.84, 'timber', dk); box(0.24, 0.06, 10.75, 2.25, 0.26, 11.82, 'timber', md);
-  puff(0.24, 0.2, 10.75, 2.25, 0.47, 11.82, 'linen', 0xe2d8c4, 9, 14); puff(0.85, 0.26, 10.71, 2.28, 0.54, 11.85, 'wool', 0x57232f, 8, 16); puff(0.3, 0.4, 10.95, 0.72, 0.6, 11.6, 'linen', 0xece3d0, 3.6);
-  puff(1.6, 0.3, 10.69, 2.1, 0.57, 11.86, 'wool', 0x3b3a40, 8, 12);
+  puff(0.24, 0.2, 10.75, 2.25, 0.47, 11.82, 'linen', 0xe2d8c4, 9, 14); s.cover(3.47, () => puff(0.85, 0.26, 10.71, 2.28, 0.54, 11.85, 'wool', 0x57232f, 8, 16)); puff(0.3, 0.4, 10.95, 0.72, 0.6, 11.6, 'linen', 0xece3d0, 3.6);
+  s.cover(3.47, () => puff(1.6, 0.3, 10.69, 2.1, 0.57, 11.86, 'wool', 0x3b3a40, 8, 12));
   // velvet armchair and the board table
   const v = 0x4c2430, cx = 3.2, cz = 9.0; puff(cx - 0.42, 0.1, cz - 0.4, cx + 0.42, 0.42, cz + 0.4, 'wool', v, 6); puff(cx - 0.4, 0.15, cz - 0.45, cx + 0.4, 1.02, cz - 0.22, 'wool', v, 5); for (const e of [-1, 1]) puff(cx + e * 0.38 - 0.1, 0.12, cz - 0.4, cx + e * 0.38 + 0.1, 0.62, cz + 0.4, 'wool', v, 5); puff(cx - 0.29, 0.36, cz - 0.24, cx + 0.29, 0.5, cz + 0.42, 'wool', 0x56293a, 5);
   legs(2.1, 9.44, 2.66, 10.0, 0.02, 0.48, 0.05, dk); box(2.06, 0.48, 9.4, 2.7, 0.52, 10.04, 'oak', 0x6b4a34);

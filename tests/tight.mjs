@@ -36,4 +36,9 @@ const world = wholeWorld(), fly = (x, y, z, lift) => { const p = createPlayer(wo
 { const l = hanging.find(b => b.x1 - b.x0 > 1), x = l.x0 + 0.1, z = l.z0 + 0.1, p = createPlayer(world); Object.assign(p, { x, y: 0, z }); p.flight = createFlight(p, world); assert(p.flight.start(l.y0 + 1.4), 'no way past the chain of the big lamp'); const at = lamps.find(l => l.k === 'chandelier'), q = createPlayer(world); Object.assign(q, { x: at.at[0], y: 0, z: at.at[2] }); q.flight = createFlight(q, world); assert(!q.flight.start(FLOOR_Y[at.f] + at.at[1] - 0.1), 'he goes through the big lamp'); }
 // Upstairs nothing of a lamp from downstairs is in his way.
 for (const l of hanging) if (l.y0 < 3 && l.y1 > 3 && l.y1 < 9) assert.fail('a lamp goes through the floor');
+// The furniture of Christmas is no wall of air when that of every day stands there.
+{
+  const world = wholeWorld(), { swaps, groups } = world.house, its = world.drawn.find(d => d.groups === groups), sofas = world.solids.filter(b => b.kind === 'item' && swaps.some(s => s.gone === true && s.line === b.line)); assert(sofas.length > 3);
+  const count = () => { const tight = createTight(world); return sofas.filter(b => tight(b)[0] !== b).length; }; assert.equal(count(), sofas.length); its.gone = swaps.flatMap(s => s.parts); const left = count(); assert(left < sofas.length / 3, `${left} of ${sofas.length} are still there`);
+}
 console.log(`tight: ${boxes} things in 5 sets of looks, cut into ${pieces} pieces: each of them is seen, and nothing seen was lost; he fits under the table and past the chain`);

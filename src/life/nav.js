@@ -9,9 +9,9 @@ const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1,
 
 export function createNav(world) {
   const feet = createPlayer({ surfaces: world.surfaces, ramps: world.ramps, solids: [] }), [X0, Z0, X1, Z1] = outdoors.bounds;
-  let cells = new Map(), known = new Map(), count = -1;
-  // What stands near each square metre. Furniture comes and goes with the looks of the rooms: clear() after a change that keeps the number the same.
-  function clear() { cells = new Map(); known = new Map(); count = world.solids.length; for (const b of world.solids) for (let i = Math.floor(b.x0 - 0.5); i <= b.x1 + 0.5; i++) for (let j = Math.floor(b.z0 - 0.5); j <= b.z1 + 0.5; j++) { const k = i * 1000 + j; cells.get(k)?.push(b) ?? cells.set(k, [b]); } }
+  let cells = new Map(), known = new Map(), count = -1, stamp;
+  // What stands near each square metre. Furniture comes and goes with the looks of the rooms: clear() after a change that keeps the number the same, or a new world.stamp (snowballs, src/snow/balls.js).
+  function clear() { cells = new Map(); known = new Map(); count = world.solids.length; stamp = world.stamp; for (const b of world.solids) for (let i = Math.floor(b.x0 - 0.5); i <= b.x1 + 0.5; i++) for (let j = Math.floor(b.z0 - 0.5); j <= b.z1 + 0.5; j++) { const k = i * 1000 + j; cells.get(k)?.push(b) ?? cells.set(k, [b]); } }
   const tight = (x, z, y, r, low = reach(y)) => x < X0 + 1 || x > X1 - 1 || z < Z0 + 1 || z > Z1 - 1 || !!cells.get(Math.floor(x) * 1000 + Math.floor(z))?.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && b.y1 > low && b.y0 < y + BODY.tall);
   // One spot of the grid reached from height y: { y, cost }, or null where nobody can stand.
   function spot(i, j, y) {
@@ -24,7 +24,7 @@ export function createNav(world) {
     for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, f = feet.floorAt(x, z, y); if (Math.abs(f - y) > 0.3 || tight(x, z, f, ROOM) || avoid.some(q => Math.hypot(x - q.x, z - q.z) < q.r && Math.abs(q.y - f) < 1)) return false; y = f; }
     return Math.abs(y - b.y) < 0.35;
   }
-  const fresh = () => { if (count !== world.solids.length) clear(); };
+  const fresh = () => { if (count !== world.solids.length || stamp !== world.stamp) clear(); };
   const nav = {
     clear,
     // The floor below, without the furniture.

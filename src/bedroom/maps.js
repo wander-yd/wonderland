@@ -37,8 +37,9 @@ export function build(s) {
   for (let i = 0; i < 5; i++) { const y = 0.09 + i * 0.137, out = i === 3 ? 0.14 : 0; if (out) { box(14.84, y + 0.02, 8.08, 16.16, y + 0.05, 8.08 + out, 'timber', WOOD2, no); box(14.88, y + 0.05, 8.08, 16.1, y + 0.085, 8.07 + out, 'linen', PAPER, no); } box(14.81, y, 8.08 + out, 16.19, y + 0.124, 8.1 + out, 'timber', 0x988270, no); for (const x of [15.12, 15.76]) box(x, y + 0.05, 8.1 + out, x + 0.12, y + 0.07, 8.118 + out, 'plain', CHAR, no); }
   // bed: low, with the covers pushed back
   box(16.42, 0.05, 9.72, 17.86, 0.24, 11.74, 'timber', WOOD); box(16.4, 0, 11.74, 17.87, 0.86, 11.79, 'timber', WOOD2);
-  puff(16.44, 0.2, 9.74, 17.85, 0.47, 11.74, 'linen', CREAM, 9, 14); puff(16.4, 0.26, 9.69, 17.87, 0.55, 10.98, 'wool', GRAY, 8, 18); puff(16.38, 0.3, 10.8, 17.87, 0.6, 11.1, 'linen', 0xd9d0c4, 4, 14);
-  puff(16.38, 0.29, 9.68, 17.88, 0.59, 10.2, 'wool', PLUM, 8, 16); puff(16.62, 0.42, 11.28, 17.26, 0.62, 11.7, 'linen', 0xf0e9dd, 3.6, 12); puff(17.2, 0.44, 11.22, 17.74, 0.68, 11.68, 'wool', CHAR, 3.2, 12);
+  puff(16.44, 0.2, 9.74, 17.85, 0.47, 11.74, 'linen', CREAM, 9, 14); 
+  s.cover(3.47, () => { puff(16.4, 0.26, 9.69, 17.87, 0.55, 10.98, 'wool', GRAY, 8, 18); puff(16.38, 0.3, 10.8, 17.87, 0.6, 11.1, 'linen', 0xd9d0c4, 4, 14); puff(16.38, 0.29, 9.68, 17.88, 0.59, 10.2, 'wool', PLUM, 8, 16); });
+  puff(16.62, 0.42, 11.28, 17.26, 0.62, 11.7, 'linen', 0xf0e9dd, 3.6, 12); puff(17.2, 0.44, 11.22, 17.74, 0.68, 11.68, 'wool', CHAR, 3.2, 12);
   // books for a bedside table
   [[0x5d5563, 0.36, 0.08], [0xbfb3a2, 0.33, 0.07], [0x7f6a58, 0.36, 0.09], [0x6d7c80, 0.32, 0.07], [0xd3c8b7, 0.34, 0.08], [0x4b4448, 0.31, 0.06]].reduce((y, [c, w, h], i) => { const x = 15.96 + (0.36 - w) / 2 + (i % 2) * 0.012, z = 11.32 + (0.36 - w) / 2; box(x, y, z, x + w, y + h, z + w * 0.96, 'plain', c, no); return y + h + 0.01; }, 0);
   // the long desk under the window

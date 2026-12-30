@@ -12,7 +12,7 @@ export default {
 
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
-  '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',
+  '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '被鋪': 'futon', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',
   '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
   '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 
@@ -26,9 +26,17 @@ export default {
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
   '浴缸': 'bathtub', '放水': 'Run a bath', '拔塞子': 'Pull the plug', '塞上塞子': 'Put the plug in', '開水': 'Turn on the tap', '關水': 'Turn off the tap', '馬桶': 'toilet', '掀起馬桶蓋': 'Lift the lid', '蓋上馬桶蓋': 'Close the lid', '沖水': 'Flush', '壁爐上的蠟燭': 'candles on the mantel', '茶几上的蠟燭': 'candles on the coffee table', '餐桌上的蠟燭': 'candles on the dining table',
+  '廚房的櫃子和抽屜': 'Kitchen cupboards and drawers', '焗爐也可以；想開下面的抽屜，蹲下或直接點它': 'The oven too. For a lower drawer, crouch or click it', '爐火': 'The stove', '每個爐頭都能開；水壺燒滾會響': 'Every burner works; the kettle whistles when it boils',
+  '打開櫃子': 'Open the cupboard', '關上櫃子': 'Close the cupboard', '拉開抽屜': 'Open the drawer', '推回抽屜': 'Close the drawer', '打開焗爐': 'Open the oven', '關上焗爐': 'Close the oven', '開火': 'Turn on the stove', '關火': 'Turn off the stove',
   '唱片機': 'Record player', '放唱片': 'Play a record', '停下唱片': 'Stop the record', '唱片': 'Record', '小聲音': 'Small sounds', '背景音樂': 'Background music',
   '輕輕的鋼琴': 'Quiet piano', '大提琴和鋼琴': 'Cello and piano', '木吉他': 'Acoustic guitar', '巴哈，詠嘆調': 'Bach, Aria', '吉他一': 'Guitar one', '吉他二': 'Guitar two',
   '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
+  '捏雪球': 'Make a snowball', '放在雪地上': 'Put it on the snow', '抱起雪球': 'Pick up the snowball', '丟掉雪球': 'Drop the snowball', '疊上去': 'Stack it', '拆掉雪人': 'Take the snowman apart', '再按一次，拆掉雪人': 'Press again to take it apart',
+  '裝上眼睛和嘴巴': 'Give it eyes and a mouth', '插上胡蘿蔔鼻子': 'Give it a carrot nose', '按上鈕扣': 'Press in the buttons', '插上樹枝手': 'Give it arms of twigs', '圍上圍巾': 'Put on the scarf',
+  '點畫面丟出去，按 F 放在雪地上': 'Click to throw it, or press F to put it on the snow', '點畫面丟出去，按右下角放在雪地上': 'Tap to throw it, or put it on the snow with the button at the bottom right', '走向雪球就能推着它滾，越滾越大': 'Walk against the ball to roll it. It grows as it rolls',
+  '抱起另一個雪球，就能疊上去做雪人': 'Pick up another ball and stack it on top to make a snowman', '這個雪球抱不動了，當雪人的身體剛剛好': 'This one is too heavy to lift. It is just right for the bottom of a snowman', '按 F 幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Press F to give the snowman eyes, a nose, arms and a scarf', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Use the button at the bottom right to give the snowman eyes, a nose, arms and a scarf',
+  '上面的雪球要比下面的小': 'The ball on top has to be smaller than the one below', '這個太小了，放在地上滾大一點再疊': 'This one is too small. Roll it bigger on the ground first', '太大了，帶不進屋裏': 'Too big to take inside', '這裏放不下，換個空一點的地方': 'No room to put it down here. Find an emptier spot',
+  '把雪地抹平': 'Smooth the snow', '真的抹平？雪球和雪人都會不見': 'Really? All snowballs and snowmen will be gone', '捏雪球、堆雪人': 'Make snowballs and a snowman', '在外面的雪地；走向雪球就能推大，點畫面就丟出去': 'On the snow outside. Walk against a ball to roll it, click to throw it', '在外面的雪地；走向雪球就能推大，點畫面丟出去': 'On the snow outside. Walk against a ball to roll it, tap to throw it',
   '開關燈': 'Lights on and off',
   '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
   '全部關燈': 'All lights off',
@@ -77,7 +85,7 @@ export default {
   '每秒最多 60 格，清楚和順暢各半。': 'Up to 60 frames a second. A balance of sharp and smooth.', '最清楚，也最耗電。': 'The sharpest, and uses the most power.', '逐項調，馬上看到分別。': 'Set each item yourself and see the difference right away.',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
-  '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
+  '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '踩雪的聲音': 'Steps in snow', '踩雪的高音': 'High tones of the snow', '粉粉的': 'Powdery', '真雪': 'Real snow', '深雪': 'Deep snow', '算出來的': 'Calculated', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
   '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
