@@ -30,7 +30,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), towards = (a, b) => Mat
 // taken(): you are busy with somebody already. gone(): you only look on, without a body. reachable(): you are somewhere they would come to. watching(seat): what is on the television there. freeSeats(test), sees(a, b), eyesOf(): as in life.js.
 export function createAnswers({ world, player, rest, cast, habits, random, attention, all, ways: { wait, walk, facing, up, back, sitOn }, of: { byId, here, acts, where, facingOf, seated, lies }, taken, gone, reachable, watching, freeSeats, sees, eyesOf }) {
   const laid = createLaid({ world, seats }), touch = createTouch(), some = ([a, b]) => mix(a, b, random());
-  const facesYou = r => () => towards(where(r), player), by = (r, far) => flat(where(r), player) < far && Math.abs(where(r).y - player.y) < 1, looks = (r, key, secs, more) => attention.notice(r.id, { key, who: 'you', secs: some(secs), wait: 0, strength: 9, ...more });
+  const facesYou = r => () => towards(where(r), player), by = (r, far) => flat(where(r), player) < far && Math.abs(where(r).y - player.y) < 1, looks = (r, key, secs, more) => attention.notice(r.id, { key, who: 'you', secs: some(secs), wait: 0, strength: Infinity, ...more });
   const forget = r => { laid.take(r.id); r.left = null; };
 
   // ---- Away from what they are at, and back to it.
@@ -117,7 +117,7 @@ export function createAnswers({ world, player, rest, cast, habits, random, atten
     return habits.mode(r.id) !== 'calm' && habits.get(r.id, 'greet') > 0 && cast.who !== 'lumo' && !taken() && reachable() && (name === 'read' ? !!bookBy(r) : name !== 'draw' && name !== 'play');
   }
   const notice = createNotice({ random,
-    look: (id, kind, secs, wait, again) => attention.notice(id, { key: 'in:you', who: 'you', why: byId(id).partner ? 'happens' : 'comes', strength: !again ? 9 : acts(byId(id)).name in TAKEN ? 0.85 : 1.3, secs, wait }),
+    look: (id, kind, secs, wait, again) => attention.notice(id, { key: 'in:you', who: 'you', why: byId(id).partner ? 'happens' : 'comes', strength: !again ? Infinity : acts(byId(id)).name in TAKEN ? 0.85 : 1.3, secs, wait }),
     goes: id => { const r = byId(id); if (!here(r) || r.since > 0.6 || !could(r)) return false; r.side = comes(r); return true; },
     sign(id) {
       const r = byId(id), a = here(r) && acts(r); if (!a || r.side || r.answer > 0 || lies(r) || r.home().motion.hold) return; const free = ['free', 'idle'].includes(r.state);

@@ -485,7 +485,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     // You are about to be this one (src/cast.js): where they are and how they sit, before anything changes. own: in their own seat, at home.
     take(id) {
       letGo(); endChat(); hugging = null; stroke = 0; yours = null; near = null; const r = byId(id), l = id === 'lumo' && lumo(); if (l) { const { me } = l.mind; l.mind.led = null; return { x: me.x, y: player.floorAt(me.x, me.z, me.y - MID, -99), z: me.z, facing: me.facing, alt: me.y - MID }; }
-      if (!r || !r.home()?.door) return null; if (!r.abroad) { const h = r.home(), { share } = h, up = !!r.rising; drop(r); return { ...h.door, own: !h.up && { share, up } }; }
+      if (!r || !r.home()?.door) return null; if (!r.abroad) { const h = r.home(), { share } = h, up = !!r.rising; drop(r); answers.forget(r); return { ...h.door, own: !h.up && { share, up } }; }
       const { x, y, z, facing, moves } = r.body, { seat, share, from, up } = r.rest, out = { x, y, z, facing, stance: moves.stance, crouch: moves.crouch, rest: seat && { seat, share, from: { ...from }, up } }; if (out.stance !== 'stand') moves.reset(); drop(r); settle(r); r.sat = 0; acts(r)?.stop(); return out;
     },
     // You are no longer this one: they stay as they are. was: { x, y, z, facing, stance, crouch, prone, rest: { seat, share, from, up } or null }.

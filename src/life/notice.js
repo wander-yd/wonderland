@@ -14,7 +14,7 @@
 import { mix } from '../maths.js';
 
 // 可以改：s 是這件事有多引人注意，look 是看幾秒（最短、最長），fresh 是隔多少秒沒見才算「又見面」，沒隔這麼久就只看一眼。
-export const KINDS = { 'you come in': { s: 1.15, look: [2, 3.4], fresh: 600 } };
+export const KINDS = { 'you come in': { s: 1.15, look: [1.4, 2.4], fresh: 600 } };
 // 可以改：SIZES 是在意到多少才會 [看一眼, 揮手或點頭, 起身過來]，LUCK 是每次的運氣，最低和最高乘多少。TAKEN 是手上有事時，還剩多少注意力給身邊；MISS 是有多少機會一開始沒發現，過幾秒才抬頭（0.15 是一百次有十五次）。
 export const SIZES = [0.2, 0.46, 0.82], LUCK = [0.65, 1.35], TAKEN = { read: 0.7, draw: 0.6, play: 0.55, snack: 0.8, drink: 0.9 }, MISS = { read: 0.15, draw: 0.2, play: 0.25 };
 // 可以改：WAIT 是幾秒後抬頭，LATE 是手上有事的人再慢幾秒，BEFORE 是抬頭後幾秒才揮手或起身，CALM 是有人起身後幾秒內別人不再起身。
