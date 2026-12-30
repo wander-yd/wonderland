@@ -13,12 +13,14 @@ import { SPEED } from '../moves.js';
 import { MID } from '../lumo/mind.js';
 import { clamp, glide } from '../maths.js';
 
+const SHOW = [0.2, 0.42, 0.22];
+const AHEAD = 0.55, ROOM = [0.35, 1.95], LOOSE = 0.16;
 const PALM = 0.075, WIDE = 0.32, CLOSE = 0.52, RUN = 3.4, PAW = [0, -0.078, 0.006];      // metres: from the wrist to the middle of the palm; room between two shoulders; the closest two go; how fast a run is hand in hand; the paw from its joint
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const into = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c - z * s, x * s + z * c]; }, out = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c + z * s, z * c - x * s]; };      // world to body and back: x to the left, z ahead
 
 // player, rest, nav: as in life.js. mine: () => your figure's motion, or null. pet: () => Lumo at home, or null. you: () => you as Lumo, or null.
-export function createHands({ player, rest, nav, mine, pet, you = () => null }) {
+export function createHands({ player, rest, nav, mine, pet, you = () => null, eyes1 = () => false }) {
   let tie = null; const linked = new Set(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const unlink = () => { for (const a of linked) a.link = null; linked.clear(); }, link = (motion, l) => { const a = actsOf(motion); if (a) { a.link = l; linked.add(a); } };
 
@@ -39,9 +41,9 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
   }
   // Beside you on t's side, or as far behind as a door or the stairs ask for. Gives the spot in your own directions.
   function slot(t, dt, wide, half, close = CLOSE) {
-    const at = (back, near, side = t.side) => { const a = Math.PI / 2 + back; return [side * Math.sin(a) * near, Math.cos(a) * near]; };
+    const at = (back, near, side = t.side) => { const a = Math.PI / 2 + back; return [side * Math.sin(a) * near, Math.cos(a) * near]; }, lead = eyes1() ? AHEAD : 0;
     const free = (back, near, side) => [0, 0.12, 0.28].every(s => { const [x, z] = out(player, ...at(back, near, side)); return open(t.body, player.x + player.vx * s + x, player.z + player.vz * s + z, half); });
-    let back = 1.45, near = close + 0.12; find: for (let i = 0; i <= 8; i++) for (const n of [wide, (wide + close) / 2, close]) if (free(i * 0.18, Math.max(n, i > 4 ? close + 0.08 : close))) { back = i * 0.18; near = Math.max(n, i > 4 ? close + 0.08 : close); break find; }
+    let back = 1.45, near = close + 0.12; find: for (let i = -Math.round(lead / 0.18); i <= 8; i++) for (const n of [wide, (wide + close) / 2, close]) if (free(i * 0.18, Math.max(n, i > 4 ? close + 0.08 : close))) { back = i * 0.18; near = Math.max(n, i > 4 ? close + 0.08 : close); break find; }
     t.other = back > 0.7 && free(0, wide, -t.side) ? t.other + dt : 0; if (t.other > 0.7) { t.side *= -1; t.other = 0; back = 0; }      // no room on this side for a while, but on the other
     t.back += (back - t.back) * (1 - Math.exp(-dt * (back > t.back ? 8 : 2.5))); t.near += (near - t.near) * (1 - Math.exp(-dt * 5)); return at(t.back, t.near);
   }
@@ -66,9 +68,14 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
     // ---- Somebody of your own kind. Once a picture, while they are close: where they go.
     walk(r, dt) {
       const t = tie, { body } = r, figure = r.home().motion, me = mine(), wide = (me ? half(me) : 0.05) + half(figure) + (me ? WIDE : 0.2), [x] = into(player, body.x - player.x, body.z - player.z);
-      sides(t, dt, x, wide, 0.24); const [sx, sz] = out(player, ...slot(t, dt, wide, 0.24)), dx = player.x + sx - body.x, dz = player.z + sz - body.z, off = t.off = Math.hypot(dx, dz);
+      sides(t, dt, x, wide, 0.24); const spot = slot(t, dt, wide, 0.24);
+      if (player.speed < 0.15 && !player.moves.air) {      // you stand: whoever stands within reach of your arm stays there, and otherwise comes no further than needed
+        const [bx, bz] = into(player, body.x - player.x, body.z - player.z), a = Math.atan2(t.side * bx, bz), d = Math.hypot(bx, bz), a1 = a < -1.6 ? ROOM[1] : clamp(a, ...ROOM), d1 = clamp(d, CLOSE, wide + LOOSE); t.calm = Math.min(1, (t.calm ?? 0) + dt * 4);
+        spot[0] = t.side * Math.sin(a1) * d1; spot[1] = Math.cos(a1) * d1;
+      } else t.calm = 0;
+      const [sx, sz] = out(player, ...spot), dx = player.x + sx - body.x, dz = player.z + sz - body.z, off = t.off = Math.hypot(dx, dz);
       let vx = player.vx + dx * 6, vz = player.vz + dz * 6; const v = Math.hypot(vx, vz), top = Math.max(1.4, player.speed * 1.25 + 0.6), go = Math.min(v, top); if (go < 0.06 || off < 0.03 && player.speed < 0.1) vx = vz = 0;
-      r.go.x = v && vx / v; r.go.z = v && vz / v; if (!vx && !vz) r.go.x = r.go.z = 0; r.go.pace = go; r.held = player.facing; t.late = off > 0.6 ? t.late + dt : Math.max(0, t.late - dt); t.swing += dt * Math.min(player.speed, 2.6) * 2.4;
+      r.go.x = v && vx / v; r.go.z = v && vz / v; if (!vx && !vz) r.go.x = r.go.z = 0; r.go.pace = go; r.held = t.calm ? null : player.facing; t.late = off > 0.6 ? t.late + dt : Math.max(0, t.late - dt); t.swing += dt * Math.min(player.speed, 2.6) * 2.4;
       const { stance, wind } = player.moves, its = body.moves; if (stance !== 'prone' && its.stance !== stance && !its.air) its.take(stance === 'stand' ? its.stance : stance); its.held = player.moves.held; if (wind && !t.jumped) its.jump(); t.jumped = !!wind;
       t.on = off < 0.45;
     },
@@ -78,7 +85,7 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
       const [x, z] = into(player, r.body.x - player.x, r.body.z - player.z); if (rest.seat) t.side = x >= 0 ? 1 : -1; const mySide = t.side > 0 ? 'L' : 'R', [ix] = into(r.body, player.x - r.body.x, player.z - r.body.z), itsSide = rest.seat ? ix >= 0 ? 'L' : 'R' : t.side > 0 ? 'R' : 'L', B = place(figure.rig, 'upperArm' + itsSide, r.body, V()), b = armOf(figure);
       if (!me) { const p = paw(lumo, t.side, player), d = p.distanceTo(B); lumo.move.paw = { side: mySide, to: B }; if (d > b * 1.05) { unlink(); return; } link(figure, { [itsSide]: spec(p, itsSide, r.body, figure, true) }); return; }
       const A = place(me.rig, 'upperArm' + mySide, player, V()), a = armOf(me), p = A.clone().add(B).multiplyScalar(0.5); if (Math.hypot(A.x - B.x, A.z - B.z) > (a + b) * 0.93) { unlink(); return; }
-      const [fx, fz] = out(player, 0, rest.seat ? 0.2 : 0.05 + 0.1 * Math.sin(t.swing) * clamp(player.speed / 1.5, 0, 1)); p.x += fx; p.z += fz; p.y = Math.max(A.y - 0.93 * a, B.y - 0.93 * b); if (rest.seat) p.y = Math.max(p.y, Math.min(A.y, B.y) - 0.33);      // the taller arm hangs, the shorter one is lifted a little; sitting, they lie between the two
+      const [fx, fz] = out(player, 0, rest.seat ? 0.2 : 0.05 + 0.1 * Math.sin(t.swing) * clamp(player.speed / 1.5, 0, 1)); p.x += fx; p.z += fz; p.y = Math.max(A.y - 0.93 * a, B.y - 0.93 * b); t.show = clamp((t.show ?? 0) + (eyes1() && !rest.seat ? 0.03 : -0.03)); if (t.show) { const k = glide(t.show), [hx, hz] = out(player, t.side * SHOW[0], SHOW[1]); p.x += (player.x + hx - p.x) * k; p.z += (player.z + hz - p.z) * k; p.y += (Math.min(A.y, B.y) - SHOW[2] - p.y) * k; } if (rest.seat) p.y = Math.max(p.y, Math.min(A.y, B.y) - 0.33);      // the taller arm hangs, the shorter one is lifted a little; sitting, they lie between the two
       for (let i = 0; i < 8; i++) for (const [s, long] of [[A, a], [B, b]]) { const d = p.distanceTo(s); if (d > long * 0.96) p.sub(s).multiplyScalar(long * 0.96 / d).add(s); }
       const first = me.size >= figure.size === !rest.seat; link(me, { [mySide]: spec(p, mySide, player, me, first) }); link(figure, { [itsSide]: spec(p, itsSide, r.body, figure, !first) }); t.at = p;
     },
