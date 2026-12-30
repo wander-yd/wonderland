@@ -3,18 +3,18 @@
 // Places are [w, v, h] in metres: w from the foot of the bed towards the head, v across, h over the floor.
 //
 //   const cloth = createCloth({ rows, cols, step, wide: [v0, v1], low })     row 0 hangs over the foot, the last row is the edge at the neck. low: how far down it may hang
-//   cloth.lay(rim, high, to, foot)      flat over everything, hanging down to `to`. foot(v): where it bends down at the foot, less than 0 where feet reach over the end. rim: where its edge at the neck lies (w). high(w, v): how high mattress or body is there
+//   cloth.lay(rim, high, to, foot)      flat over everything. to: its edges end at this height, else they hang as long as they are. foot(v): where it bends down at the foot, less than 0 where feet reach over the end. rim: where its edge at the neck lies (w). high(w, v): how high mattress or body is there
 //   cloth.fall(high)          one round of falling: about 60 of them and it has folds
 //   cloth.at                  the places, three numbers for each point, row by row
 
 // 可以改：THICK 是被子離身體多遠（公尺）；SLACK 是布比需要的長多少，越大皺紋越多；FALL 是每一輪往下掉多少；GRIP 是布貼着身體時有多不容易滑動，0 到 1。
 export const THICK = 0.024, SLACK = 1.03, FALL = 0.0035, GRIP = 0.6;
 const none = () => 0;
-const FAST = 0.02;      // metres a round, at most
+const FAST = 0.02, SAG = 0.03;      // metres: at most in one round; how much lower than laid a point may come to hang, or its own weight would pull it as long as rubber
 
 export function createCloth({ rows, cols, step, wide: [v0, v1], low }) {
-  const n = rows * cols, at = new Float32Array(n * 3), was = new Float32Array(n * 3), start = (v0 + v1) / 2 - (cols - 1) * step / 2, rest = step * SLACK, cross = rest * Math.SQRT2;
-  const inside = v => Math.min(v1, Math.max(v0, v)); let edge = 0, end = none; const hem = Math.max(0.04, low - 0.04);
+  const n = rows * cols, at = new Float32Array(n * 3), was = new Float32Array(n * 3), least = new Float32Array(n), start = (v0 + v1) / 2 - (cols - 1) * step / 2, rest = step * SLACK, cross = rest * Math.SQRT2;
+  const inside = v => Math.min(v1, Math.max(v0, v)); let edge = 0, end = none; const hem = Math.min(0.03, low);
   // Two points that belong `long` apart. Pulled apart they come back by `far`, pushed together by `near`.
   function hold(i, j, long, far, near) {
     i *= 3; j *= 3; const x = at[j] - at[i], y = at[j + 1] - at[i + 1], z = at[j + 2] - at[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, k = (d - long) / d * 0.5 * (d > long ? far : near); if (!k) return;
@@ -22,13 +22,13 @@ export function createCloth({ rows, cols, step, wide: [v0, v1], low }) {
   }
   return {
     at, rows, cols, start,
-    lay(rim, high, to = low, foot = none) {
+    lay(rim, high, to = null, foot = none) {
       edge = rim; end = foot;
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const k = (r * cols + c) * 3, w = rim - (rows - 1 - r) * step, v = start + c * step, side = inside(v), stop = end(side), over = Math.max(Math.abs(v - side), stop - w, 0);      // what is beyond the edge hangs down
-        at[k] = Math.max(stop, w); at[k + 1] = side; at[k + 2] = high(at[k], side) + THICK; if (over) at[k + 2] = Math.max(to, at[k + 2] - over);
+        const k = (r * cols + c) * 3, w = rim - (rows - 1 - r) * step, v = start + c * step, side = inside(v), stop = end(side), across = Math.abs(v - side), over = Math.max(across, stop - w, 0);      // what is beyond the edge hangs down
+        at[k] = Math.max(stop, w); at[k + 1] = side; at[k + 2] = high(at[k], side) + THICK; if (over) at[k + 2] = to === null ? Math.max(hem, at[k + 2] - over) : at[k + 2] - (at[k + 2] - to) * Math.min(1, across >= stop - w ? across / (v0 - start) : (stop - w) / (stop - rim + (rows - 1) * step));
       }
-      was.set(at);
+      was.set(at); for (let i = 0; i < n; i++) least[i] = Math.max(hem, at[i * 3 + 2] - SAG);
     },
     fall(high, keep = 0.9) {
       for (let k = 0; k < n * 3; k++) { const d = Math.max(-FAST, Math.min(FAST, (at[k] - was[k]) * keep)); was[k] = at[k]; at[k] += d - (k % 3 === 2 ? FALL : 0); }
@@ -38,7 +38,7 @@ export function createCloth({ rows, cols, step, wide: [v0, v1], low }) {
       }
       for (let c = 0; c < cols; c++) { const k = ((rows - 1) * cols + c) * 3; at[k] = was[k] = edge; }      // the edge at the neck stays where it was pulled to
       for (let k = 0; k < n * 3; k += 3) {
-        const w = at[k], v = at[k + 1], stop = end(inside(v)), out = Math.max(v0 - v, v - v1, stop - w); if (at[k + 2] < hem) at[k + 2] = hem; if (out >= 0) continue;
+        const w = at[k], v = at[k + 1], stop = end(inside(v)), out = Math.max(v0 - v, v - v1, stop - w); if (at[k + 2] < least[k / 3]) at[k + 2] = least[k / 3]; if (out >= 0) continue;
         const h = high(w, v) + THICK, deep = h - at[k + 2]; if (deep <= 0) continue; const side = Math.min(v - v0, v1 - v);
         if (deep > 0.03 && Math.min(side, w - stop) < 0.05) { if (w - stop < side) at[k] = stop; else at[k + 1] = v - v0 < v1 - v ? v0 : v1; continue; }      // beside the bed it slides off instead of up
         at[k + 2] = was[k + 2] = h; was[k] += (at[k] - was[k]) * GRIP; was[k + 1] += (at[k + 1] - was[k + 1]) * GRIP;

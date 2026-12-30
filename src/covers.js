@@ -14,7 +14,7 @@ import { FLOOR_Y } from './layout.js';
 export const BELOW = 0.05, PULL = 1.3, PUSH = 0.35, OPEN = 0.1;
 const FAR = 9;                                       // metres: from there on a bed is left as it is
 const READ = 1500, ROUNDS = 60, FIRST = 14;          // points of the body looked at in one picture, rounds of falling, and how many of them before it is pulled up
-const STEP = { high: 0.027, medium: 0.03, low: 0.042 }, LAYER = 0.011, ROLL = 4, EDGE = 0.017;      // metres between two threads, between two layers when folded, and the rolled edge at the neck
+const STEP = { high: 0.027, medium: 0.03, low: 0.042 }, LAYER = 0.016, ROLL = 4, EDGE = 0.017;      // metres between two threads, between two layers when folded, and the rolled edge at the neck
 const MOVED = 0.03, WATCH = ['hips', 'chest', 'upperLegL', 'upperLegR', 'lowerLegL', 'lowerLegR', 'footL', 'footR', 'lowerArmL', 'lowerArmR', 'handL', 'handR'];
 
 const v = new THREE.Vector3();
@@ -72,7 +72,7 @@ export function createCovers({ scene, rooms }) {
 
   // In small pieces, one a picture, so that nothing stutters: the old blanket lies there meanwhile.
   function* take(b) {
-    const step = STEP[level] ?? STEP.high, hang = Math.max(...b.rows.map(r => r.top)) - b.low - 0.05, rows = Math.ceil(b.reach / step) + 1, cols = 2 * Math.ceil((b.wide[1] - b.wide[0] + 2 * hang) / step / 2) + 1, count = rows + ROLL, n = count * cols;
+    const step = STEP[level] ?? STEP.high, hang = b.bed + THICK - b.low + 0.02, rows = Math.ceil(b.reach / step) + 1, cols = 2 * Math.ceil((b.wide[1] - b.wide[0] + 2 * hang) / step / 2) + 1, count = rows + ROLL, n = count * cols;
     b.step = step; b.count = count; b.nor = new Float32Array(rows * cols * 3); b.laid = new Float32Array(n * 3); b.small = ((rows - 1) * step - b.long + OPEN) / ((rows - 1) * step); b.cloth = createCloth({ rows, cols, step, wide: b.wide, low: b.low }); b.relief = createRelief(b.reach + 0.1, b.wide, b.bed);
     b.lie(b.long); yield;
     const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [], mats = [], of = [];
@@ -152,7 +152,7 @@ export function createCovers({ scene, rooms }) {
     if (b.state === 'opening') {
       if (close(b.small)) { tuck(b, null); b.people = []; if (!moving) { b.people = lying; if (!lying.length) { b.lie(b.long); b.state = 'closing'; } else { b.reading = read(b); b.state = 'reading'; } dirty = true; } }
     } else if (b.state === 'reading') {
-      if (b.reading.next().done) { b.rim = Math.min(...b.people.map(p => neckOf(b, p))) - BELOW; b.cloth.lay(b.rim, b.high, b.low - 0.04, b.relief.foot()); b.small = clamp((b.reach - b.rim + OPEN) / b.reach, 0.05, 0.5); b.open = b.small; b.pose = poseOf(b); b.left = ROUNDS; b.state = 'covering'; dirty = true; }
+      if (b.reading.next().done) { b.rim = Math.min(...b.people.map(p => neckOf(b, p))) - BELOW; b.cloth.lay(b.rim, b.high, null, b.relief.foot()); b.small = clamp((b.reach - b.rim + OPEN) / b.reach, 0.05, 0.5); b.open = b.small; b.pose = poseOf(b); b.left = ROUNDS; b.state = 'covering'; dirty = true; }
     } else if (b.state === 'covering') {
       if (b.left) { b.cloth.fall(b.high, b.left < 15 ? 0.5 : 0.9); b.left--; dirty = true; }
       if (ROUNDS - b.left >= FIRST) close(1);
@@ -173,7 +173,7 @@ export function createCovers({ scene, rooms }) {
       for (const b of new Set([...beds.values(), ...by.keys()])) {
         if (!rooms.some(r => r.room.main === b.main)) { if (b.mesh) { scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh = null; for (const p of b.people) p.springs?.tuck?.(null); } for (const [k, o] of beds) if (o === b) beds.delete(k); continue; }      // the room has another look now
         if (Math.abs(player.y - b.y) > 2 || Math.hypot(player.x - b.pieces[0].box[0][0], player.z - b.pieces[0].box[0][2]) > FAR) { giveBack(b); continue; }
-        b.take ??= () => take(b); b.lie ??= rim => { const top = w => b.topAt(clamp(w, 0, b.long)).top - THICK - 0.012; b.cloth.lay(rim, w => w > b.long + 0.03 ? b.bed : top(w)); b.flat = b.cloth.at.slice(); };
+        b.take ??= () => take(b); b.lie ??= rim => { const top = w => b.topAt(clamp(w, 0, b.long)).top - THICK - 0.012; b.cloth.lay(rim, w => w > b.long + 0.03 ? b.bed : top(w), b.low); b.flat = b.cloth.at.slice(); };
         step(b, dt, by.get(b) ?? []);
       }
     },

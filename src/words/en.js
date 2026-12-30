@@ -12,7 +12,7 @@ export default {
 
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
-  '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',
+  '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '被鋪': 'futon', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',
   '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
   '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 

@@ -5,7 +5,7 @@ const { wholeWorld, wear, takeOff } = await import('../tools/world.mjs'), { upst
 const world = wholeWorld(), ground = groundOf(world), people = [], shapeOf = ({ guard: g, manner: m, rig, size }) => ({ at: rig.at, back: g.rear, skull: g.skull.back, top: 0.21 * size, seatThick: m.seatThick, backThick: m.backThick });
 for (const p of PEOPLE) people.push([p.id, await p.make(ground, 0, { outfit: p.outfit })]);
 let n = 0, most = -1, drawn = world.drawn.length;
-for (const at of ['game', 'daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
+for (const at of ['game', 'room', 'daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
   const look = await import(`../src/${at}/${id}.js`), put = wear(world, look);
   for (const s of upstairs(look.seats)) if (!s.pad && (s.pose === 'lie' || s.flat)) for (const [who, her] of people) {
     const under = ground.under(s), f = rest(under, s, shapeOf(her.motion)), where = `${who} in ${at}/${id}, ${s.zh}`; n++; assert.equal(ground.under(s), under, 'the same seat is measured twice');

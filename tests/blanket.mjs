@@ -21,7 +21,7 @@ function covered(where, bed, y, mesh, group, loose = new Set()) {
     for (let i = 1; i < count; i += 3) { if ([0, 1, 2, 3].some(j => W.getComponent(i, j) > 0.05 && swings[I.getComponent(i, j)])) continue; o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const w = bed.foot - bed.along(v.x, v.z); if (v.y < y + bed.bed || w > bed.rim - 0.03) continue; under++; const over = v.y - high(v.x, v.z); if (over > 0.004) { through++; if (over !== Infinity && over > out) { out = over; spot = `${o.name} at ${w.toFixed(2)}, ${bed.across(v.x, v.z).toFixed(2)}`; } else if (over === Infinity) spot ||= `${o.name} beside it at ${w.toFixed(2)}, ${bed.across(v.x, v.z).toFixed(2)}`; } } });
   assert(under > 100, `${where}: only ${under} points under the blanket`); most = Math.max(most, out); if (through) faults.push(`${where}: ${through} points come through, ${(out * 100).toFixed(1)} cm at most, ${spot}`);
 }
-for (const at of ['daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
+for (const at of ['room', 'daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
   const look = await import(`../src/${at}/${id}.js`), put = wear(world, look), shapes = shapesOf(look), main = drawn(shapes), scene = new THREE.Scene(), covers = createCovers({ scene, rooms: [{ room: { shapes, main, look } }] }), beds = upstairs(look.seats).filter(s => s.pose === 'lie'); assert(!beds.length || shapes.covers.length, `${at}/${id}: a bed without a blanket to get under (Shapes.cover)`);
   for (const s of beds) for (const [who, her] of people) {
     if (part !== null && turn++ % 4 !== part) continue; const where = `${who} in ${at}/${id}, ${s.zh}`, y = FLOOR_Y[s.f], player = { x: s.at[0] + 1, y, z: s.at[1] + 1 }, rest = { seat: null, share: 0, up: false }, list = [{ rest, who: her }]; n++;
@@ -39,7 +39,7 @@ for (const at of ['daisy', 'meta', 'bedroom']) for (const { id } of (await impor
 const { propKit } = await import('../src/room/kit.js');
 const any = () => new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4 << 20) : k === 'width' ? 10 : any(), apply: any, set: () => true });
 const thing = () => ({ style: {}, getContext: any, addEventListener() {}, setAttribute() {}, play: async () => {} }); globalThis.document = { createElement: thing, createElementNS: thing };
-for (const at of ['daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
+for (const at of ['room', 'daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
   const look = await import(`../src/${at}/${id}.js`), kit = propKit(THREE, FLOOR_Y[look.floor ?? 1]), covers = shapesOf(look).covers ?? []; look.props?.(THREE, kit); kit.G.updateMatrixWorld(true);
   kit.G.traverse(o => { if (!o.isMesh) return; const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()); for (const { box: [lo, hi] } of covers) if (c.x > lo[0] && c.x < hi[0] && c.z > lo[2] && c.z < hi[2] && b.min.y < hi[1] + 0.06 && b.max.y > lo[1]) faults.push(`${at}/${id}: something lies on the blanket at ${c.toArray().map(q => q.toFixed(2))}`); });
 }
