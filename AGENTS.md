@@ -28,7 +28,7 @@ A walkable 3D house in plain JavaScript modules and three.js. No build step, no 
 
 ## Files
 - The first line of every file in `src` says in Traditional Chinese what it does; notes in English below. Above a number that is safe to change: `// 可以改：…`, saying what it does. Keep both when code moves. Use `//` for Chinese, not `/* */`.
-- `*-light.js`, `*-off.js` and `*.bin` are generated. Never edit them: `npm run bake`, `npm run pack`. So is `src/<who>/gestures.js`: `node tools/gestures.mjs`.
+- `*-light.js`, `*-off.js` and `*.bin` are generated. Never edit them: `npm run bake`, `npm run pack`. So are `src/<who>/gestures.js`: `node tools/gestures.mjs`, and `src/people/sittings.js`: `node tools/sittings.mjs`.
 - Text that people read is written in Traditional Chinese and needs its English in `src/words/en.js`.
 - When something changes, so do `README.md`, `docs/guide.md` and, for models, pictures and sounds, `docs/assets.md`.
 
@@ -36,7 +36,7 @@ A walkable 3D house in plain JavaScript modules and three.js. No build step, no 
 - `npm test` (about four minutes). While fixing, run only the test that failed: `node tests/<name>.mjs`.
 - A change that should not be seen: `node tools/same.cjs /tmp/before . people,homes` (chapters are listed when you run it without arguments).
 - A change that can be seen: look at pictures of before and after next to each other.
-- Browser checks: `node tools/menu.cjs`, `posing.cjs`, `wardrobe.cjs`, `point.cjs`, `hint.cjs`, `talk.cjs`, `observe.cjs`; `inside.cjs` after new clothes or a new body.
+- Browser checks: `node tools/menu.cjs`, `posing.cjs`, `wardrobe.cjs`, `point.cjs`, `hint.cjs`, `talk.cjs`, `observe.cjs`, `tube.cjs`; `inside.cjs` after new clothes or a new body.
 - `tests/clipping.json` and `tests/contact.json` hold reference numbers. If one of those tests fails, find the cause; don't save new numbers to make it pass.
 - Fix faults by their cause, with a test that finds all of the same kind.
 

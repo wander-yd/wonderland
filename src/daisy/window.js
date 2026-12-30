@@ -11,7 +11,7 @@ const W = [1, 0.68, 0.38];
 export const lamps = [{ at: [1.72, 1.72, 0.5], p: 0.95, c: W, k: 'none' }, { at: [3.85, 1.27, 0.4], p: 1.1, c: W, k: 'table' }, { at: [0.42, 1.11, 1.15], p: 0.8, c: W, k: 'table' }, { at: [2.6, 2.35, 1.95], p: 1.5, c: W, k: 'paper' }];
 export const fill = [0.3, 0.23, 0.17];
 export function build(s) {
-  const { box, puff, legs, paint, caseN, books, rug, chair, curtain } = daisyKit(s);
+  const { box, puff, legs, paint, caseN, books, rug, chair } = daisyKit(s);
   paint(0x858f7e);
   // the nook: bookcases, a shelf across the top, a cushioned bench between
   caseN(0.9, 1.5, 0.62, 2.28, dk, md, 6); caseN(3.5, 4.1, 0.62, 0.86, dk, md, 2);

@@ -34,6 +34,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     let y = landY(x, z);
     for (const s of world.surfaces) if (s.y > y && s.y <= feet + BODY.step && inside(s, x, z) && (!s.on || s.on(x, z))) y = s.y;      // on: the shape inside the box, for what lies at an angle
     for (const r of world.ramps) if (inside(r, x, z)) { const h = heightOf(r, x, z); if (h > y && h <= feet + BODY.step) y = h; }
+    if (world.hill) y = Math.max(y, world.hill(x, z, feet));              // snow that somebody heaped up (src/snow/site.js)
     for (const b of world.solids) if (within(b, x, z, feet)) return b.hollow.y;                       // in a bathtub, or over it
     // On top of furniture, once a jump has brought you there. From the floor nothing changes: you walk round it.
     if (feet > y + BODY.step - 0.05) { const base = y; for (const b of world.solids) if (b.y1 > reach(base) && b.y1 > y && b.y1 <= feet + onto && p.over(b, x, z)) y = b.y1; }
