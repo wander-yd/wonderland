@@ -53,7 +53,7 @@ export function createCovers({ scene, rooms }) {
   }
 
   // The light of the old blanket on a grid over the bed: every fourth thread is enough for baked light.
-  function lightOf(b) {
+  function* lightOf(b) {
     const { cloth: { cols }, count } = b, refs = [], one = [0, 0, 0], own = count - ROLL;
     b.names = Object.keys(b.main.children.find(m => m.name === b.pieces[0].mat).geometry.attributes).filter(n => n === 'light' || n === 'day');
     for (const p of b.pieces) { const g = b.shapes.groups[p.mat], a = meshOf(b, p.mat).geometry.attributes; for (let i = p.from; i < p.to; i++) {
@@ -61,32 +61,33 @@ export function createCovers({ scene, rooms }) {
       refs.push([x, h, z, a, i]);
     } }
     const R = Math.ceil((own - 1) / 4) + 1, C = Math.ceil((cols - 1) / 4) + 1, grid = new Float32Array(R * C * 8);
-    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    for (let r = 0; r < R; r++) { if (r % 4 === 3) yield; for (let c = 0; c < C; c++) {
       const k = (Math.min(own - 1, r * 4) * cols + Math.min(cols - 1, c * 4)) * 3; b.place(b.flat[k], b.flat[k + 1], b.flat[k + 2], one, 0); let sum = 0; const o = (r * C + c) * 8;
       for (const [x, h, z, a, i] of refs) { const d = (x - one[0]) ** 2 + (z - one[2]) ** 2 + 2 * (h - one[1]) ** 2, w = 1 / (2e-4 + d * d); sum += w; b.names.forEach((n, q) => { const { array } = a[n]; for (let j = 0; j < 4; j++) grid[o + q * 4 + j] += array[i * 4 + j] * w; }); }
       for (let j = 0; j < 8; j++) grid[o + j] /= sum || 1;
-    }
+    } }
     b.lit = { grid, C, of: b.pieces.map(p => meshOf(b, p.mat).geometry.attributes).map(a => [a.light, a.light.version, a.day]) };
   }
   const stale = b => b.lit.of.some(([light, version, day], i) => { const a = meshOf(b, b.pieces[i].mat).geometry.attributes; return a.light !== light || light.version !== version || a.day !== day; });
 
-  function take(b) {
+  // In small pieces, one a picture, so that nothing stutters: the old blanket lies there meanwhile.
+  function* take(b) {
     const step = STEP[level] ?? STEP.high, hang = Math.max(...b.rows.map(r => r.top)) - b.low - 0.05, rows = Math.ceil(b.reach / step) + 1, cols = 2 * Math.ceil((b.wide[1] - b.wide[0] + 2 * hang) / step / 2) + 1, count = rows + ROLL, n = count * cols;
     b.step = step; b.count = count; b.nor = new Float32Array(rows * cols * 3); b.laid = new Float32Array(n * 3); b.small = ((rows - 1) * step - b.long + OPEN) / ((rows - 1) * step); b.cloth = createCloth({ rows, cols, step, wide: b.wide, low: b.low }); b.relief = createRelief(b.reach + 0.1, b.wide, b.bed);
-    b.lie(b.long);
+    b.lie(b.long); yield;
     const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [], mats = [], of = [];
     for (let r = 0; r < count; r++) {      // the pattern goes on where the old blanket had it, and a turned back sheet stays at the neck
       const w = b.long - (rows - 1 - Math.min(r, rows - 1)) * step, p = b.topAt(clamp(w, 0.02, b.long - 0.02)); of.push(p); const one = [0, 0, 0];
       for (let c = 0; c < cols; c++) { const k = r * cols + c; b.place(w, b.cloth.start + c * step, 0, one, 0); uv[k * 2] = one[0]; uv[k * 2 + 1] = one[2]; }
     }
-    for (const mat of new Set(of.map(p => p.mat))) { const from = idx.length; for (let r = 0; r < count - 1; r++) if (of[r].mat === mat) for (let c = 0; c < cols - 1; c++) { const k = r * cols + c, f = k + cols; idx.push(k, f, f + 1, k, f + 1, k + 1, k, f + 1, f, k, k + 1, f + 1); } geo.addGroup(from, idx.length - from, mats.length); mats.push(meshOf(b, mat).material); }      // both sides: folded open it shows the other one
+    for (const mat of new Set(of.map(p => p.mat))) { const from = idx.length; for (let r = 0; r < count - 1; r++) if (of[r].mat === mat) for (let c = 0; c < cols - 1; c++) { const k = r * cols + c, f = k + cols; idx.push(k, f, f + 1, k, f + 1, k + 1, k, f + 1, f, k, k + 1, f + 1); } geo.addGroup(from, idx.length - from, mats.length); mats.push(meshOf(b, mat).material); yield; }      // both sides: folded open it shows the other one
     const model = meshOf(b, b.pieces[0].mat).geometry.attributes; b.of = of;
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     for (const name of ['light', 'day', 'layer']) if (model[name]) geo.setAttribute(name, new THREE.BufferAttribute(new model[name].array.constructor(n * 4), 4, model[name].normalized)); geo.setIndex(idx);
     const mid = [0, 0, 0]; b.place(b.reach / 2, (b.wide[0] + b.wide[1]) / 2, b.bed, mid, 0); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...mid), 1.9);
-    const mesh = b.mesh = new THREE.Mesh(geo, mats); mesh.name = 'blanket'; mesh.userData.shared = true; mesh.matrixAutoUpdate = false; scene.add(mesh); lightOf(b); original(b, false);
+    const mesh = b.mesh = new THREE.Mesh(geo, mats); mesh.name = 'blanket'; mesh.userData.shared = true; mesh.matrixAutoUpdate = false; yield; yield* lightOf(b); scene.add(mesh); original(b, false);
   }
-  function giveBack(b) { if (!b.mesh) return; original(b, true); scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh = b.cloth = b.relief = b.lit = b.reading = null; b.state = 'away'; b.open = 1; b.calm = false; for (const p of b.people) p.springs?.tuck?.(null); b.people = []; }
+  function giveBack(b) { b.taking = null; if (!b.mesh) return; if (b.state !== 'away') original(b, true); scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh = b.cloth = b.relief = b.lit = b.reading = null; b.state = 'away'; b.open = 1; b.calm = false; for (const p of b.people) p.springs?.tuck?.(null); b.people = []; }
 
   // Which way is out of the cloth as it has fallen: there the layers lie on each other.
   function normals({ cloth: { at, rows, cols }, nor }) {
@@ -124,38 +125,39 @@ export function createCovers({ scene, rooms }) {
 
   // Reading a body takes a while, so it goes on over several pictures.
   function* read(b) {
-    b.relief.clear(); let left = READ;
-    for (const { motion, springs } of b.people) { const loose = new Set(springs?.all?.map(s => s.bone)), list = []; motion.rig.group.traverse(o => { if (o.isMesh && o.name !== 'ink' && !o.name.endsWith('Line')) list.push(o); });
+    b.relief.clear(); yield; let left = READ;
+    for (const { body, springs } of b.people) { const loose = new Set(springs?.all?.map(s => s.bone)), list = []; body.traverse(o => { if (o.isMesh && o.name !== 'ink' && !o.name.endsWith('Line')) list.push(o); });
       for (const o of list) {
-        let seen = o.visible; for (let p = o.parent; p && seen; p = p.parent) seen = p.visible || p === motion.rig.group || !p.parent; if (!seen) continue; const { position: { count: n }, skinIndex: I, skinWeight: W } = o.geometry.attributes, swings = I && o.skeleton.bones.map(q => loose.has(q));
+        let seen = o.visible; for (let p = o.parent; p && seen; p = p.parent) seen = p.visible || p === body || !p.parent; if (!seen) continue; const { position: { count: n }, skinIndex: I, skinWeight: W } = o.geometry.attributes, swings = I && o.skeleton.bones.map(q => loose.has(q));
         for (let i = 0; i < n; i += 2) {
           if (swings && [0, 1, 2, 3].some(j => W.getComponent(i, j) > 0.4 && swings[I.getComponent(i, j)])) continue;      // what swings is put away under the blanket
           o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const h = v.y - b.y; if (h > b.bed - 0.12 && h < b.bed + 0.5) b.relief.put(b.foot - b.along(v.x, v.z), b.across(v.x, v.z), h);
           if (--left <= 0) { left = READ; yield; }
         }
       } }
+    yield; b.high = b.relief.done();
   }
-  const neckOf = (b, { motion }) => { motion.rig.bones.neck.getWorldPosition(v); return b.foot - b.along(v.x, v.z); };
-  const poseOf = b => b.people.flatMap(({ motion: { rig: { bones } } }) => WATCH.flatMap(n => bones[n] ? bones[n].getWorldPosition(v).toArray() : []));
+  const neckOf = (b, { bones }) => { (bones.neck ?? bones.head).getWorldPosition(v); return b.foot - b.along(v.x, v.z); };
+  const poseOf = b => b.people.flatMap(({ bones }) => WATCH.flatMap(n => bones[n] ? bones[n].getWorldPosition(v).toArray() : []));
   const tuck = (b, rim) => { for (const p of b.people) p.springs?.tuck?.(rim === null ? null : q => b.foot - b.along(q.x, q.z) < rim - 0.02); };
 
   const frontOf = ({ cloth: { at, rows, cols }, open }) => at[(Math.min(rows - 1, Math.floor((rows - 1) * open)) * cols + (cols >> 1)) * 3];      // how far up it covers now
 
   function step(b, dt, here) {
     const lying = here.filter(p => p.rest.share === 1 && !p.rest.up), moving = here.some(p => p.rest.share < 1 || p.rest.up), same = lying.length === b.people.length && lying.every(p => b.people.some(q => q.motion === p.motion));
-    if (b.state === 'away') { if (!here.length) return; b.take(); b.state = 'opening'; draw(b); }
-    let dirty = stale(b); if (dirty) lightOf(b);
+    if (b.state === 'away') { if (!here.length) { b.taking = null; return; } b.taking ??= b.take(); if (!b.taking.next().done) return; b.taking = null; b.state = 'opening'; draw(b); return; }
+    let dirty = stale(b); if (dirty) for (const _ of lightOf(b));
     const close = to => { if (b.open === to) return true; b.open = to > b.open ? Math.min(to, b.open + (1 - b.small) * dt / PULL) : Math.max(to, b.open - (1 - b.small) * dt / PUSH); dirty = true; return b.open === to; };
     if (b.state !== 'opening' && (moving || !same)) { b.state = 'opening'; }
     if (b.state === 'opening') {
       if (close(b.small)) { tuck(b, null); b.people = []; if (!moving) { b.people = lying; if (!lying.length) { b.lie(b.long); b.state = 'closing'; } else { b.reading = read(b); b.state = 'reading'; } dirty = true; } }
     } else if (b.state === 'reading') {
-      if (b.reading.next().done) { b.high = b.relief.done(); b.rim = Math.min(...b.people.map(p => neckOf(b, p))) - BELOW; b.cloth.lay(b.rim, b.high, b.low - 0.04, b.relief.foot()); b.small = clamp((b.reach - b.rim + OPEN) / b.reach, 0.05, 0.5); b.open = b.small; b.pose = poseOf(b); b.left = ROUNDS; b.state = 'covering'; dirty = true; }
+      if (b.reading.next().done) { b.rim = Math.min(...b.people.map(p => neckOf(b, p))) - BELOW; b.cloth.lay(b.rim, b.high, b.low - 0.04, b.relief.foot()); b.small = clamp((b.reach - b.rim + OPEN) / b.reach, 0.05, 0.5); b.open = b.small; b.pose = poseOf(b); b.left = ROUNDS; b.state = 'covering'; dirty = true; }
     } else if (b.state === 'covering') {
       if (b.left) { b.cloth.fall(b.high, b.left < 15 ? 0.5 : 0.9); b.left--; dirty = true; }
       if (ROUNDS - b.left >= FIRST) close(1);
       tuck(b, Math.min(b.rim, frontOf(b))); if (!b.left && b.open === 1) { // turned over, or an arm somewhere else: it falls once more
-        const now = poseOf(b); if (b.again) { if (b.again.next().done) { b.high = b.relief.done(); b.again = null; b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
+        const now = poseOf(b); if (b.again) { if (b.again.next().done) { b.again = null; b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
       }
     } else if (b.state === 'closing' && close(1)) return giveBack(b);
     if (dirty) draw(b);
@@ -167,7 +169,7 @@ export function createCovers({ scene, rooms }) {
     get beds() { return [...new Set(beds.values())]; },
     update(dt, player, people) {
       const by = new Map();
-      for (const { rest, who } of people) { const s = rest.seat; if (s?.pose !== 'lie' || s.pad || !who?.motion?.rig) continue; const b = bedOf(s); if (!b) continue; if (!by.has(b)) by.set(b, []); by.get(b).push({ rest, motion: who.motion, springs: who.her?.springs ?? who.springs }); }
+      for (const { rest, who } of people) { const s = rest.seat; if (s?.pose !== 'lie' || s.pad || !who?.motion?.rig) continue; const b = bedOf(s); if (!b) continue; if (!by.has(b)) by.set(b, []); by.get(b).push({ rest, motion: who.motion, bones: (who.figure ?? who.her ?? who).bones ?? who.motion.rig.bones, body: who.figure?.group ?? who.her?.group ?? who.group ?? who.motion.rig.group, springs: who.her?.springs ?? who.springs }); }
       for (const b of new Set([...beds.values(), ...by.keys()])) {
         if (!rooms.some(r => r.room.main === b.main)) { if (b.mesh) { scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh = null; for (const p of b.people) p.springs?.tuck?.(null); } for (const [k, o] of beds) if (o === b) beds.delete(k); continue; }      // the room has another look now
         if (Math.abs(player.y - b.y) > 2 || Math.hypot(player.x - b.pieces[0].box[0][0], player.z - b.pieces[0].box[0][2]) > FAR) { giveBack(b); continue; }

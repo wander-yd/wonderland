@@ -35,10 +35,10 @@ export function build(s) {
 }
 export function props(THREE, k) {
   const { mat, cyl, ball, box, cup, add } = k, br = mat(BRASS), H = herThings(THREE, k);
-  // sconce inside the bed, two cups on the desk, an open book on the blanket
+  // sconce inside the bed, two cups and an open book on the desk (never on the bed: people get under that blanket)
   cyl(0.24, 1.62, 0.5, 0.02, 0.02, 0.1, br); const sh = cyl(0.3, 1.68, 0.5, 0.075, 0.05, 0.12, new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); sh.name = 's';
   cup(2.62, 0.745, 0.4, mat(0x2b2529)); cup(2.76, 0.745, 0.5, mat(0xb9b0a8));
-  for (const s of [-1, 1]) { const p = box(0.85, 0.665, 1.55 + s * 0.075, 0.2, 0.014, 0.145, mat(0xe9dfc8)); p.rotation.x = s * 0.12; }
+  for (const s of [-1, 1]) { const p = box(3.02 + s * 0.075, 0.765, 0.5, 0.145, 0.014, 0.2, mat(0xe9dfc8)); p.rotation.z = -s * 0.12; }
   for (const [i, c] of [0x4c2430, 0x2e4637, 0x2b3c55].entries()) { const q = box(2.2, 0.745 + i * 0.034, 0.42, 0.2, 0.032, 0.27, mat(c)); q.rotation.y = i * 0.16; }
   H.boots(4.35, 3.32, Math.PI + 0.2); H.hoodie(4.32, 1.75, 3.45, Math.PI);
 }

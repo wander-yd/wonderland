@@ -54,7 +54,7 @@ export function createRelief(long, [v0, v1], bed) {
   return {
     // Where feet reach over the end of the bed: foot(v) for lay().
     foot() {
-      let a = new Float32Array(cols); for (let c = 0; c < cols; c++) for (let r = 0; r < first; r++) if (map[r * cols + c] > 0) { a[c] = r * CELL - OVER - 0.02; break; }
+      let a = new Float32Array(cols); for (let c = 0; c < cols; c++) for (let r = 0; r < first + 2; r++) if (map[r * cols + c] > 0) { a[c] = r * CELL - OVER - 0.04; break; }
       for (let t = 0; t < 14; t++) { const b = a.slice(); for (let c = 0; c < cols; c++) { const l = b[Math.max(0, c - 1)], r = b[Math.min(cols - 1, c + 1)]; a[c] = t < 2 ? Math.min(b[c], l, r) : Math.min(b[c], (l + r) / 2); } }
       return v => a[Math.max(0, Math.min(cols - 1, Math.round((v - v0) / CELL)))];
     },

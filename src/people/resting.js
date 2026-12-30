@@ -55,7 +55,7 @@ export function rest(under, seat, { at, back, skull, top, seatThick, backThick, 
   }
   const about = lie ? 0.7 : 0.02, tilts = [], poses = new Map(), of = (lean, tilt) => { const k = lean * 100 + tilt; if (!poses.has(k)) poses.set(k, pose(lean, tilt)); return poses.get(k); }; for (let t = -80; t <= 24; t += 8) tilts.push(t);
   const own = lie ? 0 : seat.lean, leans = lie ? [0] : (flat ? [-4, 0, 4, 8, 12, 14] : [-16, -12, -8, -4, 0, 4, 8, 12, 16]).map(d => own + d).filter(l => l > 10 && l < 90); let best = null, least = Infinity;
-  for (let s = far.up / size; s <= far.down / size + 1e-6; s += 0.015) for (const lean of leans) {
+  for (let s = far.up / size; s <= far.down / size + 1e-6; s += cushion ? 0.015 : 0.03) for (const lean of leans) {
     const { trunk } = of(lean, 0), hips = about + s; let y, cost = Math.abs(s) * size * (lie || flat ? 0.8 : 1.4) + Math.abs(lean - own) / (flat ? 150 : 35);
     if (lie || flat) { y = -9; for (const [u, h] of trunk) y = Math.max(y, height(hips + u) - SINK - h); let loose = 0; for (const [u, h] of trunk) loose += Math.max(0, y + h - height(hips + u) - 0.03) / trunk.length; cost += 6 * loose; }      // on top of the highest it lies on, and with as much of the back as can be
     else {
