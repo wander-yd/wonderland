@@ -14,6 +14,8 @@ export default {
   habits: { lively: 40, look: 30, think: 30, read: 75, drink: 45, stretch: 10, yawn: 10, hair: 55, sway: 20, stroll: 35, window: 65, fire: 20, social: 35, games: 25, room: 0, greet: 50, follow: 0 },
   // 可以改：對話時一開始的前綴，打在一句話前面就是這位在說。玩家在選單改過的優先。
   says: ['l:', 'lotus:'],
+  // 可以改：念出對話時的聲音（src/voice/voices.js 的名單）、高低 high 和快慢 fast，1 是原本的樣子。
+  speaks: { voice: 'lively' },
   measures,
   make: (ground, calm, o) => import('./lotus.js').then(m => m.createLotus(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),
