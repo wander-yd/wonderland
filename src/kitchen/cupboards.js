@@ -91,8 +91,8 @@ export function run(K, name, deep, units, high) {
         n.with({ at: [a + wide * (i + 0.5), b, z - 0.03] }, () => INSIDE[inside[i]](n, wide - 0.05, z - back - 0.05, mid - b - 0.03)); n.with({ at: [a + wide * (i + 0.5), mid, z - 0.1] }, () => (UPPER[inside[i]] ?? INSIDE[inside[i]])(n, wide - 0.05, z - back - 0.12, d - mid - 0.02));
         if (kind !== 'sink') slide(m + i, X + 0.008 + q * i, lo + h - over + 0.003, q - gap, over - 0.003, 0.1, inside[m + i]);
       }
-      // a post between two doors, set back so that they shut on it
-      if (m > 1) crate(n, (a + c) / 2 - 0.012, b, z - 0.02, (a + c) / 2 + 0.012, d, z - 0.001, W, OAK);
+      // a post between two doors, set back so that they shut on it: also there while they are shut, or one would look through the gap
+      if (m > 1) crate(k, (a + c) / 2 - 0.012, b, z - 0.02, (a + c) / 2 + 0.012, d, z - 0.001, W, BODY);
     }
     plate(k, [x, 0.09, x + w, y1], holes, z, W, BODY); x += w;
   });
