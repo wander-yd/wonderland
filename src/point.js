@@ -2,7 +2,7 @@
 // Using things by pointing at them: the mouse on a lamp, a chair, a switch on the wall or somebody lights up what a click would use (hint.js) and puts a word
 // beside the pointer; a click uses it. On a touch screen a short tap does the same. A drag still turns the view.
 // Anything can join: point.add(() => [{ id, zh, box: [x0, y0, z0, x1, y1, z1], use }]) gives what is within reach right now, in metres in the house.
-// zh is what a click does. The light is worked out from the box; seat: a line of seats lights up the place on it, spot(x, z) gives that line for where the
+// zh is what a click does. The light is worked out from the box, or from lit, a box of its own; seat: a line of seats lights up the place on it, spot(x, z) gives that line for where the
 // pointer is, flat: true is for something painted on a board, word: true shows only the word. use(seat) gets the seat that was lit.
 // It is asked again five times a second, and the pointer is only held against those few boxes, so this costs next to nothing.
 import * as THREE from 'three';
@@ -20,10 +20,11 @@ export function hitBox(a, d, b) {
   }
   return t0 <= t1 ? t0 : Infinity;
 }
-// The closest thing under the ray that no wall hides.
+const within = (a, b) => [0, 1, 2].every(i => a[i] >= b[i] && a[i + 3] <= b[i + 3]);
+// The closest thing under the ray that no wall hides. A small thing inside the box of a bigger one goes first, like the chain of a plug beside its tap: nobody could ever point at it otherwise.
 export function aimAt(world, a, d, things) {
   let best = null, far = Infinity;
-  for (const o of things) { const s = hitBox(a, d, o.box); if (s < far) { far = s; best = o; } }
+  for (const o of things) { const s = hitBox(a, d, o.box); if (s === Infinity) continue; const inner = !!best && within(o.box, best.box) && !within(best.box, o.box); if (inner || s < far && !(best && within(best.box, o.box))) { far = s; best = o; } }
   return best && clearShare(world, a, a.map((v, i) => v + d[i] * far), undefined, 0) * far > far - 0.3 ? best : null;      // the last bit is the thing itself, or the wall it hangs on
 }
 

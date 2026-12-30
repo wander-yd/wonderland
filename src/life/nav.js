@@ -27,6 +27,8 @@ export function createNav(world) {
   const fresh = () => { if (count !== world.solids.length || stamp !== world.stamp) clear(); };
   const nav = {
     clear,
+    // The floor below, without the furniture.
+    floor: (x, z, y) => feet.floorAt(x, z, y),
     // Whether one can stand here, with a little room to spare.
     free(x, y, z, r = ROOM) { fresh(); const f = feet.floorAt(x, z, y); return Math.abs(f - y) < 0.3 && !tight(x, z, f, r); },
     // The spots to walk through one after another, the last of them at `to`, or null. near: it is enough to come this close. avoid: people who stand about, { x, y, z, r }.

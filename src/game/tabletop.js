@@ -5,7 +5,7 @@ export { floor } from './kit.js';
 export const id = 'tabletop', zh = '桌遊室';
 const TABLE = [2.55, 2.55], R = 0.68, OFF = 0.86, CHAIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], CHESS = [0.46, 2.4];
 export const blocks = down([
-  { r: [TABLE[0] - 0.62, TABLE[1] - 0.62, 1.24, 1.24], h: 0.75 }, ...CHAIRS.map(([a, b]) => ({ r: [TABLE[0] + a * OFF - 0.21, TABLE[1] + b * OFF - 0.21, 0.42, 0.42], h: 0.46 })),
+  { r: [TABLE[0] - 0.62, TABLE[1] - 0.62, 1.24, 1.24], h: 0.75, round: true }, ...CHAIRS.map(([a, b]) => ({ r: [TABLE[0] + a * OFF - 0.21, TABLE[1] + b * OFF - 0.21, 0.42, 0.42], h: 0.46 })),
   { r: [4.68, 0.15, 0.34, 2.75], h: 2.2 }, { r: [1.72, 0.14, 1.56, 0.4], h: 0.82 }, { r: [CHESS[0] - 0.3, CHESS[1] - 0.3, 0.6, 0.6], h: 0.62 }, ...[-1, 1].map(e => ({ r: [CHESS[0] - 0.22, CHESS[1] + e * 0.62 - 0.22, 0.44, 0.44], h: 0.44 })),
   { r: [0.2, 4.5, 0.5, 0.5], h: 0.5 }, { r: [1.35, 1.35, 2.4, 2.4], h: 0.02, k: 'rug' },
 ]);

@@ -11,7 +11,7 @@ export const KEYS = {
   turnLeft: ['KeyQ'], turnRight: ['KeyE'], view: ['KeyV'], plan: ['KeyM'], names: ['KeyN'],
   wave: ['Digit1', 'Numpad1'], talk: ['Digit2', 'Numpad2'], hug: ['Digit3', 'Numpad3'], along: ['Digit4', 'Numpad4'], hand: ['KeyG'],
   smile: ['Digit5', 'Numpad5'], surprise: ['Digit6', 'Numpad6'], sad: ['Digit7', 'Numpad7'], angry: ['Digit8', 'Numpad8'], plain: ['Digit9', 'Numpad9'],
-  say: ['Enter', 'NumpadEnter'], pose: ['KeyP'], photo: ['KeyH'], people: ['KeyC'], odd: ['KeyB'], guide: ['Slash'], menu: ['Escape'],
+  say: ['Enter', 'NumpadEnter'], pose: ['KeyP'], photo: ['KeyH'], people: ['KeyC'], odd: ['KeyB'], observe: ['KeyO'], guide: ['Slash'], menu: ['Escape'],
 };
 
 const CAPS = { Space: '空白鍵', ShiftLeft: 'Shift', Escape: 'Esc', Slash: '?' }, byCode = new Map(Object.entries(KEYS).flatMap(([name, codes]) => codes.map(c => [c, name])));
