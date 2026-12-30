@@ -7,6 +7,9 @@ export default {
   '第一人稱': 'First person', '起身': 'Get up',
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
+  // On the desktop, in the Windows app
+  '把 Daisy 放到桌面': 'Daisy on the desktop', '木屋可以關掉。在角色上按右鍵，可以叫回家。': 'You can close the house. Right-click them to send them home.', '{who} 回家': '{who}, come home', '打開木屋': 'Open the house',
+
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
   '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',
@@ -22,7 +25,8 @@ export default {
   'Lotus 的臥室': 'Lotus’s room', 'Daisy 的臥室': 'Daisy’s room', 'Metachan 的臥室': 'Metachan’s room', 'Wander 的臥室': 'Wander’s room',
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
-  '浴缸': 'bathtub', '放水': 'Run a bath', '把水放掉': 'Let the water out', '浴缸放水': 'Run a bath',
+  '浴缸': 'bathtub', '放水': 'Run a bath', '拔塞子': 'Pull the plug', '塞上塞子': 'Put the plug in', '開水': 'Turn on the tap', '關水': 'Turn off the tap', '馬桶': 'toilet', '掀起馬桶蓋': 'Lift the lid', '蓋上馬桶蓋': 'Close the lid', '沖水': 'Flush', '壁爐上的蠟燭': 'candles on the mantel', '茶几上的蠟燭': 'candles on the coffee table', '餐桌上的蠟燭': 'candles on the dining table',
+  '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
   '開關燈': 'Lights on and off',
   '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
   '全部關燈': 'All lights off',
@@ -99,11 +103,11 @@ export default {
 
   // The guide
   '牽手、放手': 'Hold hands, let go', '抱起 Lumo、放下': 'Pick up Lumo, put down',
-  '互動': 'Interact', '用滑鼠點': 'Click things', '直接點東西': 'Tap things', '燈、開關、椅子、電視、冰箱': 'Lamps, switches, chairs, the TV, the fridge', '打開互動選單': 'Open their menu', '走近後面向對方，或點對方': 'Walk up and face them, or click them', '用面前的東西': 'Use what is in front of you', '坐下、開燈、和人互動': 'Sit, switch a lamp, meet somebody', '右下角的按鈕': 'The button at the bottom right', '坐進去後用滑鼠點': 'Click it when you sit inside', '坐進去後直接點': 'Tap it when you sit inside', '遊戲室擺成電視房時；坐着時用點的': 'When the game room is the TV lounge; click it when seated', '關上選單': 'Close the menu', '走近後點對方': 'Walk up and tap them', '換這個房間的佈置': 'Change this room’s look', '點門邊牆上的小圖示': 'The small icons on the wall by the door',
+  '互動': 'Interact', '用滑鼠點': 'Click things', '直接點東西': 'Tap things', '燈、開關、椅子、電視、冰箱': 'Lamps, switches, chairs, the TV, the fridge', '打開互動選單': 'Open their menu', '走近後面向對方，或點對方': 'Walk up and face them, or click them', '用面前的東西': 'Use what is in front of you', '坐下、開燈、和人互動': 'Sit, switch a lamp, meet somebody', '右下角的按鈕': 'The button at the bottom right', '開水、關水': 'Turn a tap on or off', '水龍頭；浴缸滿了拔塞子放掉': 'Taps; pull the plug to empty a full tub', '用馬桶': 'Use a toilet', '掀蓋、坐下、沖水、蓋上': 'Lid up, sit, flush, lid down', '壁爐和蠟燭': 'The fire and the candles', '點火、滅火；旁邊的木柴可以加進去': 'Light them, put them out; add a log from beside the hearth', '遊戲室擺成電視房時；坐着時用點的': 'When the game room is the TV lounge; click it when seated', '關上選單': 'Close the menu', '走近後點對方': 'Walk up and tap them', '換這個房間的佈置': 'Change this room’s look', '點門邊牆上的小圖示': 'The small icons on the wall by the door',
   '或方向鍵': 'or the arrow keys', '左手拖曳': 'Drag on the left', '走近椅子或床': 'Beside a chair or bed', '或右上角的三條線': 'or the lines at the top right', '右上角': 'At the top right', '移動': 'Move',
   '按住再走': 'Hold it and walk', '再按一次起來': 'Again to get up', '或直接走開': 'or just walk away', '在地板沙發上滾': 'Roll on the floor sofa', '先躺下': 'Lie down first', '看': 'Look',
   '右邊用兩指': 'Two fingers on the right', '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',
-  '再按一次就不用跟了': 'Again to stop following', '房間和家具': 'Rooms and furniture', '走近燈或牆上的開關': 'Beside a lamp or a wall switch', '在廚房': 'In the kitchen', '在二樓的衣帽間': 'In the dressing room upstairs', '換電視節目': 'Change what is on TV',
+  '再按一次就不用跟了': 'Again to stop following', '房間和家具': 'Rooms and furniture', '門邊牆上的開關，或燈的拉鏈': 'The switches by the doors, or the chain of a lamp', '在廚房': 'In the kitchen', '在二樓的衣帽間': 'In the dressing room upstairs', '換電視節目': 'Change what is on TV',
   '這裏怪怪的': 'Something is odd here', '「這裏怪怪的」按鈕': 'Button for “something is odd here”', '存一張圖，之後能重現這個畫面': 'Saves a picture from which this view can be set up again', '這裏存不了圖片，請用瀏覽器打開': 'Pictures cannot be saved here. Please open it in a browser', '存好了，圖片在「下載」裏。把圖片傳出去，就能重現這個畫面': 'Saved to your downloads. Whoever gets the picture can set this view up again', '沒存成，請再試一次': 'Not saved, please try again',
   '創作和拍照': 'Create and photo', '拖曳身上的圓點': 'Drag the dots on the body', '藏起所有按鈕來拍照': 'Hide all buttons for a photo', '再按一次就回來': 'Again to bring them back', '點一下畫面就回來': 'Tap the picture to bring them back',
   '在選單裏': 'In the menu', '走動時按一下，所有按鍵就會出現在畫面上': 'Press it while playing to see every key over the picture', '鍵盤': 'Keyboard', '按 ? 看所有按鍵': '? shows every key', '所有按鍵': 'All keys',
