@@ -81,7 +81,7 @@ public class ArActivity extends Activity implements Eyes.Page {
             ArCoreApk.Availability can = ArCoreApk.getInstance().checkAvailability(this);
             if (can.isTransient()) { web.postDelayed(new Runnable() { @Override public void run() { begin(); } }, 200); return; }
             if (can == ArCoreApk.Availability.UNSUPPORTED_DEVICE_NOT_CAPABLE) { fail("never", ""); return; }
-            if (can != ArCoreApk.Availability.SUPPORTED_INSTALLED) say("install", "");
+            if (can == ArCoreApk.Availability.SUPPORTED_NOT_INSTALLED || can == ArCoreApk.Availability.SUPPORTED_APK_TOO_OLD) say("install", "");
             if (ArCoreApk.getInstance().requestInstall(this, ask) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) { ask = false; return; }      // onResume comes back here
             if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[] {Manifest.permission.CAMERA}, 1); return; }
             Session s = new Session(this);

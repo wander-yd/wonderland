@@ -13,7 +13,7 @@ work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; mkdir -p "$work/assets/house" "$w
 # All the code, but only Daisy's own model: the rest of the house is not needed.
 (cd "$top"; find src -name '*.js' ! -name '*-light.js' ! -name '*-off.js'; find src/ar src/daisy-home src/finish src/face src/wardrobe -type f ! -name '*.js' ! -path '*/pictures/*'; find vendor/three -type f) | sort -u | (cd "$top" && xargs cp --parents -t "$work/assets/house")
 # x86_64 is for the emulator, and only in a debug build.
-for a in arm64-v8a armeabi-v7a ${3:+x86_64}; do mkdir -p "$work/lib/$a"; cp "$work/ar/jni/$a/libarcore_sdk_jni.so" "$work/lib/$a/"; done
+for a in arm64-v8a armeabi-v7a ${3:+x86_64}; do mkdir -p "$work/lib/$a"; cp "$work/ar/jni/$a/"*.so "$work/lib/$a/"; done
 parts=(-M "$here/AndroidManifest.xml" -S "$here/res" -S "$work/ar/res" --auto-add-overlay --extra-packages com.google.ar.core -I "$ANDROID_JAR")
 aapt package -f -m -J "$work/gen" "${parts[@]}"
 javac -nowarn -Xlint:-options --release 8 -cp "$ANDROID_JAR:$work/ar/classes.jar" -d "$work/classes" "$here"/java/app/wonderland/ar/*.java $(find "$work/gen" -name '*.java')
