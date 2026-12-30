@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { createMaterial } from '../materials.js';
-import { EAVE, PITCH } from '../layout.js';
+import { EAVE, PITCH, lamps } from '../layout.js';
 import { RANGE } from '../light.js';
 import { SUNS, FULL } from '../sky/sun.js';
 import { DUSK_SKY } from '../sky/times.js';
@@ -25,17 +25,18 @@ const dot = (n, d) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
 // Colours, not lit yet. What each place looks like in each season is decided here, once for every corner.
 // 可以改：每個季節地面的顏色，[紅, 綠, 藍]，0 到 1。
 const LOOK = {
-  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.40, 0.42, 0.47], shore: [0.30, 0.33, 0.38], bed: [0.20, 0.21, 0.22] },
+  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.40, 0.42, 0.47], shore: [0.30, 0.33, 0.38], bed: [0.17, 0.20, 0.23] },
   autumn: { picture: 'litter', moss: [0.15, 0.19, 0.05], straw: [0.46, 0.34, 0.12], rust: [0.46, 0.16, 0.035], path: [0.30, 0.21, 0.12], rock: [0.33, 0.30, 0.27], shore: [0.10, 0.075, 0.045], bed: [0.21, 0.19, 0.15] },
 };
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
 
 // How much soft snow lies on the firm ground, metres. The same rule as snowY in house.js, for all paths and with thin snow at the water.
 export function coverOf() {
+  const out = lamps.filter(l => l.k === 'lantern' && l.out);                 // the snow is trodden round the lanterns that stand in it
   return (x, z, wet, path) => {
     if (wet < 0) return 0; const away = Math.max(-x, x - 18, -z, z - 12, 0), yard = x > -6.8 && x < 0 && z > 3.4 && z < 9.2;
     const wave = 0.5 + 0.25 * Math.sin(x * 0.9 + Math.sin(z * 0.7)) + 0.25 * Math.sin(z * 1.1 + x * 0.35);
-    return -0.03 + clamp((path - 0.8) / 0.9) * clamp((away - 0.5) / 1.2) * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1) * smoothstep(0, 0.7, wet);
+    return -0.03 + clamp((path - 0.8) / 0.9) * clamp((away - 0.5) / 1.2) * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1) * smoothstep(0, 0.7, wet) * out.reduce((k, l) => Math.min(k, smoothstep(0.35, 1.1, Math.hypot(l.at[0] - x, l.at[2] - z))), 1);
   };
 }
 
