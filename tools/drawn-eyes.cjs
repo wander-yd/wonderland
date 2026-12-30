@@ -1,10 +1,13 @@
-// node tools/drawn-eyes.cjs : draws the eyes and mouths that belong to no face, after the designs in nonemo's Modular Characters Asset Pack (CC0, src/maker/CREDITS.md),
+// node tools/drawn-eyes.cjs : draws the eyes and mouths that belong to no face, most of them after the designs in nonemo's Modular Characters Asset Pack (CC0, src/maker/CREDITS.md), amber and blue our own,
 // in the manner of the base faces. Writes src/maker/faces/<id>/{eyes,shut,mouth}.webp and their lines in src/maker/faces.js. Needs python with pillow for the webp.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const out = path.join(__dirname, '..', 'src/maker/faces'), INK = '#3a2c2e', BROW = '#5b4a4a', MID = 512, SIDE = 176, EYES = 577.8, MOUTH = 843.5;
 // One eye, with its middle at 0,0 and the outer corner to the right. white: the opening. lid: the upper lash line as a closed shape. iris is drawn inside the opening.
 const line = (d, w, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, fill = (d, c, more = '') => `<path d="${d}" fill="${c}" ${more}/>`;
 const iris = ({ rx, ry, y = 0, x = -4, dark, mid, light, pupil = '#2c2328' }) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${mid}" stroke="${dark}" stroke-width="7"/><ellipse cx="${x}" cy="${y - ry * 0.45}" rx="${rx * 0.93}" ry="${ry * 0.52}" fill="${dark}" opacity=".55"/><ellipse cx="${x}" cy="${y + ry * 0.48}" rx="${rx * 0.68}" ry="${ry * 0.42}" fill="${light}"/>${pupil}`;
+// An iris that is dark above and lit from below, with fine rays in the light.
+const glow = ({ rx, ry, y, x = -4, rim, top, mid, low, spark }) => { const id = 'i' + rim.slice(1), ray = (a, r0, r1) => `M${(x + Math.sin(a) * rx * r0).toFixed(1)} ${(y + Math.cos(a) * ry * r0).toFixed(1)} L${(x + Math.sin(a) * rx * r1).toFixed(1)} ${(y + Math.cos(a) * ry * r1).toFixed(1)}`, rays = [-1.15, -0.8, -0.48, -0.16, 0.16, 0.48, 0.8, 1.15];
+  return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".12" stop-color="${top}"/><stop offset=".56" stop-color="${mid}"/><stop offset=".94" stop-color="${low}"/></linearGradient><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${id})" stroke="${rim}" stroke-width="7"/><path d="${rays.map((a, i) => ray(a, 0.6, i % 2 ? 0.86 : 0.78)).join('')}" stroke="${spark}" stroke-width="4" stroke-linecap="round" opacity=".75"/><ellipse cx="${x}" cy="${y - 2}" rx="${rx * 0.36}" ry="${ry * 0.4}" fill="${rim}"/>`; };
 const oval = (rx, ry, x = -4, y = 0, c = '#2c2328') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}"/>`;
 const EYE = {
   // cute: large, dark and shining
@@ -17,6 +20,10 @@ const EYE = {
   dot: { bean: '<rect x="-25" y="-42" width="50" height="84" rx="25" fill="#2c2328"/>', shine: [[-7, -20, 8]], brow: 'M-38 -104 Q0 -120 40 -102 Q0 -110 -38 -92Z', shut: ['M-40 6 Q0 34 40 6'] },
   // love: a heart in the iris
   heart: { white: 'M-78 14 Q-66 -62 0 -66 Q66 -62 84 -6 Q78 52 34 66 Q0 72 -38 64 Q-70 48 -78 14Z', iris: iris({ rx: 55, ry: 63, y: 2, dark: '#8c3355', mid: '#d5688c', light: '#f6b8c6', pupil: '<path d="M-4 40 C-54 6 -46 -34 -22 -34 Q-8 -34 -4 -18 Q0 -34 14 -34 C38 -34 46 6 -4 40Z" fill="#a32250"/>' }), shine: [[-26, -28, 13], [20, 26, 8]], lid: 'M-84 18 Q-70 -66 0 -76 Q74 -72 104 -18 L84 -2 Q62 -54 0 -58 Q-58 -52 -84 18Z', low: 'M-34 67 Q4 75 40 65', crease: 'M-58 -76 Q4 -102 74 -72', brow: 'M-62 -122 Q4 -156 76 -126 Q4 -138 -62 -110Z', shut: ['M-72 14 Q2 -56 78 10', 'M74 8 L94 14'] },
+  // dusk: a dark iris with a low sun in it, brown lashes that end in two points
+  amber: { ink: '#54302a', hair: '#74463a', white: 'M-80 16 Q-62 -48 2 -54 Q66 -50 88 2 Q80 44 34 56 Q-4 61 -42 54 Q-72 42 -80 16Z', iris: glow({ rx: 49, ry: 58, y: 1, rim: '#3a1d1c', top: '#4a2420', mid: '#b0521f', low: '#f7b84a', spark: '#ffe59a' }), shine: [[-22, -20, 14], [20, 20, 6]], lid: 'M-88 22 Q-68 -54 2 -65 Q74 -62 112 -20 L90 -2 Q60 -42 2 -46 Q-54 -42 -88 22Z', low: 'M-30 58 Q8 64 46 54', crease: 'M-52 -70 Q6 -90 72 -64', brow: 'M-66 -116 Q4 -138 84 -106 Q4 -124 -66 -106 Q-73 -110 -66 -116Z', shut: ['M-76 10 Q2 56 102 6'] },
+  // clear and cool: level on top, a little sharp outside, water at the bottom of the iris
+  blue: { ink: '#262a38', hair: '#474b5c', white: 'M-84 14 Q-58 -36 4 -42 Q64 -44 94 -14 Q86 34 42 48 Q-2 55 -46 47 Q-74 36 -84 14Z', iris: glow({ rx: 45, ry: 54, y: 2, rim: '#141d38', top: '#1c2a52', mid: '#2f62b4', low: '#7fd3f2', spark: '#dff8ff' }), shine: [[-20, -14, 11], [17, 22, 6]], lid: 'M-94 24 Q-62 -46 4 -55 Q70 -58 118 -40 L93 -10 Q62 -32 4 -33 Q-48 -28 -94 24Z', low: 'M-26 51 Q18 55 56 42', crease: 'M-54 -58 Q8 -78 80 -66', brow: 'M-74 -92 Q4 -124 92 -116 Q6 -108 -74 -78 Q-81 -85 -74 -92Z', shut: ['M-82 20 Q4 46 90 2 L114 -6'] },
 };
 const LIP = '#8a5f5c';
 const LIPS = {
@@ -27,8 +34,8 @@ const LIPS = {
 const both = f => [1, -1].map(s => `<g transform="translate(${MID + s * SIDE} ${EYES}) scale(${s} 1)">${f(s)}</g>`).join('');
 // The light falls from the same side in both eyes.
 const shine = (e, s) => e.shine.map(([x, y, r]) => `<circle cx="${(x + 4) * s - 4}" cy="${y}" r="${r}" fill="#fff"/>`).join('');
-const open = (id, e) => both(s => e.bean ? e.bean + e.shine.map(([x, y, r]) => `<circle cx="${x * s}" cy="${y}" r="${r}" fill="#fff"/>`).join('') + fill(e.brow, BROW) : `<clipPath id="${id}${s}"><path d="${e.white}"/></clipPath>${fill(e.white, '#fdfbfa')}<g clip-path="url(#${id}${s})">${e.iris}${shine(e, s)}<path d="${e.lid}" transform="translate(0 14)" fill="#5a4a4e" opacity=".26"/></g>${line(e.low, 4.6, '#7a6664')}${fill(e.lid, INK)}${line(e.crease, 4.1, '#a08a86')}${fill(e.brow, BROW)}`);
-const shut = e => both(() => e.shut.map((d, i) => line(d, i ? 8 : 11)).join('') + fill(e.brow, BROW));
+const open = (id, e) => both(s => e.bean ? e.bean + e.shine.map(([x, y, r]) => `<circle cx="${x * s}" cy="${y}" r="${r}" fill="#fff"/>`).join('') + fill(e.brow, BROW) : `<clipPath id="${id}${s}"><path d="${e.white}"/></clipPath>${fill(e.white, '#fdfbfa')}<g clip-path="url(#${id}${s})">${e.iris}${shine(e, s)}<path d="${e.lid}" transform="translate(0 14)" fill="#5a4a4e" opacity=".26"/></g>${line(e.low, 4.6, '#7a6664')}${fill(e.lid, e.ink ?? INK)}${line(e.crease, 4.1, '#a08a86')}${fill(e.brow, e.hair ?? BROW)}`);
+const shut = e => both(() => e.shut.map((d, i) => line(d, i ? 8 : 11, e.ink)).join('') + fill(e.brow, e.hair ?? BROW));
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1024, height: 1024 } }), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eyes-')), lines = {};
   const save = async (id, name, svg) => { await p.setContent(`<style>body{margin:0}</style><svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">${svg}</svg>`); fs.mkdirSync(path.join(dir, id), { recursive: true }); await p.screenshot({ path: path.join(dir, id, name + '.png'), omitBackground: true }); };
