@@ -29,7 +29,7 @@ export const glass = { on: false, eye, sees: ball => glass.on && view.intersects
 export function plan(o) {
   const e = o.face === 'e', y = FLOOR_Y[o.f], out = e ? [1, 0, 0] : [0, 0, 1], right = e ? [0, 0, 1] : [-1, 0, 0];
   const at = (a, h) => e ? [o.at, y + h, a] : [a, y + h, o.at], along = a => e ? a : -a;
-  return { ...o, out, right, panes: o.panes.map(([a, b, lo, hi]) => { const [p, q] = e ? [b, a] : [a, b]; return [at(p, lo), at(q, lo), at(q, hi), at(p, hi)]; }), u: p => along(e ? p[2] : p[0]) };
+  return { ...o, out, right, deep: o.panes.map(q => q[4] ?? 0), panes: o.panes.map(([a, b, lo, hi]) => { const [p, q] = e ? [b, a] : [a, b]; return [at(p, lo), at(q, lo), at(q, hi), at(p, hi)]; }), u: p => along(e ? p[2] : p[0]) };
 }
 // The part of a pane inside the picture. planes: { normal, constant }, inside is where the distance is above 0.
 export function clip(points, planes) {
@@ -73,7 +73,7 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
   let level = LEVELS.high, now = null, k = 0, size = [0, 0], part = null, target = null;
   const list = mirrors.map(o => {
     const p = plan(o), g = new THREE.BufferGeometry(), pos = [], edge = [], idx = [];
-    p.panes.forEach((c, i) => { const w = Math.hypot(c[1][0] - c[0][0], c[1][2] - c[0][2]), h = c[2][1] - c[0][1]; pos.push(...c.flat()); edge.push(0, 0, w, h, w, 0, w, h, w, h, w, h, 0, h, w, h); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+    p.panes.forEach((c, i) => { const w = Math.hypot(c[1][0] - c[0][0], c[1][2] - c[0][2]), h = c[2][1] - c[0][1]; pos.push(...c.map(q => q.map((v, j) => v + p.out[j] * p.deep[i])).flat()); edge.push(0, 0, w, h, w, 0, w, h, w, h, w, h, 0, h, w, h); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('edge', new THREE.Float32BufferAttribute(edge, 4)); g.setIndex(idx);
     const mid = p.panes.flat().reduce((s, c) => s.map((v, j) => v + c[j] / p.panes.length / 4), [0, 0, 0]), n = p.out, front = mid.map((v, j) => v + n[j] * 0.05);
     const light = Math.min(1, 0.25 + 0.55 * Math.sqrt(sources.reduce((s, l) => s + tracer.lamp(front, n, l), 0)));
@@ -133,6 +133,11 @@ export function createMirrors({ scene, world, renderer, tracer, house, snow, sha
 
   return {
     photograph,
+    // A pane on a door that slides: moves it along the wall by so many metres from where it hangs in layout.js.
+    slide(id, i, by) {
+      const o = list.find(q => q.id === id), a = o.mesh.geometry.attributes.position, j = o.out[0] ? 2 : 0; o.home ??= o.panes.map(c => c.map(q => [...q]));
+      o.home[i].forEach((q, k) => { o.panes[i][k][j] = q[j] + by; a.setComponent(i * 4 + k, j, q[j] + by); }); a.needsUpdate = true; o.mesh.geometry.computeBoundingSphere();
+    },
     // The house looks different now: take the still pictures again, each when its mirror is next seen.
     forget() { next = null; for (const o of list) { o.still?.dispose(); o.still = null; o.face = 0; o.uniforms.room.value = null; o.uniforms.known.value = 0; } },
     list, get now() { return glass.on ? now : null; }, get size() { return size; }, get target() { return target; },
