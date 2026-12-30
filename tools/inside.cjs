@@ -2,14 +2,14 @@
 // Looking ahead nothing of you may be in the way, looking down there is something of you, and never so much that you see nothing else. The mirror still shows your head.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 // 可以改：每種姿勢看幾個角度（弧度，越大越往下看），和自己最多可以佔畫面的多少。
-const LOOKS = { stand: [[0, 0.01], [0.35, 0.04], [0.8, 0.3], [1.2, 0.62]], walk: [[0, 0.02], [1.1, 0.55]], crouch: [[0, 0.03], [1.1, 0.6]], prone: [[0, 0.1]], sit: [[0, 0.03], [0.9, 0.6]], lie: [[0, 0.5], [0.4, 0.75]] }, WHO = ['wander', 'lotus', 'daisy', 'metachan'];
+const LOOKS = { stand: [[0, 0.01], [0.35, 0.04], [0.8, 0.3], [1.2, 0.62]], walk: [[0, 0.02], [1.1, 0.55]], crouch: [[0, 0.03], [1.1, 0.6]], prone: [[0, 0.1]], sit: [[0, 0.03], [0.9, 0.6]], lie: [[0, 0.5], [0.4, 0.75]] }, WHO = ['wander', 'lotus', 'daisy', 'metachan', 'coco'];
 (async () => {
   const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml' }, out = process.argv[2], bad = [], over = []; if (out) fs.mkdirSync(out, { recursive: true });
   const s = http.createServer((q, a) => fs.readFile(path.join(__dirname, '..', q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   await Promise.all(WHO.filter(w => !process.argv[3] || w === process.argv[3]).map(async who => {
     const p = await b.newPage({ viewport: { width: 480, height: 300 } }); p.on('pageerror', e => { console.error(who, e.stack); bad.push(e.message); });
-    await p.goto(`http://localhost:${s.address().port}/index.html?still&lang=zh-Hant&time=day&who=${who}`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 }); await p.evaluate(who => wonderland.crew.by(who).ready, who); await p.evaluate(() => document.body.classList.add('photo'));
+    await p.goto(`http://localhost:${s.address().port}/index.html?still&lang=zh-Hant&time=day&who=${who}`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 }); await p.evaluate(who => wonderland.crew.by(who)?.ready ?? wonderland.cast.play(who), who); await p.evaluate(() => document.body.classList.add('photo'));
     const outfits = await p.evaluate(async () => Object.entries((await import('./src/wardrobe/wearers.js')).OUTFITS).filter(([, o]) => !o.single && !o.brought).map(([id]) => id)); let n = 0, most = 0;
     for (const id of outfits) for (const [pose, looks] of Object.entries(id === outfits[0] ? LOOKS : { stand: LOOKS.stand, sit: LOOKS.sit, crouch: LOOKS.crouch })) {
       const shares = await p.evaluate(async ([id, pose, looks]) => {
