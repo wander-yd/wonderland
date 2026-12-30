@@ -169,9 +169,10 @@ const sky = createSky({ scene, forest, trees, wish: { time: wish.get('time'), we
 sky.dress(drawn.group, 'house', 'house'); festive.daylit(sky.dress); for (const [part, group] of Object.entries(kitchen.daylit)) sky.dress(group, 'kitchen', part);
 const dressRoom = r => { if (r.dressed) sky.undress(r.dressed); r.dressed = r.room.main; return sky.dress(r.dressed, `${r.at}-${r.room.look.id}`, 'own'); };
 for (const r of rooms) dressRoom(r);
-await sky.go(true); const outdoors = wild?.open({ scene, forest, drawn, world, sharp, sky, lens, people: () => shadowed() });
+await sky.go(true); const outdoors = wild?.open({ scene, forest, drawn, world, sharp, sky, lens, people: () => shadowed(), blow: v => sound?.blow(v) });
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
-quality.watch(now => { trees.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
+if (outdoors) quality.follow(level => outdoors.detail(level));
+quality.watch(now => { trees.reach(now.view); outdoors?.wood.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
 
 const setZoom = () => { camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
 const plan = createPlan($('map'), () => menu.refresh());

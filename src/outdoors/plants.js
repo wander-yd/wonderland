@@ -99,9 +99,11 @@ export function createPlants({ scene, land, ground, picture }) {
         vC = mix(vec3(0.19, 0.135, 0.095), mix(gold, vec3(0.8, 0.86, 0.93), snow), leaf) * mix(0.5, 1.0, max(h, leaf * 0.8)) * lit(texture2D(net2, onNet(at.xz))); vec4 e = viewMatrix * vec4(at.xyz + p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); shrubs.frustumCulled = false; shrubs.name = 'outdoor-shrubs'; shrubs.renderOrder = 0.31; group.add(shrubs);
   const cells = new Map(), key = (x, z) => Math.floor(x / 2) + ',' + Math.floor(z / 2); spots.forEach((s, i) => { const k = key(s.x, s.z); cells.has(k) ? cells.get(k).push(i) : cells.set(k, [i]); });
 
+  // Any part of the tufts is spread evenly, because their order is shuffled: fewer of them is thinner grass everywhere.
+  let most = who.length, share = 1; const count = () => { grass.geometry.instanceCount = Math.round(most * share); };
   return {
-    group, grass, reeds, shrubs, spots, snow,
-    dress(name) { const w = COLOUR[name]; a.value.set(...w.a); b.value.set(...w.b); reed.value.set(...w.reed); snow.value = name === 'winter' ? 1 : 0; grass.geometry.instanceCount = name === 'winter' ? WINTER : who.length; },
+    group, grass, reeds, shrubs, spots, snow, detail(k) { share = k; count(); },
+    dress(name) { const w = COLOUR[name]; a.value.set(...w.a); b.value.set(...w.b); reed.value.set(...w.reed); snow.value = name === 'winter' ? 1 : 0; most = name === 'winter' ? WINTER : who.length; count(); },
     // touched(x, y, z): somebody has just brushed against a shrub, for the sound.
     step(lens, touched) {
       const e = lens.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; centre.value.set(e[12] - e[8] / l * (SIDE / 2 - 5), e[14] - e[10] / l * (SIDE / 2 - 5));

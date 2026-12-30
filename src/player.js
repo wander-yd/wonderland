@@ -77,12 +77,13 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     p.vz += (p.wz - p.vz) * ease;
     // Small moves, one axis at a time, so walls are slid along and never skipped.
     const n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / 0.08)), tall = moves.tall();
+    const cliff = (a, b) => landY(p.x + a * 0.5, p.z + b * 0.5) - p.y > BODY.step;      // ground that rises more than a step within half a metre is a wall, also in the air: from there a jump would lift you up it
     const [x0, z0, x1, z1] = outdoors.bounds, ox = p.x, oz = p.z, step = () => moves.air ? 0.08 : crawl ? 0.12 : BODY.step, free = (x, z) => !p.blocked(x, z, p.y, step(), tall) && (!crawl || moves.prone < 1 || moves.lies(x, z, p.y, p.facing));
     for (let i = 0; i < n; i++) {
       const bx = p.x, bz = p.z, nx = Math.min(x1, Math.max(x0, p.x + p.vx * dt / n));
-      if (free(nx, p.z)) p.x = nx; else p.vx = 0;
+      if (free(nx, p.z) && !cliff(Math.sign(p.vx), 0)) p.x = nx; else p.vx = 0;
       const nz = Math.min(z1, Math.max(z0, p.z + p.vz * dt / n));
-      if (free(p.x, nz)) p.z = nz; else p.vz = 0;
+      if (free(p.x, nz) && !cliff(0, Math.sign(p.vz))) p.z = nz; else p.vz = 0;
       if (moves.air) continue;
       const y = p.floorAt(p.x, p.z, p.y);
       if (y !== p.y && Math.abs(y - p.y) < 0.36 && p.solid(p.x, p.z, y, step(), tall)) { p.x = bx; p.z = bz; p.vx = p.vz = 0; }      // up on a mattress your head may not end up in the lamp above it

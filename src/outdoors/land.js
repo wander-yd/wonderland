@@ -45,8 +45,9 @@ export function createLand() {
   const roll = (x, z) => 0.16 * Math.sin(x * 0.21 + 1.3 * Math.sin(z * 0.13)) + 0.13 * Math.sin(z * 0.27 + x * 0.09 + 2) + 0.05 * Math.sin(x * 0.55 + z * 0.4);
   // The lie of the land without water and paths: a little higher towards the hill, a little lower towards the pond.
   function raw(x, z) { const e = near(edge, x, z), rise = 0.42 * smoothstep(8, 24, -z) - 0.42 * smoothstep(24, 48, x * 0.5 + z); return M.TOP * smoothstep(0, 1, e.side * e.d / along(slopes, e.s) + 0.5) + (rise + roll(x, z)) * free(x, z); }
-  // Paths are levelled along their length, as real ones are dug into a slope.
-  const graded = Object.fromEntries(Object.entries(ways).map(([k, c]) => { const h = c.map(p => raw(p[0], p[1])); return [k, c.map(p => { let s = 0, n = 0; for (let j = 0; j < c.length; j++) { const v = 1 - Math.abs(c[j][2] - p[2]) / 4; if (v > 0) { s += h[j] * v; n += v; } } return s / n; })]; }));
+  // Paths are levelled along their length, as real ones are dug into a slope. Where two meet both have the height of that place, otherwise there is a step.
+  const meets = Object.entries(ways).filter(([k]) => k !== 'small').flatMap(([, c]) => [c[0], c[c.length - 1]]).map(p => [p[0], p[1], raw(p[0], p[1])]), join = (p, y) => { for (const [x, z, h] of meets) y = mix(h, y, smoothstep(0.3, 3, Math.hypot(p[0] - x, p[1] - z))); return y; };
+  const graded = Object.fromEntries(Object.entries(ways).map(([k, c]) => { const h = c.map(p => raw(p[0], p[1])); return [k, c.map(p => { let s = 0, n = 0; for (let j = 0; j < c.length; j++) { const v = 1 - Math.abs(c[j][2] - p[2]) / 4; if (v > 0) { s += h[j] * v; n += v; } } return join(p, s / n); })]; }));
   const trail = (x, z, most = 1e9) => { let best = { d: most, y: 0, k: null }; for (const k in ways) { const n = near(ways[k], x, z, best.d); if (n.d < best.d) best = { d: n.d, k, y: mix(graded[k][n.i - 1], graded[k][n.i], n.t) }; } return best; };
   const round = ([x0, z0, a, b], x, z) => Math.hypot((x - x0) / a, (z - z0) / b);          // 1 at the shore
   function water(x, z) {
