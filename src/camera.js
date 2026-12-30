@@ -9,6 +9,9 @@ const PAD = 0.14;
 export const EYE = 1.5;
 // 可以改：NEAR 是鏡頭最近離你幾公尺，FAR 是最遠幾公尺，CLOSE 是到了最近之後還能再放大幾倍。
 export const NEAR = 0.8, FAR = 16, CLOSE = 6;
+// 可以改：FORE 是第一人稱時眼睛比脖子前面多少公尺；太小會看到自己的衣領或耳機。
+// LYING 是躺着時眼睛再高多少公尺，太低會埋進衣服裏。
+export const FORE = 0.12, LYING = 0.16;
 const ASIDE = 1, OVER = 0.3;                                        // how far the middle of the picture may leave your head: to the side, and up. Down it goes to the floor
 
 // How far along from -> to (0..1) the way is clear. pad: how much room it needs to every side.
@@ -44,7 +47,8 @@ export function createCamera(cam, world) {
   const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE, tall: EYE, up: 1, aside: [0, 0], low: 0, steep: 0 };   // eye: how high it looks from now; tall: when you stand; up: over a seat, 1 for Wander. aside: how far from you the middle of the picture is. low: how much lower you are now, crouching or lying, as a share
   c.least = 0;                                                       // how close it may come, 0 for first person
   c.fov = cam.fov; c.close = 1; c.aim = [0, 0, 0]; c.turned = [0, 0];     // fov: of the lens when nothing is enlarged. close: how many times it enlarges. aim: how far the middle of the picture is from your head. turned: how far a narrow lens looks to the side and down, in radians
-  let lens = 1, eye = false;                                         // lens: how much it enlarges in this picture, on its way to `close`
+  c.skull = null;                                                     // where your head is, { fore, y, up } (src/inside.js)
+  let lens = 1, eye = false, own = [FORE, 0];                                         // lens: how much it enlarges in this picture, on its way to `close`
   c.plain = () => { c.close = 1; c.aim = [0, 0, 0]; c.turned = [0, 0]; };
   c.taken = null;                                                     // whoever moves the lens instead, with { look, zoomBy } of their own (src/observe)
   c.look = (dx, dy) => { if (c.taken) return c.taken.look(dx, dy); c.yaw -= dx / c.close; c.pitch = Math.max(-Math.max(0.9, c.steep), Math.min(1.25, c.pitch + dy / c.close)); };
@@ -97,6 +101,11 @@ export function createCamera(cam, world) {
     }
     c.dist = want < c.dist ? want : c.dist + (want - c.dist) * (1 - Math.exp(-dt * 5));      // in at once, out slowly
     if (c.dist < 0.01) c.dist = 0;
+    // Through your own eyes the lens goes where the head goes, bending forward to crouch and down on a pillow, but it doesn't nod with every step.
+    if (!c.dist && !p.flight && p.facing !== undefined) {
+      const k = 1 - Math.exp(-dt * 9), { fore: f, y, up } = c.skull ?? { fore: 0, y: head[1], up: 0 }, lies = clamp(up * 1.6 - 0.4), fore = Math.max(0, f) + FORE * (1 - lies), down = Math.min(0, y + 0.1 + LYING * lies - head[1]); c.pitch = Math.min(c.pitch, 1.25 - 0.5 * lies); own[0] += (fore - own[0]) * k; own[1] += (down - own[1]) * k;
+      const to = [head[0] + Math.sin(p.facing) * own[0], head[1] + own[1], head[2] + Math.cos(p.facing) * own[0]], share = clearShare(world, head, to); head.forEach((v, i) => { head[i] = v + (to[i] - v) * share; });
+    } else own = [FORE, 0];
     cam.position.set(head[0] + back[0] * c.dist, Math.max(0.1, head[1] + back[1] * c.dist), head[2] + back[2] * c.dist);
     if (c.turned.some(v => v)) { const yaw = c.yaw + c.turned[0], pitch = clamp(c.pitch + c.turned[1], -1.5, 1.5), cp = Math.cos(pitch); back[0] = Math.sin(yaw) * cp; back[1] = Math.sin(pitch); back[2] = Math.cos(yaw) * cp; }
     cam.lookAt(cam.position.x - back[0], cam.position.y - back[1], cam.position.z - back[2]);

@@ -19,6 +19,7 @@ import { createStandIn } from './standin.js';
 import { read } from './kept.js';
 import { createPlayer, stepAside } from './player.js';
 import { createCamera } from './camera.js';
+import { fits, skull, withoutHead } from './inside.js';
 import { createStage } from './stage.js';
 import { createInput } from './input.js';
 import { keyOf, labelKeys } from './keys.js';
@@ -254,12 +255,12 @@ function step(dt) {
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
   player.moves.held = go.rise > 0; if (player.flight) player.flight.rise = go.rise ?? 0;
   if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));
-  // Through your own eyes and in front of a mirror, your body turns with your look, so that you face yourself.
-  if (!seated && glass.on && !camera.dist && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;
+  // Through your own eyes your body turns with your look, so that you see it when you look down, and face yourself in a mirror.
+  if (!seated && !observe.on && !camera.dist && !player.flight && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;
   posing.step(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? observe.focus ?? player); const spot = observe.at ?? player; veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || observe.on || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
   walked += player.speed * dt;
   figure.follow(player, camera.y, walked, seated && rest.share > 0.5 ? rest.seat : null);
-  const seen = camera.dist > (stage.focus ? 0.3 : 0.75), shown = seen || glass.on; figure.visible = !!cast.now.lost && seen;
+  const seen = camera.dist > (stage.focus ? 0.3 : 0.75), first = !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;
   const r = roomAt(spot.x, spot.y, spot.z), from = observe.above; unseen.on = !observe.cut;
   if (from) { if (place !== 'above' + language.now) { place = 'above' + language.now; $('zh').textContent = t('觀察'); $('en').textContent = $('floor').textContent = ''; } } else if (r.id + language.now !== place) {
     place = r.id + language.now; $('zh').textContent = roomName(r); $('en').textContent = roomName(r) === r.en ? '' : r.en;
@@ -272,7 +273,7 @@ function step(dt) {
   cast.update(dt, { who: life.eyes, seen: shown, felt: light.felt, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
-  grounded.update(shadowed()); if (self && !seen) self.visible = false;
+  camera.skull = first ? skull(cast.now.here, player) : null; grounded.update(shadowed()); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
   clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !observe.on && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
@@ -280,7 +281,7 @@ function step(dt) {
   drawMap(spot); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); talking.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
-let self = null, own = true;
+let self = null, own = true, headless = null;
 // With the roof cut off, the trees would be stumps and the sky half gone: the air takes their place.
 const outside = cut => { for (const o of forest.group.children) if (o.isInstancedMesh || o === forest.sky) o.visible = !cut; scene.background = cut ? scene.fog.color : null; };
 const gone = []; const empty = on => { if (on) { for (const o of [figure, grounded.mesh, ...cast.list().map(p => p.body)]) if (o?.visible) { o.visible = false; gone.push(o); } } else for (const o of gone.splice(0)) o.visible = true; };
@@ -291,7 +292,8 @@ function* shadowed() { for (const { id, figure: b } of crew.list) if (b?.group.v
 function draw() {
   mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
-  if (glass.on) { if (self && !own) self.visible = true; picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own) self.visible = false; }
+  if (glass.on) { if (self && !own) self.visible = true; picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own && !headless) self.visible = false; }
+  if (headless) withoutHead(headless);
   hint.group.visible = true; picture(lens, () => renderer.render(scene, lens)); hint.group.visible = false; scene.matrixWorldAutoUpdate = true;
 }
 function frame(now) {
