@@ -10,11 +10,13 @@
 //     reset()        puts it back the way it was at first (選單 > 房間 > 燈和裝飾 > 全部放回原位)
 //     step(dt)       once a picture, for what goes on by itself
 //     hand(it, who)  where a hand touches it: [x, y, z], or several such points for one after the other; nothing when it needs no hand. The hand goes there first and use() comes at the touch (touch.js)
+//     stay           how many seconds the hand stays on it: for what it takes along, like a door. hand() then gives a list that is kept up to date
+//     deep           from how many arms below the shoulder on they crouch for it, 1.95 unless it says so
 //     act(it)        the gesture for it when it isn't just reaching: 'blow'. holds(it, k): what is in the hand on the way to point k: 'log'
 //     sound(it, k)   what is heard at the touch: a name in src/small-sounds.js
 //     spots(who)     what can be pointed at: [{ id, box: [x0, y0, z0, x1, y1, z1], it }], often from further away than the hands reach
 //   who: { id, you, body: { x, y, z, facing, vy }, rest: { seat, share, up }, acts() }. acts: their gestures (src/life/acts.js), or nothing for who has no arms. you is true for the player only; the residents of src/life have the same shape, so a thing never asks for the player.
-//   env: { menu, rooms, lamps, baths, taps, toilets, hearth, music, fridge, tv, screen, wardrobe, snow }
+//   env: { menu, rooms, lamps, baths, taps, toilets, hearth, music, fridge, cupboards, stove, tv, screen, wardrobe, snow }
 //
 // A new thing: a file beside this one and a line in all.js.
 import { THINGS } from './all.js';
@@ -24,7 +26,7 @@ import { createTouch } from './touch.js';
 // heard(name, at): a small sound at a place.
 export function createThings({ env, you, key, point, busy = () => false, heard = () => {} }) {
   const all = THINGS.map(make => make(env)), touch = createTouch();
-  const use = (thing, it, who) => { const to = thing.hand?.(it, who), points = !to?.length ? [] : typeof to[0] === 'number' ? [to] : to; touch.go(who, points, k => { const name = thing.sound?.(it, k); if (name) heard(name, points[k] ?? [who.body.x, who.body.y + 1, who.body.z]); thing.use(it, who, k); }, { act: thing.act?.(it), holds: k => thing.holds?.(it, k) }); };
+  const use = (thing, it, who) => { const to = thing.hand?.(it, who), points = !to?.length ? [] : typeof to[0] === 'number' ? [to] : to; touch.go(who, points, k => { const name = thing.sound?.(it, k); if (name) heard(name, points[k] ?? [who.body.x, who.body.y + 1, who.body.z]); thing.use(it, who, k); }, { act: thing.act?.(it), holds: k => thing.holds?.(it, k), stay: thing.stay, deep: thing.deep }); };
   const near = who => all.flatMap(thing => thing.near(who).map(({ it, at }) => ({ id: thing.id + ':' + (it?.id ?? it), at, zh: thing.text(it), icon: thing.icon, use: () => use(thing, it, who) })));
   key.add(() => busy() ? [] : near(you));
   for (const thing of all) point.add(() => thing.spots(you).map(({ it, ...spot }) => ({ ...spot, zh: thing.text(it), use: () => use(thing, it, you) })));

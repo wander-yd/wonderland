@@ -1,0 +1,8 @@
+// 碟子、碗、杯子和罐子的形狀。
+// Plates, bowls, cups and jars, for the shelves, the table and the cupboards. k: a kit (kit.js); x, y, z: the middle of the foot; r: how wide; h: how high.
+import { OAK, DARK, C, E, W } from './colours.js';
+
+export const saucer = (k, x, y, z, r, col, trim, flat = false) => { if (flat) k.contact(x, y, z, r * 1.05); k.turn(x, y, z, [[r * 0.55, 0], [r * 0.6, 0.004], [r, 0.02], [r * 0.995, 0.024], [r * 0.6, 0.009], [0, 0.007]], C, col, 26); if (trim !== undefined) k.turn(x, y, z, [[r * 1.001, 0.0195], [r * 1.004, 0.0225], [r * 0.95, 0.0232]], C, trim, 26); };
+export const bowl = (k, x, y, z, r, h, col, mat = C) => k.turn(x, y, z, [[r * 0.45, 0], [r * 0.5, h * 0.08], [r * 0.86, h * 0.5], [r, h], [r * 0.95, h], [r * 0.8, h * 0.5], [r * 0.42, h * 0.16], [0, h * 0.13]], mat, col, 26);
+export const mug = (k, x, y, z, col, turn = 0, flat = true, r = 0.038, h = 0.085) => k.with({ at: [x, y, z], ry: turn }, () => { if (flat) k.contact(0, 0, 0, r * 1.7); k.turn(0, 0, 0, [[r * 0.88, 0], [r, 0.008], [r, h], [r * 0.9, h], [r * 0.88, 0.012], [0, 0.01]], C, col, 20); k.rod([[r * 0.96, h * 0.82, 0], [r + 0.022, h * 0.78, 0], [r + 0.024, h * 0.4, 0], [r * 0.96, h * 0.24, 0]], 0.005, C, col, { n: 8 }); });
+export const jar = (k, x, y, z, r, h, col, fill) => { k.contact(x, y, z, r * 1.6); k.turn(x, y, z, [[r * 0.93, 0], [r, 0.008], [r, h * 0.8], [r * 0.86, h * 0.87]], fill ? E : C, col, 20); k.turn(x, y + h * 0.86, z, [[r * 0.93, 0], [r * 0.95, h * 0.1], [r * 0.7, h * 0.13], [0, h * 0.135]], fill ? W : C, fill ? OAK : col, 20); k.ball(x, y + h * 1.03, z, r * 0.2, fill ? W : C, fill ? DARK : col); };
