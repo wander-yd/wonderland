@@ -13,6 +13,9 @@ const stand = (x, z) => createPlayer(world, { x, z, y: ground.firm(x, z), facing
 // The house, the pet yard, the places for snow houses and for the snowman stay level.
 for (const [x, z, w, d] of LEVEL) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const y = land.y(x + w * i / 8, z + d * j / 8); assert(Math.abs(y) < 0.05, `the ground is ${y.toFixed(2)} m off at ${x + w * i / 8}, ${z + d * j / 8}`); }
 
+// A trunk to sit on is a floor of its own, but the plan of the house still has two: seven more once cost a laptop 4 ms in every picture.
+{ const { createAbove } = await import('../src/above.js'), { FLOOR_Y } = await import('../src/layout.js'), box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()), g = new THREE.Group(); g.add(box); assert(FLOOR_Y.length > 2, 'no trunk to sit on'); assert.equal(createAbove(() => [g], [0, 0, 4, 4], 4).step(1e9).length, 2, 'the plan of the house has more than two floors'); }
+
 const faults = [], through = {};
 for (const [name, line] of Object.entries(land.ways)) {
   let steep = 0, where = ''; for (let i = 5; i < line.length; i++) { const a = line[i - 5], b = line[i], g = Math.abs(land.y(a[0], a[1]) - land.y(b[0], b[1])) / (b[2] - a[2]); if (g > steep) { steep = g; where = `${b[0].toFixed(1)}, ${b[1].toFixed(1)}`; } }

@@ -67,7 +67,7 @@ export function createMap(canvas, { above = null, label = null, people = () => [
   }
   // Only when something moved, and at most twenty times a second.
   return p => {
-    if (canvas.hidden) { if (label) label.hidden = true; was = ''; return; } const now = performance.now(); { const got = above?.step(2); if (got && got !== pictures) { pictures = got; got.forEach((pic, f) => draw(f, pic)); was = ''; } } if (now - at < EVERY && was) return; at = now;
+    if (canvas.hidden) { if (label) label.hidden = true; was = ''; return; } const now = performance.now(); { const got = out?.holds(p.x, p.z) ? pictures : above?.step(2); if (got && got !== pictures) { pictures = got; got.forEach((pic, f) => draw(f, pic)); was = ''; } } if (now - at < EVERY && was) return; at = now;
     const wide = !!out?.holds(p.x, p.z), clip = (v, a, b) => Math.max(a, Math.min(b, v)), place = (px, pz, more) => { const [u, v] = wide ? out.at(px, pz) : [px * S, pz * S]; return [clip(u / S, -more, 18 + more), clip(v / S, -more, 12 + more)]; }, high = q => floorOf(q.x, q.y, q.z) === 1, [x, z] = place(p.x, p.z, 0.5), upstairs = high(p); r = 9 * Math.max(1, Math.min(1.35, 196 / (canvas.clientWidth || 196)));
     shown = spread(people().filter(q => !wide || out.holds(q.x, q.z)).map(q => { const [u, v] = place(q.x, q.z, 0.3); return { ...q, x: u * S, z: v * S, up: high(q), far: high(q) !== upstairs }; }), { x: x * S, z: z * S }, r).sort((a, b) => b.far - a.far);
     const picked = label && name(now), key = [x, z, p.facing, ...shown.flatMap(q => [q.id, q.x / S, q.z / S, q.far])].map(v => typeof v === 'number' ? Math.round(v * 40) : v).join() + upstairs + wide + picked + r + (named() ? t('名字') : ''); if (key === was) return; was = key;
