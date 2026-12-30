@@ -6,10 +6,14 @@ import { styles as paints, painting } from './painted.js';
 
 // decor(id): hangs something else up. paint(id): another style of the whole picture.
 // again(): everything one can use back to how it was at first.
-export function addHouse({ menu, sky, lamps, festive, rooms, decor, paint, again }) {
+// snow: { any, clear() }: the snow outside smooth again, without balls, snowmen and tracks.
+export function addHouse({ menu, sky, snow, lamps, festive, rooms, decor, paint, again }) {
   const { list } = rooms; menu.page('rooms', 'sky', '時間和天氣'); for (const r of list) menu.page('rooms', 'room-' + r.id, r.short ?? r.zh); menu.page('rooms', 'light', '燈和裝飾');
   menu.add({ tab: 'sky', kind: 'pick', zh: '時間', options: [...Object.entries(TIMES).map(([id, v]) => [id, v.zh]), ['clock', '跟著時鐘']], get: () => sky.now.time, set: time => sky.choose({ time }) });
   menu.add({ tab: 'sky', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
+  let sure = 0; const asked = () => performance.now() < sure;      // everything built out there is lost, so it takes a second press
+  menu.add({ tab: 'sky', kind: 'button', zh: '把雪地抹平', when: () => snow.any && !asked(), run: () => { sure = performance.now() + 6000; menu.refresh(); setTimeout(() => menu.refresh(), 6100); } });
+  menu.add({ tab: 'sky', kind: 'button', zh: '真的抹平？雪球和雪人都會不見', when: () => snow.any && asked(), run: () => { sure = 0; snow.clear(); menu.refresh(); } });
   menu.add({ tab: 'light', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
   menu.add({ tab: 'light', kind: 'button', zh: '全部關燈', when: () => lamps.anyOn, run: () => lamps.all(false) });
   menu.add({ tab: 'light', kind: 'button', zh: '全部放回原位', run: again });

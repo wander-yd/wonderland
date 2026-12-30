@@ -19,6 +19,8 @@ export const FILE = new URL('../tests/contact.json', import.meta.url), CHECKS = 
 // ---- the house as triangles
 // Every room that can change its look: the folder with its looks, and the room it is.
 const LOOKS = [['game', 'game'], ['room', 'lotus'], ['daisy', 'daisy'], ['meta', 'reserved'], ['bedroom', 'bedroom']];
+// A look without the blankets that one gets under (src/covers.js).
+const bare = ({ groups, covers }) => Object.fromEntries(Object.entries(groups).map(([mat, g]) => [mat, { ...g, idx: g.idx.filter((_, i) => !covers.some(c => c.mat === mat && i >= c.corners[0] && i < c.corners[1])) }]));
 const world = wholeWorld(), { house: H } = world, house = [H.groups, H.kitchen.fixed.groups, H.kitchen.small.groups], AIR = /^(glow|flame|fire|glass)$/, GROUND = /^(floor|ground|snow)$/;
 // Triangles no longer than 25 cm, as { at: nine numbers each, name: what they are made of }.
 function triangles(sets, skip) {
@@ -37,7 +39,7 @@ function triangles(sets, skip) {
 async function* places(last = false) {
   const own = { label: 'house', world, sets: house, own: house }; yield { ...own, seats: seats.filter(s => !s.wc) };
   for (const [at, room] of LOOKS) for (const id of (await import(`../src/${at}/styles.js`)).styles.map(s => s.id)) {
-    const look = await import(`../src/${at}/${id}.js`), own = [shapesOf(look).groups], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
+    const look = await import(`../src/${at}/${id}.js`), made = shapesOf(look), own = [bare(made)], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
     yield { label: `${at}/${id}`, room, world: here, own, sets: [...house, ...own], seats: upstairs(look.seats) };
   }
   if (last) yield { ...own, seats: seats.filter(s => s.wc) };

@@ -24,6 +24,8 @@ export function createAir(world, also = []) {
     return Math.min(Math.sqrt(best), y, roofY(x) - 0.3 - y);
   };
   const his = (x, y, z) => AREAS.some(([a, b, c, d, top]) => x > a && x < c && z > b && z < d && y < top) && !(x > STAIRS[0] && x < STAIRS[2] && z > STAIRS[1] && z < STAIRS[3]);
+  // How far outside of his rooms this is, 0 within. In the stairs it is how far it is out of them.
+  const astray = (x, y, z) => his(x, y, z) ? 0 : x > STAIRS[0] && x < STAIRS[2] && z > STAIRS[1] && z < STAIRS[3] ? Math.min(x - STAIRS[0], STAIRS[2] - x, z - STAIRS[1], STAIRS[3] - z) + 1e-3 : Math.min(...AREAS.map(([a, b, c, d, top]) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d), Math.max(y - top, 0)))) + 1e-3;
   const free = (x, y, z, r = ROOM) => his(x, y, z) && gap(x, y, z) >= r;
   function clear(a, b, r = ROOM) {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.ceil(d / 0.1));
@@ -45,8 +47,11 @@ export function createAir(world, also = []) {
   }
   // A way from a to b as a list of points, straight where it can be. null if there is none.
   const cost = new Float32Array(open.length), from = new Int32Array(open.length);
-  function way(a, b) {
-    if (clear(a, b)) return [b];
+  // shun: (p) => true where he would rather not be, such as between you and the camera. He goes round it, unless there is no other way.
+  function way(a, b, shun = null) {
+    const known = shun && new Map(), bad = shun ? c => { let v = known.get(c); if (v === undefined) known.set(c, v = shun(at(c))); return v; } : () => false, past = (p, q) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / 0.15); for (let i = 1; i <= n; i++) if (shun(p.map((v, k) => v + (q[k] - v) * i / n))) return true; return false; };
+    const good = (p, q) => clear(p, q) && !(shun && past(p, q));
+    if (good(a, b)) return [b];
     const s = closest(a), e = closest(b); if (s < 0 || e < 0) return null;
     const goal = at(e), heap = [[0, s]], far = c => { const q = at(c); return Math.hypot(q[0] - goal[0], q[1] - goal[1], q[2] - goal[2]); };
     const push = n => { let i = heap.push(n) - 1; while (i && heap[(i - 1) >> 1][0] > n[0]) { heap[i] = heap[(i - 1) >> 1]; i = (i - 1) >> 1; } heap[i] = n; };
@@ -57,15 +62,15 @@ export function createAir(world, also = []) {
       for (const [i, j, k] of STEPS) {
         const nx = x + i, ny = y + j, nz = z + k; if (nx < 0 || ny < 0 || nz < 0 || nx >= NX || ny >= NY || nz >= NZ) continue;
         const n = nx + NX * (ny + NY * nz); if (!open[n]) continue;
-        const d = cost[c] + Math.hypot(i, j * 1.3, k); if (d < cost[n] - 1e-4) { cost[n] = d; from[n] = c; push([d + far(n) / G * 1.1, n]); }
+        const d = cost[c] + Math.hypot(i, j * 1.3, k) * (bad(n) ? 12 : 1); if (d < cost[n] - 1e-4) { cost[n] = d; from[n] = c; push([d + far(n) / G * 1.1, n]); }
       }
     }
     if (cost[e] === Infinity) return null;
     const pts = []; for (let c = e; c !== -1; c = from[c]) pts.push(at(c)); pts.reverse(); if (clear(pts.at(-1), b, TIGHT)) pts.push(b);
     const out = []; let here = a;                              // leave out the corners that are not needed
-    for (let i = 0; i < pts.length;) { let j = pts.length - 1; while (j > i && !clear(here, pts[j])) j--; out.push(here = pts[j]); i = j + 1; }
+    for (let i = 0; i < pts.length;) { let j = pts.length - 1; while (j > i && !good(here, pts[j])) j--; out.push(here = pts[j]); i = j + 1; }
     return out;
   }
-  return { free, clear, gap, way, things };
+  return { free, clear, gap, astray, way, things };
 }
 const STEPS = []; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const k of [-1, 0, 1]) if ((i || j || k) && Math.abs(i) + Math.abs(j) + Math.abs(k) < 3) STEPS.push([i, j, k]);

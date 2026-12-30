@@ -17,9 +17,9 @@ export const FROM = -1.4, STEP = 0.03, LONG = 80;      // the heights: so many, 
 // How the upper body bends at rest, in degrees from upright, as src/people/motion.js does it: hips, spine, chest, neck, head, each over the one before.
 const bends = (lie, lean) => lie ? [-87.3, 0, 4, 7, 10.5] : [-6 - 0.92 * lean, 5 + 0.03 * lean, 2.5 + 0.05 * lean, 0.32 * lean - 1, 0.38 * lean + 1.5];
 
-// Where the pillow is: the first thing that stands out, seen from the head end, up to where it goes down to the mattress. A folded blanket further down is none. Nothing if all of it is level.
+// Where the pillow is: the first thing that stands out, seen from the head end, up to where it goes down to the mattress. A folded blanket further down is none, nor is a headboard or a ledge behind it. Nothing if all of it is level.
 export function pillowOf(under, seat) {
-  const n = u => Math.round((u - FROM) / STEP), from = under.findIndex((h, i) => i > n(-0.5) && Math.abs(h - seat.h) < 0.25), bed = [...under.slice(n(0.5), n(0.95))].sort((a, b) => a - b)[7]; if (from < 0) return null;
+  const n = u => Math.round((u - FROM) / STEP), board = under.findLastIndex((h, i) => i < n(0) && h > seat.h + 0.36), from = under.findIndex((h, i) => i > Math.max(n(-0.5), board) && Math.abs(h - seat.h) < 0.25), bed = [...under.slice(n(0.5), n(0.95))].sort((a, b) => a - b)[7]; if (from < 0) return null;
   let top = -9, first = from; for (let i = from; i < n(0.6); i++) {
     if (under[i] < top - 0.05) { if (under[i] < bed + 0.05) { while (under[first] < Math.min(top, bed + 0.1) - 0.05) first++; return [FROM + first * STEP, FROM + (i - 1) * STEP]; } top = under[i]; } top = Math.max(top, under[i]);      // a second pillow lower down belongs to it
   }
@@ -35,6 +35,7 @@ export function resized(under, seat, k) {
 // shape: { at, back(bone, share), skull, top, seatThick, backThick }: where the joints stand, how thick they are behind these with their clothes on, the back and the top of the head over its joint. size: how many times as big they are drawn: for small models the bed is long and high, so they may move further.
 export function rest(under, seat, { at, back, skull, top, seatThick, backThick, size: drawn = 1 }) {
   const size = Math.min(1, drawn), lie = seat.pose === 'lie', flat = !lie && seat.lean > 60, far = lie || flat ? FAR : { up: -0.24, down: 0.12 }, height = u => { const i = clamp((u - FROM) / STEP, 0, LONG - 1.001), n = Math.floor(i); return mix(under[n], under[n + 1], i - n); };
+  const bed = lie ? [...under.slice(Math.round((0.5 - FROM) / STEP), Math.round((0.95 - FROM) / STEP))].sort((a, b) => a - b)[7] : undefined;      // how high the mattress is where the legs lie
   const cushion = !lie ? null : under.pillow === undefined ? pillowOf(under, seat) : under.pillow;
   // How far a point is from what is drawn; less than nothing inside it.
   const away = (u, y) => {
@@ -54,7 +55,7 @@ export function rest(under, seat, { at, back, skull, top, seatThick, backThick, 
   }
   const about = lie ? 0.7 : 0.02, tilts = [], poses = new Map(), of = (lean, tilt) => { const k = lean * 100 + tilt; if (!poses.has(k)) poses.set(k, pose(lean, tilt)); return poses.get(k); }; for (let t = -80; t <= 24; t += 8) tilts.push(t);
   const own = lie ? 0 : seat.lean, leans = lie ? [0] : (flat ? [-4, 0, 4, 8, 12, 14] : [-16, -12, -8, -4, 0, 4, 8, 12, 16]).map(d => own + d).filter(l => l > 10 && l < 90); let best = null, least = Infinity;
-  for (let s = far.up / size; s <= far.down / size + 1e-6; s += 0.03) for (const lean of leans) {
+  for (let s = far.up / size; s <= far.down / size + 1e-6; s += cushion ? 0.015 : 0.03) for (const lean of leans) {
     const { trunk } = of(lean, 0), hips = about + s; let y, cost = Math.abs(s) * size * (lie || flat ? 0.8 : 1.4) + Math.abs(lean - own) / (flat ? 150 : 35);
     if (lie || flat) { y = -9; for (const [u, h] of trunk) y = Math.max(y, height(hips + u) - SINK - h); let loose = 0; for (const [u, h] of trunk) loose += Math.max(0, y + h - height(hips + u) - 0.03) / trunk.length; cost += 6 * loose; }      // on top of the highest it lies on, and with as much of the back as can be
     else {
@@ -66,8 +67,8 @@ export function rest(under, seat, { at, back, skull, top, seatThick, backThick, 
     const attempt = tilt => {
       if (n + h + tilt < NECK[0] || n + h + tilt > NECK[1] && tilt > 0) return;
       const { head } = of(lean, tilt), gaps = head.map(([u, h]) => away(hips + u, y + h)), gap = Math.min(gaps[0], gaps[1], gaps[2]), now = cost + Math.abs(tilt) / (lie || flat ? 140 : 70) + (gap < -HEAD ? 12 * (-HEAD - gap) : (lie || flat ? 7 : 4) * Math.min(lie || flat ? 0.3 : 0.12, gap + HEAD)) + 12 * Math.max(0, -gaps[3] - 0.01);
-      const u = hips + head[1][0], pillow = cushion ? clamp(1 - Math.max(cushion[0] - u, u - cushion[1] + 0.03) * size / 0.1, 0, 1) : lie ? clamp((height(u) - height(hips + deep)) / 0.05, 0, 1) : 1, all = now + (cushion ? 0.6 : 0.35) * (1 - pillow);
-      if (all < well) { well = all; first = tilt; } if (all < least) { least = all; best = { along: s, up: y - low, lean: lean - own, tilt, gap, pillow }; }
+      const u = hips + head[1][0], pillow = cushion ? clamp(1 - Math.max(cushion[0] - u, u - cushion[1] + 0.03) * size / 0.1, 0, 1) : lie ? clamp((height(u) - height(hips + deep)) / 0.05, 0, 1) : 1, all = now + (cushion ? 0.9 : 0.35) * (1 - pillow);
+      if (all < well) { well = all; first = tilt; } if (all < least) { least = all; best = { along: s, up: y - low, lean: lean - own, tilt, gap, pillow, bed }; }
     };
     for (const tilt of tilts) attempt(tilt); if (first !== null && well < least + 0.12) { const t = first; for (const d of [-6, -4, -2, 2, 4, 6]) attempt(t + d); }      // roughly, then finely where it is good
   }
@@ -88,6 +89,6 @@ export function createFit(motion, more = () => ({ back: motion.guard.skull.back,
       }
     }
     if (!fit) return seat; const flat = seat.roll === undefined ? 1 : Math.max(0, Math.cos(seat.roll)), along = seat.roll === undefined ? fit.along : 0;      // whoever rolls about stays where they are, only the head goes down
-    return { ...seat, x: seat.x + Math.sin(seat.facing) * along, z: seat.z + Math.cos(seat.facing) * along, h: seat.h + fit.up * flat, ...seat.lean !== undefined && { lean: seat.lean + fit.lean }, tilt: fit.tilt * flat, along: seat.along };
+    return { ...seat, x: seat.x + Math.sin(seat.facing) * along, z: seat.z + Math.cos(seat.facing) * along, h: seat.h + fit.up * flat, ...seat.lean !== undefined && { lean: seat.lean + fit.lean }, tilt: fit.tilt * flat, along: seat.along, bed: fit.bed };
   };
 }
