@@ -34,7 +34,7 @@ export function feel(tracer, p, sum, dir, side = null) {
 
 // forest: from drawForest. trees: from createTrees. changed(): the house looks different now. dim(k): how bright small things are with the lamps off.
 export function createSky({ scene, forest, trees, wish = {}, quick = false, changed = () => {}, dim = () => {}, loud = () => {} }) {
-  const now = good({ ...recall(), ...Object.fromEntries(Object.entries(wish).filter(([, v]) => v)) }), dressed = new Map(); let from = null, to = null, share = 1, minute = 0, lit = false, asked = null;
+  const now = good({ ...recall(), ...Object.fromEntries(Object.entries(wish).filter(([, v]) => v)) }), dressed = new Map(); let from = null, to = null, share = 1, minute = 0, lit = false, asked = null, fallen = 0;
   const hour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   const goal = () => mixed(now.time === 'clock' ? atHour(hour()) : TIMES[now.time], WEATHERS[now.weather]);
   const put = (u, v) => u.value.set(...v);
@@ -67,8 +67,8 @@ export function createSky({ scene, forest, trees, wish = {}, quick = false, chan
     update(dt, outside) {
       if (share < 1) { share = Math.min(1, share + dt / SECONDS); const k = share * share * (3 - 2 * share); shown = share === 1 ? to : between(from, to, k); show(); if (share === 1) changed(); }
       if (now.time === 'clock' && (minute += dt) > 60) { minute = 0; go(true); }
-      trees.outside(outside); forest.snow.fall.value += dt * shown.fall; forest.snow.gust.value += dt * shown.gust;
+      trees.outside(outside); forest.snow.fall.value += dt * shown.fall; forest.snow.gust.value += dt * shown.gust; fallen += dt * shown.flakes / WEATHERS.snow.flakes * shown.fall;
     },
-    get shown() { return shown; },
+    get shown() { return shown; }, get fallen() { return fallen; },      // fallen: how much snow has come down since you came in, in seconds of 小雪
   };
 }
