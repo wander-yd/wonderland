@@ -17,7 +17,17 @@ from PIL import Image
 i = Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((360, 800)); b = io.BytesIO(); i.save(b, 'JPEG', quality=70); print('PICTURE', sys.argv[2], base64.b64encode(b.getvalue()).decode())
 P
 }
-press() { local at i; for i in 1 2 3 4 5; do adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q 'dumped' && break; sleep 2; done; at=$(adb shell cat /sdcard/ui.xml | tr -d '\r' | grep -o "content-desc=\"$1\"[^>]*bounds=\"[^\"]*\"" | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | tr '][,' '   '); read -r a c d e <<< "$at"; adb shell input tap $(((a + d) / 2)) $(((c + e) / 2)); }
+at_() { adb shell cat /sdcard/ui.xml | tr -d '\r' | grep -o "$1[^>]*bounds=\"[^\"]*\"" | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | head -1 | tr '][,' '   '; }
+# On a slow start the launcher itself hangs, and "isn't responding" lies over the button: that is told to wait first.
+press() {
+  local at i a c d e
+  for i in 1 2 3 4 5 6 7 8; do
+    if adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q dumped; then
+      at=$(at_ 'resource-id="android:id/aerr_wait"'); if [ -n "$at" ]; then echo 'something is not responding: wait'; read -r a c d e <<< "$at"; adb shell input tap $(((a + d) / 2)) $(((c + e) / 2)); sleep 3; continue; fi
+      at=$(at_ "content-desc=\"$1\""); if [ -n "$at" ]; then read -r a c d e <<< "$at"; adb shell input tap $(((a + d) / 2)) $(((c + e) / 2)); return; fi
+    fi; sleep 2
+  done; fault "no button $1"
+}
 
 adb install "$1"; adb shell appops set $app SYSTEM_ALERT_WINDOW allow; adb shell pm grant $app android.permission.POST_NOTIFICATIONS; adb shell am start -W -n $app/.TrialActivity; sleep 3; picture trial-page "$2"
 press daisy; until_ 'Daisy is out' 90 big daisy; adb forward tcp:9444 "localabstract:webview_devtools_remote_$(adb shell pidof $app | tr -d '\r')"
