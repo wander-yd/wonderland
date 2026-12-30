@@ -15,6 +15,8 @@ import { insetAt, outline, spoutOf, basinOf } from './tub.js';
 import { asScreen } from '../mirror.js';
 import { readData, write } from '../kept.js';
 
+// 可以改：SPILL 是水滿了以後水龍頭再流幾秒才自己關上。
+const SPILL = 2.5;
 const FILL = 9, DRAIN = 7, REACH = 0.75, BOTTOM = 0.092, SPACE = 0.13, RINGS = 6, SIDE = 128, NEAR = 7, STEAM = 18;
 export const recall = store => { const o = readData('baths', store); return o && typeof o === 'object' ? o : {}; };
 
@@ -104,7 +106,7 @@ export function createBaths({ scene, renderer, moving = null, lit = null, heard 
       time.value += dt; tall.value = high; let loud = 0;
       for (const b of list) {
         const far = Math.hypot(p.x - b.mid[0], p.z - b.mid[1]) + Math.abs(p.y - b.y) * 3; b.close = far < NEAR;
-        const was = b.level, out = b.in_ ? 0 : dt / DRAIN * Math.min(1, 0.35 + b.level * 1.5); b.level = Math.max(b.on && !b.in_ ? 0.03 : 0, Math.min(1, b.level + (b.on ? b.in_ ? dt / FILL : 0 : 0) - out)); if (b.on && b.level === 1) all.tap(b, false); const run = b.on, sinks = !b.in_ && b.level > 0;
+        const was = b.level, out = b.in_ ? 0 : dt / DRAIN * Math.min(1, 0.35 + b.level * 1.5); b.level = Math.max(b.on && !b.in_ ? 0.03 : 0, Math.min(1, b.level + (b.on ? b.in_ ? dt / FILL : 0 : 0) - out)); if (b.on && b.level === 1 && (b.full = (b.full ?? 0) + dt) > SPILL) all.tap(b, false); if (!b.on || b.level < 1) b.full = 0; const run = b.on, sinks = !b.in_ && b.level > 0;
         if (sinks && was > 0.13 && b.level <= 0.13 && !b.on) heard('gurgle', b.drain); b.u.whirl.value += ((sinks ? 0.35 + 0.65 * Math.max(0, 1 - b.level * 2.2) : 0) - b.u.whirl.value) * Math.min(1, dt * 3); b.u.pour.value += ((run ? 1 : 0) - b.u.pour.value) * Math.min(1, dt * 5);
         b.jet.visible = !!run; if (run) b.jet.scale.y = Math.max(0.01, b.jet.position.y - b.y - b.up);
         if (run || was !== b.level) loud = Math.max(loud, (run ? 1 : 0.4) / (1 + (far / 1.6) ** 2));
