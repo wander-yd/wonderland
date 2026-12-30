@@ -209,7 +209,8 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const feetYaw = (turn(feet.L.yaw - b.facing - M.toesOut) + turn(feet.R.yaw - b.facing + M.toesOut)) / 2; st.trail += ((seat ? 0 : clamp(feetYaw * 0.45, -0.4, 0.4)) - st.trail) * ease(14); const trail = st.trail / D;      // in a turn the hips stay between the feet and the chest
     bones.hips.rotation.set((lean * 0.35 - 6 * k * (1 - lie) + 22 * down) * D - lie * Math.PI / 2 * 0.97 - over0 * 0.92 * D, (stride * mix(5, 8, st.run) + trail) * D, (over * 3.6 - bank * 0.5) * D);
     R('spine', lean * 0.35 + 5 * k * (1 - lie) + 9 * down + low * 6 + over0 * 0.03, -late * mix(4.5, 7, st.run) - trail * 0.6, -over * 2.6 - bank * 0.2 + swayN * 0.6); R('chest', lean * 0.3 + 2.5 * k * (1 - lie) + breath * 0.55 + lie * 4 + over0 * 0.05, -late * mix(5, 10, st.run) - trail * 0.4, -over * 1.6 - bank * 0.2 - swayN * 0.5);
-    R('neck', -lean * 0.4 + lie * 7 + over0 * 0.32 - 1 * k - down * 8, late * mix(2, 4.5, st.run), over * 0.3 + bank * 0.2); R('head', -lean * 0.55 + Math.sin(st.time * 0.61) * 0.9 * calm + lie * 9 + over0 * 0.38 - down * 8 + 1.5, late * mix(2, 4.5, st.run) + Math.sin(st.time * 0.31) * 3.5 * calm * (1 - st.amp) + clamp(st.turnV * 5, -16, 16), bank * 0.3 + swayN * 0.8);
+    const nod = (seat?.tilt ?? 0) * Math.max(lie, seat?.lean ? over0 / seat.lean : 0);      // how the head finds the pillow (src/people/resting.js)
+    R('neck', nod * 0.45 - lean * 0.4 + lie * 7 + over0 * 0.32 - 1 * k - down * 8, late * mix(2, 4.5, st.run), over * 0.3 + bank * 0.2); R('head', nod * 0.55 - lean * 0.55 + Math.sin(st.time * 0.61) * 0.9 * calm + lie * 9 + over0 * 0.38 - down * 8 + 1.5, late * mix(2, 4.5, st.run) + Math.sin(st.time * 0.31) * 3.5 * calm * (1 - st.amp) + clamp(st.turnV * 5, -16, 16), bank * 0.3 + swayN * 0.8);
 
     if (wh || wc) { bones.hips.rotation.z += 2.6 * wh * D; bones.hips.rotation.y -= 2 * wh * D; bones.spine.rotation.z -= 2.4 * wc * D; bones.chest.rotation.z -= 1.9 * wc * D; bones.chest.rotation.y += 2.4 * wc * D; bones.neck.rotation.z += 0.6 * wd * D; bones.head.rotation.z += 1.4 * wd * D; }
 
@@ -277,6 +278,6 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   const seen = { y: 0 };
   // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, then live, someone in front of a camera (src/live/; its body() leans the trunk before arms and legs are placed), and after it hold, a pose set by hand (src/pose/). Each is null or
   // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free). guard then keeps the arms out of body, clothes and the furniture beside them (guard.js), whatever put them there.
-  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, legs, solve, size, clip: null, act: null, live: null, hold: null, guard: null, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
+  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, legs, solve, size, ground, clip: null, act: null, live: null, hold: null, guard: null, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
   return api;
 }

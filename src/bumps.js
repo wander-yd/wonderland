@@ -79,9 +79,9 @@ export function bumps(shapes, { blocks, solids, surfaces }) {
     flats: only(all.filter(b => b.flat && Math.min(b.x1 - b.x0, b.z1 - b.z0) > 0.01), (k, b) => k.y0 <= b.y0 + OUT && k.y1 >= b.y1 - OUT),
   };
 }
-// Adds them to the world and gives back what was added, so that a room can take it away again. gone: lines of the layout that don't stand there now.
+// Adds them to the world and gives back what was added, so that a room can take it away again. world.drawn: the shapes themselves, for whoever lies on them (src/people/resting.js). gone: lines of the layout that don't stand there now.
 export function thicken(world, shapes, gone = []) {
-  const more = { solids: [], surfaces: [], flats: [] };
-  for (const s of [shapes, shapes.kitchen?.fixed]) if (s) { const b = bumps(s, world); for (const k in more) { const now = b[k].filter(q => !gone.includes(q.line)); world[k].push(...now); more[k].push(...now); } }
-  return more;
+  const more = { solids: [], surfaces: [], flats: [] }, kinds = Object.keys(more);
+  for (const s of [shapes, shapes.kitchen?.fixed]) if (s) { const b = bumps(s, world); for (const k of kinds) { const now = b[k].filter(q => !gone.includes(q.line)); world[k].push(...now); more[k].push(...now); } }
+  more.drawn = [shapes, shapes.kitchen?.fixed].filter(Boolean).map(({ groups }) => ({ groups, without: null })); (world.drawn ??= []).push(...more.drawn); return more;
 }

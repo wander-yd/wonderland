@@ -20,7 +20,7 @@
 | 聲音 | `sounds/*.mp3` | `src/sound.js` |
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
 | 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
-| 木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js` |
+| 木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js`，油畫筆觸在 `src/brush.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
 | 按鈕上的圖示 | 沒有檔案，寫在程式裏 | `src/icons.js` |
 | 動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
@@ -87,7 +87,7 @@
 | Daisy | 從 VRoid 範例模型改來。頭髮、靴子和外套是自製的，頭部後來重做 | **千駄ヶ谷 篠（Sendagaya Shino）**，pixiv 的 VRoid Project，見下面 |
 | 三個素體 | 專案自製，照設計圖量出尺寸 | 沒有外來模型 |
 
-捏角色裏多出來的髮型、眼睛和嘴巴，來自 VRoid 的免費範例模型，或照 nonemo 的 Modular Characters Asset Pack（CC0）重新做的。每一個的來源和條件列在 [src/maker/CREDITS.md](../src/maker/CREDITS.md)。
+捏角色裏多出來的髮型、眼睛和嘴巴，來自標明 CC0 的 VRoid 範例模型，或照 nonemo 的 Modular Characters Asset Pack（CC0）重新做的，或是我們自己畫的。VRoid 其他的部件不能放進公開的捏角色。每一個的來源和條件列在 [src/maker/CREDITS.md](../src/maker/CREDITS.md)。
 
 **千駄ヶ谷 篠。** VRoid 的[官方說明](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino)寫明是 CC0，可以自由修改和使用，也請大家在常識範圍內使用。模型檔裏的標示則是「Other」，附的條件是任何人可用、可商用、可修改、可再散布、不用署名。兩種寫法都准許這裏的用法。
 
@@ -105,7 +105,7 @@
 
 ### 屋子、衣服、圖示、動作
 
-專案自製，都是程式碼。五套原本照角色做的衣服，來源和那位角色相同。
+專案自製，都是程式碼，衣服上可選的花紋也是（`src/wardrobe/prints.js`）。五套原本照角色做的衣服，來源和那位角色相同。
 
 ### 程式庫
 

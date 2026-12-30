@@ -20,7 +20,7 @@ import { capOf } from './keys.js';
 const TABS = [
   ['people', '角色', 'person', [['walk', '你是誰', 'C'], ['home', '大家的日常'], ['chat', '對話', 'Enter']]],
   ['moves', '動作', 'dance', [['acts', '常用'], ['greet', '打招呼'], ['mood', '表情'], ['daily', '日常'], ['dance', '跳舞和運動'], ['low', '坐和躺'], ['mine', '我的'], ['pose', '自己擺', capOf('pose')], ['live', '鏡頭動捕']]],
-  ['wear', '衣服', 'hanger', [['clothes', '整套'], ['pieces', '單件']]],
+  ['wear', '衣服', 'hanger', [['clothes', '整套'], ['pieces', '單件'], ['paint', '顏色和花紋']]],
   ['look', '外形', 'pencil', [['body', '身材'], ['base', '素體和膚色'], ['hair', '頭髮'], ['face', '臉型'], ['eyes', '眼睛'], ['mouth', '嘴巴']]],
   ['rooms', '房間', 'house', []],
   ['settings', '設定', 'sliders', [['general', '一般'], ['picture', '畫面'], ['sound', '聲音'], ['guide', '操作']]],

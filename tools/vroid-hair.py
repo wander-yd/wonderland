@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Takes the hair off a VRoid model (.vrm, version 0) and packs it for the character creator.
 
-  python3 tools/vroid-hair.py model.vrm shino [--colour 30304a] [--skip HAIR_02] [--under 1.7] [--two]
+  python3 tools/vroid-hair.py model.vrm twin [--colour 30304a] [--skip HAIR_02] [--under 1.7] [--two]
 
 Writes src/maker/hair/<id>.json and <id>.webp and prints the skull it sat on, for HEADS in src/maker/heads.js.
 Long strands keep up to four bones each and swing: sway<where><number>_<bone>, where B is behind, S at the side. What is short stays with the head.
