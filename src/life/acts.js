@@ -90,7 +90,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
     // What a hand holds on to while the rest goes on: { L, R }, each as in a pose. A gesture made with one hand changes over to the other (src/life/hands.js).
     link: null,
     // Puts what they hold back into the hands, after something else has moved these (src/people/guard.js).
-    follow() { if (prop) hold(holds); },
+    follow() { if (prop) hold(holds); own?.follow?.(); },
     // Everything back at once.
     drop() { now = own = null; leaving = []; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },
     // tied: only what the hands hold on to, in a jump.
