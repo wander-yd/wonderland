@@ -1,4 +1,4 @@
-// 替整隻手做成一塊的角色加上手指的骨頭。
+// 替每位角色的手加上手指的骨頭。
 // Fingers for a figure whose file has whole hands: adds the bones, and tells every point of the hands which of them to follow. Nothing changes for a figure until its fingers are first asked for.
 //
 //   const fingers = createFingers(rig, shape)                 null if this hand is another shape than the one in hand-shape.js
@@ -10,25 +10,49 @@ import * as THREE from 'three';
 import { raw } from '../bytes.js';
 import { clamp, D } from '../maths.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = [['L', 1], ['R', -1]], NAMES = ['thumb', 'fingerIndex', 'fingerMiddle', 'fingerRing', 'fingerLittle'];
-const LIMIT = [[-22, 22], [-20, 95], [0, 108], [0, 80]], CLOSE = 0.005;
+const LIMIT = [[-22, 22], [-20, 95], [0, 108], [0, 80]], CLOSE = 0.005, SOFT = 0.005;      // SOFT: how far from a joint both sides still have a share, metres
 
 // The palm as three ways: towards the fingers, towards the index finger, towards the back of the hand.
 export function palmOf(wrist, index, middle, little, j) { const d = middle.clone().sub(wrist).normalize(), b = index.clone().sub(little); b.addScaledVector(d, -b.dot(d)).normalize(); return [d, b, V().crossVectors(b, d).multiplyScalar(j)]; }
 
+// Everybody's fingers, made once and shared by the camera and by what they hold. Null while their file is on its way, and for hands that nobody has measured (rig.hand, from measures.js).
+const known = new WeakMap();
+export function fingersOf({ rig }) {
+  if (!rig?.hand) return null; const now = known.get(rig); if (now !== undefined) return now; known.set(rig, null);
+  if (typeof rig.hand === 'function') { rig.hand().then(shape => known.set(rig, createFingers(rig, shape)), () => {}); return null; }
+  const f = createFingers(rig, rig.hand); known.set(rig, f); return f;
+}
+
 export function createFingers({ group, bones, at }, shape) {
-  const skins = () => group.children.filter(o => o.isSkinnedMesh), skin = skins().find(m => m.name === 'skin'); if (!skin) return null;
+  const skins = () => group.children.filter(o => o.isSkinnedMesh), skin = skins().find(m => (shape.parts ?? ['skin']).includes(m.name)); if (!skin) return null;
   const { skeleton } = skin, wrists = { L: skeleton.bones.indexOf(bones.handL), R: skeleton.bones.indexOf(bones.handR) }, box = {}, sides = {}, p = V(), q = V();
   // How large this hand is, next to the one in the file.
   const { position, skinIndex, skinWeight } = skin.geometry.attributes, held = (j, w, i, bone) => { let s = 0; for (let c = 0; c < 4; c++) if (j.getComponent(i, c) === bone) s += w.getComponent(i, c); return s; };
-  for (const [s, k] of SIDES) { const lo = V(9, 9, 9), hi = V(-9, -9, -9); for (let i = 0; i < position.count; i++) if (held(skinIndex, skinWeight, i, wrists[s]) > 0.5) { p.fromBufferAttribute(position, i).sub(at['hand' + s]); p.x *= k; lo.min(p); hi.max(p); } if (hi.x < lo.x) return null; box[s] = { lo, size: hi.sub(lo) }; }
-  const [from, to] = shape.box, own = V(...to).sub(V(...from)), here = (s, k, a) => { const { lo, size } = box[s]; return V((lo.x + (a[0] - from[0]) / own.x * size.x) * k, lo.y + (a[1] - from[1]) / own.y * size.y, lo.z + (a[2] - from[2]) / own.z * size.z); };
+  const { here, follow } = shape.pos ? asInFile() : byJoints(); if (!follow) return null;
+  // A hand whose file says for every point which finger it follows.
+  function asInFile() {
+    for (const [s, k] of SIDES) { const lo = V(9, 9, 9), hi = V(-9, -9, -9); for (let i = 0; i < position.count; i++) if (held(skinIndex, skinWeight, i, wrists[s]) > 0.5) { p.fromBufferAttribute(position, i).sub(at['hand' + s]); p.x *= k; lo.min(p); hi.max(p); } if (hi.x < lo.x) return {}; box[s] = { lo, size: hi.sub(lo) }; }
+    const [from, to] = shape.box, own = V(...to).sub(V(...from)), here = (s, k, a) => { const { lo, size } = box[s]; return V((lo.x + (a[0] - from[0]) / own.x * size.x) * k, lo.y + (a[1] - from[1]) / own.y * size.y, lo.z + (a[2] - from[2]) / own.z * size.z); };
 
-  // The points of the file in boxes of 5 mm, so that each point of the figure finds its nearest quickly.
-  const packed = new Uint16Array(raw(shape.pos)), many = packed.length / 3, spots = new Float32Array(packed.length), bone = new Uint8Array(raw(shape.bone)), share = new Uint8Array(raw(shape.share)), cells = new Map(), cell = (x, y, z) => ((x + 200) * 512 + y + 200) * 512 + z + 200, into = v => Math.floor(v / CLOSE);
-  for (let i = 0; i < many; i++) { for (let a = 0; a < 3; a++) spots[i * 3 + a] = shape.lo[a] + packed[i * 3 + a] / 65535 * (shape.hi[a] - shape.lo[a]); const c = cell(into(spots[i * 3]), into(spots[i * 3 + 1]), into(spots[i * 3 + 2])); if (!cells.has(c)) cells.set(c, []); cells.get(c).push(i); }
-  function nearest(x, y, z) { let best = -1, far = CLOSE * CLOSE; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const i of cells.get(cell(into(x) + a, into(y) + b, into(z) + c)) ?? []) { const e = (spots[i * 3] - x) ** 2 + (spots[i * 3 + 1] - y) ** 2 + (spots[i * 3 + 2] - z) ** 2; if (e < far) { far = e; best = i; } } return best; }
-  const match = (s, k, v) => { const { lo, size } = box[s]; v.sub(at['hand' + s]); return nearest(from[0] + (v.x * k - lo.x) / size.x * own.x, from[1] + (v.y - lo.y) / size.y * own.y, from[2] + (v.z - lo.z) / size.z * own.z); };
-  { let all = 0, no = 0; for (let i = 0; i < position.count; i++) if (held(skinIndex, skinWeight, i, wrists.L) > 0.5) { all++; if (match('L', 1, p.fromBufferAttribute(position, i)) < 0) no++; } if (no > all * 0.03) return null; }
+    // The points of the file in boxes of 5 mm, so that each point of the figure finds its nearest quickly.
+    const packed = new Uint16Array(raw(shape.pos)), many = packed.length / 3, spots = new Float32Array(packed.length), bone = new Uint8Array(raw(shape.bone)), share = new Uint8Array(raw(shape.share)), cells = new Map(), cell = (x, y, z) => ((x + 200) * 512 + y + 200) * 512 + z + 200, into = v => Math.floor(v / CLOSE);
+    for (let i = 0; i < many; i++) { for (let a = 0; a < 3; a++) spots[i * 3 + a] = shape.lo[a] + packed[i * 3 + a] / 65535 * (shape.hi[a] - shape.lo[a]); const c = cell(into(spots[i * 3]), into(spots[i * 3 + 1]), into(spots[i * 3 + 2])); if (!cells.has(c)) cells.set(c, []); cells.get(c).push(i); }
+    function nearest(x, y, z) { let best = -1, far = CLOSE * CLOSE; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const i of cells.get(cell(into(x) + a, into(y) + b, into(z) + c)) ?? []) { const e = (spots[i * 3] - x) ** 2 + (spots[i * 3 + 1] - y) ** 2 + (spots[i * 3 + 2] - z) ** 2; if (e < far) { far = e; best = i; } } return best; }
+    const match = (s, k, v) => { const { lo, size } = box[s]; v.sub(at['hand' + s]); return nearest(from[0] + (v.x * k - lo.x) / size.x * own.x, from[1] + (v.y - lo.y) / size.y * own.y, from[2] + (v.z - lo.z) / size.z * own.z); };
+    { let all = 0, no = 0; for (let i = 0; i < position.count; i++) if (held(skinIndex, skinWeight, i, wrists.L) > 0.5) { all++; if (match('L', 1, p.fromBufferAttribute(position, i)) < 0) no++; } if (no > all * 0.03) return {}; }
+    return { here, follow: (s, k, v) => { const n = match(s, k, v); return n < 0 || bone[n * 4] === 0 && share[n * 4] === 255 ? null : [0, 1, 2, 3].map(c => [bone[n * 4 + c], share[n * 4 + c] / 255]); } };
+  }
+  // A hand of which only the joints were measured: a point follows the finger it is closest to, and at a joint a little of both sides.
+  function byJoints() {
+    let low = 0; for (const m of skins()) if (shape.parts.includes(m.name)) { const { position: P, skinIndex: j, skinWeight: w } = m.geometry.attributes; for (let i = 0; i < P.count; i++) if (P.getX(i) > 0 && held(j, w, i, wrists.L) > 0.5) low = Math.min(low, P.getY(i) - at.handL.y); }
+    if (!low) return {}; const g = -low / shape.long, lines = [0, 1, 2, 3, 4].map(f => [...shape.joints.slice(f * 3, f * 3 + 3), shape.tips[f]].map(a => V(...a))), d = V(), r = V();
+    return { here: (s, k, a) => V(a[0] * k, a[1], a[2]).multiplyScalar(g), follow: (s, k, v) => {
+      v.sub(at['hand' + s]).divideScalar(g); v.x *= k; let least = Infinity, finger = 0, piece = 0, along = 0, long = 0;
+      for (let f = 0; f < 5; f++) for (let i = 0; i < 3; i++) { const a = lines[f][i], l = d.subVectors(lines[f][i + 1], a).length(), t = r.subVectors(v, a).dot(d) / l, far = r.addScaledVector(d, -clamp(t, i ? 0 : -0.006, l) / l).length(); if (far < least - 1e-9) { least = far; finger = f; piece = i; along = t; long = l; } }
+      const wide = finger ? 0.0125 : piece ? 0.014 : 0.017, all = 1 - clamp((least - wide) / 0.004, 0, 1); if (!all) return null;
+      const me = finger * 3 + piece + 1, up = clamp(0.5 + along / (2 * SOFT), 0, 1), on = piece < 2 ? clamp(0.5 + (along - long) / (2 * SOFT), 0, 1) : 0, out = [[piece ? me - 1 : 0, (1 - up) * all], [me, up * (1 - on) * all], [me + 1, up * on * all]].filter(a => a[1] > 0); if (all < 1) out.push([0, 1 - all]); return out;
+    } };
+  }
 
   const first = {};
   for (const [s, k] of SIDES) {
@@ -43,10 +67,16 @@ export function createFingers({ group, bones, at }, shape) {
   const done = new WeakSet();
   function fit() {
     for (const m of skins()) { const { position: pos, skinIndex: j, skinWeight: w } = m.geometry.attributes; if (m.skeleton !== skeleton || done.has(j)) continue; done.add(j); let any = false;
-      for (let i = 0; i < pos.count; i++) { const s = pos.getX(i) > 0 ? 'L' : 'R', k = s === 'L' ? 1 : -1, much = held(j, w, i, wrists[s]); if (much < 0.02) continue; const n = match(s, k, p.fromBufferAttribute(pos, i)); if (n < 0 || bone[n * 4] === 0 && share[n * 4] === 255) continue;
-        const sum = []; for (let c = 0; c < 4; c++) { if (j.getComponent(i, c) !== wrists[s] && w.getComponent(i, c) > 0) sum.push([j.getComponent(i, c), w.getComponent(i, c)]); const v = share[n * 4 + c] / 255 * much; if (v) sum.push([bone[n * 4 + c] ? first[s] + bone[n * 4 + c] - 1 : wrists[s], v]); }
+      for (let i = 0; i < pos.count; i++) { const s = pos.getX(i) > 0 ? 'L' : 'R', k = s === 'L' ? 1 : -1, much = held(j, w, i, wrists[s]); if (much < 0.02) continue; const f = follow(s, k, p.fromBufferAttribute(pos, i)); if (!f) continue;
+        const sum = []; for (let c = 0; c < 4; c++) { if (j.getComponent(i, c) !== wrists[s] && w.getComponent(i, c) > 0) sum.push([j.getComponent(i, c), w.getComponent(i, c)]); const v = (f[c]?.[1] ?? 0) * much; if (v) sum.push([f[c][0] ? first[s] + f[c][0] - 1 : wrists[s], v]); }
         sum.sort((a, b) => b[1] - a[1]); const all = sum.slice(0, 4).reduce((t, a) => t + a[1], 0); for (let c = 0; c < 4; c++) { j.setComponent(i, c, sum[c]?.[0] ?? 0); w.setComponent(i, c, (sum[c]?.[1] ?? 0) / all); } any = true; }
       if (any) j.needsUpdate = w.needsUpdate = true; }
+  }
+
+  // How thick each piece of a finger is, and some points of the skin of the palm, as seen from the wrist: what holding a thing has to keep out of it (src/life/grip.js).
+  fit(); for (const [s, k] of SIDES) {
+    const { joints, tips } = sides[s], far = joints.map(() => []), skinOf = [], line = new THREE.Line3(); for (let i = 0; i < position.count; i++) { if (position.getX(i) * k < 0) continue; let c = 0; for (let a = 1; a < 4; a++) if (skinWeight.getComponent(i, a) > skinWeight.getComponent(i, c)) c = a; const b = skinIndex.getComponent(i, c), n = b - first[s]; p.fromBufferAttribute(position, i).sub(at['hand' + s]); if (b === wrists[s] && p.y < joints[3].y * 0.3) skinOf.push(p.clone()); else if (n >= 0 && n < 15) { line.set(joints[n], n % 3 < 2 ? joints[n + 1] : tips[(n - 2) / 3]); line.closestPointToPoint(p, true, q); far[n].push(p.distanceTo(q)); } }
+    sides[s].thick = far.map(l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.8)] ?? 0.006); sides[s].skin = skinOf.filter((_, i) => i % Math.max(1, Math.floor(skinOf.length / 40)) === 0);
   }
 
   const NONE = new THREE.Quaternion(), turn = new THREE.Quaternion(), step = new THREE.Quaternion(), way = V(), aim = V();
