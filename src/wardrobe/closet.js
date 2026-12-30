@@ -9,6 +9,8 @@ import { under, covered, shown } from './under.js';
 import { tidy } from './pieces.js';
 import { resize, bared } from './resize.js';
 import { dyeable, coloursOf, layOut } from './dye.js';
+import { createSway, looseness, stillness } from './sway.js';
+import { raised } from '../people/raised.js';
 
 const VARY = '#include <project_vertex>\nvN = inverseTransformDirection(transformedNormal, viewMatrix);';
 const loader = new THREE.TextureLoader(), maps = new Map(), picture = u => { if (!maps.has(u)) maps.set(u, loader.loadAsync(u).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; })); return maps.get(u); };
@@ -68,6 +70,12 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
     for (let i = 0; i < n; i++) { P.set(c.pos[i].map(v => v * k), i * 3); N.set(c.nor[i], i * 3); U.set(c.uv[i], i * 2); const sum = new Map(); for (const [b, v] of c.bone[i]) if (v > 0) sum.set(b, (sum.get(b) ?? 0) + v); const most = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4), all = most.reduce((s, q) => s + q[1], 0); most.forEach(([b, v], q) => { J[i * 4 + q] = number.get(b); W[i * 4 + q] = v / all; }); }
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); if (c.col) g.setAttribute('color', new THREE.BufferAttribute(c.col, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(c.idx), 1)); return g;
   }
+  // Hems and wide sleeves lag behind (sway.js).
+  const sway = createSway(fig), SWINGS = new Set(['outer', 'top', 'bottom']);
+  function loosen(g, slot, shape) {
+    if (!SWINGS.has(slot)) return false; const { position: p, skinIndex: j, skinWeight: w } = g.attributes, names = Array.from({ length: p.count }, (_, i) => { let b = 0; for (let c = 1; c < 4; c++) if (w.getComponent(i, c) > w.getComponent(i, b)) b = c; return skeleton.bones[j.getComponent(i, b)].name; });
+    const loose = looseness(p.array, names, at, { legs: !!shape?.legs }); if (loose) g.setAttribute('loose', new THREE.BufferAttribute(loose, 3)); return !!loose;
+  }
   const hang = (g, m, name) => { const s = new THREE.SkinnedMesh(g, m); s.name = name; s.frustumCulled = false; s.bind(skeleton, new THREE.Matrix4()); s.visible = false; group.add(s); fig.fitKnees?.(s); return s; };
   // Bones that come with an outfit, such as wings.
   const extra = {};
@@ -88,9 +96,9 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
     for (const o of cut) {
       if (o.skin && !o.look) Object.assign(o, { color: skin, shade: [0.90, 0.76, 0.72], edge: -0.15 });
       const slot = o.slot, zone = o.zone, paper = plain => cloth({ color: o.color, round: o.cut.round, long: o.cut.long, ...o.paper, seed: o.seed ?? list.length + 1, draw: o.draw, plain }), deep = deepOf(key, o.skin && slot === 'shoes' ? 'bare' : slot ?? zone), map = o.texture ? o.texture : o.look ? o.map ? await picture(o.map) : null : o.draw ? drawing(o, () => paper(false)) : null;
-      const m = o.look ? drawn(o, map, sun, skin, deep) : stuff(o, map, sun, deep), s = hang(dress(new THREE.BufferGeometry(), o.cut), m, zone ? 'under' : 'cloth'), line = o.look ? o.look.line ?? 0 : o.line ?? 0.0017, far = o.look ? o.look.push ?? o.look.sink ?? 0 : o.under ?? 0;
-      Object.assign(s.userData, { slot, zone, far, deep, skin: !!o.skin }); if (o.look?.alpha) s.renderOrder = 1; const own = m.color.clone(); fig.finish?.add(s, o, id); list.push({ s, own, m, slot, zone, ...(slot && !o.skin && !KEEPS.has(o.name) && { dye: dyeable(m, own), share: SMALL[o.name], figured: map?.userData.figured && { map, plain: () => { const k = map.userData; return k.plain ??= paper(true); } } }) });      // after the finish, which reads the material's key once
-      if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.uniforms.deep = deep; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float deep;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)} * ${REACH};`).replace('#include <project_vertex>', '#include <project_vertex>' + push(far)); inked(q, sun); }; e.customProgramCacheKey = () => key; list.push({ s: hang(s.geometry, e, zone ? 'underhem' : 'hem'), own: e.color.clone(), m: e, ink: true, slot, zone }); }
+      const m = o.look ? drawn(o, map, sun, skin, deep) : stuff(o, map, sun, deep), s = hang(dress(new THREE.BufferGeometry(), o.cut), m, zone ? 'under' : 'cloth'), swings = !zone && !o.skin && loosen(s.geometry, slot, outfits[id]?.shape?.[slot]), line = o.look ? o.look.line ?? 0 : o.line ?? 0.0017, far = o.look ? o.look.push ?? o.look.sink ?? 0 : o.under ?? 0;
+      Object.assign(s.userData, { slot, zone, far, deep, skin: !!o.skin }); if (o.look?.alpha) s.renderOrder = 1; const own = m.color.clone(); if (swings) sway.add(m, far * 1.5); fig.finish?.add(s, o, id); list.push({ s, own, m, slot, zone, ...(slot && !o.skin && !KEEPS.has(o.name) && { dye: dyeable(m, own), share: SMALL[o.name], figured: map?.userData.figured && { map, plain: () => { const k = map.userData; return k.plain ??= paper(true); } } }) });      // after the finish, which reads the material's key once
+      if (line) { const e = new THREE.MeshBasicMaterial({ color: o.look?.ink ?? o.ink ?? 0x1c1620, side: THREE.BackSide, toneMapped: false }), w = line * k, key = 'hem' + w + '/' + far; e.onBeforeCompile = q => { q.uniforms.deep = deep; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float deep;').replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${w.toFixed(5)} * ${REACH};`).replace('#include <project_vertex>', '#include <project_vertex>' + push(far)); inked(q, sun); }; e.customProgramCacheKey = () => key; if (swings) sway.add(e, far * 1.5); list.push({ s: hang(s.geometry, e, zone ? 'underhem' : 'hem'), own: e.color.clone(), m: e, ink: true, slot, zone }); }
     }
     if (outfits[id]?.gloves) list.push(...glove(outfits[id].gloves).filter(o => !only || o.slot === only)); return list;
   }
@@ -146,7 +154,7 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
   const meshesOf = slot => worn?.[slot] ? sets.get(worn[slot]).filter(o => o.slot === slot && !o.ink).map(o => o.s) : [];
   const lit = fig.setLight; fig.setLight = c => { light.copy(c); lit(c); for (const l of lists()) for (const { own, m } of l) m.color.copy(own).multiply(c); };
   // folded: 0 standing, 1 sitting. calm: 0 keeps still.
-  const update = (dt, folded = 0, calm = 1) => { const id = worn ? worn.back : now; if (id && id !== own) sets.get(id)?.moves?.update(dt, 0.18 + 0.82 * folded, level === 'high' ? calm : 0); };
+  const update = (dt, folded = 0, calm = 1) => { const id = worn ? worn.back : now; if (id && id !== own) sets.get(id)?.moves?.update(dt, 0.18 + 0.82 * folded, level === 'high' ? calm : 0); if (now !== own && level !== 'low') sway.update(dt, stillness(folded, Math.min(raised(bones, 'L'), raised(bones, 'R')))); };
   const thick = id => outfits[id?.split('@')[0]]?.room ?? 0;
-  return { wear, drop, update, meshesOf, coloursIn, look, detail(l) { level = l; show(); fig.finish?.detail(l); }, get wears() { return worn ? structuredClone(asked) : now; }, get room() { return now === own ? 0 : (worn ? Math.max(0, ...['outer', 'top', 'neck'].map(s => thick(worn[s]))) : thick(now)) * k; }, get own() { return now === own; }, body: B, scale: k };
+  return { wear, drop, update, sway, meshesOf, coloursIn, look, detail(l) { level = l; if (l === 'low') sway.still(); show(); fig.finish?.detail(l); }, get wears() { return worn ? structuredClone(asked) : now; }, get room() { return now === own ? 0 : (worn ? Math.max(0, ...['outer', 'top', 'neck'].map(s => thick(worn[s]))) : thick(now)) * k; }, get own() { return now === own; }, body: B, scale: k };
 }

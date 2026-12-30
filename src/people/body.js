@@ -70,9 +70,7 @@ export function createBody(fig, { motion, knees, closet, calm = 1, long = 1.2, s
   return b;
 }
 
-// How far each thigh is raised, in radians: 0 hanging down, a quarter turn when sitting.
-const down = new THREE.Vector3();
-export const raised = (bones, s) => { down.set(0, -1, 0).applyQuaternion(bones['upperLeg' + s].quaternion); return Math.atan2(down.z, -down.y); };
+export { raised } from './raised.js';
 export const chain = (name, count) => Array.from({ length: count }, (_, i) => name + i);
 // How wide the clothes are at this height, for hair from the character creator.
 export const roomIn = closet => y => closet.body.wide(y / closet.scale).map((v, i) => v * closet.scale + (i === 2 ? -closet.room : closet.room));
