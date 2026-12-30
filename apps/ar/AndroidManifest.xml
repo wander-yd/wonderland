@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- What this app may ask about: is Chrome here, and Google's AR service? -->
+    <queries>
+        <package android:name="com.android.chrome" />
+        <package android:name="com.google.ar.core" />
+    </queries>
     <application android:label="@string/app_name" android:icon="@mipmap/icon" android:theme="@style/House" android:allowBackup="false" android:hasCode="true">
         <activity android:name=".ArActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
