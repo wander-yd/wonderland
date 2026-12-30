@@ -9,7 +9,7 @@ import { snowTop } from './house.js';
 import { GROUND_Y } from './world.js';
 
 // 可以改：MOST 是最多留幾個腳印。FILL 是小雪下多少秒之後腳印淡到三分之一。DEEP 是腳印多深（顏色，0 到 1）。
-export const MOST = 600, FILL = 420, DEEP = 0.34;
+export const MOST = 300, FILL = 420, DEEP = 0.34;
 const WIDE = 0.10, LONG = 0.19, SOLE = 0.05, SAME = 0.14, UP = 0.006;      // half the sheet; from the ankle to the middle of the sole; a print this close to an older one takes its place
 const turn = (x, z, a) => [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)];      // across and along the foot, in the house
 
@@ -34,7 +34,7 @@ export function createTracks() {
       }
       void main() {
         float soft = max(0.009, fwidth(at.x)), in0 = sole(at, soft), toward = sole(at + lamp.xy * 0.014, soft);      // the far wall of the hollow catches the light, the near one is dark
-        vec3 c = (1.0 - ${DEEP.toFixed(2)} * in0 * vec3(1.0, 0.86, 0.66)) * (1.0 + 0.34 * (toward - in0)); if (left < 0.02) discard;
+        vec3 c = (1.0 - ${DEEP.toFixed(2)} * in0 * vec3(1.0, 0.86, 0.66)) * (1.0 + 0.34 * (toward - in0)); if (left < 0.02 || in0 + toward < 0.01) discard;      // leaving out the empty part of the sheets is what makes hundreds of them cheap
         gl_FragColor = vec4(0.5 * mix(vec3(1.0), c, left), 1.0);
       }` }));
   mesh.name = 'tracks'; mesh.frustumCulled = false; mesh.renderOrder = 0.5; mesh.visible = false; mesh.userData.noHint = true;
