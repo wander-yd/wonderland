@@ -134,7 +134,7 @@ const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150);
 const player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world);
 camera.yaw = player.facing + Math.PI;
 camera.y = player.y;
-const rest = createRest(world, player, camera, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.01 : 0.9);
+const rest = createRest(world, player, camera, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.01 : 0.9); rest.lasts = r => cast.now?.here?.lasts?.(r) ?? 0;
 const still = location.search.includes('still'); createSpot({ player, camera, rest, map: $('map'), still, away: () => !!cast?.now?.bodiless });
 const input = createInput(view, camera, $('stick')), above = createAbove(() => [drawn.group, ...festive.shown, ...Object.values(kitchen.meshes), ...rooms.map(r => r.room.group)], AREA, FINE), drawMap = createMap($('map'), { above, label: $('whois'), people: () => alive && names.plan.now !== 'nobody' ? life.everyone() : [], named: () => names.plan.now === 'names' });
 // Names over the heads, and who is on the plan. N goes through the choices for the heads.

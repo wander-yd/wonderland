@@ -26,7 +26,7 @@ import { SMALL, ROOM } from './habits.js';
 import { createAttention } from './attention.js';
 import { clamp, mix, turn, glide, D } from '../maths.js';
 
-// 可以改：PACE 是自己走動時的速度（每秒公尺），SIT 是坐下要幾秒，NEAR 是離多近才會出現揮手、聊天的按鈕。N、S、E、W 是北、南、東、西。
+// 可以改：PACE 是自己走動時的速度（每秒公尺），SIT 是坐下要幾秒（沒有錄影動作的時候），NEAR 是離多近才會出現揮手、聊天的按鈕。N、S、E、W 是北、南、東、西。
 const N = Math.PI, S = 0, E = Math.PI / 2, W = -E, PACE = 1.2, SIT = 1.1, NEAR = 2.2;
 // 可以改：你打開某個人的小選單時，那個人最多停下來等幾秒。
 const WAITS = 20;
@@ -391,7 +391,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     if (!r.abroad) { r.person.on = false; return; }
     const { body, rest: s } = r, go = r.go;
     if (s.seat) {
-      s.share = clamp(s.share + (s.up ? -dt : dt) / SIT, 0, 1); const k = glide(s.share), [x, z] = s.seat.at; body.x = mix(s.from.x, x, k); body.z = mix(s.from.z, z, k); body.facing = s.from.facing + turn(s.seat.facing - s.from.facing) * k; body.vx = body.vz = body.wx = body.wz = body.speed = 0;
+      const long = h.lasts?.(s); if (long && s.up && s.share === 1) s.from.facing = s.seat.facing;      // they get up the way they sat, and turn when they walk
+      s.share = clamp(s.share + (s.up ? -dt : dt) / (long || SIT), 0, 1); const k = glide(s.share), [x, z] = s.seat.at; body.x = mix(s.from.x, x, k); body.z = mix(s.from.z, z, k); body.facing = s.from.facing + turn(s.seat.facing - s.from.facing) * k; body.vx = body.vz = body.wx = body.wz = body.speed = 0;
       if (s.up && !s.share) { s.seat.taken = null; s.seat = null; }
     } else {
       const was = body.facing; body.girth = h.motion?.guard?.girth ?? null; body.update(dt, go.x, go.z, false, go.pace); if (r.held != null) body.facing = was + turn(r.held - was) * (1 - Math.exp(-dt * 8)); else if (!go.x && !go.z && (r.face !== null || r.turns != null)) { const f = r.turns ?? r.face, d = turn((typeof f === 'function' ? f() : f) - body.facing); body.facing += clamp(d * (1 - Math.exp(-dt * 5)), -3.2 * dt, 3.2 * dt); }

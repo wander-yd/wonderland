@@ -47,6 +47,9 @@ export async function createHome(person, env) {
     detail(to) { h.level = to; h.her.detail(to); for (const [s, k] of shapes) s.setIndex(to === 'low' ? k.light ??= thin(s, 0.006) : k.full); },
     fresh() { h.lit = false; h.wait = 0; }, hide() { h.group.visible = false; h.fresh(); },
 
+    // How many seconds they take to sit down here or to get up, 0 if any will do. rest: as in src/rest.js.
+    lasts: rest => h.her.motion.clip?.seconds({ seat: h.seating(rest), up: rest.up }) ?? 0,
+
     // ---- their place
     get door() { if (!h.place) return null; const { x, y, z, facing, step } = h.place; return { x: x + Math.sin(facing) * step, y, z: z + Math.cos(facing) * step, facing }; },      // where they get up and sit down
     spot: () => h.abroad ? { ...h.her.body } : h.door,
