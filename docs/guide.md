@@ -162,7 +162,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
 - `src/observe/` 是觀察模式（O 鍵或望遠鏡按鈕）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
-- `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛往前多少是 `src/camera.js` 的 `FORE`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
+- `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛比頭的關節高多少、往前多少是這裏的 `EYES`。轉多遠身體才跟着轉（`NECK`）、坐着最多轉多遠（`SEATED`）、抱抱時離別人的頭多遠（`HEAD`），都在 `src/camera.js`。測試是 `tests/eyes.mjs`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
 - `src/camera.js` 是鏡頭（`NEAR`、`FAR`、`CLOSE` 是可以多近、多遠、再放大幾倍），`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。 你擺了坐在或躺在地上的姿勢時，鏡頭會跟着頭放低，最多放低多少是 `DEEP`。
 - `src/input.js` 讀手機上的手指：左半邊的手指要滑超過 `SLACK` 才開始走，抖一下不會動；坐着時滑畫面只會轉視角，要起身按按鈕。`tests/thumb.mjs` 會檢查。
 - `src/odd.js` 是「這裏怪怪的」按鈕（B 鍵或旗子）：存一張圖，圖底下的灰色方格記着鏡頭、衣服、外形、房間、燈和每個關節。圖可以縮小，不能裁掉底下。說過的話不會放進去。`node tools/replay.cjs 圖片` 會重現同一個畫面，新舊並排給你看。最上面的 `LONG`、`CELL` 是圖片和方格的大小。
