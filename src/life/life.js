@@ -383,6 +383,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     pick(id) { prefer = id; look(); return near?.id === id; },
     // The small menu beside this one is open (null: shut again).
     wait(id) { waiting = id; waited = 0; },
+    // The others as whoever uses things (src/things/things.js), while they walk about.
+    hands: () => all.filter(r => here(r) && r.abroad).map(r => r.who ??= { id: r.id, body: r.body, rest: r.rest, acts: () => acts(r) }),
     nav, all, habits, made, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging; },
     out: id => !!byId(id)?.abroad, seated: id => { const r = byId(id); return r && here(r) ? seated(r) : undefined; }, watch: id => { const r = byId(id); return r && !r.abroad ? gaze(r) : undefined; },
     // What you look at while you are with someone.

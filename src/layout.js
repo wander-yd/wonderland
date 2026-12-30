@@ -151,16 +151,16 @@ export const furniture = [
     { f: 0, r: [x, 7.67, 0.45, 0.45], h: 0.45, k: 'chair', face: 'n' }]),
   { f: 0, r: [13.4, 11.28, 3.2, 0.6], h: 0.45, k: 'windowseat' },
   // toilet, storage and the space under the stairs
-  { f: 0, r: [6, 0.12, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
-  { f: 0, r: [5.17, 2.1, 0.4, 0.55], h: 0.85, k: 'basin' },
+  { f: 0, r: [6, 0.12, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true, id: 'toilet' },
+  { f: 0, r: [5.17, 2.1, 0.4, 0.55], h: 0.85, k: 'basin', back: 'w', id: 'toilet' },
   { f: 0, r: [6.79, 0.14, 0.45, 1.25], h: 2, k: 'crates' },
   { f: 0, r: [9.4, 0.12, 2.4, 0.3], h: 1.6, k: 'crates' },
   // Metachan (the room called reserved): see src/meta, three looks as well
   // Daisy: see src/daisy, where her room has three looks
   // shared bath
   { f: 1, r: [0.15, 3.75, 0.8, 1.6], h: 0.6, k: 'tub', tap: 'n', id: 'bath' },
-  { f: 1, r: [1.7, 3.7, 0.9, 0.45], h: 0.85, k: 'basin' },
-  { f: 1, r: [3.2, 3.7, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
+  { f: 1, r: [1.7, 3.7, 0.9, 0.45], h: 0.85, k: 'basin', back: 'n', id: 'bath' },
+  { f: 1, r: [3.2, 3.7, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true, id: 'bath' },
   // Lotus: see src/room, where her room has three looks
   // seat at the end of the balcony
   { f: 1, r: [5.25, 11.38, 1.1, 0.5], h: 0.42, k: 'windowseat' },
@@ -172,8 +172,8 @@ export const furniture = [
   { f: 1, r: [17.48, 4.2, 0.4, 1.1], h: 2.1, k: 'shelf', face: 'w' },
   { f: 1, r: [12.08, 5.5, 0.55, 1.8], h: 2, k: 'wardrobe', face: 'e' },
   { f: 1, r: [15.9, 6.53, 1.95, 0.78], h: 0.6, k: 'tub', tap: 'e', id: 'ensuite' },
-  { f: 1, r: [15.4, 5.48, 1.2, 0.45], h: 0.85, k: 'basin' },
-  { f: 1, r: [17.2, 5.48, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true },
+  { f: 1, r: [15.4, 5.48, 1.2, 0.45], h: 0.85, k: 'basin', back: 'n', id: 'ensuite' },
+  { f: 1, r: [17.2, 5.48, 0.45, 0.65], h: 0.42, k: 'wc', back: 'n', low: true, id: 'ensuite' },
   // Wander's bedroom: see src/bedroom, which has two looks
 ];
 
@@ -192,6 +192,10 @@ export const seats = [
   // in the bathtubs, with your back against the end away from the tap; along: your legs lie along the seat. tub: the id of the bathtub
   { f: 1, at: [0.55, 4.93], h: 0.1, facing: N, look: [0, 4.4, 3.9], pose: 'sit', along: true, tub: 'bath', zh: '浴缸' },
   { f: 1, at: [16.33, 6.92], h: 0.1, facing: E, look: [18.6, 4.35, 6.6], pose: 'sit', along: true, tub: 'ensuite', zh: '浴缸' },
+  // on the toilets, once the lid is up. wc: the id of the toilet
+  { f: 0, at: [6.225, 0.545], h: 0.45, facing: S, look: [6.2, 1.2, 3], pose: 'sit', wc: 'toilet', zh: '馬桶' },
+  { f: 1, at: [3.425, 4.125], h: 0.45, facing: S, look: [3.4, 4.2, 5.5], pose: 'sit', wc: 'bath', zh: '馬桶' },
+  { f: 1, at: [17.425, 5.905], h: 0.45, facing: S, look: [17.3, 4.2, 7.4], pose: 'sit', wc: 'ensuite', zh: '馬桶' },
 ];
 
 // Timber posts under the balcony edges: [x, z].
@@ -204,7 +208,7 @@ export const posts = [[6.5, 3], [12, 5.3]];
 export const lamps = [
   { f: 0, at: [9.4, 4.3, 7.7], p: 9, k: 'chandelier', s: 'living' },
   { f: 0, at: [11.1, 1.45, 5.75], p: 2.6, k: 'floor', s: 'living-floor' },
-  { f: 0, at: [9.2, 0.52, 7.7], p: 0.35, k: 'candle' },
+  { f: 0, at: [9.2, 0.52, 7.7], p: 0.35, k: 'candle', s: 'tea-candles' },
   { f: 0, at: [6.62, 1.75, 3.12], p: 1.3, k: 'sconce', wall: 'n', s: 'living-wall' },
   { f: 0, at: [6.4, 2.25, 11], p: 1.9, k: 'pendant', s: 'entry' },
   { f: 0, at: [2.2, 2.1, 6.75], p: 2, k: 'pendant', s: 'pets' },
@@ -232,19 +236,24 @@ export const lamps = [
   { f: 0, at: [10.7, 0.12, 15.6], p: 0.9, k: 'lantern', out: true, s: 'lanterns' },
   { f: 0, at: [7.4, 0.12, 15.4], p: 0.9, k: 'lantern', out: true, s: 'lanterns' },
 ];
-// Everything that can be switched on and off, by the s of its lamps. You reach it from beside a lamp, or at a plate on the wall:
-// plates = [x, y, z, the side of the wall it is on].
+// Everything that can be switched on and off, by the s of its lamps. What hangs overhead has a plate on the wall by the door:
+// plates = [x, y, z, the side of the wall it is on]. A lamp within reach is switched by its own chain (src/lamps/chain.js).
+// 可以改：plates 是牆上燈掣的位置 [x, 離一樓地面的高度, z, 朝哪一面]。改完跑 npm run bake，tests/lamps.mjs 會查掣後面有沒有牆、有沒有被東西擋住。
 export const switches = [
   { s: 'living', zh: '客廳吊燈', plates: [[6.92, 1.15, 9.93, 'n'], [7.12, 1.15, 3.07, 's']] }, { s: 'living-floor', zh: '立燈' }, { s: 'living-wall', zh: '壁燈' },
-  { s: 'entry', zh: '玄關燈' }, { s: 'pets', zh: '寵物角的燈' }, { s: 'books', zh: '書房吊燈' }, { s: 'books-table', zh: '桌燈' },
-  { s: 'toilet', zh: '廁所燈' }, { s: 'lobby', zh: '小前室的燈' }, { s: 'storage', zh: '儲物間的燈' }, { s: 'closet', zh: '樓梯下的燈' },
-  { s: 'kitchen', zh: '廚房燈' }, { s: 'dining', zh: '餐桌吊燈' }, { s: 'dining-floor', zh: '立燈' },
-  { s: 'landing', zh: '走廊燈' }, { s: 'balcony', zh: '迴廊壁燈' }, { s: 'bath', zh: '浴室燈' },
-  { s: 'private', zh: '吊燈' }, { s: 'private-floor', zh: '立燈' }, { s: 'dressing', zh: '衣帽間的燈' }, { s: 'ensuite', zh: '浴室燈' },
+  { s: 'entry', zh: '玄關燈', plates: [[6.92, 1.15, 11.88, 'n'], [6.87, 1.15, 10.07, 's']] }, { s: 'pets', zh: '寵物角的燈', plates: [[4, 1.15, 5.31, 'e']] }, { s: 'books', zh: '書房吊燈', plates: [[5.03, 1.15, 10.3, 'w']] }, { s: 'books-table', zh: '桌燈' },
+  { s: 'toilet', zh: '廁所燈', plates: [[6.3, 1.15, 2.93, 'n']] }, { s: 'lobby', zh: '小前室的燈', plates: [[7.22, 1.15, 2.93, 'n']] }, { s: 'storage', zh: '儲物間的燈', plates: [[8.43, 1.15, 1.15, 'w']] }, { s: 'closet', zh: '樓梯下的燈', plates: [[8.75, 1.15, 1.03, 'n']] },
+  { s: 'kitchen', zh: '廚房燈', plates: [[12.02, 1.15, 4.3, 's']] }, { s: 'dining', zh: '餐桌吊燈', plates: [[12.11, 1.15, 5.3, 'e']] }, { s: 'dining-floor', zh: '立燈' },
+  { s: 'landing', zh: '走廊燈', plates: [[5.17, 4.15, 2.87, 'e']] }, { s: 'balcony', zh: '迴廊壁燈', plates: [[5.17, 4.15, 7.55, 'e']] }, { s: 'bath', zh: '浴室燈', plates: [[5.03, 4.15, 5.15, 'w']] },
+  { s: 'private', zh: '吊燈', plates: [[12.35, 4.15, 0.12, 's']] }, { s: 'private-floor', zh: '立燈' }, { s: 'dressing', zh: '衣帽間的燈', plates: [[13.87, 4.15, 5.47, 's'], [13.87, 4.15, 7.33, 'n']] }, { s: 'ensuite', zh: '浴室燈', plates: [[14.47, 4.15, 7.05, 'e']] },
   { s: 'porch', zh: '門口的燈' }, { s: 'yard', zh: '門口的燈' }, { s: 'lanterns', zh: '雪地提燈' },
+  // Candles: lit and blown out where they stand, [x, y, z] each. They give little or no light of their own, and 全部關燈 leaves them alone.
+  { s: 'mantel-candles', zh: '壁爐上的蠟燭', candles: [[7.38, 1.72, 7.0], [7.38, 1.72, 8.4]] }, { s: 'tea-candles', zh: '茶几上的蠟燭', candles: [[9.15, 0.54, 7.77]] }, { s: 'dining-candles', zh: '餐桌上的蠟燭', candles: [[14.5, 0.93, 7.05], [15.4, 0.93, 7.05]] },
 ];
+// The plate of each room that changes its look (src/rooms.js), on a spot that stays free in every look.
+export const roomPlates = { lotus: [5.03, 4.15, 9.87, 'w'], daisy: [5.03, 4.15, 2.81, 'w'], reserved: [5.03, 4.15, 7.5, 'w'], game: [3.75, 1.25, 5.23, 'n'], bedroom: [14.65, 4.15, 7.47, 's'] };
 // 可以改：壁爐的位置和亮度 p。改完跑 npm run bake。
-export const fire = { at: [7.55, 0.42, 7.7], p: 7 };
+export const fire = { at: [7.55, 0.42, 7.7], p: 7, logs: [7.02, 0.35, 7.7], pile: [7.05, 0.35, 9.2] };      // at: where its light comes from. logs: where it burns. pile: the logs beside it
 
 // Mirrors that reflect: the wall side they look to ('e' or 's'), where the glass is along that way (x or z),
 // and the panes, [from, to, bottom, top], along the wall and up from that floor.

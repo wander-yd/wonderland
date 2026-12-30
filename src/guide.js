@@ -55,9 +55,11 @@ const GROUPS = [
   ['房間和家具', [
     { what: '用滑鼠點', keys: '@click', touch: '@tap', note: '燈、開關、椅子、電視、冰箱', tapWhat: '直接點東西', tapNote: '燈、開關、椅子、電視、冰箱' },
     { what: '坐下、躺下', keys: 'use', touch: '@seat', note: '走近椅子或床' },
-    { what: '開關燈', keys: 'use', touch: '@lamp', note: '走近燈或牆上的開關' },
+    { what: '開關燈', keys: 'use', touch: '@lamp', note: '門邊牆上的開關，或燈的拉鏈' },
     { what: '打開冰箱', keys: 'use', touch: '@fridge', note: '在廚房' },
-    { what: '浴缸放水', keys: 'use', touch: '@water', note: '坐進去後用滑鼠點', tapNote: '坐進去後直接點' },
+    { what: '開水、關水', keys: 'use', touch: '@water', note: '水龍頭；浴缸滿了拔塞子放掉' },
+    { what: '用馬桶', keys: 'use', touch: '@toilet', note: '掀蓋、坐下、沖水、蓋上' },
+    { what: '壁爐和蠟燭', keys: 'use', touch: '@fire', note: '點火、滅火；旁邊的木柴可以加進去' },
     { what: '換衣服', keys: 'use', touch: '@hanger', note: '在二樓的衣帽間' },
     { what: '換這個房間的佈置', keys: '@click', touch: '@tap', note: '點門邊牆上的小圖示' },
     { what: '換電視節目', keys: 'use @click', touch: '@tv', note: '遊戲室擺成電視房時；坐着時用點的' },
