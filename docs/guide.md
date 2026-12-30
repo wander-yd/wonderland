@@ -453,6 +453,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 桌面上的角色多大 | `apps/windows/Pet.cs` | `Metre` | 要重新做 EXE |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 手勢多常左右對調、說話停多久 | `src/life/acts.js` | `FLIP`、`PAUSE` | |
+| 手掌慢多少跟上、說話時掌心轉多少 | `src/people/gesture.js` | `LAG`、`BEND`、`ROLL` | |
+| 空手時每根手指彎幾度 | `src/life/grip.js` | `HANG` 垂着、`OPENED` 舉着、`WIDE` 拇指 | |
 | 摸下巴時手肘和手掌的位置 | `src/people/gesture.js` | `OUT`、`TILT` | 改完跑 `node tests/gestures.mjs` |
 | 選單的部分和頁 | `src/menu.js` | `TABS` | |
 | 「動作」每一頁有哪些小人 | `src/pose/figures.js` | `PAGES` | |

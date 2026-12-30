@@ -173,7 +173,7 @@ function createActs(motion) {
   function close(p, dt) {
     if (grip) for (const [s] of SIDES) {
       const l = acts.link?.[s], g = held(s, p); if (g) { g.updateMatrix(); if (prop === 'pencil') grip.writing(s, 1, dt); else grip.close(s, prop, inHand.copy(handAt(s)).invert().multiply(g.matrix), 1 - (p[s].loose ?? 0), dt); }
-      else if (l) grip.hold(s, l.on === 'world' ? 1 : 0.5, dt); else grip.rest(s, dt);
+      else if (l) grip.hold(s, l.on === 'world' ? 1 : 0.5, dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
     }
   }
   // A thing in the hands: it stays between them until they have come down again. With one hand held by somebody, the other has it alone.

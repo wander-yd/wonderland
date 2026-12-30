@@ -20,7 +20,7 @@ for (const g of GESTURES) {
     for (let x = 0; x < 3; x++) out[k++] = Math.round(((c.root[a][x] * (1 - u) + c.root[a + 1][x] * u) - (x === 1 ? c.rest.Hips[1] - c.floor : 0)) / leg * 10000);
   }
   const way = (p, q) => { const v = c.rest[q].map((e, x) => e - c.rest[p][x]), l = Math.hypot(...v); return v.map(e => round(e / l)); }, arms = Object.fromEntries([['L', 'Left'], ['R', 'Right']].map(([s, S]) => [s, [way(S + 'Arm', S + 'ForeArm'), way(S + 'ForeArm', S + 'Hand')]]));
-  const more = { seconds: round(last / c.fps, 3), hands: c.hands, arms, ...c.still && { still: c.still }, ...c.ease && { ease: c.ease }, ...c.aim && { aim: c.aim } };
+  const more = { ...g === 'talk' && { talks: true }, seconds: round(last / c.fps, 3), hands: c.hands, arms, ...c.still && { still: c.still }, ...c.ease && { ease: c.ease }, ...c.aim && { aim: c.aim } };
   lines.push(`  ${g}: { ${Object.entries(more).map(([a, b]) => `${a}: ${JSON.stringify(b, (k, v) => typeof v === 'number' ? round(v) : v).replace(/"(\w+)":/g, ' $1: ').replace(/"/g, "'")}`).join(', ')}, data: '${Buffer.from(out.buffer).toString('base64')}' },`);
 }
 writeFileSync(new URL(`../src/${who}/gestures.js`, import.meta.url), `// 這位的手勢動作，由 tools/gestures.mjs 產生，不要手改。\n// Gestures of this person, from recordings of real people. Made by tools/gestures.mjs, read by src/people/gesture.js: don't edit.\nexport default {\n${lines.join('\n')}\n};\n`);

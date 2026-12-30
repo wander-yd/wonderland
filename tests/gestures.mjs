@@ -1,8 +1,8 @@
 // node tests/gestures.mjs : the gestures recorded from real people (src/<who>/gestures.js), on whoever has them, both ways round: nothing jolts, the feet stay where they are, the hand that belongs at the chin gets there,
-// and everybody ends as they began. Sitting down or being held by the hand in the middle goes on with the plain ones. How deep hands go into clothes is measured by tests/clipping.mjs.
+// every finger has its own bend and a raised hand is more open than a hanging one, and everybody ends as they began, fingers too. Sitting down or being held by the hand in the middle goes on with the plain ones. How deep hands go into clothes is measured by tests/clipping.mjs.
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
-const { PEOPLE } = await import('../src/people/all.js'), { actsOf } = await import('../src/life/acts.js'), V = () => new THREE.Vector3(), DT = 1 / 60, SEAT = { x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: 'sit' };
+const { fingersOf } = await import('../src/live/fingers.js'), { PEOPLE } = await import('../src/people/all.js'), { actsOf } = await import('../src/life/acts.js'), V = () => new THREE.Vector3(), DT = 1 / 60, SEAT = { x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: 'sit' };
 const JOLT = 95, SLIDE = 0.012, NEAR = 0.035, CHANGE = 6;                      // metres a second squared; metres; metres; metres a second when one kind takes over from the other
 const OTHER = { L: 'R', R: 'L' }, WATCH = ['handL', 'handR', 'head', 'hips', 'footL', 'footR'];
 let people = 0, clips = 0, worst = 0, off = 0, slid = 0;
@@ -17,6 +17,11 @@ for (const who of PEOPLE) {
       for (const n of ['footL', 'footR']) { const d = was[n].distanceTo(start[n]); slid = Math.max(slid, d); assert(d < SLIDE, `${title}: ${n} slides ${(d * 100).toFixed(1)} cm at ${t.toFixed(2)} s`); }
       // The fingertips against the chin, both as they are drawn, measured in the middle of the time they should be there.
       const l = flip ? 'L' : 'R', a = clip.aim?.R; if (a && t > (a.from + a.till) / 2 && best === 1) best = tip(l).distanceTo(chin());
+    }
+    const bends = ways => [1, 2, 3, 4].map(f => 2 * Math.acos(Math.min(1, Math.abs(ways[f].w))) * 180 / Math.PI), f = fingersOf(motion); if (f) for (const s of 'LR') assert(f.sides[s].list.every(b => b.quaternion.angleTo(new THREE.Quaternion()) < 0.02), `${title}: the fingers of ${s} stay bent`);
+    if (f && name === 'wave') {      // looked at while the hand is up
+      const s = flip ? OTHER[clip.hands] : clip.hands, whole = l => [0, 1, 2, 3, 4].map(n => f.sides[l].list.slice(n * 3, n * 3 + 3).reduce((q, b) => q.multiply(b.quaternion), new THREE.Quaternion())); calm(); acts.play(name, { flip }); for (let i = 0; i < 70; i++) step();
+      const p = f.points(s), q = f.points(OTHER[s]), reach = P => [5, 6, 7, 8].map(i => P[i].length() / f.sides[s].tips[i - 4].length()), high = reach(p), low = reach(q); assert(high.reduce((a, b) => a + b) > low.reduce((a, b) => a + b) + 0.05, `${title}: the raised hand is no more open than the other`); const b = bends(whole(OTHER[s])); assert(Math.max(...b) - Math.min(...b) > 4, `${title}: all fingers bend alike`);
     }
     if (clip.aim?.R) { off = Math.max(off, best); assert(best < NEAR + 0.02, `${title}: the fingertips are ${(best * 100).toFixed(1)} cm from the chin`); }
     for (const n of WATCH) { const d = was[n].distanceTo(start[n]); assert(d < 0.06, `${title}: ${n} ends ${(d * 100).toFixed(0)} cm from where it began`); } clips++;

@@ -1,11 +1,12 @@
 // 播放從真人錄影來的手勢：全身一起動，並配合每個人的身高、手長和下巴。
 // Plays gestures that come from recordings of real people: the whole body takes part, not only the arms. src/life/acts.js asks for one when somebody stands; what each person has is in src/<who>/gestures.js.
 //
-//   createGesture(motion, clip, { flip, still })    for acts.js: { apply(rig, dt), done, stop(), follow(), legs, hands }. flip: left and right change places. still(): whether they stand still, for the hips
+//   createGesture(motion, clip, { flip, still })    for acts.js: { apply(rig, dt), done, stop(), follow(), up(side), legs, hands }. flip: left and right change places. still(): whether they stand still, for the hips
 //
 // A clip, as tools/gestures.mjs packs it:
 //   seconds, hands    how long it is, and which arms do something: 'L', 'R' or 'both'
 //   still             when (0 to 1) it is in the pose that counts as simply standing, if that isn't its beginning
+//   talks             the palm opens as the hand goes out and closes as it comes back
 //   ease              seconds it takes to come and to go
 //   aim               { R: { on, to: [x, y, z], from, till } }  where the fingertips ('chin') or the wrist ('elbow', the other one) belong, in lengths of their own hand (x outwards), and when.
 //                     Heads and arms differ too much between people to leave that to the clip.
@@ -19,6 +20,10 @@ import { clamp, smooth } from '../maths.js';
 const OUT = 0.2;
 // 可以改：衣服厚的時候，摸下巴的手最多往外斜多少（弧度）。
 const TILT = 0.8;
+// 可以改：手掌比手臂慢多少（秒），以及最多落後幾度（弧度）。
+const LAG = 0.1, BEND = 0.44;
+// 可以改：說話時手往外伸，掌心往上轉多少（弧度）；收回來就往下。
+const ROLL = 0.5;
 const Q = () => new THREE.Quaternion(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = ['L', 'R'], OTHER = { L: 'R', R: 'L', both: 'both' };
 export const JOINTS = ['Hips', 'Spine2', 'Chest', 'Neck2', 'Head', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], RATE = 15, WIDE = JOINTS.length * 3 + 3;
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'shoulderL', 'upperArmL', 'lowerArmL', 'handL', 'shoulderR', 'upperArmR', 'lowerArmR', 'handR'], swap = n => /[LR]$/.test(n) ? n.slice(0, -1) + OTHER[n.at(-1)] : n;
@@ -58,7 +63,7 @@ export function createGesture(motion, clip, { flip = false, still = () => false 
   const { rig, legs, arms, solve } = motion, { bones } = rig, back = new THREE.Matrix4(), { ease = 0.4 } = clip, hands = flip ? OTHER[clip.hands] : clip.hands, c = fit(clip, rig, flip), first = Object.fromEntries(BONES.map(n => [n, Q()])), from = V(), along = V(); c.at(clip.still ?? 0); for (const n of BONES) first[n].copy(c.now.W[n]).invert(); from.copy(c.now.hips);
   const busy = n => /^(shoulder|upperArm|lowerArm|hand)/.test(n) && (hands === 'both' || hands === n.at(-1)), W = {}, live = {}, a = Q(), inv = Q(), own = Q(), tilt = Q(), UPPER = BONES.slice(1);
   const order = flip ? ['L', 'R'] : ['R', 'L'], aims = clip.aim && flip ? { L: clip.aim.R, R: clip.aim.L } : clip.aim, size = aims && sizesOf(rig, motion.size);
-  let t = 0, w = 0, stand = 0, leaving = false, share = 0;
+  let t = 0, w = 0, stand = 0, leaving = false, share = 0; const late = {}, roll = { L: 0, R: 0 }, was = { L: null, R: null };
   // From how the arm hangs to where the clip has it, always round the same side: the short way flips over when the two are half a turn apart, from hanging down to stretched up.
   const side = {}, blend = (out, from, to, k, n) => {
     let d = from.dot(to); side[n] ??= d < 0 ? -1 : 1; if (d * side[n] < -0.5) side[n] *= -1; const s = side[n], half = Math.acos(clamp(d * s, -1, 1)), sin = Math.sin(half); if (sin < 1e-4) return out.copy(from).slerp(to, k);
@@ -78,14 +83,22 @@ export function createGesture(motion, clip, { flip = false, still = () => false 
       const aim = up.position.clone().add(now).lerp(goal, much); line.copy(aim).sub(up.position).normalize(); solve(up, lo, arms[l], aim, V(0, 0, -1), el.addScaledVector(line, -el.dot(line)).normalize()); hand.quaternion.copy(own.copy(up.quaternion).multiply(lo.quaternion).invert()).multiply(tilt).multiply(inv).multiply(W['hand' + l]);
     }
   }
+  // The forearm leads and the hand comes after it, as far as a wrist goes along with that. In talking the palm opens on the way out and closes on the way back.
+  function wrist(l, dt) {
+    const n = 'hand' + l; if (!busy(n)) return; const to = W[n], q = late[l]; if (!q) { late[l] = to.clone(); return; }
+    const d = q.angleTo(to), k = Math.max(1 - Math.exp(-dt / LAG), d > BEND ? 1 - BEND / d : 0); q.slerp(to, k); to.copy(q);
+    if (!clip.talks) return; const fore = V().copy(arms[l].l).applyQuaternion(W['lowerArm' + l]), hand = V().copy(arms[l].u).applyQuaternion(W['upperArm' + l]).add(fore), before = was[l]; was[l] = hand; if (!before || !dt) return;
+    const out = (hand.z - before.z + (l === 'L' ? 1 : -1) * (hand.x - before.x)) / dt / motion.size; roll[l] += (clamp(out / 0.7, -1, 1) * ROLL - roll[l]) * (1 - Math.exp(-dt / 0.18)); to.premultiply(own.setFromAxisAngle(fore.normalize(), (l === 'L' ? 1 : -1) * roll[l] * share));
+  }
   const me = {
-    get legs() { return stand > 0 && w > 0; }, hands, seconds: c.seconds, get done() { return leaving ? w <= 0 : t >= c.seconds; }, stop() { leaving = true; }, follow() { reach(true); },
+    get legs() { return stand > 0 && w > 0; }, hands, seconds: c.seconds, get done() { return leaving ? w <= 0 : t >= c.seconds; }, stop() { leaving = true; }, up: l => { const y = V().copy(arms[l].u).applyQuaternion(W['upperArm' + l] ?? own.identity()).add(V().copy(arms[l].l).applyQuaternion(W['lowerArm' + l] ?? own.identity())).y / (arms[l].u.length() + arms[l].l.length()); return share * smooth(y, -0.75, 0.1); }, follow() { reach(true); },
     apply(_, dt) {
       t += dt; w = clamp(w + (leaving || t > c.seconds - ease ? -dt : dt) / ease); stand = clamp(stand + (still() ? dt : -dt) / 0.4); const e = smooth(w), s = e * smooth(stand), { W: C, hips } = c.at(t / c.seconds);
       live.hips = (live.hips ?? Q()).copy(bones.hips.quaternion); for (const n of UPPER) live[n] = (live[n] ?? Q()).copy(live[bones[n].parent.name]).multiply(bones[n].quaternion);
       const add = (n, k) => a.identity().slerp(own.copy(C[n]).multiply(first[n]), k);
       W.hips = (W.hips ?? Q()).copy(add('hips', s)).multiply(live.hips);
       for (const n of UPPER) { W[n] ??= Q(); if (busy(n)) blend(W[n], live[n], C[n], e, n); else W[n].copy(add(n, e)).multiply(live[n]); }
+      for (const l of SIDES) wrist(l, dt);
       if (s > 0) {
         const old = Object.fromEntries(SIDES.map(l => { const up = bones['upperLeg' + l], lo = bones['lowerLeg' + l], q = live.hips.clone().multiply(up.quaternion), k = up.position.clone().applyQuaternion(live.hips).add(bones.hips.position), knee = legs[l].u.clone().applyQuaternion(q), q2 = q.clone().multiply(lo.quaternion), to = k.clone().add(knee).add(legs[l].l.clone().applyQuaternion(q2)); return [l, { to, foot: q2.multiply(bones['foot' + l].quaternion), knee: V(0, 0, 1).applyQuaternion(q) }]; }));
         const d = hips.clone().sub(from).multiplyScalar(s); d.y = Math.min(0, d.y); bones.hips.position.add(d); bones.hips.quaternion.copy(W.hips); inv.copy(W.hips).invert();
