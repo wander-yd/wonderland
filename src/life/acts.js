@@ -69,7 +69,7 @@ export const offClothes = ({ manner, state }) => [manner.lapThick * (state.k ?? 
 function createActs({ rig: { group, bones, at }, arms, solve, size, manner, state }) {
   const long = arms.L.u.length() + arms.L.l.length(), away = Object.fromEntries(SIDES.map(([s]) => [s, at['upperArm' + s].clone().sub(at.chest)])), axis = Object.fromEntries(SIDES.map(([s]) => [s, arms[s].l.clone().normalize()]));
   const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0] }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), was = [0, 1, 2].map(() => new THREE.Quaternion()), e = new THREE.Euler(), v = V(); let now = null, own = null, shut = false, prop = null;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), was = [0, 1, 2].map(() => new THREE.Quaternion()), e = new THREE.Euler(), v = V(); const used = { L: false, R: false }; let now = null, own = null, shut = false, prop = null;
   const things = new Map(), thing = n => { if (!things.has(n)) { const g = PROPS[n](); g.scale.setScalar(size); g.visible = false; group.add(g); things.set(n, g); } return things.get(n); };
   const toChest = () => { group.updateWorldMatrix(true, false); bones.hips.updateMatrix(); bones.spine.updateMatrix(); bones.chest.updateMatrix(); return m.copy(group.matrixWorld).multiply(bones.hips.matrix).multiply(bones.spine.matrix).multiply(bones.chest.matrix).invert(); };
   function goal(p, s, j, out) {
@@ -84,19 +84,23 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
     // Whether anything is going on, also while the arms are still on their way back.
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
     play(name, o = {}) { letGo(); now = ACTS[name] ? { name, act: ACTS[name], t: 0, o, long: o.long ?? ACTS[name].long } : null; return !!now; },
-    // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop() }.
+    // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
     // What a hand holds on to while the rest goes on: { L, R }, each as in a pose. A gesture made with one hand changes over to the other (src/life/hands.js).
     link: null,
+    // Who has this hand now: 'link', what it holds on to; 'motion', one made by hand; 'gesture'; or null, nobody. One at a time, in this order, so that two things never pull at one hand.
+    // Whatever comes later asks this first (src/live/live.js, src/people/guard.js); only a pose set by hand (src/pose/studio.js) has them both.
+    owner: s => acts.link?.[s] ? 'link' : own && !own.done && [undefined, 'both', s].includes(own.hands) ? 'motion' : used[s] ? 'gesture' : null,
     // Puts what they hold back into the hands, after something else has moved these (src/people/guard.js).
     follow() { if (prop) hold(holds); own?.follow?.(); },
     // Everything back at once.
     drop() { now = own = null; leaving = []; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },
     // tied: only what the hands hold on to, in a jump.
     apply(rig, dt, tied = false) {
+      for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) own = null; }      // first, so that a hand that is held stays where it is held
       if (!tied && now && (now.t += dt) > now.long) now = null;
-      const own0 = now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L && !own0.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut;
+      const own0 = now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
       for (let i = 0; i < 3; i++) { chest[i] += ((p.chest ?? ZERO)[i] - chest[i]) * k; head[i] += ((p.head ?? ZERO)[i] - head[i]) * k; }
       const turnBy = (b, [x, y, z], share) => { b.rotation.x += x * share * D; b.rotation.y += y * share * D; b.rotation.z += z * share * D; };
       turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65);
@@ -114,19 +118,19 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
         three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, smooth(h.w))); });
       }
       hold(p.holds); holds = p.holds;
-      for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) own = null; }
     },
   };
   let holds = null;
-  // A thing in the hands: it stays between them until they have come down again.
+  // A thing in the hands: it stays between them until they have come down again. With one hand held by somebody, the other has it alone.
   function hold(name) {
     if (name || now) prop = name ?? null; const g = prop && thing(prop); for (const o of things.values()) if (o !== g) o.visible = false; if (!g) return;
-    g.visible = hand.R.w > 0.55; if (!g.visible) { if (!name) prop = null; return; }
-    const spot = s => { const o = bones['hand' + s], w = V(0, -0.075 * size, 0.012 * size); for (let b = o; b && b !== group; b = b.parent) { b.updateMatrix(); w.applyMatrix4(b.matrix); } return w; }, R = spot('R');
-    if (prop === 'book') { const L = spot('L'); g.position.copy(L).add(R).multiplyScalar(0.5); if (hand.L.to.x - hand.R.to.x < 0.2 * size) g.position.x = L.x - 0.1 * size; g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
-    else if (prop === 'pad') { g.position.copy(R).add(spot('L')).multiplyScalar(0.5); g.rotation.set(bones.hips.rotation.x + bones.spine.rotation.x + bones.chest.rotation.x + 0.5, 0, 0); }
-    else if (prop === 'pencil') { g.position.copy(R); g.position.x += 0.012 * size; g.position.z += 0.02 * size; g.rotation.set(-0.5, 0, 0.35); }
-    else { g.position.copy(R); g.position.x += 0.035 * size; g.position.z += 0.01 * size; g.rotation.set(-0.5 * smooth(-head[0], 0, 7), 0, 0); }
+    const l = acts.link, main = l?.R ? 'L' : 'R', alone = !!(l?.L || l?.R), j = main === 'R' ? 1 : -1; g.visible = !(l?.L && l.R) && hand[main].w > 0.55; if (!g.visible) { if (!name) prop = null; return; }
+    const spot = s => { const o = bones['hand' + s], w = V(0, -0.075 * size, 0.012 * size); for (let b = o; b && b !== group; b = b.parent) { b.updateMatrix(); w.applyMatrix4(b.matrix); } return w; }, R = spot(main);
+    if (prop === 'book' && alone) { g.position.copy(R); g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
+    else if (prop === 'book') { const L = spot('L'); g.position.copy(L).add(R).multiplyScalar(0.5); if (hand.L.to.x - hand.R.to.x < 0.2 * size) g.position.x = L.x - 0.1 * size; g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
+    else if (prop === 'pad') { g.position.copy(R); if (!alone) g.position.add(spot('L')).multiplyScalar(0.5); g.rotation.set(bones.hips.rotation.x + bones.spine.rotation.x + bones.chest.rotation.x + 0.5, 0, 0); }
+    else if (prop === 'pencil') { g.position.copy(R); g.position.x += j * 0.012 * size; g.position.z += 0.02 * size; g.rotation.set(-0.5, 0, j * 0.35); }
+    else { g.position.copy(R); g.position.x += j * 0.035 * size; g.position.z += 0.01 * size; g.rotation.set(-0.5 * smooth(-head[0], 0, 7), 0, 0); }
   }
   return acts;
 }

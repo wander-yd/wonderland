@@ -11,6 +11,9 @@ import { FULL } from './sky/sun.js';
 import { DUSK_SKY } from './sky/times.js';
 
 const N = 256;
+// 可以改：哪些木頭用實拍的木紋（src/wood/ 裏的圖）。拿掉一項，就變回用算式畫的。油畫筆觸不用照片。
+// Photos made into tiles by tools/wood.py. They only carry the grain; the colour still comes from the house.
+const PHOTO = { floor: 'floor.webp', oak: 'oak.webp' }, photo = name => PHOTO[name] && new URL('./wood/' + PHOTO[name], import.meta.url).href;
 function books() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#1c130d'; g.fillRect(0, 0, 1024, 256);
@@ -65,8 +68,8 @@ function woven(name, w, h) {
   const t = new THREE.DataTexture(null, 16, 16), ready = {}, show = (data, w, h) => { t.dispose(); t.image = { data: new Uint8Array(data.buffer), width: w, height: h }; t.needsUpdate = true; }; let now;
   t.flipY = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
   painting.follow(brush => {
-    const from = brush && hasBrush(name) ? 'brush' : 'house', first = !now; if (from === now) return; now = from; if (ready[from]) return show(ready[from], w, h);
-    if (first) show((from === 'brush' ? strokes : fill)(name, 16, 16), 16, 16); later({ from, name, w, h, put(d) { ready[from] = d; if (now === from) show(d, w, h); } });
+    const from = brush && hasBrush(name) ? 'brush' : 'house', first = !now; if (from === now) return; now = from; if (ready[from]) return show(...ready[from]);
+    if (first) show((from === 'brush' ? strokes : fill)(name, 16, 16), 16, 16); later({ from, name, w, h, photo: from === 'house' && photo(name), put(...d) { ready[from] = d; if (now === from) show(...d); } });
   });
   return t;
 }
