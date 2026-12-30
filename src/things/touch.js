@@ -3,7 +3,7 @@
 // It never makes anybody wait: walking off, or using the next thing, does at once what was still to come. Who has no arms does it at once too.
 //
 //   const touch = createTouch();
-//   touch.go(who, [[x, y, z], ...], k => { ... }, { act, holds, stay })    one point after the other; the function is called at each touch. act: another gesture than `reach`. holds(k): what is in the hand on the way there. stay: how many seconds it stays at the last point, which may move meanwhile
+//   touch.go(who, [[x, y, z], ...], k => { ... }, { act, holds, stay, deep })    one point after the other; the function is called at each touch. act: another gesture than `reach`. holds(k): what is in the hand on the way there. stay: how many seconds it stays at the last point, which may move meanwhile. deep: how many arms below the shoulder one goes down on one's heels
 //   touch.step(dt)
 //
 // The movement itself is the gesture `reach` of src/life/acts.js, so a better one can take its place there.
@@ -25,18 +25,18 @@ export function createTouch() {
     const held = g.acts.link; if (held?.R || held?.L) g.side = held.R ? 'L' : 'R'; else if (!g.side) g.side = rest.seat && across > 0.05 ? 'L' : 'R'; const arm = measure(g.motion, g.side), low = shoulder.y - y;
     g.arm = arm; g.want = Math.sqrt(Math.max(0.09, (arm * 1.22) ** 2 - Math.min(Math.abs(low), arm) ** 2)); g.t = 0;      // want: how far away one may stand
     g.bend = clamp((low - arm * 0.75) * 62, 0, 40); g.look = clamp((body.y + 1.35 - y) * 24, -14, 26);
-    if (low > arm * 1.95 && !rest.seat && body.moves?.stance === 'stand' && !g.down) g.down = body.moves.take('crouch');
+    if (low > arm * g.deep && !rest.seat && body.moves?.stance === 'stand' && !g.down) { g.down = body.moves.take('crouch'); if (low < arm * 1.95) g.bend = 8; }      // on one's heels the hand is there already, and the head stays clear of what is above
   }
   function place(g) { const p = g.points[g.k]; measure(g.motion, g.side); wrist.set(...p).sub(shoulder); const d = wrist.length() || 1; return wrist.multiplyScalar(Math.max(0.12, d - g.arm * PALM) / d).add(shoulder); }
   function end(g) { going.delete(g.who.id); if (g.acts.name === g.act) g.acts.stop(); if (g.down && g.who.body.moves.stance === 'crouch') g.who.body.moves.take('stand'); }
   function finish(g) { end(g); for (; g.k < g.points.length; g.k++) if (!g.did) g.at(g.k); else g.did = false; }
   return {
     get busy() { return going.size > 0; }, of: id => going.has(id),
-    go(who, points, at, { act = 'reach', holds = () => null, stay = STAY } = {}) {
+    go(who, points, at, { act = 'reach', holds = () => null, stay = STAY, deep = 1.95 } = {}) {
       const was = going.get(who.id); if (was) finish(was);
       const acts = who.acts?.(), { body } = who, reach = points.length && points.every(([x, , z]) => Math.hypot(x - body.x, z - body.z) < FAR) && points.every(p => p[1] - body.y < 2.1);
       if (!acts?.motion || !reach || acts.link?.R && acts.link?.L) { for (let k = 0; k < Math.max(1, points.length); k++) at(k); return; }
-      const g = { who, points, at, acts, motion: acts.motion, k: 0, t: 0, did: false, side: holds(points.length - 1) ? 'R' : null, down: false, act, stay }; aim(g); going.set(who.id, g);
+      const g = { who, points, at, acts, motion: acts.motion, k: 0, t: 0, did: false, side: holds(points.length - 1) ? 'R' : null, down: false, act, stay, deep }; aim(g); going.set(who.id, g);
       acts.play(act, { with: () => ({ side: g.side, to: place(g), bend: g.bend, look: g.look, holds: holds(g.k + (g.did ? 1 : 0)) && (!g.did || g.k + 1 < points.length) ? holds(points.length - 1) : null }) });
     },
     step(dt) {

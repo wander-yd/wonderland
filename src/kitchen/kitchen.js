@@ -54,14 +54,14 @@ function cupboards(k, n) {
   const K = [k, n];
   const slab = (x0, z0, x1, z1, y, col = STONE) => k.box(x0, y - 0.045, z0, x1, y, z1, 'k-marble', col, { b: 0.008, seg: 3, cell: 0.1 }), a = SX[0] - 0.05 - NX;
   // 可以改：每個櫃子的種類、寬度（公尺）和裏面放什麼（cupboards.js 的 INSIDE）。drawers 三個抽屜，pair 兩扇門，door 一扇門，sink 水槽下面。改完跑 npm run bake。
-  both(K, { at: [NX, 0, NZ], ry: SOUTH }, () => run(K, 'north', ND, [['drawers', 0.55, ['cutlery', 'towels', 'tins']], ['pair', a - 0.55, ['plates', 'glasses', 'spoons', 'cloths']], ['sink', 0.9, ['bucket', 'bottles']], ['pair', 0.9, ['jars', 'sacks', 'cloths', 'cutlery']], ['pair', EX - NX - a - 1.8, ['bowls', 'mixer', 'boxes', 'spoons']]], H));
+  both(K, { at: [NX, 0, NZ], ry: SOUTH }, () => run(K, 'north', ND, [['drawers', 0.55, ['cutlery', 'towels', 'tins']], ['pair', a - 0.55, ['plates', 'glasses', 'spoons', 'cloths']], ['sink', 0.9, ['bucket', 'bottles']], ['pair', 0.9, ['jars', 'sacks', 'cloths', 'cutlery']], ['pair', EX - NX - a - 1.8, ['bowls', 'mixer', 'cloths', 'spoons']]], H));
   both(K, { at: [17.88, 0, EZ], ry: WEST }, () => run(K, 'corner', EW, [['door', RZ[0] - EZ, ['pans', 'boxes']]], H));
   both(K, { at: [17.88, 0, RZ[1]], ry: WEST }, () => run(K, 'east', EW, [['drawers', EZ + ED - RZ[1], ['spoons', 'cloths', 'pots']]], H));
   k.box(EX + 0.03, 0.09, NZ, 17.88, H - 0.05, EZ, W, BODY); k.shadow(EX, 0, NZ, 17.88, H - 0.05, EZ, BODY);
   slab(NX - 0.02, NZ, SX[0], NZ + ND + 0.02, H); slab(SX[0], NZ, SX[1], NZ + 0.13, H); slab(SX[1], NZ, 17.88, NZ + ND + 0.02, H); slab(EX - 0.02, NZ + ND + 0.02, 17.88, RZ[0], H); slab(EX - 0.02, RZ[1], 17.88, EZ + ED + 0.02, H);
   for (const x of [SX[0] - 0.05, SX[1] + 0.002]) k.box(x, 0.115, NZ + ND - 0.022, x + 0.048, H - 0.05, NZ + ND - 0.002, W, WOOD);
   // the island: cupboards on the cook's side, boarding where the stools are
-  both(K, { at: [IX + IW, 0, IZ + ID - 0.24], ry: NORTH }, () => run(K, 'island', ID - 0.24, [['drawers', 0.7, ['cutlery', 'cloths', 'tins']], ['pair', 1, ['pans', 'bowls', 'boxes', 'spoons']], ['pair', 1, ['jars', 'plates', 'cutlery', 'cloths']], ['drawers', 0.7, ['boxes', 'towels', 'towels']]], IH));
+  both(K, { at: [IX + IW, 0, IZ + ID - 0.24], ry: NORTH }, () => run(K, 'island', ID - 0.24, [['drawers', 0.7, ['cutlery', 'cloths', 'tins']], ['pair', 1, ['pans', 'bowls', 'cloths', 'spoons']], ['pair', 1, ['jars', 'plates', 'cutlery', 'cloths']], ['drawers', 0.7, ['cutlery', 'towels', 'towels']]], IH));
   const back = IZ + ID - 0.24; for (let i = 0; i < 28; i++) k.box(IX + IW * i / 28 + 0.002, 0.1, back, IX + IW * (i + 1) / 28 - 0.002, IH - 0.05, back + 0.014, W, i % 3 ? WOOD : 0x82583b, { b: 0.004 });
   k.box(IX, 0, back, IX + IW, 0.1, back + 0.022, W, BODY); for (const x of [IX - 0.012, IX + IW]) for (let i = 0; i < 5; i++) k.box(x, 0.09, IZ + 0.02 + 0.128 * i, x + 0.012, IH - 0.05, IZ + 0.146 + 0.128 * i, W, WOOD, { b: 0.004 });
   for (const x of [IX + 0.03, IX + IW / 2 - 0.035, IX + IW - 0.1]) { k.box(x, 0, IZ + ID - 0.09, x + 0.07, IH - 0.05, IZ + ID - 0.02, W, WOOD, { b: 0.008, seg: 2 }); k.box(x + 0.012, IH - 0.13, back, x + 0.058, IH - 0.05, IZ + ID - 0.09, W, WOOD); }
@@ -85,7 +85,7 @@ function sink(k) {
 // For src/kitchen/stove.js, in the house: the burners, which knob turns each one, and where the steam comes out; and the light in the oven.
 const stoveAt = (x, y, z) => [17.88 - z, y, RZ[0] + x], WIDE = RZ[1] - RZ[0], knobAt = i => stoveAt(0.1 + i * (WIDE - 0.2) / 5, 0.79, EW + 0.03);
 export const bake = { f: BAKE.f, p: BAKE.p, c: BAKE.c, at: stoveAt(...BAKE.at) };
-export const burners = [[0, 0.21, 0.46, 'pot', [0.21, H + 0.19, 0.44]], [1, 0.21, 0.18], [4, WIDE - 0.21, 0.18, 'kettle', [WIDE - 0.36, H + 0.185, 0.237]], [5, WIDE - 0.21, 0.46]].map(([knob, x, z, on, steam]) => ({ id: 'burner:' + knob, knob, at: stoveAt(x, H + 0.024, z), hand: knobAt(knob).map((v, i) => i ? v : v - 0.03), carries: on, steam: steam && stoveAt(...steam) }));
+export const burners = [[0, 0.21, 0.46, 'pot', [0.21, H + 0.175, 0.44]], [1, 0.21, 0.18], [4, WIDE - 0.21, 0.18, 'kettle', [WIDE - 0.36, H + 0.172, 0.237]], [5, WIDE - 0.21, 0.46]].map(([knob, x, z, on, steam]) => ({ id: 'burner:' + knob, knob, at: stoveAt(x, H + 0.024, z), hand: knobAt(knob).map((v, i) => i ? v : v - 0.03), carries: on, steam: steam && stoveAt(...steam) }));
 function stove(k, n) {                                       // an enamelled iron range with brass rails
   const w = RZ[1] - RZ[0], D = EW + 0.03, black = 0x2b2a2b;
   both([k, n], { at: [17.88, 0, RZ[0]], ry: WEST }, () => {

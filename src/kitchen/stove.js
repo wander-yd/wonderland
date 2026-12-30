@@ -21,7 +21,7 @@ const steamV = `attribute float one; varying vec2 u; varying float life; uniform
   void main(){ u = uv; life = fract(time * 0.34 + one * 0.618); float grow = 0.022 + 0.085 * life, turn = one * 2.4; vec3 at = vec3(sin(one * 5.0 + life * 3.0) * 0.03 * life + 0.02 * life, life * (0.2 + 0.2 * amount), cos(one * 3.7 + life * 2.6) * 0.03 * life);
     vec4 v = modelViewMatrix * vec4(at, 1.0); vec2 q = (uv - 0.5) * 2.0 * grow; v.xy += vec2(q.x * cos(turn) - q.y * sin(turn), q.x * sin(turn) + q.y * cos(turn)); gl_Position = projectionMatrix * v; }`;
 const steamF = `varying vec2 u; varying float life; uniform float amount; uniform vec3 light;
-  void main(){ float r = length(u - 0.5) * 2.0, a = smoothstep(1.0, 0.1, r) * smoothstep(0.0, 0.12, life) * (1.0 - life) * 0.32 * amount; if (a < 0.004) discard; gl_FragColor = vec4(light, a);\n#include <colorspace_fragment>\n}`;
+  void main(){ float r = length(u - 0.5) * 2.0, a = smoothstep(1.0, 0.1, r) * smoothstep(0.0, 0.05, life) * (1.0 - life) * 0.32 * amount; if (a < 0.004) discard; gl_FragColor = vec4(light, a);\n#include <colorspace_fragment>\n}`;
 
 export function createStove({ scene, moving, lit = () => null, heard = () => {}, stands = () => true, list = burners.map(q => ({ ...q })) }) {
   const time = { value: 0 }, ring = new THREE.CylinderGeometry(0.062, 0.04, 0.03, TONGUES * 2, 1, true).translate(0, 0.011, 0), sheet = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(1, 1);

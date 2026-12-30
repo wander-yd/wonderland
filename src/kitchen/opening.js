@@ -9,7 +9,7 @@ import { readData, write } from '../kept.js';
 import { smooth } from '../maths.js';
 
 // 可以改：開和關各要幾秒。BODY 是門會離身體多遠（公尺），BACK 是讓開時每秒退幾公尺。
-const OPEN = { door: 0.85, drawer: 0.75, oven: 1.1 }, SHUT = { door: 0.6, drawer: 0.5, oven: 0.8 }, BODY = 0.27, BACK = 0.95;
+const OPEN = { door: 0.85, drawer: 0.75, oven: 1.1 }, SHUT = { door: 0.6, drawer: 0.5, oven: 0.8 }, BODY = { door: 0.27, drawer: 0.29, oven: 0.38 }, BACK = 1.05;
 const SOON = 6, HERE = { x: 9, z: 7 };                                // seconds after the start, or as soon as you are close to the kitchen
 export const recall = store => { const o = readData('cupboards', store); return Array.isArray(o) ? o : []; };
 
@@ -24,7 +24,8 @@ const toLine = ([a, b, c, d], x, z) => { const dx = c - a, dz = d - b, t = Math.
 const NEAR = 0.03, dots = (q, k) => { const [a, b, c, d] = footOf(q, k), [ax, , az] = q.line[0], [bx, , bz] = q.line[1], out = [], lines = q.kind === 'door' ? [[a, b, c, d]] : [[a, b, c, d], [ax, az, a, b], [bx, bz, c, d]]; for (const [x, z, X, Z] of lines) for (let i = 0; i <= 12; i++) out.push([x + (X - x) * i / 12, z + (Z - z) * i / 12]); return out; };
 const met = new Map();
 export function clash(a, b) {
-  if (a.lo[1] > b.hi[1] - 0.01 && a.kind !== 'oven' || b.lo[1] > a.hi[1] - 0.01 && b.kind !== 'oven' || [0, 2].some(i => a.wide.lo[i] > b.wide.hi[i] || b.wide.lo[i] > a.wide.hi[i])) return false; const name = [a.id, b.id].sort().join();
+  if (a.lo[1] > b.hi[1] - 0.01 && a.kind !== 'oven' || b.lo[1] > a.hi[1] - 0.01 && b.kind !== 'oven' || [0, 2].some(i => a.wide.lo[i] > b.wide.hi[i] || b.wide.lo[i] > a.wide.hi[i])) return false; if (Math.abs(a.way[0] * b.way[0] + a.way[2] * b.way[2]) < 0.5) return true;      // round a corner: one stands before the other
+  const name = [a.id, b.id].sort().join();
   if (!met.has(name)) met.set(name, [[a, b], [b, a]].some(([p, q]) => { const still = dots(p, 1); return [0.25, 0.5, 0.75, 1].some(k => { const mine = dots(q, k); return still.some(([x, z]) => mine.some(([u, v]) => Math.hypot(x - u, z - v) < NEAR)); }); }));
   return met.get(name);
 }
@@ -57,12 +58,12 @@ export function createOpening({ list, moving, prepare, heard = () => {}, store }
         q.age += dt; const to = q.open ? 1 : 0;
         if (q.k !== to) { q.t = Math.min(1, q.t + dt / (q.open ? OPEN : SHUT)[q.kind]); q.k = q.from + (to - q.from) * smooth(q.t); if (q.t === 1) { q.k = to; if (!to) heard(q.kind === 'drawer' ? 'shove' : 'knock', q.hand); } pose(q); }
         if (!q.k) continue; any = true;
-        const foot = footOf(q, q.k), [wx, , wz] = q.way, [ax, , az] = q.line[0];
+        const foot = footOf(q, q.open ? Math.min(1, q.k + 0.3) : q.k), [wx, , wz] = q.way, [ax, , az] = q.line[0], body = BODY[q.kind];
         for (const p of bodies) {
           if (Math.abs(p.y - (q.lo[1] > 3 ? 3 : 0)) > 0.4) continue; const d = toLine(foot, p.x, p.z), before = (p.x - ax) * wx + (p.z - az) * wz; if (before < 0) continue;
           // Whoever stands there steps back while it opens. Once it is open, somebody who walks into it pushes it shut.
-          const near = d < BODY || q.kind !== 'door' && d < 0.5 && (p.x - foot[0]) * wx + (p.z - foot[1]) * wz < BODY && inBetween(q.line, p, BODY); if (!near) continue;
-          if (q.open && q.age < 1.2) { const v = Math.min(BACK, (BODY - Math.min(d, BODY)) * 9 + 0.15) * Math.exp(12 * dt); p.vx = wx * v; p.vz = wz * v; }      // as a speed, so that the feet step along; the body eases it off again (src/player.js)
+          const near = d < body || q.kind !== 'door' && d < 0.5 && (p.x - foot[0]) * wx + (p.z - foot[1]) * wz < body && inBetween(q.line, p, body); if (!near) continue;
+          if (q.open && q.age < 1.2) { const v = Math.min(BACK, (body - Math.min(d, body)) * 9 + 0.15) * Math.exp(12 * dt); p.vx = wx * v; p.vz = wz * v; }      // as a speed, so that the feet step along; the body eases it off again (src/player.js)
           else if (q.open && Math.hypot(p.wx ?? 0, p.wz ?? 0) > 0.3) all.set(q, false);
         }
       }

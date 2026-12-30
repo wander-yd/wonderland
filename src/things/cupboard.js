@@ -6,7 +6,7 @@ import { within, FAR } from '../reach.js';
 const TEXT = { door: ['打開櫃子', '關上櫃子'], drawer: ['拉開抽屜', '推回抽屜'], oven: ['打開焗爐', '關上焗爐'] };
 const HAND = 1.05, grow = ({ lo, hi }) => [...lo, ...hi];
 export default ({ cupboards }) => ({
-  id: 'cupboard', icon: 'drawer', text: q => TEXT[q.kind][q.open ? 1 : 0], use: q => cupboards.set(q), hand: q => q.now, stay: 0.45, reset: () => cupboards.reset(),
+  id: 'cupboard', icon: 'drawer', text: q => TEXT[q.kind][q.open ? 1 : 0], use: q => cupboards.set(q), hand: q => q.now, stay: 0.45, deep: 1.2, reset: () => cupboards.reset(),
   sound: q => q.kind === 'drawer' ? 'slide' : 'latch',
   // The higher ones first: of two drawers right above each other, that is the one a hand finds; whoever crouches finds the lower one.
   near: ({ body, rest }) => rest.seat || body.y > 0.5 || !cupboards.ready ? [] : cupboards.list.filter(q => Math.hypot(q.now[0] - body.x, q.now[2] - body.z) < HAND && (body.x - q.line[0][0]) * q.way[0] + (body.z - q.line[0][2]) * q.way[2] > 0).sort((a, b) => (b.hand[1] - a.hand[1]) * (body.moves?.stance === 'crouch' ? -1 : 1)).map(q => ({ it: q, at: q.now })),
