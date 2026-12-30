@@ -9,7 +9,7 @@ const lying = s => s.pose === 'lie' || s.lean > 55, wordFor = s => lying(s) ? 'è
 // rolls(): told the first time you lie on something you can roll about on.
 export function createSitting({ rest, player, world, sound, rolls }) {
   let rolled = false;
-  function toggle(s) { if (rest.seat ? rest.stand() : rest.sit(s)) sound.sit(); if (rest.seat?.pad && !rest.up && !rolled) { rolled = true; rolls(); } }
+  function toggle(s) { const was = rest.seat; if (was ? rest.stand() : rest.sit(s)) sound.sit(was ?? rest.seat); if (rest.seat?.pad && !rest.up && !rolled) { rolled = true; rolls(); } }
   const onFeet = () => !rest.seat && !player.moves.air && !player.moves.prone;
   return {
     toggle,
