@@ -1,0 +1,142 @@
+// 注意到你走進來之後會做什麼：看你、揮手或點頭、放下書走過來陪你一下，再回去做原本的事。
+// What they do about something they have noticed: a small sign from where they are, or up, over to you, a while with you, and back to what they were at.
+// How much it means to them is notice.js, where they look is attention.js, and how they get about is life.js, which hands its ways of doing that to this file.
+//
+//   const answers = createAnswers({ world, player, rest, cast, habits, random, attention, all, ... });
+//   answers.step(dt)          once a picture: who sees you come in, and whose answer is due
+//   answers.again(r, all)     goes back to what they left; answers.forget(r): there is nothing to go back to any more
+//   r.side                    what somebody is up for: a script like r.run, which waits until this one is over
+//   r.left                    where they were and what they were at, for as long as they are away from it: also when something else came between, such as a hug
+//   r.gone                    how many seconds ago they last knew you were there
+//
+// Another answer: a script here that begins with leaves(r) and ends with again(r), and a line in `goes`.
+import { seats, FLOOR_Y } from '../layout.js';
+import { createTouch } from '../things/touch.js';
+import { createNotice, TAKEN } from './notice.js';
+import { createLaid } from './laid.js';
+import { clamp, mix, turn, D } from '../maths.js';
+
+// 可以改：SIGHT 是幾公尺內看得到你，SIDE 是最多看到旁邊幾度，HEARS 是背對你時幾公尺內聽得到腳步（蹲着走就聽不到），AWAY 是幾秒沒見到你才算你又進來。
+const SIGHT = 8, SIDE = 114 * D, HEARS = 3.2, AWAY = 20;
+// 可以改：NEXT 是走過來停在離你幾公尺，STAYS 是陪你站幾秒，SITS 是你坐下後陪你坐幾秒，NOW 是陪你時隔幾秒看你一次，HALF 是陪你站時身體轉開幾度，PATIENT 是最多走幾秒來找你，AGO 是回去後把書多看幾秒。
+const NEXT = 1.25, STAYS = [9, 18], SITS = [30, 70], NOW = [4, 8], HALF = 48 * D, PATIENT = 15, AGO = [15, 35];
+// What they go on with when they are back. The rest was only for a moment.
+const ON = ['read', 'drink', 'think', 'look', 'warm', 'gaze', 'browse'];
+const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), towards = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+
+// ways: { wait, walk, facing, up, back, sitOn }, scripts that take the resident first. of: { byId, here, acts, where, facingOf, seated, lies }, what there is to know about one of them.
+// taken(): you are busy with somebody already. reachable(): you are somewhere they would come to. watching(seat): what is on the television there. freeSeats(test), sees(a, b), eyesOf(): as in life.js.
+export function createAnswers({ world, player, rest, cast, habits, random, attention, all, ways: { wait, walk, facing, up, back, sitOn }, of: { byId, here, acts, where, facingOf, seated, lies }, taken, reachable, watching, freeSeats, sees, eyesOf }) {
+  const laid = createLaid({ world, seats }), touch = createTouch(), some = ([a, b]) => mix(a, b, random());
+  const facesYou = r => () => towards(where(r), player), by = (r, far) => flat(where(r), player) < far && Math.abs(where(r).y - player.y) < 1, looks = (r, key, secs, more) => attention.notice(r.id, { key, who: 'you', secs: some(secs), wait: 0, strength: 9, ...more });
+  const forget = r => { laid.take(r.id); r.left = null; };
+
+  // ---- Away from what they are at, and back to it.
+  // Where a book can lie beside them, or null.
+  function bookBy(r) {
+    if (!seated(r)) return null; const s = r.abroad && r.rest.seat, h = r.home().place;
+    return laid.beside(s ? { x: s.at[0], y: FLOOR_Y[s.f], z: s.at[1], facing: s.facing, h: s.h } : { ...h, h: h.h ?? r.place?.seat?.h ?? 0.45 });
+  }
+  // One hand goes to p, with this in it or with nothing, and there it happens.
+  function* reaches(r, p, holds, then) {
+    let on = true; const { x, y, z } = where(r), who = { id: r.id, body: { x, y, z, facing: facingOf(r) }, rest: { seat: true }, acts: () => acts(r) };
+    touch.go(who, [[p.x, p.y + 0.02, p.z]], () => { if (on) then(); }, { side: p.side, holds: () => holds }); try { while (touch.of(r.id)) yield; } finally { on = false; }
+  }
+  // A book is shut and laid beside them, a cup comes along, and anything else just ends.
+  function* leaves(r) {
+    const a = acts(r), { name } = a, seat = r.abroad ? r.rest.seat : null, { x, y, z, facing } = r.body, book = name === 'read' ? bookBy(r) : null; forget(r);
+    r.left = { seat, spot: r.abroad && !seat ? { x, y, z, facing } : null, act: ON.includes(name) ? name : null, more: a.long - a.time, look: r.look, state: r.state, book }; r.look = undefined;
+    if (name === 'drink') a.play('drink', { long: Infinity, carried: true });
+    else if (book) yield* reaches(r, book, 'book', () => laid.put(r.id, a.loose('book'), book, facingOf(r), r.home().motion.rig.group.parent));
+    else if (r.left.act) a.stop();
+  }
+  // Back there, and on with it a while longer than was left of it. all: r.run no longer waits for that rest, so it is waited for here.
+  function* again(r, all = false) {
+    const l = r.left, a = acts(r), { act, more, book } = l; let ok = true; r.look = undefined; r.face = null;
+    if (l.spot || l.seat && r.rest.seat !== l.seat) {
+      yield* up(r); r.state = 'walk'; if (l.seat) ok = seats.includes(l.seat) && (yield* sitOn(r, l.seat)); else { ok = yield* walk(r, l.spot, { exact: true }); if (ok) yield* facing(r, l.spot.facing); }
+    } else if (!l.seat) { yield* back(r); for (let t = 0; r.home().seated && r.home().share < 1 && t < 4; t += r.dt) yield; }
+    r.state = 'idle'; if (!ok) return forget(r);        // somebody else sits there now
+    if (act === 'read') {
+      const long = more + some(AGO), on = () => { laid.take(r.id); a.play('read', { long, from: book?.side }); };
+      if (book) yield* reaches(r, book, null, on); else on(); r.look = null; yield* wait(r, long - more);
+    } else if (act && more > 1) a.play(act, { long: act === 'drink' ? Math.max(more, 6.5) : more }); else if (a.carried) a.stop();
+    if (all && act) { yield* wait(r, more); r.look = undefined; } else { r.look = l.look; r.state = l.state; } r.left = null;
+  }
+
+  // ---- You come in.
+  // Up, over to you, a while with you, and back.
+  function* comes(r) {
+    yield* leaves(r); r.state = 'comes'; yield* up(r); r.state = 'comes'; const a = acts(r);
+    if (!a.busy && !by(r, 2.6) && random() * 100 < habits.get(r.id, 'greet')) { r.face = facesYou(r); a.play('wave'); yield* wait(r, 1); }
+    for (let times = 0; times < 2 && (yield* goesTo(r)); times++) {
+      if (yield* company(r, !times)) { if (!a.busy) a.play('nod'); yield* wait(r, 1.2); break; }
+      // You walk on, and they look after you. Only when you sit down close by do they come along.
+      looks(r, 'off:you', [1.6, 2.6]); r.face = facesYou(r); for (let t = 0; t < 3.2 && r.gone < 1 && !(t > 1.2 && rest.seat); t += r.dt) yield; if (!rest.seat || r.gone > 1 || !by(r, 6)) break;
+    }
+    if (a.name === 'drink') a.play('drink', { long: Infinity, carried: true }); yield* again(r);
+  }
+  // All the way to you, wherever you walk meanwhile, or to a free seat near yours. Returns whether they got there.
+  function* goesTo(r) {
+    const from = { x: player.x, z: player.z }, start = attention.time, there = () => by(r, NEXT + 0.15), lost = () => r.gone > 1.5 || Math.abs(where(r).y - player.y) > 1 || flat(player, from) > 5 || attention.time - start > PATIENT; let looked = false;
+    while (!lost() && !there()) {
+      const seat = seatBy(); if (seat && (yield* sitOn(r, seat))) { r.state = 'comes'; return true; }
+      const to = { x: player.x, y: player.y, z: player.z }, stop = () => { if (!looked && by(r, 2.8)) { looked = true; looks(r, 'meets:you', [1.6, 2.6]); } return there() || lost() || flat(to, player) > 0.9 || !!seatBy(); };
+      r.state = 'comes'; if (!(yield* walk(r, to, { near: NEXT, pace: () => clamp(0.8 + flat(r.body, player) * 0.16, 1, 1.6), until: stop }))) break; yield;
+    }
+    r.state = 'comes'; if (there()) return true; if (!lost()) return false; looks(r, 'off:you', [1.4, 2.4]); yield* wait(r, some([1, 1.8])); return false;
+  }
+  // The free seat closest to you once you have sat down, if there is one to sit together on.
+  const seatBy = () => { const far = s => Math.hypot(s.at[0] - player.x, s.at[1] - player.z); return rest.seat && rest.share === 1 ? freeSeats(s => Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && far(s) < 2.6).sort((a, b) => far(a) - far(b))[0] : null; };
+  // Stands with you or sits near you, as long as you stay and no longer than a while. Returns whether you are still there at the end.
+  function* company(r, first) {
+    const a = acts(r), cup = a.carried, there = () => by(r, r.rest.seat ? 3.4 : 2.6); let secs = some(r.rest.seat ? SITS : STAYS), next = some(NOW);
+    r.look = 'you'; r.face = facesYou(r); if (first && !a.busy) a.play('nod'); for (let t = 0; t < 3 && there(); t += r.dt) yield; r.look = undefined;
+    // Then half turned away, to where you look yourself, with a look at you now and then: face to face without a word would be staring.
+    const side = Math.sign(turn(player.facing - towards(where(r), player))) || 1; r.face = () => towards(where(r), player) + side * HALF;
+    for (let t = 3; t < secs && there(); t += r.dt) {
+      if ((next -= r.dt) < 0) { next = some(NOW); looks(r, 'by:you', [1.4, 2.6], { why: 'looks' }); }
+      if (cup && !a.busy) a.play('drink', { long: Infinity, carried: true }); else if (cup && a.carried && t < secs - 6) a.play('drink');
+      if (!r.rest.seat && seatBy()) { r.face = null; if (yield* sitOn(r, seatBy())) { secs = some(SITS); t = 0; } r.state = 'comes'; }
+      yield;
+    }
+    return there();
+  }
+  // Whoever stands with their back to you turns round for a moment.
+  function* turnsRound(r) { yield* leaves(r); const a = acts(r); r.face = facesYou(r); yield* wait(r, 0.7); if (!a.busy) a.play('nod'); yield* wait(r, some([1.6, 2.6])); yield* again(r); }
+
+  // ---- Who notices.
+  // Whether they could get up now: free, with nothing in their hands that can't be laid down or taken along, not before the television and not told to keep to their place.
+  function could(r) {
+    const { name } = acts(r); if (r.side || r.partner || lies(r) || !['free', 'idle'].includes(r.state) || r.rest.seat && r.rest.share < 1 || watching(r.rest.seat) || r.home().motion.hold) return false;
+    return habits.mode(r.id) !== 'calm' && habits.get(r.id, 'greet') > 0 && cast.who !== 'lumo' && !taken() && reachable() && (name === 'read' ? !!bookBy(r) : name !== 'draw' && name !== 'play');
+  }
+  const notice = createNotice({ random,
+    look: (id, kind, secs, wait) => attention.notice(id, { key: 'in:you', who: 'you', why: byId(id).partner ? 'happens' : 'comes', strength: acts(byId(id)).name in TAKEN ? 0.85 : 1.3, secs, wait }),
+    goes: id => { const r = byId(id); if (!here(r) || r.gone > 0.6 || !could(r)) return false; r.side = comes(r); return true; },
+    sign(id) {
+      const r = byId(id), a = here(r) && acts(r); if (!a || r.side || r.answer > 0 || lies(r) || r.home().motion.hold) return; const free = ['free', 'idle'].includes(r.state);
+      if (Math.abs(turn(facesYou(r)() - facingOf(r))) > 1.4) { if (free && r.abroad && !r.rest.seat && !['read', 'draw'].includes(a.name)) r.side = turnsRound(r); }
+      else if (!a.busy && (free || ['walk', 'home'].includes(r.state))) a.play(free && random() * 100 < habits.get(id, 'greet') ? 'wave' : 'nod');
+    } });
+  // Whether they know that you are there: they see you, or hear you behind them.
+  function knows(r) {
+    const p = where(r), d = flat(p, player); if (d > SIGHT || Math.abs(p.y - player.y) > 1.2 || lies(r) || acts(r).name === 'doze') return false;
+    const back = r.state !== 'comes' && Math.abs(turn(towards(p, player) - facingOf(r))) > SIDE; if (back && !(d < HEARS && (r.gone < 1 || player.speed > 0.6 && player.moves.stance === 'stand'))) return false;
+    return sees([p.x, p.y + (seated(r) ? 1.1 : 1.45), p.z], eyesOf());
+  }
+  let who = null, since = 0;
+  function step(dt) {
+    touch.step(dt); notice.tick(dt); if ((since += dt) < 0.25) return; const went = since; since = 0;
+    if (who !== cast.who) { if (who) for (const r of all) r.gone = 0; who = cast.who; }      // you are somebody else now, who was here all along
+    for (const r of all) {
+      if (!here(r) || !acts(r)) continue; const on = knows(r);
+      if (on && r.gone > AWAY) {
+        if ((r.slow = (r.slow ?? 0) - went) > 0) continue; const { name } = acts(r), cares = (0.6 + 0.008 * habits.get(r.id, 'greet')) * (r.partner ? 0.4 : 1);
+        if (!notice.tell('you come in', { id: r.id, act: name, far: flat(where(r), player) / SIGHT, cares, can: could(r), gone: r.gone })) { r.slow = some([1.5, 4]); continue; }      // missed it, and notices a little later
+      }
+      r.gone = on ? 0 : r.gone + went;
+    }
+  }
+  return { step, again, forget, notice };
+}
