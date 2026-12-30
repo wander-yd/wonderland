@@ -1,6 +1,7 @@
 // 鏡頭：跟在你後面，後面有牆就靠近；放大時朝滑鼠指的地方看。
 // Third-person camera that comes closer when something is behind you, or sees through your eyes (zoom 0).
 // Zooming goes towards the pointer: first the camera comes nearer, and once it is as near as it may be, the lens narrows like binoculars.
+import { lift } from './land.js';
 import { roofY, SIZE } from './layout.js';
 import { clamp } from './maths.js';
 
@@ -99,7 +100,7 @@ export function createCamera(cam, world) {
     if (c.zoom && c.aim.some(v => v)) { const share = clearShare(world, head, head.map((v, i) => v + c.aim[i])); c.aim.forEach((v, i) => { head[i] += v * share; }); }
     if (c.zoom) {
       const to = head.map((v, i) => v + back[i] * c.zoom);
-      if (to[1] < 0.15) to[1] = 0.15;
+      to[1] = Math.max(to[1], 0.15 + lift(to[0], to[2]));
       want = c.zoom * clearShare(world, head, to);
     }
     c.dist = want < c.dist ? want : c.dist + (want - c.dist) * (1 - Math.exp(-dt * 5));      // in at once, out slowly
@@ -109,7 +110,7 @@ export function createCamera(cam, world) {
       const k = 1 - Math.exp(-dt * 9), { fore: f, y, up } = c.skull ?? { fore: 0, y: head[1], up: 0 }, lies = clamp(up * 1.6 - 0.4), fore = Math.max(0, f) + FORE * (1 - lies), down = Math.min(0, y + 0.1 + LYING * lies - head[1]); c.pitch = Math.min(c.pitch, 1.25 - 0.5 * lies); own[0] += (fore - own[0]) * k; own[1] += (down - own[1]) * k;
       const to = [head[0] + Math.sin(p.facing) * own[0], head[1] + own[1], head[2] + Math.cos(p.facing) * own[0]], share = clearShare(world, head, to); head.forEach((v, i) => { head[i] = v + (to[i] - v) * share; });
     } else own = [FORE, 0];
-    cam.position.set(head[0] + back[0] * c.dist, Math.max(0.1, head[1] + back[1] * c.dist), head[2] + back[2] * c.dist);
+    { const x = head[0] + back[0] * c.dist, z = head[2] + back[2] * c.dist; cam.position.set(x, Math.max(0.1 + lift(x, z), head[1] + back[1] * c.dist), z); }
     if (c.turned.some(v => v)) { const yaw = c.yaw + c.turned[0], pitch = clamp(c.pitch + c.turned[1], -1.5, 1.5), cp = Math.cos(pitch); back[0] = Math.sin(yaw) * cp; back[1] = Math.sin(pitch); back[2] = Math.cos(yaw) * cp; }
     cam.lookAt(cam.position.x - back[0], cam.position.y - back[1], cam.position.z - back[2]);
   };

@@ -1,5 +1,5 @@
 // 右上角的小地圖。
-// The small floor plan in the corner, drawn from the same layout, with you as an arrow and a small round face for everybody else.
+// The small floor plan in the corner: the house from above as it stands now (above.js), its walls from the layout, with you as an arrow and a small round face for everybody else.
 // Whoever is on the other floor is fainter, with a mark that points up or down. Pointing at a face, or a tap on it, says who it is and what they do.
 import * as L from './layout.js';
 import { t } from './words.js';
@@ -14,15 +14,19 @@ export function spread(list, you, r) {
   return list;
 }
 
+// above: what gives the pictures of the house from above, for the piece of ground AREA (above.js); without it, or until it is ready, the rooms are plain colours.
 // label: the element for the name. people: () => [{ id, zh, x, y, z, doing }], everybody but you (life.everyone). named: whether their names are written beside the faces (names.js).
-export function createMap(canvas, { label = null, people = () => [], named = () => false } = {}) {
-  const S = 10, PAD = 8, c = canvas.getContext('2d'), plans = [];
-  const k = 2;
+const S = 10, PAD = 8, k = 2;      // the plan: units for a metre, the margin, and points of the canvas for a unit
+export const AREA = [-PAD / S, -PAD / S, 18 + PAD / S, 12 + PAD / S], FINE = S * k * 2;
+export function createMap(canvas, { above = null, label = null, people = () => [], named = () => false } = {}) {
+  const c = canvas.getContext('2d'), plans = [];
   canvas.width = (18 * S + PAD * 2) * k; canvas.height = (12 * S + PAD * 2) * k;
-  for (const f of [0, 1]) {
+  // pic: a floor from above, or null.
+  function draw(f, pic) {
     const o = document.createElement('canvas'); o.width = canvas.width; o.height = canvas.height;
     const g = o.getContext('2d'); g.scale(k, k); g.translate(PAD, PAD);
-    for (const r of [...L.rooms].reverse()) if (r.f === f && !r.open) {
+    if (pic) { const p = document.createElement('canvas'); p.width = pic.w; p.height = pic.h; p.getContext('2d').putImageData(new ImageData(pic.data, pic.w, pic.h), 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(p, -PAD, -PAD, 18 * S + PAD * 2, 12 * S + PAD * 2); }
+    else for (const r of [...L.rooms].reverse()) if (r.f === f && !r.open) {
       g.fillStyle = '#' + r.tint.toString(16).padStart(6, '0'); const [x, z, w, d] = r.r; g.fillRect(x * S, z * S, w * S, d * S);
     }
     g.strokeStyle = '#3c3833'; g.lineCap = 'square';
@@ -36,8 +40,9 @@ export function createMap(canvas, { label = null, people = () => [], named = () 
     g.lineWidth = 1; g.strokeStyle = '#8c7f70';
     for (const r of L.rails) if (r.f === f) { g.beginPath(); g.moveTo(r.a[0] * S, r.a[1] * S); g.lineTo(r.b[0] * S, r.b[1] * S); g.stroke(); }
     g.fillStyle = '#6f6a64'; { const [x, z, w, d] = L.chimney.r; g.fillRect(x * S, z * S, w * S, d * S); }
-    plans.push(o);
+    plans[f] = o;
   }
+  let pictures = null; draw(0); draw(1);
 
   // The faces, cut out once.
   const D = 64, faces = {};
@@ -59,7 +64,7 @@ export function createMap(canvas, { label = null, people = () => [], named = () 
   }
   // Only when something moved, and at most twenty times a second.
   return p => {
-    if (canvas.hidden) { if (label) label.hidden = true; was = ''; return; } const now = performance.now(); if (now - at < EVERY && was) return; at = now;
+    if (canvas.hidden) { if (label) label.hidden = true; was = ''; return; } const now = performance.now(); { const got = above?.step(2); if (got && got !== pictures) { pictures = got; got.forEach((pic, f) => draw(f, pic)); was = ''; } } if (now - at < EVERY && was) return; at = now;
     const x = Math.max(-0.5, Math.min(18.5, p.x)), z = Math.max(-0.5, Math.min(12.5, p.z)), upstairs = p.y > UPSTAIRS; r = 9 * Math.max(1, Math.min(1.35, 196 / (canvas.clientWidth || 196)));
     shown = spread(people().map(q => ({ ...q, x: Math.max(-0.3, Math.min(18.3, q.x)) * S, z: Math.max(-0.3, Math.min(12.3, q.z)) * S, up: q.y > UPSTAIRS, far: q.y > UPSTAIRS !== upstairs })), { x: x * S, z: z * S }, r).sort((a, b) => b.far - a.far);
     const picked = label && name(now), key = [x, z, p.facing, ...shown.flatMap(q => [q.id, q.x / S, q.z / S, q.far])].map(v => typeof v === 'number' ? Math.round(v * 40) : v).join() + upstairs + picked + r + (named() ? t('名字') : ''); if (key === was) return; was = key;

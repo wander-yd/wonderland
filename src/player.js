@@ -1,7 +1,7 @@
 // 你的身體：照輸入移動，撞牆會停，走樓梯會升高。
 // Walking: input direction in, position out. No drawing here either.
 import { outdoors, FLOOR_Y } from './layout.js';
-import { GROUND_Y } from './world.js';
+import { landY } from './land.js';
 import { createMoves, SPEED, JUMP } from './moves.js';
 import { clamp, turn } from './maths.js';
 
@@ -31,7 +31,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   p.rampAt = (x, z, feet) => world.ramps.find(r => { if (!inside(r, x, z)) return false; const h = heightOf(r, x, z); return Math.abs(h - feet) < 0.4; });
   const heightOf = (r, x, z) => r.yA + (r.yB - r.yA) * (r.axis === 'x' ? (x - r.x0) / (r.x1 - r.x0) : (z - r.z0) / (r.z1 - r.z0));
   p.floorAt = (x, z, feet, onto = BODY.step) => {                // onto: how far above the feet furniture may be to count as underfoot
-    let y = GROUND_Y;
+    let y = landY(x, z);
     for (const s of world.surfaces) if (s.y > y && s.y <= feet + BODY.step && inside(s, x, z)) y = s.y;
     for (const r of world.ramps) if (inside(r, x, z)) { const h = heightOf(r, x, z); if (h > y && h <= feet + BODY.step) y = h; }
     for (const b of world.solids) if (within(b, x, z, feet)) return b.hollow.y;                       // in a bathtub, or over it

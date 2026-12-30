@@ -1,5 +1,5 @@
 // 屋子裏的聲音：柴火、風、腳步、水、小聲音和音樂，隨你的位置變大變小。
-// All that is heard. The parts are in src/hearing: ways.js (doors and walls), air.js (loudness, sides, echo), music.js, doings.js (what everyone does), recorded.js (the small sounds that are files), steps.js (footsteps).
+// All that is heard. The parts are in src/hearing: ways.js (doors and walls), air.js (loudness, sides, echo), music.js, doings.js (what everyone does), recorded.js (the small sounds that are files), steps.js (footsteps), limit.js (nothing crackles when much is loud at once).
 // Everything follows where you are: louder by the hearth, dull behind a wall and through the doorway, windy outside.
 //
 //   sound.at(name, [x, y, z], loud)      a small sound at a place; the names are in recorded.js and src/small-sounds.js
@@ -7,6 +7,7 @@
 //   sound.speak(samples, hz, where, { high, bright })    somebody says it; where(): [x, y, z] of their mouth just now, or null for you. Resolves when it is over. sound.quiet() stops them all
 //   sound.trySnow()                      a few steps in the chosen snow, for the menu
 //   sound.music                          src/hearing/music.js
+import { landY, floorOf } from './land.js';
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { readData, write } from './kept.js';
 import { SMALL, render } from './small-sounds.js';
@@ -15,6 +16,7 @@ import { stepOn, snowOf, snowTone, nextPiece } from './hearing/steps.js';
 import { createWays } from './hearing/ways.js';
 import { createAir } from './hearing/air.js';
 import { createMusic } from './hearing/music.js';
+import { createLimit } from './hearing/limit.js';
 
 // 可以改：第一次來時的音量，0 到 1。small 是開關、翻書這些小聲音，voice 是念出對話，music 是唱片機，score 是很淡的背景音樂。snow 是踩雪聲的種類（src/hearing/steps.js），crisp 是踩雪的高音。已經調過音量的人，瀏覽器記住的優先。
 export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6, small: 0.6, voice: 0.8, music: 0.6, score: 0.3, song: 'ai-piano', snow: 'powder', crisp: 1 };
@@ -27,8 +29,8 @@ export function windAt([x, , z]) {
 }
 export const fireAt = (ways, ear) => ways.heard(ear, FIRE);
 export function underfoot(x, y, z) {
-  if (y < -0.05) return 'snow';
-  const f = y > 1.9 ? 1 : 0;
+  if (y < landY(x, z) + 0.07) return 'snow';
+  const f = floorOf(x, y, z);
   return furniture.some(({ k, f: g, r: [a, b, w, d] }) => (k === 'rug' || k === 'tatami' || k === 'pad') && g === f && Math.abs(y - FLOOR_Y[f]) < 0.2 && x > a && x < a + w && z > b && z < b + d) ? 'soft' : 'wood';
 }
 
@@ -49,7 +51,7 @@ export function createSound(world) {
   function begin() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* only on iPhone */ }
     ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)();
-    main = ctx.createGain(); main.gain.value = 0; main.connect(ctx.destination); air = createAir(ctx, main, find()); air.detail(level);
+    main = ctx.createGain(); main.gain.value = 0; main.connect(createLimit(ctx, ctx.destination)); air = createAir(ctx, main, find()); air.detail(level);
     beds.fire = air.voice(); loop('fire-soft', beds.fire.in, 56);
     // The wind is all round, so it has no place and no echo.
     wind = { tone: ctx.createBiquadFilter(), gain: ctx.createGain() }; wind.tone.type = 'lowpass'; wind.tone.Q.value = 0.3; wind.gain.gain.value = 0; wind.tone.connect(wind.gain).connect(main); loop('breeze-soft', wind.tone, 22);

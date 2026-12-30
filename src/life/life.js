@@ -7,9 +7,11 @@
 //   life.near              who is close enough to do something with: { id, zh }, or null
 //   life.wave(), life.chat(), life.hug(), life.gesture(name)      what you do
 //   life.hand(), life.carry()      takes the hand of whoever is near, or Lumo by his paw or into your arms; again to let go
-//   life.watch(id)         what someone at home looks at: a point, null for nothing, undefined for as they like
+//   life.watch(id)         what someone at home looks at: a point, null for nothing, undefined as long as nobody lives (?still)
+//   life.attention         whom everybody looks at and what they notice (attention.js)
 import * as THREE from 'three';
 import { seats, FLOOR_Y } from '../layout.js';
+import { floorOf } from '../land.js';
 import { glass } from '../mirror.js';
 import { inSight } from '../unseen.js';
 import { MID } from '../lumo/mind.js';
@@ -22,12 +24,15 @@ import { createHands } from './hands.js';
 import { createPetting } from './petting.js';
 import { doing, lumoDoing } from './doing.js';
 import { SMALL, ROOM } from './habits.js';
-import { clamp, mix, turn, glide } from '../maths.js';
+import { createAttention } from './attention.js';
+import { clamp, mix, turn, glide, D } from '../maths.js';
 
 // 可以改：PACE 是自己走動時的速度（每秒公尺），SIT 是坐下要幾秒，NEAR 是離多近才會出現揮手、聊天的按鈕。N、S、E、W 是北、南、東、西。
 const N = Math.PI, S = 0, E = Math.PI / 2, W = -E, PACE = 1.2, SIT = 1.1, NEAR = 2.2;
 // 可以改：你打開某個人的小選單時，那個人最多停下來等幾秒。
 const WAITS = 20;
+// 可以改：SPOKEN 是幾公尺內聽到有人說話會看過去，CLOSE 是別人走到幾公尺內會注意到、坐着時會偶爾看一眼，SIDE 是最多看到旁邊幾度的人。
+const SPOKEN = 8, CLOSE = 3.4, SIDE = 100 * D;
 // Where they go. acts: what they do there, one of each group. The rooms that are somebody's own, the bathrooms and yours are left alone.
 // 可以改：大家會去的地方。at 是 [x, 樓層高度, z]，二樓是 3。站的位置不能在家具裏面，改完跑 node tests/life.mjs 0。
 export const SPOTS = [
@@ -56,8 +61,9 @@ const WATCH = { game: [['play', 88], ['cheer', 7], [null, 5]], film: [['snack', 
 const BED = [['doze', 1]];
 
 // screen: () => { mode, at }, the television and where it hangs, or null. mode is 'game', 'film' or 'own'; seats marked tv face it.
+// whim: chance for where they look, of its own, so that a test can keep the rest of their day the same.
 // people: [{ id, zh, home: () => home or null, place }]. lumo: () => Lumo at home, or null. motions: () => what others have made to move to (src/pose), or null. release: called before you make a gesture.
-export function createLife({ world, player, rest, cast, people, lumo = () => null, habits, lens = null, motions = () => null, camera = null, screen = () => null, release = () => {}, occupied = () => false, calm = 1, random = Math.random }) {
+export function createLife({ world, player, rest, cast, people, lumo = () => null, habits, lens = null, motions = () => null, camera = null, screen = () => null, release = () => {}, occupied = () => false, calm = 1, random = Math.random, whim = random }) {
   const nav = createNav(world), between = (a, b) => a + (b - a) * random(), any = list => list[Math.floor(random() * list.length)], view = new THREE.Frustum(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.25);
   const chance = list => { let all = 0; for (const [, w] of list) all += w; if (all <= 0) return null; let k = random() * all; for (const [v, w] of list) if ((k -= w) <= 0) return v; return list.at(-1)[0]; };
   // You, as the others meet you.
@@ -75,7 +81,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const where = r => { const b = r.abroad ? r.body : r.home().motion.rig.group.position; return b; };
   const sees = (a, b) => clearShare(world, a, b) === 1, eyesOf = () => [player.x, player.y + eyes, player.z];
   const lies = r => r.abroad && r.rest.seat?.pose === 'lie';
-  const watching = seat => seat?.tv ? screen() : null, tvAt = new THREE.Vector3();
+  const watching = seat => seat?.tv ? screen() : null, TV = {}, tvAt = new THREE.Vector3();
   const pet = () => cast.who === 'lumo' ? cast.now?.here : lumo(), hands = createHands({ player, rest, nav, mine: () => mine() ? cast.now.here.motion : null, pet: lumo, you: () => cast.who === 'lumo' ? cast.now?.here ?? null : null });      // pet: Lumo, also when you are him
   const petting = createPetting({ world, player, rest, camera, lens, random, mine: () => cast.who !== 'lumo' && mine() ? cast.now.here.motion : null, pet: () => cast.who === 'lumo' ? null : lumo(), may: () => !hugging && !hands.tie && !chat && !occupied() });
   const others = r => world.people.filter(q => q.on && q.id !== r.id).map(q => ({ x: q.x, y: q.y, z: q.z, r: q.r + 0.1 }));
@@ -182,7 +188,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     } finally { p.by = null; r.spot = null; r.look = undefined; }
   }
   function* rests(r) {                              // sits down somewhere that is nobody's
-    const list = freeSeats(s => s.f === (r.body.y > 1.9 ? 1 : 0)).sort((a, b) => Math.hypot(a.at[0] - r.body.x, a.at[1] - r.body.z) - Math.hypot(b.at[0] - r.body.x, b.at[1] - r.body.z)).slice(0, 4); if (!list.length || !(yield* sitOn(r, any(list)))) return;
+    const list = freeSeats(s => s.f === floorOf(r.body.x, r.body.y, r.body.z)).sort((a, b) => Math.hypot(a.at[0] - r.body.x, a.at[1] - r.body.z) - Math.hypot(b.at[0] - r.body.x, b.at[1] - r.body.z)).slice(0, 4); if (!list.length || !(yield* sitOn(r, any(list)))) return;
     for (let i = 0; i < 2 + random() * 2; i++) yield* small(r); yield* up(r);
   }
   function* games(r) {                              // to the game room, for a good while. Whoever is there already has company
@@ -330,10 +336,48 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const ask = (r, script) => { drop(r); r.run = script; };
 
   // ---- Every picture.
+  // Whom they look at, and where that is: src/life/attention.js decides, and here it becomes a point. aside turns it a little away from the face.
+  const BUSY = ['read', 'draw', 'play'], attention = createAttention({ random: whim }), from = new THREE.Vector3();
+  const headAt = (id, out) => {
+    if (id === 'you') return gone() ? null : (cast.who === 'lumo' ? out.copy(pet()?.group.position ?? out) : headOf(cast.now?.here?.motion, out)) ?? out.set(player.x, player.y + eyes, player.z);
+    if (id === 'lumo') { const l = lumo(); return l ? out.copy(l.group.position) : null; } const r = byId(id); return r && here(r) ? headOf(r.home().motion, out) : null;
+  };
+  const facingOf = r => r.abroad ? r.body.facing : r.home().motion.state.facing, idOf = who => who === cast.who ? 'you' : who, spot3 = new THREE.Vector3(), mid = v => [v.x, v.y, v.z];
+  // Whether r could see them from there: near enough, not behind, and nothing between. The last costs the most, so it is asked last, and only when somebody chooses.
+  function couldSee(r, id, far, side = Math.PI) {
+    const a = headAt(r.id, from), b = a && headAt(id, spot3); if (!b || Math.abs(a.y - b.y) > 1.6 || Math.hypot(a.x - b.x, a.z - b.z) > far) return false;
+    return Math.abs(turn(Math.atan2(b.x - a.x, b.z - a.z) - facingOf(r))) < side && sees(mid(a), mid(b));
+  }
+  const everyone = r => ['you', 'lumo', ...all.map(q => q.id)].filter(id => id !== r.id && id !== cast.who);
+  // Somebody comes close, or sits down close by: noticed once, until they have been away.
+  function arrivals(r) {
+    for (const id of everyone(r)) {
+      const a = headAt(r.id, from), b = a && headAt(id, spot3), d = b && Math.abs(a.y - b.y) < 1.6 ? Math.hypot(a.x - b.x, a.z - b.z) : Infinity, met = r.met ??= new Map(); if (d > CLOSE + 0.8) { met.delete(id); continue; }
+      const sits = id === 'you' ? !!rest.seat : id !== 'lumo' && seated(byId(id)), was = met.get(id); if (d > CLOSE || was && (was.sits || !sits)) { if (was) was.sits = sits; continue; } if (!couldSee(r, id, CLOSE, SIDE + 0.25)) continue;
+      met.set(id, { sits }); attention.notice(r.id, { key: `comes:${id}`, who: id, why: 'comes', strength: id === 'you' ? 1.3 : 0.75, secs: (id === 'you' ? 2.2 : 1.2) + whim() * 1.6 });
+    }
+  }
+  const mostly = r => ({ often: clamp(habits.get(r.id, 'social') / 70), others: () => everyone(r).map(id => [id, id === 'you' ? 2.4 : id === 'lumo' ? 0.5 : 1]).filter(([id]) => couldSee(r, id, CLOSE, SIDE)) });
   function gaze(r) {
-    const out = r.eye ??= new THREE.Vector3(), l = r.look; if (l === null) return null; const on = l === undefined && r.abroad && watching(r.rest.seat); if (on) return out.set(...(r.rest.seat.above?.() ?? on.at));
-    const isYou = !gone() && (l === 'you' || l === undefined && r.abroad && r.body.speed < 0.3 && Math.abs(player.y - r.body.y) < 0.8 && flat(player, r.body) < 3.2); if (isYou) return (cast.who === 'lumo' ? out.copy(pet()?.group.position ?? out) : headOf(cast.now?.here?.motion, out)) ?? out.set(player.x, player.y + eyes, player.z);
-    if (l === undefined) return r.abroad ? null : undefined; return l.home?.() ? headOf(l.home().motion, out) : null;
+    const out = r.eye ??= new THREE.Vector3(), l = r.look, name = acts(r)?.name, screenAt = l === undefined && r.abroad && watching(r.rest.seat); out.far = undefined; r.turns = null;
+    const now = attention.step(r.id, r.dt, { ...r.mostly ??= mostly(r), often: clamp(habits.get(r.id, 'social') / 70), asleep: name === 'doze' || name === 'hug' || lies(r) && r.home().motion.act?.shut, shut: l === null || BUSY.includes(name) || r.body.speed > 0.3 && r.abroad, base: screenAt ? TV : null, on: l ? { who: l === 'you' ? 'you' : l.id, talks: name === 'talk' } : null });
+    if (!now) return null; if (now.base) return out.set(...(r.rest.seat.above?.() ?? screenAt.at));
+    if (now.who ? !headAt(now.who, out) : !(typeof now.point === 'function' ? now.point(out) : out.copy(now.point))) { attention.lost(r.id); return null; }
+    if (now.why === 'speaks' && name === 'look') acts(r).stop(); out.far = SPOKEN + 1; const a = headAt(r.id, from), x = out.x - a.x, z = out.z - a.z, d = Math.hypot(x, z);
+    if (now.why === 'speaks' && !now.aside && r.abroad && !r.rest.seat && ['free', 'idle'].includes(r.state)) { const to = Math.atan2(x, z); if (Math.abs(turn(to - r.body.facing)) > 0.9) r.turns = to; }
+    if (now.aside) { const [s, c] = [Math.sin(now.aside[0] * D), Math.cos(now.aside[0] * D)]; out.set(a.x + x * c + z * s, out.y - Math.tan(now.aside[1] * D) * d, a.z + z * c - x * s); } return out;
+  }
+  // A line is said, by you or by one of them: whoever could hear it looks, and the speaker looks at whoever spoke before, or at whoever is closest.
+  let spoke = null;
+  function heard(id, secs) {
+    const by = idOf(id), near = all.filter(r => here(r) && r.id !== id && couldSee({ ...r }, by, SPOKEN)); for (const r of near) attention.speaks(r.id, by, secs);
+    const s = by !== 'you' && byId(id); if (s && here(s)) { const to = [spoke, 'you', ...near.map(r => r.id)].find(q => q && q !== by && couldSee(s, q, SPOKEN)); if (to) attention.tells(id, to, secs); } spoke = by;
+  }
+  // Whom you have in front of you for a moment, close enough to feel it.
+  let faced = null, facedFor = 0, looksAt = 0;
+  function regard(dt) {
+    let best = null, most = 0.94; if (!gone()) for (const r of all) { if (!here(r)) continue; const p = where(r), x = p.x - player.x, z = p.z - player.z, d = Math.hypot(x, z); if (d > CLOSE || d < 0.2 || Math.abs(p.y - player.y) > 1.2) continue; const c = (x * Math.sin(player.facing) + z * Math.cos(player.facing)) / d; if (c > most) { most = c; best = r; } }
+    if (best?.id !== faced) { faced = best?.id ?? null; facedFor = 0; attention.you(null); } else if (faced) { facedFor += dt; if (facedFor > 0.7 && attention.at('you') !== faced && player.speed < 0.6 && couldSee(best, 'you', CLOSE)) attention.you(faced); }
   }
   function visible(r) {
     if (!lens) return true; const { x, y, z } = r.body, d = Math.hypot(x - lens.position.x, z - lens.position.z); if (d > 30) return false;
@@ -352,7 +396,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       s.share = clamp(s.share + (s.up ? -dt : dt) / SIT, 0, 1); const k = glide(s.share), [x, z] = s.seat.at; body.x = mix(s.from.x, x, k); body.z = mix(s.from.z, z, k); body.facing = s.from.facing + turn(s.seat.facing - s.from.facing) * k; body.vx = body.vz = body.wx = body.wz = body.speed = 0;
       if (s.up && !s.share) { s.seat.taken = null; s.seat = null; }
     } else {
-      const was = body.facing; body.girth = h.motion?.guard?.girth ?? null; body.update(dt, go.x, go.z, false, go.pace); if (r.held != null) body.facing = was + turn(r.held - was) * (1 - Math.exp(-dt * 8)); else if (!go.x && !go.z && r.face !== null) { const d = turn((typeof r.face === 'function' ? r.face() : r.face) - body.facing); body.facing += clamp(d * (1 - Math.exp(-dt * 5)), -3.2 * dt, 3.2 * dt); }
+      const was = body.facing; body.girth = h.motion?.guard?.girth ?? null; body.update(dt, go.x, go.z, false, go.pace); if (r.held != null) body.facing = was + turn(r.held - was) * (1 - Math.exp(-dt * 8)); else if (!go.x && !go.z && (r.face !== null || r.turns != null)) { const f = r.turns ?? r.face, d = turn((typeof f === 'function' ? f() : f) - body.facing); body.facing += clamp(d * (1 - Math.exp(-dt * 5)), -3.2 * dt, 3.2 * dt); }
     }
     Object.assign(r.person, { x: body.x, y: body.y, z: body.z, on: !s.seat && !(apart && hugging?.r === r) }); r.seen = visible(r);
     if (hands.tie?.r === r) hands.join(r); h.drive(dt, { player: body, rest: s, seen: r.seen, who: gaze(r) });
@@ -404,7 +448,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     doers: () => all.filter(here).map(r => ({ id: r.id, acts: acts(r), at: where(r), seat: r.abroad ? r.rest.seat : null })),
     hands: () => all.filter(r => here(r) && r.abroad).map(r => r.who ??= { id: r.id, body: r.body, rest: r.rest, acts: () => acts(r) }),
     nav, all, habits, made, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging || petting.on; }, petting,
-    out: id => !!byId(id)?.abroad, seated: id => { const r = byId(id); return r && here(r) ? seated(r) : undefined; }, watch: id => { const r = byId(id); return r && !r.abroad ? gaze(r) : undefined; },
+    out: id => !!byId(id)?.abroad, seated: id => { const r = byId(id); return r && here(r) ? seated(r) : undefined; }, watch: id => { const r = byId(id); return r && !r.abroad && r.home() && attention.time ? gaze(r) : undefined; }, attention,
     // What you look at while you are with someone.
     get eyes() { const r = chat ?? hugging?.r; if (!r) { if (petting.eyes) return petting.eyes; const on = !rest.up && watching(rest.seat); return on ? tvAt.set(...(rest.seat.above?.() ?? on.at)) : null; } if ( hugging?.on && cast.who !== 'lumo') return null; return headOf(r.home()?.motion, life.at ??= new THREE.Vector3()); },
     can: { get hug() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo' && !!mine() && size() > 1.25 && size() < 1.85; }, get stroke() { return !!near && (near.id === 'lumo' ? !!mine() : cast.who === 'lumo'); }, get chat() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo'; }, get wave() { return !!mine(); }, get hand() { return !!near && (near.id === 'lumo' || !!mine() || cast.who === 'lumo'); }, get carry() { return !!mine() && (hands.tie ? !hands.tie.r : near?.id === 'lumo'); } },
@@ -459,6 +503,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     },
     // Moves as in a talk for so many seconds, for a line that you wrote for them (src/talk). Whoever is busy, lies down or is posed by hand only says it.
     say(id, secs) {
+      heard(id, secs);
       const r = byId(id), me = id === cast.who, a = me ? mine() : r && here(r) && !lies(r) ? acts(r) : null, held = me ? cast.now?.here?.motion?.hold : r?.home()?.motion.hold;
       if (!a || held || me && rest.seat?.pose === 'lie' || a.busy && !['talk', 'listen', 'nod'].includes(a.name)) return false; if (me) yours = null; return a.play('talk', { long: secs });
     },
@@ -474,6 +519,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
         if (r.answer && (r.answer -= dt) <= 0) { r.answer = 0; const a = acts(r); a?.play('wave'); }
         step(r, dt);
       }
+      attention.tick(dt); regard(dt); if ((looksAt -= dt) < 0) { looksAt = 0.25; for (const r of all) if (here(r)) arrivals(r); }
       hands.hold(dt);
       // You: a gesture that needs you to stand still ends when you walk. Nobody holds you between them.
       gaming(); const a = mine(); if (a?.still && player.speed > 0.5 && a.name !== 'hug') a.stop(); if (chat && (a?.name === 'talk') && player.speed > 0.8) a.stop();
