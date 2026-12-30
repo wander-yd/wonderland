@@ -40,16 +40,17 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `index.html` | 網頁本身，按鈕的樣子和版面也在這裏 |
 | `src/main.js` | 把所有零件接在一起，每一格畫面都從這裏開始 |
 | `src/people/` | 每位角色共用的身體：走路、坐下、看人、衣服避開手，還有住在這裏的人的名單 |
-| `src/things/` | 可以用的東西：電視、冰箱、衣櫃、浴缸、燈，一樣一個檔案 |
+| `src/things/` | 可以用的東西：電視、冰箱、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案 |
 | `src/kept.js` `src/maths.js` | 瀏覽器記住的東西；到處都用的小計算 |
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
 | `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
 | `src/room/` `src/daisy/` `src/meta/` `src/game/` `src/bedroom/` | 五個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室、Wander） |
 | `src/colours.js` | 屋子的顏色 |
-| `src/kitchen/` `src/festive/` `src/lamps/` `src/bath/` `src/sky/` | 廚房、平時和聖誕的樣子、開關燈、浴缸、時間和天氣 |
+| `src/kitchen/` `src/festive/` `src/lamps/` `src/bath/` `src/hearth/` `src/sky/` | 廚房、平時和聖誕的樣子、開關燈、浴室的水、壁爐的火、時間和天氣 |
 | `src/maker/` `src/bases/` | 捏角色、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
+| `src/desk/` | 桌面上的 Daisy，只有 Windows 程式有 |
 | `src/talk/` | 對話：前綴決定誰在說、頭上的泡泡、說過的話 |
 | `src/guest/` | 玩家上傳自己的模型 |
 | `src/finish/` | 頭髮、皮膚、布料的質感 |
@@ -69,7 +70,7 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
 
 - **A character is a folder** with `person.js` (who they are: height, eyes, place or room, habits, how to load them), `measures.js` (what their model measures and is made of), the figure itself (`wander.js`, `lotus.js`, `daisy.js`, `metachan.js`) and `home.js` (only what differs from `src/people/home.js`). `src/people/all.js` lists them. What is shared asks `person.js` and never asks for a name.
 - **A figure needs no house.** `person.make(ground, calm, { shape })` gives a body with `update(dt, who, drive)`, `sit(seat)`, `stand()`, `place(x, y, z, facing)` and `wear(outfit)`; `ground(x, z, y)` is the height of the floor. `src/people/body.js` is that body, `figure.js` builds it from a model, `look.js` turns the head and blinks. Another page can use them without the rest.
-- **A thing that can be used is a file in `src/things/`**: `near(who)`, `text`, `icon`, `use`, `spots`, explained at the top of `things.js`. The key F, the button and the pointer all follow from it. It is told who uses it, and never asks for the player.
+- **A thing that can be used is a file in `src/things/`**: `near(who)`, `text`, `icon`, `use`, `spots`, explained at the top of `things.js`. The key F, the button and the pointer all follow from it. It is told who uses it, and never asks for the player. With `hand(it)` a hand goes there first and `use` comes at the touch (`touch.js`, the gesture `reach` in `src/life/acts.js`); `sound` names a small sound of `src/small-sounds.js`, which are worked out instead of recorded.
 - **F does whatever is in front of you.** `src/use.js` asks the things, the seats and the people what is within reach and picks the one you face. Something new to use hands it a list with `use.add()`.
 - **Every key is written once**, in `src/keys.js`; the game, the guide and the small key signs read it there (`node tests/keys.mjs`).
 - **A room with looks is a folder** with a `styles.js`, listed in `src/rooms.js`; `src/looks.js` has what they share.
@@ -114,10 +115,13 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
 - `src/lids.js` is how a face blinks: only the part round the eyes of `shut.webp` is laid over `face.webp`. After changing one of the two, run `python3 tools/lids.py` and copy its lines there.
 - `src/mirror.js` makes the mirrors reflect: on the wardrobe in the dressing room, in both bathrooms upstairs and in the toilet. The house is drawn a second time from behind the glass, for one mirror at a time and only while it is close, in view and not behind a wall. The picture is only as large as the glass looks on the screen, smaller on medium and on phones. A mirror further away, and every mirror on low, shows a still picture of the empty room instead, taken once from all sides when the mirror is first seen; after something that changes how the house looks, call `mirrors.forget()`. To hang another, add a line to `mirrors` in `src/layout.js` (no new bake). What is only drawn while it is in the picture must also ask `glass.sees(ball)`, and draw a frame with `draw()` in `src/main.js`. Test: `node tests/mirror.mjs`.
 - `src/kept.js` is the only door to what the browser remembers, with a list of every name in use. **Never rename one**: players would lose what they kept. `src/save.js` and `src/spot.js` use it for your last spot and view.
-- `src/lamps/` switches the lamps: stand beside a lamp or a switch on the wall and press E, or tap the button. What you switched off stays off next time; 選單 > 房間 > 燈和裝飾 > 全部開燈 or 全部關燈 turns all on or off. Which lamps go together is the list `switches` in `src/layout.js`: give a lamp `s: 'name'` there, add a line `{ s: 'name', zh: '…' }` (with `plates` for a switch on the wall), its English in `src/words/en.js`, and run `npm run bake`. The lamps in a bedroom belong to its look and go on and off together.
+- `src/lamps/` switches the lamps: stand at a switch on the wall or beside a lamp with a chain and press F, or tap the button. What hangs from the ceiling has its switch by the door (`plates`, and `roomPlates` for the bedrooms). What you switched off stays off next time; 選單 > 房間 > 燈和裝飾 > 全部開燈 or 全部關燈 turns all on or off. Which lamps go together is the list `switches` in `src/layout.js`: give a lamp `s: 'name'` there, add a line `{ s: 'name', zh: '…' }` (with `plates` for a switch on the wall), its English in `src/words/en.js`, and run `npm run bake`. The lamps in a bedroom belong to its look and go on and off together.
   - Light adds up. The bake keeps what each switch gives to every point (`*-light.js` in `src/lamps/`), and `mix.js` adds up those that are on. That happens once, when you switch, so it costs nothing while you walk about. These files (about 1.5 MB on the wire) load after the house has opened.
   - `dusk` in `mix.js` keeps a little grey light in a dark room, as eyes do. Change `EYES` and `LEAST` to make dark rooms darker or lighter, then run `npm run bake`. What it adds must not grow with the light that is gone, or a lamp that is off still shows on the wall; `tests/dusk.mjs` checks every lamp and every look.
-- `src/bath/` is the bathtubs. `tub.js` makes the hollow shape and the tap from a `tub` line in `furniture` (`src/layout.js`; `tap` is the end the tap is on, and a line in `seats` with `tub: '<id>'` is where you sit). `water.js` draws the water: E beside the tub, or in it, runs it in or lets it out, and it is remembered. Nothing flows; waves, rings and the bright net on the bottom are sums in the shader, the reflection is a picture of the empty room taken once. For another colour change `tint` in `water.js`, for more or less steam `amount`, for the height of the water `SPACE`. Hair, ribbons and wings stay inside the tub through `basinOf`.
+- `src/moving.js` moves pieces of the house: what a shape file draws inside `s.moving(id, hinge, fn)` keeps its baked light and can turn, shift or be put away.
+- `src/hearth/hearth.js` is the fire: `level` follows how much wood is left and drives the flames, the baked firelight (`clock.flicker`), the light on people (`flame.p`) and the sound.
+- `src/bath/toilet.js` and `basin.js` are the toilets and washbasins as shapes, `toilets.js` and `taps.js` what they do.
+- `src/bath/` has the bathtubs too. `tub.js` makes the hollow shape and the tap from a `tub` line in `furniture` (`src/layout.js`; `tap` is the end the tap is on, and a line in `seats` with `tub: '<id>'` is where you sit). `water.js` draws the water: F beside the tub, or in it, puts the plug in and opens the tap, shuts it, or pulls the plug, and it is remembered. Nothing flows; waves, rings and the bright net on the bottom are sums in the shader, the reflection is a picture of the empty room taken once. For another colour change `tint` in `water.js`, for more or less steam `amount`, for the height of the water `SPACE`. Hair, ribbons and wings stay inside the tub through `basinOf`.
 - `src/layers.js` keeps surfaces from flickering. Where two lie in one plane (snow on a rail, a rug or a second floor on a floor, a board on a wall), the graphics chip can't tell which is in front. `tools/layers.mjs` finds every such place and gives the one on top a layer, and it is drawn 1 mm further out for each. Nothing moves, so the baked light stays right.
   - After changing shapes run `node tools/layers.mjs` (5 seconds; also part of `npm run bake`). `node tools/layers.mjs list` shows all the places. `RANK` in that file says which material wins.
   - `tests/layers.mjs` fails when two surfaces are left without an order. Small things from `props()` have no layers: give them a gap of 1 mm.
@@ -161,7 +165,7 @@ Run it with `npm start` and open http://localhost:8080. Check it with `npm test`
 
 ### The television in the lounge
 
-E near the television, or from a seat that faces it, goes round: game, film, off. 選單 > 房間 has the same choice, and 我的影片 to pick a video from your own device.
+F near the television, or from a seat that faces it, goes round: game, film, off. 選單 > 房間 has the same choice, and 我的影片 to pick a video from your own device.
 
 - `tv.js` keeps what is on and shows it (`show()` makes the screen and its light in the room). Your own video is opened in the browser only: it is never sent or kept, and has to be picked again after a reload. It waits when you are more than 11 m away or upstairs. What plays is what the browser can: MP4 and WebM usually.
 - The screen over the floor sofa (`OVER` in `lounge.js`) shows the same picture for whoever lies on their back, and the menu turns it off (頭頂銀幕). It is a `second()` of the first screen. `above` on a seat says what to look at there.
@@ -322,5 +326,6 @@ The website, the APK and the EXE share one version number: `version` in `package
 - `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
 - `apps/windows/` is one exe for 64-bit Windows 10 and 11, around the WebView2 that comes with Windows. Choices are in `%LOCALAPPDATA%\Wonderland`, stored under `wonderland.example`: never change it. F11 is full screen. The exe has no paid certificate, so Windows warns the first time someone opens a downloaded copy.
 - The website, the APK and the EXE each keep their own looks, clothes and models.
+- **Daisy on the desktop** (Windows only): 選單 > 角色 > 大家的日常 > 把 Daisy 放到桌面. She stands, walks, sits and dozes on the taskbar, waves when clicked, can be dragged, and hides from a full screen. The house may be closed meanwhile; a right click sends her home. `src/desk/mind.js` decides what she does (no drawing, no window, so `tests/desk.mjs` lets six hours go by), `src/desk/pet.js` draws her on a page nobody sees, `apps/windows/Pet.cs` copies the picture into a window with its own opacity for every pixel, and Windows sends the mouse through where nothing is drawn. `src/desk/send.js` is the switch in the menu, `apps/windows/Shell.cs` keeps the app running while either is there. `apps/windows/pet.ps1` tries all of it with a real mouse on Windows, in the `apps` workflow. Someone else can come out by adding them to `ABLE` in `send.js`; nobody but Daisy has been tried in the window.
 - New kinds of files in the house need a line in the type lists of `HouseActivity.java` and `Program.cs`.
 - The `apps` workflow tries both on an Android emulator and on Windows when something in `apps/` changes, and any commit by hand (its `commit` field). It publishes nothing.

@@ -1,20 +1,26 @@
-// 開關燈：走近按 E，並記住哪些關了。
+// 開關燈：在門邊的燈掣或燈的拉鏈前按 F，並記住哪些關了。
 // Switches the lamps: the light in the room, the bulbs, and what falls on the people in it.
 // Which lamps belong together is in src/layout.js (switches). A bedroom's own lamps go on and off together, as `look:<room>`.
-import { switches, lamps as fixtures, FLOOR_Y } from '../layout.js';
+import { switches, roomPlates, lamps as fixtures, FLOOR_Y } from '../layout.js';
+import { chainOf } from './chain.js';
 import { roomAt } from '../world.js';
 import { turn } from '../turns.js';
 import { readData, write } from '../kept.js';
 
-const REACH = 1.15, known = new Set(switches.map(s => s.s)), LOOK = 'look:';
+const REACH = 1.15, known = new Set(switches.map(s => s.s)), candles = new Set(switches.filter(s => s.candles).map(s => s.s)), LOOK = 'look:';
 export function recall(store) { const list = readData('lamps-off', store); return new Set(Array.isArray(list) ? list.filter(s => known.has(s) || /^look:\w+$/.test(s)) : []); }
 const keep = off => write('lamps-off', [...off]);
 
-// Where each switch can be reached from: { s, zh, room, points: [[x, y, z]] }, y in the house.
+// Where one stands at a plate on the wall, y of the floor, and where the hand goes.
+const atPlate = ([x, y, z, side]) => ({ p: [x + ({ e: 0.1, w: -0.1 }[side] ?? 0), y > 3 ? 3 : 0, z + ({ s: 0.1, n: -0.1 }[side] ?? 0)], hand: [x + ({ e: 0.03, w: -0.03 }[side] ?? 0), y, z + ({ s: 0.03, n: -0.03 }[side] ?? 0)], how: 'plate' });
+// The lamps one can switch at the lamp itself.
+const atLamp = (l, f = l.f) => { const hand = chainOf({ ...l, f }); return hand ? [{ p: [l.at[0], FLOOR_Y[f], l.at[2]], hand, how: l.k === 'floor' || l.k === 'table' ? 'chain' : 'touch' }] : []; };
+
+// Where each switch can be reached from: { s, zh, points: [{ p: [x, y, z], room, hand, how }] }. p is on the floor. hand: what the hand touches. how: 'plate', 'chain' or 'touch'.
 export function places() {
-  return switches.map(({ s, zh, plates = [] }) => {
-    const mine = fixtures.filter(l => l.s === s && l.k !== 'none'), spot = l => [l.at[0], FLOOR_Y[l.f], l.at[2]];
-    return { s, zh, points: [...mine.map(spot), ...plates.map(([x, y, z, side]) => [x + ({ e: 0.1, w: -0.1 }[side] ?? 0), y > 3 ? 3 : 0, z + ({ s: 0.1, n: -0.1 }[side] ?? 0)])].map(p => ({ p, room: roomAt(p[0], p[1] + 1, p[2]).id })) };
+  return switches.filter(s => !s.candles).map(({ s, zh, plates = [] }) => {
+    const mine = fixtures.filter(l => l.s === s && l.k !== 'none').flatMap(l => atLamp(l));
+    return { s, zh, points: [...mine, ...plates.map(atPlate)].map(o => ({ ...o, room: roomAt(o.p[0], o.p[1] + 1, o.p[2]).id })) };
   });
 }
 
@@ -36,23 +42,22 @@ export function createLamps({ parts, sources, rooms, bulbs, changed }) {
     } catch (e) { console.warn('The lamp did not switch:', e); } finally { busy = false; }
   };
   return {
-    load, set, on: s => !off.has(s), get anyOff() { return off.size > 0; }, get anyOn() { return known.size + rooms.length > off.size; },
+    load, set, on: s => !off.has(s), get anyOff() { return [...off].some(s => !candles.has(s)); }, get anyOn() { return known.size + rooms.length > off.size + [...candles].filter(s => !off.has(s)).length; },
     async start() { if ([...off].some(s => known.has(s))) await load().then(show, e => console.warn(e)); },
-    // Every lamp in the house at once. The fire goes on burning.
-    async all(on = true) {
+    // Every lamp in the house at once. The fire goes on burning, and the candles too, unless too says that these are meant as well.
+    async all(on = true, too = false) {
       if (busy) return; busy = true;
       try {
         await load(); await Promise.all(rooms.map(async r => { if (off.has(LOOK + r.id) === on) await r.room.lamps(on); }));
-        off.clear(); if (!on) for (const s of [...known, ...rooms.map(r => LOOK + r.id)]) off.add(s);
+        for (const s of [...off]) if (too || !candles.has(s)) off.delete(s); if (!on) for (const s of [...known].filter(s => !candles.has(s)).concat(rooms.map(r => LOOK + r.id))) off.add(s);
         show(); keep(off); changed?.();
       } catch (e) { console.warn('The lamps did not switch:', e); } finally { busy = false; }
     },
-    // All within reach of whoever stands at p, in the room they are in: [{ s, zh, at }].
+    // All within reach of whoever stands at p, in the room they are in: [{ s, zh, at, hand, how }].
     reach(p) {
-      const here = roomAt(p.x, p.y + 0.5, p.z).id, hits = [], look = (x, y, z, room, s, zh) => { if (room === here && Math.hypot(p.x - x, p.z - z) < REACH && Math.abs(p.y - y) < 0.7) hits.push({ s, zh, at: [x, y, z] }); };
-      for (const { s, zh, points } of spots) for (const { p: [x, y, z], room } of points) look(x, y, z, room, s, zh);
-      for (const r of rooms) { const l = r.room.look.lamps, seen = l.filter(v => v.k !== 'none' || v.near);   // near: you can switch them there, though nothing hangs there
-        for (const v of seen.length ? seen : l) look(v.at[0], FLOOR_Y[r.room.look.floor ?? 1], v.at[2], r.id, LOOK + r.id, '房間的燈'); }
+      const here = roomAt(p.x, p.y + 0.5, p.z).id, hits = [], look = ({ p: at, hand, how }, room, s, zh) => { const [x, y, z] = at; if (room === here && Math.hypot(p.x - x, p.z - z) < REACH && Math.abs(p.y - y) < 0.7) hits.push({ s, zh, at, hand, how }); };
+      for (const { s, zh, points } of spots) for (const o of points) look(o, o.room, s, zh);
+      for (const r of rooms) if (r.id === here) for (const o of [atPlate(roomPlates[r.id]), ...r.room.look.lamps.flatMap(l => atLamp(l, r.room.look.floor ?? 1))]) look(o, r.id, LOOK + r.id, '房間的燈');
       return hits;
     },
   };

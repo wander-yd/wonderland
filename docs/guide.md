@@ -112,11 +112,15 @@ flowchart LR
 
 `src/layout.js` 的 `lamps` 是公用空間的燈，`p` 是亮度，`k` 是燈的樣子。壁爐是 `fire`。`s` 是這盞燈歸哪個開關管，開關的清單是同一個檔案裏的 `switches`。五個可換佈置的房間，燈寫在各自的佈置檔裏。
 
-`src/lamps/` 讓你在屋子裏開關燈。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 和 `LEAST` 決定，改了也要烘焙。
+`src/lamps/` 讓你在屋子裏開關燈：天花板的燈用門邊牆上的開關（`switches` 的 `plates`，寫着牆上的位置），立燈和桌燈拉鏈子（位置在 `chain.js`）。蠟燭也是 `switches` 裏的一行，用 `candles` 寫位置，走過去點或吹。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 和 `LEAST` 決定，改了也要烘焙。
 
 `src/sky/` 是時間和天氣。所有數字都在 `times.js`：天空、太陽、霧、樹和雪花的顏色，雪有多大，風有多響。改完重新整理就看得到，不用烘焙。黃昏加小雪是原本的樣子；換成別的時間時，才會載入「每個角落照得到多少天光」的檔案（`light/`，由 `tools/day.mjs` 產生，`npm run bake` 會一起做）。
 
-`src/bath/` 是浴缸。`tub.js` 做挖空的缸和水龍頭，`water.js` 畫水面、水底的光紋和蒸氣。水沒有真的流動，波紋都是用算式畫的，所以不用怎麼花力氣。改水的顏色和快慢不用烘焙，改缸的大小或位置要。跳進浴缸就會站在缸底：`src/world.js` 給浴缸一個 `hollow`，說人可以站在哪裏、缸底多高。
+`src/bath/` 是浴缸。`tub.js` 做挖空的缸和水龍頭，`water.js` 畫水面、水底的光紋和蒸氣。水沒有真的流動，波紋都是用算式畫的，所以不用怎麼花力氣。浴缸的塞子掛在水龍頭旁的鏈子上：拔掉才流走，塞上才裝得滿。`toilet.js`、`basin.js` 是馬桶和洗手盆的形狀，`toilets.js`、`taps.js` 是它們會做的事；`loft.js` 把一圈圈輪廓連成光滑的瓷器。改水的顏色和快慢不用烘焙，改缸、馬桶、洗手盆的形狀或位置要。跳進浴缸就會站在缸底：`src/world.js` 給浴缸一個 `hollow`，說人可以站在哪裏、缸底多高。
+
+`src/hearth/hearth.js` 是壁爐的火：點火、滅火、加柴，柴慢慢燒成炭。火光烘焙時是單獨的一份，所以只要調大調小，不用重算。
+
+`src/moving.js` 讓屋子的零件會動（馬桶蓋、水龍頭把手、塞子）。在形狀檔裏用 `s.moving(名字, 轉軸, () => { … })` 包起來畫，之後 `moving.go(名字, { turn: [x, y, z] }, 秒)` 就會轉。它的光和屋子一起算好。
 
 `src/layers.js` 防止**閃爍**。兩個面貼在同一個平面上時（欄杆上的雪、地板上的地毯），顯示卡分不出誰在前面，畫面就會閃。`tools/layers.mjs` 會找出全屋所有這種地方，決定誰在上面，每一層畫的時候往外 1 毫米。東西沒有真的移動，所以燈光不用重算。改了形狀之後跑 `node tools/layers.mjs`（5 秒，`npm run bake` 也會跑）。想看有哪些地方，跑 `node tools/layers.mjs list`。誰贏由那個檔案的 `RANK` 決定，越後面越上面。
 
@@ -164,7 +168,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 沒寫前綴，就接著上一位說話（選單 > 角色 > 對話 可以改成你扮演的那位）。開頭打 `\`，這一句算你扮演的那位說的；打兩個 `\\`，之後也不再接著上一位。
   - 每位角色一開始的前綴是 `person.js` 的 `says`。說過的話只存在瀏覽器裏，名字是 `chat-lines`。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
-- `src/things/` 是可以用的東西：電視、冰箱、衣櫃、浴缸、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
+- `src/things/` 是可以用的東西：電視、冰箱、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -324,6 +328,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
 - 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
+- `src/desk/` 是桌面上的 Daisy，只有 Windows 程式有。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關。真正的視窗在 `apps/windows/Pet.cs`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 
 這裏沒有接 AI，都是簡單的規則。
@@ -340,6 +345,8 @@ export default ({ fridge }) => {
 ```
 
 `near` 說手碰得到什麼、在哪裏（`at`），F 鍵靠它知道你面向哪一樣。括號裏的 `body` 和 `rest` 是正在用的那個人，不一定是你，這樣以後大家也能用。`text` 是按鈕上的字，`use` 是按了之後做什麼，`spots` 是滑鼠可以點的範圍。寫好後在 `src/things/all.js` 加一行，F 鍵、右下角的按鈕和滑鼠就都有了。
+
+想要手先伸過去，再加兩行：`hand` 是手碰哪一點（世界座標，也可以給幾點，一點接一點），`sound` 是碰到時的聲音，名字在 `src/small-sounds.js`。`use` 會等手碰到才跑。走開或馬上用別的東西，會立刻做完。伸手的動作本身是 `src/life/acts.js` 的 `reach`，換成別的動作不用改任何一樣東西。`reset` 是「全部放回原位」時要做的事。
 
 ## 選單和文字
 
@@ -391,6 +398,14 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 跟著時鐘時，幾點是什麼時間 | `src/sky/times.js` | `HOURS` | |
 | 太陽從哪裏照進來 | `src/sky/sun.js` | `SUNS` | 要 |
 | 浴缸放水、放掉要幾秒 | `src/bath/water.js` | `FILL` 和 `DRAIN` | |
+| 馬桶沖水幾秒 | `src/bath/toilets.js` | `FLUSH` 和 `REFILL` | |
+| 沒人的水龍頭多久自己關 | `src/bath/taps.js` | `FORGOT` | |
+| 一爐柴燒幾分鐘、剩炭時多亮 | `src/hearth/hearth.js` | `BURN`、`LOG`、`EMBERS` | |
+| 火焰的大小和位置 | `src/draw.js` | `drawFire` 裏的清單 | |
+| 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
+| 開關、沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
+| 門邊開關的位置 | `src/layout.js` | `switches` 的 `plates`、`roomPlates` | 要 |
+| 馬桶、洗手盆的樣子 | `src/bath/toilet.js`、`basin.js` | 各圈輪廓的數字 | 要 |
 | 浴缸水的顏色 | `src/bath/water.js` | `vec3(0.11, 0.42, 0.90)` | |
 | 浴缸的位置和大小 | `src/layout.js` | `furniture` 裏的 `tub`，還有 `tub:` 的座位 | 要 |
 | 兩種材料貼在一起時誰在上面 | `tools/layers.mjs` | `RANK` | 跑 `node tools/layers.mjs` |
@@ -434,6 +449,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 可選的衣服顏色 | `src/wardrobe/paint-page.js` | `CLOTHS` | 名字要在 `src/words/en.js` 加英文 |
 | 衣服的花紋 | `src/wardrobe/prints.js` | `PRINTS`，一行一種，`size` 是花紋多大（公尺） | 名字要在 `src/words/en.js` 加英文 |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
+| 桌面上的角色走多快、每件事做多久、多久畫一張 | `src/desk/mind.js` | `PACE`、`STAY`、`SMALL`、`WAIT` | |
+| 桌面上的角色多大 | `apps/windows/Pet.cs` | `Metre` | 要重新做 EXE |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 手勢多常左右對調、說話停多久 | `src/life/acts.js` | `FLIP`、`PAUSE` | |
 | 摸下巴時手肘和手掌的位置 | `src/people/gesture.js` | `OUT`、`TILT` | 改完跑 `node tests/gestures.mjs` |
@@ -442,7 +459,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 按鈕和文字的英文 | `src/words/en.js` | | |
 | 操作說明 | `src/guide.js` | `FIRST`、`GROUPS`、`PAGES` | |
 | 多遠可以點到東西 | `src/reach.js` | `REACH` | |
-| 電視、冰箱、衣櫃、浴缸、燈的按鈕寫什麼 | `src/things/` 裏那樣東西 | `text` | |
+| 電視、冰箱、馬桶、壁爐這些東西的按鈕寫什麼 | `src/things/` 裏那樣東西 | `text` | |
 | 提示的字留多久 | `src/prompts.js` | `NAMED` | |
 | 按鈕顏色、字型、版面 | `index.html` | 開頭的 `:root` 和 `<style>` | |
 | 第一次來的音量 | `src/sound.js` | `usual` | |
@@ -565,6 +582,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `contact` | 站在樓梯上腿有沒有彎，身體有沒有進到東西裏，頭有沒有靠到，手有沒有碰到拿着的東西 |
 | `pose` `life` | 姿勢、日常 |
 | `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
+| `things` | 水龍頭、馬桶、浴缸、壁爐、蠟燭照順序用一遍，手碰到才發生，每個聲音都有 |
 | `guest` | 上傳的模型 |
 | `plugin` `kept` `maths` | 角色不靠屋子也能載入、記住的東西各有一個主人、小計算只有一份 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
