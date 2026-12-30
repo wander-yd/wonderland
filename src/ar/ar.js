@@ -75,7 +75,7 @@ function draw(time, frame) {
 async function start() {
   $('go').hidden = true; tell('');
   let s; try { s = await xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'dom-overlay'], optionalFeatures: ['anchors'], domOverlay: { root: $('ui') } }); } catch (e) {
-    $('go').hidden = false; return tell('AR 沒有打開。看看 Chrome 能不能用鏡頭（網址左邊的圖示 > 權限），還有 Play 商店裡「Google Play Services for AR」是不是最新的，再按一次。\n（{why}）', { why: `${e.name} ${e.message}` });
+    $('go').hidden = false; return tell('AR 沒有打開。看看 Chrome 能不能用鏡頭（網址左邊的圖示 > 權限），還有 Play 商店裡「Google Play Services for AR」是不是最新的，再按一次。（{why}）', { why: `${e.name} ${e.message}` });
   }
   session = s; last = spent = frames = 0; her.group.visible = false; Object.assign(place, { hits: null, hit: null, anchor: null, at: null, turn: null, come: 0 });
   s.addEventListener('select', () => { place.tapped = place.aiming; });
