@@ -19,6 +19,14 @@ adb install "$1"; adb shell appops set $app SYSTEM_ALERT_WINDOW allow; adb shell
 press daisy; until_ 'Daisy is out' 90 big daisy; adb forward tcp:9444 "localabstract:webview_devtools_remote_$(adb shell pidof $app | tr -d '\r')"
 adb shell input keyevent HOME; sleep 4; read -r l t r b <<< "$(frame daisy)"; echo "Daisy at $l,$t to $r,$b; $(adb shell wm size)"; picture phone "$2"
 adb shell input tap $(((l + r) / 2)) $(((t + b) / 2 + 40)); sleep 1; picture phone-wave "$2"; [ "$(ask daisy 'desk.mind.doing')" = stand ] && ok 'a tap reaches her' || fault 'a tap does not reach her'
+# What Android and the page know about her, for when a picture shows nothing.
+why() {
+  adb shell dumpsys window windows | tr -d '\r' | grep -A40 "Window #.*Wonderland $1}" | grep -vE "^ *(m?Insets|mConfig|mFull|mLast)" | head -40 | cut -c1-300
+  adb shell dumpsys SurfaceFlinger --list | grep -i "wonderland $1" ; ask "$1" 'JSON.stringify([document.visibilityState, devicePixelRatio, innerWidth, innerHeight, document.querySelector("canvas").getBoundingClientRect(), document.querySelector("canvas").width])'
+  echo "PICTURE page-$1 $(ask "$1" 'const c = document.querySelector("canvas"), k = document.createElement("canvas"); k.width = c.width / 2; k.height = c.height / 2; const g = k.getContext("2d"); g.fillStyle = "#9ab"; g.fillRect(0, 0, 999, 999); g.drawImage(c, 0, 0, k.width, k.height); k.toDataURL("image/jpeg").split(",")[1]')"
+  adb logcat -d | grep -iE "chromium|cr_|DeskPet|WindowManager.*wonderland|OpenGLRenderer|HWUI" | grep "$(adb shell pidof $app | tr -d '\r')" | tail -25 | cut -c1-260
+}
+why daisy; sleep 8; picture phone-later "$2"
 # Dragged up, then let go.
 sleep 4; read -r l t r b <<< "$(frame daisy)"; x=$(((l + r) / 2)); y=$(((t + b) / 2)); adb shell input motionevent DOWN $x $y; for i in 1 2 3 4 5 6; do adb shell input motionevent MOVE $((x - 30 * i)) $((y - 100 * i)); done; sleep 1; read -r l2 t2 r2 b2 <<< "$(frame daisy)"; picture phone-held "$2"; echo "dragged by $((l2 - l)),$((b2 - b))"
 [ $((b - b2)) -gt 500 ] && ok 'she follows the finger' || fault 'she does not follow the finger'; adb shell input motionevent UP $((x - 180)) $((y - 600))
