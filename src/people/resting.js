@@ -17,9 +17,9 @@ export const FROM = -1.4, STEP = 0.03, LONG = 80;      // the heights: so many, 
 // How the upper body bends at rest, in degrees from upright, as src/people/motion.js does it: hips, spine, chest, neck, head, each over the one before.
 const bends = (lie, lean) => lie ? [-87.3, 0, 4, 7, 10.5] : [-6 - 0.92 * lean, 5 + 0.03 * lean, 2.5 + 0.05 * lean, 0.32 * lean - 1, 0.38 * lean + 1.5];
 
-// Where the pillow is: the first thing that stands out, seen from the head end, up to where it goes down to the mattress. A folded blanket further down is none. Nothing if all of it is level.
+// Where the pillow is: the first thing that stands out, seen from the head end, up to where it goes down to the mattress. A folded blanket further down is none, nor is a headboard or a ledge behind it. Nothing if all of it is level.
 export function pillowOf(under, seat) {
-  const n = u => Math.round((u - FROM) / STEP), from = under.findIndex((h, i) => i > n(-0.5) && Math.abs(h - seat.h) < 0.25), bed = [...under.slice(n(0.5), n(0.95))].sort((a, b) => a - b)[7]; if (from < 0) return null;
+  const n = u => Math.round((u - FROM) / STEP), board = under.findLastIndex((h, i) => i < n(0) && h > seat.h + 0.36), from = under.findIndex((h, i) => i > Math.max(n(-0.5), board) && Math.abs(h - seat.h) < 0.25), bed = [...under.slice(n(0.5), n(0.95))].sort((a, b) => a - b)[7]; if (from < 0) return null;
   let top = -9, first = from; for (let i = from; i < n(0.6); i++) {
     if (under[i] < top - 0.05) { if (under[i] < bed + 0.05) { while (under[first] < Math.min(top, bed + 0.1) - 0.05) first++; return [FROM + first * STEP, FROM + (i - 1) * STEP]; } top = under[i]; } top = Math.max(top, under[i]);      // a second pillow lower down belongs to it
   }
