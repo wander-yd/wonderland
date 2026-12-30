@@ -96,6 +96,7 @@ import { createYourLight } from './your-light.js';
 import { createGrounded } from './grounded.js';
 import { createTracks } from './tracks.js';
 import { createSnow } from './snow/snow.js';
+import { createWeathered } from './weathered.js';
 import { getReady, bringIn } from './ready.js';
 import { news } from './news.js';
 import { reopen } from './picture.js';
@@ -169,6 +170,7 @@ const baths = createBaths({ scene, renderer, moving, lit, heard }), taps = creat
 const repaint = () => { mirrors.forget(); baths.forget(); taps.forget(); toilets.forget(); stove.forget(); };           // the house looks different now
 const cupboards = createOpening({ list: house.kitchen.fixed.opens, moving, prepare: nooks.prepare, heard }), stove = createStove({ scene, moving, lit, heard, stands: () => kitchen.meshes.small.visible });
 const hearth = createHearth({ scene, flames, heard, changed: repaint });
+const weathered = createWeathered(baths, { get shown() { return sky.shown; } }, hearth);
 const sky = createSky({ scene, forest, trees, wish: { time: wish.get('time'), weather: wish.get('weather') }, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, changed: repaint, loud: v => sound?.blow(v),
   dim: k => { for (const r of rooms) r.room.daylight(k); const g = drawn.group.children.find(m => m.name === 'glass'); g.material.userData.full ??= g.material.color.clone(); g.material.color.copy(g.material.userData.full).multiplyScalar(k < 0.2 ? 0.3 : 1); } });
 sky.dress(drawn.group, 'house', 'house'); festive.daylit(sky.dress); for (const [part, group] of Object.entries(kitchen.daylit)) sky.dress(group, 'kitchen', part);
@@ -305,7 +307,7 @@ function step(dt) {
   cast.update(dt, { who: life.eyes, seen: shown, felt: light.felt, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
-  camera.skull = first ? skull(cast.now.here, player) : null; snow.after(dt, sky.fallen); grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
+  camera.skull = first ? skull(cast.now.here, player) : null; snow.after(dt, sky.fallen); weathered.update(dt, cast.list().map(p => p.here?.her).filter(Boolean)); grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
   clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); stove.step(dt, spot); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]); covers.update(dt, player, inBed());
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !observe.on && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
