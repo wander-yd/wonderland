@@ -2,7 +2,7 @@
 // Where everybody is in this house, for how wet and how snowed on they get (src/people/soak.js).
 //
 //   sky.shown: the weather of the moment, hearth.level: how high the fire burns, 0 to 1
-//   const weathered = createWeathered(baths, sky, hearth);  weathered.update(dt, figures)     figures: everyone, whether they are in the picture or not
+//   const weathered = createWeathered(baths, sky, hearth);  weathered.update(dt, figures)     figures: everyone, whether they are in the picture or not: { group, soak }
 import { fire } from './layout.js';
 import { roomAt } from './world.js';
 import { basinOf } from './bath/tub.js';
