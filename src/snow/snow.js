@@ -1,4 +1,4 @@
-// 玩雪：捏雪球、抱起來、推着滾大、疊成雪人、裝扮、丟出去。手放哪裏、什麼時候蹲下，都在這裏。
+// 玩雪：捏雪球、抱起來、推着滾大、疊成雪人、裝扮、丟出去。鏟子和雪屋在 shovel.js。手放哪裏、什麼時候蹲下，都在這裏。
 // Playing in the snow: what you do with the balls of src/snow/balls.js, where your hands and your knees go meanwhile, and what is drawn and heard.
 // The ball leads and the hands follow it, so the same movement fits every size of ball and of person. Who has no arms (Lumo, some guests) carries it floating in front.
 //
