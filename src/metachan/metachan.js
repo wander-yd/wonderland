@@ -57,7 +57,7 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   let time = 0; const spot = { y: 0, z: 0, wide: 0 };
   her.early = dt => { const { seat, share } = her; time += dt; bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? glide(share) : 0, seat?.basin ? glide(share) : 0); };
   her.cloth = dt => {
-    const { seat, share } = her, up = s => clamp(raised(bones, s) / (76 * D), 0, 1), free = motion.free && !seat, bent = free ? glide(clamp((Math.min(up('L'), up('R')) - 0.15) / 0.85, 0, 1)) : up('L'), sat = seat && seat.pose !== 'lie';
+    const { seat, share } = her, up = s => clamp(raised(bones, s) / (76 * D), 0, 1), free = motion.free && !seat, bent = free ? glide(clamp((Math.min(up('L'), up('R')) - 0.15) / 0.85, 0, 1)) : seat && motion.clip?.running ? glide(clamp(((up('L') + up('R')) / 2 - 0.15) / 0.85, 0, 1)) : up('L'), sat = seat && seat.pose !== 'lie';
     if (seat) { const h = bones.hips.position; spot.y = seat.h - h.y + 0.006; spot.z = (seat.deep ?? 0.44) / 2 - h.z + 0.012; spot.wide = (seat.wide ?? 0.5) / 2; }
     if (closet.own) skirt.update(dt, sat || free ? bent : 0, her.level === 'high' ? calm : 0, sat && share > 0.85 ? spot : null, free ? 1 : seat ? 0 : motion.state.amp);
   };
