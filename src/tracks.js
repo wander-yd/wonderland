@@ -54,7 +54,7 @@ export function createTracks() {
       fallen.value = snow;
       for (const { motion } of people) {
         const feet = motion?.feet; if (!feet) continue; let up = was.get(motion); if (!up) was.set(motion, up = {});
-        for (const s in feet) { const F = feet[s], landed = up[s] && !F.air; up[s] = F.air; if (!landed || F.p.y > landY(F.p.x, F.p.z) + 0.03) continue; const [dx, dz] = turn(0, SOLE, F.yaw); press(F.p.x + dx, F.p.z + dz, F.yaw); }
+        for (const s in feet) { const { trod = 0, at } = feet[s], landed = up[s] !== undefined && trod !== up[s]; up[s] = trod; if (!landed || at.y > landY(at.x, at.z) + 0.03) continue; const [dx, dz] = turn(0, SOLE, at.yaw); press(at.x + dx, at.z + dz, at.yaw); }      // counted, not looked at: jumping in a run, a foot is down and up again within one picture
       }
     },
   };

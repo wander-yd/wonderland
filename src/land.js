@@ -2,13 +2,14 @@
 // How high the ground is outdoors, asked by everybody: feet, camera, trees, footprints, Lumo. Flat for now. No drawing here.
 //   shape.up          the hills themselves; whoever changes them does it before the house is built
 //   shape.top, shape.soft   for the trial of the new outdoors (src/outdoors/trial.js): the snow as it is drawn there, and how deep it is; null: as in house.js
+//   shape.wet         whether water stands or runs there; null: nowhere
 //   landY(x, z)        what feet stand on out there; the soft snow comes on top (snowY in house.js)
 //   lift(x, z)         how much higher that is than the ground round the house
 //   floorOf(x, y, z)   1 upstairs, 0 anywhere else: being high up counts only inside the house, not on a hill
 import { SIZE } from './layout.js';
 
 export const GROUND_Y = -0.12;                                       // round the house, a little under the floor
-export const shape = { up: () => 0, top: null, soft: null };                                // the hills: metres above the ground round the house at x, z
+export const shape = { up: () => 0, top: null, soft: null, wet: null };                                // the hills: metres above the ground round the house at x, z
 export const lift = (x, z) => shape.up(x, z);
 export const landY = (x, z) => GROUND_Y + shape.up(x, z);
 export const inHouse = (x, z) => x > 0 && x < SIZE.w && z > 0 && z < SIZE.d;

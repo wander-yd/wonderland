@@ -10,6 +10,6 @@ export default {
   habits: { sleep: 50, lie: 50, hover: 50, visit: 50, follow: 0 },
   // 可以改：對話時一開始的前綴，打在一句話前面就是這位在說。玩家在選單改過的優先。
   says: ['lu:', 'lumo:'],
-  measures: { finish: { body: 'velvet', gillAL: 'feather', gillAR: 'feather', gillBL: 'feather', gillBR: 'feather', gillCL: 'feather', gillCR: 'feather', gillDL: 'feather', gillDR: 'feather', padsflL: 'pad', padsflR: 'pad', padshlL: 'pad', padshlR: 'pad' } },
+  measures: { finish: { body: 'velvet', tufts: 'velvet', gillAL: 'feather', gillAR: 'feather', gillBL: 'feather', gillBR: 'feather', gillCL: 'feather', gillCR: 'feather', gillDL: 'feather', gillDR: 'feather', padsflL: 'pad', padsflR: 'pad', padshlL: 'pad', padshlR: 'pad' } },
   home: ({ scene, lens, tracer, world, also }) => import('./visit.js').then(m => m.createVisit(scene, lens, tracer, world, also)),
 };

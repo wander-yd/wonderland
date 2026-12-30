@@ -29,7 +29,7 @@ export function prepare(world) {
     const t = { x, z, h, turn, y: land.raw(x, z) }; (cells.get(key(x, z)) ?? cells.set(key(x, z), []).get(key(x, z))).push(t); (out > 13 ? far : trees).push(t);
   }
   for (const t of trees) t.y = land.y(t.x, t.z); world.leafy = trees.filter((_, i) => i % 5 < 2); world.trees = trees.filter((_, i) => i % 5 > 1); world.farTrees = far;
-  for (const t of trees) { const r = t.h * (world.leafy.includes(t) ? 0.05 : 0.13), b = { kind: 'hidden', x0: t.x - r, z0: t.z - r, x1: t.x + r, z1: t.z + r, y0: GROUND_Y + t.y, y1: 4 + t.y, yA: 4 + t.y, yB: 4 + t.y, solid: true, cam: false, alongX: true }; world.blocks.push(b); world.solids.push(b); }
+  for (const t of trees) { const r = t.h * (world.leafy.includes(t) ? 0.05 : 0.13), b = { kind: 'hidden', x0: t.x - r, z0: t.z - r, x1: t.x + r, z1: t.z + r, y0: GROUND_Y + t.y, y1: 4 + t.y, yA: 4 + t.y, yB: 4 + t.y, solid: true, cam: false, alongX: true, tree: !world.leafy.includes(t) }; world.blocks.push(b); world.solids.push(b); }
 }
 
 // Stones: a low one is a step, a high one stops you until you jump on it.
@@ -44,7 +44,7 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
   const land = laid, took = {}, timed = (name, f) => { const t = performance.now(), r = f(); took[name] = Math.round(performance.now() - t); return r; }, snow = drawn.group.children.find(m => m.name === 'snow'), ground = timed('ground', () => createGround({ land, trees: [...world.trees, ...world.leafy], sharp, old: snow }));
   // The old ground is the last part of the snow on the house: its triangles go.
   { const p = snow.geometry.attributes.position, idx = snow.geometry.index.array; let base = 0; while (!(p.getX(base) === -110 && p.getZ(base) === -110)) base++; snow.geometry.setIndex(Array.from(idx).filter((_, i) => idx[i - i % 3] < base)); }
-  shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft;
+  shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft; shape.wet = (x, z) => !!land.water(x, z);
   const water = timed('water', () => createWater({ land, scene, air: forest.air })), splash = createSplash({ scene }), rocks = timed('rocks', () => createRocks({ land, scene })), fall = createFall({ scene }), picture = landPicture(ground), plants = timed('plants', () => createPlants({ scene, land, ground, picture })), touch = createTouch(), wood = timed('wood', () => createWood({ scene, leafy: world.leafy, far: world.farTrees, pines: forest.group.children.filter(o => o.isInstancedMesh), cover: rocks.cover, fog: scene.fog })), leaves = createLeaves({ scene, leafy: world.leafy, water, picture });
   stones(world, rocks.list, ground);
   const parts = { ground: ground.group, water: water.mesh, splash: splash.group, rocks: rocks.group, fall: fall.group, plants: plants.group, wood: wood.group, leaves: leaves.group }, white = [snow, ...forest.group.children.filter(o => o.isMesh && !o.isInstancedMesh && o.material.isMeshBasicMaterial)]; scene.add(...Object.values(parts));
