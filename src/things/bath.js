@@ -1,14 +1,20 @@
-// 浴缸：放水、把水放掉。
-// The tubs. The water is in src/bath/water.js.
-import { spoutOf } from '../bath/tub.js';
+// 浴缸：開水、關水、拔塞子、塞住。
+// The tubs. F does what comes next: plug in and tap on, tap shut, plug out; the pointer picks the tap or the plug on its chain. The water is in src/bath/water.js.
 import { within, box, FAR } from '../reach.js';
 
-const tapOf = b => { const { at: [x, z] } = spoutOf(b.f); return [x, b.y + b.f.h + 0.08, z]; };
+const TEXT = { fill: '放水', shut: '關水', open: '開水', pull: '拔塞子', stop: '塞上塞子' };
 export default ({ baths }) => {
-  const mine = ({ body, rest }) => Math.abs(body.vy) > 0.5 || !!rest.seat && rest.share < 1 ? null : baths.near(body, rest.seat);
+  const mine = ({ body, rest }) => Math.abs(body.vy) > 0.5 || !!rest.seat && rest.share < 1 ? null : baths.near(body, rest.seat), one = (b, does) => ({ id: b.id, b, does });
+  // Filling an empty one takes two touches when the plug hangs over the rim: the plug first, then the tap.
+  const steps = ({ b, does }) => does === 'fill' ? b.in_ ? ['open'] : ['stop', 'open'] : [does];
   return {
-    id: 'bath', icon: 'water', text: b => b.want ? '把水放掉' : '放水', use: b => baths.toggle(b),
-    near(who) { const b = mine(who); return b ? [{ it: b, at: tapOf(b) }] : []; },
-    spots(who) { const own = mine(who), { body, rest } = who; return baths.list.filter(b => b === own || !rest.seat && Math.abs(body.y - b.y) < 0.3 && within(body, tapOf(b), FAR.lie)).map(b => ({ id: 'tap:' + b.id, it: b, box: box(tapOf(b), 0.12, 0.14) })); },
+    id: 'bath', icon: 'water', text: ({ does }) => TEXT[does], reset: () => baths.reset(),
+    use(it, who, k = 0) { const { b } = it; it.todo ??= steps(it); const does = it.todo[k]; if (does === 'open' || does === 'shut') baths.tap(b, does === 'open'); else if (does) baths.plug(b, does === 'stop'); },
+    hand: it => (it.todo = steps(it)).map(s => s === 'open' || s === 'shut' ? it.b.hand : it.b.chain), sound: (it, k) => ['open', 'shut'].includes(it.todo[k]) ? 'tap' : it.todo[k] === 'pull' ? 'plug' : 'chain',
+    near(who) { const b = mine(who); return b ? [{ it: one(b, baths.next(b)), at: b.hand }] : []; },
+    spots(who) {
+      const own = mine(who), { body, rest } = who;
+      return baths.list.filter(b => b === own || !rest.seat && Math.abs(body.y - b.y) < 0.3 && within(body, b.hand, FAR.lie)).flatMap(b => [{ id: 'tap:' + b.id, it: one(b, b.on ? 'shut' : !b.in_ && b.level < 0.02 ? 'fill' : 'open'), box: box(b.hand, 0.12, 0.14) }, { id: 'plug:' + b.id, it: one(b, b.in_ ? 'pull' : 'stop'), box: b.in_ && b.level < 0.02 ? box(b.drain, 0.06, 0.05) : box([b.chain[0], b.chain[1] - 0.02, b.chain[2]], 0.05, 0.06) }]);
+    },
   };
 };
