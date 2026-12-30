@@ -47,7 +47,7 @@ export function createMove({ bones, meshes, group }, calm = 1, random = Math.ran
     bones.neck.rotation.y += lookY * 0.4; bones.head.rotation.y += lookY * 0.6; bones.neck.rotation.x += lookX * 0.4; bones.head.rotation.x += lookX * 0.6; bones.head.rotation.z += tilt;
 
     // Gills: a slow wave, swept back by speed, and now and then a quick flick.
-    if ((nextFlick -= dt) < 0) { nextFlick = (me.asleep ? 9 : 4) + random() * 7; flick = 0; } flick += dt; swept += (fast - swept) * ease(2);
+    if (me.flick || (nextFlick -= dt) < 0) { nextFlick = (me.asleep ? 9 : 4) + random() * 7; flick = 0; } flick += dt; swept += (fast - swept) * ease(2);
     for (const [i, g] of [...'ABCD'].entries()) for (const [s, k] of [['L', 1], ['R', -1]]) {
       const f = Math.max(0, flick - i * 0.04), snap = f < 0.75 ? Math.sin(Math.min(1, f / 0.16) * Math.PI / 2) * (1 - smoothstep(0.16, 0.75, f)) : 0;
       const r = bones['gill' + g + s].rotation; r.x += Math.sin(t * 1.3 - i * 0.5) * 3.5 * D * calm; r.y += (Math.sin(t * 1.3 - i * 0.5 - 0.6) * 4.5 * calm + swept * 7 + snap * 20 * (0.5 + 0.5 * calm)) * D * k; r.z += (me.pose === 'curl' ? low * 16 : 0) * D * k;
