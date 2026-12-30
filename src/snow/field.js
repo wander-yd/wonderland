@@ -66,7 +66,7 @@ export function createField({ ground, place = PLACE }) {
   // Thorns that two strokes leave between them break off. The rim of a thin wall has more snow round it than a thorn, so walls and roofs stay.
   function trim(x, y, z, r) {
     const T = X * Z; for (let go = 0; go < 2; go++) { const old = V.slice(); each(x, y, z, r, (o, a, b, c, n, i, j, k) => {
-      if (o <= 0 || !i || !j || !k || i === X - 1 || j === Y - 1 || k === Z - 1 || (base[i + X * k] + FLOOR - b) / CELL > -1) return o; let many = 0, t = 0; for (let q = -T; q <= T; q += T) for (let v = -X; v <= X; v += X) for (let h = -1; h < 2; h++) { const e = old[n + q + v + h]; t += e; if (e > 0) many++; } return many < 11 ? Math.min(o, t / 27 / Q) : o; }); }
+      if (o <= 0 || !i || !j || !k || i === X - 1 || j === Y - 1 || k === Z - 1 || (base[i + X * k] + FLOOR - b) / CELL > -1) return o; let many = 0, t = 0; for (let q = -T; q <= T; q += T) for (let v = -X; v <= X; v += X) for (let h = -1; h < 2; h++) { const e = old[n + q + v + h]; t += e; if (e > 0) many++; } return many < 8 ? Math.min(o, t / 27 / Q) : o; }); }
   }
   // What hangs in the air and touches nothing falls to dust.
   const seen = new Uint8Array(V.length), heap = new Int32Array(V.length);
@@ -83,12 +83,14 @@ export function createField({ ground, place = PLACE }) {
       return each(x, (y + foot) / 2, z, wide, (o, a, b, e, n, i, j, k) => { const r = Math.hypot(a - x, e - z), was = Math.max(tops(i + X * k, a, e), base[i + X * k]), up = Math.min(LID, was + high * Math.max(0, 1 - (r / WIDE) ** 2) ** 1.5) - b, cone = Math.max((y - b - r * SLOPE) * c, r < WIDE && b > was - 0.1 ? up * 0.75 : -1) / CELL + 0.30 * lumps(a, b, e); if (cone > o - 0.5) rough[n] = 255; return blend(o, Math.min(cone, (edge(a, e) * SLOPE - 0.15 + base[i + X * k] - b) * c / CELL), 1); }, (y - foot) / 2 + 0.3);
     },
     // dry: only says whether it would be worth it.
-    // Takes a ball of snow away, but never the ground. within: whoever digs stands inside, then a shell is left between them and the air outside. Without it the stroke goes through, and makes a door or a window.
+    // Takes a ball of snow away, but never the ground. within: whoever digs stands inside, then a shell is left between them and the air outside. Or the way a digger outside faces, [x, y, z]. Without it the stroke goes through, and makes a door or a window.
     dig(x, y, z, within = false, r = BITE, dry = false) {
       const tops = topping(), high = (i, k) => { const p = clamp(i, 0, X - 1), q = clamp(k, 0, Z - 1); return Math.max(tops(p + X * q, X0 + p * CELL, Z0 + q * CELL), base[p + X * q]); };
       const shell = (b, i, k) => (high(i, k) - b) / Math.hypot(1, (high(i + 1, k) - high(i - 1, k)) / 2 / CELL, (high(i, k + 1) - high(i, k - 1)) / 2 / CELL);      // how far it is to the air outside, as if the slope went on straight
-      const bite = (r, keep) => each(x, y, z, r + 0.35, (o, a, b, e, n, i, j, k) => { const ball = (r - Math.hypot(a - x, b - y, e - z)) / CELL; if (ball < -2) return o; const left = Math.min(o, Math.max((base[i + X * k] + FLOOR - b) / CELL, keep ? (ROOF - shell(b, i, k)) / CELL : -LIM)); if (ball > -1 && !dry) rough[n] = Math.min(rough[n], 120); return Math.max(-blend(-o, ball, 1.2), left); }, r + 0.35, dry); if (dry) return bite(r, within);
-      const any = bite(r, within); if (any) { if (!within) soften(x, y, z, r + 0.2, 0.5); trim(x, y, z, r + 0.3); fall(); } return any;
+      // Dug from outside, the slope that faces the digger opens, and the others keep their shell: a door never tears the side of the hill.
+      const away = (i, k) => { const a = high(i - 1, k) - high(i + 1, k), b = high(i, k - 1) - high(i, k + 1); return a * within[0] + b * within[2] > -0.35 * Math.hypot(a, b); }, kept = Array.isArray(within) ? away : () => within;
+      const bite = () => each(x, y, z, r + 0.35, (o, a, b, e, n, i, j, k) => { const ball = (r - Math.hypot(a - x, b - y, e - z)) / CELL; if (ball < -2) return o; const left = Math.min(o, Math.max((base[i + X * k] + FLOOR - b) / CELL, kept(i, k) ? (ROOF - shell(b, i, k)) / CELL : -LIM)); if (ball > -1 && !dry) rough[n] = Math.min(rough[n], 120); return Math.max(-blend(-o, ball, 1.2), left); }, r + 0.35, dry); if (dry) return bite();
+      const any = bite(); if (any) { if (within !== true) soften(x, y, z, r + 0.2, 0.5); trim(x, y, z, r + 0.3); fall(); } return any;
     },
     // The flat of the shovel: smooth and firm.
     pat(x, y, z, r = PALM) { return soften(x, y, z, r, 2, 0.6); },

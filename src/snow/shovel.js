@@ -39,14 +39,14 @@ export function createShovel({ field, site, light, material, you, puff, heard = 
   function ahead(way) {
     if (!here()) return null; if (way === 'heap') { const [x, z] = facing(0), p = [player.x + x * AHEAD, 0, player.z + z * AHEAD]; return field.inside(p[0], p[2]) ? { at: ground(p[0], p[2]) } : null; }
     const all = rays(1.3).sort((a, b) => a.far - b.far); if (way === 'pat') { const low = [0.5, 0.85, 1.2].flatMap(d => [-0.3, 0, 0.3].map(a => { const [x, z] = facing(a), y = field.top(player.x + x * d, player.z + z * d, foot() + 1.5); return y > snowTop(player.x + x * d, player.z + z * d) + 0.05 ? { at: [player.x + x * d, y, player.z + z * d], d: [x, 0, z] } : null; }).filter(Boolean)), list = all.length > 5 ? all : [...all, ...low]; return list.length ? { at: list[round % list.length].at, d: list[round % list.length].d } : null; }
-    const within = under(); for (const m of all) { const p = deeper(m); if (field.dig(...p, within, BITE, true)) return { at: p, d: m.d, within }; } return all.length ? { shell: true } : null;
+    for (const m of all) { const p = deeper(m), within = under() || m.d; if (field.dig(...p, within, BITE, true)) return { at: p, d: m.d, within }; } return all.length ? { shell: true } : null;
   }
   const ground = (x, z) => [x, Math.max(field.top(x, z), snowTop(x, z)), z];
   // What a tap on the picture means.
   function pointed(o, d) {
     let m = field.meet(o, d, 16); const s = d[1] < -0.01 ? (snowTop(player.x, player.z) - o[1]) / d[1] : Infinity; if (way !== 'heap' && !m) return null; if (!m || way === 'heap' && s < m.far) { if (s > 16) return null; m = { at: o.map((v, i) => v + d[i] * s) }; }
     const flat = Math.hypot(m.at[0] - player.x, m.at[2] - player.z); if (flat > WAYS[way].far || m.at[1] > foot() + 2.5) return { far: true }; if (way === 'heap') return field.inside(m.at[0], m.at[2]) ? { at: ground(m.at[0], m.at[2]) } : { out: true }; if (way === 'pat') return { at: m.at, d };
-    const p = deeper({ ...m, d }), within = under(); return field.dig(...p, within, BITE, true) ? { at: p, d, within } : { at: p, d, within: false, r: 0.26 };      // where only the shell is left, it goes through: a window
+    const p = deeper({ ...m, d }), within = under() || d; return field.dig(...p, within, BITE, true) ? { at: p, d, within } : { at: p, d, within: false, r: 0.26 };      // where only the shell is left, it goes through: a window
   }
   const taken = p => { for (const q of others()) if (Math.hypot(q.body.x - p[0], q.body.z - p[2]) < 0.8) return '有人站在那裏'; return balls.list.some(b => Math.hypot(b.x - p[0], b.z - p[2]) < b.r + 0.75) ? '那裏有雪球，換個地方堆' : null; };
   function begin(to, own = false) { now = { way, t: 0, to, own, from: pose(null) }; round++; if (to.at) aim(to.at); }
