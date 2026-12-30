@@ -2,7 +2,8 @@
 // The pages where you change how you look: which body they stand on, how tall and how broad, whose hair, face, eyes and mouth, and what they wear.
 // Every choice shows at once, is kept for each of them, and there is one button back to how they were made.
 import { t } from '../words.js';
-import { CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, kept, keep } from './look.js';
+import { CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, same, kept, keep } from './look.js';
+import { origin } from './made.js';
 import { PEOPLE, person } from '../people/all.js';
 import { BASES } from './bases.js';
 import { HAIR, FACES, EYES, MOUTHS } from './heads.js';
@@ -14,21 +15,30 @@ const named = f => Object.fromEntries(PEOPLE.map(p => [p.id, f(p)])), NAMES = { 
   shino: '齊劉海長髮', twin: '雙馬尾', cat: '貓耳雙馬尾', short: '俐落短髮', duo: '雙色短髮', curls: '爆炸捲', quiff: '飛機頭', waves: '外翻長髮' };
 const percent = v => Math.round(v * 100) + '%', signed = (v, unit) => (v > 0 ? '+' : '') + Math.round(v * 10) / 10 + unit;
 
+// What is known of somebody; of a new person, of the one they are built on.
+const facts = id => person(origin(id)), sound = (id, look) => tidy(id, look, KNOWN);
 // The look someone was left with. Homes need it before the menu is there.
-export const lookOf = id => tidy(id, kept(id), KNOWN);
-export const tallOf = (id, look = lookOf(id)) => (look.cm ?? person(id).cm) / person(id).cm;
+export const lookOf = id => sound(id, kept(id));
+export const tallOf = (id, look = lookOf(id)) => (look.cm ?? facts(id).cm) / facts(id).cm;
 
 // people: [id, name, a promise of their home { remake(look) }]; without a look of their own (Lumo) they only have clothes. stage: src/stage.js, shows you from the front, the back, or your face.
-export function addMaker({ menu, cast, people, stage, frame }) {
+// note(id, kind): called before a look changes, so that it can be undone; one pull at a slider is one kind. done(id): the figure has changed.
+export function addMaker({ menu, cast, people, stage, frame, note = () => {}, done = () => {} }) {
   const looks = new Map(), homes = new Map(); let late = 0, waiting = 0;
-  const known = id => people.some(p => p[0] === id), ours = () => known(cast.who), now = () => ours() ? cast.who : people[0][0], can = () => ours() && !!person(now()), look = () => looks.get(now()) ?? {};
-  for (const [id, , ready] of people) if (person(id)) { looks.set(id, lookOf(id)); cast.size(id, tallOf(id)); ready.then(h => homes.set(id, h), () => {}); }
+  const known = id => people.some(p => p[0] === id), ours = () => known(cast.who), now = () => ours() ? cast.who : people[0][0], can = () => ours() && !!facts(now()), look = () => looks.get(now()) ?? {};
+  const join = (id, ready) => { looks.set(id, lookOf(id)); cast.size(id, tallOf(id)); ready.then(h => homes.set(id, h), () => {}); };
+  for (const [id, , ready] of people) if (facts(id)) join(id, ready);
 
   // The new figure is made a moment after the last touch, so that a slider can be dragged.
-  async function show(id) { const ready = people.find(p => p[0] === id)[2]; waiting++; menu.refresh(); try { const h = await ready; await h.remake(looks.get(id)); cast.size(id, tallOf(id, looks.get(id))); } catch (e) { console.warn(`${id} stays as they were:`, e); failed = true; } finally { waiting--; menu.refresh(); frame?.fit(); } }
+  async function show(id) { const ready = people.find(p => p[0] === id)[2]; waiting++; menu.refresh(); try { const h = await ready; await h.remake(looks.get(id)); cast.size(id, tallOf(id, looks.get(id))); if (id === now()) stage?.fit(); } catch (e) { console.warn(`${id} stays as they were:`, e); failed = true; } finally { waiting--; menu.refresh(); frame?.fit(); done(id); } }
   let failed = false; const due = new Set();
   function change(patch, id = now()) {
-    const next = tidy(id, { ...looks.get(id), ...patch }, KNOWN); looks.set(id, next); keep(id, next); failed = false; due.add(id);
+    const next = sound(id, { ...looks.get(id), ...patch }); if (same(next, looks.get(id))) return;
+    const [k, ...more] = Object.keys(patch); note(id, k && Number.isFinite(patch[k]) ? k.split('.')[0] + more.length : ''); set(id, next);
+  }
+  // A whole look in place of the one they have.
+  function set(id, look) {
+    const next = sound(id, look); looks.set(id, next); keep(id, next); failed = false; due.add(id);
     clearTimeout(late); late = setTimeout(() => { for (const id of due) show(id); due.clear(); }, 140);
   }
 
@@ -38,11 +48,11 @@ export function addMaker({ menu, cast, people, stage, frame }) {
   add({ tab: 'body', free: true, kind: 'text', when: () => ours() && !can(), get: () => t('{name} 只能換衣服。', { name: people.find(p => p[0] === now())[1] }) });
   add({ place: 'status', free: true, on: (_, part) => part === 'look' || part === 'wear', kind: 'text', when: () => waiting > 0 || failed, get: () => failed ? '沒換成，請再試一次' : '正在換…' });
 
-  const cards = (key, zh, ids, names, own = () => now()) => row({ kind: 'pictures', small: true, bare: true, zh, options: ids.map(id => ({ id, zh: names[id], pic: picture(key, id) })), get: () => look()[key] ?? own(), set: id => change({ [key]: id }) });
+  const cards = (key, zh, ids, names, own = () => origin(now())) => row({ kind: 'pictures', small: true, bare: true, zh, options: ids.map(id => ({ id, zh: names[id], pic: picture(key, id) })), get: () => look()[key] ?? own(), set: id => change({ [key]: id }) });
   const slider = (key, { zh, min, max, step, plain }, show, more = {}) => row({ kind: 'slider', zh, range: () => [min, max, step], get: () => look()[key] ?? plain, set: v => change({ [key]: v }), show: () => show(look()[key] ?? plain), ...more });
 
   of = 'body';
-  row({ kind: 'slider', zh: '身高', range: () => [...CM, 1], get: () => look().cm ?? person(now()).cm, set: cm => change({ cm }), show: () => t('{cm} 公分', { cm: look().cm ?? person(now()).cm }) });
+  row({ kind: 'slider', zh: '身高', range: () => [...CM, 1], get: () => look().cm ?? facts(now()).cm, set: cm => change({ cm }), show: () => t('{cm} 公分', { cm: look().cm ?? facts(now()).cm }) });
   for (const [k, s] of Object.entries(SHARES)) slider(k, { zh: s.zh, min: s.least, max: s.most, step: 0.01, plain: 1 }, percent);
   const without = test => change(Object.fromEntries(Object.keys(look()).filter(test).map(k => [k, undefined])));
   row({ kind: 'button', zh: '身材回到原本', when: () => Object.keys(look()).some(k => k in SHARES || k === 'cm'), run: () => without(k => k in SHARES || k === 'cm') });
@@ -65,9 +75,9 @@ export function addMaker({ menu, cast, people, stage, frame }) {
 
   const fits = part => { const mine = k => k.startsWith(part + '.') && k in FACE_FIT; for (const k in FACE_FIT) if (mine(k)) slider(k, FACE_FIT[k], unit(k)); row({ kind: 'button', zh: '大小和位置回到原本', when: () => Object.keys(look()).some(mine), run: () => without(mine) }); };
   of = 'face'; cards('face', '臉型', FACES, NAMES); fits('face');
-  of = 'eyes'; cards('eyes', '眼睛', EYES, NAMES, () => look().face ?? now()); fits('eyes');
-  of = 'mouth'; cards('mouth', '嘴巴', MOUTHS, NAMES, () => look().face ?? now()); fits('mouth');
+  of = 'eyes'; cards('eyes', '眼睛', EYES, NAMES, () => look().face ?? origin(now())); fits('eyes');
+  of = 'mouth'; cards('mouth', '嘴巴', MOUTHS, NAMES, () => look().face ?? origin(now())); fits('mouth');
   for (const tab of ['body', 'base', 'hair', 'face', 'eyes', 'mouth']) add({ tab, kind: 'button', zh: '全部回到原本的樣子', when: () => !plain(look()), run: () => { frame?.off(); without(() => true); } });
   // wearing: whose clothes the menu shows.
-  return { now, wearing: () => ours() ? now() : null, look: id => looks.get(id), change, get busy() { return waiting > 0 || due.size > 0; } };
+  return { now, wearing: () => ours() ? now() : null, look: id => looks.get(id) ?? {}, sound, change, set, canShape: id => looks.has(id), home: id => homes.get(id), join, leave(id) { looks.delete(id); homes.delete(id); due.delete(id); }, get busy() { return waiting > 0 || due.size > 0; } };
 }

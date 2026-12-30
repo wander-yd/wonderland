@@ -87,7 +87,7 @@ flowchart LR
 - `src/world.js` 把它變成看不見的方塊，讓你撞到它、走不過去。
 - `src/bumps.js` 從畫出來的形狀補上方塊沒有的部分：燈罩、壁爐架、懶骨頭。新佈置在 `build(s)` 裏畫的東西會自己擋住人，矮的可以踩上去，不用另外加方塊。`props()` 加的小東西不算。多矮不用理、多薄的窗框和窗簾不擋路，在檔案開頭改。平貼在牆上的東西（窗框、窗簾、收起的門）不擋路，但手臂和身體寬的人會避開。
 - 每個人連衣服實際有多寬，由 `src/people/guard.js` 從模型量出來（`girth`）。比 `BODY.half` 寬的人會離牆遠一點，窄的地方就走中間；離開的速度是 `src/player.js` 的 `GIVE`，寫 0 就不讓開。
-- 躺的地方由 `src/people/resting.js` 對好：`src/people/under.js` 量出床墊和枕頭畫得多高，每個人的背和頭就貼上去，不用一個個調。新的床只要把 `pose: 'lie'` 的座位放在枕頭附近。枕頭要在座位的中線上，靠枕不要放在脖子的位置。陷進去多深、脖子最多彎幾度，在 `resting.js` 開頭改。
+- 躺的地方由 `src/people/resting.js` 對好：`src/people/under.js` 量出床墊和枕頭畫得多高，每個人的背和頭就貼上去，不用一個個調。新的床只要把 `pose: 'lie'` 的座位放在枕頭附近。枕頭要在座位的中線上，靠枕不要放在脖子的位置。陷進去多深、脖子最多彎幾度，在 `resting.js` 開頭改。玩家上傳的人形模型也用同一個方法：身高和頭的大小從模型量出來，不用設定。
 - `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
 - `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。
 
@@ -274,6 +274,14 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 2. `look.js` 檢查數字有沒有超出範圍，然後記住。
 3. `make.js` 拿角色的模型檔來改：先 `heads.js` 換頭髮和五官，再 `body.js` 調身材。
 4. `renew.js` 用改好的資料換上新的身體。
+
+新人物、造型和復原：
+
+- `made.js` 是存檔的格式：玩家新增了誰（`made`），存了哪些造型（`saved`）。只記名字、選了哪些部件、滑桿和顏色，不記模型。所以以後換了更好的頭髮或素體，舊造型照樣打得開，還會換上新版的樣子。
+- 新人物用的是原本某一位的檔案，只在你扮演的時候出現，不住在屋裏。`newcomers.js` 是「你是誰」頁裏新增、改名和刪掉的部分。
+- 有些東西只屬於原本那位，例如 Wander 的長髮片。寫在那位的 `measures.js` 的 `mark`，從那位開始捏的新人物就不會有。
+- `saves.js` 是「造型」頁，`history.js` 是復原和重做，`snap.js` 替每個造型拍小照片，`creator.js` 把它們接起來。
+- 造型代碼（`WL1.` 開頭的一串字）就是一個造型，可以貼給別人。自己匯入的衣服不在裏面。
 
 衣服（`src/wardrobe/`）是另一條：
 
@@ -505,7 +513,7 @@ localStorage.removeItem('wonderland:look:wander')     // 只忘記 Wander 捏過
 Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列出記住了什麼，不會刪
 ```
 
-名字裏有 `poses` 和 `motions` 的是你自己做的姿勢和動作，`chat-lines` 是說過的話，刪掉就沒有了。
+名字裏有 `poses` 和 `motions` 的是你自己做的姿勢和動作，`made` 是你新增的人物，`saved` 是存下的造型，`chat-lines` 是說過的話，刪掉就沒有了。`snaps` 只是造型的小照片，刪掉不要緊。
 
 ## 怎麼找出哪裏壞了
 
@@ -584,6 +592,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
+| `made` | 新人物、造型存檔、代碼、復原 |
 | `dye` | 每件衣服都換得了顏色和花紋，拿掉後和原本一樣 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `strands` | 每個人的頭髮跑步時有沒有真的在擺，不會卡在限度上像一塊板 |

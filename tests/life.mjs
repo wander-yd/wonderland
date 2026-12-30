@@ -82,8 +82,9 @@ by('daisy').rest.seat; homes.daisy.spot(); cast.who = 'daisy'; daisysPlace.free(
   }
   console.log('and somebody on their way waits for you, and goes on');
 }
+// She finishes her own round before she comes, which may take minutes.
 // While you only look on (src/observe) you are nobody: whoever follows you goes back to a life of their own, nobody greets you or looks at you, and nothing can be done with anybody.
 {
-  const r = by('lotus'); put(10.7, 0, 9.6); habits.choose(r.id, 'own'); habits.set(r.id, 'follow', 100); assert(run(200, () => r.state === 'follow'), `${r.id} does not follow`); bodiless = true; assert(run(60, () => r.state !== 'follow'), 'follows nobody'); r.greeted = 0;
-  run(120, () => { assert(r.state !== 'follow' && !life.near, 'you are noticed'); return false; }); assert.equal(life.around().length, 0); bodiless = false; assert(run(200, () => r.state === 'follow'), 'does not come back to you'); console.log('and nobody minds you while you only look on');
+  const r = by('lotus'); put(10.7, 0, 9.6); habits.choose(r.id, 'own'); habits.set(r.id, 'follow', 100); assert(run(900, () => r.state === 'follow'), `${r.id} does not follow`); bodiless = true; assert(run(60, () => r.state !== 'follow'), 'follows nobody'); r.greeted = 0;
+  run(120, () => { assert(r.state !== 'follow' && !life.near, 'you are noticed'); return false; }); assert.equal(life.around().length, 0); bodiless = false; assert(run(900, () => r.state === 'follow'), 'does not come back to you'); console.log('and nobody minds you while you only look on');
 }

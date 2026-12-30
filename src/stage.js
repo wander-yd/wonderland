@@ -22,13 +22,16 @@ export function createStage({ world, player, camera, rest, lens, cast, input, fr
     const [w, h] = free(), half = Math.tan(camera.fov * Math.PI / 360), reach = camera.tall * (flying() ? 0.34 : part()[1]), room = h - 20;
     return Math.max(0.6, reach / half / Math.max(0.15, room / innerHeight), reach * SIDE / half / (w / innerHeight));
   }
-  // The clearest side to look from, with no wall and no furniture between, as near as possible to where you face.
+  // The clearest side to look from, with no wall and no furniture between, and nobody standing in it, as near as possible to where you face.
   function side(zoom) {
     const f = focus(), old = player.facing; if (!f) return old + (what === 'back' ? Math.PI : 0); let best = old, most = -Infinity;
     const blocks = world.blocks.filter(b => b.kind !== 'hidden' && !(f.x > b.x0 - 0.2 && f.x < b.x1 + 0.2 && f.z > b.z0 - 0.2 && f.z < b.z1 + 0.2));
+    const others = cast.list().filter(p => p.id !== cast.who && p.here && !p.load && !p.come).map(p => p.body?.position).filter(q => q && Math.abs(q.y - f.y) < 2);
+    // How near somebody is to the line of sight, 0 to 1 for each; behind you counts less.
+    const crowd = (x, z) => others.reduce((sum, q) => { const dx = x - f.x, dz = z - f.z, long = Math.hypot(dx, dz), k = ((q.x - f.x) * dx + (q.z - f.z) * dz) / long, off = Math.abs((q.x - f.x) * dz - (q.z - f.z) * dx) / long; return off > 0.75 || k > long + 0.7 || k < -1.5 ? sum : sum + (k < 0 ? 0.25 : 1) * Math.min(1, (0.75 - off) / 0.3); }, 0);
     for (let i = -12; i < 12; i++) {
       const yaw = old + i * Math.PI / 12, x = f.x + Math.sin(yaw) * zoom, z = f.z + Math.cos(yaw) * zoom, y = f.y + f.eye + 0.2, clear = up => Math.min(clearShare(world, [f.x, f.y + up, f.z], [x, y, z]), clearShare(world, [f.x, f.y + up, f.z], [x, y, z], blocks));
-      const good = clear(f.eye) * 2 + clear(0.15) + clear(0.7) - Math.abs(i) * 0.03; if (good > most + 1e-6) { most = good; best = yaw; }
+      const good = clear(f.eye) * 2 + clear(0.15) + clear(0.7) - Math.abs(i) * 0.03 - 1.5 * crowd(x, z); if (good > most + 1e-6) { most = good; best = yaw; }
     }
     return best;
   }
