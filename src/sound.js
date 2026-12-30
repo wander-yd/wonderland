@@ -5,9 +5,10 @@
 //   sound.at(name, [x, y, z], loud)      a small sound at a place; the names are in recorded.js and src/small-sounds.js
 //   sound.water([{ at, much }])          where water runs just now        sound.purr(at, loud)      Lumo; at: null when he is quiet
 //   sound.speak(samples, hz, where, { high, bright })    somebody says it; where(): [x, y, z] of their mouth just now, or null for you. Resolves when it is over. sound.quiet() stops them all
+//   sound.outside([{ name, at, much, long, reach }])     the brook and the waterfall: a loop in sounds/small, where it is, how loud
 //   sound.trySnow()                      a few steps in the chosen snow, for the menu
 //   sound.music                          src/hearing/music.js
-import { landY, floorOf } from './land.js';
+import { landY, floorOf, shape } from './land.js';
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { readData, write } from './kept.js';
 import { SMALL, render } from './small-sounds.js';
@@ -28,6 +29,7 @@ export function windAt([x, , z]) {
 }
 export const fireAt = (ways, ear) => ways.heard(ear, FIRE);
 export function underfoot(x, y, z) {
+  const own = shape.under?.(x, y, z); if (own) return own;
   if (y < landY(x, z) + 0.07) return 'snow';
   const f = floorOf(x, y, z);
   return furniture.some(({ k, f: g, r: [a, b, w, d] }) => (k === 'rug' || k === 'tatami' || k === 'pad') && g === f && Math.abs(y - FLOOR_Y[f]) < 0.2 && x > a && x < a + w && z > b && z < b + d) ? 'soft' : 'wood';
@@ -38,7 +40,8 @@ export function createSound(world) {
   { const s = readData('sound'); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = typeof usual[k] === 'number' ? Math.min(1, Math.max(0, s[k])) : s[k]; set.snow = snowOf(set.snow).id; }
   let blow = 1, burn = 1, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, trod = [], wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
   // blow: how hard the wind blows. burn: how high the fire burns
-  const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
+  let far = [];                                                      // brook and waterfall: what always sounds outside
+  const s = { set, outside: list => { far = list; }, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
   const music = s.music = createMusic({ song: set.song, chosen: id => { set.song = id; write('sound', set); s.told?.(); } });
   // The doorways are looked for in a quiet moment, so that the first touch does not wait for them.
   const find = () => ways ??= createWays(world); (globalThis.requestIdleCallback ?? (f => setTimeout(f, 800)))(find);
@@ -81,7 +84,7 @@ export function createSound(world) {
   // One footfall. Wander's own feet call this; the plain figure counts metres instead.
   s.step = ({ x, y, z, run }) => {
     if (!ctx) return; foot++;
-    tread(underfoot(x, y, z), run);
+    const on = underfoot(x, y, z); if (on === 'water') s.at('wade', null, 0.6 + 0.4 * Math.random()); else if (on === 'leaves') { tread('soft', run); s.at('leaves', null, run ? 1.2 : 0.9); } else tread(on, run);
   };
 
   // A small sound at a place in the house, or right here when at is null. A recording comes from its file the first time, so that one is a moment late.
@@ -114,6 +117,7 @@ export function createSound(world) {
     const ear = [x, eye, z], now = ctx.currentTime, w = windAt(ear); air.ears(ear, yaw); main.gain.setTargetAtTime(set.on ? 1 : 0, now, 0.15);
     beds.fire.set(FIRE, set.fire * 2.2 * burn); wind.gain.gain.setTargetAtTime(Math.min(1.6, w.gain * set.wind * blow), now, 0.35); wind.tone.frequency.setTargetAtTime(w.tone, now, 0.35);
     if (flows.length || beds.water) { let most = null, top = 0; for (const f of flows) { const g = air.heard(f.at, 1.8).gain * f.much; if (g > top) { top = g; most = f; } } if (most || beds.water) later('water', 6, 1.8).set(most?.at ?? null, most ? most.much * 1.8 * set.small : 0); }
+    for (const f of far) if (beds[f.name] || air.heard(f.at, f.reach).gain * f.much > 0.004) later(f.name, f.long, f.reach).set(f.at, f.much * set.wind);
     for (const one of talkers) one.move();
     if (pet.at || beds.purr) later('purr', 7.8, 0.8).set(pet.at, pet.loud * 1.5 * set.small);
   };

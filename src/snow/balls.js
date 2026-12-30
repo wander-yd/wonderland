@@ -22,7 +22,7 @@ export const MOST = 24, SPEED = 10;
 export const DRESS = ['裝上眼睛和嘴巴', '插上胡蘿蔔鼻子', '按上鈕扣', '插上樹枝手', '圍上圍巾'];
 const PULL = 9.8, STEER = 2.6, SINK = 0.82, ROUND = [[0.70, 0.27], [0.47, 0.47], [0.27, 0.70]];      // STEER: how fast a ball comes round when one turns. SINK: how much of two radii lies between two stacked balls. ROUND: three blocks that make a round one, in shares of the radius: a square one would shut in whoever stands at its corner
 export const deep = r => 0.02 + 0.09 * r;                                // how far a ball sinks into the snow
-export const onSnow = (x, z) => ['forest', 'petyard'].includes(roomAt(x, 0, z).id) && !outdoors.porches.some(([a, b, w, d]) => x > a - 0.15 && x < a + w + 0.15 && z > b - 0.15 && z < b + d + 0.15) && (x < -0.6 || x > 18.6 || z < -0.6 || z > 12.6) && !shape.wet?.(x, z);
+export const onSnow = (x, z) => ['forest', 'petyard'].includes(roomAt(x, 0, z).id) && !outdoors.porches.some(([a, b, w, d]) => x > a - 0.15 && x < a + w + 0.15 && z > b - 0.15 && z < b + d + 0.15) && (x < -0.6 || x > 18.6 || z < -0.6 || z > 12.6) && shape.snowy && shape.wet?.(x, z) == null;
 export const lies = (x, z, r) => snowTop(x, z) + r - deep(r);
 
 export function createBalls({ world, told = () => {}, store }) {

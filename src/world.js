@@ -2,7 +2,7 @@
 // Turns the layout into plain blocks. No drawing here, so the tests can use it.
 import { basinOf } from './bath/tub.js';
 import * as L from './layout.js';
-import { GROUND_Y, landY, lift } from './land.js';
+import { GROUND_Y, landY, lift, shape } from './land.js';
 
 // A block: x0..x1, z0..z1, y0..top. "top" may differ between its two ends
 // (yA at the low-x or low-z end, yB at the other) so walls can meet the roof.
@@ -164,5 +164,5 @@ export function roomAt(x, y, z) {
   if (hit) return hit;
   const { r: [px, pz, pw, pd] } = L.outdoors.pets;
   if (x > px && x < px + pw && z > pz && z < pz + pd) return { id: 'petyard', f: 0, zh: '戶外寵物區', en: 'Outdoor pet area' };
-  return { id: 'forest', f: 0, zh: '雪林', en: 'Snowy forest' };
+  return { id: 'forest', f: 0, ...shape.snowy ? { zh: '雪林', en: 'Snowy forest' } : { zh: '秋天的樹林', en: 'Autumn forest' } };
 }

@@ -25,3 +25,11 @@ export const EDGE = [[70, -12, 14], [52, -18, 13], [43.4, -22.6, 11], [40.6, -24
 export const TOP = 4, WIDE = 1.15, DEEP = 0.3;
 // The brook is a row of level stretches with a small fall between them: [metres from the pool, height of the water].
 export const LEVELS = [[0, 0.32], [7.5, 0.32], [7.9, 0.12], [16, 0.12], [16.4, -0.08], [24.5, -0.08], [24.9, -0.26], [41, -0.26], [41.4, -0.42], [52, -0.42], [52.4, -0.6], [80, -0.6]];
+// How one gets over the water. kind: wood (a bridge with rails), slab (flat stones), log, stones (to step on). at: a place in the middle of the water. jump: beside the paths, with gaps.
+// 可以改：哪裏有橋、哪一種。
+export const CROSSINGS = [
+  { kind: 'wood', path: 'small', at: [22.9, 18.9] }, { kind: 'slab', path: 'small', at: [19.8, -7.1] }, { kind: 'wood', path: 'south', at: [37.8, 39.3] }, { kind: 'slab', path: 'over', at: [34.2, -30.5] },
+  { kind: 'stones', path: 'pool', at: [30.6, -17.5] }, { kind: 'log', path: 'log', at: [26.6, 25.1] }, { kind: 'stones', jump: true, at: [25, -11.5] },
+];
+// Stone steps where a path is steeper than one likes to walk.
+export const STEPS = [{ path: 'over', from: [42.1, -16.8], to: [42.3, -25.7] }, { path: 'over', from: [9.4, -26.4], to: [20.8, -28.6] }];

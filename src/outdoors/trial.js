@@ -2,22 +2,24 @@
 // A trial of the new outdoors in the real house: ?outdoors=winter or =autumn. Without it nothing here is loaded. It joins the parts; each part is a file of its own and can be used without this one.
 import * as THREE from 'three';
 import { GROUND_Y, shape } from '../land.js';
-import { createLand } from './land.js';
+import { createLand, near, along } from './land.js';
 import { createGround } from './ground.js';
-import { createWater } from './brook.js';
+import { createWater, FOOT } from './brook.js';
 import { createSplash } from './splash.js';
 import { createRocks } from './rocks.js';
+import { outsidePlan } from './plan.js';
+import { createCrossings } from './crossings.js';
 import { createFall } from './fall.js';
 import { createPlants, createTouch, landPicture } from './plants.js';
 import { createWood } from './trees.js';
 import { createLeaves } from './leaves.js';
 import { stepOutside, outside, gust } from './outside.js';
-import { BOUNDS, SMALL } from './map.js';
+import { BOUNDS, LEVELS } from './map.js';
 
 export const wanted = new URLSearchParams(location.search).get('outdoors');
 let laid = null; const FAR = 34;                                          // metres of forest beyond the last path
 
-export const land = () => laid;
+export const land = () => laid, yard = (...o) => outsidePlan(laid, ...o);
 // Before the forest is drawn: trees keep away from water, paths and cliff, and stand as high as the ground.
 export function prepare(world) {
   const land = laid = createLand(); shape.up = land.y; const old = new Set(world.trees.map(t => `${t.x - t.h * 0.13},${t.z - t.h * 0.13}`)), stays = b => !(b.kind === 'hidden' && old.has(`${b.x0},${b.z0}`)); for (const k of ['blocks', 'solids', 'camBlocks']) world[k] = world[k].filter(stays);
@@ -38,22 +40,32 @@ export function stones(world, list, ground) {
 }
 
 // 可以改：畫質調低時，草和落葉還剩多少（1 是全部）。
-const SHARE = { low: 0.4, medium: 0.7, high: 1 };
-// people(): the figures in the picture, as for the prints in the snow.
-export function open({ scene, forest, drawn, world, sharp, sky, lens, people, blow }) {
+const STROLL = 1.4, SHARE = { low: 0.4, medium: 0.7, high: 1 };
+// told(name, at): a small sound at a place. people(): the figures in the picture, as for the prints in the snow.
+export function open({ scene, forest, drawn, world, sharp, sky, lens, people, blow, told }) {
   const land = laid, took = {}, timed = (name, f) => { const t = performance.now(), r = f(); took[name] = Math.round(performance.now() - t); return r; }, snow = drawn.group.children.find(m => m.name === 'snow'), ground = timed('ground', () => createGround({ land, trees: [...world.trees, ...world.leafy], sharp, old: snow }));
   // The old ground is the last part of the snow on the house: its triangles go.
   { const p = snow.geometry.attributes.position, idx = snow.geometry.index.array; let base = 0; while (!(p.getX(base) === -110 && p.getZ(base) === -110)) base++; snow.geometry.setIndex(Array.from(idx).filter((_, i) => idx[i - i % 3] < base)); }
-  shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft; shape.wet = (x, z) => !!land.water(x, z);
-  const water = timed('water', () => createWater({ land, scene, air: forest.air })), splash = createSplash({ scene }), rocks = timed('rocks', () => createRocks({ land, scene })), fall = createFall({ scene }), picture = landPicture(ground), plants = timed('plants', () => createPlants({ scene, land, ground, picture })), touch = createTouch(), wood = timed('wood', () => createWood({ scene, leafy: world.leafy, far: world.farTrees, pines: forest.group.children.filter(o => o.isInstancedMesh), cover: rocks.cover, fog: scene.fog })), leaves = createLeaves({ scene, leafy: world.leafy, water, picture });
-  stones(world, rocks.list, ground);
-  const parts = { ground: ground.group, water: water.mesh, splash: splash.group, rocks: rocks.group, fall: fall.group, plants: plants.group, wood: wood.group, leaves: leaves.group }, white = [snow, ...forest.group.children.filter(o => o.isMesh && !o.isInstancedMesh && o.material.isMeshBasicMaterial)]; scene.add(...Object.values(parts));
-  const all = { land, ground, water, splash, plants, wood, leaves, fall, parts, took, outside, season: null,
-    dress(name) { all.season = name; ground.dress(name); water.dress(name); rocks.dress(name); plants.dress(name); wood.dress(name); leaves.dress(name); for (const m of white) m.visible = name === 'winter'; },
+  shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft; shape.wet = (x, z) => { const w = land.water(x, z); return w ? GROUND_Y + w.level : null; };
+  const water = timed('water', () => createWater({ land, scene, air: forest.air })), splash = createSplash({ scene }), ways = timed('ways', () => createCrossings({ land, ground, scene })), rocks = timed('rocks', () => createRocks({ land, scene, clear: ways.near })), fall = createFall({ scene }), picture = landPicture(ground), plants = timed('plants', () => createPlants({ scene, land, ground, picture })), touch = createTouch(), wood = timed('wood', () => createWood({ scene, leafy: world.leafy, far: world.farTrees, pines: forest.group.children.filter(o => o.isInstancedMesh), cover: rocks.cover, fog: scene.fog })), leaves = createLeaves({ scene, leafy: world.leafy, water, picture });
+  stones(world, rocks.list, ground); ways.put(world); shape.under = (x, y, z) => ways.kind(x, y, z) ?? (shape.wet(x, z) > y + 0.02 ? 'water' : shape.snowy || y > ground.firm(x, z) + 0.07 || x > 0 && x < 18 && z > 0 && z < 12 ? null : 'leaves');
+  const parts = { ground: ground.group, water: water.mesh, splash: splash.group, rocks: rocks.group, ways: ways.group, fall: fall.group, plants: plants.group, wood: wood.group, leaves: leaves.group }, white = [snow, ...forest.group.children.filter(o => o.isMesh && !o.isInstancedMesh && o.material.isMeshBasicMaterial)]; scene.add(...Object.values(parts));
+  const all = { land, ground, water, ways, splash, plants, wood, leaves, fall, parts, took, outside, season: null,
+    dress(name) { all.season = name; shape.snowy = name === 'winter'; for (const o of forest.group.children) if (o.isPoints) o.visible = shape.snowy; ground.dress(name); water.dress(name); rocks.dress(name); ways.dress(name); plants.dress(name); wood.dress(name); leaves.dress(name); for (const m of white) m.visible = name === 'winter'; },
     detail(level) { const k = SHARE[level]; plants.detail(k); leaves.detail(k); fall.mist.visible = level === 'high'; },
+    // 可以改：STROLL 是在外面慢慢走一秒幾公尺（屋裏是 2.3），上坡和在水裏再慢一點。跑步的鍵還是一樣跑。
+    pace(p, run) {
+      if (p.x > -0.5 && p.x < 18.5 && p.z > -0.5 && p.z < 12.8) return undefined; const s = Math.sin(p.facing) * 0.4, c = Math.cos(p.facing) * 0.4, up = (ground.firm(p.x + s, p.z + c) - ground.firm(p.x - s, p.z - c)) / 0.8, w = shape.wet(p.x, p.z), deep = w === null ? 0 : Math.max(0, w - p.y);
+      return (run ? 5 : STROLL) * (1 - Math.min(0.4, Math.max(0, up) * 0.8)) * (1 - 0.5 * Math.min(1, deep / 0.6));
+    },
+    // What sounds out here: the brook where it is nearest, louder at a small fall, and the waterfall.
+    sounds(x, z) {
+      const n = near(land.brook, x, z, 40), i = Math.min(land.brook.length - 1, n.i), [bx, bz] = land.brook[i], quick = land.speed(LEVELS, n.s);
+      return [{ name: 'brook', at: [bx, GROUND_Y + along(LEVELS, n.s) + 0.1, bz], much: 0.55 + 0.3 * Math.min(1, quick - 0.35), long: 13, reach: 2.6 }, { name: 'fall', at: [FOOT[0], 1.2, FOOT[1]], much: 0.8, long: 13, reach: 4.5 }];
+    },
     step(dt) {
       stepOutside(dt, sky, sky.shown.wind ?? 1); blow?.((sky.shown.wind ?? 1) * (0.55 + 0.9 * gust(lens.position.x, lens.position.z)));      // the same gust that bends the grass is heard
-      const here = [...people()]; splash.walk(here, water); touch(here); plants.step(lens); wood.step(lens); leaves.step(lens, here, (x, z) => land.trail(x, z, 2).d > 0.9 && !water.flow(x, z) && land.free(x, z) > 0.1);
+      const here = [...people()]; splash.walk(here, water); touch(here); plants.step(lens, (x, y, z) => told?.(shape.snowy ? 'shed' : 'rustle', [x, y, z])); wood.step(lens); leaves.step(lens, here, (x, z) => land.trail(x, z, 2).d > 0.9 && !water.flow(x, z) && land.free(x, z) > 0.1);
       const y = ground.top(lens.position.x, lens.position.z) + 0.25; if (lens.position.y < y && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)) { lens.position.y = y; lens.updateMatrixWorld(); }
     } };
   all.dress(wanted === 'autumn' ? 'autumn' : 'winter'); return all;

@@ -32,7 +32,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   const heightOf = (r, x, z) => r.yA + (r.yB - r.yA) * (r.axis === 'x' ? (x - r.x0) / (r.x1 - r.x0) : (z - r.z0) / (r.z1 - r.z0));
   p.floorAt = (x, z, feet, onto = BODY.step) => {                // onto: how far above the feet furniture may be to count as underfoot
     let y = landY(x, z);
-    for (const s of world.surfaces) if (s.y > y && s.y <= feet + BODY.step && inside(s, x, z)) y = s.y;
+    for (const s of world.surfaces) if (s.y > y && s.y <= feet + BODY.step && inside(s, x, z) && (!s.on || s.on(x, z))) y = s.y;      // on: the shape inside the box, for what lies at an angle
     for (const r of world.ramps) if (inside(r, x, z)) { const h = heightOf(r, x, z); if (h > y && h <= feet + BODY.step) y = h; }
     for (const b of world.solids) if (within(b, x, z, feet)) return b.hollow.y;                       // in a bathtub, or over it
     // On top of furniture, once a jump has brought you there. From the floor nothing changes: you walk round it.
