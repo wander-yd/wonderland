@@ -128,7 +128,7 @@ function person(model, world, height, calm) {
   // Their head, which may be much bigger than Wander's: how high it is over its joint, and how far it reaches behind it, hair and all, but not a ponytail.
   const crown = Math.max(0.05 * tall, top - head.y), behind = near(head, 0.2).filter(p => p.y > head.y + 0.3 * crown && p.y < head.y + 0.7 * crown && Math.abs(p.x - head.x) < 0.3 * crown && p.z < head.z).map(p => head.z - p.z).sort((a, b) => a - b), skull = { top: crown * LEG / leg, back: Math.min(0.8 * crown, behind[Math.floor(behind.length * 0.9)] ?? 0.5 * crown) * LEG / leg };
   const fitted = createFit(motion, () => ({ ...skull, size: k }));
-  const own = { eye: 1.5, height: 0, natural, get girth() { const { side, deep } = motion.guard.girth; return { side: side * k, deep: deep * k }; }, resize(h) { own.height = h; k = h / natural * leg / LEG; group.scale.setScalar(k); own.eye = Math.max(0.2, (head.y - low + Math.min(top - head.y, 0.13 * tall) * 0.5) * h / natural); motion.state.fresh = true; } };
+  const own = { eye: 1.5, height: 0, natural, get girth() { const { side, deep } = motion.guard.girth; return { side: side * k, deep: deep * k }; }, resize(h) { own.height = h; k = h / natural * leg / LEG; group.scale.setScalar(k); own.eye = Math.max(0.2, (head.y - low + Math.min(top - head.y, 0.13 * tall) * 0.5) * h / natural); motion.state.fresh = true; }, get eyes() { const up = Math.min(top - head.y, 0.13 * tall) * own.height / natural; return [0.33 * up, 0.45 * up]; } };      // eyes: for first person (src/inside.js), as high and as far before the joint of the head as a face usually has them
   own.resize(height ?? heightFor(natural));
   const small = p => p && { ...p, x: p.x / k, y: p.y / k, z: p.z / k };
   const benches = new Map(), bench = s => { if (!benches.has(s)) { const x = s.at[0] + Math.sin(s.facing) * 0.6, z = s.at[1] + Math.cos(s.facing) * 0.6, on = FLOOR_Y[s.f] + s.h; benches.set(s, s.pose === 'sit' && s.h >= 0.35 && world.blocks.some(b => b.kind === 'item' && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && Math.abs(b.y1 - on) < 0.12)); } return benches.get(s); };
@@ -145,7 +145,7 @@ function person(model, world, height, calm) {
   return Object.defineProperties({ ...base, motion, update, detail(level) { if (level === 'low' && high) vrm?.springBoneManager?.reset(); high = level !== 'low'; base.ink(high); }, bones: its, rig, at }, Object.getOwnPropertyDescriptors(live(own)));
 }
 // Reads eye and height afresh, since the size can change while you play.
-const live = own => ({ get eye() { return own.eye; }, get height() { return own.height; }, get natural() { return own.natural; }, get girth() { return own.girth; }, resize: h => own.resize(h) });
+const live = own => ({ get eye() { return own.eye; }, get eyes() { return own.eyes; }, get height() { return own.height; }, get natural() { return own.natural; }, get girth() { return own.girth; }, resize: h => own.resize(h) });
 
 function thing(model, height, turn) {
   const { scene, clips } = model, group = new THREE.Group(), holder = new THREE.Group(), mixer = clips.length ? new THREE.AnimationMixer(scene) : null, find = re => clips.find(c => re.test(c.name)), steps = new Set();

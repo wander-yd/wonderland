@@ -1,15 +1,16 @@
-// node tools/inside.cjs [folder for pictures] [who] : your own body through your own eyes, for everybody in every outfit, standing, walking, crouching, prone, sitting and lying.
+// node tools/inside.cjs [folder for pictures] [who] : your own body through your own eyes, for everybody in every outfit, standing, walking, crouching, prone, sitting, half lying and lying, looking round, and in a hug.
+// The lens has to be where the eyes are, your own neck never shows, and no other head is looked into.
 // Looking ahead nothing of you may be in the way, looking down there is something of you, and never so much that you see nothing else. The mirror still shows your head.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 // 可以改：每種姿勢看幾個角度（弧度，越大越往下看），和自己最多可以佔畫面的多少。
-const LOOKS = { stand: [[0, 0.01], [0.35, 0.04], [0.8, 0.3], [1.2, 0.62]], walk: [[0, 0.02], [1.1, 0.55]], crouch: [[0, 0.03], [1.1, 0.6]], prone: [[0, 0.1]], sit: [[0, 0.03], [0.9, 0.6]], lie: [[0, 0.5], [0.4, 0.75]] }, WHO = ['wander', 'lotus', 'daisy', 'metachan'];
+const LOOKS = { stand: [[0, 0.01], [0.35, 0.04], [0.8, 0.3], [1.2, 0.62]], walk: [[0, 0.02], [1.1, 0.55]], crouch: [[0, 0.03], [1.1, 0.6]], prone: [[0, 0.1]], sit: [[0, 0.03], [0.9, 0.6]], lounge: [[0, 0.45], [0.8, 0.8]], lie: [[0, 0.65], [0.4, 0.8]] }, WHO = ['wander', 'lotus', 'daisy', 'metachan'];
 (async () => {
   const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml' }, out = process.argv[2], bad = [], over = []; if (out) fs.mkdirSync(out, { recursive: true });
   const s = http.createServer((q, a) => fs.readFile(path.join(__dirname, '..', q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   await Promise.all(WHO.filter(w => !process.argv[3] || w === process.argv[3]).map(async who => {
     const p = await b.newPage({ viewport: { width: 480, height: 300 } }); p.on('pageerror', e => { console.error(who, e.stack); bad.push(e.message); });
-    await p.goto(`http://localhost:${s.address().port}/index.html?still&lang=zh-Hant&time=day&who=${who}`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 }); await p.evaluate(who => wonderland.crew.by(who).ready, who); await p.evaluate(() => document.body.classList.add('photo'));
+    await p.goto(`http://localhost:${s.address().port}/index.html?still&lang=zh-Hant&time=day&who=${who}`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 }); await p.evaluate(who => wonderland.crew.by(who).ready.then(() => wonderland.changeRoom(wonderland.rooms.find(r => r.id === 'game'), 'lounge')), who); await p.evaluate(() => document.body.classList.add('photo'));
     const outfits = await p.evaluate(async () => Object.entries((await import('./src/wardrobe/wearers.js')).OUTFITS).filter(([, o]) => !o.single && !o.brought).map(([id]) => id)); let n = 0, most = 0;
     for (const id of outfits) for (const [pose, looks] of Object.entries(id === outfits[0] ? LOOKS : { stand: LOOKS.stand, sit: LOOKS.sit, crouch: LOOKS.crouch })) {
       const shares = await p.evaluate(async ([id, pose, looks]) => {
@@ -23,6 +24,20 @@ const LOOKS = { stand: [[0, 0.01], [0.35, 0.04], [0.8, 0.3], [1.2, 0.62]], walk:
       }, [id, pose, looks]);
       shares.forEach(([share, url], i) => { const [pitch, limit] = looks[i]; n++; most = Math.max(most, share); if (out) fs.writeFileSync(path.join(out, `${who}-${id}-${pose}-${i}.jpg`), Buffer.from(url.split(',')[1], 'base64')); if (share < 0) over.push(`${who} in ${id}, ${pose}: no body`); else if (share > limit) over.push(`${who} in ${id}, ${pose}, looking down ${pitch}: ${(share * 100).toFixed(0)} % of the picture is you`); else if (i === looks.length - 1 && pose !== 'prone' && share < 0.01) over.push(`${who} in ${id}, ${pose}: nothing of you to be seen`); });
     }
+    // Looking all the way round in every kind of seat: where the lens is against the head, and where the neck would be on the picture.
+    const wrong = await p.evaluate(async () => {
+      const w = wonderland, { player, camera, rest, cast, lens } = w, { seats } = await import('./src/layout.js'), { headBone } = await import('./src/inside.js'), V = lens.position.constructor, out = [], kinds = new Set(), go = n => { for (let i = 0; i < n; i++) w.step(1 / 30); }; if (rest.seat) rest.leave(); camera.zoom = 0;
+      const round = name => { const from = camera.yaw; for (let i = 0; i < 24; i++) { camera.look(i < 8 ? -0.4 : 0.4, 0); camera.pitch = [0, 0.5, 1.25][i % 3]; go(20); const v = headBone(cast.now.here).getWorldPosition(new V()), far = v.distanceTo(lens.position); if (far > 0.27) out.push(`${name}: the eyes are ${far.toFixed(2)} m from the head`); if (!cast.now.body.visible) out.push(`${name}: no body`); lens.updateMatrixWorld(); const c = v.clone().applyMatrix4(lens.matrixWorldInverse); v.project(lens); if (c.z < 0 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) out.push(`${name}: your own neck is in the picture`); } camera.yaw = from; };
+      for (const s of seats) { const kind = [s.pose, s.lean ?? '', s.h < 0.3 ? 'low' : ''].join(' '); if (s.taken || s.shut || s.flat || s.pad || kinds.has(kind)) continue; kinds.add(kind); if (rest.seat) rest.leave(); player.moves.reset(); Object.assign(player, { x: s.at[0] + Math.sin(s.facing) * 0.7, z: s.at[1] + Math.cos(s.facing) * 0.7, y: s.f ? 3 : 0 }); go(2); rest.take(s, { x: player.x, y: player.y, z: player.z, facing: s.facing }, 1); go(30); round(kind); }
+      rest.leave(); Object.assign(player, { x: 15, y: 0, z: 9.9, facing: -Math.PI / 2 }); camera.yaw = Math.PI / 2; go(20); round('stand'); return [...new Set(out)];
+    }); over.push(...wrong.map(t => who + ', ' + t));
+    // A hug, seen by you: never inside the other head, and the other one is somewhere in front of you.
+    const hug = await p.evaluate(async other => {
+      const w = wonderland, { player, camera, life, lens } = w, V = lens.position.constructor; await w.guestsReady; await w.crew.by(other).ready; w.live(true); for (let i = 0; i < 30; i++) w.step(1 / 30); const r = life.all.find(r => r.id === other), at = r.home().motion.rig.group.position, up = at.y > 1.9 ? 3 : 0; let a = 0; while (a < 6.2 && player.blocked(at.x + Math.sin(a), at.z + Math.cos(a), up, 0.05, 1.6)) a += 0.3;
+      if (w.rest.seat) w.rest.leave(); player.moves.reset(); Object.assign(player, { x: at.x + Math.sin(a), z: at.z + Math.cos(a), y: up }); camera.zoom = 0; camera.yaw = a; camera.pitch = 0.05; for (let i = 0; i < 10; i++) w.step(1 / 30); life.hug(); let near = 9, hugs = 0, url = ''; const v = new V();
+      for (let i = 0; i < 400 && (!hugs || life.busy); i++) { w.step(1 / 30); if (w.cast.now.here.motion.act?.name !== 'hug') continue; hugs++; r.home().motion.rig.bones.head.getWorldPosition(v).y += 0.09; near = Math.min(near, v.distanceTo(lens.position)); if (hugs === 70) { w.draw(); url = w.renderer.domElement.toDataURL('image/jpeg', 0.8); } }
+      return { near, hugs, who: life.near?.id, sat: r.home().seated, url };
+    }, who === 'lotus' ? 'daisy' : 'lotus'); if (out && hug.url) fs.writeFileSync(path.join(out, `${who}-hug.jpg`), Buffer.from(hug.url.split(',')[1], 'base64')); if (hug.hugs < 60) over.push(`${who}: no hug, ${JSON.stringify([hug.who, hug.sat, hug.hugs])}`); else if (hug.near < 0.23) over.push(`${who}: in a hug ${hug.near.toFixed(2)} m from the middle of the other head`);
     console.log(`${who}: ${outfits.length} outfits, ${n} looks, at most ${(most * 100).toFixed(0)} % of the picture`); await p.close();
   }));
   for (const o of over) console.log(o); assert.deepEqual(bad, []); await b.close(); s.close(); if (over.length) process.exit(1);
