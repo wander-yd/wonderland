@@ -5,6 +5,7 @@
 // tools/replay.cjs reads such a picture and sets the house up the same way. Nothing is sent by itself: you get a file.
 //
 //   take(w), put(w, now)     w: window.wonderland. What is there now as { say, parts }, and back again
+//   ready(w, say)            before put(): whoever had fingers in the picture gets them, they are made late
 //   seal(now), open(bytes)   that as a few hundred bytes, and back
 //   cells(bytes), read(pixels, w, h)     bytes as grey cells, four greys each two bits, and back out of a picture of any size
 import { everything, choice } from './kept.js';
@@ -50,12 +51,24 @@ export function putJoints(list, bytes) {
   if (at !== bytes.length) throw new Error('another number of joints: replay it on the version it was made with');
 }
 // Where a joint sits by itself is known from the skeleton, so only those that were moved are written down.
-function resting(body) {
-  const list = joints(body), at = new Map(); body.traverse(o => { if (o.isSkinnedMesh) o.skeleton.bones.forEach((b, i) => { const e = o.skeleton.boneInverses[i].elements; at.set(b, [-e[12], -e[13], -e[14]]); }); });
+function resting(body, without = []) {
+  const no = new Set(without), list = joints(body).filter(o => !no.has(o)), at = new Map(); body.traverse(o => { if (o.isSkinnedMesh) o.skeleton.bones.forEach((b, i) => { const e = o.skeleton.boneInverses[i].elements; at.set(b, [-e[12], -e[13], -e[14]]); }); });
   return list.map(o => { const a = at.get(o), p = at.get(o.parent) ?? [0, 0, 0]; return { get quaternion() { return o.quaternion; }, position: o.position, scale: o.scale, get visible() { return o.visible; }, set visible(v) { o.visible = v; }, rest: a && o.position.clone().set(a[0] - p[0], a[1] - p[1], a[2] - p[2]) }; });
 }
 
 // ---- the whole house
+// Finger joints are made while the house runs (src/live/fingers.js), so the picture says who had them (say.fingers). Pictures from before that don't say it.
+const motionOf = (w, q) => w.crew.by(q.id)?.motion ?? q.here?.figure?.motion ?? null, fingerJoints = (w, q) => { const f = motionOf(w, q)?.rig?.fingers; return f ? [...f.sides.L.list, ...f.sides.R.list] : []; };
+export async function ready(w, say) {
+  const { fingersOf } = await import('./live/fingers.js');      // not above: tools/replay.cjs reads pictures on a page without three.js
+  for (const q of w.cast.list()) if (say.fingers?.includes(q.id)) { const m = motionOf(w, q); for (let i = 0; m?.rig?.hand && !fingersOf(m) && i < 500; i++) await new Promise(r => setTimeout(r, 20)); }
+}
+// Fingers the picture knows nothing of go back to rest and are not counted.
+function pose(w, q, say, bytes) {
+  const extra = fingerJoints(w, q), ways = say.fingers ? [say.fingers.includes(q.id) ? [] : extra] : extra.length ? [extra, []] : [[]]; let fault = null;
+  for (const without of ways) try { putJoints(resting(q.body, without), bytes); for (const b of without) b.quaternion.identity(); return; } catch (e) { fault ??= e; }
+  throw fault;
+}
 export function take(w) {
   const { player: p, camera: c, rest, lens, cast, menu } = w, kept = everything(PRIVATE), left = Object.keys(kept).filter(k => kept[k].length > MOST), seat = rest.seat; for (const k of left) delete kept[k];
   const close = cast.list().filter(q => q.body?.visible && q.body.parent && Math.hypot(q.body.position.x - lens.position.x, q.body.position.z - lens.position.z) < NEAR + (q.id === cast.who ? 9 : 0)), room = roomAt(p.x, p.y, p.z);
@@ -63,7 +76,7 @@ export function take(w) {
     v: V, at: new Date().toISOString(), who: cast.who, room: room.id, ...(left.length && { left }), kept, size: [innerWidth, innerHeight, r(devicePixelRatio)],
     you: { at: three(p), facing: r(p.facing), stance: p.moves.stance, air: !!p.moves.air, ...(seat && { seat: seats.findIndex(s => s === seat || s.pad && s.id === seat.id && s.at[0] === seat.at[0]), sat: seat.at.map(r), share: r(rest.share), from: { ...three(rest.from).reduce((o, v, i) => ({ ...o, ['xyz'[i]]: v }), {}), facing: r(rest.from.facing) } }) },
     camera: Object.fromEntries(['yaw', 'pitch', 'zoom', 'dist', 'eye', 'y'].map(k => [k, r(c[k])])), lens: { at: three(lens.position), turn: four(lens.quaternion), fov: r(lens.fov), aspect: r(lens.aspect), ...(lens.view?.enabled && { view: [lens.view.fullWidth, lens.view.fullHeight, lens.view.offsetX, lens.view.offsetY, lens.view.width, lens.view.height].map(Math.round) }) },
-    menu: menu.isOpen ? menu.at : null, people: close.map(q => q.id),
+    menu: menu.isOpen ? menu.at : null, people: close.map(q => q.id), fingers: close.filter(q => fingerJoints(w, q).length).map(q => q.id),
   };
   return { say, parts: close.map(q => packJoints(resting(q.body))) };
 }
@@ -73,7 +86,7 @@ export function put(w, { say, parts }) {
   Object.assign(player, { x: you.at[0], y: you.at[1], z: you.at[2], facing: you.facing, vx: 0, vz: 0, vy: 0 }); Object.assign(camera, c);
   if (you.seat >= 0 && you.from && seats[you.seat]) rest.take(seats[you.seat], you.from, you.share); else if (you.stance !== 'stand') player.moves.take(you.stance);
   Object.assign(camera, c); w.step(1 / 60);
-  const wrong = []; for (const q of cast.list()) { const i = say.people.indexOf(q.id); if (!q.body) { if (i >= 0) wrong.push(`${q.id} is not there`); continue; } q.body.visible = i >= 0; if (i >= 0) try { putJoints(resting(q.body), parts[i]); } catch (e) { wrong.push(`${q.id}: ${e.message}`); } }
+  const wrong = []; for (const q of cast.list()) { const i = say.people.indexOf(q.id); if (!q.body) { if (i >= 0) wrong.push(`${q.id} is not there`); continue; } q.body.visible = i >= 0; if (i >= 0) try { pose(w, q, say, parts[i]); } catch (e) { wrong.push(`${q.id}: ${e.message}`); } }
   lens.position.set(...l.at); lens.quaternion.set(...l.turn).normalize(); lens.fov = l.fov; lens.aspect = l.aspect; if (l.view) lens.setViewOffset(...l.view); else lens.clearViewOffset(); lens.updateProjectionMatrix(); lens.updateMatrixWorld(); return wrong;
 }
 

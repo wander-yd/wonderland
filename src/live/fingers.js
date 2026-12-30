@@ -16,11 +16,11 @@ const LIMIT = [[-22, 22], [-20, 95], [0, 108], [0, 80]], CLOSE = 0.005, SOFT = 0
 export function palmOf(wrist, index, middle, little, j) { const d = middle.clone().sub(wrist).normalize(), b = index.clone().sub(little); b.addScaledVector(d, -b.dot(d)).normalize(); return [d, b, V().crossVectors(b, d).multiplyScalar(j)]; }
 
 // Everybody's fingers, made once and shared by the camera and by what they hold. Null while their file is on its way, and for hands that nobody has measured (rig.hand, from measures.js).
-const known = new WeakMap();
+// They stay on the rig, so rig.fingers tells who has some without making any.
 export function fingersOf({ rig }) {
-  if (!rig?.hand) return null; const now = known.get(rig); if (now !== undefined) return now; known.set(rig, null);
-  if (typeof rig.hand === 'function') { rig.hand().then(shape => known.set(rig, createFingers(rig, shape)), () => {}); return null; }
-  const f = createFingers(rig, rig.hand); known.set(rig, f); return f;
+  if (!rig?.hand) return null; if (rig.fingers !== undefined) return rig.fingers; rig.fingers = null;
+  if (typeof rig.hand === 'function') { rig.hand().then(shape => { rig.fingers = createFingers(rig, shape); }, () => {}); return null; }
+  return rig.fingers = createFingers(rig, rig.hand);
 }
 
 export function createFingers({ group, bones, at }, shape) {
