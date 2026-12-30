@@ -29,7 +29,9 @@ export function addHistory({ menu, history, who, icon, say }) {
     return [box, () => { const can = history.can(who()); for (const b of both) b.setAttribute('aria-disabled', !can[b.dataset.do]); }];
   } });
   addEventListener('keydown', e => {
-    if (!menu.isOpen || !here(menu.part) || !(e.ctrlKey || e.metaKey) || e.altKey || !['KeyZ', 'KeyY'].includes(e.code) || e.target.matches?.('[type=text],textarea')) return;
-    e.preventDefault(); go(e.shiftKey || e.ctrlKey && e.code === 'KeyY' ? 'redo' : 'undo');
+    // By the letter, as everywhere else; by its place only where the keyboard writes other letters.
+    const z = /^[a-z]$/i.test(e.key) ? /z/i.test(e.key) : e.code === 'KeyZ' && (e.ctrlKey || e.metaKey), y = e.ctrlKey && (/^[a-z]$/i.test(e.key) ? /y/i.test(e.key) : e.code === 'KeyY');
+    if (!menu.isOpen || !here(menu.part) || !(e.ctrlKey || e.metaKey) || e.altKey || !z && !y || e.target.matches?.('[type=text],textarea')) return;
+    e.preventDefault(); go(e.shiftKey || y ? 'redo' : 'undo');
   });
 }

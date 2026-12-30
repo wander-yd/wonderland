@@ -43,9 +43,10 @@ export function sliding(line) {
 
 const KINDS = {
   pictures(item, act, name) {
-    const cards = make('div', { className: 'cards' + (item.small ? ' small' : '') + (item.tall ? ' tall' : '') }), box = make('fieldset', { className: 'whole' + (item.bare ? ' bare' : '') }, say(make('legend'), item.zh), sliding(cards)), all = () => typeof item.options === 'function' ? item.options() : item.options; let inputs = [], drawn = '';
+    const cards = make('div', { className: 'cards' + (item.small ? ' small' : '') + (item.tall ? ' tall' : '') }), box = make('fieldset', { className: 'whole' + (item.bare ? ' bare' : '') }, say(make('legend'), item.zh), sliding(cards)), all = () => typeof item.options === 'function' ? item.options() : item.options; let inputs = [], ids = [], pics = [], drawn = '';
     // Options may be a function, for a list that grows. own: the name is somebody's own, leave it as it is. run: a card that does something instead of being chosen; the arrow keys pass it by.
-    const fill = () => { const list = all(), key = list.map(o => [t(o.zh), o.id, o.pic]).join(); if (key === drawn) return; drawn = key; inputs = list.map(o => o.run ? make('button', { type: 'button', ariaLabel: t(o.zh), onclick: () => act(o.run) }) : make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) })); cards.replaceChildren(...list.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), make('span', { textContent: o.own ? o.zh : t(o.zh) })))); };
+    // A picture that changes is put into its card, so that a card stays the same one under a finger or the keyboard.
+    const fill = () => { const list = all(), key = list.map(o => [t(o.zh), o.id, !!o.run]).join(); if (key === drawn) { list.forEach((o, i) => { if (o.pic !== pics[i]) inputs[i].nextElementSibling.src = pics[i] = o.pic; }); return; } pics = list.map(o => o.pic); const held = inputs.findIndex(i => i === document.activeElement), id = ids[held]; drawn = key; ids = list.map(o => o.id); inputs = list.map(o => o.run ? make('button', { type: 'button', ariaLabel: t(o.zh), onclick: () => act(o.run) }) : make('input', { type: 'radio', name, value: o.id, onchange: () => act(() => item.set(o.id)) })); cards.replaceChildren(...list.map((o, i) => make('label', {}, inputs[i], make('img', { loading: 'lazy', src: o.pic, alt: '', draggable: false }), make('span', { textContent: o.own ? o.zh : t(o.zh) })))); if (held >= 0) (inputs[ids.indexOf(id)] ?? inputs[Math.min(held, inputs.length - 1)])?.focus({ preventScroll: true }); };
     if (item.go) { const go = say(make('button', { type: 'button', className: 'go-see', onclick: item.go }), '去看看'); box.classList.add('visit'); box.append(go); }
     return [box, () => { fill(); const v = item.get(); for (const i of inputs) if (i.type === 'radio') { const news = !i.checked && i.value === v; i.checked = i.value === v; if (news && i.offsetParent) sideways(i.parentElement); } }];
   },
@@ -109,9 +110,12 @@ export function createMenu({ panel, button, gear, me = () => null, changed = () 
       if (item.order) el.style.order = item.order; (places[item.place]?.() ?? pages[item.tab]).append(el); rows.push(row); row.read(); return row.read;
     },
     refresh() {
+      const held = panel.contains(document.activeElement) ? document.activeElement : null;
       for (const r of rows) r.read(); const tab = tabOf[at]; if (!seen(at)) { const other = pagesOf(tab).find(seen); if (other) return menu.show(other); }
       const all = pagesOf(tab).filter(seen); for (const id in chips) chips[id].hidden = tabOf[id] !== tab || !all.includes(id) && id !== at; panel.classList.toggle('alone', all.length < 2);
       const you = me(); if (you) { face.style.backgroundImage = `url("${you.pic}")`;  named.textContent = you.name; } if (menu.isOpen) { rise(); for (const [line, look] of lines) if (line.offsetParent) look(); }
+      // What had the keyboard is gone: what is chosen on this page gets it, or else the arrow keys would walk you.
+      if (held && menu.isOpen && !held.offsetParent) ([...pages[at].querySelectorAll(':checked')].find(i => i.offsetParent) ?? (chips[at].offsetParent ? chips[at] : tabs[tab] ?? shut)).focus({ preventScroll: true });
     },
     // A page, or a part, which opens where it was left.
     show(id) {

@@ -6,7 +6,7 @@ import { PEOPLE, person, pictureOf } from '../people/all.js';
 import { t, say } from '../words.js';
 import { sliding } from '../menu.js';
 import { roomAt } from '../world.js';
-import { note, recall } from '../wardrobe/pieces.js';
+import { note, recall, missing } from '../wardrobe/pieces.js';
 import { kept as clothesOf, keep as dress } from '../wardrobe/page.js';
 import { kept as lookOf, keep as shape } from './look.js';
 import { FACE } from './snap.js';
@@ -24,7 +24,7 @@ export function typing(label, { enter = null, leave = () => {}, long = LONGEST }
 
 // env: { scene, lens, tracer, world, player, stepped }. people: the list of everybody that the creator and the closet share; a new person is added at its end.
 export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps, people, quick = false, forget = () => {}, welcome = () => {} }) {
-  const lost = [], here = new Map(), guest = id => here.get(id); let form = false, from = PEOPLE[0].id, says = '', busy = false;
+  const lost = [], here = new Map(), guest = id => here.get(id); let form = false, from = PEOPLE[0].id, says = '', busy = false, news = null;
 
   // At home nowhere: they are drawn while you are them, and not otherwise.
   async function come(e) {
@@ -60,9 +60,10 @@ export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps,
   // They start as the one you chose is now, or as a code says.
   async function create(name, text) {
     const code = text ? unpack(text) : null; if (text && !code) { says = '這串代碼打不開，請整串複製再貼一次'; return; }
-    const base = code?.from ?? from; await wardrobe.dressed[people.findIndex(p => p[0] === base)];
-    const id = newId('new'), look = code ? code.look : maker.look(base), wears = code ? code.wears : note(wardrobe.wears(base)), on = recall(wears);
-    shape(id, maker.sound(base, look)); if (on) dress(id, on); made.put({ id, name: nameFrom(name) || code?.name || next(n => t('新人物 {n}', { n }), made.list().map(m => m.name)), from: base }); form = false; says = '';
+    const base = code?.from ?? from, asked = form; await wardrobe.dressed[people.findIndex(p => p[0] === base)]; if (asked && !form) return;
+    const id = newId('new'), look = code ? code.look : maker.look(base), wears = code ? code.wears : note(wardrobe.wears(base)), on = recall(wears) && wears;
+    shape(id, maker.sound(base, look)); if (on) dress(id, on); made.put({ id, name: nameFrom(name) || code?.name || next(n => t('新人物 {n}', { n }), made.list().map(m => m.name)), from: base }); form = false; says = ''; menu.refresh();
+    if (missing(wears)) { news = id; setTimeout(() => { if (news === id) news = null; menu.refresh(); }, 9000); }
     if (!await cast.play(id)) return; welcome(id);
   }
   async function remove() {
@@ -80,6 +81,7 @@ export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps,
     note.setAttribute('role', 'alert');
     return [el('div', { className: 'whole newcomer starts' }, start, el('div', { className: 'row' }, name, go, button('取消', () => act(() => { form = false; says = ''; }))), note, hint, code), () => { for (const i of inputs) i.checked = i.value === from; start.hidden = hint.hidden = !!code.value.trim(); note.textContent = says ? t(says) : ''; note.hidden = !says; }];
   } });
+  menu.add({ place: 'status', on: () => true, kind: 'text', when: () => !!news && news === cast.who, get: () => '這個造型有些匯入的衣服或圖案不在這個瀏覽器裏，所以沒有用上。' });
   // Your own new person: another name, or away with them.
   row({ kind: 'own', when: () => !form && mine(), build(act) {
     const name = typing('人物的名字', { leave: () => act(() => { const zh = nameFrom(name.value), e = made.get(cast.who); if (zh && e) made.put({ ...e, name: zh }); name.value = made.get(cast.who)?.name ?? ''; }) });
