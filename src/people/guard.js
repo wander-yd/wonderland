@@ -14,7 +14,7 @@ const LINES = /^(ink|hem|underhem|halo|glow|wing)$/;                            
 // skins: the meshes that are worn now, modelled in a frame where joint n stands at at[n].
 export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const tubes = TUBES.filter(([a, b]) => at[a] && at[b]).map(([name, next]) => { const axis = at[next].clone().sub(at[name]), long = axis.length(); return { name, bone: bones[name], axis: axis.normalize(), long, wide: new Float32Array((SLICES + 1) * WAYS), bent: name.startsWith('upperLeg') ? new Float32Array((SLICES + 1) * WAYS) : null, widest: 0, m: new THREE.Matrix4(), inv: new THREE.Matrix4() }; });
-  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }; let ready = false;
+  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, bell = { ...sleeve }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }; let ready = false;
   const parent = { spine: of.hips, chest: of.spine, upperLegL: of.hips, upperLegR: of.hips, lowerLegL: of.upperLegL, lowerLegR: of.upperLegR };
 
   // A wide skirt lies lower on a lap than it stands round a leg. So the thighs have a second shape, measured with every corner where it goes when both legs bend to sit.
@@ -43,7 +43,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
     for (const t of tubes) for (const W of [t.wide, t.bent]) if (W) for (let n = 0; n <= SLICES; n++) { const row = W.subarray(n * WAYS, (n + 1) * WAYS), was = row.slice(); for (let i = 0; i < WAYS; i++) if (!was[i]) row[i] = Math.min(was[(i + 1) % WAYS] || was[(i + 2) % WAYS], was[(i + WAYS - 1) % WAYS] || was[(i + WAYS - 2) % WAYS]); }
     // A skirt with bones of its own lies flat over both thighs, close to them (src/lotus/longskirt.js, src/lotus/skirt.js).
     if (skirt) for (const l of 'LR') { const W = of['upperLeg' + l].bent; for (let n = 0; n <= SLICES; n++) { const high = W[n * WAYS]; if (high) for (let i = -4; i <= 4; i++) W[n * WAYS + (i + WAYS) % WAYS] = Math.min((high + skirt) / Math.max(0.01, Math.cos(i / WAYS * TAU)), 0.2 * size); } }
-    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); }
+    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); bell[l] = uppers[l][Math.floor(uppers[l].length * 0.97)] ?? upper[l]; }      // bell: how far a wide sleeve hangs from the arm
     for (const t of tubes) t.widest = Math.max(...t.wide, ...t.bent ?? []);
     // How much room they take in all, standing: half their width and half their depth. The arms count close to the body, since they give way.
     girth.side = at.upperArmL.x + 2 * upper.L; girth.deep = 0; for (const t of tubes) for (let i = 0; i < t.wide.length; i++) { const a = (i % WAYS) / WAYS * TAU, r = t.wide[i]; girth.side = Math.max(girth.side, Math.abs(at[t.name].x + r * Math.sin(a))); girth.deep = Math.max(girth.deep, Math.abs(at[t.name].z + r * Math.cos(a))); }
@@ -123,5 +123,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   }
   // skull.back: how far the head with its hair reaches behind its joint. rear: the same for a bone of the trunk, this share of the way along it.
   const rear = (bone, share) => { const t = of[bone]; return t && ready ? widthAt(t.wide, clamp((share - LOW) / (HIGH - LOW) * SLICES, 0, SLICES - 0.001), WAYS / 2) : 0.1 * size; };
-  return { measure, apply, hair, tubes, sleeve, girth, skull, rear };
+  // Where the arms are now, for the hair, when something has moved them once more after apply().
+  function look() { for (const s of 'LR') { const sh = bones['shoulder' + s], l = limbs[s]; if (!sh) continue; sm.copy(of.chest.m); for (const [n, b] of [sh, bones['upperArm' + s], bones['lowerArm' + s], bones['hand' + s]].entries()) { b.updateMatrix(); sm.multiply(b.matrix); if (n) l[n - 1].setFromMatrixPosition(sm); } } }
+  return { measure, apply, look, hair, tubes, sleeve, bell, girth, skull, rear };
 }

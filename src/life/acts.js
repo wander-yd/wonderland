@@ -2,7 +2,7 @@
 // Gestures: what arms, chest and head do on top of standing, walking and sitting (src/people/motion.js, which calls apply() last).
 // Every hand is told where to go, measured on the figure itself, so one gesture fits everyone.
 //
-// Whoever has the gesture in their own moves.js does it from there while standing: with the whole body, as it was recorded from real people. What is written here is for everybody else, for seats, and for the time a hand is held.
+// Whoever has the gesture in their own gestures.js does it from there while standing: with the whole body, as it was recorded from real people. What is written here is for everybody else, for seats, and for the time a hand is held.
 //
 //   const acts = actsOf(motion); acts.play('wave'); acts.play('hug', { with: () => ({ ... }) }); acts.stop();
 //
@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { clamp, D, smooth } from '../maths.js';
 import { fingersOf } from '../live/fingers.js';
 import { createGrip } from './grip.js';
-import { createGesture } from '../people/moves.js';
+import { createGesture } from '../people/gesture.js';
 const SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const bump = (t, a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d)), osc = (t, hz, at = 0) => Math.sin((t * hz + at) * Math.PI * 2), mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const OUT = [0.6, -0.8, -0.25], DOWN = [0.35, -0.9, 0.1];
@@ -97,7 +97,7 @@ function createActs(motion) {
   let leaving = [], pause = 0; const upright = () => !((state.k ?? 0) > 0 || state.prone || state.flying || state.fly > 0.05 || state.crouch > 0.02), standing = () => upright() && !state.moving;
   // The recorded one, if this body has it and can do it now: on its feet, with its hands free, and with arms that its clothes let up in a stretch.
   function recorded(name, turn) {
-    const clip = motion.moves?.[name], l = acts.link; if (!clip || !upright() || name === 'stretch' && (manner.raise ?? 1) < 1) return null; if (!l) return createGesture(motion, clip, { flip: turn ?? Math.random() < FLIP[name], still: standing });
+    const clip = motion.gestures?.[name], l = acts.link; if (!clip || !upright() || name === 'stretch' && (manner.raise ?? 1) < 1) return null; if (!l) return createGesture(motion, clip, { flip: turn ?? Math.random() < FLIP[name], still: standing });
     const free = l.L && l.R || clip.hands === 'both' ? null : l.L ? 'R' : 'L'; return free && createGesture(motion, clip, { flip: free !== clip.hands, still: standing });
   }
   const suits = p => upright() && (!acts.link || p.hands !== 'both' && !acts.link[p.hands]);
@@ -108,7 +108,7 @@ function createActs(motion) {
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
     // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can.
     play(name, o = {}) { letGo(); const act = ACTS[name], move = act ? recorded(name, o.flip) : null; own = move; now = act ? { name, act, move, t: 0, o, long: o.long ?? (move && act.long < Infinity ? move.seconds : act.long) } : null; return !!now; },
-    get long() { return now?.long ?? 0; },
+    get long() { return now?.long ?? 0; }, get recorded() { return !!now?.move; },      // recorded: whether it is one from a real person
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
