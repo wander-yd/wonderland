@@ -2,6 +2,10 @@
 // The small drawings on buttons: lines in the colour of the text around them.
 const LINES = {
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.4-4.6 3.6-7 8-7s7.6 2.4 8 7"/>',
+  star: '<path d="M12 4l2.500 5.200 5.700.700-4.200 3.900 1.100 5.600L12 16.600l-5.100 2.800 1.100-5.600L3.800 9.900l5.700-.700z"/>',
+  note: '<circle cx="7" cy="17.500" r="2.500"/><circle cx="17" cy="15.500" r="2.500"/><path d="M9.500 17.500V6l10-2v11.500"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
   pencil: '<path d="M4 20l1.2-5L16 4.2a1.7 1.7 0 0 1 2.4 0l1.4 1.4a1.7 1.7 0 0 1 0 2.4L9 18.8z"/><path d="M13.5 6.7l3.8 3.8"/>',
   joints: '<circle cx="12" cy="4.5" r="2.2"/><path d="M12 7v7M4.5 6.5L12 10l7.5-3.5M7.5 21.5L12 14l4.5 7.5"/>',
   dance: '<circle cx="13.5" cy="4" r="2.2"/><path d="M12.5 7l-1 7M5 5.5l7 3 6.5 3.5M11.5 14l4.5 2.5-1 5M11.5 14L9 21.5"/>',

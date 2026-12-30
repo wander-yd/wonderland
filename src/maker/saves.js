@@ -1,5 +1,5 @@
 // 「造型」頁：把現在的外形和衣服存起來，之後一按就換回來；也能複製成代碼。
-// The page 造型: looks that somebody keeps, each the whole of how they look and what they wear. A card puts one on; they can be named, written over, thrown out, and copied as a line of text.
+// The page 我的造型: looks that somebody keeps, each the whole of how they look and what they wear. A card puts one on; they can be named, written over, thrown out, and copied as a line of text.
 // Everybody has their own, those who live here too. What is kept, and the text, are in made.js.
 import { t, say } from '../words.js';
 import { person, pictureOf } from '../people/all.js';
@@ -43,15 +43,13 @@ export function addSaves({ menu, maker, wardrobe, snaps, step, settled }) {
   }
 
   // ---- the page
-  const row = item => menu.add({ tab: 'saved', ...item, when: () => !!who() && maker.canShape(who()) && (!item.when || item.when()) }), button = (zh, run, className = '') => say(el('button', { type: 'button', className, onclick: run }), zh);
-  menu.add({ tab: 'saved', kind: 'text', when: () => !who(), get: () => '自己上傳的模型不能在這裏換衣服和外形。' });
-  row({ kind: 'pictures', tall: true, bare: true, zh: '存下的造型', options: () => who() ? [...list().map(s => ({ id: s.id, zh: s.name, own: true, pic: snaps.of(s.id) ?? plain(s.who) })), { id: 'add', zh: '＋ 存起來', pic: PLUS, run: add }] : [], get: () => { const s = now(); return s && on(s) ? s.id : null; }, set: wear });
-  row({ kind: 'text', when: () => !list().length, get: () => '把現在的外形和整套衣服存成一個造型，之後按一下就能換回來。' });
-  row({ kind: 'own', when: () => !!now(), build(act) {
+  const row = item => menu.add({ ...item, when: () => !!who() && maker.canShape(who()) && (!item.when || item.when()) }), button = (zh, run, className = '') => say(el('button', { type: 'button', className, onclick: run }), zh);
+  row({ is: 'looks', kind: 'pictures', tall: true, bare: true, zh: '存下的造型', options: () => who() ? [...list().map(s => ({ id: s.id, zh: s.name, own: true, pic: snaps.of(s.id) ?? plain(s.who) })), { id: 'add', zh: '＋ 存起來', pic: PLUS, run: add }] : [], get: () => { const s = now(); return s && on(s) ? s.id : null; }, set: wear });
+  row({ is: 'look', kind: 'own', when: () => !!now(), build(act) {
     const name = typing('造型的名字', { leave: () => act(() => { const s = now(), zh = nameFrom(name.value); if (s && zh) saved.put({ ...s, name: zh }); name.value = now()?.name ?? ''; }) }), again = el('button', { type: 'button', onclick: () => act(over) });
     return [el('div', { className: 'whole newcomer' }, el('div', { className: 'row' }, name, again, button('複製代碼', () => act(copy)), button('刪掉', () => act(remove)))), () => { const s = now(); if (!s) return; if (document.activeElement !== name) name.value = s.name; again.hidden = on(s); again.textContent = t('把改動存進「{name}」', { name: s.name }); }];
   } });
-  row({ kind: 'own', build(act) {
+  row({ is: 'look-code', kind: 'own', zh: '用代碼加入', build(act) {
     const code = typing('貼上造型代碼', { long: 9000, enter: () => act(take) }), out = el('textarea', { readOnly: true, rows: 3, onfocus: () => out.select() }), text = el('p'), open = button('用代碼加入', () => act(() => { adding = true; says = null; shown = ''; setTimeout(() => { code.focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest' }); }); })), save = el('button', { type: 'button', onclick: () => act(back) }), box = el('div', { className: 'row' }, code, button('加入', () => act(take), 'main'), button('取消', () => act(() => { adding = false; says = null; })));
     const take = () => { if (read(code.value)) code.value = ''; }; text.setAttribute('role', 'status'); say(out, '造型代碼', 'aria-label'); out.addEventListener('keydown', e => { if (e.code !== 'Escape') e.stopPropagation(); });
     return [el('div', { className: 'whole newcomer' }, text, out, box, el('div', { className: 'row' }, open, save)), () => {

@@ -34,6 +34,8 @@ export function atHour(h) {
   const i = HOURS.findIndex(([x]) => x > h), [h0, a] = HOURS[i - 1], [h1, b] = HOURS[i], k = (h - h0) / (h1 - h0);
   return between(TIMES[a], TIMES[b], a === b ? 0 : k * k * (3 - 2 * k));
 }
+// The name of the time of day it is then.
+export const nameAt = h => { const i = HOURS.findIndex(([x]) => x > h), [h0, a] = HOURS[i - 1], [h1, b] = HOURS[i]; return h - h0 < h1 - h ? a : b; };
 // Everything the picture needs, for a time and a weather.
 export function mixed(time, w) {
   const t = between(time, time, 0), sun = c => c.map(v => v * w.sun), sky = c => c.map(v => v * w.bright);

@@ -130,7 +130,7 @@ flowchart LR
 
 `src/veil.js` 讓擋在你和鏡頭中間的吊燈收起來。
 
-如果只想讓整個畫面亮一點，不用改程式：右上角的設定按鈕 > 畫面有亮度。
+如果只想讓整個畫面亮一點，不用改程式：選單 > 設定 > 畫面 > 亮度。
 
 ## 可以換佈置的房間
 
@@ -161,20 +161,20 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
-- `src/observe/` 是觀察模式（O 鍵或望遠鏡按鈕）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
+- `src/observe/` 是觀察模式（O 鍵，或右上角「視角」裏的「觀察模式」）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
 - `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛往前多少是 `src/camera.js` 的 `FORE`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
 - `src/camera.js` 是鏡頭（`NEAR`、`FAR`、`CLOSE` 是可以多近、多遠、再放大幾倍），`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。 你擺了坐在或躺在地上的姿勢時，鏡頭會跟着頭放低，最多放低多少是 `DEEP`。
 - `src/input.js` 讀手機上的手指：左半邊的手指要滑超過 `SLACK` 才開始走，抖一下不會動；坐着時滑畫面只會轉視角，要起身按按鈕。`tests/thumb.mjs` 會檢查。
 - `src/odd.js` 是「這裏怪怪的」按鈕（B 鍵或旗子）：存一張圖，圖底下的灰色方格記着鏡頭、衣服、外形、房間、燈和每個關節。圖可以縮小，不能裁掉底下。說過的話不會放進去。`node tools/replay.cjs 圖片` 會重現同一個畫面，新舊並排給你看。最上面的 `LONG`、`CELL` 是圖片和方格的大小。
-- `src/map.js` 是右上角的小地圖，每個角色的小圓臉和外圈顏色在各自 `person.js` 的 `face`。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上的名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
+- `src/map.js` 是右上角的小地圖，每個角色的小圓臉和外圈顏色在各自 `person.js` 的 `face`。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
 - `src/hint.js` 是那個亮光，全屋共用一份。座位會亮出你身體會在的地方，從 `seats` 裏的位置、方向、高度和姿勢算出來；其他東西用自己的外形描邊。**加新家具不用另外寫提示。** 想改顏色或粗細，改檔案最上面的 `EDGE`、`FILL`、`PX`。`node tools/hint.cjs` 會走遍全屋，有哪個能點的東西沒有提示就不通過。
 - `src/beside.js` 是點角色後，出現在旁邊的小選單。`src/prompts.js` 讓右下角的提示過幾秒就縮小。
 - `src/talk/` 是對話。按 Enter 打一句話，前面的前綴決定是誰說的，例如 `w:你好` 是 Wander 說的。每一句都是你寫的，程式不會替任何人編話。
   - `tags.js` 看前綴，`talk.js` 記住前綴、上一位是誰和說過的話，`box.js` 是打字的框，`bubbles.js` 是頭上的泡泡，`page.js` 把它們接到木屋和選單。
-  - 沒寫前綴，就接著上一位說話（選單 > 角色 > 對話 可以改成你扮演的那位）。開頭打 `\`，這一句算你扮演的那位說的；打兩個 `\\`，之後也不再接著上一位。
+  - 沒寫前綴，就接著上一位說話（選單 > 設定 > 對話 > 每個人的前綴 可以改成你扮演的那位）。開頭打 `\`，這一句算你扮演的那位說的；打兩個 `\\`，之後也不再接著上一位。
   - 每位角色一開始的前綴是 `person.js` 的 `says`。說過的話只存在瀏覽器裏，名字是 `chat-lines`。
-- `src/voice/` 把對話念出來。選單 > 角色 > 念出對話，第一次打開要下載約 205 MB 的模型，之後留在瀏覽器。打的字和錄音都不會傳出去。
+- `src/voice/` 把對話念出來。選單 > 設定 > 對話 > 念出對話，第一次打開要下載約 205 MB 的模型，之後留在瀏覽器。打的字和錄音都不會傳出去。
   - 加一個準備好的聲音：在 `src/voice/ready` 放一個檔案，裏面有 `words`（樣本說了什麼）和 `codes`（樣本變成的數字），再到 `voices.js` 的 `READY` 加一行。只放沒有主人的聲音，或主人已經同意的聲音。
   - 每位角色一開始用哪個聲音，在 `person.js` 的 `speaks`。沒寫就不出聲。
   - 錄音時請人念的句子在 `lines.js`。高低、快慢的範圍在 `voice.js` 的 `HIGH`、`FAST`。
@@ -289,9 +289,9 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 新人物、造型和復原：
 
 - `made.js` 是存檔的格式：玩家新增了誰（`made`），存了哪些造型（`saved`）。只記名字、選了哪些部件、滑桿和顏色，不記模型。所以以後換了更好的頭髮或素體，舊造型照樣打得開，還會換上新版的樣子。
-- 新人物用的是原本某一位的檔案，只在你扮演的時候出現，不住在屋裏。`newcomers.js` 是「你是誰」頁裏新增、改名和刪掉的部分。
+- 新人物用的是原本某一位的檔案，只在你扮演的時候出現，不住在屋裏。`newcomers.js` 是「更多人物」頁裏新增、改名和刪掉的部分。
 - 有些東西只屬於原本那位，例如 Wander 的長髮片。寫在那位的 `measures.js` 的 `mark`，從那位開始捏的新人物就不會有。
-- `saves.js` 是「造型」頁，`history.js` 是復原和重做，`snap.js` 替每個造型拍小照片，`creator.js` 把它們接起來。
+- `saves.js` 是「我的造型」頁，`history.js` 是復原和重做，`snap.js` 替每個造型拍小照片，`creator.js` 把它們接起來。
 - 造型代碼（`WL1.` 開頭的一串字）就是一個造型，可以貼給別人。自己匯入的衣服不在裏面。
 
 衣服（`src/wardrobe/`）是另一條：
@@ -304,7 +304,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `sway.js` 讓裙擺、外套下擺和寬袖慢一拍跟上身體，走路時布會繞在小腿外面。新衣服和匯入的衣服自動就會，褲子不會擺；坐下、蹲下時布不動。
 - `src/people/soak.js` 記住每個人濕到哪裏、身上有多少雪；`src/weathered.js` 看他們在浴缸、雪地還是火邊；`src/finish/soaked.js` 把濕和雪畫出來。新衣服和新頭髮自動就會，畫質最低時不畫。Lumo 也一樣，他的毛和鰓在 `soaked.js` 的 `fur`，邊緣的絨毛在 `src/lumo/fur.js`，毛往哪裏長在 `src/lumo/hairs.js`，滴水的尖毛在 `src/lumo/tufts.js`。
 - `brought.js` 和 `open.js` 讓玩家匯入自己的衣服。
-- `dye.js` 換衣服的顏色和花紋：先找出這件衣服原本是哪幾個顏色，再換成選的顏色，摺痕的深淺留着。`prints.js` 畫花紋，`paint-page.js` 是選單「顏色和花紋」的頁，`own-prints.js` 把玩家自己的圖存在瀏覽器裏。
+- `dye.js` 換衣服的顏色和花紋：先找出這件衣服原本是哪幾個顏色，再換成選的顏色，摺痕的深淺留着。`prints.js` 畫花紋，`paint-page.js` 是選單 > 衣服 > 顏色 這一頁，`own-prints.js` 把玩家自己的圖存在瀏覽器裏。
 
 ### 穿模：怎麼穩定地減少
 
@@ -374,13 +374,23 @@ export default ({ fridge }) => {
 
 ## 選單和文字
 
-`src/menu.js` 是唯一的選單。它是底部的一條：最下面是五個部分（角色、動作、衣服、外形、房間），上面是這個部分的頁。最上面的 `TABS` 是部分和頁的清單。任何檔案都可以加一行，`tab` 是頁的名字：
+`src/menu.js` 是唯一的選單。最下面是六個部分（常用、動作、衣服、外形、房子、設定），上面是這個部分的頁。
+
+**功能只說自己是什麼，放在哪裏只寫在 `src/places.js`。** 想搬東西、改順序，只改那一個檔案。加一樣東西要兩步：
 
 ```js
-menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, set: v => { on = v; } });
+// 1. 在你自己的檔案裏：is 是它的名字，get 說現在的值，set 說改了之後做什麼
+menu.add({ is: 'my-switch', kind: 'switch', zh: '我的開關', get: () => on, set: v => { on = v; } });
+
+// 2. 在 src/places.js，把 'my-switch' 放進某一頁
+picture: ['畫面', 'bright', 'my-switch', …],
 ```
 
-`get` 說現在的值，`set` 說改了之後做什麼。`kind` 有哪些，寫在檔案開頭。
+`kind` 有哪些，寫在 `src/menu.js` 開頭。放哪一頁、什麼時候要先問，寫在 `AGENTS.md` 的 "Something new in the interface"。忘了寫位置，網頁會停下來告訴你。
+
+- 會越來越多的東西（歌、房間、衣服）用 `list` 或 `pictures`，不要用並排的 `pick`，並排最多四個。
+- 別人可能會用別的說法找它，就寫進 `src/words/also.js`。
+- 寫好後跑 `node tests/interface.mjs`，再跑 `node tools/interface.cjs 資料夾`：它在六種畫面打開每一頁，列出太小、切掉、疊住、要按太多下的地方，也把圖存進資料夾。
 
 **文字直接用繁體中文寫在程式裏**，那句中文同時是翻譯的鑰匙。英文在 `src/words/en.js`，左邊中文，右邊英文：
 
@@ -508,10 +518,13 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 手掌慢多少跟上、說話時掌心轉多少 | `src/people/gesture.js` | `LAG`、`BEND`、`ROLL` | |
 | 空手時每根手指彎幾度 | `src/life/grip.js` | `HANG` 垂着、`OPENED` 舉着、`WIDE` 拇指 | |
 | 摸下巴時手肘和手掌的位置 | `src/people/gesture.js` | `OUT`、`TILT` | 改完跑 `node tests/gestures.mjs` |
-| 選單的部分和頁 | `src/menu.js` | `TABS` | |
-| 「動作」每一頁有哪些小人 | `src/pose/figures.js` | `PAGES` | |
+| 選單的部分、頁和順序 | `src/places.js` | `PARTS`、`BEHIND` | |
+| 打字找得到的別名 | `src/words/also.js` | | |
+| 常用頁一開始的四個動作 | `src/pose/figures.js` | `USUAL` | |
+| 右上角「視角」裏的清單 | `src/main.js` | `createViews` | |
+| 「手勢」「坐和躺」有哪些小人 | `src/pose/figures.js` | `PAGES` | |
 | 按鈕和文字的英文 | `src/words/en.js` | | |
-| 操作說明 | `src/guide.js` | `FIRST`、`GROUPS`、`PAGES` | |
+| 操作說明 | `src/guide.js` | `FIRST`、`GROUPS` | |
 | 多遠可以點到東西 | `src/reach.js` | `REACH` | |
 | 電視、冰箱、馬桶、壁爐這些東西的按鈕寫什麼 | `src/things/` 裏那樣東西 | `text` | |
 | 提示的字留多久 | `src/prompts.js` | `NAMED` | |
@@ -564,7 +577,7 @@ Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列
 | `404`、`Failed to load resource` | 檔案不見了，或檔名、大小寫不對 |
 | `wander stayed away` | 這位角色載入失敗，所以沒出現。看它上面那條 404 或錯誤 |
 | 沒有錯誤，但改了沒變化 | 瀏覽器用了舊檔，按 Ctrl+F5；或者改錯了 `house-…` 資料夾；或者瀏覽器記住了舊設定 |
-| 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 房間 > 燈和裝飾 > 全部開燈 |
+| 某個房間很暗 | 可能是燈被關了，而且會記住。選單 > 常用 > 燈，按亮它 |
 | 光影怪怪的 | 忘了 `npm run bake` |
 | 有地方在閃 | 新加的東西和別的面貼在一起，跑 `node tools/layers.mjs` |
 | 改了模型的 `.json`，畫面卻沒變 | 忘了 `npm run pack` |

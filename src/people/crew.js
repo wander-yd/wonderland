@@ -34,8 +34,8 @@ export function createCrew({ env, cast, quality, menu, rooms, look, quick, still
     const { person } = one, their = { ...env, place: one.place, also: [...places.values()].map(p => p.block), calm: quick ? person.calm ?? 0.3 : 1, look: person === LUMO ? null : look(one.id) };
     one.ready = coming(one, () => person.home(their)).then(h => { one.home = h; const r = roomOf(one); if (r) h.settle(r.room.look); quality.follow(level => h.detail(level)); menu.refresh(); return h; });
     if (person === LUMO) continue; const when = () => npc(one) && about() === one.id;
-    menu.add({ tab: 'home', kind: 'pick', order: -1, zh: '現在', when, options: [[true, '坐著'], [false, '站著']], get: () => one.home?.seated ?? true, set: v => { one.home?.seat(v); menu.refresh(); } });
-    for (const { get, set, first, ...row } of person.rows ?? []) menu.add({ tab: 'home', order: -1, when, ...row, get: () => one.home ? get(one.home) : first, set: v => { if (one.home) set(one.home, v); menu.refresh(); } });
+    menu.add({ is: 'seated', kind: 'pick', quiet: true, zh: '現在', when, options: [[true, '坐著'], [false, '站著']], get: () => one.home?.seated ?? true, set: v => { one.home?.seat(v); menu.refresh(); } });
+    for (const { get, set, first, ...row } of person.rows ?? []) menu.add({ when, ...row, get: () => one.home ? get(one.home) : first, set: v => { if (one.home) set(one.home, v); menu.refresh(); } });
   }
   function rank({ person }) { return person === LUMO ? 0 : person.room ? 1 : 2; }
   for (const one of list) cast.add({ id: one.id, zh: one.zh, eye: one.person.eye, up: one.person.up, flies: one.person.flies, home: one.ready, place: one.place });
