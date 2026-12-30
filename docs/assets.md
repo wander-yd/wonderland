@@ -17,7 +17,8 @@
 | 捏角色用的五官 | `src/maker/faces/` | `src/maker/heads.js` |
 | 捏角色多出來的髮型 | `src/maker/hair/` | `src/maker/heads.js` |
 | 皮膚和布料的摺痕 | `src/finish/*.json` | `src/finish/finish.js` |
-| 聲音 | `sounds/*.mp3` | `src/sound.js` |
+| 聲音 | `sounds/*.mp3`、`sounds/small/` | `src/sound.js` |
+| 音樂 | `sounds/music/` | `src/hearing/music.js` |
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
 | 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
 | 地板和桌子的木紋 | `src/wood/floor.webp`、`src/wood/oak.webp` | `src/materials.js` 的 `PHOTO` |
@@ -48,11 +49,14 @@
 
 用同樣檔名的 `.mp3` 蓋過去。要注意 `src/sound.js` 裏的長度：
 
-- `fire-soft` 和 `breeze-soft` 會循環播放，程式從 0.3 秒開始，分別播 56 秒和 22 秒，再接回去。新檔案的長度不一樣，就改 `bed('fire-soft', 'fire', 56)` 最後的數字，並且比檔案短至少 0.6 秒。
+- `fire-soft` 和 `breeze-soft` 會循環播放，程式從 0.3 秒開始，分別播 56 秒和 22 秒，再接回去。新檔案的長度不一樣，就改 `loop('fire-soft', beds.fire.in, 56)` 最後的數字，並且比檔案短至少 0.6 秒。
 - `steps-soft` 裏面是六個腳步聲，從 0.03 秒開始，每隔 0.35 秒一個。
 - `sit-chair` 是坐下的聲音，只播一次。
 
-雪地的腳步聲，還有開關、水龍頭、沖水、火柴這些小聲音（`src/small-sounds.js`），都是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
+- `small/` 是小聲音，名單和音量在 `src/hearing/recorded.js`。`snow` 裏面是六個踩雪聲，和 `steps-soft` 一樣從 0.03 秒開始，每隔 0.35 秒一個。`water` 和 `purr` 會循環，前後各多留 0.3 秒。
+- `music/` 是唱片機的歌，名單在 `src/hearing/music.js`。`score` 是很淡的背景音樂。歌是邊下載邊放，沒放就不下載。
+
+水龍頭、沖水、火柴這些小聲音（`src/small-sounds.js`）是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
 
 ### 角色模型
 
@@ -103,7 +107,16 @@
 |---|---|---|
 | `fire-soft.mp3` | [20110503_fireplace00](https://freesound.org/people/dobroide/sounds/120644/)，作者 dobroide，剪成循環並調整音量 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，**必須保留作者名字** |
 | `breeze-soft.mp3` | [florianreichelt 的錄音](https://freesound.org/s/459977/)，剪成循環 | CC0 1.0 |
-| `steps-soft.mp3`、`sit-chair.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
+| `steps-soft.mp3`、`sit-chair.mp3`、`music/lofi.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
+| `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth`、`snow` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/tea` | [stijn 的錄音](https://freesound.org/s/22890/) | CC0 1.0 |
+| `small/page`、`small/purr` | [earshot](https://github.com/Leonxlnx/earshot)，Leon Lin | MIT，全文在 `sounds/credits.txt` |
+| `music/ai-piano`、`ai-cello`、`ai-guitar`、`score` | 用 AI 模型 [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) 做的 | 專案自製（模型是 MIT） |
+| `music/bach` | 郭德堡變奏曲的詠嘆調，Kimiko Ishizaka 彈 | CC0 1.0 |
+| `music/lac`、`coin` | Komiku，It's time for adventure ! | CC0 1.0 |
+| `music/dave` | TRG Banks，Dreamland | CC0 1.0 |
+| `music/guitar-1`、`guitar-2` | Monplaisir，Free To Use | CC0 1.0 |
+| `music/lofi-chill`、`lofi-moody` | [holizna](https://freesound.org/s/629170/)、[Seth_Makes_Sounds](https://freesound.org/s/659309/) | CC0 1.0 |
 
 完整紀錄在 [sounds/credits.txt](../sounds/credits.txt)。
 

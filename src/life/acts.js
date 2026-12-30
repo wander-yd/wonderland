@@ -107,7 +107,7 @@ function createActs(motion) {
   const suits = p => upright() && (!acts.link || p.hands !== 'both' && !acts.link[p.hands]);
   const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
   const acts = {
-    motion: null, get name() { return now?.name ?? null; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
+    motion: null, get name() { return now?.name ?? null; }, get time() { return now?.t ?? 0; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
     // Whether anything is going on, also while the arms are still on their way back.
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
     // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can.

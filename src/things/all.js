@@ -9,5 +9,6 @@ import basin from './basin.js';
 import toilet from './toilet.js';
 import fire from './fire.js';
 import candle from './candle.js';
+import record from './record.js';
 
-export const THINGS = [tv, fridge, closet, bath, basin, toilet, lamp, fire, candle];
+export const THINGS = [tv, fridge, closet, bath, basin, toilet, lamp, fire, candle, record];
