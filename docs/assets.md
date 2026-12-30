@@ -61,7 +61,7 @@
 - `ready/` 的四個聲音是用 VoxCPM2（Apache 2.0）照文字描述做出來的，不是任何真人的聲音。
 - `simplified.json` 來自 OpenCC 1.1.9 的 TSCharacters.txt（Apache 2.0）。
 
-水龍頭、沖水、火柴這些小聲音（`src/small-sounds.js`）是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
+水龍頭、櫃門、抽屜這些小聲音（`src/small-sounds.js`）是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
 
 ### 角色模型
 
@@ -114,6 +114,9 @@
 | `breeze-soft.mp3` | [florianreichelt 的錄音](https://freesound.org/s/459977/)，剪成循環 | CC0 1.0 |
 | `steps-soft.mp3`、`sit-chair.mp3`、`music/lofi.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
 | `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/flush` | [klangfabrik 的錄音](https://freesound.org/s/31542/)，剪短、調柔和 | CC0 1.0 |
+| `small/match` | [Henrythetrain 的錄音](https://freesound.org/s/175627/)，剪短、調柔和 | CC0 1.0 |
+| `small/puff` | [tlcolbe 的錄音](https://freesound.org/s/406646/)，剪短、調柔和 | CC0 1.0 |
 | `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
 | `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
 | `small/snow-deep` | [Ryding 的錄音](https://freesound.org/s/94322/)，剪法一樣 | CC0 1.0 |
