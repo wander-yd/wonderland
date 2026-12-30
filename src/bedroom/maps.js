@@ -7,7 +7,7 @@ import { shapeKit, no } from '../room/kit.js';
 import { drawMap } from './drawing.js';
 export const id = 'maps', zh = '沒畫完的地圖';
 export const blocks = [
-  { r: [14.75, 7.49, 1.5, 0.64], h: 0.82 }, { r: [16.98, 7.52, 0.42, 0.34], h: 0.52 },                    // map chest, backpack
+  { r: [14.75, 7.49, 1.5, 0.64], h: 0.82 }, { r: [16.98, 7.52, 0.42, 0.34], h: 0.52, prop: true },                    // map chest, backpack
   { r: [16.42, 9.7, 1.44, 2.09], h: 0.5 }, { r: [15.94, 11.3, 0.4, 0.4], h: 0.5 },                      // bed, bedside
   { r: [13.4, 11.16, 2.1, 0.66], h: 0.75 }, { r: [14.2, 10.62, 0.44, 0.44], h: 0.48 },                  // desk, chair
   { r: [12.09, 8.75, 0.36, 1.8], h: 0.8 }, { r: [12.14, 10.98, 0.84, 0.84], h: 0.42 },                  // shelf, beanbag

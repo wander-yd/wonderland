@@ -42,12 +42,15 @@ export function clearShare(world, a, b, blocks = world.camBlocks, pad = PAD) {
   return best;
 }
 
+// 可以改：你坐在或躺在地上時，鏡頭最多跟着放低多少，0 是不放低，1 是貼到地面。
+const DEEP = 0.65;
 export function createCamera(cam, world) {
   // 可以改：zoom 是一開始鏡頭離你多遠，公尺；pitch 是一開始從多高往下看，弧度。你上次的視角會被記住，記住的優先。
   const c = { yaw: 0, pitch: 0.18, zoom: 3.4, dist: 3.4, y: 0, eye: EYE, tall: EYE, up: 1, aside: [0, 0], low: 0, steep: 0 };   // eye: how high it looks from now; tall: when you stand; up: over a seat, 1 for Wander. aside: how far from you the middle of the picture is. low: how much lower you are now, crouching or lying, as a share
   c.least = 0;                                                       // how close it may come, 0 for first person
   c.fov = cam.fov; c.close = 1; c.aim = [0, 0, 0]; c.turned = [0, 0];     // fov: of the lens when nothing is enlarged. close: how many times it enlarges. aim: how far the middle of the picture is from your head. turned: how far a narrow lens looks to the side and down, in radians
   c.skull = null;                                                     // where your head is, { fore, y, up } (src/inside.js)
+  c.posed = false;                                                    // you hold a pose: then the middle of the picture goes down with your head, onto the floor too
   let lens = 1, eye = false, own = [FORE, 0];                                         // lens: how much it enlarges in this picture, on its way to `close`
   c.plain = () => { c.close = 1; c.aim = [0, 0, 0]; c.turned = [0, 0]; };
   c.taken = null;                                                     // whoever moves the lens instead, with { look, zoomBy } of their own (src/observe)
@@ -89,7 +92,7 @@ export function createCamera(cam, world) {
     const off = Math.abs(feet - c.y), swims = p.flight && !p.flight.land && !p.flight.rest;
     const rate = c.dist < 0.75 ? 14 : swims ? 4.5 : p.moves?.air ? 2 + 12 * Math.min(1, off * off) : 14;      // from outside it lags behind a jump, so that you see how high it goes, and a little behind Lumo going up and down
     c.y = off > 1.5 ? feet : c.y + (feet - c.y) * (1 - Math.exp(-dt * rate));   // smooth the stairs
-    { const m = p.moves, want = m ? 0.3 * m.crouch + 0.42 * m.prone : 0; c.low += (want - c.low) * (1 - Math.exp(-dt * 10)); if (Math.abs(want - c.low) < 1e-4) c.low = want; }
+    { const m = p.moves, sunk = c.posed && c.skull ? 1 - (c.skull.y + 0.1 - feet) / c.eye : 0, want = Math.max(m ? 0.3 * m.crouch + 0.42 * m.prone : 0, sunk > 0.08 ? Math.min(DEEP, sunk) : 0); c.low += (want - c.low) * (1 - Math.exp(-dt * 10)); if (Math.abs(want - c.low) < 1e-4) c.low = want; }
     const side = p.eye === undefined ? c.aside : [0, 0], head = [p.x + side[0], c.y + (p.eye ?? c.eye * (1 - c.low)), p.z + side[1]], cp = Math.cos(c.pitch);
     const back = [Math.sin(c.yaw) * cp, Math.sin(c.pitch), Math.cos(c.yaw) * cp];
     let want = 0;

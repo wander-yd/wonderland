@@ -68,6 +68,28 @@ const pair = seats.filter(s => s.f === 0 && s.pose === 'sit' && !s.taken && !s.p
   assert(low.high < 7 && about.mid < 6 && sat.high < 7, 'the hands do not stay together'); life.gesture('wave'); run(1); assert(life.holding?.on, 'a wave with the free hand lets go'); run(4); life.hug(); assert(!life.holding, 'a hug needs both arms'); run(12, () => !life.busy); run(2);
 }
 
+// ---- A hug: whoever stands in front of you, beside you or behind you comes straight over and doesn't walk round you first.
+if (!quick && !pets) for (const id of ['lotus', 'metachan']) {
+  if (life.holding) life.hand(); meet(id); put(10.2, 0, 10.4, 0); const r = by(id); run(20, () => !life.busy && Math.hypot(r.body.x - player.x, r.body.z - player.z) < 2); let most = 0, long = 0, n = 0;
+  for (const [x, z] of [[10.2, 10.4]]) for (let k = 0; k < 8; k++) for (const face of [0, E, Math.PI]) {
+    const way = k * Math.PI / 4, X = x + Math.sin(way) * 1.25, Z = z + Math.cos(way) * 1.25; if (!life.nav.free(X, 0, Z)) continue; run(12, () => !life.busy && actsOf(homes[id].motion)?.name !== 'hug'); run(0.5);
+    put(x, 0, z, way + face); Object.assign(r.body, { x: X, y: 0, z: Z, vx: 0, vz: 0 }); if (r.rest.seat) r.rest.leave(); r.abroad = true; r.run?.return(); r.run = (function* () { for (;;) yield; })(); r.go.x = r.go.z = 0; r.state = 'idle'; for (const o of others()) if (o !== r) o.next = 60; life.pick(id); tick(); tick(); if (life.near?.id !== id) continue;
+    let [px, pz] = [X, Z], walked = 0; const straight = Math.max(0, Math.hypot(X - player.x, Z - player.z) - 0.8), since = time; life.hug(); assert(run(9, () => { walked += Math.hypot(r.body.x - px, r.body.z - pz); [px, pz] = [r.body.x, r.body.z]; return actsOf(homes[id].motion)?.name === 'hug'; }), `${id} never gets to the hug`); n++; most = Math.max(most, walked - straight); long = Math.max(long, time - since);
+  }
+  console.log(`${id} comes to a hug from ${n} sides: at most ${most.toFixed(2)} m further than straight, ${long.toFixed(1)} s`); assert(n > 12 && most < 1, `${id} takes a detour to a hug`); r.run?.return(); r.run = null; run(3);
+}
+
+// ---- Hand in hand you jump onto a sofa, a bench or a table and down again: whoever goes with you ends up beside you, hand in hand, and not left standing on it.
+if (!quick && !pets) for (const id of ['lotus']) {
+  let n = 0; for (const b of world.solids.filter(b => b.y0 < 0.5 && b.y1 > 0.36 && b.y1 < 1.05 && b.x0 > 5.3 && b.x1 < 17.8 && b.z0 > 0.3 && b.z1 < 11.8 && !b.hollow && /^(sofa|stool|table)$/.test(b.k))) {
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, from = [0, 1, 2, 3].map(i => i * E).map(w => [cx + Math.sin(w) * ((b.x1 - b.x0) / 2 + 0.5), cz + Math.cos(w) * ((b.z1 - b.z0) / 2 + 0.5), w + Math.PI]).find(([x, z]) => life.nav.free(x, 0, z)); if (!from) continue;
+    if (!life.holding) { meet(id); run(16, () => life.holding?.on); } put(from[0], 0, from[1], from[2]); assert(run(12, () => life.holding?.on), `${id} is left standing at ${by(id).body.x.toFixed(1)}, ${by(id).body.y.toFixed(2)}, ${by(id).body.z.toFixed(1)}`); const s = Math.sin(from[2]), c = Math.cos(from[2]);
+    player.moves.held = true; player.moves.jump(); go = { x: s, z: c }; run(0.9, () => player.y > 0.3 && !player.moves.air); go = { x: 0, z: 0 }; player.moves.held = false; run(0.6); if (player.y < 0.3) continue; run(2);
+    go = { x: -s, z: -c }; run(1.2); go = { x: 0, z: 0 }; n++; assert(run(8, () => life.holding?.on), `${id} stays behind on ${b.k ?? b.kind} at ${cx.toFixed(1)}, ${cz.toFixed(1)}`);
+  }
+  console.log(`${id} came along onto ${n} things and down again`); assert(n > 3); if (life.holding) life.hand(); run(2);
+}
+
 // ---- Lumo: by his paw, in your arms, let go upstairs, and as yourself.
 const fetch0 = kind => { for (const r of others()) r.next = 60; run(40, () => { life.home(); return others().every(r => !r.abroad); }); const { me } = lumo.mind; let last = -9, tries = 0; assert(run(120, () => { if (life.near?.id === 'lumo') return true; if (time - last < 1) return false; last = time; if (!(++tries % 8)) lumo.mind.start('hover'); for (let i = 0; i < 8; i++) { const k = i + tries; const x = me.x + Math.sin(k * E / 2) * 0.9, z = me.z + Math.cos(k * E / 2) * 0.9; if (me.y < 2 && life.nav.free(x, 0, z)) { put(x, 0, z, k * E / 2 + Math.PI); break; } } return false; }), 'Lumo is never near: ' + JSON.stringify([me.x, me.y, me.z, me.doing, player.x, player.z, time])); life[kind](); assert.equal(life.holding?.kind, kind === 'carry' ? 'carry' : 'paw'); assert(run(10, () => life.holding?.on), 'Lumo does not come to your hand'); put(10.4, 0, 10.4); run(8, () => life.holding?.on && Math.hypot(me.x - player.x, me.z - player.z) < 0.7); run(1); gaps = []; held = time0 = 0; };
 const chestFar = () => { const c = new THREE.Vector3(), g = new THREE.Vector3(); homes[cast.who].motion.rig.bones.chest.getWorldPosition(c); lumo.group.updateMatrixWorld(true); return c.distanceTo(lumo.group.getWorldPosition(g)); };

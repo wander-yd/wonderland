@@ -3,7 +3,7 @@
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, daybed, pouf, round, tube } from './parts.js';
 export const id = 'maple', zh = '楓庭茶室';
-export const blocks = [{ r: [0.13, 5.6, 1.12, 2.5], h: 0.5 }, { r: [1.6, 5.62, 0.62, 0.62], h: 1.6 }, { r: [2.12, 7.24, 0.7, 0.7], h: 0.72 }, { r: [2.97, 7.49, 0.42, 0.42], h: 0.45 }, { r: [1.56, 7.45, 0.42, 0.42], h: 0.45 }];
+export const blocks = [{ r: [0.13, 5.6, 1.12, 2.5], h: 0.5 }, { r: [1.6, 5.62, 0.62, 0.62], h: 1.6, round: true }, { r: [2.12, 7.24, 0.7, 0.7], h: 0.72, round: true }, { r: [2.97, 7.49, 0.42, 0.42], h: 0.45 }, { r: [1.56, 7.45, 0.42, 0.42], h: 0.45 }];
 export const seats = [{ at: [0.75, 5.98], h: 0.56, facing: 0, look: [0, 4.55, 7.1], pose: 'lie', zh: '床' }, { at: [3.18, 7.7], h: 0.45, facing: -1.75, look: [0.3, 4.0, 7.3], pose: 'sit', zh: '茶桌' }];
 // Metachan sits at the west side of the tea table; the east seat is yours. The table is in the way of getting up, so she stands on the rug.
 export const metachan = { at: [1.77, 7.66], facing: 1.75, h: 0.45, wide: 0.42, deep: 0.42, step: 0, y: 0.012, block: [1.5, 7.4, 0.55, 0.55], stand: { at: [3.55, 6.75], other: [4.15, 6.6], facing: Math.PI / 2 } };

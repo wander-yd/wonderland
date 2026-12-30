@@ -2,9 +2,11 @@
 // Keyboard and mouse, plus two thumbs on a touch screen. Which key is which: keys.js.
 import { KEYS, keyOf } from './keys.js';
 
+// 可以改：手指要滑多遠（畫面上的點）才開始走。改大了，更不會誤觸，但起步慢一點。
+const SLACK = 14;
 export function createInput(el, camera, stick) {
   const down = new Set(), pointers = new Map();
-  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false, flying: false };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk. flying: Lumo in the air, where Shift goes down and ahead twice goes faster
+  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false, seated: false, flying: false };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk. seated: the same again, so that a hand on the screen doesn't get you up; the button does. flying: Lumo in the air, where Shift goes down and ahead twice goes faster
   // sinks: the Shift that is down was pressed in the air, so it never makes him run when he lands, and one from running doesn't pull him down when he takes off.
   const AGAIN = 300; let sinks = false, dash = false, ahead = -AGAIN;             // AGAIN: milliseconds between two taps
   const typing = e => e.ctrlKey || e.metaKey || e.altKey;
@@ -25,15 +27,16 @@ export function createInput(el, camera, stick) {
     el.focus({ preventScroll: true });
     try { el.setPointerCapture(e.pointerId); } catch {}
     // The first finger on the left walks. Any other finger looks, and two of those pinch.
-    const walk = !input.still && !input.calm && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...pointers.values()].some(p => p.walk);
+    const walk = !input.still && !input.calm && !input.seated && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...pointers.values()].some(p => p.walk);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, walk });
-    if (walk) { stick.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; input.used = true; }
+    if (walk) stick.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:0`;      // seen once the finger really goes somewhere
   });
   el.addEventListener('pointermove', e => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
     if (p.walk) {
-      const dx = e.clientX - p.ox, dy = e.clientY - p.oy, d = Math.hypot(dx, dy) || 1, s = Math.min(1, d / 50);
+      const dx = e.clientX - p.ox, dy = e.clientY - p.oy, d = Math.hypot(dx, dy) || 1; if (!p.goes && d < SLACK) return; if (!p.goes) { p.goes = input.used = true; stick.style.opacity = 1; }
+      const s = Math.max(0, Math.min(1, (d - SLACK / 2) / (50 - SLACK / 2)));
       input.stick = [dx / d * s, dy / d * s]; input.run = d > 85; stick.classList.toggle('run', input.run);
       stick.firstElementChild.style.transform = `translate(${dx / d * s * 34}px,${dy / d * s * 34}px)`;
     } else if (looking().length > 1) {
