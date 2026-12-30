@@ -60,6 +60,7 @@ const GROUPS = [
     { what: '開水、關水', keys: 'use', touch: '@water', note: '水龍頭；浴缸滿了拔塞子放掉' },
     { what: '用馬桶', keys: 'use', touch: '@toilet', note: '掀蓋、坐下、沖水、蓋上' },
     { what: '壁爐和蠟燭', keys: 'use', touch: '@fire', note: '點火、滅火；旁邊的木柴可以加進去' },
+    { what: '捏雪球、堆雪人', keys: 'use', touch: '@snow', note: '在外面的雪地；走向雪球就能推大，點畫面就丟出去', tapNote: '在外面的雪地；走向雪球就能推大，點畫面丟出去' },
     { what: '換衣服', keys: 'use', touch: '@hanger', note: '在二樓的衣帽間' },
     { what: '換這個房間的佈置', keys: '@click', touch: '@tap', note: '點門邊牆上的小圖示' },
     { what: '換電視節目', keys: 'use @click', touch: '@tv', note: '遊戲室擺成電視房時；坐着時用點的' },

@@ -16,7 +16,7 @@
 //     sound(it, k)   what is heard at the touch: a name in src/small-sounds.js
 //     spots(who)     what can be pointed at: [{ id, box: [x0, y0, z0, x1, y1, z1], it, lit }] (lit: another box to light up), often from further away than the hands reach
 //   who: { id, you, body: { x, y, z, facing, vy }, rest: { seat, share, up }, acts() }. acts: their gestures (src/life/acts.js), or nothing for who has no arms. you is true for the player only; the residents of src/life have the same shape, so a thing never asks for the player.
-//   env: { menu, rooms, lamps, baths, taps, toilets, hearth, music, fridge, cupboards, stove, tv, screen, wardrobe }
+//   env: { menu, rooms, lamps, baths, taps, toilets, hearth, music, fridge, cupboards, stove, tv, screen, wardrobe, snow }
 //
 // A new thing: a file beside this one and a line in all.js.
 import { THINGS } from './all.js';

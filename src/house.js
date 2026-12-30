@@ -26,7 +26,7 @@ export function buildHouse(world) {
   const kitchen = buildKitchen();
   decor(s); garland(festive, strings); lampShapes(s, glows, L.lamps); ground(s);
   // apart: what the house stops light with on its own; the kitchen adds its shut or open fridge
-  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, parts: s.parts, kitchen, glows, strings, festive, swaps, marks: s.marks, hung: s.hung, moves: s.moves };
+  return { groups: s.groups, occluders: [...s.occluders, ...kitchen.occluders], apart: s.occluders, parts: s.parts, kitchen, glows, strings, festive, swaps, marks: s.marks, hung: s.hung, moves: s.moves, land: s.land };      // land: the first corner of the ground among the snow
 }
 
 function walls(s, world) {
@@ -401,13 +401,18 @@ const far = (x, z) => x < -14 || x > 28 || z < -13 || z > 22, line = (a, b, f0, 
 const GX = line(-110, 130, -14, 28), GZ = line(-110, 130, -13, 22);
 let heights;
 const grid = () => heights ??= GZ.map(z => GX.map(x => far(x, z) ? GROUND_Y + 0.05 : snowY(x, z)));
+// The three corners of the ground round a spot, counted from the first, and how much each of them counts: [[corner, share], ...]. For what lies on the snow and takes its light (src/snow/light.js).
+export function landAt(x, z) {
+  const i = Math.max(0, GX.findLastIndex(v => v <= x)), j = Math.max(0, GZ.findLastIndex(v => v <= z)), s = (x - GX[i]) / (GX[i + 1] - GX[i]), t = (z - GZ[j]) / (GZ[j + 1] - GZ[j]), a = j * GX.length + i, b = a + GX.length;
+  return s < t ? [[a, 1 - t], [b, t - s], [b + 1, s]] : [[a, 1 - s], [b + 1, t], [a + 1, s - t]];
+}
 // How high the snow is as it is drawn, between its corners too.
 export function snowTop(x, z) {
   const H = grid(), i = Math.max(0, GX.findLastIndex(v => v <= x)), j = Math.max(0, GZ.findLastIndex(v => v <= z)), s = (x - GX[i]) / (GX[i + 1] - GX[i]), t = (z - GZ[j]) / (GZ[j + 1] - GZ[j]);
   const a = H[j][i], b = H[j + 1][i], c = H[j + 1][i + 1], d = H[j][i + 1]; return s < t ? a + (b - a) * t + (c - b) * s : a + (d - a) * s + (c - d) * t;
 }
 function ground(s) {
-  const X = GX, Z = GZ, H = grid(), g = s.group('snow'), base = g.pos.length / 3;
+  const X = GX, Z = GZ, H = grid(), g = s.group('snow'), base = s.land = g.pos.length / 3;
   Z.forEach((z, j) => X.forEach((x, i) => {
     const l = Math.max(0, i - 1), r = Math.min(X.length - 1, i + 1), u = Math.max(0, j - 1), d = Math.min(Z.length - 1, j + 1), y = H[j][i];
     const n = [-(H[j][r] - H[j][l]) / (X[r] - X[l]), 1, -(H[d][i] - H[u][i]) / (Z[d] - Z[u])], k = Math.hypot(...n), path = far(x, z) ? 1 : Math.min(1, Math.max(0, (distToPath(x, z) - 0.6) / 0.5));
