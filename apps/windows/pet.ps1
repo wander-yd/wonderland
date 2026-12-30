@@ -17,7 +17,7 @@ public static class Win {
   [DllImport("user32")] public static extern void mouse_event(int f, int x, int y, int d, IntPtr e);
   // The window of the character: see-through, and not in the taskbar.
   public static IntPtr Pet(int process, bool seen) { var found = IntPtr.Zero; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && (GetWindowLong(w, -20) & 0x80088) == 0x80088 && (GetWindowLong(w, -20) & 0x8000000) != 0 && (!seen || IsWindowVisible(w))) found = w; return true; }, IntPtr.Zero); return found; }
-  public static List<IntPtr> Pets(int process) { var all = new List<IntPtr>(); EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && (GetWindowLong(w, -20) & 0x80088) == 0x80088 && (GetWindowLong(w, -20) & 0x8000000) != 0 && IsWindowVisible(w)) all.Add(w); return true; }, IntPtr.Zero); return all; }
+  public static IntPtr[] Pets(int process) { var all = new IntPtr[0]; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && (GetWindowLong(w, -20) & 0x80088) == 0x80088 && (GetWindowLong(w, -20) & 0x8000000) != 0 && IsWindowVisible(w)) { Array.Resize(ref all, all.Length + 1); all[all.Length - 1] = w; } return true; }, IntPtr.Zero); return all; }
   // The window of the house, an ordinary one with a title.
   public static IntPtr House(int process) { var found = IntPtr.Zero; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && IsWindowVisible(w) && (GetWindowLong(w, -20) & 0x80) == 0 && (GetWindowLong(w, -16) & 0xC00000) == 0xC00000) found = w; return true; }, IntPtr.Zero); return found; }
   [DllImport("user32")] static extern bool PostMessage(IntPtr w, int m, IntPtr a, IntPtr b);
@@ -50,10 +50,10 @@ $pet = [IntPtr]::Zero; Until 'she is on the desktop' 120 { $script:pet = [Win]::
 
 # Lotus too: two at once, side by side, and only she goes home.
 node apps/windows/pet.mjs 9333 two; if ($LASTEXITCODE) { throw 'the house could not send Lotus out' }
-Until 'both are on the desktop' 120 { [Win]::Pets($p.Id).Count -eq 2 }; $daisy = $pet; $pet = [Win]::Pets($p.Id) | Where-Object { $_ -ne $daisy } | Select-Object -First 1
+Until 'both are on the desktop' 120 { @([Win]::Pets($p.Id)).Count -eq 2 }; $daisy = $pet; $pet = [Win]::Pets($p.Id) | Where-Object { $_ -ne $daisy } | Select-Object -First 1
 $a = [Win]::At($daisy); $b = [Win]::At($pet); Check "they stand beside each other, $([Math]::Abs($a.L - $b.L)) apart" ([Math]::Abs($a.L - $b.L) -ge 80); Wait 1500; Picture 'pet-two'
 node apps/windows/pet.mjs 9333 one; if ($LASTEXITCODE) { throw 'Lotus does not come home' }
-Until 'only Daisy is left' 20 { [Win]::Pets($p.Id).Count -eq 1 }; $pet = $daisy; Check 'it is Daisy who stayed' ([Win]::Pets($p.Id)[0] -eq $daisy)
+Until 'only Daisy is left' 20 { @([Win]::Pets($p.Id)).Count -eq 1 }; $pet = $daisy; Check 'it is Daisy who stayed' (@([Win]::Pets($p.Id))[0] -eq $daisy)
 CloseHouse
 
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen; $r = [Win]::At($pet); "window $($r.L),$($r.T) to $($r.R),$($r.B); screen $($screen.Bounds) without the taskbar $($screen.WorkingArea)"
