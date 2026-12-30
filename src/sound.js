@@ -4,6 +4,7 @@
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { clearShare } from './camera.js';
 import { readData, write } from './kept.js';
+import { SMALL, render } from './small-sounds.js';
 
 // 可以改：第一次來時的音量，0 到 1。已經調過音量的人，瀏覽器記住的優先。
 export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6 };
@@ -27,8 +28,8 @@ export function underfoot(x, y, z) {
 export function createSound(world) {
   const set = { ...usual };
   { const s = readData('sound'); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = k === 'on' ? s[k] : Math.min(1, Math.max(0, s[k])); }
-  let blow = 1, ctx = null, main, beds = {}, clips = {}, last = 0, foot = 0, wait = 0;
-  const s = { set, failed: false, blow: v => { blow = v; } };      // blow: how hard the wind blows
+  let blow = 1, burn = 1, ctx = null, main, beds = {}, clips = {}, last = 0, foot = 0, wait = 0;
+  const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; } };      // blow: how hard the wind blows. burn: how high the fire burns
 
   const load = async name => { const r = await fetch(new URL(`../sounds/${name}.mp3`, import.meta.url)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return ctx.decodeAudioData(await r.arrayBuffer()); };
   // The loops have 0.3 s to spare at both ends, because MP3 adds a little silence there.
@@ -66,11 +67,12 @@ export function createSound(world) {
   for (const n of ['pointerup', 'keydown']) addEventListener(n, s.wake, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend().catch(() => {}); else if (ctx) s.wake(); });
 
-  function clip(buffer, level, { at = 0, long, rate = 1, tone = 20000 } = {}) {
+  function clip(buffer, level, { at = 0, long, rate = 1, tone = 20000, side = 0 } = {}) {
     if (!buffer || !set.on || ctx.state !== 'running') return;
     const q = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter();
     q.buffer = buffer; q.playbackRate.value = rate; g.gain.value = level; f.type = 'lowpass'; f.frequency.value = Math.min(tone, ctx.sampleRate / 2.1);
-    q.connect(f).connect(g).connect(main); q.start(ctx.currentTime, at, long);
+    const p = side && ctx.createStereoPanner?.(); if (p) p.pan.value = Math.max(-1, Math.min(1, side));
+    q.connect(f).connect(g); p ? g.connect(p).connect(main) : g.connect(main); q.start(ctx.currentTime, at, long);
   }
   s.sit = () => ctx && clip(clips.sit, 3.2 * set.steps);
 
@@ -84,6 +86,7 @@ export function createSound(world) {
 
   // walked: metres so far. run: whether the steps are long.
   s.update = (dt, { x, y, z, eye, yaw, walked, speed }) => {
+    Object.assign(ear, { x, y: eye, z, yaw });
     if (!ctx) { last = walked; return; }
     const stride = speed > 3 ? 1.05 : 0.68;
     if (speed < 0.3) last = walked - stride * 0.6;                   // the first step comes soon after setting off
@@ -93,12 +96,19 @@ export function createSound(world) {
     if ((wait -= dt) > 0) return; wait = 0.1;
     const h = heard(world, [x, eye, z]), now = ctx.currentTime, ease = (p, v) => p.setTargetAtTime(v, now, 0.35);
     main.gain.setTargetAtTime(set.on ? 1 : 0, now, 0.15);
-    ease(beds.fire.gain.gain, Math.min(1.6, h.fire * set.fire * 2.2)); ease(beds.fire.tone.frequency, h.fireTone);
+    ease(beds.fire.gain.gain, Math.min(1.6, h.fire * set.fire * 2.2 * burn)); ease(beds.fire.tone.frequency, h.fireTone);
     ease(beds.wind.gain.gain, Math.min(1.6, h.wind * set.wind * blow)); ease(beds.wind.tone.frequency, h.windTone);
     if (beds.fire.side) {                                            // the fire crackles from its own side
       const dx = fire.at[0] - x, dz = fire.at[2] - z, d = Math.hypot(dx, dz) || 1;
       ease(beds.fire.side.pan, 0.6 * (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d * Math.min(1, d / 1.5));
     }
+  };
+  // A small sound at a place in the house: further away it is softer, behind a wall or on another floor duller, and it comes from its side.
+  const ear = { x: 0, y: 0, z: 0, yaw: 0 }, small = {};
+  s.small = (name, [x, y, z]) => {
+    if (!ctx || !SMALL[name]) return; const dx = x - ear.x, dz = z - ear.z, d = Math.hypot(dx, dz, (y - ear.y) * 1.5), open = clearShare(world, [ear.x, ear.y, ear.z], [x, y, z]) > 0, loud = SMALL[name].level * (open ? 1 : 0.4) / (1 + (d / 2) ** 2); if (loud < 0.004) return;
+    if (!small[name]) { const a = render(name, ctx.sampleRate); small[name] = ctx.createBuffer(1, a.length, ctx.sampleRate); small[name].copyToChannel(a, 0); }
+    clip(small[name], loud * 1.4 * set.steps, { rate: 0.96 + Math.random() * 0.08, tone: open ? 9000 : 900, side: 0.6 * (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (d || 1) * Math.min(1, d) });
   };
   // Water running into a bathtub or out of it, made of noise. loud: 0 to 1, at your ears.
   let tap = null;

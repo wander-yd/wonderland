@@ -8,6 +8,7 @@
 //   grip.rest('L', dt)                          back to how the hand was modelled
 //   grip.writing('L', 1, dt)                    round a pencil; grip.write('L') says where in the hand it lies
 //   grip.deep('L', 'book', inHand)              how deep the palm is in the thing, metres
+//   grip.middle('L')                            the middle of the palm, from the wrist
 //   grip.web('L')                               the fork of thumb and index finger, from the wrist: this spot goes to the edge of what is held
 import * as THREE from 'three';
 import { clamp, D } from '../maths.js';
@@ -18,6 +19,7 @@ const box = (x, y, z, a, b, c) => { const p = Math.abs(x) - a, q = Math.abs(y) -
 const stick = (x, y, z, a, b, r) => { const u = b[0] - a[0], v = b[1] - a[1], w = b[2] - a[2], k = clamp(((x - a[0]) * u + (y - a[1]) * v + (z - a[2]) * w) / (u * u + v * v + w * w), 0, 1); return Math.hypot(x - a[0] - u * k, y - a[1] - v * k, z - a[2] - w * k) - r; };
 const half = (x, y, z, j) => { const c = Math.cos(0.22), s = Math.sin(0.22) * j; return box((x * c + y * s) * j - 0.057, y * c - x * s - 0.005, z, 0.0575, 0.008, 0.0825); };      // one side of an open book
 export const FAR = {
+  log: (x, y, z) => { const p = Math.hypot(y, z) - 0.0525, q = Math.abs(x) - 0.2; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); },
   cup: (x, y, z) => { const p = Math.hypot(x, z) - 0.030, q = Math.abs(y) - 0.034; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); },
   book: (x, y, z) => Math.min(half(x, y, z, 1), half(x, y, z, -1)),
   pad: (x, y, z) => { const e = Math.abs(x); return Math.min(stick(x, y, z, [-0.04, 0, 0], [0.04, 0, 0], 0.024), stick(e, y, z, [0.056, -0.0104, -0.0063], [0.056, -0.0016, -0.0497], 0.018)); },
@@ -35,6 +37,7 @@ export function createGrip(fingers, size) {
   const now = { L: null, R: null }, want = { L: null, R: null }, wait = { L: 0, R: 3 }, last = { L: new THREE.Matrix4(), R: new THREE.Matrix4() }, rolled = { L: 0, R: 0 }, much = { L: 0, R: 0 }, p = V(), dir = V(), at = V(), end = V(), back = new THREE.Matrix4(), plain = t => ({ bend: [0, 1, 2, 3].map(f => [0, ...MOST.map(m => m * t * (1 + 0.06 * f))]), thumb: OPEN.flatMap((o, i) => o.map((v, c) => v + (SHUT[i][c] - v) * t * 0.6)) });
   // Where a piece of the thumb points: between open and closed, rolled round the palm by some degrees, and no further from its own rest than a joint allows (the same as bend() in fingers.js).
   const thumb = (s, i, t, roll, out) => { const { palm: [d, b, n], ways } = fingers.sides[s], [x, y, z] = OPEN[i].map((v, c) => v + (SHUT[i][c] - v) * t), c = Math.cos(roll * D), w = Math.sin(roll * D); out.set(0, 0, 0).addScaledVector(d, x).addScaledVector(b, y * c - z * w).addScaledVector(n, y * w + z * c).normalize(); const a = out.angleTo(ways[i]), most = [45, 65, 85][i] * D; return a > most ? out.lerpVectors(ways[i], out, most / a).normalize() : out; };
+  const mid = V();
   // One finger with these three amounts, 0 open to 1 shut. Returns the first of its pieces that touches, or 3. room: how near it came to the thing, less than nothing inside.
   let room = 0;
   function touches(s, f, t, far, roll) {
@@ -80,6 +83,7 @@ export function createGrip(fingers, size) {
     // How deep the palm is in the thing, metres.
     deep(s, name, inHand) { if (!FAR[name]) return 0; back.copy(inHand).invert(); let least = 0; for (const a of fingers.sides[s].skin) { p.copy(a).applyMatrix4(back); least = Math.min(least, FAR[name](p.x, p.y, p.z)); } return -least * size; },
     web(s, out) { const { joints } = fingers.sides[s]; return out.copy(joints[1]).add(joints[3]).multiplyScalar(0.5); },
+    middle: s => mid.copy(fingers.sides[s].joints[6]).multiplyScalar(0.62),
     palm: s => fingers.sides[s].palm,
   };
 }

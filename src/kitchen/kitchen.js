@@ -88,13 +88,18 @@ function cupboards(k) {
   slab(IX - 0.03, IZ - 0.03, IX + IW + 0.03, IZ + ID + 0.03, IH, 0xd9cebd); k.shadow(IX - 0.02, IH - 0.04, IZ - 0.02, IX + IW + 0.02, IH - 0.006, IZ + ID + 0.02, 0xd9cfbf);
 }
 
+// The tap of the kitchen, for src/bath/taps.js: where the water comes out, the bottom of the sink, and the handle for warm water.
+export const tap = (([a, b]) => { const m = (a + b) / 2; return { mouth: [m, H + 0.21, NZ + 0.275], drain: [m, 0.722, (NZ + 0.13 + NZ + ND + 0.045) / 2], hand: [m + 0.11, H + 0.06, NZ + 0.07], half: 0.2 }; })(SX);
 function sink(k) {
   const [a, b] = SX, z0 = NZ + 0.13, z1 = NZ + ND + 0.045, y = H + 0.006, o = { b: 0.012, seg: 3, cell: 0.1 }, t = 0.03;
   k.box(a, 0.7, z1 - t - 0.01, b, y, z1, E, WHITE, o); k.box(a, 0.7, z0, b, y, z0 + t, E, WHITE, o); k.box(a, 0.7, z0, a + t, y, z1, E, WHITE, o); k.box(b - t, 0.7, z0, b, y, z1, E, WHITE, o); k.box(a, 0.69, z0, b, 0.72, z1, E, WHITE, o);
   k.shadow(a, 0.7, z1 - t, b, y - 0.01, z1 - 0.005, WHITE); k.shadow(a, 0.68, z0, b, 0.7, z1, WHITE);
   const m = (a + b) / 2, r = NZ + 0.07; k.turn(m, 0.72, (z0 + z1) / 2, [[0.045, 0], [0.04, 0.003], [0, 0.002]], M, BRASS, 16);
   k.rod([[m, H, r], [m, H + 0.2, r], [m, H + 0.3, r + 0.05], [m, H + 0.31, r + 0.14], [m, H + 0.25, r + 0.2], [m, H + 0.21, r + 0.205]], 0.011, M, BRASS, { n: 12, smooth: 5 }); k.turn(m, H, r, [[0.028, 0], [0.028, 0.012], [0.017, 0.02], [0.015, 0.06], [0.012, 0.065]], M, BRASS, 16);
-  for (const e of [-0.11, 0.11]) { k.turn(m + e, H, r, [[0.022, 0], [0.022, 0.008], [0.012, 0.015], [0.012, 0.045], [0.016, 0.05], [0.014, 0.062], [0, 0.064]], M, BRASS, 14); k.rod([[m + e - 0.03, H + 0.055, r], [m + e + 0.03, H + 0.055, r]], 0.006, M, BRASS); k.ball(m + e, H + 0.067, r, 0.008, C, WHITE, 0.6); }
+  for (const e of [-0.11, 0.11]) {
+    k.turn(m + e, H, r, [[0.022, 0], [0.022, 0.008], [0.012, 0.015], [0.012, 0.045]], M, BRASS, 14);
+    k.s.moving(`${e < 0 ? 'cold' : 'warm'}:kitchen`, [m + e, H, r], () => { k.turn(m + e, H, r, [[0.012, 0.045], [0.016, 0.05], [0.014, 0.062], [0, 0.064]], M, BRASS, 14); k.rod([[m + e - 0.03, H + 0.055, r], [m + e + 0.03, H + 0.055, r]], 0.006, M, BRASS); k.ball(m + e, H + 0.067, r, 0.008, C, WHITE, 0.6); });
+  }
 }
 
 function stove(k) {                                       // an enamelled iron range with brass rails

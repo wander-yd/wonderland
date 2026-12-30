@@ -19,6 +19,8 @@ for (const p of PEOPLE) {
     for (let i = 0; i < 4; i++, run(0.7)) for (const s of hands) { const on = touching(s, FAR[name], g); n++; assert(on.includes(0) && on.length >= 3, `${p.id}, ${act}: of the ${s} hand only these fingers touch the ${name}, thumb first: ${on}`); }
     a.stop(); run(2.5); for (const s of 'LR') assert(open(s), `${p.id}: the ${s} hand stays bent after ${act}`);
   }
+  // A log for the fire lies on the open hand.
+  { const u = m.rig.bones.upperArmR.getWorldPosition(V()), arm = m.arms.R.u.length() + m.arms.R.l.length(), to = u.add(V(0, -0.55 * arm, 0.55 * arm)); a.play('reach', { long: Infinity, with: () => ({ side: 'R', to, bend: 8, look: 10, holds: 'log' }) }); run(2); const on = touching('R', FAR.log, prop()); n++; assert(on.length >= 3, `${p.id}: only these fingers touch the log: ${on}`); a.stop(); run(2.5); assert(open('R')); }
   // The pencil: thumb and index finger meet on it, and its point stays on the sheet.
   const c = m.rig.bones.upperArmR.getWorldPosition(V()), arm = m.arms.R.u.length() + m.arms.R.l.length(), sheet = [c.x + 0.25 * arm, c.y - 0.72 * arm, c.z + 0.72 * arm]; a.play('draw', { long: Infinity, on: sheet }); run(2.5); let off = 0;
   for (let i = 0; i < 20; i++) { run(0.12); group.updateMatrixWorld(true); const q = V(0, -0.039, 0).applyMatrix4(prop().matrixWorld); off = Math.max(off, Math.abs(q.y - sheet[1])); } n++;

@@ -33,12 +33,14 @@ function triangles(sets, skip) {
   return { at: Float32Array.from(at), name, count: name.length };
 }
 // The house alone, and each look with its own furniture in the world.
-async function* places() {
-  yield { label: 'house', world, sets: house, own: house, seats };
+// last: the toilets too, after everything else. A figure breathes and looks round on from seat to seat, so a new seat before the others would shift their numbers a little.
+async function* places(last = false) {
+  const own = { label: 'house', world, sets: house, own: house }; yield { ...own, seats: seats.filter(s => !s.wc) };
   for (const [at, room] of LOOKS) for (const id of (await import(`../src/${at}/styles.js`)).styles.map(s => s.id)) {
     const look = await import(`../src/${at}/${id}.js`), own = [shapesOf(look).groups], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
     yield { label: `${at}/${id}`, room, world: here, own, sets: [...house, ...own], seats: upstairs(look.seats) };
   }
+  if (last) yield { ...own, seats: seats.filter(s => s.wc) };
 }
 // How deep a point is in the nearest drawn surface, looked up in small cells: [metres, what it is], or nothing.
 function solidOf(T) {
@@ -112,7 +114,7 @@ async function stand(P, { step = 0.24 } = {}) {
 
 async function sitting(P) {
   let real = groundOf(world); const her = await make(P, Object.assign((...a) => real(...a), Object.fromEntries(['wall', 'near', 'soft', 'tread', 'under'].map(k => [k, (...a) => real[k](...a)])))), out = {}, worst = [], turned = new THREE.Quaternion();
-  for await (const place of places()) {
+  for await (const place of places(true)) {
     real = groundOf(place.world);
     const T = triangles(place.sets), seating = createSeating(place.world), count = {};
     for (const s of place.seats) {

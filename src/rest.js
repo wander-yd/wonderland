@@ -37,7 +37,7 @@ export function outsideOf(world, s, zoom, yaw) {
 export function seatsBy(world, p) {
   const out = [];
   for (const s of seats) {
-    if (s.taken || s.flat || Math.abs(p.y - FLOOR_Y[s.f]) > 0.3) continue;      // somebody sits there, or only the others lie there
+    if (s.taken || s.flat || s.shut || Math.abs(p.y - FLOOR_Y[s.f]) > 0.3) continue;      // somebody sits there, only the others lie there, or its lid is down
     if (s.pad) { if (onPad(s, p)) out.push({ s, far: 0.6 }); continue; }        // anywhere on it, unless a real seat is right here
     const far = Math.hypot(s.at[0] - p.x, s.at[1] - p.z); if (far <= REACH[s.pose] && clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) === 1) out.push({ s, far });
   }

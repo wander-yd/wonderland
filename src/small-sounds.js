@@ -1,0 +1,23 @@
+// 用東西時的小聲音：開關、拉鏈、塞子、沖水、火柴。都是用算式做的，不用下載。
+// The small sounds of using things, worked out instead of recorded: each gives its samples, -1 to 1. A recording can take the place of one: src/sound.js only asks for the name.
+//   SMALL[name] = { long, level, make(t, noise) }     long: seconds. level: how loud. make: one sample, t seconds after it began; noise() is a new random number each time
+const TAU = Math.PI * 2, ring = (t, hz, fall) => Math.sin(TAU * hz * t) * Math.exp(-t * fall), between = (t, a, b) => t < a ? 0 : t > b ? 0 : 1, rise = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+// Noise without its high part; each one keeps its own state.
+const soft = k => { let v = 0; return n => (v += (n - v) * k); };
+
+// 可以改：level 是每種小聲音有多大聲。
+export const SMALL = {
+  click: { long: 0.09, level: 0.5, make: () => { const s = soft(0.5); return (t, n) => s(n()) * (Math.exp(-t * 420) + 0.7 * Math.exp(-Math.max(0, t - 0.022) * 500) * between(t, 0.022, 1)) + 0.25 * ring(t, 1500, 160); } },
+  tap: { long: 0.16, level: 0.22, make: () => { const s = soft(0.25); return (t, n) => s(n()) * 1.6 * Math.sin(Math.min(1, t / 0.16) * Math.PI) * (0.6 + 0.4 * Math.sin(t * 210)) + 0.05 * ring(t, 640, 40); } },
+  plug: { long: 0.4, level: 0.6, make: () => { const s = soft(0.2); return (t, n) => 0.8 * Math.sin(TAU * (150 + 420 * t) * t) * Math.exp(-t * 26) + s(n()) * 0.9 * Math.exp(-Math.max(0, t - 0.03) * 12) * rise(t, 0.02, 0.06) + 0.1 * ring(t, 2300, 26); } },
+  gurgle: { long: 2.4, level: 0.55, make: () => { const s = soft(0.12); let p = 0, hz = 200, next = 0; return (t, n) => { if (t > next) { next = t + 0.05 + 0.09 * Math.abs(n()); hz = 170 + 230 * Math.abs(n()) - 40 * t; } p += TAU * hz / 48000; const pop = Math.exp(-Math.max(0, next - t) * 6); return (0.55 * Math.sin(p) * pop + s(n()) * 1.3) * rise(t, 0, 0.15) * (1 - rise(t, 1.7, 2.4)); }; } },
+  flush: { long: 6.6, level: 0.75, make: () => { const a = soft(0.3), b = soft(0.05), c = soft(0.55); return (t, n) => { const v = n(); return (a(v) * 1.1 * rise(t, 0.05, 0.4) * (1 - rise(t, 2.2, 3.5)) + b(v) * 3.2 * rise(t, 1.2, 2.2) * (1 - rise(t, 2.8, 3.6)) * (0.7 + 0.3 * Math.sin(t * 41 + 3 * Math.sin(t * 17))) + c(v) * 0.13 * rise(t, 2.6, 3.4) * (1 - rise(t, 5.6, 6.5))); }; } },
+  lid: { long: 0.18, level: 0.5, make: () => { const s = soft(0.2); return (t, n) => 0.8 * ring(t, 175, 42) + 0.4 * ring(t, 410, 70) + s(n()) * Math.exp(-t * 90); } },
+  strike: { long: 0.9, level: 0.4, make: () => { const s = soft(0.6), b = soft(0.12); return (t, n) => { const v = n(); return s(v) * 0.7 * rise(t, 0, 0.03) * Math.exp(-t * 9) * (0.6 + 0.4 * Math.sin(t * 900)) + b(v) * 2.2 * rise(t, 0.12, 0.22) * (1 - rise(t, 0.25, 0.9)); }; } },
+  puff: { long: 0.42, level: 0.3, make: () => { const s = soft(0.16); return (t, n) => s(n()) * 2.4 * rise(t, 0, 0.06) * (1 - rise(t, 0.1, 0.42)); } },
+  wood: { long: 0.2, level: 0.4, make: () => { const s = soft(0.3); return (t, n) => 0.5 * ring(t, 260, 38) + 0.3 * ring(t, 530, 60) + s(n()) * 0.6 * Math.exp(-t * 60); } },
+  log: { long: 0.9, level: 0.6, make: () => { const s = soft(0.25); let k = 0; return (t, n) => { const v = n(); if (Math.abs(v) > 0.9994 - 0.0004 * rise(t, 0, 0.4)) k = 0.9; k *= 0.985; return 0.7 * ring(t, 140, 24) + 0.35 * ring(t, 330, 45) + 0.3 * ring(Math.max(0, t - 0.11), 190, 40) * between(t, 0.11, 1) + s(v) * (Math.exp(-t * 40) + k); }; } },
+  hiss: { long: 1.7, level: 0.35, make: () => { const s = soft(0.75); return (t, n) => s(n()) * 0.7 * rise(t, 0, 0.05) * Math.exp(-t * 2.4) * (0.75 + 0.25 * Math.sin(t * 63 + 4 * Math.sin(t * 23))); } },
+  chain: { long: 0.22, level: 0.4, make: () => { const s = soft(0.6); return (t, n) => s(n()) * 0.6 * (Math.exp(-t * 300) + Math.exp(-Math.max(0, t - 0.075) * 330) * between(t, 0.075, 1)) + 0.12 * ring(t, 2300, 30) + 0.08 * ring(t, 3150, 38); } },
+};
+export function render(name, rate, random = Math.random) { const { long, make } = SMALL[name], a = new Float32Array(Math.ceil(long * rate)), f = make(), noise = () => random() * 2 - 1; for (let i = 0; i < a.length; i++) { const t = i / rate; a[i] = Math.max(-1, Math.min(1, f(t, noise))) * Math.min(1, t / 0.001, (long - t) / 0.01); } return a; }

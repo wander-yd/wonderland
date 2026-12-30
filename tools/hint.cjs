@@ -25,7 +25,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     await p.evaluate(async ([looks, i]) => { for (const [id, l] of looks) if (l[i]) await wonderland.changeRoom(wonderland.rooms.find(r => r.id === id), l[i]); }, [looks, i]); await p.waitForFunction(([looks, i]) => looks.every(([id, l]) => !l[i] || wonderland.rooms.find(r => r.id === id).room.look.id === l[i]), [looks, i]);
     all.push(...await walk());
   }
-  const wrong = all.filter(o => !o.flat && (!o.own || o.count < 2 || !o.seat && o.size < 0.4)), kinds = {}; for (const o of all) (kinds[o.zh] ??= []).push(o);
+  const wrong = all.filter(o => !o.flat && (!o.own || o.count < 2 || !o.seat && o.size < (o.box[4] - o.box[1] < 0.25 ? 0.3 : 0.4))), kinds = {}; for (const o of all) (kinds[o.zh] ??= []).push(o);
   for (const [zh, l] of Object.entries(kinds)) console.log(zh, l.length, 'slowest', Math.max(...l.map(o => o.ms)), 'ms'); for (const o of wrong) console.log('no light of its own:', JSON.stringify(o));
   // On the big floor sofa the light follows the pointer, and that is where you lie down. A finger lights it up for a moment too.
   await p.evaluate(async () => { const { rooms, changeRoom } = wonderland; await changeRoom(rooms.find(r => r.id === 'game'), 'lounge'); }); const run = n => p.evaluate(n => { for (let i = 0; i < n; i++) wonderland.step(1 / 30); wonderland.draw(); }, n), took = [];
