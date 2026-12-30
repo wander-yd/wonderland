@@ -93,6 +93,7 @@ import { createYourLight } from './your-light.js';
 import { createGrounded } from './grounded.js';
 import { createTracks } from './tracks.js';
 import { createSnow } from './snow/snow.js';
+import { createBar } from './snow/bar.js';
 import { getReady, bringIn } from './ready.js';
 import { news } from './news.js';
 import { reopen } from './picture.js';
@@ -204,7 +205,7 @@ const use = createUse({ button: $('use'), prompts, free: () => !posing?.on, done
   first: () => beside.who ? { id: 'shut', zh: '關上選單', icon: 'close', use: () => beside.open(null) } : sitting.up() });
 use.add(sitting.near);
 // The keys, by their names in keys.js. The way you walk and look is in input.js; what a page of the menu needs for itself is with the page.
-const DOES = { view: () => setZoom(), plan: () => plan.toggle(), names: () => nextNames(), use: () => use.press() };
+const DOES = { view: () => setZoom(), plan: () => plan.toggle(), names: () => nextNames(), use: () => use.press(), tool: () => snow.shovel.held && snow.shovel.next() };
 addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.target.type === 'text') return; const key = keyOf(e); if (key === 'odd') return odd.press();
   if (key === 'photo') return photo.toggle(); if (photo.on && (key === 'pose' || key === 'people')) photo.set(false);
@@ -216,7 +217,8 @@ function showRoom() { const r = looks.here; if (r) menu.show('room-' + r.id); }
 looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dressed: dressRoom, done: () => menu.refresh(),
   moved(r, look) { crew.moved(r.id, look); if (r.id === 'game') crew.by('lumo').home?.mind.learn(); life.changed(); } });
 // Snowballs and snowmen. Not while you hold somebody's hand, pose, or look into the menu's mirror.
-const snow = createSnow({ scene, house, drawn: drawn.group, flakes: forest.snow, world, player, rest, motion: () => cast.now?.here?.motion ?? null, heard, others: () => life.hands(), own: () => !camera.zoom, tip: (...text) => { if (!still) guide.tip(...text); }, free: () => !life.busy && !life.holding && !posing?.on && !capture.live.active });
+const snow = createSnow({ scene, house, drawn: drawn.group, flakes: forest.snow, world, player, rest, motion: () => cast.now?.here?.motion ?? null, heard, others: () => life.hands(), own: () => !camera.zoom, pressed: () => input.on('use') || $('use').matches(':active'), tip: (...text) => { if (!still) guide.tip(...text); }, free: () => !life.busy && !life.holding && !posing?.on && !capture.live.active });
+const bar = createBar({ box: $('shovel'), shovel: snow.shovel, focus: () => view.focus() });
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };
 addHouse({ menu, sky, snow, lamps, festive, rooms: looks, again: () => { things.reset(); lamps.all(true, true); }, paint: id => fade(() => { style.choose(id); repaint(); menu.refresh(); }), decor: id => festive.set(id).then(() => { repaint(); if (!rest.seat) stepAside(player); crew.by('lumo').home?.mind.learn(); life.changed(); menu.refresh(); }, e => console.warn('The decorations did not change:', e)) });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook() });
@@ -301,7 +303,7 @@ function step(dt) {
   clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); stove.step(dt, player); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); prompts.step(dt); moveButtons.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); taps.update(dt, player); baths.update(dt, player, rest, renderer.domElement.height); sound.water(running(baths, taps)); doings.step(dt); sound.music.turn(dt, moving); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); prompts.step(dt); bar.step(); moveButtons.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); taps.update(dt, player); baths.update(dt, player, rest, renderer.domElement.height); sound.water(running(baths, taps)); doings.step(dt); sound.music.turn(dt, moving); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); talking.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
