@@ -244,7 +244,7 @@ node tools/turnaround.cjs /tmp/看 模型/base.json,模型/shoes.json --hide=hai
 
 角色不靠屋子也能動，所以以後放到桌面或別的網頁時，用的是同一份檔案。
 
-**動作沒有錄製檔，全是算出來的。** `src/people/motion.js` 是四位人形角色共用的走路和坐下，`src/people/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
+**除了站着的四個手勢，動作沒有錄製檔，全是算出來的。** `src/people/motion.js` 是四位人形角色共用的走路和坐下，`src/people/low.js` 是跳、蹲、趴。每人的差別寫在 `MANNER` 這一組數字裏，例如 `spread` 是兩腳分多開，`toesOut` 是腳尖外開多少。改 `motion.js` 會影響所有人，改某人的 `MANNER` 只影響那一位。
 
 Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做什麼，`air.js` 找飛行路線，`move.js` 動身體，`lumo.js` 的 `POSES` 是各種姿勢。你當 Lumo 的時候，`fly.js` 決定飛多高、什麼會擋住、什麼時候改用走的。`fur.js` 是他的短毛，畫在描邊的裏面，只在高畫質、走近時才有；`gills.js` 讓鰓的尖端慢一拍跟上，所以看起來是軟的。
 
@@ -319,6 +319,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
 - `src/pose/person.js` 規定關節能轉多少，`library.js` 把玩家做的存在瀏覽器裏。
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
+- 站着的揮手、說話、想事情和伸懶腰是真人錄下來的，每個人的在 `src/<誰>/gestures.js`，由 `src/people/gesture.js` 播放。坐着、手被牽着，或衣服讓手舉不高時，改用 `acts.js` 算出來的版本。左右對調的機會是 `acts.js` 的 `FLIP`，說話每一段中間停多久是 `PAUSE`。`gestures.js` 是產生出來的，不要手改：`node tools/gestures.mjs <誰> <資料夾>`。
 - `src/life/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
 - 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
@@ -434,6 +435,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 衣服的花紋 | `src/wardrobe/prints.js` | `PRINTS`，一行一種，`size` 是花紋多大（公尺） | 名字要在 `src/words/en.js` 加英文 |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
+| 手勢多常左右對調、說話停多久 | `src/life/acts.js` | `FLIP`、`PAUSE` | |
+| 摸下巴時手肘和手掌的位置 | `src/people/gesture.js` | `OUT`、`TILT` | 改完跑 `node tests/gestures.mjs` |
 | 選單的部分和頁 | `src/menu.js` | `TABS` | |
 | 「動作」每一頁有哪些小人 | `src/pose/figures.js` | `PAGES` | |
 | 按鈕和文字的英文 | `src/words/en.js` | | |
