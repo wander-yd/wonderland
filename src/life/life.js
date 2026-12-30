@@ -86,6 +86,17 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     const { body: b } = r; if (nav.free(b.x, b.y, b.z, BODY.half + 0.001)) return; let to = null; for (let far = 0.06; far < 0.9 && !to; far += 0.06) for (let i = 0; i < 16 && !to; i++) { const a = b.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 8, x = b.x + Math.sin(a) * far, z = b.z + Math.cos(a) * far; if (nav.free(x, b.y, z)) to = { x, z }; } if (!to) return;
     const { x, z } = b, far = flat(b, to); for (let t = 0; t < 1;) { t = Math.min(1, t + r.dt * 0.6 / far); b.x = mix(x, to.x, t); b.z = mix(z, to.z, t); yield; }
   }
+  // Down from the furniture they jumped onto hand in hand with you: over the nearest edge. Ways begin on the floor, so up there they would find none and stay for good.
+  function* down(r) {
+    const { body: b } = r, floor = nav.floor(b.x, b.z, b.y); if (b.moves.air || b.y - floor < 0.3) return; let to = null;
+    for (const free of [true, false]) for (let far = 0.3; far < 3 && !to; far += 0.1) for (let i = 0; i < 24 && !to; i++) {
+      const a = b.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12, x = b.x + Math.sin(a) * far, z = b.z + Math.cos(a) * far, y = nav.floor(x, z, b.y); if (!nav.free(x, y, z)) continue;
+      let open = true; for (let d = 0.1; open && free && d < far; d += 0.1) open = !b.solid(b.x + Math.sin(a) * d, b.z + Math.cos(a) * d, b.y); if (open) to = { x, z };      // over the back of a sofa only when there is no other way
+    }
+    if (!to) return; const was = b.gives; b.gives = false; b.through = true;
+    try { for (let t = 0; t < 4 && (b.moves.air || b.y - nav.floor(b.x, b.z, b.y) > 0.3 || t < 0.1); t += r.dt) { const dx = to.x - b.x, dz = to.z - b.z, d = Math.hypot(dx, dz); r.go.x = d > 0.05 ? dx / d : 0; r.go.z = d > 0.05 ? dz / d : 0; r.go.pace = 1.4; if (t > 1 && b.speed < 0.05 && !b.moves.air) b.moves.jump(); yield; } }
+    finally { r.go.x = r.go.z = 0; b.gives = was; b.through = false; }
+  }
   // The way round whoever stands about, unless that is a long detour, such as all round the house because somebody is in the doorway: then straight on, and they make room.
   const length = (from, way) => way.reduce((d, q, i) => d + flat(q, way[i - 1] ?? from), 0);
   function route(from, to, near, avoid) {
@@ -94,7 +105,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // Walks there. until: stops early when this says so. Returns whether they came all the way.
   function* walk(r, to, { near = 0.25, pace = PACE, until = null, exact = false } = {}) {
-    const { body } = r; r.face = null; yield* clear(r); let path = route(body, to, near, others(r)) ?? nav.way(body, to, { near }), stuck = 0, tick = 0, x = body.x, z = body.z; if (!path) return false;
+    const { body } = r; r.face = null; yield* down(r); yield* clear(r); let path = route(body, to, near, others(r)) ?? nav.way(body, to, { near }), stuck = 0, tick = 0, x = body.x, z = body.z; if (!path) return false;
     try {
       while (path.length) {
         if (until?.()) return true;
@@ -264,11 +275,14 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const endChat = () => { if (!chat) return; chat = null; if (['talk', 'listen'].includes(mine()?.name)) mine().stop(); };
   // The other's back, as real points for the hands: the right one over the shoulder, the left one lower.
   const arms = motion => { const c = new THREE.Vector3(), f = new THREE.Vector3(), l = new THREE.Vector3(), R = new THREE.Vector3(), L = new THREE.Vector3(); return () => { const { bones } = motion().rig, k = motion().size, e = bones.chest.matrixWorld; bones.chest.getWorldPosition(c); f.setFromMatrixColumn(e, 2).setY(0).normalize(); l.set(f.z, 0, -f.x); R.copy(c).addScaledVector(f, -0.155 * k).addScaledVector(l, 0.115 * k); R.y += 0.115 * k; L.copy(c).addScaledVector(f, -0.15 * k).addScaledVector(l, -0.12 * k); L.y -= 0.05 * k; return { R, L }; }; };
-  const spotBy = far => { let best = null, most = -Infinity; for (let i = 0; i < 16; i++) { const a = player.facing + i * Math.PI / 8, x = player.x + Math.sin(a) * far, z = player.z + Math.cos(a) * far; if (!nav.free(x, player.y, z)) continue; const good = Math.cos(a - player.facing); if (good > most) { most = good; best = { x, y: player.y, z }; } } return best; };
+  // Where to stand beside you: on the side they come from, for you turn to them. Nobody walks round you to be in front.
+  const spotBy = (far, body) => { const all = [], from = towards(player, body); for (let i = 0; i < 16; i++) { const a = player.facing + i * Math.PI / 8, x = player.x + Math.sin(a) * far, z = player.z + Math.cos(a) * far; if (!nav.free(x, player.y, z)) continue; all.push({ x, y: player.y, z, good: Math.cos(a - from) + 0.12 * Math.cos(a - player.facing) }); }
+    let best = null, least = Infinity; for (const p of all.sort((a, b) => b.good - a.good).slice(0, 6)) { const d = nav.far(body, p); if (d < least - 0.4) { least = d; best = p; } if (d < flat(body, p) + 0.3) break; } return best;      // with a sofa between you, the side that is really the shortest to walk to
+  };
   function* close(r, far, name, o) {                // comes right up to you, does it, and steps back
     r.state = 'you'; r.look = 'you'; hugging = { r, x: player.x, z: player.z, on: false }; const mineNow = hugging, stay = () => hugging === mineNow && Math.hypot(player.x - mineNow.x, player.z - mineNow.z) < 0.35;
     try {
-      yield* up(r); r.state = 'you'; const p = spotBy(0.8); if (!p || !(yield* walk(r, p, { until: () => !stay() })) || !stay()) return; mineNow.turn = () => towards(player, r.body); r.face = facesYou(r); yield* wait(r, 0.5);
+      yield* up(r); r.state = 'you'; const p = spotBy(0.8, r.body); mineNow.turn = () => towards(player, r.body); if (!p || !(yield* walk(r, p, { until: () => !stay() })) || !stay()) return; r.face = facesYou(r); yield* wait(r, 0.5);
       r.body.through = true; apart = true; const slide = function* (to, v) { for (let t = 0; t < 3; t += r.dt) { const d = flat(r.body, player), step = clamp(to - d, -v * r.dt, v * r.dt), a = towards(player, r.body), side = o.side ?? 0; r.body.x = player.x + Math.sin(a) * (d + step); r.body.z = player.z + Math.cos(a) * (d + step); if (Math.abs(to - d) < 0.01) return; yield; } };
       mineNow.on = true; if (name === 'hug') { acts(r).play('hug', { with: arms(() => cast.now.here.motion) }); mine()?.play('hug', { with: arms(() => r.home().motion) }); r.look = null; } else acts(r).play(name, o);
       yield* slide(far, 0.55); for (let t = 0; t < (name === 'hug' ? 3.6 : 3.2) && stay(); t += r.dt) yield; acts(r).stop(); if (mine()?.name === 'hug') mine().stop(); yield* wait(r, 0.35); r.look = 'you'; yield* slide(0.8, 0.5);
@@ -287,7 +301,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
           t.on = false; if (rest.share === 1 && tired < 0) { const by = s => Math.hypot(s.at[0] - player.x, s.at[1] - player.z), s = freeSeats(s => Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && by(s) < 1.7).sort((a, b) => by(a) - by(b))[0]; tired = 3; if (s) { yield* sitOn(r, s); r.state = 'with'; continue; } } r.face = facesYou(r); yield; continue;
         }
         r.face = null;
-        if (!near() || t.late > 1 || !sees(eyesOf(), [r.body.x, r.body.y + 1.2, r.body.z])) { t.on = false; t.late = t.side = t.back = 0; const to = { x: player.x, y: player.y, z: player.z }; if (!(yield* walk(r, to, { near: 0.6, pace: () => clamp(1.1 + flat(r.body, player) * 0.5, 1.2, 3.6), until: () => !held() || near() && flat(r.body, player) < 0.95 || flat(to, player) > 0.7 }))) yield* wait(r, 0.6); r.body.through = false; yield; continue; }
+        if (!near() || t.late > 1 || !sees(eyesOf(), [r.body.x, r.body.y + 1.2, r.body.z])) { t.on = false; t.late = t.side = t.back = 0; const to = { x: player.x, y: nav.floor(player.x, player.z, player.y), z: player.z }; if (!(yield* walk(r, to, { near: player.y - to.y > 0.3 ? 1.6 : 0.6, pace: () => clamp(1.1 + flat(r.body, player) * 0.5, 1.2, 3.6), until: () => !held() || near() && flat(r.body, player) < 0.95 || flat(to, player) > 0.7 }))) yield* wait(r, 0.6); r.body.through = false; yield; continue; }
         hands.walk(r, r.dt); yield;
       }
     } finally { if (held()) hands.end(); r.held = null; r.look = undefined; }

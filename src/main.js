@@ -272,7 +272,7 @@ const veiled = createVeil(thin.value);
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   input.flying = observe.on || !!player.flight && !player.flight.land && !rest.seat; const go = input.read(dt); observe.step(dt, go); if (observe.on) go.x = go.z = go.rise = 0;
-  const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
+  input.seated = !!rest.seat && !rest.seat.pad; const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
   player.moves.held = go.rise > 0; if (player.flight) player.flight.rise = go.rise ?? 0;
   if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));
   // Through your own eyes your body turns with your look, so that you see it when you look down, and face yourself in a mirror.
@@ -293,7 +293,7 @@ function step(dt) {
   cast.update(dt, { who: life.eyes, seen: shown, felt: light.felt, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
-  camera.skull = first ? skull(cast.now.here, player) : null; grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
+  camera.posed = !rest.seat && !player.flight && !!cast.now.here?.motion?.hold; camera.skull = first || camera.posed ? skull(cast.now.here, player) : null; grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
   clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !observe.on && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();

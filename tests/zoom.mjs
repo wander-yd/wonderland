@@ -38,4 +38,9 @@ for (const [x, y, z] of spots) for (let k = 0; k < 40; k++) {
   const { c, cam, run } = make({ x, y, z, facing: 0 }); c.yaw = rnd() * 6.3; c.pitch = rnd() * 1.6 - 0.4; run(20); for (let i = 0; i < 14; i++) c.zoomBy(notch * 2, [rnd() * W, rnd() * H]); run(20); views++; const p = cam.position;
   assert(!world.camBlocks.some(b => p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < Math.min(b.yA, b.yB) && p.z > b.z0 && p.z < b.z1), `camera in a wall at ${p.toArray()}`);
 }
+// Sitting or lying on the floor in a pose, from outside: the middle of the picture goes down with the head, softly, not below the floor, and up again. Standing in a pose it stays, so that it doesn't nod.
+{ const { player, c, run } = make(), high = () => { run(120); return c.eye * (1 - c.low); }, up = high(); c.posed = true;
+  for (const [y, from, to] of [[1.4, 1.45, 1.55], [0.65, 0.65, 0.85], [0.08, 0.45, 0.7]]) { c.skull = { fore: 0, y: player.y + y, up: 0 }; const was = c.low; c.update(1 / 60, player); assert(Math.abs(c.low - was) < 0.12, 'the camera falls'); const now = high(); assert(now > from && now < to, `head at ${y} m, the camera looks at ${now.toFixed(2)}`); }
+  c.posed = false; c.skull = null; assert(Math.abs(high() - up) < 1e-3); }
+
 console.log(`zoom: from ${FAR} m to ${NEAR} m and ${CLOSE} times larger, ${views} views near walls`);
