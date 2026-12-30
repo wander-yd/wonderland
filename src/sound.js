@@ -6,6 +6,7 @@
 //   sound.water([{ at, much }])          where water runs just now        sound.purr(at, loud)      Lumo; at: null when he is quiet
 //   sound.speak(samples, hz, where, { high, bright })    somebody says it; where(): [x, y, z] of their mouth just now, or null for you. Resolves when it is over. sound.quiet() stops them all
 //   sound.music                          src/hearing/music.js
+import { landY, floorOf } from './land.js';
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { readData, write } from './kept.js';
 import { SMALL, render } from './small-sounds.js';
@@ -25,8 +26,8 @@ export function windAt([x, , z]) {
 }
 export const fireAt = (ways, ear) => ways.heard(ear, FIRE);
 export function underfoot(x, y, z) {
-  if (y < -0.05) return 'snow';
-  const f = y > 1.9 ? 1 : 0;
+  if (y < landY(x, z) + 0.07) return 'snow';
+  const f = floorOf(x, y, z);
   return furniture.some(({ k, f: g, r: [a, b, w, d] }) => (k === 'rug' || k === 'tatami' || k === 'pad') && g === f && Math.abs(y - FLOOR_Y[f]) < 0.2 && x > a && x < a + w && z > b && z < b + d) ? 'soft' : 'wood';
 }
 

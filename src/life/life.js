@@ -10,6 +10,7 @@
 //   life.watch(id)         what someone at home looks at: a point, null for nothing, undefined for as they like
 import * as THREE from 'three';
 import { seats, FLOOR_Y } from '../layout.js';
+import { floorOf } from '../land.js';
 import { glass } from '../mirror.js';
 import { inSight } from '../unseen.js';
 import { MID } from '../lumo/mind.js';
@@ -168,7 +169,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     } finally { p.by = null; r.spot = null; r.look = undefined; }
   }
   function* rests(r) {                              // sits down somewhere that is nobody's
-    const list = freeSeats(s => s.f === (r.body.y > 1.9 ? 1 : 0)).sort((a, b) => Math.hypot(a.at[0] - r.body.x, a.at[1] - r.body.z) - Math.hypot(b.at[0] - r.body.x, b.at[1] - r.body.z)).slice(0, 4); if (!list.length || !(yield* sitOn(r, any(list)))) return;
+    const list = freeSeats(s => s.f === floorOf(r.body.x, r.body.y, r.body.z)).sort((a, b) => Math.hypot(a.at[0] - r.body.x, a.at[1] - r.body.z) - Math.hypot(b.at[0] - r.body.x, b.at[1] - r.body.z)).slice(0, 4); if (!list.length || !(yield* sitOn(r, any(list)))) return;
     for (let i = 0; i < 2 + random() * 2; i++) yield* small(r); yield* up(r);
   }
   function* games(r) {                              // to the game room, for a good while. Whoever is there already has company

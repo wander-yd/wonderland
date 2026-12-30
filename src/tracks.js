@@ -6,7 +6,7 @@
 //   tracks.update(people, fallen)       people: the figures in the picture. fallen: seconds of light snowfall so far
 import * as THREE from 'three';
 import { snowTop } from './house.js';
-import { GROUND_Y } from './world.js';
+import { landY } from './land.js';
 
 // 可以改：MOST 是最多留幾個腳印。FILL 是小雪下多少秒之後腳印淡到三分之一。DEEP 是腳印多深（顏色，0 到 1）。
 export const MOST = 300, FILL = 420, DEEP = 0.34;
@@ -54,7 +54,7 @@ export function createTracks() {
       fallen.value = snow;
       for (const { motion } of people) {
         const feet = motion?.feet; if (!feet) continue; let up = was.get(motion); if (!up) was.set(motion, up = {});
-        for (const s in feet) { const F = feet[s], landed = up[s] && !F.air; up[s] = F.air; if (!landed || F.p.y > GROUND_Y + 0.03) continue; const [dx, dz] = turn(0, SOLE, F.yaw); press(F.p.x + dx, F.p.z + dz, F.yaw); }
+        for (const s in feet) { const F = feet[s], landed = up[s] && !F.air; up[s] = F.air; if (!landed || F.p.y > landY(F.p.x, F.p.z) + 0.03) continue; const [dx, dz] = turn(0, SOLE, F.yaw); press(F.p.x + dx, F.p.z + dz, F.yaw); }
       }
     },
   };

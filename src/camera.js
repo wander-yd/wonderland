@@ -1,6 +1,7 @@
 // 鏡頭：跟在你後面，後面有牆就靠近，拉到最近就是第一人稱。
 // Third-person camera that comes closer when something is behind you.
 // Zoomed all the way in, it becomes first person.
+import { lift } from './land.js';
 import { roofY, SIZE } from './layout.js';
 
 // PAD 是鏡頭和牆保持的距離，太小會看穿牆。EYE 是站着時眼睛高度的基準，公尺。
@@ -54,12 +55,12 @@ export function createCamera(cam, world) {
     let want = 0;
     if (c.zoom) {
       const to = head.map((v, i) => v + back[i] * c.zoom);
-      if (to[1] < 0.15) to[1] = 0.15;
+      to[1] = Math.max(to[1], 0.15 + lift(to[0], to[2]));
       want = c.zoom * clearShare(world, head, to);
     }
     c.dist = want < c.dist ? want : c.dist + (want - c.dist) * (1 - Math.exp(-dt * 5));      // in at once, out slowly
     if (c.dist < 0.01) c.dist = 0;
-    cam.position.set(head[0] + back[0] * c.dist, Math.max(0.1, head[1] + back[1] * c.dist), head[2] + back[2] * c.dist);
+    { const x = head[0] + back[0] * c.dist, z = head[2] + back[2] * c.dist; cam.position.set(x, Math.max(0.1 + lift(x, z), head[1] + back[1] * c.dist), z); }
     cam.lookAt(cam.position.x - back[0], cam.position.y - back[1], cam.position.z - back[2]);
   };
   return c;

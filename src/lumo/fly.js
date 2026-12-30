@@ -3,6 +3,7 @@
 // No drawing here, so the tests can use it. player.y stays the floor under him, so that the house still knows which floor you are on;
 // player.flight.alt is how high his paws are, and lift how far that is above the floor.
 import { roofY, SIZE, lamps, FLOOR_Y, outdoors } from '../layout.js';
+import { lift } from '../land.js';
 
 export const BEAM = 0.18;                          // how far the beams hang below the floor above
 export const HOVER = 0.85, TALL = 0.42;           // how high his paws are when he takes off, and his height with the gills
@@ -30,7 +31,7 @@ export function createFlight(p, world) {
   // The first steps ahead and the edge of the upper floor count as part of the stairs he is on.
   const hits = (x, z, alt, low) => all().find(b => over(b, x, z) && b.y1 > alt + (low ? EDGE[b.kind] ?? 0.005 : 0.005) && b.y0 < alt + TALL);
   const roof = x => Math.min(roofY(x - HALF), roofY(x + HALF)) - 0.3 - TALL, inside = (x, z) => x > 0 && x < SIZE.w && z > 0 && z < SIZE.d;
-  const lid = (x, z) => inside(x, z) ? roof(x) : TOP;
+  const lid = (x, z) => inside(x, z) ? roof(x) : TOP + lift(x, z);
   // The top of whatever is under him, and whether he can stand on it.
   function under(x, z, alt) {
     const base = floor(x, z, alt); let y = base, firm = true;

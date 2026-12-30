@@ -2,6 +2,7 @@
 // Turns the layout into plain blocks. No drawing here, so the tests can use it.
 import { basinOf } from './bath/tub.js';
 import * as L from './layout.js';
+import { GROUND_Y, landY, lift } from './land.js';
 
 // A block: x0..x1, z0..z1, y0..top. "top" may differ between its two ends
 // (yA at the low-x or low-z end, yB at the other) so walls can meet the roof.
@@ -96,7 +97,7 @@ export function buildWorld() {
   add('hidden', sx - 0.5, sz - 0.5, sx + 0.5, sz + 0.5, -0.12, 1.9, 1.9, { cam: false });
 
   const trees = plantTrees();
-  for (const t of trees) { const r = t.h * 0.13; add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, -0.12, 4, 4, { cam: false }); }
+  for (const t of trees) { const r = t.h * 0.13; const y = lift(t.x, t.z); add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, landY(t.x, t.z), 4 + y, 4 + y, { cam: false }); }
 
   return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, ramps, trees, doors, flats: [], drawn: [] };
 }
@@ -125,7 +126,7 @@ export function furnish(list) {
   return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, flats: [], drawn: [] };
 }
 
-export const GROUND_Y = -0.12;
+export { GROUND_Y };
 
 export function distToPath(x, z) {
   let best = Infinity;

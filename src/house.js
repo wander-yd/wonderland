@@ -3,7 +3,8 @@
 import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
 import { C } from './colours.js';
-import { GROUND_Y, distToPath } from './world.js';
+import { distToPath } from './world.js';
+import { landY } from './land.js';
 import { buildKitchen } from './kitchen/kitchen.js';
 import { cords } from './veil.js';
 import { recordShapes } from './hearing/record-player.js';
@@ -395,12 +396,12 @@ export function snowY(x, z) {
   const path = distToPath(x, z), near = Math.max(-x, x - 18, -z, z - 12, 0), yard = x > -6.8 && x < 0 && z > 3.4 && z < 9.2;
   const wave = 0.5 + 0.25 * Math.sin(x * 0.9 + Math.sin(z * 0.7)) + 0.25 * Math.sin(z * 1.1 + x * 0.35);
   const off = Math.min(1, Math.max(0, (path - 0.8) / 0.9)) * Math.min(1, Math.max(0, near - 0.5) / 1.2);
-  return GROUND_Y - 0.03 + off * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1);
+  return landY(x, z) - 0.03 + off * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1);
 }
 const far = (x, z) => x < -14 || x > 28 || z < -13 || z > 22, line = (a, b, f0, f1) => { const o = []; for (let v = a; v < f0; v += 6) o.push(v); for (let v = f0; v < f1; v += 0.55) o.push(v); for (let v = f1; v <= b; v += 6) o.push(v); return o; };
 const GX = line(-110, 130, -14, 28), GZ = line(-110, 130, -13, 22);
 let heights;
-const grid = () => heights ??= GZ.map(z => GX.map(x => far(x, z) ? GROUND_Y + 0.05 : snowY(x, z)));
+const grid = () => heights ??= GZ.map(z => GX.map(x => far(x, z) ? landY(x, z) + 0.05 : snowY(x, z)));
 // How high the snow is as it is drawn, between its corners too.
 export function snowTop(x, z) {
   const H = grid(), i = Math.max(0, GX.findLastIndex(v => v <= x)), j = Math.max(0, GZ.findLastIndex(v => v <= z)), s = (x - GX[i]) / (GX[i + 1] - GX[i]), t = (z - GZ[j]) / (GZ[j + 1] - GZ[j]);
