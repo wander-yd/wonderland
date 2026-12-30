@@ -336,6 +336,7 @@ function draw() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  if (watch.arrived && now - last < 30) return;      // the room hardly moves while you watch: half the pictures, and the video gets the rest
   if (!quality.due(now)) return;
   const raw = (now - last) / 1000; last = now; pace(raw * 1000);
   const dt = Math.min(0.1, Math.max(0, raw));
