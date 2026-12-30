@@ -50,9 +50,9 @@ export function createCoat({ meshes, lines }) {
       if (!list.length) return false; if ((late += dt) < 1 / 32) return true; dt = late; late = 0;       // about thirty times a second is often enough for fur
       const up = Math.exp(-dt * 7), next = spare.list; next.length = 0;
       for (const i of list) {
-        const q = i * 4, lies = Math.hypot(state[q], state[q + 1], state[q + 2]), k = lies > 0 ? Math.max(0, lies - dt / BACK) / lies : 0; state[q] *= k; state[q + 1] *= k; state[q + 2] *= k; state[q + 3] *= up;
-        if (lies * k < 0.004 && state[q + 3] < 0.004) { state.fill(0, q, q + 4); on[i] = 0; } else next.push(i);
-        for (let c = 0; c < 4; c++) data[q + c] = Math.round(clamp(state[q + c], -1, 1) * 127);
+        const q = i * 4, lies = Math.sqrt(state[q] * state[q] + state[q + 1] * state[q + 1] + state[q + 2] * state[q + 2]), k = lies > 0 ? Math.max(0, lies - dt / BACK) / lies : 0; state[q] *= k; state[q + 1] *= k; state[q + 2] *= k; state[q + 3] *= up;
+        if (lies * k < 0.004 && state[q + 3] < 0.004) { state[q] = state[q + 1] = state[q + 2] = state[q + 3] = 0; on[i] = 0; } else next.push(i);
+        for (let c = q; c < q + 4; c++) { const v = state[c] * 127; data[c] = v > 127 ? 127 : v < -127 ? -127 : v; }
       }
       spare.list = list; list = next; buffer.needsUpdate = true; return true;
     },

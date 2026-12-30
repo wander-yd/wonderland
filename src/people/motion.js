@@ -16,6 +16,8 @@ const SIDES = [['L', 1], ['R', -1]];
 // 走路：spread 兩腳離中線多遠，toesOut 腳尖外開（弧度），crouch 站着時膝蓋彎多少，swing 手臂擺動幅度（1 是正常），hang 手臂垂下時離身體多開，elbow 手肘平常彎幾度。
 // 坐下：seatThick 臀部比座面高多少，seatOut 兩腳分開，kneeOut 膝蓋往外的程度（沒有單位），lapOut、lapUp、lapAhead 手放在腿上的位置（往外、往上、往前），palm 手掌轉幾度。
 // seatThick 太小，身體會陷進椅子；lapUp 太小，手會穿進腿裏。改完要看站、走、坐三種樣子。
+// 可以改：LOW 是蹲着摸地上的 Lumo 時，屁股再低多少（腿長的比例）；太大腳會穿進大腿。
+const LOW = 0.18;
 export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick: 0.17, swing: 1, crouch: 0.012,
   heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, kneeUp: 0, chestOut: 0, lapThick: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
 
@@ -190,7 +192,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const cap = (p, j) => { const hx = p.x - wh * 0.020 - j * legTop.x, hz = p.z - legTop.z, r = reach * mix(M.straight ?? 0.996, 0.996, Math.min(1, st.amp * 4)); return p.y + Math.sqrt(Math.max(0.05, r * r - hx * hx - hz * hz)) - legTop.y; };
     if (!seat && !st.flying && !st.prone) high += Math.max(0, Math.min(feet.L.p.y, feet.R.p.y) - st.y) * (1 - st.amp);      // the body glides up a slope, the feet stand on real stairs: standing still, the hips go by the lower foot, or both knees stay bent
     { const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { st.giving += (-170 * st.give - 25 * st.giving) * h; st.give += st.giving * h; } }
-    const cr = st.crouch, pr = st.prone, dip3 = reach * cr * mix(0.5, 0.33, Math.min(1, st.amp * 1.4)) + (st.give + (mv?.wind ? 0.17 : 0)) * size; high -= dip3;
+    const cr = st.crouch, pr = st.prone, dip3 = reach * cr * mix(0.5 + LOW * (mv?.low ?? 0), 0.33, Math.min(1, st.amp * 1.4)) + (st.give + (mv?.wind ? 0.17 : 0)) * size; high -= dip3;
     for (const [s, j] of SIDES) if (!feet[s].air && !seat) high = Math.min(high, feet[s].cap = cap(ankles[s].p, j));      // cap: how high the hips may be before this foot has to let go
     for (const [s, j] of SIDES) { const F = feet[s]; if (F.air && F.sure && !seat && F.to.y < st.y - 0.05) { const at = local(F.to); at.y += ankleH; high = Math.min(high, mix(high, cap(at, j), smooth(F.s, 0.3, 0.92))); } }      // he sinks towards the next stair before he reaches it
     const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); st.hip += clamp(hip - st.hip, -3 * dt, (cr || st.flying ? 3.2 : 2.2) * dt); st.hip = Math.max(st.hip, -0.4 - 0.35 * Math.max(cr, st.give > 0.02 ? 1 : 0));

@@ -103,7 +103,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
   // Under somebody's hand (src/life/stroke.js) he stays where he is, or floats where they can reach him, and leaves whatever he was about to do for afterwards.
   // p: at, where he floats, facing, lean, how far he moves towards the hand, and look, eyes, turn, joy, purr and flick from petted.js.
   function stroked(dt, p) {
-    been += dt; bothered = 0; path = []; goal = null; me.touched = true; me.curious = false; me.look = p.look; me.flick = p.flick; me.joy = p.joy; me.purr = p.purr; me.eyes += (p.eyes - me.eyes) * (1 - Math.exp(-dt * 12)); energy = Math.max(0, energy - dt / 400); wonder = 0;
+    been += dt; bothered = 0; path = []; goal = null; me.touched = true; if (me.down) api.trust = true; me.curious = false; me.look = p.look; me.flick = p.flick; me.joy = p.joy; me.purr = p.purr; me.eyes += (p.eyes - me.eyes) * (1 - Math.exp(-dt * 12)); energy = Math.max(0, energy - dt / 400); wonder = 0;
     if (me.down > 0) { const [x, y, z] = nest.at, k = me.down * me.down * (3 - 2 * me.down), e = 1 - Math.exp(-dt * 6); me.down = Math.min(1, me.down + dt / 1.6); me.x = mix(me.x, x + p.lean[0], e); me.z = mix(me.z, z + p.lean[2], e); me.y = y + MID + 0.62 * (1 - k); me.vx = me.vy = me.vz = 0; me.turn = p.turn; if (p.play > 0.6 && me.doing === 'sleep') { me.doing = 'lie'; me.pose = 'lie'; left = 12; } me.asleep = me.doing === 'sleep' && me.down === 1; me.speed = 0; return me; }
     me.asleep = false; const e = 1 - Math.exp(-dt * 6); for (const [k, v, i] of [['x', 'vx', 0], ['y', 'vy', 1], ['z', 'vz', 2]]) me[v] += (Math.max(-0.7, Math.min(0.7, (p.at[i] + p.lean[i] - me[k]) * 3.2)) - me[v]) * e; drift(dt);
     const want = Math.max(-1.8, Math.min(1.8, turn(p.facing - me.facing) * 2.6)); swing += (want - swing) * e; me.facing = turn(me.facing + swing * dt); me.turn = swing * 0.6 + p.turn; me.speed = Math.hypot(me.vx, me.vy, me.vz); me.pose = 'stroked'; return me;
@@ -168,7 +168,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
     else {                                        // at one of his places
       const lands = spot.land && me.doing !== 'hover'; settle = lands ? 1 : 0; if (lands && !me.down) nest = spot; me.look = spot.look;
       if (you && dist < 2.6 && me.doing !== 'sleep') me.look = [you.x, you.y + (you.seated ? 1.05 : 1.45), you.z];   // he notices you
-      if (lands && you && !you.seated && dist < 0.62) { settle = 0; if (!me.down) { me.doing = 'hover'; left = 1; } else left = -1; }
+      if (dist > 1.2) api.trust = false; if (lands && you && !you.seated && dist < 0.62 && !api.trust) { settle = 0; if (!me.down) { me.doing = 'hover'; left = 1; } else left = -1; }
       else if (moods.follow && reach() && !you.seated && been > 1 && (dist > 2 || me.doing !== 'hover')) start('along');
       else if (home && wonder > 0.75 && reach() && me.doing !== 'sleep' && been > 6) start('visit');
       if (me.doing === 'stroll' && !spot.route.length) left = -1;
@@ -215,5 +215,6 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
   }
   // led: (dt, me) => { x, y, z, facing, pose }, or null while he does as he likes (src/life/hands.js).
   // petted: what stroked() needs, or null while no hand is on him.
-  const api = { led: null, petted: null, me, moods, update, learn, get air() { return air; }, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } }; return api;
+  const api = { led: null, petted: null, trust: false,      // trust: whoever stands right beside him has just stroked him, so he stays lying
+    me, moods, update, learn, get air() { return air; }, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } }; return api;
 }
