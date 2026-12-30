@@ -525,6 +525,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 桌面上的角色多大 | `apps/windows/Pet.cs` | `Metre` | 要重新做 EXE |
 | 你走進來時，他們多容易抬頭或起身 | `src/life/notice.js` | `SIZES`、`TAKEN`、`KINDS` | 改完跑 `node tests/notice.mjs` |
 | 走過來的人停多近、陪你多久 | `src/life/answers.js` | `NEXT`、`STAYS`、`SITS` | |
+| 他們跟你打招呼時點頭多深、多慢 | `src/life/answers.js` | `HELLO` | 改完跑 `node tests/notice.mjs` |
 | 走路和站着轉身多快、起步多慢 | `src/life/life.js` | `TURNS`、`FACES`、`AROUND`、`SETS` | 改完跑 `node tests/life.mjs` |
 | 起步時身體會不會往下沉 | `src/people/motion.js` | `SETS` | 改完跑 `node tests/steps.mjs` |
 | 放書、拿書、喝一口要幾秒 | `src/life/acts.js` | `SHUT`、`OVER`、`REACH`、`SIP` | 改完跑 `node tests/notice.mjs` |

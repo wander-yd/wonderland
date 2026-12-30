@@ -23,8 +23,8 @@ export function createGaze({ bones }, motion, { most = 52, low = 28, pull = 22, 
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - facing);
       if (flat < (who.far ?? NEAR) && Math.abs(a) < SEES) { const end = (lowest ? low : most + HELPS) * D; gaze.on = true; 
-        // Where the head points without looking: a gesture may have bent it over a book. That is taken off, so that they really look up. (Its matrix is fresh: getWorldPosition made it.)
-        front.setFromMatrixColumn(bones.head.matrixWorld, 2); const has = clamp(turn(Math.atan2(front.x, front.z) - facing) - gaze.chest, -40 * D, 40 * D), bent = clamp(-Math.asin(clamp(front.y, -1, 1)), -40 * D, 40 * D);
+        // Where the head points without looking: a gesture may have bent it over a book. That is taken off, so that they really look up, but not a nod. (Its matrix is fresh: getWorldPosition made it.)
+        front.setFromMatrixColumn(bones.head.matrixWorld, 2); const has = clamp(turn(Math.atan2(front.x, front.z) - facing) - gaze.chest, -40 * D, 40 * D), bent = clamp(-Math.asin(clamp(front.y, -1, 1)), -40 * D, 40 * D) - (motion.nods ?? 0) * D;
         yaw = clamp(a - has, -end, end); pitch = clamp(-Math.atan2(who.y - eye.y - 0.06, flat), -22 * D, 20 * D) - bent; gaze.eyes = [(a - has - gaze.yaw) / (30 * D), (gaze.pitch - pitch) / (18 * D)]; }
     }
     // From one shoulder to the other only by way of the middle: whoever turns their back on somebody would throw their head round to see them again on the other side.

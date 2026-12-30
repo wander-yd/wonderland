@@ -54,7 +54,7 @@ export const ACTS = {
   read: { long: 22, still: true, pose: t => { const turn = bump(t % 7, 5.4, 5.9, 6.1, 6.6), arm = READS; return { L: arm, R: turn ? { ...arm, to: mixed(arm.to, [0.02, 0.02, 0.24], turn), loose: turn } : arm, head: [21, 5 * osc(t, 1 / 7), 0], chest: [2, 0, 0], holds: 'book' }; } },
   drink: { long: 13, still: true, plan: long => { const sips = []; for (let t = 1 + 2 * Math.random(); t < Math.min(long, 600) - SIP; t += SIP + 1.2 + 6 * Math.random()) sips.push(t); return { sips }; }, pose: (t, o = {}) => { const k = o.carried ? 0 : Math.max(0, ...(o.sips ?? [2, 8.5]).map(s => bump(t - s, 0, 1, 2.3, SIP))), low = [0.05, -0.01, 0.225]; return { R: { on: 'chest', to: low, then: { on: 'face', to: [0.045, -0.095, 0.12], k }, lip: k, elbow: OUT, twist: 0, wrist: [-6 - 8 * k, 0, 0] }, L: { on: 'chest', to: [0.075, -0.045, 0.2], elbow: OUT, twist: -25 }, head: [6 - 13 * k, 0, 0], holds: 'cup', shut: k > 0.85 && 'alone' }; } },
   laugh: { long: 2.6, still: true, pose: t => { const k = bump(t, 0.2, 0.6, 1.9, 2.5); return { R: { on: 'face', to: [0.055, -0.115, 0.15], elbow: DOWN, twist: 0, wrist: [-24, 0, 42] }, head: [6 + 2 * osc(t, 3.2) * k, 0, 4], chest: [3 + 1.6 * osc(t, 3.2) * k, 0, 0], shut: k > 0.6 }; } },
-  nod: { long: 1.6, pose: t => ({ head: [11 * Math.max(0, osc(t, 1.25)) * bump(t, 0, 0.2, 1.3, 1.6), 0, 0] }) },
+  nod: { long: 1.6, pose: (t, o = {}) => ({ head: [11 * (o.deep ?? 1) * Math.max(0, osc(t, o.slow ?? 1.25)) * bump(t, 0, 0.2, 1.3, 1.6), 0, 0] }) },      // deep, slow: how much further than usual, and how often in a second
   talk: { long: Infinity, pose: speak },
   listen: { long: Infinity, pose: t => ({ head: [nods(t), 0, 4 * osc(t, 0.11)], chest: [1, 0, 0] }) },
   warm: { long: 12, still: true, pose: t => { const arm = { on: 'chest', to: [0.10, -0.01 + 0.008 * osc(t, 0.5), 0.34], elbow: OUT, twist: 75, wrist: [0, 0, 50] }, rub = bump(t % 6, 3.4, 4, 5.2, 5.8), near = s => ({ ...arm, to: mixed(arm.to, [0.022, 0, 0.25 + s * 0.02 * osc(t, 2.2)], rub), wrist: mixed(arm.wrist, [-8, 0, 0], rub), twist: 75 * (1 - rub) }); return { L: near(1), R: near(-1), head: [7, 0, 0], chest: [3, 0, 0] }; } },
@@ -117,7 +117,7 @@ function createActs(motion) {
     out.multiplyScalar(size); if (p.on === 'chest') { const [up, ahead] = offClothes({ manner, state }); const k = (state.k ?? 0) * size; out.y += up + (p.sat?.[0] ?? 0) * k; out.z += ahead + (p.sat?.[1] ?? 0) * k; return out; }
     motion.turned?.add(1); bones.neck.updateMatrix(); bones.head.updateMatrix(); out.applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix); motion.turned?.add(-1); return out;      // where the face is once the look has turned it (src/people/look.js)
   }
-  let leaving = [], pause = 0, dips = 9; const upright = () => !((state.k ?? 0) > 0 || state.prone || state.flying || state.fly > 0.05 || state.crouch > 0.02), standing = () => upright() && !state.moving;
+  let leaving = [], pause = 0, dips = 9, dipping = {}; const upright = () => !((state.k ?? 0) > 0 || state.prone || state.flying || state.fly > 0.05 || state.crouch > 0.02), standing = () => upright() && !state.moving;
   // The recorded one, if this body has it and can do it now: on its feet, with its hands free, and with arms that its clothes let up in a stretch.
   function recorded(name, turn) {
     const clip = motion.gestures?.[name], l = acts.link; if (!clip || !upright() || name === 'stretch' && (manner.raise ?? 1) < 1) return null; if (!l) return createGesture(motion, clip, { flip: turn ?? Math.random() < FLIP[name], still: standing });
@@ -134,8 +134,8 @@ function createActs(motion) {
     // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can. carried: the cup is only held, for walking about with it.
     play(name, o = {}) { letGo(); const act = ACTS[name], move = act ? recorded(name, o.flip) : null; own = move; now = act ? { name, act, move, t: 0, o, long: o.long ?? (move && act.long < Infinity ? move.seconds : act.long) } : null; if (act?.plan) now.o = { ...act.plan(now.long), ...o }; return !!now; },
     get long() { return now?.long ?? 0; }, get recorded() { return !!now?.move; },      // recorded: whether it is one from a real person
-    // A nod on top of whatever goes on, for somebody with a book or a cup in their hands.
-    nods() { dips = 0; },
+    // A nod on top of whatever goes on, for somebody with a book or a cup in their hands. o: as in play().
+    nods(o = {}) { dips = 0; dipping = o; },
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
@@ -162,7 +162,7 @@ function createActs(motion) {
       const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = p.shut === 'alone' ? !motion.turned?.on : !!p.shut; used.L = !!p.L; used.R = !!p.R;
       for (let i = 0; i < 3; i++) { chest[i] += ((p.chest ?? ZERO)[i] - chest[i]) * k; head[i] += ((p.head ?? ZERO)[i] - head[i]) * k; }
       const turnBy = (b, [x, y, z], share) => { b.rotation.x += x * share * D; b.rotation.y += y * share * D; b.rotation.z += z * share * D; };
-      turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); const dip = (dips += dt) < ACTS.nod.long ? ACTS.nod.pose(dips).head : ZERO; turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65); turnBy(bones.neck, dip, 0.35); turnBy(bones.head, dip, 0.65);
+      turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); const dip = (dips += dt) < (dipping.long ?? ACTS.nod.long) ? ACTS.nod.pose(dips, dipping).head : ZERO; motion.nods = dip[0] + (now?.name === 'nod' ? head[0] : 0); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65); turnBy(bones.neck, dip, 0.35); turnBy(bones.head, dip, 0.65);
       cq.copy(bones.hips.quaternion).multiply(bones.spine.quaternion).multiply(bones.chest.quaternion).invert();
       for (const [s, j] of SIDES) {
         const h = hand[s], a = p[s]; if (a) {      // the elbow goes up when the face with the cup at it is turned to the other side, or the arm would have to go through the chest

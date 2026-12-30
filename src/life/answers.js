@@ -24,6 +24,8 @@ const NEXT = 1.25, LAST = 1.95, ASIDE = 0.7;
 const NEAR = 2.6, MEETS = 2, STAYS = [9, 18], SITS = [30, 70], NOW = [4, 8], HALF = 48 * D, PATIENT = 15, AGO = [15, 35];
 // 可以改：EDGE 是放書時手抓在書的外側多遠（公尺），RESTS 是放好後手多停幾秒。放下和拿起要幾秒在 acts.js 的 SHUT、OVER 和 REACH。
 const EDGE = 0.045, RESTS = 0.12;
+// 可以改：跟你打招呼的點頭。deep 是比平常點深幾倍，slow 是每秒幾次，long 是幾秒後結束；這樣剛好慢慢點一下。
+const HELLO = { deep: 1.5, slow: 0.75, long: 1.3 };
 // What they go on with when they are back. The rest was only for a moment.
 const ON = ['read', 'drink', 'think', 'look', 'warm', 'gaze', 'browse'];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), towards = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -34,6 +36,8 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
   const laid = createLaid({ world, seats }), some = ([a, b]) => mix(a, b, random());
   const facesYou = r => () => towards(where(r), player), by = (r, far) => flat(where(r), player) < far && Math.abs(where(r).y - player.y) < 1, looks = (r, key, secs, more) => attention.notice(r.id, { key, who: 'you', secs: some(secs), wait: 0, strength: Infinity, ...more });
   const forget = r => { laid.take(r.id); r.left = null; };
+  // The nod of a greeting, also with a book or a cup in their hands.
+  const nods = a => a.still || a.carried ? a.nods(HELLO) : a.busy || a.play('nod', HELLO);
   // On the way a cup is only carried: nobody drinks while they walk or sit down.
   const carries = a => a.name !== 'drink' || a.carried || a.play('drink', { long: Infinity, carried: true });
 
@@ -77,7 +81,7 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
   function* comes(r) {
     yield* leaves(r); const a = acts(r); r.state = 'comes'; if (!close(r)) { yield* up(r); r.state = 'comes'; }
     for (let times = 0; times < 2 && (yield* goesTo(r)); times++) {
-      if (yield* company(r, !times)) { if (!a.busy) a.play('nod'); yield* wait(r, 1.2); break; }
+      if (yield* company(r, !times)) { nods(a); yield* wait(r, 1.2); break; }
       // You walk on, and they look after you. Only when you sit down close by do they come along.
       looks(r, 'off:you', [1.6, 2.6]); r.face = facesYou(r); for (let t = 0; t < 3.2 && r.since < 1 && !(t > 1.2 && rest.seat); t += r.dt) yield; if (!rest.seat || r.since > 1 || !by(r, 6)) break;
     }
@@ -113,7 +117,7 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
   // Stands with you or sits near you, as long as you stay and no longer than a while. Returns whether you are still there at the end.
   function* company(r, first) {
     const a = acts(r), cup = a.carried, there = () => by(r, seated(r) ? NEAR + 0.8 : NEAR); let secs = some(rest.seat && seated(r) ? SITS : STAYS), next = some(NOW);
-    r.look = 'you'; r.face = facesYou(r); if (first && !a.busy) a.play('nod'); for (let t = 0; t < MEETS && there(); t += r.dt) yield; r.look = undefined;
+    r.look = 'you'; r.face = facesYou(r); if (first) nods(a); for (let t = 0; t < MEETS && there(); t += r.dt) yield; r.look = undefined;
     // Then half turned away, to where you look yourself, with a look at you now and then: face to face without a word would be staring.
     const glance = () => { next = some(NOW); looks(r, 'by:you', [1.4, 2.6], { why: 'looks' }); };
     // While you sit down they wait, and then they sit down too, with another look at you.
@@ -127,7 +131,7 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
     return there();
   }
   // Whoever stands with their back to you turns round for a moment.
-  function* turnsRound(r) { yield* leaves(r); const a = acts(r); r.face = facesYou(r); yield* wait(r, 0.7); if (!a.busy) a.play('nod'); yield* wait(r, some([1.6, 2.6])); yield* again(r); }
+  function* turnsRound(r) { yield* leaves(r); const a = acts(r); r.face = facesYou(r); yield* wait(r, 0.7); nods(a); yield* wait(r, some([1.6, 2.6])); yield* again(r); }
 
   // ---- Who notices.
   // Whether they could get up now: free, with nothing in their hands that can't be laid down or taken along, not before the television and not told to keep to their place.
@@ -141,7 +145,7 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
     sign(id) {
       const r = byId(id), a = here(r) && acts(r); if (!a || r.side || r.answer > 0 || lies(r) || r.home().motion.hold) return; const free = ['free', 'idle'].includes(r.state);
       if (Math.abs(turn(facesYou(r)() - facingOf(r))) > 1.4) { if (free && r.abroad && !r.rest.seat && !['read', 'draw'].includes(a.name)) r.side = turnsRound(r); }
-      else if (free || ['walk', 'home'].includes(r.state)) { if (a.still || a.carried) a.nods(); else if (!a.busy) a.play(free && random() * 100 < habits.get(id, 'greet') ? 'wave' : 'nod'); }
+      else if (free || ['walk', 'home'].includes(r.state)) { if (!a.still && !a.carried && !a.busy && free && random() * 100 < habits.get(id, 'greet')) a.play('wave'); else nods(a); }
     } });
   // Whether they know that you are there: they see you, or hear you behind them.
   function knows(r) {
