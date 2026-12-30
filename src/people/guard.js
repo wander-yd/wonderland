@@ -14,7 +14,7 @@ const LINES = /^(ink|hem|underhem|halo|glow|wing)$/;                            
 // skins: the meshes that are worn now, modelled in a frame where joint n stands at at[n].
 export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const tubes = TUBES.filter(([a, b]) => at[a] && at[b]).map(([name, next]) => { const axis = at[next].clone().sub(at[name]), long = axis.length(); return { name, bone: bones[name], axis: axis.normalize(), long, wide: new Float32Array((SLICES + 1) * WAYS), bent: name.startsWith('upperLeg') ? new Float32Array((SLICES + 1) * WAYS) : null, widest: 0, m: new THREE.Matrix4(), inv: new THREE.Matrix4() }; });
-  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, bell = { ...sleeve }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }; let ready = false;
+  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, bell = { ...sleeve }, cover = { L: [0, 0], R: [0, 0] }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }; let ready = false;
   const parent = { spine: of.hips, chest: of.spine, upperLegL: of.hips, upperLegR: of.hips, lowerLegL: of.upperLegL, lowerLegR: of.upperLegR };
 
   // A wide skirt lies lower on a lap than it stands round a leg. So the thighs have a second shape, measured with every corner where it goes when both legs bend to sit.
@@ -43,7 +43,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
     for (const t of tubes) for (const W of [t.wide, t.bent]) if (W) for (let n = 0; n <= SLICES; n++) { const row = W.subarray(n * WAYS, (n + 1) * WAYS), was = row.slice(); for (let i = 0; i < WAYS; i++) if (!was[i]) row[i] = Math.min(was[(i + 1) % WAYS] || was[(i + 2) % WAYS], was[(i + WAYS - 1) % WAYS] || was[(i + WAYS - 2) % WAYS]); }
     // A skirt with bones of its own lies flat over both thighs, close to them (src/lotus/longskirt.js, src/lotus/skirt.js).
     if (skirt) for (const l of 'LR') { const W = of['upperLeg' + l].bent; for (let n = 0; n <= SLICES; n++) { const high = W[n * WAYS]; if (high) for (let i = -4; i <= 4; i++) W[n * WAYS + (i + WAYS) % WAYS] = Math.min((high + skirt) / Math.max(0.01, Math.cos(i / WAYS * TAU)), 0.2 * size); } }
-    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); elbows[l].sort((a, b) => a - b); bell[l] = elbows[l][Math.floor(elbows[l].length * 0.9)] ?? upper[l]; }      // bell: how far a wide sleeve hangs from the elbow
+    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); cover[l] = [[uppers[l], upper[l]], [arms[l], sleeve[l]]].map(([a, least]) => Math.max(least, Math.min(0.08 * size, a[Math.floor(a.length * 0.8)] ?? 0))); elbows[l].sort((a, b) => a - b); bell[l] = elbows[l][Math.floor(elbows[l].length * 0.9)] ?? upper[l]; }      // bell: how far a wide sleeve hangs from the elbow. cover: a thick sleeve as hair meets it, on its outside
     for (const t of tubes) t.widest = Math.max(...t.wide, ...t.bent ?? []);
     // How much room they take in all, standing: half their width and half their depth. The arms count close to the body, since they give way.
     girth.side = at.upperArmL.x + 2 * upper.L; girth.deep = 0; for (const t of tubes) for (let i = 0; i < t.wide.length; i++) { const a = (i % WAYS) / WAYS * TAU, r = t.wide[i]; girth.side = Math.max(girth.side, Math.abs(at[t.name].x + r * Math.sin(a))); girth.deep = Math.max(girth.deep, Math.abs(at[t.name].z + r * Math.cos(a))); }
@@ -82,8 +82,9 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const arm = () => ({ hand: V(), elbow: V(), toHand: V(), toElbow: V(), lift: true }), state = { L: arm(), R: arm() }, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), hq = new THREE.Quaternion(), sm = new THREE.Matrix4(), um = new THREE.Matrix4(), lm = new THREE.Matrix4(), hm = new THREE.Matrix4(), S = V(), E = V(), H = V(), one = V(), E2 = V(), H2 = V(), p = V(), way = V(), best = V(), s3 = V();
   const turn = (bone, above, from, to) => { above.decompose(s3, q, w); q2.setFromUnitVectors(from.normalize(), to.normalize()).multiply(q).premultiply(q.invert()); bone.quaternion.premultiply(q2); bone.updateMatrix(); };
   // Once a frame, when everything else has had its say. Returns whether an arm was moved.
+  // room: how much further than touching the arms keep off, in metres.
   // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing. on(s): whether that arm may be moved, not one whose hand somebody holds. Hair wants to know where they are in any case (hair).
-  function apply(dt, on = () => true, seated = false, near = null) {
+  function apply(dt, on = () => true, seated = false, near = null, room = 0) {
     if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
     if (near?.length) { const { position: g, rotation: r } = group; place.x = g.x; place.y = g.y; place.z = g.z; place.s = Math.sin(r.y); place.c = Math.cos(r.y); } else near = null;
     const ease = 1 - Math.exp(-dt * 16); let any = false;
@@ -98,7 +99,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
         for (let r = 0; r <= ROUNDS; r++) {
           let most = 0.001, u = 0; for (const [k, on] of POINTS) {
             p.copy(E2).lerp(H2, k).addScaledVector(one, on * size);
-            for (const t of tubes) { const d = push(t, p, k < 1 ? sleeve[s] : 0.013 * size, way); t.hit = d > 0; if (d > most) { most = d; u = k; best.copy(way); } }
+            for (const t of tubes) { const d = push(t, p, (k < 1 ? sleeve[s] : 0.013 * size) + room, way); t.hit = d > 0; if (d > most) { most = d; u = k; best.copy(way); } }
             if (near) for (const b of near) { const d = clear(b, p, k < 1 ? sleeve[s] : 0.03 * size, way); if (d > most) { most = d; u = k; best.copy(way); } }
           } left = most; if (most <= 0.001 || r === ROUNDS) break; moved = true;
           const g = most / (u * u + (1 - u) * (1 - u)); E2.addScaledVector(best, g * (1 - u)); H2.addScaledVector(best, g * u); joint(S, E2, H2, l1, l2);
@@ -117,7 +118,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   // Returns whether it had to move.
   function hair(point) {
     if (!ready) return false; if (stale) { stale = false; home.copy(group.matrixWorld); back.copy(home).invert(); } h.copy(point).applyMatrix4(back); let hit = false;
-    for (const s of 'LR') { const [a, b, c] = limbs[s]; for (const [p, q, r] of [[a, b, upper[s]], [b, c, sleeve[s]]]) { const x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, k = clamp(((h.x - p.x) * x + (h.y - p.y) * y + (h.z - p.z) * z) / (x * x + y * y + z * z), 0, 1); f.set(h.x - p.x - x * k, h.y - p.y - y * k, h.z - p.z - z * k); const R = r + 0.012 * size, d2 = f.lengthSq(); if (d2 < R * R && d2 > 1e-12) { h.addScaledVector(f, R / Math.sqrt(d2) - 1); hit = true; } } }
+    for (const s of 'LR') { const [a, b, c] = limbs[s]; for (const [p, q, r] of [[a, b, cover[s][0]], [b, c, cover[s][1]]]) { const x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, k = clamp(((h.x - p.x) * x + (h.y - p.y) * y + (h.z - p.z) * z) / (x * x + y * y + z * z), 0, 1); f.set(h.x - p.x - x * k, h.y - p.y - y * k, h.z - p.z - z * k); const R = r + 0.012 * size, d2 = f.lengthSq(); if (d2 < R * R && d2 > 1e-12) { h.addScaledVector(f, R / Math.sqrt(d2) - 1); hit = true; } } }
     for (const t of legs) { const d = push(t, h, 0.01 * size, f); t.hit = d > 0; if (d > 0) { h.addScaledVector(f, d); hit = true; } }
     if (hit) point.copy(h).applyMatrix4(home); return hit;
   }

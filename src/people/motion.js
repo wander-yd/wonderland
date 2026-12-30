@@ -273,7 +273,8 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const n = seat || st.fresh || Math.hypot(b.x - st.x, b.z - st.z) > 0.9 ? 1 : Math.min(6, Math.ceil(dt * 60 - 0.2)), from = { x: st.x, y: seen.y, z: st.z, facing: st.facing };
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
     update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
-    if (api.guard?.apply(dt, s => !st.prone && !api.act?.link?.[s], !!seat, seat || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y))) { api.act?.follow?.(); api.guard.look(); }
+    // A recorded gesture brings the arms closer to the body than the calculated ones, so they keep off a little more.
+    if (api.guard?.apply(dt, s => !st.prone && !api.act?.link?.[s], !!seat, seat || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y), api.act?.recorded ? 0.018 * size : 0)) { api.act?.follow?.(); api.guard.look(); }
     api.act?.fingers?.(dt);
   }
   const seen = { y: 0 };

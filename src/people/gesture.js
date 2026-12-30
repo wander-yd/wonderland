@@ -19,7 +19,7 @@ import { clamp, smooth } from '../maths.js';
 // 可以改：手摸下巴時，手肘往外張多少。
 const OUT = 0.2;
 // 可以改：衣服厚的時候，摸下巴的手最多往外斜多少（弧度）。
-const TILT = 0.8;
+const TILT = 1.1;
 // 可以改：手掌比手臂慢多少（秒），以及最多落後幾度（弧度）。
 const LAG = 0.1, BEND = 0.44;
 // 可以改：說話時手往外伸，掌心往上轉多少（弧度）；收回來就往下。
@@ -91,7 +91,7 @@ export function createGesture(motion, clip, { flip = false, still = () => false 
     const out = (hand.z - before.z + (l === 'L' ? 1 : -1) * (hand.x - before.x)) / dt / motion.size; roll[l] += (clamp(out / 0.7, -1, 1) * ROLL - roll[l]) * (1 - Math.exp(-dt / 0.18)); to.premultiply(own.setFromAxisAngle(fore.normalize(), (l === 'L' ? 1 : -1) * roll[l] * share));
   }
   const me = {
-    get legs() { return stand > 0 && w > 0; }, hands, seconds: c.seconds, get done() { return leaving ? w <= 0 : t >= c.seconds; }, stop() { leaving = true; }, up: l => { const y = V().copy(arms[l].u).applyQuaternion(W['upperArm' + l] ?? own.identity()).add(V().copy(arms[l].l).applyQuaternion(W['lowerArm' + l] ?? own.identity())).y / (arms[l].u.length() + arms[l].l.length()); return share * smooth(y, -0.75, 0.1); }, follow() { reach(true); },
+    get legs() { return stand > 0 && w > 0; }, hands, seconds: c.seconds, get done() { return leaving ? w <= 0 : t >= c.seconds; }, stop() { leaving = true; }, up: l => { const y = V().copy(arms[l].u).applyQuaternion(W['upperArm' + l] ?? own.identity()).add(V().copy(arms[l].l).applyQuaternion(W['lowerArm' + l] ?? own.identity())).y / (arms[l].u.length() + arms[l].l.length()); return share * Math.max(aims?.[l] ? 0.9 : 0, smooth(y, -0.75, 0.1)); }, follow() { reach(true); },
     apply(_, dt) {
       t += dt; w = clamp(w + (leaving || t > c.seconds - ease ? -dt : dt) / ease); stand = clamp(stand + (still() ? dt : -dt) / 0.4); const e = smooth(w), s = e * smooth(stand), { W: C, hips } = c.at(t / c.seconds);
       live.hips = (live.hips ?? Q()).copy(bones.hips.quaternion); for (const n of UPPER) live[n] = (live[n] ?? Q()).copy(live[bones[n].parent.name]).multiply(bones[n].quaternion);

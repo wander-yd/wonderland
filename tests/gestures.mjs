@@ -1,11 +1,11 @@
-// node tests/gestures.mjs : the gestures recorded from real people (src/<who>/gestures.js), on whoever has them, both ways round: nothing jolts, the feet stay where they are, the hand that belongs at the chin gets there,
+// node tests/gestures.mjs : the gestures recorded from real people (src/<who>/gestures.js), on whoever has them, both ways round: nothing jolts, the feet stay where they are, the hand that belongs at the chin gets there, the other holds the elbow,
 // every finger has its own bend and a raised hand is more open than a hanging one, and everybody ends as they began, fingers too. Sitting down or being held by the hand in the middle goes on with the plain ones. How deep hands go into clothes is measured by tests/clipping.mjs.
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 const { fingersOf } = await import('../src/live/fingers.js'), { PEOPLE } = await import('../src/people/all.js'), { actsOf } = await import('../src/life/acts.js'), V = () => new THREE.Vector3(), DT = 1 / 60, SEAT = { x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: 'sit' };
 const JOLT = 95, SLIDE = 0.012, NEAR = 0.035, CHANGE = 6;                      // metres a second squared; metres; metres; metres a second when one kind takes over from the other
 const OTHER = { L: 'R', R: 'L' }, WATCH = ['handL', 'handR', 'head', 'hips', 'footL', 'footR'];
-let people = 0, clips = 0, worst = 0, off = 0, slid = 0;
+let people = 0, clips = 0, worst = 0, off = 0, held = 0, slid = 0;
 for (const who of PEOPLE) {
   const her = await who.make(() => 0, 1), { motion } = her, { bones, at } = motion.rig ?? {}; if (!motion?.gestures) continue; people++; const acts = actsOf(motion), now = n => V().setFromMatrixPosition(bones[n].matrixWorld);
   const step = () => { her.update(DT); her.group.updateMatrixWorld(true); }, calm = () => { acts.drop(); acts.stop(); her.place(0, 0, 0, 0); for (let i = 0; i < 50; i++) step(); };
@@ -16,7 +16,7 @@ for (const who of PEOPLE) {
       step(); for (const n of WATCH) { const p = now(n); if (before[n]) { const j = p.clone().sub(was[n]).sub(was[n].clone().sub(before[n])).length() * 3600; worst = Math.max(worst, j); assert(j < JOLT, `${title}: ${n} jolts at ${t.toFixed(2)} s, ${j.toFixed(0)} m/s²`); } before[n] = was[n]; was[n] = p; }
       for (const n of ['footL', 'footR']) { const d = was[n].distanceTo(start[n]); slid = Math.max(slid, d); assert(d < SLIDE, `${title}: ${n} slides ${(d * 100).toFixed(1)} cm at ${t.toFixed(2)} s`); }
       // The fingertips against the chin, both as they are drawn, measured in the middle of the time they should be there.
-      const l = flip ? 'L' : 'R', a = clip.aim?.R; if (a && t > (a.from + a.till) / 2 && best === 1) best = tip(l).distanceTo(chin());
+      const l = flip ? 'L' : 'R', a = clip.aim?.R; if (a && t > (a.from + a.till) / 2 && best === 1) { best = tip(l).distanceTo(chin()); if (clip.aim.L) { const hand = now('hand' + OTHER[l]), elbow = now('lowerArm' + l), gap = hand.distanceTo(elbow); held = Math.max(held, gap); assert(gap < 0.29 && hand.y < elbow.y + 0.03, `${title}: the other hand is ${(gap * 100).toFixed(0)} cm from the elbow it should be under, ${((hand.y - elbow.y) * 100).toFixed(0)} cm up`); } }
     }
     const bends = ways => [1, 2, 3, 4].map(f => 2 * Math.acos(Math.min(1, Math.abs(ways[f].w))) * 180 / Math.PI), f = fingersOf(motion); if (f) for (const s of 'LR') assert(f.sides[s].list.every(b => b.quaternion.angleTo(new THREE.Quaternion()) < 0.02), `${title}: the fingers of ${s} stay bent`);
     if (f && name === 'wave') {      // looked at while the hand is up
@@ -38,4 +38,4 @@ for (const who of PEOPLE) {
     const front = Math.max(...middle.map(v => v.z)); out.chin = V().set(0, Math.min(...middle.filter(v => v.z > front * 0.62).map(v => v.y)), front).sub(at.head); return her.sized = out;
   }
 }
-assert(people >= 4, 'somebody lost their gestures'); console.log(`${clips} gestures of ${people} people: strongest jolt ${worst.toFixed(0)} m/s², feet stay within ${(slid * 1000).toFixed(0)} mm, fingertips within ${(off * 100).toFixed(1)} cm of the chin`);
+assert(people >= 4, 'somebody lost their gestures'); console.log(`${clips} gestures of ${people} people: strongest jolt ${worst.toFixed(0)} m/s², feet stay within ${(slid * 1000).toFixed(0)} mm, fingertips within ${(off * 100).toFixed(1)} cm of the chin, the other wrist within ${(held * 100).toFixed(0)} cm of the elbow`);
