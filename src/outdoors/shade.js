@@ -24,8 +24,8 @@ const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THRE
 // whoAt: the feet of the one in the middle; y: two metres below them. fine: how many points of the tree picture fit into one point of the screen, one metre away
 export const shadeParts = { shadeOf: { value: null }, shadeWho: { value: null }, shadeBox: v4(), whoBox: v4(), whoAt: v3(), slant: v2(), fine: { value: 0.03 }, shadeOn: { value: 0 } };
 export const SHADE = `uniform sampler2D shadeOf, shadeWho; uniform float shadeOn;
-  float keptTrees(vec4 t){ if (shadeOn < 0.01) return 0.0; vec4 a = textureLod(shadeOf, t.xy, t.z); return shadeOn * a.r * smoothstep(0.0, 0.03, a.g / max(a.r, 0.02) - t.w); }
-  float keptPeople(vec4 w){ if (shadeOn < 0.01) return 0.0; vec4 b = textureLod(shadeWho, w.xy, w.z); return shadeOn * b.r * smoothstep(-0.02, 0.0, b.g / max(b.r, 0.02) - w.w); }
+  float keptTrees(vec4 t){ if (shadeOn < 0.01) return 0.0; vec4 a = textureLod(shadeOf, t.xy, t.z); return shadeOn * a.r * smoothstep(0.002, 0.014, a.g / max(a.r, 0.02) - t.w); }      // from 5 to 35 cm above the place: the picture tells heights in steps of 9 cm
+  float keptPeople(vec4 w){ if (shadeOn < 0.01 || w.w > 1.5) return 0.0; vec4 b = textureLod(shadeWho, w.xy, w.z); return shadeOn * b.r * smoothstep(-0.02, 0.0, b.g / max(b.r, 0.02) - w.w); }
   float kept(vec4 t, vec4 w){ return max(keptTrees(t), keptPeople(w)); }`;
 // Each answer: x, y the place in the picture; z how soft; w how high the place itself lies. Beyond the land the picture of the trees goes on as in a mirror, so its shade never ends in a line; where that of the people ends, w is far above everything.
 export const SHADE_AT = `uniform vec4 shadeBox, whoBox; uniform vec3 whoAt; uniform vec2 slant; uniform float fine;
@@ -73,15 +73,15 @@ function few(list) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return g;
 }
 
-// trees: [{ mesh, loose }], InstancedMeshes with every tree in them. loose: true for a crown, which lets a little light through and swings. box: [x0, z0, x1, z1]
+// trees: [{ mesh, loose }], whatever throws shade and stands still: InstancedMeshes with every tree or stone in them, or single meshes, such as the bridges. Not the cliff: whatever is in the picture only gets hard edges from the shade of others, and on a wall that shows. loose: true for a crown, which lets a little light through and swings. box: [x0, z0, x1, z1]
 export function createShade({ renderer, trees, box }) {
   const [x0, z0, x1, z1] = box, lens = new THREE.Camera(), P = shadeParts, pictures = {}, lay = new THREE.Scene(), tile = { value: new THREE.Vector3() }; P.shadeBox.value.set(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0));
   for (const { mesh, loose } of trees) {
     const m = new THREE.InstancedMesh(mesh.geometry, new THREE.ShaderMaterial({ ...HIGHEST, uniforms: { slant: P.slant, shadeBox: P.shadeBox, tile },
       vertexShader: `uniform vec2 slant; uniform vec3 tile; uniform vec4 shadeBox; varying vec3 v; varying vec2 at; void main(){ mat4 m = modelMatrix * instanceMatrix; vec3 p = (m * vec4(position, 1.0)).xyz; float h = p.y - (m * vec4(0.0, 0.0, 0.0, 1.0)).y; ${flatly}
         v = vec3((p.y - ${f(BASE)}) / ${f(TALL)}, ${loose ? `min(1.0, 0.006 * h * h / ${f(SWING)})` : '0.0'}, 0.0); at = q; gl_Position = vec4(((q - shadeBox.xy) * shadeBox.zw * tile.z - tile.xy) * 2.0 - 1.0, 0.0, 1.0); }`,
-      fragmentShader: `varying vec3 v; varying vec2 at; uniform vec2 slant; ${loose ? GAPS : ''} void main(){ gl_FragColor = vec4(1.0, v.xy, 0.0)${loose ? ` * (1.0 - ${f(LET)} * gaps(at, slant))` : ''}; }` }), mesh.count);
-    m.instanceMatrix = new THREE.InstancedBufferAttribute(mesh.instanceMatrix.array.slice(), 16); m.frustumCulled = false; m.name = loose ? 'loose' : 'firm'; lay.add(m);
+      fragmentShader: `varying vec3 v; varying vec2 at; uniform vec2 slant; ${loose ? GAPS : ''} void main(){ gl_FragColor = vec4(1.0, v.xy, 0.0)${loose ? ` * (1.0 - ${f(LET)} * gaps(at, slant))` : ''}; }` }), mesh.isInstancedMesh ? mesh.count : 1);
+    m.instanceMatrix = new THREE.InstancedBufferAttribute(mesh.isInstancedMesh ? mesh.instanceMatrix.array.slice() : new Float32Array(mesh.matrixWorld.elements), 16); m.frustumCulled = false; m.name = loose ? 'loose' : 'firm'; lay.add(m);
   }
   // A twig is thinner than a point of the picture. Drawn straight away its shade would fall apart into dots, so each part of the land is drawn sixteen times as fine and then made smaller.
   const PARTS = 4, copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { tile, fineOne: { value: null } }, vertexShader: `uniform vec3 tile; varying vec2 u; void main(){ u = uv; gl_Position = vec4((uv + tile.xy) / tile.z * 2.0 - 1.0, 0.0, 1.0); }`,

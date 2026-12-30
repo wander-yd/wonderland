@@ -19,8 +19,8 @@ export const FOOT = [34, -25.75];                                          // wh
 
 const vertex = `attribute vec4 flow; attribute vec4 more; varying vec3 at; varying vec4 f, g; varying float far; ${NEW ? `varying vec4 vTrees, vPeople; ${WIND} ${SHADE} ${SHADE_AT}` : ''}
   void main(){ vec4 p = modelMatrix * vec4(position, 1.0), e = viewMatrix * p; at = p.xyz; ${NEW ? 'vTrees = inTrees(at, 0.3); vPeople = inPeople(at);' : ''} f = flow; g = more; far = -e.z; gl_Position = projectionMatrix * e; }`;
-// Trial: ice and water have the shade of trees and people on them. What the light is here takes the place of what it is in the open.
-const DIMMED = `varying vec4 vTrees, vPeople; ${SHADE} uniform vec3 dim; uniform float sunny; vec3 lumHere, sunHere; void shadeIt(){ float on = 1.0 - kept(vTrees, vPeople); lumHere = mix(dim * 1.45, lum, mix(1.0, on, sunny)); sunHere = sun * on; }
+// Trial: ice and water have the shade of trees and people on them. What the light is here takes the place of what it is in the open. lumThere: the light on the far wood that the water mirrors, which stays as bright as it is.
+const DIMMED = `varying vec4 vTrees, vPeople; ${SHADE} uniform vec3 dim; uniform float sunny; vec3 lumHere, sunHere, lumThere; void shadeIt(){ float on = 1.0 - kept(vTrees, vPeople); lumThere = lum; lumHere = mix(dim * 1.45, lum, mix(1.0, on, sunny)); sunHere = sun * on; }
 #define lum lumHere
 #define sun sunHere
 `;
@@ -32,7 +32,7 @@ const pixel = `varying vec3 at; varying vec4 f, g; varying float far; uniform fl
     vec3 r = reflect(-v, n); r.y = abs(r.y); vec2 w = normalize(r.xz + 1e-4);
     float tops = 0.27 + 0.10 * sin(w.x * 9.0 + at.x * 0.6) + 0.07 * sin(w.y * 19.0 - at.z * 0.8);                                                        // how high the trees stand against the sky
     vec3 sky = mix(mix(low, mid, smoothstep(0.0, 0.35, r.y)), high, smoothstep(0.25, 0.95, r.y)) + glow * pow(max(dot(w, way), 0.0), 5.0) * exp(-r.y * 7.0);
-    vec3 back = mix(wood * lum, sky, smoothstep(tops - 0.12, tops + 0.12, r.y)) + sun * 1.6 * pow(max(dot(r, sunAt), 0.0), 220.0);
+    vec3 back = mix(wood * ${NEW ? 'lumThere' : 'lum'}, sky, smoothstep(tops - 0.12, tops + 0.12, r.y)) + sun * 1.6 * pow(max(dot(r, sunAt), 0.0), 220.0);
     vec3 c0 = deep * lum * veil * (1.0 - mirror) + back * mirror + sun * 0.10 * a.a * b.a * (1.0 - veil) * smoothstep(0.0, 0.08, f.z); float alpha = 1.0 - (1.0 - veil) * (1.0 - mirror);
     float edge = min(g.x * (0.52 + 0.4 * smoothstep(0.06, 0.0, f.z)), 0.52), foam = smoothstep(1.0 - edge, 1.12 - edge, 0.55 * (a.z + b.z)); c0 = mix(c0, lum * 0.92, foam); alpha = mix(alpha, 1.0, foam);
     if (ice > 0.0) { float q = f.w + 0.35 * (texture2D(ripple, at.xz * 0.23).z - 0.5) + 0.10 * (texture2D(ripple, at.xz * 0.9).z - 0.5) + g.x, on = 1.0 - smoothstep(ice - 0.012, ice + 0.012, q), rim = smoothstep(ice - 0.10, ice - 0.02, q); 

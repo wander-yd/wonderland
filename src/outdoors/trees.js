@@ -66,7 +66,7 @@ function boughs(kind) {
 function sided(s) {
   Object.assign(s.uniforms, shadeParts, hazeParts, { time: outside.time, wind: outside.wind, sunAt: outside.sunAt, sunny: outside.sunny });
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 sunAt, west; uniform float sunny; varying vec3 vHaze; ${WIND} ${SHADE} ${SHADE_AT}\n${HAZE_AT}`).replace('float white =', `mat4 whole = modelMatrix * instanceMatrix; vec3 here = (whole * vec4(position, 1.0)).xyz, off = here - (whole * vec4(0.0, position.y, 0.0, 1.0)).xyz, face = normalize(vec3(off.x, 0.45 * length(off.xz) + 0.02, off.z)); vHaze = hazeAt(here);
-    vec3 sided = mix(vec3(1.0), mix(vec3(0.50, 0.60, 0.80), vec3(1.42, 1.24, 0.98), smoothstep(-0.25, 0.75, dot(face, sunAt)) * (1.0 - keptTrees(inStill(here, 2.5)))), sunny) + west * 0.6 * max(dot(face, normalize(vec3(hazeWay.x, 0.2, hazeWay.y))), 0.0);
+    vec3 sided = mix(vec3(1.0), mix(vec3(0.50, 0.60, 0.80), vec3(1.42, 1.24, 0.98), smoothstep(-0.25, 0.75, dot(face, sunAt)) * (1.0 - keptTrees(inStill(here, 2.5) + vec4(0.0, 0.0, 0.0, 0.012)))), sunny) + west * 0.6 * max(dot(face, normalize(vec3(hazeWay.x, 0.2, hazeWay.y))), 0.0);
     float white =`).replace('vColor.rgb = mix(vColor.rgb,', 'vColor.rgb = sided * mix(vColor.rgb,');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHaze;').replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vHaze, smoothstep(fogNear, fogFar, vFogDepth));');
 }

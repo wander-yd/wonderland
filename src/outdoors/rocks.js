@@ -19,7 +19,7 @@ function stone(kind) {                                                    // a b
 }
 
 export function createRocks({ land, scene, clear = () => false }) {
-  let s = 4711; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, list = [], cover = { colour: { value: new THREE.Vector3() }, from: { value: 0.5 } }, grey = { value: new THREE.Vector3() }, tone = { cover, head: 'uniform vec3 grey;', move: 'c *= grey;', parts: { grey } };
+  let s = 4711; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, list = [], cover = { colour: { value: new THREE.Vector3() }, from: { value: 0.5 } }, grey = { value: new THREE.Vector3() }, tone = { cover, head: 'uniform vec3 grey;', move: 'c *= grey;', parts: { grey }, off: 0.2 };
   const lay = (x, z, size, { sink = 0.35, flat = 1, y = null, always = false } = {}) => { const r = { x, z, y: GROUND_Y + (y ?? land.y(x, z)) + size * (0.75 * flat - sink), size, flat, turn: rnd() * 6.28, kind: list.length % 3, tip: (rnd() - 0.5) * 0.3 }; if (always || !clear(x, z, 0.2 + size)) list.push(r); };      // clear: where a bridge or steps are
   const at = (line, s) => { let i = 1; while (i < line.length - 1 && line[i][2] < s) i++; const [ax, az, as] = line[i - 1], [bx, bz, bs] = line[i], t = clamp((s - as) / (bs - as || 1)), l = Math.hypot(bx - ax, bz - az) || 1; return [mix(ax, bx, t), mix(az, bz, t), (bx - ax) / l, (bz - az) / l]; };
   // Every small fall is a row of stones that holds the water back; then some along the banks, never on a path.
