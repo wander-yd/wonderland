@@ -68,6 +68,9 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
           $p = Start-Process out\Wonderland.exe -PassThru
           node apps/tube.mjs 9333 pictures/windows-tube.png
+          $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          Start-Process $edge '--headless=new --remote-debugging-port=9444 --user-data-dir=C:\edge --no-first-run --autoplay-policy=no-user-gesture-required https://example.com/'; Start-Sleep 8
+          node apps/control.mjs 9444
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: windows-pictures, path: pictures }
