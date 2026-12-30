@@ -9,7 +9,7 @@ const DARK = [0.46, 0.87], HAIR = [0.66, 0.93], GLOSS = 1, GAP = [0.80, 0.68, 0.
 
 // soaked: how wet up to `line`, line: a height on the standing body in metres, top: how damp from above, by melted snow, snow: how much lies on them, all but the line 0 to 1.
 // crown: the top of the head at rest, and how far forward the head is. lampOn: the light they stand in.
-export const createSoaked = (high, ahead) => ({ soaked: { value: new THREE.Vector4() }, crown: { value: new THREE.Vector2(high, ahead) }, lampOn: { value: new THREE.Color(1, 1, 1) } });
+export const createSoaked = (high, ahead) => ({ soaked: { value: new THREE.Vector4(0, 0, 0, 0) }, crown: { value: new THREE.Vector2(high, ahead) }, lampOn: { value: new THREE.Color(1, 1, 1) } });
 // Snow on fur has a thickness: where it lies, the skin and the drawn line round him stand this much further out, in metres.
 // 可以改：THICK 是 Lumo 身上的雪多厚（公尺）。
 const THICK = 0.0045;
