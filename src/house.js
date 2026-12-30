@@ -6,6 +6,7 @@ import { C } from './colours.js';
 import { GROUND_Y, distToPath } from './world.js';
 import { buildKitchen } from './kitchen/kitchen.js';
 import { cords } from './veil.js';
+import { recordShapes } from './hearing/record-player.js';
 import { chainOf } from './lamps/chain.js';
 import { tubShapes } from './bath/tub.js';
 import { toiletShapes } from './bath/toilet.js';
@@ -287,6 +288,7 @@ export function furnitureShapes(s, f) {
     petbed: () => { s.puff(x, y, z, X, y + 0.24, Z, 'wool', 0x9a7a5c, 5, 12); s.puff(x + 0.15, y + 0.08, z + 0.13, X - 0.15, y + 0.27, Z - 0.13, 'wool', C.cream, 5, 12); s.lathe(x - 0.35, z + 0.4, [[0.11, y], [0.13, y + 0.07], [0.1, y + 0.07], [0.09, y + 0.03]], 'plain', 0x8f5a44); },
     chair: () => { legs(s, x, y, z, w, d, h - 0.03, 0.04, C.dark); s.box(x, y + h - 0.04, z, X, y + h, Z, 'oak', C.oak, no); const b = f.face === 's' ? z : Z - 0.035; for (const a of [x + 0.02, X - 0.06]) s.box(a, y + h, b, a + 0.04, y + 0.95, b + 0.035, 'timber', C.dark, no); for (let i = 1; i < 4; i++) s.box(x + w * i / 4 - 0.012, y + h, b + 0.008, x + w * i / 4 + 0.012, y + 0.86, b + 0.026, 'timber', C.dark, no); s.box(x + 0.01, y + 0.86, b - 0.004, X - 0.01, y + 0.97, b + 0.038, 'timber', C.dark, no); },
     windowseat: () => { s.box(x, y, z, X, y + h - 0.1, Z, 'timber', C.rail); s.puff(x, y + h - 0.12, z, X, y + h + 0.03, Z, 'wool', C.cream, 8, 14); const n = Math.max(2, Math.round(w / 0.9)); for (let i = 0; i < n; i++) { const c = x + 0.25 + (w - 0.5) * i / (n - 1); s.puff(c - 0.2, y + h, Z - 0.17, c + 0.2, y + h + 0.36, Z, !f.pillows && i % 2 ? 'plaid' : 'wool', f.pillows ? f.pillows[i % 2] : i % 2 ? 0xffffff : 0x8c4a38, 3.4); } },
+    record: () => recordShapes(s, C),
     wc: () => toiletShapes(s, f, y, { white: C.white, brass: C.brass, wood: C.oak }),
     basin: () => {
       basinShapes(s, f, y, { white: C.white, brass: C.brass, wood: C.rail, dark: C.dark, stone: 0xe9e2d6 });

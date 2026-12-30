@@ -152,7 +152,7 @@ for (const s of seats) if (!s.pad && !s.flat) {                       // the flo
 }
 console.log(`seats: all ${seats.filter(s => !s.pad && !s.flat).length} work`);
 
-const { heard, underfoot } = await import('../src/sound.js');
+const { windAt, fireAt, underfoot } = await import('../src/sound.js'), ways = (await import('../src/hearing/ways.js')).createWays(world), heard = (_, ear) => { const f = fireAt(ways, ear), w = windAt(ear); return { fire: f.gain, fireTone: f.tone, wind: w.gain, windTone: w.tone }; };
 const sofa = heard(world, [11, 1.2, 7.7]), hearth = heard(world, [8.3, 1.5, 7.7]), bed = heard(world, [15.4, 4, 7.95]), outside = heard(world, [6.2, 1.4, 18]), window = heard(world, [14, 1.2, 11.5]), middle = heard(world, [9, 1.5, 6]);
 assert(hearth.fire > sofa.fire && sofa.fire > bed.fire * 3 && bed.fire > outside.fire && sofa.fireTone > bed.fireTone);
 assert(outside.wind > window.wind * 2 && window.wind > middle.wind);

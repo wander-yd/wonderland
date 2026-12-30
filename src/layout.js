@@ -129,6 +129,7 @@ export const furniture = [
   { f: 0, r: [8.8, 7.1, 0.8, 1.2], h: 0.4, k: 'table' },
   { f: 0, r: [5.17, 10.7, 0.4, 1.18], h: 0.45, k: 'bench' },
   { f: 0, r: [7.6, 11.2, 0.45, 0.45], h: 1.5, k: 'pine' },
+  { f: 0, r: [5.25, 3.07, 1, 0.42], h: 0.62, k: 'record', back: 'n' },
   // pet corner and book room, and the low case between the pet corner and the game room
   // game room: see src/game, which has four looks
   { f: 0, r: [0.12, 5.15, 3.78, 0.3], h: 1.1, k: 'shelf', face: 'ns' },
