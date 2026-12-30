@@ -24,14 +24,14 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   function note(t, W, v) { const k = v.dot(t.axis); v.addScaledVector(t.axis, -k); const row = ((k / t.long - LOW) / (HIGH - LOW)) * SLICES; if (row < 0 || row > SLICES) return; const way = Math.round((Math.atan2(v.x, v.z) / TAU + 1) * WAYS) % WAYS, r = v.length(); for (const n of [Math.floor(row), Math.ceil(row)]) { const q = n * WAYS + way; if (r > W[q]) W[q] = r; } }
 
   function measure(skins) {
-    for (const t of tubes) { t.wide.fill(0); t.bent?.fill(0); } const arms = { L: [], R: [] }, uppers = { L: [], R: [] }, behind = []; let skirt = 0;
+    for (const t of tubes) { t.wide.fill(0); t.bent?.fill(0); } const arms = { L: [], R: [] }, uppers = { L: [], R: [] }, elbows = { L: [], R: [] }, behind = []; let skirt = 0;
     for (const mesh of skins) {
       if (!mesh.isSkinnedMesh || LINES.test(mesh.name) || mesh.material.side === THREE.BackSide || mesh.material.transparent) continue; const g = mesh.geometry, { position: p, skinIndex: j, skinWeight: s } = g.attributes, seen = new Uint8Array(p.count), names = mesh.skeleton.bones.map(b => b.name), home = mesh.skeleton.bones.map(b => {
         for (let o = b; o?.isBone; o = o.parent) { if (o === b && o.name === 'head') return 'skull'; if (ARM.test(o.name)) return /^(lowerArm|upperArm)[LR]$/.test(o.name) ? 'arm ' + o.name : null; if (FREE.test(o.name)) return null; if (of[o.name]) return o.name; } return null; });
       for (const i of g.index.array) {
         if (seen[i]) continue; seen[i] = 1; let b = 0; for (let c = 1; c < 4; c++) if (s.getComponent(i, c) > s.getComponent(i, b)) b = c; let name = home[j.getComponent(i, b)]; if (!name) continue; v.fromBufferAttribute(p, i);
         if (name === 'skull') { v.sub(at.head); if (v.y > 0.05 * size && v.y < 0.16 * size && Math.abs(v.x) < 0.06 * size && v.z < 0) behind.push(-v.z); continue; }
-        if (name.startsWith('arm')) { const l = name.at(-1), low = name[4] === 'l', a = at[name.slice(4)], e = w.copy(at[(low ? 'hand' : 'lowerArm') + l]).sub(a), long = e.length(), k = v.sub(a).dot(e.divideScalar(long)); if (k > 0 && k < long) (low ? arms : uppers)[l].push(v.addScaledVector(e, -k).length()); continue; }
+        if (name.startsWith('arm')) { const l = name.at(-1), low = name[4] === 'l', a = at[name.slice(4)], e = w.copy(at[(low ? 'hand' : 'lowerArm') + l]).sub(a), long = e.length(), k = v.sub(a).dot(e.divideScalar(long)); if (k > 0 && k < long) { const r = v.addScaledVector(e, -k).length(); (low ? arms : uppers)[l].push(r); if (!low && k > 0.7 * long) elbows[l].push(r); } continue; }
         if (/^(hips|spine)$/.test(name) && v.y < at.upperLegL.y - 0.08 * size) name = 'upperLeg' + (v.x > 0 ? 'L' : 'R');      // a skirt goes with the legs
         if (name.startsWith('upperLeg') && v.y < at['lowerLeg' + name.at(-1)].y) name = 'lowerLeg' + name.at(-1);
         // Where it would be on a lap, for the thigh of its side.
@@ -43,7 +43,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
     for (const t of tubes) for (const W of [t.wide, t.bent]) if (W) for (let n = 0; n <= SLICES; n++) { const row = W.subarray(n * WAYS, (n + 1) * WAYS), was = row.slice(); for (let i = 0; i < WAYS; i++) if (!was[i]) row[i] = Math.min(was[(i + 1) % WAYS] || was[(i + 2) % WAYS], was[(i + WAYS - 1) % WAYS] || was[(i + WAYS - 2) % WAYS]); }
     // A skirt with bones of its own lies flat over both thighs, close to them (src/lotus/longskirt.js, src/lotus/skirt.js).
     if (skirt) for (const l of 'LR') { const W = of['upperLeg' + l].bent; for (let n = 0; n <= SLICES; n++) { const high = W[n * WAYS]; if (high) for (let i = -4; i <= 4; i++) W[n * WAYS + (i + WAYS) % WAYS] = Math.min((high + skirt) / Math.max(0.01, Math.cos(i / WAYS * TAU)), 0.2 * size); } }
-    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); bell[l] = uppers[l][Math.floor(uppers[l].length * 0.97)] ?? upper[l]; }      // bell: how far a wide sleeve hangs from the arm
+    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); elbows[l].sort((a, b) => a - b); bell[l] = elbows[l][Math.floor(elbows[l].length * 0.9)] ?? upper[l]; }      // bell: how far a wide sleeve hangs from the elbow
     for (const t of tubes) t.widest = Math.max(...t.wide, ...t.bent ?? []);
     // How much room they take in all, standing: half their width and half their depth. The arms count close to the body, since they give way.
     girth.side = at.upperArmL.x + 2 * upper.L; girth.deep = 0; for (const t of tubes) for (let i = 0; i < t.wide.length; i++) { const a = (i % WAYS) / WAYS * TAU, r = t.wide[i]; girth.side = Math.max(girth.side, Math.abs(at[t.name].x + r * Math.sin(a))); girth.deep = Math.max(girth.deep, Math.abs(at[t.name].z + r * Math.cos(a))); }
