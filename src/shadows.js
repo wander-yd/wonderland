@@ -26,14 +26,16 @@ export function shadowsOf(list, blocks) {
   };
   for (const { f, r: [x, z, w, d], h, y = 0, k, kitchen } of list) {
     if (h < 0.3 || y > 0.01 || FLAT.has(k) || kitchen && k === 'stool') continue;
+    if (k === 'wc') { lay(f, x + w / 2 - 0.115, z + 0.01, 0.23, 0.53, 0.09, 0.7); continue; }      // only its foot stands on the floor
     if (!OPEN.has(k)) { lay(f, x, z, w, d, 0.17, 0.72); continue; }
     lay(f, x, z, w, d, 0.16, 0.42);                                  // light gets under it, so only the legs are dark
     for (const a of [x + 0.05, x + w - 0.05]) for (const b of [z + 0.05, z + d - 0.05]) lay(f, a - 0.03, b - 0.03, 0.06, 0.06, 0.075, 0.6);
   }
   return Object.assign(out, { lay });
 }
-export function houseShadows(blocks) {
-  const out = shadowsOf(furniture, blocks);
+// list: what stands in the shared rooms.
+export function houseShadows(blocks, list = furniture) {
+  const out = shadowsOf(list, blocks);
   for (const { f, at: [x, , z], k, stand, out: outside } of lamps) if (!outside && (k === 'floor' || stand)) out.lay(f, x - 0.13, z - 0.13, 0.26, 0.26, 0.08, 0.6);
   for (const [x, z] of posts) out.lay(0, x - 0.1, z - 0.1, 0.2, 0.2, 0.12, 0.5);
   return out;

@@ -10,13 +10,14 @@ import { dusk, tint } from '../src/lamps/mix.js';
 import { roofY, switches } from '../src/layout.js';
 import { spawn } from 'child_process';
 import { cpus } from 'os';
-import { fridge, swingPoint, swingWay } from '../src/kitchen/kitchen.js';
+import { fridge, swingPoint, swingWay, buildNooks, bake as warm } from '../src/kitchen/kitchen.js';
 import { styles as lotus } from '../src/room/styles.js';
 import { styles as daisy } from '../src/daisy/styles.js';
 import { styles as metachan } from '../src/meta/styles.js';
 import { styles as game } from '../src/game/styles.js';
 import { styles as bedroom } from '../src/bedroom/styles.js';
 import { shapesOf } from '../src/room/shapes-of.js';
+import { everydayShapes, everydayStops } from '../src/festive/everyday-shapes.js';
 
 // Every room that can change: the folder under src, and its looks.
 const NAMES = switches.map(q => q.s);
@@ -33,6 +34,10 @@ export function fingerprint(groups, lamps = []) {
 // The house's own light also depends on what the kitchen puts in its way.
 export const houseStamp = (house, lamps) => fingerprint(house.groups, [...lamps, house.occluders.map(o => [...o.lo, ...o.hi].map(v => Math.round(v * 100)))]);
 export const kitchenStamp = ({ kitchen: k }, lamps) => fingerprint(Object.fromEntries(['fixed', 'small', 'cold', 'door'].flatMap(n => Object.entries(k[n].groups).map(([m, g]) => [n + m, g]))), lamps);
+
+// The inside of the cupboards, with all of them open and the light in the oven on.
+export const nooksStamp = (house, nooks) => fingerprint(nooks.groups, [...sources, warm, kitchenStamp(house, sources)]);
+export const everydayStamp = (house, own) => fingerprint(own.groups, [...sources, everydayStops(house, own).map(o => [...o.lo, ...o.hi].map(v => Math.round(v * 100)))]);
 
 export const raysFor = n => [...Array(n)].map((_, i) => { const u = (i + 0.5) / n, a = i * 2.39996, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });      // evenly over all directions
 const RAYS = 40, dirs = raysFor(RAYS);
@@ -97,7 +102,7 @@ const apart = ({ dark, parts }) => `{ dark: '${pack(plane(dark))}', parts: {\n${
 if (process.argv[1].endsWith('bake.mjs')) {
   const house = buildHouse(buildWorld()), write = (name, text) => writeFileSync(new URL('../src/' + name, import.meta.url), '// Made by tools/bake.mjs. Do not edit.\n' + text);
   const stamp = houseStamp(house, sources), kept = await import('../src/light-data.js').catch(() => ({})), fresh = kept.stamp === stamp, t0 = Date.now(), took = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
-  const old = (await import('../src/kitchen/light.js').catch(() => ({}))).stamp, one = process.argv[2]?.match(/\/|kitchen/) && fresh ? process.argv[2] : null;
+  const old = (await import('../src/kitchen/light.js').catch(() => ({}))).stamp, one = process.argv[2]?.match(/\/|kitchen|nooks/) && fresh ? process.argv[2] : null;
   if (one === 'kitchen') {
     // The kitchen, with the fridge shut; and the door and the inside once more with it open and its lamp on.
     const { kitchen } = house, shut = [...house.apart, ...kitchen.occluders], open = [...house.apart, ...kitchen.opened], cool = [...sources, asSource(fridge.lamp)];
@@ -106,10 +111,22 @@ if (process.argv[1].endsWith('bake.mjs')) {
     write('kitchen/light.js', `export const stamp = '${kitchenStamp(house, sources)}';\n` + Object.entries(parts).map(([n, { all: a }]) => `export const ${n} = { count: ${a.length / 4}, data: '${pack(a)}' };\n`).join(''));
     write('lamps/kitchen-light.js', `export const stamp = '${kitchenStamp(house, sources)}';\n` + Object.entries(parts).map(([n, a]) => `export const ${n} = ${apart(a)};\n`).join(''));
     console.log('kitchen', Object.entries(parts).map(([n, a]) => n + ' ' + a.all.length / 4).join(', '), took());
+  } else if (one === 'nooks') {
+    const nooks = buildNooks(), both = bake(nooks.groups, [...house.apart, ...nooks.open(house.kitchen)], [...sources, asSource(warm)], NAMES);
+    write('kitchen/nooks-light.js', `export const stamp = '${nooksStamp(house, nooks)}';\nexport default { count: ${both.all.length / 4}, data: '${pack(both.all)}' };\n`);
+    write('lamps/nooks-light.js', `export default ${apart(both)};\n`); console.log('nooks', both.all.length / 4, took());
   } else if (one === 'festive/light') {                                     // what is hung up at Christmas
     const both = bake(house.festive.groups, house.occluders, sources, NAMES), lit = both.all;
     write('festive/light.js', `export const stamp = '${fingerprint(house.festive.groups, sources)}';\nexport default { count: ${lit.length / 4}, data: '${pack(lit)}' };\n`);
     write('lamps/festive-light.js', `export default ${apart(both)};\n`); console.log('festive', lit.length / 4, took());
+  } else if (one === 'festive/everyday') {                                  // what stands in the shared rooms every day, and what that changes in the house
+    const base = new Uint8Array(Buffer.from(kept.default, 'base64')), own = everydayShapes(house), stops = everydayStops(house, own), hers = bake(own.groups, stops, sources, NAMES), all = bake(house.groups, stops, sources, NAMES);
+    const away = new Uint8Array(base.length / 4); let at = 0; for (const [mat, g] of Object.entries(house.groups)) { if (NO_LIGHT.has(mat)) continue; for (const { parts } of house.swaps) for (const p of parts) if (p.mat === mat) away.fill(1, at + p.points[0], at + p.points[1]); at += g.pos.length / 3; }
+    const index = []; for (let v = 0; v < away.length; v++) if (!away[v] && [0, 1, 2, 3].some(k => Math.abs(all.all[v * 4 + k] - base[v * 4 + k]) > 1)) index.push(v);
+    const place = new Map(index.map((v, i) => [v, i])), some = (list, n, of = index) => of.flatMap(v => [...list.slice(v * n, v * n + n)]);
+    const lamps = { dark: some(all.dark, 3), parts: Object.fromEntries(Object.entries(all.parts).map(([s, { index: vs, data }]) => { const q = { index: [], data: [] }; vs.forEach((v, i) => { if (place.has(v)) { q.index.push(place.get(v)); q.data.push(...data.slice(i * 3, i * 3 + 3)); } }); return [s, q]; })) };
+    write('festive/everyday-light.js', `export const stamp = '${everydayStamp(house, own)}';\nexport const own = { count: ${hers.all.length / 4}, data: '${pack(hers.all)}' };\nexport const rest = { index: '${pack(Uint32Array.from(index))}', data: '${pack(Uint8Array.from(some(all.all, 4)))}' };\n`);
+    write('lamps/everyday-light.js', `export const own = ${apart(hers)};\nexport const rest = ${apart(lamps)};\n`); console.log('everyday', hers.all.length / 4, 'own vertices,', index.length, 'of the house relit', took());
   } else if (one) {                                                         // node tools/bake.mjs daisy/den: just that look
     const [at, id] = one.split('/'), base = new Uint8Array(Buffer.from(kept.default, 'base64'));
     const look = await import(`../src/${at}/${id}.js`), own = shapesOf(look), lamps = [...sources, ...look.lamps.map(l => asSource({ f: 1, ...l, s: 'look' }))], all = [...house.occluders, ...own.occluders];
@@ -123,7 +140,8 @@ if (process.argv[1].endsWith('bake.mjs')) {
   } else {                                                           // the house, then every look, several at a time
     if (!fresh) { const both = bake(house.groups, house.occluders, sources, NAMES), base = both.all; write('lamps/house-light.js', `export const stamp = '${stamp}';\nexport default ${apart(both)};\n`); write('light-data.js', `export const stamp = '${stamp}', count = ${base.length / 4};\nexport default '${pack(base)}';\n`); console.log('house', base.length / 4, 'vertices', took()); }
     const todo = Object.entries(SETS).flatMap(([at, list]) => list.map(s => `${at}/${s.id}`)); if (old !== kitchenStamp(house, sources)) todo.unshift('kitchen');
-    todo.push('festive/light');
+    todo.push('nooks');
+    todo.push('festive/light', 'festive/everyday');
     const run = async () => { for (let job; job = todo.shift();) await new Promise((ok, no) => spawn(process.execPath, [process.argv[1], job], { stdio: 'inherit' }).on('exit', c => c ? no(new Error(job + ' failed')) : ok())); };
     await Promise.all(Array.from({ length: Math.max(1, Math.min(4, cpus().length)) }, run));
   }

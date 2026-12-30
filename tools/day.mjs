@@ -7,7 +7,9 @@ import { cpus } from 'os';
 import { buildWorld } from '../src/world.js';
 import { buildHouse } from '../src/house.js';
 import { createTracer } from '../src/light.js';
+import { buildNooks } from '../src/kitchen/kitchen.js';
 import { shapesOf } from '../src/room/shapes-of.js';
+import { everydayShapes, everydayStops } from '../src/festive/everyday-shapes.js';
 import { SUNS, SNOW, pack } from '../src/sky/sun.js';
 import { SETS, NO_LIGHT, raysFor, standAt, isFar, fingerprint } from './bake.mjs';
 
@@ -45,6 +47,8 @@ function light(groups, occluders) {
 // What there is to light: name → [the parts, what stops the light].
 export async function jobs(house) {
   const all = { house: [{ house: house.groups }, house.occluders], kitchen: [Object.fromEntries(['fixed', 'small', 'door'].map(k => [k, house.kitchen[k].groups])), [...house.apart, ...house.kitchen.occluders]], festive: [{ festive: house.festive.groups }, house.occluders] };
+  { const nooks = buildNooks(); all.nooks = [{ nooks: nooks.groups }, [...house.apart, ...nooks.open(house.kitchen)]]; }
+  { const own = everydayShapes(house); all['festive-everyday'] = [{ own: own.groups }, everydayStops(house, own)]; }
   for (const [at, list] of Object.entries(SETS)) for (const { id } of list) { const own = shapesOf(await import(`../src/${at}/${id}.js`)); all[`${at}-${id}`] = [{ own: own.groups }, [...house.occluders, ...own.occluders]]; }
   return all;
 }

@@ -2,15 +2,20 @@
 // The pages of the menu about the house itself: time and weather, each room's looks, lamps and decorations.
 import { TIMES, WEATHERS } from './sky/times.js';
 import { styles as decors } from './festive/styles.js';
+import { styles as paints, painting } from './painted.js';
 
-// decor(id): hangs something else up.
-export function addHouse({ menu, sky, lamps, festive, rooms, decor }) {
+// decor(id): hangs something else up. paint(id): another style of the whole picture.
+// again(): everything one can use back to how it was at first.
+export function addHouse({ menu, sky, lamps, festive, rooms, decor, paint, again }) {
   const { list } = rooms; menu.page('rooms', 'sky', '時間和天氣'); for (const r of list) menu.page('rooms', 'room-' + r.id, r.short ?? r.zh); menu.page('rooms', 'light', '燈和裝飾');
   menu.add({ tab: 'sky', kind: 'pick', zh: '時間', options: [...Object.entries(TIMES).map(([id, v]) => [id, v.zh]), ['clock', '跟著時鐘']], get: () => sky.now.time, set: time => sky.choose({ time }) });
   menu.add({ tab: 'sky', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
   menu.add({ tab: 'light', kind: 'button', zh: '全部開燈', when: () => lamps.anyOff, run: () => lamps.all() });
   menu.add({ tab: 'light', kind: 'button', zh: '全部關燈', when: () => lamps.anyOn, run: () => lamps.all(false) });
+  menu.add({ tab: 'light', kind: 'button', zh: '全部放回原位', run: again });
   menu.add({ tab: 'light', kind: 'pick', zh: '裝飾', options: decors.map(d => [d.id, d.zh]), get: () => festive.now, set: decor });
+  menu.add({ tab: 'light', kind: 'pick', zh: '畫風', options: paints.map(p => [p.id, p.zh]), get: () => painting.now, set: paint });
+  menu.add({ tab: 'light', kind: 'text', when: () => painting.brush, get: () => '整間屋子像用油畫筆畫的，火和燈旁邊有一點光暈。筆觸要幾秒才畫好。' });
   for (const r of list) menu.add({ tab: 'room-' + r.id, kind: 'pictures', bare: true, zh: r.zh, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => rooms.change(r, id), go: () => rooms.goTo(r) });
 }
 // The switches by the doors, painted on boards: each picture is a look.

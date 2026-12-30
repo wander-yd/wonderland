@@ -1,4 +1,4 @@
-// node tests/walk.mjs [number]: the house with every changing room in its first to fifth look (0 to 4)
+// node tests/walk.mjs [number] [everyday]: the house with every changing room in its first to fifth look (0 to 4), at Christmas or with the furniture of every day
 // 1. Explores every spot a walker can reach and checks each room is among them.
 // 2. Walks a real route through every room, up, down and into the forest.
 // 3. Turns the camera at thousands of spots and checks it is never inside a wall.
@@ -8,7 +8,8 @@
 // 6. Saves and restores a spot, and refuses one that no longer fits.
 // 5. Checks that the baked light belongs to this layout.
 import assert from 'node:assert/strict';
-import { buildWorld, furnish, roomAt } from '../src/world.js';
+import { buildWorld, roomAt } from '../src/world.js';
+import { wholeWorld } from '../tools/world.mjs';
 import { createPlayer } from '../src/player.js';
 import { clearShare, EYE } from '../src/camera.js';
 import { rooms, outdoors, SIZE, furniture, seats } from '../src/layout.js';
@@ -17,8 +18,10 @@ import { SETS } from '../tools/bake.mjs';
 import { shapesOf, upstairs } from '../src/room/shapes-of.js';
 
 const turn = +(process.argv[2] ?? 0), sets = await Promise.all(Object.entries(SETS).map(async ([at, list]) => ({ at, ...await import(`../src/${at}/styles.js`), looks: await Promise.all(list.map(s => import(`../src/${at}/${s.id}.js`))) })));
-const dress = looks => { const w = buildWorld(); for (const l of looks) { const f = furnish(upstairs(l.blocks)); for (const k in f) w[k].push(...f[k]); } return w; };
-const now = sets.map(s => s.looks[turn % s.looks.length]), other = sets.map((s, i) => s.looks.map(l => dress(now.map((n, j) => j === i ? l : n)))), house = buildHouse(buildWorld());       // before the rooms' things join the lists
+const now = sets.map(s => s.looks[turn % s.looks.length]), house = buildHouse(buildWorld());       // before the rooms' things join the lists
+const everyday = process.argv[3] === 'everyday', dress = looks => wholeWorld(looks, { house, everyday });
+if (everyday) for (const { line, gone, now: its } of house.swaps) if (gone === true) furniture.splice(furniture.indexOf(line), 1, ...its);
+const other = sets.map((s, i) => s.looks.map(l => dress(now.map((n, j) => j === i ? l : n))));
 const world = dress(now); for (const l of now) { furniture.push(...upstairs(l.blocks)); seats.push(...upstairs(l.seats)); }
 console.log(now.map(l => l.id).join(', '));
 const G = 0.1;
@@ -33,7 +36,7 @@ for (let q = 0; q < queue.length; q++) {
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const i = c.i + a, j = c.j + b, x = i * G, z = j * G;
     if (x < -9 || x > 26 || z < -8 || z > 24 || probe.blocked(x, z, c.y)) continue;
-    const y = probe.floorAt(x, z, c.y), k = key(i, j, y);
+    const y = probe.floorAt(x, z, c.y), k = key(i, j, y); if (probe.solid(x, z, y)) continue;
     assert(c.y - y < 0.45, `a walker can fall ${(c.y - y).toFixed(1)} m at x ${x.toFixed(1)}, z ${z.toFixed(1)}`);
     if (seen.has(k)) continue;
     const n = { i, j, y, from: c }; seen.set(k, n); queue.push(n);
@@ -110,10 +113,11 @@ sets.forEach((s, i) => {
   console.log(`${s.at}: the choice is kept`);
 });
 
-const { fingerprint, houseStamp, kitchenStamp } = await import('../tools/bake.mjs'), { stamp } = await import('../src/light-data.js');
+const { fingerprint, houseStamp, kitchenStamp, nooksStamp, NO_LIGHT } = await import('../tools/bake.mjs'), { stamp } = await import('../src/light-data.js');
 const { sources } = await import('../src/light.js'), old = 'the light is out of date: run "npm run bake"';
 assert.equal(stamp, houseStamp(house, sources), old);
 assert.equal((await import('../src/kitchen/light.js')).stamp, kitchenStamp(house, sources), old);
+{ const { stamp, default: { count } } = await import('../src/kitchen/nooks-light.js'), nooks = (await import('../src/kitchen/kitchen.js')).buildNooks(); assert.equal(stamp, nooksStamp(house, nooks), old); assert.equal(count, Object.entries(nooks.groups).reduce((n, [k, g]) => n + (NO_LIGHT.has(k) ? 0 : g.pos.length / 3), 0), old); }
 assert.equal((await import('../src/festive/light.js')).stamp, fingerprint(house.festive.groups, sources), old);
 for (const s of sets) for (const l of s.looks) assert.equal((await import(`../src/${s.at}/${l.id}-light.js`)).stamp, fingerprint(shapesOf(l).groups, l.lamps), old);
 console.log('light: up to date');
@@ -148,7 +152,7 @@ for (const s of seats) if (!s.pad && !s.flat) {                       // the flo
 }
 console.log(`seats: all ${seats.filter(s => !s.pad && !s.flat).length} work`);
 
-const { heard, underfoot } = await import('../src/sound.js');
+const { windAt, fireAt, underfoot } = await import('../src/sound.js'), ways = (await import('../src/hearing/ways.js')).createWays(world), heard = (_, ear) => { const f = fireAt(ways, ear), w = windAt(ear); return { fire: f.gain, fireTone: f.tone, wind: w.gain, windTone: w.tone }; };
 const sofa = heard(world, [11, 1.2, 7.7]), hearth = heard(world, [8.3, 1.5, 7.7]), bed = heard(world, [15.4, 4, 7.95]), outside = heard(world, [6.2, 1.4, 18]), window = heard(world, [14, 1.2, 11.5]), middle = heard(world, [9, 1.5, 6]);
 assert(hearth.fire > sofa.fire && sofa.fire > bed.fire * 3 && bed.fire > outside.fire && sofa.fireTone > bed.fireTone);
 assert(outside.wind > window.wind * 2 && window.wind > middle.wind);

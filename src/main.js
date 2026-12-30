@@ -3,6 +3,7 @@
 // step(dt) moves the world on by dt seconds, frame() is one picture. window.wonderland opens all of it to the console.
 import * as THREE from 'three';
 import { buildWorld, roomAt } from './world.js';
+import { thicken } from './bumps.js';
 import { buildHouse } from './house.js';
 import { drawHouse, drawGlows, drawFire, dimmer } from './draw.js';
 import { tv, MODES as TV_MODES } from './game/tv.js';
@@ -16,17 +17,23 @@ import { fire, lamps as hanging } from './layout.js';
 import { createRooms } from './rooms.js';
 import { createStandIn } from './standin.js';
 import { read } from './kept.js';
-import { createPlayer } from './player.js';
+import { createPlayer, stepAside } from './player.js';
 import { createCamera } from './camera.js';
 import { createStage } from './stage.js';
 import { createInput } from './input.js';
+import { keyOf, labelKeys } from './keys.js';
 import { createMap } from './map.js';
 import { createNames } from './names.js';
 import { createSpot } from './spot.js';
 import { createRest } from './rest.js';
 import { createSound } from './sound.js';
+import { createDoings } from './hearing/doings.js';
+import { running } from './hearing/water.js';
 import { drawKitchen } from './kitchen/draw.js';
+import { createMoving } from './moving.js';
 import { glint } from './kitchen/surface.js';
+import { painting as style } from './painted.js';
+import { air } from './air.js';
 import { createQuality } from './quality.js';
 import { createUnseen } from './unseen.js';
 import { createTrees } from './detail.js';
@@ -36,49 +43,63 @@ import { icon } from './icons.js';
 import { createPlan, addGeneral } from './general.js';
 import { addHouse, signs } from './house-page.js';
 import { createPhoto } from './photo.js';
+import { createOdd } from './odd.js';
 import { createBright } from './bright.js';
 import { createClear } from './clear.js';
 import { createPrompts } from './prompts.js';
 import { createPoint } from './point.js';
 import { createHint } from './hint.js';
+import { createUse } from './use.js';
+import { createOpening } from './kitchen/opening.js';
+import { createInside } from './kitchen/inside.js';
+import { createStove } from './kitchen/stove.js';
 import { createThings } from './things/things.js';
+import { actsOf } from './life/acts.js';
 import { createSitting } from './sitting.js';
 import { createMoveButtons, MOVES } from './move-buttons.js';
 import { createBeside } from './beside.js';
 import { within, box } from './reach.js';
 import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
-import { addCloset } from './wardrobe/page.js';
 import { createCrew } from './people/crew.js';
 import { pictureOf } from './people/all.js';
 import { createCast } from './cast.js';
-import { addMaker, lookOf } from './maker/page.js';
+import { lookOf } from './maker/page.js';
+import { createCreator } from './maker/creator.js';
 import { createFrame } from './maker/frame.js';
+import { PLUS } from './maker/newcomers.js';
 import { addGuests } from './guest/upload.js';
 import { createLife } from './life/life.js';
 import { createHabits } from './life/habits.js';
 import { addLife } from './life/page.js';
+import { addDesk } from './desk/send.js';
 import { addTalk } from './talk/page.js';
 import { addFaces } from './face/page.js';
 import { addLive } from './live/page.js';
 import { addPosing } from './pose/page.js';
 import { addFigures } from './pose/figures.js';
 import { hangFestive } from './festive/hang.js';
-import { drawShadows, houseShadows } from './shadows.js';
 import { createLamps } from './lamps/lamps.js';
 import { createVeil } from './veil.js';
 import { veil as thin } from './layers.js';
 import { createBaths } from './bath/water.js';
+import { createTaps } from './bath/taps.js';
+import { createToilets } from './bath/toilets.js';
+import { createHearth } from './hearth/hearth.js';
+import { measure } from './felt.js';
+import { createFelt } from './around.js';
 import { createSky } from './sky/sky.js';
 import { createYourLight } from './your-light.js';
 import { createGrounded } from './grounded.js';
+import { createTracks } from './tracks.js';
+import { createWeathered } from './weathered.js';
 import { getReady, bringIn } from './ready.js';
 import { news } from './news.js';
 import { reopen } from './picture.js';
 import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
-say.page(); icon.page(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
+say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' });
 view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
@@ -89,18 +110,20 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(DUSK, 16, 62);
-const world = buildWorld(), house = buildHouse(world), tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.at);
+const world = buildWorld(), house = buildHouse(world); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
 const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy()), drawn = drawHouse(house, sharp);
 const glows = drawGlows({ glows: house.glows, strings: [] }), bulb = dimmer(drawn.group, house.groups, house.marks);
-scene.add(drawn.group, glows, flames.group, forest.group, drawShadows(houseShadows(world.blocks), world.trees));
+scene.add(drawn.group, glows, flames.group, forest.group);
 const kitchen = drawKitchen({ scene, world, house, sharp }), { fridge } = kitchen;
-const wish = new URLSearchParams(location.search), festive = hangFestive({ scene, house, sharp, wish: wish.get('decor') });
+const wish = new URLSearchParams(location.search), festive = hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp, wish: wish.get('decor') });
 const looks = createRooms({ scene, world, house, drawn, tracer, sharp, wish }), rooms = looks.list;
-const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.mix, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); }, changed: () => { repaint(); menu.refresh(); } });
-await looks.open(lamps);
+const moving = createMoving([{ moves: house.moves, group: drawn.group }, { moves: house.kitchen.fixed.moves, group: kitchen.meshes.fixed }]);
+const nooks = createInside({ scene, sharp, dress: group => sky.dress(group, 'nooks', 'nooks') });
+const lamps = createLamps({ parts: { nooks: nooks.lamps, house: drawn.mix, festive: festive.lamps, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); air.lamp(s, on); }, changed: () => { repaint(); menu.refresh(); } });
+style.start(wish.get('paint')); await festive.open(); await looks.open(lamps);
 await lamps.start();
 const figure = createStandIn(); scene.add(figure);
-const grounded = createGrounded(world); scene.add(grounded.mesh);
+const grounded = createGrounded(world), tracks = createTracks(); scene.add(grounded.mesh, tracks.mesh);
 
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150);
 const player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world);
@@ -121,7 +144,7 @@ const free = () => { if (!document.body.classList.contains('menu') || photo.on) 
 const SHOWS = { moves: true, wear: true, look: true };
 function makeRoom() { const [w, h] = free(); if (w < innerWidth || h < innerHeight) lens.setViewOffset(innerWidth, innerHeight, (innerWidth - w) / 2, (innerHeight - h) / 2, innerWidth, innerHeight); else lens.clearViewOffset(); lens.updateProjectionMatrix(); }
 const photo = createPhoto({ view, tip: $('tip'), changed: () => { if (photo.on) guide.close(); makeRoom(); stage?.fit(); } });
-let posing = null, stage = null, cast = null, lifePage = { about: null }, talking = null, entered = '';
+let desk = null, posing = null, stage = null, cast = null, lifePage = { about: null }, newcomers = null, talking = null, entered = '';
 const pull = createFrame({ lens });          // for what is changed by hand on the picture
 const menu = createMenu({
   panel: $('menu'), button: $('open'), gear: $('gear'), me: () => { const p = cast?.list().find(p => p.id === cast.who); return p && { name: p.zh, pic: portrait(p) }; }, moved: () => { makeRoom(); stage?.fit(); },
@@ -136,55 +159,65 @@ addEventListener('resize', () => { quality.moved(); resize(); });
 let drawnAt = 0, sound = null;
 const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches, trees: (...a) => trees.update(...a) });
 quality.follow(level => mirrors.detail(level));
-const baths = createBaths({ scene, renderer }); quality.follow(level => baths.detail(level));
-const repaint = () => { mirrors.forget(); baths.forget(); };           // the house looks different now
+// What is heard and how light it is somewhere, for the water.
+const heard = (name, at) => sound?.at(name, at), felt = createFelt(), lit = p => measure(tracer, p, felt, { base: [0.1, 0.1, 0.12] }).sum;
+const baths = createBaths({ scene, renderer, moving, lit, heard }), taps = createTaps({ scene, moving, lit }), toilets = createToilets({ scene, moving, lit, heard }); quality.follow(level => baths.detail(level));
+const repaint = () => { mirrors.forget(); baths.forget(); taps.forget(); toilets.forget(); stove.forget(); };           // the house looks different now
+const cupboards = createOpening({ list: house.kitchen.fixed.opens, moving, prepare: nooks.prepare, heard }), stove = createStove({ scene, moving, lit, heard, stands: () => kitchen.meshes.small.visible });
+const hearth = createHearth({ scene, flames, heard, changed: repaint });
+const weathered = createWeathered(baths, { get shown() { return sky.shown; } }, hearth);
 const sky = createSky({ scene, forest, trees, wish: { time: wish.get('time'), weather: wish.get('weather') }, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, changed: repaint, loud: v => sound?.blow(v),
   dim: k => { for (const r of rooms) r.room.daylight(k); const g = drawn.group.children.find(m => m.name === 'glass'); g.material.userData.full ??= g.material.color.clone(); g.material.color.copy(g.material.userData.full).multiplyScalar(k < 0.2 ? 0.3 : 1); } });
-sky.dress(drawn.group, 'house', 'house'); sky.dress(festive.group, 'festive', 'festive'); for (const [part, group] of Object.entries(kitchen.daylit)) sky.dress(group, 'kitchen', part);
+sky.dress(drawn.group, 'house', 'house'); festive.daylit(sky.dress); for (const [part, group] of Object.entries(kitchen.daylit)) sky.dress(group, 'kitchen', part);
 const dressRoom = r => { if (r.dressed) sky.undress(r.dressed); r.dressed = r.room.main; return sky.dress(r.dressed, `${r.at}-${r.room.look.id}`, 'own'); };
 for (const r of rooms) dressRoom(r);
 await sky.go(true);
-quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); });
+quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
 quality.watch(now => { trees.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
 
 const setZoom = () => { camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
 const plan = createPlan($('map'), () => menu.refresh());
 const clear = createClear({ view, player, camera, busy: () => menu.isOpen || photo.on || !!posing?.on });
 const goHome = () => { rest.leave(); player.moves.reset(); Object.assign(player, createPlayerStart()); camera.yaw = player.facing + Math.PI; camera.pitch = 0.18; };
-sound = createSound(world); sound.blow(sky.shown.wind); const stepped = () => sound.step({ ...player, run: player.speed > 2.5 });
+sound = createSound(world); sound.blow(sky.shown.wind); quality.follow(level => sound.detail(level)); sound.told = () => menu.refresh(); const stepped = () => sound.step({ ...player, run: player.speed > 2.5 });
 // Who you are. The others are at home. The change happens behind the same dark veil as a new look for a room.
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
-cast = createCast({ world, player, camera, rest, scene, quality, wish: wish.get('who') ?? (still ? 'wander' : null), fade, stepped, changed: () => menu.refresh() });
-const portrait = p => p.load ? new URL('./guest/guest.svg', import.meta.url).href : pictureOf(p.id);
-menu.add({ tab: 'walk', kind: 'pictures', tall: true, zh: '你是', bare: true, options: () => cast.list().map(p => ({ id: p.id, zh: p.zh, own: true, pic: portrait(p) })), get: () => cast.who, set: async id => { await cast.play(id); } });
+cast = createCast({ world, player, camera, rest, scene, quality, wish: wish.get('who') ?? (still ? 'wander' : null), fade, stepped, changed: () => { menu.refresh(); desk?.changed(); } });
+const portrait = p => p.pic?.() ?? (p.load ? new URL('./guest/guest.svg', import.meta.url).href : pictureOf(p.id));
+menu.add({ tab: 'walk', kind: 'pictures', tall: true, zh: '你是', bare: true, order: -2, when: () => !newcomers?.forming, options: () => [...cast.list().map(p => ({ id: p.id, zh: p.zh, own: true, pic: portrait(p) })), { id: 'new', zh: '＋ 新人物', pic: PLUS, run: () => newcomers.open() }], get: () => cast.who, set: async id => { await cast.play(id); } });
 const pickWho = () => { if (menu.isOpen && menu.at === 'walk') return menu.open(false); menu.show('walk'); menu.open(true); };
 $('eye').addEventListener('click', () => { setZoom(); view.focus(); }); $('photo').addEventListener('click', () => photo.set(true)); $('plan').addEventListener('click', () => { plan.toggle(); view.focus(); });
 const pickPose = () => { if (posing.on) return menu.open(false); menu.show('pose'); menu.open(true); };
 // Models that players bring themselves. The rows come right under the names.
 const lastWho = wish.get('who') ?? read('who') ?? null;
 const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0.3 : 1, asked: still ? null : lastWho, touch: matchMedia('(pointer:coarse)').matches }).catch(e => console.warn('No uploads:', e));
-addGeneral({ menu, camera, plan, names, clear, zoom: setZoom, home: goHome });
 const guide = addGuide({ menu, hint: $('help'), sheet: $('keys'), who: () => cast.who, free: () => !menu.isOpen && !photo.on });
+const odd = createOdd({ button: $('odd'), view, house: () => window.wonderland, tip: text => guide.tip(text, text), free: () => view.focus({ preventScroll: true }) });
+addGeneral({ menu, camera, plan, names, clear, odd, zoom: setZoom, home: goHome });
 
-// Sitting, jumping, and one key and one button for whatever is within reach (src/things).
-const sitting = createSitting({ button: $('rest'), rest, player, world, sound, focus: () => view.focus(), rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
-const moving = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), flew: () => { if (!still) guide.tip('按住空白鍵升高，按住 X 下降，到了地面就用走的', '按住右邊的向上、向下按鈕升降，到了地面就用走的'); } });
-const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'rest' || sitting.faces() });
-// The keys. The way you walk, jump and look is in input.js; what a page of the menu needs for itself is with the page.
-const KEYS = { KeyV: () => setZoom(), KeyM: () => plan.toggle(), KeyN: () => nextNames(), KeyF: () => sitting.toggle(), KeyE: () => things.use() };
+// Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
+const sitting = createSitting({ rest, player, world, sound, rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
+const moveButtons = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), flew: () => { if (!still) guide.tip('按住空白鍵升高，按住 Shift 下降；貼近地面時再按一次就着地', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地'); } });
+const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'use' || use.faces() });
+// Through your own eyes you face where you look.
+const use = createUse({ button: $('use'), prompts, free: () => !posing?.on, done: () => view.focus(), you: () => ({ x: player.x, z: player.z, facing: camera.zoom ? player.facing : camera.yaw + Math.PI }),
+  first: () => beside.who ? { id: 'shut', zh: '關上選單', icon: 'close', use: () => beside.open(null) } : sitting.up() });
+use.add(sitting.near);
+// The keys, by their names in keys.js. The way you walk and look is in input.js; what a page of the menu needs for itself is with the page.
+const DOES = { view: () => setZoom(), plan: () => plan.toggle(), names: () => nextNames(), use: () => use.press() };
 addEventListener('keydown', e => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.target.type === 'text') return;
-  if (e.code === 'KeyH') return photo.toggle(); if (photo.on && /^Key[PC]$/.test(e.code)) photo.set(false);
-  if (e.code === 'KeyP') pickPose(); if (e.code === 'KeyC') pickWho(); if (posing.on) return;
-  if (MOVES[e.code] && !(e.code === 'Space' && e.target.closest?.('button,input'))) moving.move(MOVES[e.code]); KEYS[e.code]?.();
+  if (e.repeat || e.ctrlKey || e.metaKey || e.target.type === 'text') return; const key = keyOf(e); if (key === 'odd') return odd.press();
+  if (key === 'photo') return photo.toggle(); if (photo.on && (key === 'pose' || key === 'people')) photo.set(false);
+  if (key === 'pose') pickPose(); if (key === 'people') pickWho(); if (posing.on) return;
+  if (MOVES.includes(key) && !(e.code === 'Space' && e.target.closest?.('button,input'))) moveButtons.move(key); DOES[key]?.();
 });
 // The rooms open at the one you are in.
 function showRoom() { const r = looks.here; if (r) menu.show('room-' + r.id); }
-looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dressed: dressRoom, done: () => { things.again(); menu.refresh(); },
+looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dressed: dressRoom, done: () => menu.refresh(),
   moved(r, look) { crew.moved(r.id, look); if (r.id === 'game') crew.by('lumo').home?.mind.learn(); life.changed(); } });
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };
-addHouse({ menu, sky, lamps, festive, rooms: looks, decor: id => { festive.set(id); mirrors.forget(); } });
+addHouse({ menu, sky, lamps, festive, rooms: looks, again: () => { things.reset(); lamps.all(true, true); }, paint: id => fade(() => { style.choose(id); repaint(); menu.refresh(); }), decor: id => festive.set(id).then(() => { repaint(); if (!rest.seat) stepAside(player); crew.by('lumo').home?.mind.learn(); life.changed(); menu.refresh(); }, e => console.warn('The decorations did not change:', e)) });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook() });
 
 const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height], bright: createBright(view) });
@@ -197,25 +230,26 @@ cast.settle();
 const everyone = crew.list.map(o => [o.id, o.zh, o.ready, !!o.person.dresses]);
 // Turns the picture to where a change shows, and holds it there while the creator is open.
 stage = createStage({ world, player, camera, rest, lens, cast, input, free, quick, view });
-const maker = addMaker({ menu, cast, people: everyone, stage, frame: pull });
-const wardrobe = addCloset({ menu, who: () => cast.who, chosen: maker.wearing, people: everyone, frame: pull });
+const creator = createCreator({ menu, cast, people: everyone, stage, frame: pull, env: { scene, lens, tracer, world, player, stepped }, renderer, quality, redraw: () => draw(), quick }), { maker, wardrobe } = creator; newcomers = creator.newcomers;
+const madeReady = !still && cast.list().find(p => p.id === lastWho)?.come ? cast.play(lastWho).catch(e => console.warn('Not here again:', e)) : null;
 
 // What the others do all day, and what you can do with them. ?still keeps them where they are.
 // Whoever is still out of sight has no home yet for the others.
-const residents = crew.list.filter(o => o.id !== 'lumo').map(o => ({ id: o.id, zh: o.zh, place: o.place, home: () => o.out ? null : o.home }));
+const residents = crew.list.filter(o => o.id !== 'lumo').map(o => ({ id: o.id, zh: o.zh, place: o.place, home: () => o.out || o.away ? null : o.home }));
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
 const life = createLife({ world, player, rest, cast, people: residents, lumo: () => crew.lumo, habits, lens, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was) };
 addFaces({ menu, face: () => cast.now?.here?.her?.face ?? null, posing: () => !!posing?.on });
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
-lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), posing: () => !!posing?.on });
+lifePage = addLife({ menu, life, people: everyone.map(([id, name]) => [id, name]), who: () => cast.who, focus: () => view.focus(), prompts, posing: () => !!posing?.on });
+desk = addDesk({ menu, crew, cast, life });
 // What you let everybody say: Enter, or the button at the top. Tags in front of a line pick who says it.
-talking = addTalk({ find: $, menu, cast, life, lens, world, player, camera, portrait, own: () => own, off: () => photo.on || !!posing?.on || !!stage?.focus, opened: on => { if (on) { menu.open(false); guide.close(); guide.done(); } }, leave: () => view.focus({ preventScroll: true }) });
+talking = addTalk({ sound, find: $, menu, cast, life, lens, world, player, camera, portrait, own: () => own, off: () => photo.on || !!posing?.on || !!stage?.focus, opened: on => { if (on) { menu.open(false); guide.close(); guide.done(); } }, leave: () => view.focus({ preventScroll: true }) });
 
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
 const here = () => cast.list().flatMap(p => {
-  const you = p.id === cast.who, one = crew.by(p.id), motion = one ? one.motion : you ? p.here?.figure?.motion : null; if (!motion) return [];
-  if (you) return [{ id: p.id, zh: p.zh, own: !!p.load, motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air || Math.abs(player.vy) > 0.1 ? 'walks' : player.moves.stance }];
+  const you = p.id === cast.who, one = crew.by(p.id), motion = one ? one.motion : you ? p.here?.figure?.motion ?? p.here?.motion : null; if (!motion || !you && one?.away) return [];
+  if (you) return [{ id: p.id, zh: p.zh, own: !!(p.load || p.come), motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air || Math.abs(player.vy) > 0.1 ? 'walks' : player.moves.stance }];
   const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!one.home.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
 });
 // Pointing at things (point.js). What is in reach is listed here with what a click does; anything new joins with point.add().
@@ -223,9 +257,13 @@ const here = () => cast.list().flatMap(p => {
 const hint = createHint({ scene, roots: () => { const not = new Set([figure, grounded.mesh, forest.group, ...cast.list().map(p => p.body)]); return scene.children.filter(o => !not.has(o)); } });
 const point = createPoint({ view, lens, world, label: $('aim'), hint, free: () => !looks.turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden });
 point.add(sitting.spots); point.add(signs(looks, player, { within, box }));
-const things = createThings({ env: { player, rest, menu, rooms: looks, lamps, baths, fridge, tv, screen: () => tvLook()?.TV, wardrobe }, button: $('swap'), prompts, point, busy: () => looks.turning, done: () => view.focus() });
+const doings = createDoings({ play: sound.at, purr: sound.purr, pet: () => cast.who === 'lumo' ? null : crew.by('lumo').home?.mind.me ?? null, people: () => [{ id: 'you', you: true, acts: actsOf(cast.now?.here?.motion), at: player, seat: rest.seat }, ...life.doers()] });
+const things = createThings({ env: { menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, stove, tv, screen: () => tvLook()?.TV, wardrobe }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
+// Whoever of the others warms themselves while the fire is low puts a log on.
+let look = 0; function tend(dt) { if (!alive || !hearth.low || (look -= dt) > 0) return; look = 4; const pile = things.all.find(q => q.id === 'fire'); for (const who of life.hands()) if (who.acts()?.name === 'warm' && Math.hypot(who.body.x - fire.pile[0], who.body.z - fire.pile[2]) < 1.38) return things.use(pile, { id: 'log' }, who); }
 point.add(() => life.around().map(q => ({ id: 'who:' + q.id, zh: '互動', word: true, box: q.box, use: () => { if (beside.who === q.id) beside.open(null); else if (life.pick(q.id)) { lifePage.update(); beside.open(q.id); } } })));
-const beside = createBeside({ box: $('beside'), row: $('meet'), button: $('greet'), lens, near: () => life.holding ?? life.near, head: (id, v) => life.head(id, v), pic: name => prompts.pic('greet', name), focus: () => view.focus() });
+use.add(() => life.busy || life.holding || menu.isOpen || photo.on ? [] : life.around().map(({ id, box: b }) => ({ id: 'who:' + id, at: [(b[0] + b[3]) / 2, b[1], (b[2] + b[5]) / 2], zh: '互動', icon: 'people', use: () => { if (life.pick(id)) { lifePage.update(); beside.start(id); } } })));
+const beside = createBeside({ box: $('beside'), row: $('meet'), lens, near: () => life.holding ?? life.near, head: (id, v) => life.head(id, v), opened: id => life.wait(id) });
 // A tap on nothing shuts the small menu, and lets go of who was picked.
 point.taps.push(it => { if (!String(it?.id).startsWith('who:')) { beside.open(null); life.pick(null); } });
 posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who });
@@ -235,13 +273,13 @@ menu.add({ place: 'stage', on: (page, part) => SHOWS[part] && page !== 'pose', k
 const veiled = createVeil(thin.value);
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
-  const go = input.read(dt);
+  input.flying = !!player.flight && !player.flight.land && !rest.seat; const go = input.read(dt);
   const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
   player.moves.held = go.rise > 0; if (player.flight) player.flight.rise = go.rise ?? 0;
   if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run));
   // Through your own eyes and in front of a mirror, your body turns with your look, so that you face yourself.
   if (!seated && glass.on && !camera.dist && !posing.on) { const to = camera.yaw + Math.PI; facing += Math.atan2(Math.sin(to - facing), Math.cos(to - facing)) * (1 - Math.exp(-dt * 8)); player.facing = facing; } else facing = player.facing;
-  posing.step(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? player); veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
+  posing.step(dt); moving.step(dt, player); things.step(dt); tend(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? player); veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
   walked += player.speed * dt;
   figure.follow(player, camera.y, walked, seated && rest.share > 0.5 ? rest.seat : null);
   const seen = camera.dist > (stage.focus ? 0.3 : 0.75), shown = seen || glass.on; figure.visible = !!cast.now.lost && seen;
@@ -257,11 +295,11 @@ function step(dt) {
   cast.update(dt, { who: life.eyes, seen: shown, felt: light.felt, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
-  grounded.update(shadowed()); if (self && !seen) self.visible = false;
-  clock.flicker.value = 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7);
+  weathered.update(dt, cast.list().map(p => p.here?.her).filter(Boolean)); grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); if (self && !seen) self.visible = false;
+  clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); stove.step(dt, player); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  clear.step(dt); sitting.offer(prompts); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); things.offer(); prompts.step(dt); moving.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.water(baths.update(dt, player, rest, renderer.domElement.height)); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); prompts.step(dt); moveButtons.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); taps.update(dt, player); baths.update(dt, player, rest, renderer.domElement.height); sound.water(running(baths, taps)); doings.step(dt); sound.music.turn(dt, moving); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); talking.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
@@ -270,7 +308,7 @@ const gone = []; const empty = on => { if (on) { for (const o of [figure, ground
 const unseen = createUnseen({ world, bodies: () => cast.list().map(p => p.body) });
 const picture = (lens, draw, behind) => { unseen.hide(lens, behind); try { draw(); } finally { unseen.back(); } };
 // Whoever is in the picture, or in a mirror, for the shadows at their feet.
-function* shadowed() { for (const { id, figure: b } of crew.list) if (b?.group.visible) yield id === 'lumo' ? { group: b.group, small: true } : b; if (self && !crew.by(cast.who) && self.visible) yield { group: self }; }
+function* shadowed() { for (const { id, figure: b } of crew.list) if (b?.group.visible) yield id === 'lumo' ? { group: b.group, small: true } : b; if (self && !crew.by(cast.who) && self.visible) yield cast.now.here?.her ?? { group: self }; }
 function draw() {
   mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
@@ -288,12 +326,12 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, useThing: things.use, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { moving, cupboards, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
   try {
-    await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.filter((_, i) => crew.list[i].soon), guestsReady], progress: share => $('loading').style.setProperty('--done', share) });
+    await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.filter((_, i) => crew.list[i]?.soon), guestsReady, madeReady], progress: share => $('loading').style.setProperty('--done', share) });
   } catch (e) { console.warn('Not everything was ready:', e); }       // it gets ready as it comes into view
   await new Promise(k => requestAnimationFrame(t => { last = t; frame(t); k(); }));
 }

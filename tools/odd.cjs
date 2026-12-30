@@ -1,0 +1,27 @@
+// node tools/odd.cjs [folder for pictures] : the 這裏怪怪的 button in the real house. Presses it, makes the picture smaller as a chat does, reads it, sets it up again on a fresh page and compares the two.
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), assert = require('assert'), { execFile } = require('child_process');
+const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const SCENES = {
+  desk: { size: [1280, 800], who: 'lotus', kept: { 'wears:lotus': null, 'look:lotus': '{"v":1,"cm":150,"legs":1.08}', sky: null }, seat: true },
+  phone: { size: [390, 844], who: 'wander', kept: {}, act: 'wave', touch: true },
+};
+(async () => {
+  const out = process.argv[2] ?? fs.mkdtempSync(path.join(os.tmpdir(), 'odd-')); fs.mkdirSync(out, { recursive: true }); let bad = 0;
+  const s = http.createServer((q, a) => fs.readFile(path.join(__dirname, '..', q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  await Promise.all(Object.entries(SCENES).map(async ([name, { size: [width, height], who, kept, seat, act, touch = false }]) => { try {
+    const c = await b.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, acceptDownloads: true }); await c.addInitScript(kept => { for (const k in kept) if (kept[k]) localStorage.setItem('wonderland:' + k, kept[k]); localStorage.setItem('wonderland:chat-lines', '["a secret line"]'); }, kept);
+    const p = await c.newPage(); p.on('pageerror', e => { bad = 1; console.log(name, e.stack); }); await p.goto(`http://localhost:${s.address().port}/index.html?still&lang=zh-Hant&who=${who}`); await p.waitForFunction('window.wonderland', null, { timeout: 180000 });
+    await p.evaluate(async ({ seat, act }) => { const w = wonderland; await Promise.all([...w.crew.list.map(o => o.ready), ...w.wardrobe.dressed]); w.quality.choose('high'); w.live(true); for (let i = 0; i < 30; i++) w.step(1 / 30); if (seat) { w.use.press(); if (!w.rest.seat) { const { seats } = await import('/src/layout.js'); w.rest.sit(seats.find(s => !s.taken && !s.flat && s.pose === 'sit')); } } if (act) w.life[act]?.(); for (let i = 0; i < 40; i++) w.step(1 / 30); w.draw(); }, { seat, act });
+    await p.screenshot({ path: path.join(out, name + '-screen.jpg'), type: 'jpeg' }); const r = await p.evaluate(() => { const e = document.getElementById('odd').getBoundingClientRect(); return [e.width, e.height]; }); assert(r[0] >= 44 && r[1] >= 44, 'big enough to press');
+    const saved = p.waitForEvent('download'); await p.evaluate(() => { navigator.canShare = () => false; }); if (touch) await p.tap('#odd'); else await p.keyboard.press('b'); const d = await saved; const file = path.join(out, name + '.jpg'); await d.saveAs(file); assert.match(d.suggestedFilename(), /^wonderland-\d{4}-\d{6}\.jpg$/);
+    // As a chat passes it on: smaller, and saved anew.
+    const small = path.join(out, name + '-small.jpg'), url = await p.evaluate(async src => { const i = await createImageBitmap(await (await fetch(src)).blob()), c = document.createElement('canvas'); c.width = Math.round(i.width * 0.8); c.height = Math.round(i.height * 0.8); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8); }, 'data:image/jpeg;base64,' + fs.readFileSync(file).toString('base64')); fs.writeFileSync(small, Buffer.from(url.split(',')[1], 'base64'));
+    const run = await new Promise(k => execFile(process.execPath, [path.join(__dirname, 'replay.cjs'), small, path.join(out, name)], (e, stdout, stderr) => k({ status: e ? 1 : 0, stdout, stderr }))); console.log(run.stdout.trim()); assert.equal(run.status, 0, 'the replay failed'); assert(!/NOT THE SAME/.test(run.stdout));
+    const say = fs.readFileSync(path.join(out, name, 'state.json'), 'utf8'); assert(!/secret/.test(say), 'what was said must stay here');
+    // The two pictures, a quarter of the size: how many points differ clearly.
+    const off = await p.evaluate(async ([a, b]) => { const get = async u => { const i = await createImageBitmap(await (await fetch(u)).blob()), c = document.createElement('canvas'), w = c.width = 320, h = c.height = Math.round(320 * innerHeight / innerWidth), g = c.getContext('2d'); g.drawImage(i, 0, 0, i.width, Math.round(i.width * innerHeight / innerWidth), 0, 0, w, h); return g.getImageData(0, 0, w, h).data; }, [x, y] = [await get(a), await get(b)]; let n = 0; for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]) > 90) n++; return n / (x.length / 4); }, [file, path.join(out, name, 'now.png')].map((f, i) => `data:image/${i ? 'png' : 'jpeg'};base64,` + fs.readFileSync(f).toString('base64')));
+    console.log(`${name}: ${(off * 100).toFixed(2)} % of the points differ, ${fs.statSync(file).size >> 10} KB`); assert(off < 0.01, name + ': the picture is not the same'); await c.close();
+  } catch (e) { bad = 1; console.log('ERR', name, e.message.split('\n')[0]); } }));
+  await b.close(); s.close(); console.log(bad ? 'odd: FAILED' : 'odd: the pictures can be set up again. ' + out); process.exit(bad);
+})();

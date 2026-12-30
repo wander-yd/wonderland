@@ -17,10 +17,12 @@
 | 捏角色用的五官 | `src/maker/faces/` | `src/maker/heads.js` |
 | 捏角色多出來的髮型 | `src/maker/hair/` | `src/maker/heads.js` |
 | 皮膚和布料的摺痕 | `src/finish/*.json` | `src/finish/finish.js` |
-| 聲音 | `sounds/*.mp3` | `src/sound.js` |
+| 聲音 | `sounds/*.mp3`、`sounds/small/` | `src/sound.js` |
+| 音樂 | `sounds/music/` | `src/hearing/music.js` |
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
 | 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
-| 木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js` |
+| 地板和桌子的木紋 | `src/wood/floor.webp`、`src/wood/oak.webp` | `src/materials.js` 的 `PHOTO` |
+| 其他木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js`，油畫筆觸在 `src/brush.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
 | 按鈕上的圖示 | 沒有檔案，寫在程式裏 | `src/icons.js` |
 | 動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
@@ -40,15 +42,25 @@
 - 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
 - 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow），再跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
 
+木紋（`src/wood/`）只有深淺，沒有顏色，而且上下左右要接得起來。想換成別的木頭，找一張可以無縫接起來的木頭照片和它的法線貼圖（normal map），跑 `tools/wood.py`，用法和這兩張的數字寫在檔案開頭。
+
 ### 聲音
 
 用同樣檔名的 `.mp3` 蓋過去。要注意 `src/sound.js` 裏的長度：
 
-- `fire-soft` 和 `breeze-soft` 會循環播放，程式從 0.3 秒開始，分別播 56 秒和 22 秒，再接回去。新檔案的長度不一樣，就改 `bed('fire-soft', 'fire', 56)` 最後的數字，並且比檔案短至少 0.6 秒。
+- `fire-soft` 和 `breeze-soft` 會循環播放，程式從 0.3 秒開始，分別播 56 秒和 22 秒，再接回去。新檔案的長度不一樣，就改 `loop('fire-soft', beds.fire.in, 56)` 最後的數字，並且比檔案短至少 0.6 秒。
 - `steps-soft` 裏面是六個腳步聲，從 0.03 秒開始，每隔 0.35 秒一個。
 - `sit-chair` 是坐下的聲音，只播一次。
 
-雪地的腳步聲是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
+- `small/` 是小聲音，名單和音量在 `src/hearing/recorded.js`。`snow` 裏面是六個踩雪聲，和 `steps-soft` 一樣從 0.03 秒開始，每隔 0.35 秒一個。`water` 和 `purr` 會循環，前後各多留 0.3 秒。
+- `music/` 是唱片機的歌，名單在 `src/hearing/music.js`。`score` 是很淡的背景音樂。歌是邊下載邊放，沒放就不下載。
+
+念出對話用的東西（`src/voice/`）：
+- 模型是 MOSS-TTS-Nano（OpenMOSS，Apache 2.0），縮小的版本由 REALBITS 和 danyalmalik 放在 Hugging Face，也是 Apache 2.0。不在這個 repository 裏，玩家打開時才下載，網址在 `files.js`。
+- `ready/` 的四個聲音是用 VoxCPM2（Apache 2.0）照文字描述做出來的，不是任何真人的聲音。
+- `simplified.json` 來自 OpenCC 1.1.9 的 TSCharacters.txt（Apache 2.0）。
+
+水龍頭、沖水、火柴這些小聲音（`src/small-sounds.js`）是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
 
 ### 角色模型
 
@@ -87,7 +99,7 @@
 | Daisy | 從 VRoid 範例模型改來。頭髮、靴子和外套是自製的，頭部後來重做 | **千駄ヶ谷 篠（Sendagaya Shino）**，pixiv 的 VRoid Project，見下面 |
 | 三個素體 | 專案自製，照設計圖量出尺寸 | 沒有外來模型 |
 
-捏角色裏多出來的髮型、眼睛和嘴巴，來自 VRoid 的免費範例模型，或照 nonemo 的 Modular Characters Asset Pack（CC0）重新做的。每一個的來源和條件列在 [src/maker/CREDITS.md](../src/maker/CREDITS.md)。
+捏角色裏多出來的髮型、眼睛和嘴巴，來自標明 CC0 的 VRoid 範例模型，或照 nonemo 的 Modular Characters Asset Pack（CC0）重新做的，或是我們自己畫的。VRoid 其他的部件不能放進公開的捏角色。每一個的來源和條件列在 [src/maker/CREDITS.md](../src/maker/CREDITS.md)。
 
 **千駄ヶ谷 篠。** VRoid 的[官方說明](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino)寫明是 CC0，可以自由修改和使用，也請大家在常識範圍內使用。模型檔裏的標示則是「Other」，附的條件是任何人可用、可商用、可修改、可再散布、不用署名。兩種寫法都准許這裏的用法。
 
@@ -99,13 +111,29 @@
 |---|---|---|
 | `fire-soft.mp3` | [20110503_fireplace00](https://freesound.org/people/dobroide/sounds/120644/)，作者 dobroide，剪成循環並調整音量 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，**必須保留作者名字** |
 | `breeze-soft.mp3` | [florianreichelt 的錄音](https://freesound.org/s/459977/)，剪成循環 | CC0 1.0 |
-| `steps-soft.mp3`、`sit-chair.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
+| `steps-soft.mp3`、`sit-chair.mp3`、`music/lofi.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
+| `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth`、`snow` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/tea` | [stijn 的錄音](https://freesound.org/s/22890/) | CC0 1.0 |
+| `small/page`、`small/purr` | [earshot](https://github.com/Leonxlnx/earshot)，Leon Lin | MIT，全文在 `sounds/credits.txt` |
+| `music/ai-piano`、`ai-cello`、`ai-guitar`、`score` | 用 AI 模型 [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) 做的 | 專案自製（模型是 MIT） |
+| `music/bach` | 郭德堡變奏曲的詠嘆調，Kimiko Ishizaka 彈 | CC0 1.0 |
+| `music/lac`、`coin` | Komiku，It's time for adventure ! | CC0 1.0 |
+| `music/dave` | TRG Banks，Dreamland | CC0 1.0 |
+| `music/guitar-1`、`guitar-2` | Monplaisir，Free To Use | CC0 1.0 |
+| `music/lofi-chill`、`lofi-moody` | [holizna](https://freesound.org/s/629170/)、[Seth_Makes_Sounds](https://freesound.org/s/659309/) | CC0 1.0 |
 
 完整紀錄在 [sounds/credits.txt](../sounds/credits.txt)。
 
+### 木紋
+
+| 檔案 | 來源 | 授權 |
+|---|---|---|
+| `src/wood/floor.webp` | Poly Haven 的 [Wood Floor](https://polyhaven.com/a/wood_floor)，縮小、去掉顏色，把凹凸畫成深淺 | CC0 |
+| `src/wood/oak.webp` | Poly Haven 的 [Black Walnut Veneer 02](https://polyhaven.com/a/black_walnut_veneer_02)，處理方法相同 | CC0 |
+
 ### 屋子、衣服、圖示、動作
 
-專案自製，都是程式碼。五套原本照角色做的衣服，來源和那位角色相同。
+除了上面兩張木紋，都是專案自製的程式碼，衣服上可選的花紋也是（`src/wardrobe/prints.js`）。五套原本照角色做的衣服，來源和那位角色相同。
 
 ### 程式庫
 
@@ -113,6 +141,7 @@
 |---|---|---|
 | three.js 0.187.0 | `vendor/three/` | MIT，全文在 `vendor/three/LICENSE` |
 | three-vrm 3.7.0，pixiv | `vendor/three-vrm/` | MIT，全文在 `vendor/three-vrm/LICENSE` |
+| onnxruntime-web 1.31.1，Microsoft | `vendor/onnxruntime/` | MIT，全文在 `vendor/onnxruntime/LICENSE` |
 | fflate 0.8.3 | `vendor/three/addons/libs/fflate.module.js` | MIT |
 | meshoptimizer 1.1 | `vendor/three/addons/libs/meshopt_decoder.module.js` | MIT |
 | Draco，Google | `vendor/three/addons/libs/draco/` | Apache 2.0 |

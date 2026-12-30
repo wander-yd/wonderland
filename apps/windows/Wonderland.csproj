@@ -14,13 +14,14 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <LangVersion>latest</LangVersion>
     <DebugType>none</DebugType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <WebView2LoaderPreference>None</WebView2LoaderPreference>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" GeneratePathProperty="true" />
-    <Reference Include="System.Windows.Forms;System.Drawing;System.IO.Compression" />
+    <Reference Include="System.Windows.Forms;System.Drawing;System.IO.Compression;System.Web.Extensions" />
     <EmbeddedResource Include="$(HouseZip)" LogicalName="house.zip" />
   </ItemGroup>
   <Target Name="PutInside" BeforeTargets="AssignTargetPaths">

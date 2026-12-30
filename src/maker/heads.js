@@ -16,11 +16,11 @@ const HEADS = {
   b: { files: ['bases/b/base'], art: 'bases/b/', shut: 'face-shut.webp', chin: 1.4239, crown: 1.6700, half: 0.0901, back: -0.1001, front: 0.1055, skin: '#eed9cf', drawn: true },
   c: { files: ['bases/c/base'], art: 'bases/c/', shut: 'face-shut.webp', chin: 1.3933, crown: 1.6500, half: 0.0951, back: -0.1036, front: 0.1085, skin: '#ebd7cc', drawn: true },
   // Hair by itself, from free models (CREDITS.md). It is fetched when someone chooses it.
-  shino: { files: ['maker/hair/shino'], art: 'maker/hair/', chin: 1.3833, crown: 1.6250, half: 0.0931, back: -0.1162, front: 0.1080 },
+  shino: { files: ['maker/hair/shino'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   twin: { files: ['maker/hair/twin'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   cat: { files: ['maker/hair/cat'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   short: { files: ['maker/hair/short'], art: 'maker/hair/', chin: 1.4962, crown: 1.7496, half: 0.0914, back: -0.0995, front: 0.1277 },
-  duo: { files: ['maker/hair/duo'], art: 'maker/hair/', chin: 1.6242, crown: 1.8683, half: 0.0883, back: -0.0988, front: 0.1200 },
+  duo: { files: ['maker/hair/duo'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   curls: { files: ['maker/hair/curls'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   quiff: { files: ['maker/hair/quiff'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
   waves: { files: ['maker/hair/waves'], art: 'maker/hair/', chin: 1.3887, crown: 1.6293, half: 0.0927, back: -0.1164, front: 0.1067 },
@@ -29,9 +29,9 @@ export const HAIR = [...OWN, 'shino', 'twin', 'cat', 'short', 'duo', 'curls', 'q
 // The colours each head of hair has by itself. streak: how much a point has of the second one, by its colour (linear), or by how far down it is: 0 at the ears, 1 at the ends.
 const TINTS = {
   ...theirs(m => m.hair.tint),
-  shino: { main: '#1e283b', ends: true }, twin: { main: '#25212b', ends: true }, short: { main: '#25202a', ends: true },
+  shino: { main: '#262d47', ends: true }, twin: { main: '#25212b', ends: true }, short: { main: '#25202a', ends: true },
   curls: { main: '#b5522f', ends: true }, quiff: { main: '#2b2526', ends: true }, waves: { main: '#dcb878', ends: true },
-  cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smoothstep(0.2, 0.4, r) }, duo: { main: '#e1b8a0', second: '#7f3db2', gain: 1, streak: ([r, , b]) => smoothstep(0, 0.3, (b - r) / (b + 1e-4)) },
+  cat: { main: '#211c27', second: '#e0d6d9', gain: 1, streak: ([r]) => smoothstep(0.2, 0.4, r) }, duo: { main: '#efc2a6', second: '#6d47a8', gain: 1, streak: ([r, , b]) => smoothstep(0, 0.3, (b - r) / (b + 1e-4)) },
 };
 const base = new URL('../', import.meta.url).href, files = new Map();
 const read = f => { if (!files.has(f)) files.set(f, readModel(base + f + '.json').catch(e => { files.delete(f); throw e; })); return files.get(f); };
@@ -200,11 +200,11 @@ export function hairChains(from, fig, { calm = 1, room, seat = () => null }) {
     p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); const s = seat(); if (s && s.share > 0.4 && p.y < s.y + s.h + 0.03) p.y = s.y + s.h + 0.03;
   };
   const add = (names, part, more, gap = 0.018, back = false) => { if (names.every(n => bones[n])) list.push({ names, part, hair: true, along: 0.65, ...more, ...(gap !== null && { keep: clear(names, gap, back) }) }); };
-  for (const n of C.solo ?? []) add(['new:' + n], 'hair', { stiff: 9, drag: 0.22, fall: 0, sway: 0.35 * calm, limit: 0.3 }, null);
-  if (C.ahoge) add(['new:ahoge'], 'wisp', { stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }, null);
+  for (const n of C.solo ?? []) add(['new:' + n], 'hair', { stiff: 10, drag: 0.16, fall: 0, sway: 0.3 * calm, limit: 0.2, ...(/[FB]$/.test(n) && { side: 0.05 }) }, null);
+  if (C.ahoge) add(['new:ahoge'], 'wisp', { whole: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }, null);
   if (C.back) for (let c = 0; c < C.back[0]; c++) add(run('back' + c, C.back[1]), 'back', { stiff: 3.1, drag: 0.16, fall: 1, sway: 0.15 * calm, limit: 0.8 }, 0.022, true);
   for (const s of ['L', 'R']) { if (C.lock) add(run('lock' + s, C.lock), 'lock', { stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.1 * calm, limit: 0.7 }); if (C.wisp) add(run('wisp' + s, C.wisp), 'wisp', { stiff: 2.2, drag: 0.12, fall: 0.8, sway: 0.34 * calm, limit: 0.8 }, 0.022, true); }
-  for (let i = 0; i < (C.bob ?? 0); i++) add(['new:bob' + i], 'bob', { stiff: 5.5, drag: 0.2, fall: 0.5, sway: 0.16 * calm, limit: 0.35, along: 0.5 }, null);
+  for (let i = 0; i < (C.bob ?? 0); i++) add(['new:bob' + i], 'bob', { stiff: 12, drag: 0.15, fall: 0.8, sway: 0.5 * calm, limit: 0.42, along: 0.5 }, null);
   if (C.braid) add(run('braid', C.braid), 'braid', { stiff: 3.4, drag: 0.22, fall: 0.8, sway: 0.08 * calm, limit: 0.7, along: 0.5 }, 0.02, true);
   // Hair of its own file says by its bones what swings: sway<B behind, S at the side><number>_<bone>.
   for (const n of Object.keys(bones)) if (/^new:sway.\d+_0$/.test(n)) { const names = [n], behind = n[8] === 'B'; for (let i = 1; bones[n.slice(0, -1) + i]; i++) names.push(n.slice(0, -1) + i); add(names, behind ? 'back' : 'lock', behind ? { stiff: 3.1, drag: 0.16, fall: 1, sway: 0.15 * calm, limit: 0.8 } : { stiff: 3.4, drag: 0.18, fall: 1.2, sway: 0.12 * calm, limit: 0.7 }, behind ? 0.022 : 0.018, behind); }

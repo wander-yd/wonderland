@@ -4,14 +4,15 @@
 //   small  the loose things; low settings can leave them out
 //   cold   the inside of the fridge, only drawn while it is open
 //   door   the fridge door, in its closed place
+// and buildNooks: the inside of the cupboards, drawers and oven, only drawn while one is open (cupboards.js). It is made after the house has opened.
 // No three.js here, so tools/bake.mjs can light exactly the same shapes.
 import * as L from '../layout.js';
 import { Shapes } from '../shapes.js';
-import { createKit, turner } from './kit.js';
+import { createKit, turner, blank } from './kit.js';
+import { run, both, oven, BAKE } from './cupboards.js';
+import { WOOD, BODY, OAK, DARK, STONE, GLAZE, CREAM, WHITE, IRON, BRASS, COPPER, STEEL, BLUE, GREEN, RED, SAND, W, E, M, C, T, I } from './colours.js';
+import { saucer, bowl, mug, jar } from './crockery.js';
 
-const WOOD = 0x8a5f40, BODY = 0x6b4730, OAK = 0xa8825e, DARK = 0x5a4332, STONE = 0xebe4d8, GLAZE = 0xe6dcc6, CREAM = 0xe9dfcb, WHITE = 0xf3efe6, IRON = 0x35302d, BRASS = 0xc79a4e, COPPER = 0xd08c62, STEEL = 0xa9aaa8,
-  BLUE = 0x4e6680, GREEN = 0x6f7f5a, RED = 0x9c3a2c, SAND = 0xd9cdb8;
-const W = 'k-wood', E = 'k-enamel', M = 'k-metal', C = 'k-clay', T = 'k-cloth', I = 'k-iron';
 const TAU = Math.PI * 2, SOUTH = 0, WEST = -Math.PI / 2, EAST = Math.PI / 2, NORTH = Math.PI;
 
 const spot = k => L.furniture.find(f => f.k === k).r;
@@ -22,11 +23,16 @@ export const openLeaf = { x0: FX - 0.08, z0: FZ + SHELL, x1: FX + 0.16, z1: FZ +
 
 export function buildKitchen() {
   const lists = Object.fromEntries(['fixed', 'small', 'cold', 'door'].map(n => [n, new Shapes()])), k = Object.fromEntries(Object.entries(lists).map(([n, s]) => [n, createKit(s)]));
-  room(k.fixed); cupboards(k.fixed); sink(k.fixed); stove(k.fixed); shelves(k.fixed); rack(k.fixed); stools(k.fixed);
+  room(k.fixed); cupboards(k.fixed, blank); sink(k.fixed); stove(k.fixed, blank); shelves(k.fixed); rack(k.fixed); stools(k.fixed);
   fridgeBody(k.fixed); inside(k.cold); leaf(k.door);
   onCounter(k.small); onStove(k.small); onShelves(k.small); onRack(k.small); onIsland(k.small);
   const { fixed, small, cold, door } = lists;
   return { ...lists, occluders: [...fixed.occluders, ...door.occluders], opened: [...fixed.occluders, ...cold.occluders, ...door.occluders.map(swung)] };
+}
+// open(kitchen): what stops the light while every cupboard is open.
+export function buildNooks() {
+  const s = new Shapes(), n = createKit(s, true); cupboards(blank, n); stove(blank, n);
+  return Object.assign(s, { open: ({ fixed, door }) => [...fixed.occluders.filter(o => !o.hollow), ...door.occluders, ...s.occluders] });
 }
 const swing = turner({ ry: fridge.open });
 export const swingPoint = p => swing.n(p.map((v, i) => v - fridge.hinge[i])).map((v, i) => v + fridge.hinge[i]);
@@ -42,74 +48,52 @@ function room({ s, box }) {
   north(12.92, 13.465, 1.42); north(13.465, 16.135, 1.028); north(16.135, 17.885, 1.42); east(0.12, 0.865, 1.42); east(0.865, 2.97, 1.028);
 }
 
-// A framed front with a sunken panel, width w and height h, standing on z = 0 and facing +z.
-function front({ box }, w, h, col = WOOD) {
-  const f = Math.min(0.065, h * 0.28), o = { b: 0.003 }, g = 0.002;
-  box(g, 0, 0, f, h, 0.02, W, col, o); box(w - f, 0, 0, w - g, h, 0.02, W, col, o); box(f, 0, 0, w - f, f, 0.0195, W, col, o); box(f, h - f, 0, w - f, h, 0.0195, W, col, o);
-  box(f - 0.003, f - 0.003, 0, w - f + 0.003, h - f + 0.003, 0.009, W, col, { b: 0.001 });
-}
-const pull = (k, x, y, w = 0.1) => { k.rod([[x - w / 2, y, 0.018], [x - w / 2, y, 0.043], [x + w / 2, y, 0.043], [x + w / 2, y, 0.018]], 0.0055, M, BRASS, { smooth: 3 }); };
-const knob = (k, x, y) => k.with({ at: [x, y, 0.02], rx: Math.PI / 2 }, () => k.turn(0, 0, 0, [[0.012, 0], [0.006, 0.006], [0.006, 0.014], [0.015, 0.019], [0.016, 0.025], [0.01, 0.031], [0, 0.032]], M, BRASS, 12));
-
-// One run of cupboards along a wall: x from 0, back at z = 0, front at z = deep.
-function run(k, deep, units, high) {
-  const top = high - 0.05, len = units.reduce((n, u) => n + u[1], 0);
-  k.box(0.01, 0, 0.02, len - 0.01, 0.09, deep - 0.075, W, 0x3f2c20, { b: 0.001 });
-  let x = 0;
-  for (const [kind, w] of units) {
-    const at = (dx, y, fn) => k.with({ at: [x + dx, y, deep - 0.022] }, fn), lo = 0.115, h = top - lo - 0.012, y1 = kind === 'sink' ? 0.69 : top;
-    k.box(x, 0.09, 0, x + w, y1, deep - 0.022, W, BODY, { b: 0.002, cell: 0.2 }); k.shadow(x, 0.005, 0.005, x + w, y1 - 0.005, deep - 0.03, BODY);
-    if (kind === 'drawers') { const hs = [0.38, 0.35, 0.27]; let y = lo; for (const q of hs) { const f = h * q - 0.006; at(0.008, y, () => { front(k, w - 0.016, f); pull(k, (w - 0.016) / 2, f / 2 + 0.01, 0.13); }); y += h * q; } }
-    if (kind === 'door' || kind === 'pair' || kind === 'sink') {
-      const n = kind === 'door' ? 1 : 2, over = kind === 'sink' ? 0.17 : 0.155, q = (w - 0.016) / n, f = h - over - 0.006;
-      for (let i = 0; i < n; i++) {
-        at(0.008 + q * i, lo, () => { front(k, q - (n > 1 ? 0.002 : 0), f); knob(k, n > 1 ? (i ? 0.032 : q - 0.034) : q - 0.034, f - 0.05); });
-        if (kind !== 'sink') at(0.008 + q * i, lo + h - over + 0.003, () => { front(k, q - (n > 1 ? 0.002 : 0), over - 0.003); pull(k, q / 2, over / 2); });
-      }
-    }
-    x += w;
-  }
-}
 const [NX, NZ, NW, ND] = L.furniture.find(f => f.k === 'counter' && f.part === 'north').r, [EX, EZ, EW, ED] = L.furniture.find(f => f.part === 'east').r, [IX, IZ, IW, ID] = L.furniture.find(f => f.part === 'island').r;
 const H = 0.92, IH = 1, SX = [14.4, 15.2], RZ = [1.45, 2.25];       // worktop heights, the sink and the stove
-function cupboards(k) {
+function cupboards(k, n) {
+  const K = [k, n];
   const slab = (x0, z0, x1, z1, y, col = STONE) => k.box(x0, y - 0.045, z0, x1, y, z1, 'k-marble', col, { b: 0.008, seg: 3, cell: 0.1 }), a = SX[0] - 0.05 - NX;
-  k.with({ at: [NX, 0, NZ], ry: SOUTH }, () => run(k, ND, [['drawers', 0.55], ['pair', a - 0.55], ['sink', 0.9], ['pair', 0.9], ['door', EX - NX - a - 1.8]], H));
-  k.with({ at: [17.88, 0, EZ], ry: WEST }, () => run(k, EW, [['door', RZ[0] - EZ]], H));
-  k.with({ at: [17.88, 0, RZ[1]], ry: WEST }, () => run(k, EW, [['drawers', EZ + ED - RZ[1]]], H));
+  // 可以改：每個櫃子的種類、寬度（公尺）和裏面放什麼（cupboards.js 的 INSIDE）。drawers 三個抽屜，pair 兩扇門，door 一扇門，sink 水槽下面。改完跑 npm run bake。
+  both(K, { at: [NX, 0, NZ], ry: SOUTH }, () => run(K, 'north', ND, [['drawers', 0.55, ['cutlery', 'towels', 'tins']], ['pair', a - 0.55, ['plates', 'glasses', 'spoons', 'cloths']], ['sink', 0.9, ['bucket', 'bottles']], ['pair', 0.9, ['jars', 'sacks', 'cloths', 'cutlery']], ['pair', EX - NX - a - 1.8, ['bowls', 'mixer', 'cloths', 'spoons']]], H));
+  both(K, { at: [17.88, 0, EZ], ry: WEST }, () => run(K, 'corner', EW, [['door', RZ[0] - EZ, ['pans', 'boxes']]], H));
+  both(K, { at: [17.88, 0, RZ[1]], ry: WEST }, () => run(K, 'east', EW, [['drawers', EZ + ED - RZ[1], ['spoons', 'cloths', 'pots']]], H));
   k.box(EX + 0.03, 0.09, NZ, 17.88, H - 0.05, EZ, W, BODY); k.shadow(EX, 0, NZ, 17.88, H - 0.05, EZ, BODY);
   slab(NX - 0.02, NZ, SX[0], NZ + ND + 0.02, H); slab(SX[0], NZ, SX[1], NZ + 0.13, H); slab(SX[1], NZ, 17.88, NZ + ND + 0.02, H); slab(EX - 0.02, NZ + ND + 0.02, 17.88, RZ[0], H); slab(EX - 0.02, RZ[1], 17.88, EZ + ED + 0.02, H);
   for (const x of [SX[0] - 0.05, SX[1] + 0.002]) k.box(x, 0.115, NZ + ND - 0.022, x + 0.048, H - 0.05, NZ + ND - 0.002, W, WOOD);
   // the island: cupboards on the cook's side, boarding where the stools are
-  k.with({ at: [IX + IW, 0, IZ + ID - 0.24], ry: NORTH }, () => run(k, ID - 0.24, [['drawers', 0.7], ['pair', 1], ['pair', 1], ['drawers', 0.7]], IH));
+  both(K, { at: [IX + IW, 0, IZ + ID - 0.24], ry: NORTH }, () => run(K, 'island', ID - 0.24, [['drawers', 0.7, ['cutlery', 'cloths', 'tins']], ['pair', 1, ['pans', 'bowls', 'cloths', 'spoons']], ['pair', 1, ['jars', 'plates', 'cutlery', 'cloths']], ['drawers', 0.7, ['cutlery', 'towels', 'towels']]], IH));
   const back = IZ + ID - 0.24; for (let i = 0; i < 28; i++) k.box(IX + IW * i / 28 + 0.002, 0.1, back, IX + IW * (i + 1) / 28 - 0.002, IH - 0.05, back + 0.014, W, i % 3 ? WOOD : 0x82583b, { b: 0.004 });
   k.box(IX, 0, back, IX + IW, 0.1, back + 0.022, W, BODY); for (const x of [IX - 0.012, IX + IW]) for (let i = 0; i < 5; i++) k.box(x, 0.09, IZ + 0.02 + 0.128 * i, x + 0.012, IH - 0.05, IZ + 0.146 + 0.128 * i, W, WOOD, { b: 0.004 });
   for (const x of [IX + 0.03, IX + IW / 2 - 0.035, IX + IW - 0.1]) { k.box(x, 0, IZ + ID - 0.09, x + 0.07, IH - 0.05, IZ + ID - 0.02, W, WOOD, { b: 0.008, seg: 2 }); k.box(x + 0.012, IH - 0.13, back, x + 0.058, IH - 0.05, IZ + ID - 0.09, W, WOOD); }
   slab(IX - 0.03, IZ - 0.03, IX + IW + 0.03, IZ + ID + 0.03, IH, 0xd9cebd); k.shadow(IX - 0.02, IH - 0.04, IZ - 0.02, IX + IW + 0.02, IH - 0.006, IZ + ID + 0.02, 0xd9cfbf);
 }
 
+// The tap of the kitchen, for src/bath/taps.js: where the water comes out, the bottom of the sink, and the handle for warm water.
+export const tap = (([a, b]) => { const m = (a + b) / 2; return { mouth: [m, H + 0.21, NZ + 0.275], drain: [m, 0.722, (NZ + 0.13 + NZ + ND + 0.045) / 2], hand: [m + 0.11, H + 0.06, NZ + 0.07], half: 0.2 }; })(SX);
 function sink(k) {
   const [a, b] = SX, z0 = NZ + 0.13, z1 = NZ + ND + 0.045, y = H + 0.006, o = { b: 0.012, seg: 3, cell: 0.1 }, t = 0.03;
   k.box(a, 0.7, z1 - t - 0.01, b, y, z1, E, WHITE, o); k.box(a, 0.7, z0, b, y, z0 + t, E, WHITE, o); k.box(a, 0.7, z0, a + t, y, z1, E, WHITE, o); k.box(b - t, 0.7, z0, b, y, z1, E, WHITE, o); k.box(a, 0.69, z0, b, 0.72, z1, E, WHITE, o);
   k.shadow(a, 0.7, z1 - t, b, y - 0.01, z1 - 0.005, WHITE); k.shadow(a, 0.68, z0, b, 0.7, z1, WHITE);
   const m = (a + b) / 2, r = NZ + 0.07; k.turn(m, 0.72, (z0 + z1) / 2, [[0.045, 0], [0.04, 0.003], [0, 0.002]], M, BRASS, 16);
   k.rod([[m, H, r], [m, H + 0.2, r], [m, H + 0.3, r + 0.05], [m, H + 0.31, r + 0.14], [m, H + 0.25, r + 0.2], [m, H + 0.21, r + 0.205]], 0.011, M, BRASS, { n: 12, smooth: 5 }); k.turn(m, H, r, [[0.028, 0], [0.028, 0.012], [0.017, 0.02], [0.015, 0.06], [0.012, 0.065]], M, BRASS, 16);
-  for (const e of [-0.11, 0.11]) { k.turn(m + e, H, r, [[0.022, 0], [0.022, 0.008], [0.012, 0.015], [0.012, 0.045], [0.016, 0.05], [0.014, 0.062], [0, 0.064]], M, BRASS, 14); k.rod([[m + e - 0.03, H + 0.055, r], [m + e + 0.03, H + 0.055, r]], 0.006, M, BRASS); k.ball(m + e, H + 0.067, r, 0.008, C, WHITE, 0.6); }
+  for (const e of [-0.11, 0.11]) {
+    k.turn(m + e, H, r, [[0.022, 0], [0.022, 0.008], [0.012, 0.015], [0.012, 0.045]], M, BRASS, 14);
+    k.s.moving(`${e < 0 ? 'cold' : 'warm'}:kitchen`, [m + e, H, r], () => { k.turn(m + e, H, r, [[0.012, 0.045], [0.016, 0.05], [0.014, 0.062], [0, 0.064]], M, BRASS, 14); k.rod([[m + e - 0.03, H + 0.055, r], [m + e + 0.03, H + 0.055, r]], 0.006, M, BRASS); k.ball(m + e, H + 0.067, r, 0.008, C, WHITE, 0.6); });
+  }
 }
 
-function stove(k) {                                       // an enamelled iron range with brass rails
+// For src/kitchen/stove.js, in the house: the burners, which knob turns each one, and where the steam comes out; and the light in the oven.
+const stoveAt = (x, y, z) => [17.88 - z, y, RZ[0] + x], WIDE = RZ[1] - RZ[0], knobAt = i => stoveAt(0.1 + i * (WIDE - 0.2) / 5, 0.79, EW + 0.03);
+export const bake = { f: BAKE.f, p: BAKE.p, c: BAKE.c, at: stoveAt(...BAKE.at) };
+export const burners = [[0, 0.21, 0.46, 'pot', [0.21, H + 0.175, 0.44]], [1, 0.21, 0.18], [4, WIDE - 0.21, 0.18, 'kettle', [WIDE - 0.36, H + 0.172, 0.237]], [5, WIDE - 0.21, 0.46]].map(([knob, x, z, on, steam]) => ({ id: 'burner:' + knob, knob, at: stoveAt(x, H + 0.024, z), hand: knobAt(knob).map((v, i) => i ? v : v - 0.03), carries: on, steam: steam && stoveAt(...steam) }));
+function stove(k, n) {                                       // an enamelled iron range with brass rails
   const w = RZ[1] - RZ[0], D = EW + 0.03, black = 0x2b2a2b;
-  k.with({ at: [17.88, 0, RZ[0]], ry: WEST }, () => {
-    k.box(0.004, 0.07, 0, w - 0.004, H - 0.02, D, E, black, { b: 0.012, seg: 2, cell: 0.15 }); k.shadow(0.01, 0.02, 0.01, w - 0.01, H - 0.03, D - 0.01, black);
+  both([k, n], { at: [17.88, 0, RZ[0]], ry: WEST }, () => {
+    k.box(0.004, 0.07, 0, w - 0.004, H - 0.02, D, E, black, { b: 0.012, seg: 2, cell: 0.15, skip: 'Z' }); k.shadow(0.01, 0.02, 0.01, w - 0.01, H - 0.03, D - 0.01, black); k.s.occluders.at(-1).hollow = true;
+    oven([k, n], w, H - 0.02, D, black);
     for (const x of [0.06, w - 0.06]) for (const z of [0.08, D - 0.06]) k.turn(x, 0, z, [[0.022, 0], [0.014, 0.05], [0.024, 0.075]], M, BRASS, 12);
     k.box(-0.002, H - 0.03, 0, w + 0.002, H + 0.004, D + 0.012, I, IRON, { b: 0.008, seg: 2, cell: 0.1 }); k.box(0.005, H, 0.0, w - 0.005, H + 0.1, 0.03, E, black, { b: 0.008 });
-    // ovens: a wide one and a narrow one, each with a frame, a warm window and a rail
-    for (const [a, b, glass] of [[0.03, 0.5, true], [0.515, w - 0.03, false]]) {
-      k.box(a, 0.13, D, b, 0.7, D + 0.022, E, black, { b: 0.01, seg: 2 }); k.box(a + 0.03, 0.16, D + 0.02, b - 0.03, 0.67, D + 0.027, E, 0x343233, { b: 0.006 });
-      if (glass) { k.box(a + 0.08, 0.3, D + 0.024, b - 0.08, 0.56, D + 0.032, M, BRASS, { b: 0.004 }); k.box(a + 0.092, 0.312, D + 0.03, b - 0.092, 0.548, D + 0.034, E, 0x7a3a14, { b: 0.002 }); }
-      const y = 0.63; k.rod([[a + 0.03, y, D + 0.06], [b - 0.03, y, D + 0.06]], 0.009, M, BRASS, { n: 10 }); for (const x of [a + 0.05, b - 0.05]) k.rod([[x, y, D + 0.02], [x, y, D + 0.06]], 0.007, M, BRASS);
-    }
-    for (let i = 0; i < 6; i++) k.with({ at: [0.1 + i * (w - 0.2) / 5, 0.79, D], rx: Math.PI / 2 }, () => { k.turn(0, 0, 0, [[0.026, 0], [0.026, 0.006], [0.019, 0.01], [0.017, 0.03], [0, 0.032]], M, BRASS, 16); k.box(-0.0025, 0.03, -0.016, 0.0025, 0.035, 0.016, E, black, { b: 0.001 }); });
+    for (let i = 0; i < 6; i++) k.s.moving('knob:' + i, [0.1 + i * (w - 0.2) / 5, 0.79, D], () => k.with({ at: [0.1 + i * (w - 0.2) / 5, 0.79, D], rx: Math.PI / 2 }, () => { k.turn(0, 0, 0, [[0.026, 0], [0.026, 0.006], [0.019, 0.01], [0.017, 0.03], [0, 0.032]], M, BRASS, 16); k.box(-0.0025, 0.03, -0.016, 0.0025, 0.035, 0.016, E, black, { b: 0.001 }); }));
     // four burners under iron grates
     for (const x of [0.21, w - 0.21]) for (const z of [0.18, 0.46]) {
       k.turn(x, H + 0.004, z, [[0.055, 0], [0.052, 0.012], [0.036, 0.014], [0.036, 0.02], [0, 0.022]], I, 0x24211f, 18);
@@ -122,7 +106,7 @@ function stove(k) {                                       // an enamelled iron r
     k.box(0.21, lo + 0.35, 0, w - 0.21, 2.8, 0.31, I, IRON, { b: 0.006 }); k.box(0.2, lo + 0.36, 0, w - 0.2, lo + 0.385, 0.325, M, BRASS, { b: 0.003 });
     k.shadow(0, lo + 0.005, 0.01, w, lo + 0.2, z1 - 0.1, IRON);
     // a tea towel over the oven rail
-    const tw = 0.24, ty = 0.642, tz = D + 0.06, drop = 0.33; k.sheet((u, v) => { const back = v < 0.42, q = back ? (0.42 - v) / 0.42 * 0.24 : (v - 0.42) / 0.58 * drop, fold = 0.006 * Math.sin(u * 17) * Math.min(1, q * 9); return [0.14 + tw * u, ty - q + (q < 0.012 ? 0.002 : 0), tz + (back ? -0.013 : 0.013) + (back ? -fold * 0.3 : fold + q * 0.02)]; }, tw, 0.57, 22, 24, T, (u, v) => (v > 0.84 && v < 0.88) || (v > 0.9 && v < 0.915) || u < 0.05 || u > 0.95 ? 0xa03c30 : 0xe8dfcc);
+    const tw = 0.17, ty = 0.642, tz = D + 0.06, drop = 0.33; k.sheet((u, v) => { const back = v < 0.42, q = back ? (0.42 - v) / 0.42 * 0.24 : (v - 0.42) / 0.58 * drop, fold = 0.006 * Math.sin(u * 17) * Math.min(1, q * 9); return [0.557 + tw * u, ty - q + (q < 0.012 ? 0.002 : 0), tz + (back ? -0.013 : 0.013) + (back ? -fold * 0.3 : fold + q * 0.02)]; }, tw, 0.57, 22, 24, T, (u, v) => (v > 0.84 && v < 0.88) || (v > 0.9 && v < 0.915) || u < 0.05 || u > 0.95 ? 0xa03c30 : 0xe8dfcc);
   });
 }
 
@@ -218,10 +202,6 @@ function leaf(k) {
 // ------------------------------------------------------------------ loose things
 // They stop no light, so nothing stays dark where they stood when a low setting leaves them out.
 // k.contact draws the soft shadow under each one instead.
-const saucer = (k, x, y, z, r, col, trim, flat = false) => { if (flat) k.contact(x, y, z, r * 1.05); k.turn(x, y, z, [[r * 0.55, 0], [r * 0.6, 0.004], [r, 0.02], [r * 0.995, 0.024], [r * 0.6, 0.009], [0, 0.007]], C, col, 26); if (trim !== undefined) k.turn(x, y, z, [[r * 1.001, 0.0195], [r * 1.004, 0.0225], [r * 0.95, 0.0232]], C, trim, 26); };
-const bowl = (k, x, y, z, r, h, col, mat = C) => k.turn(x, y, z, [[r * 0.45, 0], [r * 0.5, h * 0.08], [r * 0.86, h * 0.5], [r, h], [r * 0.95, h], [r * 0.8, h * 0.5], [r * 0.42, h * 0.16], [0, h * 0.13]], mat, col, 26);
-const mug = (k, x, y, z, col, turn = 0, flat = true, r = 0.038, h = 0.085) => k.with({ at: [x, y, z], ry: turn }, () => { if (flat) k.contact(0, 0, 0, r * 1.7); k.turn(0, 0, 0, [[r * 0.88, 0], [r, 0.008], [r, h], [r * 0.9, h], [r * 0.88, 0.012], [0, 0.01]], C, col, 20); k.rod([[r * 0.96, h * 0.82, 0], [r + 0.022, h * 0.78, 0], [r + 0.024, h * 0.4, 0], [r * 0.96, h * 0.24, 0]], 0.005, C, col, { n: 8 }); });
-const jar = (k, x, y, z, r, h, col, fill) => { k.contact(x, y, z, r * 1.6); k.turn(x, y, z, [[r * 0.93, 0], [r, 0.008], [r, h * 0.8], [r * 0.86, h * 0.87]], fill ? E : C, col, 20); k.turn(x, y + h * 0.86, z, [[r * 0.93, 0], [r * 0.95, h * 0.1], [r * 0.7, h * 0.13], [0, h * 0.135]], fill ? W : C, fill ? OAK : col, 20); k.ball(x, y + h * 1.03, z, r * 0.2, fill ? W : C, fill ? DARK : col); };
 const sprig = (k, x, y, z, r, col, n = 26, tall = 1) => { for (let i = 0; i < n; i++) { const a = i * 2.4, q = r * Math.sqrt((i + 0.5) / n), up = r * tall * (1.5 - 0.9 * i / n) * (0.8 + 0.3 * k.s.rnd()), tip = [x + Math.cos(a) * q * 1.15, y + up, z + Math.sin(a) * q * 1.15]; k.rod([[x + Math.cos(a) * q * 0.25, y - 0.01, z + Math.sin(a) * q * 0.25], [x + Math.cos(a) * q * 0.7, y + up * 0.6, z + Math.sin(a) * q * 0.7], tip], 0.0016, C, col, { n: 4, smooth: 1 }); for (let j = 0; j < 3; j++) { const t = 0.5 + j * 0.25; k.s.puff(...tip.map((v, m) => [x, y, z][m] + (v - [x, y, z][m]) * t - [0.011, 0.005, 0.011][m] + (m === 1 ? 0 : (k.s.rnd() - 0.5) * 0.02)), ...tip.map((v, m) => [x, y, z][m] + (v - [x, y, z][m]) * t + [0.011, 0.007, 0.011][m]), 'leaf', j % 2 ? col : 0x6d8a50, 2, 4); } } };
 
 function onCounter(k) {

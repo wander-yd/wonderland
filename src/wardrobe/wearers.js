@@ -7,13 +7,16 @@ import { openCloset } from './closet.js';
 import { restHands } from './reach.js';
 import { createGuard } from '../people/guard.js';
 import { createFinish } from '../finish/finish.js';
+import { createSoak } from '../people/soak.js';
+import { createFringe } from '../face/fringe.js';
 
-// Also gives the figure its finish (src/finish), which follows the closet's detail level.
+// Also gives the figure its finish (src/finish) and the shadow of the hair on the face (src/face/fringe.js), which follow the closet's detail level.
 // fit: { size, back } when the player gave them another build: the measures now, and how high something was before.
 // motion: moves the figure; its hands are told how thick the clothes are (reach.js), and its arms keep out of them (src/people/guard.js).
 export function dressUp(fig, who, own, fit = null, motion = null) {
   const size = fit?.size ?? BODIES[who], { keep: stays } = person(who).measures, keep = !fit ? stays : m => { const t = stays(m); return typeof t === 'function' ? (b, x, y, z) => t(b, x, fit.back(b, y), z) : t; };
-  const closet = openCloset(Object.assign(fig, { finish: createFinish(fig, who) }), { size, head: size.head, skin: size.skin, keep, outfits: OUTFITS, own }); if (!motion) return closet;
+  const closet = openCloset(Object.assign(fig, { finish: createFinish(fig, who) }), { size, head: size.head, skin: size.skin, keep, outfits: OUTFITS, own }), fringe = createFringe(fig), { detail } = closet; fig.soak = createSoak(fig, fig.finish.soaked);
+  if (fringe) closet.detail = l => { detail(l); fringe.detail(l); }; if (!motion) return closet;
   const { wear } = closet, guard = motion.guard = createGuard(fig, motion.size), look = () => { const worn = []; fig.group.traverse(o => { if (o.isSkinnedMesh && o.visible) worn.push(o); }); guard.measure(worn); };
   closet.wear = async what => { const before = JSON.stringify(closet.wears), on = await wear(what); if (on && JSON.stringify(closet.wears) !== before) look(); return on; }; look();
   return restHands(closet, motion, who, OUTFITS);

@@ -10,6 +10,7 @@ import { createSkirt } from './skirt.js';
 import { createLongSkirt } from './longskirt.js';
 import { createWings } from './wings.js';
 import { dressUp } from '../wardrobe/wearers.js';
+import measured from './measures.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { D, clamp, glide } from '../maths.js';
@@ -33,7 +34,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   group.traverse(o => { const k = o.userData.look?.sink; if (!k) return; const first = o.material.onBeforeCompile; o.material.onBeforeCompile = s => { first(s); s.vertexShader = s.vertexShader.replace(/}\s*$/, `gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.toFixed(3)} / length(mvPosition.xyz)), 1.0);\n}`); }; });
   // On something low she kneels when you are her, as she does at home.
   const lap = (seat, body, share) => { if (seat.pose !== 'sit' || seat.along || seat.h >= 0.35) return seat; const low = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += seat.h * glide(share); return low; };
-  const her = createBody(fig, { motion, knees, closet, calm, long: 1.15, lap, step: s => s.pose === 'kneel' ? -0.17 : s.step ?? 0.36 }), T = data.trunk, step = T.y[0] - T.y[1];
+  const her = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, long: 1.15, lap, step: s => s.pose === 'kneel' ? -0.17 : s.step ?? 0.36 }), T = data.trunk, step = T.y[0] - T.y[1];
 
   // Hair stays outside her jacket. The jacket is the one in the drawing's measures, carried by the chest.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };
@@ -49,9 +50,9 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   };
   const back = (n, count) => clear(0.030, Array.from({ length: count }, (_, i) => (at[n + (i + 1)] ?? tips[n + i]).z + 0.02)), lock = clear(0.026);
   const springs = createSprings(fig, made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => her.seat && { ...her.seat, share: her.share } }) : [
-    ...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 3), part: 'back', along: 0.65, stiff: 3.2, drag: 0.16, fall: 1.0, sway: 0.16 * calm, limit: 0.8, keep: back('back' + c, 3) })),
-    ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', along: 0.65, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.12 * calm, limit: 0.7, keep: lock })),
-    ...['L', 'R'].map(s => ({ names: chain('wisp' + s, 3), part: 'wisp', along: 0.6, stiff: 2.2, drag: 0.12, fall: 0.8, sway: 0.34 * calm, limit: 0.8, keep: back('wisp' + s, 3) })),
+    ...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 3), part: 'back', hair: true, along: 0.65, pace: 0.7, stiff: 3.2, drag: 0.16, fall: 1.0, sway: 0.16 * calm, limit: 0.8, keep: back('back' + c, 3) })),
+    ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', hair: true, along: 0.65, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.12 * calm, limit: 0.7, keep: lock })),
+    ...['L', 'R'].map(s => ({ names: chain('wisp' + s, 3), part: 'wisp', hair: true, along: 0.6, stiff: 2.2, drag: 0.12, fall: 0.8, sway: 0.34 * calm, limit: 0.8, keep: back('wisp' + s, 3) })),
   ]);
   springs.guard = motion.guard;
 
@@ -63,8 +64,8 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
     if (closet.own) skirt.update(dt, free || seat && seat.pose !== 'lie' ? open : 0, sway, !floorLong ? 90 * D - thigh : free ? { pose: 'sit', h: Math.max(0, bones.hips.position.y - 0.12), own: low > 0 } : seat, free ? floorLong ? 1 : 1 - low : seat ? 0 : motion.state.amp, low ? { w: low, L: side('L'), R: side('R') } : null);
     wings?.update(dt, Math.max(tight, seat ? glide(clamp(share * 1.5, 0, 1)) : 0), sway);
   };
-  // How much work she is: high moves everything, medium keeps her front locks and drops the rest of the sway, low also stops those, the ink line and wide turns of the head.
-  function detail(l) { her.level = l; springs.only(l === 'high' ? null : l === 'medium' ? c => c.part !== 'wisp' : () => false); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
+  // How much work she is: high moves everything, medium moves her hair and stills her clothes, low also stops the hair, the ink line and wide turns of the head.
+  function detail(l) { her.level = l; springs.only(l === 'low' ? () => false : null); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
   if (outfit !== wear.id) await closet.wear(outfit);
   return Object.assign(her, fig, { keepFolded(k = 0) { tight = k; }, tall: made.k, closet, wear: closet.wear, skirt, knees, detail });
 }

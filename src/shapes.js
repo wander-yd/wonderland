@@ -12,11 +12,20 @@ export class Shapes {
   occluders = [];                 // boxes that stop light
   hung = [];                      // the vertices of lamps on a cord: { mat, from, to }
   marks = [];                     // which vertices belong to which lamp: { s, mat, from, to }
+  parts = [];                     // which vertices one simple shape is made of, for what you bump into (src/bumps.js): lists of { mat, from, to }, with the line of src/layout.js when it is not there every day
+  moves = [];                     // what moves by itself: { id, hinge, parts: [{ mat, idx }] }. Its corners stay in the lists above and are lit with the rest; its triangles are drawn apart (src/moving.js)
+  opens = [];                     // what can be opened in the kitchen (src/kitchen/cupboards.js)
   seed = 7;
   rnd() { return (this.seed = (this.seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
   group(mat) {
     return this.groups[mat] ??= { pos: [], nor: [], uv: [], col: [], mid: [], idx: [] };
+  }
+
+  // All that fn draws becomes one piece that can turn round hinge, shift, or be put away.
+  moving(id, hinge, fn) {
+    const was = new Map(Object.entries(this.groups).map(([n, g]) => [n, g.idx.length])), first = this.parts.length; fn(); this.parts.length = first;      // nothing to bump into
+    const parts = Object.entries(this.groups).map(([mat, g]) => ({ mat, idx: g.idx.splice(was.get(mat) ?? 0) })).filter(p => p.idx.length); this.moves.push({ id, hinge, parts });
   }
 
   // Four corners, counter-clockwise from outside. o.uv gives the corners their
@@ -51,7 +60,9 @@ export class Shapes {
     const m = Array.isArray(mat) ? mat : Array(6).fill(mat), c = Array.isArray(color) ? color : Array(6).fill(color);
     const f = [[7, 6, 5, 4], [0, 1, 2, 3], [1, 0, 4, 5], [2, 1, 5, 6], [3, 2, 6, 7], [0, 3, 7, 4]];
     const shift = this.rnd() * 9;
-    f.forEach((q, i) => m[i] && this.face(...q.map(k => p[k]), m[i], c[i], { shift, grain: GRAIN.has(m[i]), ...o }));
+    const sides = [];
+    f.forEach((q, i) => { if (!m[i]) return; const g = this.group(m[i]), from = g.pos.length / 3; this.face(...q.map(k => p[k]), m[i], c[i], { shift, grain: GRAIN.has(m[i]), ...o }); sides.push({ mat: m[i], from, to: g.pos.length / 3 }); });
+    if (sides.length) this.parts.push(sides);
   }
 
   box(x0, y0, z0, x1, y1, z1, mat, color, o = {}) { this.slope(x0, z0, x1, z1, y0, y0, y1, y1, true, mat, color, o); }
@@ -85,6 +96,7 @@ export class Shapes {
       g.pos.push(...p); g.nor.push(...w); g.uv.push(p[0] + p[1] * 0.5, p[2] + p[1] * 0.5); g.col.push(...tint); g.mid.push(...p.map((v, q) => v + w[q] * 0.05));
     }
     for (let j = 0; j < m; j++) for (let i = 0; i < n * 2; i++) { const q = base + j * (n * 2 + 1) + i, f = q + n * 2 + 1; g.idx.push(q, f, f + 1, q, f + 1, q + 1); }
+    this.parts.push([{ mat, from: base, to: g.pos.length / 3 }]);
     if (x1 - x0 > 0.5 && z1 - z0 > 0.5) this.occluders.push({ lo: [x0 + 0.03, y0 + 0.02, z0 + 0.03], hi: [x1 - 0.03, y1 - 0.04, z1 - 0.03], col: tint });
   }
 
@@ -101,6 +113,7 @@ export class Shapes {
       }
       for (let i = 0; i < n; i++) { const a = at + i, b = a + n + 1; g.idx.push(a, b, b + 1, a, b + 1, a + 1); }
     }
+    this.parts.push([{ mat, from: base, to: g.pos.length / 3 }]);
     return base;
   }
 }

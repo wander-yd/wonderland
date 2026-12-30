@@ -188,6 +188,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     }
     const sway = Math.min(1, st.v / 1.4), free = hipH - M.crouch, gaitY = i => -dip[i] - bob[i] * Math.cos(2 * w - 4 * Math.PI * [WALK, RUN][i].low); let high = free + mix(gaitY(0) * sway ** 2, gaitY(1), st.run) * st.amp;
     const cap = (p, j) => { const hx = p.x - wh * 0.020 - j * legTop.x, hz = p.z - legTop.z, r = reach * mix(M.straight ?? 0.996, 0.996, Math.min(1, st.amp * 4)); return p.y + Math.sqrt(Math.max(0.05, r * r - hx * hx - hz * hz)) - legTop.y; };
+    if (!seat && !st.flying && !st.prone) high += Math.max(0, Math.min(feet.L.p.y, feet.R.p.y) - st.y) * (1 - st.amp);      // the body glides up a slope, the feet stand on real stairs: standing still, the hips go by the lower foot, or both knees stay bent
     { const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { st.giving += (-170 * st.give - 25 * st.giving) * h; st.give += st.giving * h; } }
     const cr = st.crouch, pr = st.prone, dip3 = reach * cr * mix(0.5, 0.33, Math.min(1, st.amp * 1.4)) + (st.give + (mv?.wind ? 0.17 : 0)) * size; high -= dip3;
     for (const [s, j] of SIDES) if (!feet[s].air && !seat) high = Math.min(high, feet[s].cap = cap(ankles[s].p, j));      // cap: how high the hips may be before this foot has to let go
@@ -208,7 +209,8 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const feetYaw = (turn(feet.L.yaw - b.facing - M.toesOut) + turn(feet.R.yaw - b.facing + M.toesOut)) / 2; st.trail += ((seat ? 0 : clamp(feetYaw * 0.45, -0.4, 0.4)) - st.trail) * ease(14); const trail = st.trail / D;      // in a turn the hips stay between the feet and the chest
     bones.hips.rotation.set((lean * 0.35 - 6 * k * (1 - lie) + 22 * down) * D - lie * Math.PI / 2 * 0.97 - over0 * 0.92 * D, (stride * mix(5, 8, st.run) + trail) * D, (over * 3.6 - bank * 0.5) * D);
     R('spine', lean * 0.35 + 5 * k * (1 - lie) + 9 * down + low * 6 + over0 * 0.03, -late * mix(4.5, 7, st.run) - trail * 0.6, -over * 2.6 - bank * 0.2 + swayN * 0.6); R('chest', lean * 0.3 + 2.5 * k * (1 - lie) + breath * 0.55 + lie * 4 + over0 * 0.05, -late * mix(5, 10, st.run) - trail * 0.4, -over * 1.6 - bank * 0.2 - swayN * 0.5);
-    R('neck', -lean * 0.4 + lie * 7 + over0 * 0.32 - 1 * k - down * 8, late * mix(2, 4.5, st.run), over * 0.3 + bank * 0.2); R('head', -lean * 0.55 + Math.sin(st.time * 0.61) * 0.9 * calm + lie * 9 + over0 * 0.38 - down * 8 + 1.5, late * mix(2, 4.5, st.run) + Math.sin(st.time * 0.31) * 3.5 * calm * (1 - st.amp) + clamp(st.turnV * 5, -16, 16), bank * 0.3 + swayN * 0.8);
+    const nod = (seat?.tilt ?? 0) * Math.max(lie, seat?.lean ? over0 / seat.lean : 0);      // how the head finds the pillow (src/people/resting.js)
+    R('neck', nod * 0.45 - lean * 0.4 + lie * 7 + over0 * 0.32 - 1 * k - down * 8, late * mix(2, 4.5, st.run), over * 0.3 + bank * 0.2); R('head', nod * 0.55 - lean * 0.55 + Math.sin(st.time * 0.61) * 0.9 * calm + lie * 9 + over0 * 0.38 - down * 8 + 1.5, late * mix(2, 4.5, st.run) + Math.sin(st.time * 0.31) * 3.5 * calm * (1 - st.amp) + clamp(st.turnV * 5, -16, 16), bank * 0.3 + swayN * 0.8);
 
     if (wh || wc) { bones.hips.rotation.z += 2.6 * wh * D; bones.hips.rotation.y -= 2 * wh * D; bones.spine.rotation.z -= 2.4 * wc * D; bones.chest.rotation.z -= 1.9 * wc * D; bones.chest.rotation.y += 2.4 * wc * D; bones.neck.rotation.z += 0.6 * wd * D; bones.head.rotation.z += 1.4 * wd * D; }
 
@@ -271,11 +273,12 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const n = seat || st.fresh || Math.hypot(b.x - st.x, b.z - st.z) > 0.9 ? 1 : Math.min(6, Math.ceil(dt * 60 - 0.2)), from = { x: st.x, y: seen.y, z: st.z, facing: st.facing };
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
     update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
-    if (api.guard?.apply(dt, !st.prone && !api.act?.link, !!seat)) api.act?.follow?.();
+    if (api.guard?.apply(dt, s => !st.prone && !api.act?.link?.[s], !!seat, seat || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y))) api.act?.follow?.();
+    api.act?.fingers?.(dt);
   }
   const seen = { y: 0 };
   // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, then live, someone in front of a camera (src/live/; its body() leans the trunk before arms and legs are placed), and after it hold, a pose set by hand (src/pose/). Each is null or
-  // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free). guard then keeps the arms out of body and clothes (guard.js), whatever put them there.
-  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, solve, size, act: null, live: null, hold: null, guard: null, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
+  // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free). guard then keeps the arms out of body, clothes and the furniture beside them (guard.js), whatever put them there.
+  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, solve, size, ground, act: null, live: null, hold: null, guard: null, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
   return api;
 }

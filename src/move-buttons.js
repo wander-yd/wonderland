@@ -4,11 +4,11 @@
 import { say } from './words.js';
 import { icon } from './icons.js';
 
-export const MOVES = { Space: 'jump', KeyX: 'crouch', KeyZ: 'prone' };
+export const MOVES = ['jump', 'crouch', 'prone'];                       // also their names in keys.js
 
 // find(id): the button. stand(): gets you up. flew(): told the first time you fly.
 export function createMoveButtons({ find, input, player, rest, stand, focus, flew }) {
-  const buttons = Object.fromEntries(Object.values(MOVES).map(n => [n, find(n)])); let tapped = false, flies = null;      // tapped: the jump has begun when the finger came down
+  const buttons = Object.fromEntries(MOVES.map(n => [n, find(n)])); let tapped = false, flies = null;      // tapped: the jump has begun when the finger came down
   function move(what) { if (input.still) return; input.used = true; if (rest.seat) stand(); else if (player.flight) { if (what === 'prone') player.flight.lie(); } else if (what === 'jump') player.moves.jump(); else player.moves.take(what); }
   for (const n in buttons) buttons[n].addEventListener('click', e => { if (n !== 'jump' || !e.detail || !tapped) move(n); tapped = false; focus(); });
   for (const [n, way] of [['jump', 1], ['crouch', -1]]) { const b = buttons[n], off = () => { input.held = 0; }; b.addEventListener('pointerdown', e => { if (way > 0) { tapped = true; move(n); } else if (!player.flight) return; if (rest.seat) return; try { b.setPointerCapture(e.pointerId); } catch { /* gone already */ } input.held = way; }); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, off); b.addEventListener('contextmenu', e => e.preventDefault()); }
