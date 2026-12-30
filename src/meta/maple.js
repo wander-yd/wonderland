@@ -1,5 +1,6 @@
 // Metachan 房間的佈置：楓庭茶室。
 // Maple tea room: an indoor maple, plants, and a small table with cake for two.
+import { curtainShapes } from '../curtains/cloth.js';
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, daybed, pouf, round, tube } from './parts.js';
 export const id = 'maple', zh = '楓庭茶室';
@@ -10,13 +11,15 @@ export const metachan = { at: [1.77, 7.66], facing: 1.75, h: 0.45, wide: 0.42, d
 const W = [1, 0.78, 0.52];
 export const lamps = [{ at: [2.47, 1.85, 7.55], p: 1.5, c: W, k: 'paper' }, { at: [3.9, 2.5, ZC], p: 1.5, c: W, k: 'none' }, { at: [2.3, 0.35, 5.95], p: 0.35, c: W, k: 'none' }, { at: [0.75, 1.9, ZC], p: 0.45, c: W, k: 'none' }];
 export const fill = [0.36, 0.3, 0.23];               // light from all round, for the small things in props()
+// 窗簾，可以拉上（src/curtains）。改完跑 npm run bake。
+export const curtains = [{ id: 'maple', along: 'z', at: 0.235, room: 1, x: [5.67, 8.03], y: [0.58, 2.22], lean: 0.17, open: 0.4, deep: 0.026, mat: 'linen', wall: 0.105, reach: 1.6, cols: [0xfffaf0, 0xf1e8d6], rod: 0xc79a4e }];
 export function build(s) {
   const k = shapeKit(s), { box, puff, legs } = k, wh = 0xf6efe0, mp = 0xc98d56;
   quad(s, [[0.12, F + 0.012, Z0], [5.03, F + 0.012, Z0], [5.03, F + 0.012, Z1], [0.12, F + 0.012, Z1]], [0, 1, 0], 'floor', 0xc99664, { cell: 0.2 });
   for (const d of ['n', 's']) { lining(s, d, 0.13, 5.03, 0, null, 'plaster', 0xf3ecd9); const z = d === 'n' ? Z0 : Z1, e = d === 'n' ? 1 : -1; for (let y = 0; y < 0.98; y += 0.16) box(1.25, y, Math.min(z, z + e * 0.025), 5.03, y + 0.148, Math.max(z, z + e * 0.025), 'timber', 0xb9c4a2, no); box(1.25, 0.96, Math.min(z, z + e * 0.09), 5.03, 0.99, Math.max(z, z + e * 0.09), 'oak', mp, no); }
   daybed(s, k, mp, 0xfaf6ea, 0x93a57c, [[6.02, 0xffffff, 0.3, 0.42], [6.12, 0xd08a45, 0.2, 0.74]]);
   // sheer curtains at the window
-  for (const [z, n] of [[5.68, 6], [7.62, 6]]) for (let i = 0; i < n; i++) { const c = z + i * 0.068; puff(0.15 + (i % 2) * 0.02, 0.55, c, 0.2 + (i % 2) * 0.02, 2.22, c + 0.062, 'linen', 0xfffaf0, 5, 8); } box(0.16, 2.22, 5.62, 0.18, 2.24, 8.08, 'plain', 0xc79a4e, no);
+  for (const c of curtains) curtainShapes(s, c);
   // lawn-green rug on the open floor, tea table, two seats without backs
   round(s, 3.55, 6.75, 0.95, 'wool', 0x8ba36a, 0.03);
   s.lathe(2.47, 7.59, [[0.2, F + 0.012], [0.18, F + 0.04], [0.03, F + 0.07], [0.03, F + 0.68], [0.12, F + 0.69], [0.36, F + 0.69], [0.36, F + 0.72], [0.18, F + 0.72], [0.001, F + 0.72]], 'oak', 0xf0e2c8, 36);

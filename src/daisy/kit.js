@@ -20,7 +20,6 @@ export function daisyKit(s) {
   // The boards overhead and underfoot in their own colour. The beams stay as they are.
   const boards = (up, down) => { const e = 0.014; if (up) s.face([0.12, F + roof(0.12) - e, 0.12], [5.03, F + roof(5.03) - e, 0.12], [5.03, F + roof(5.03) - e, 3.53], [0.12, F + roof(0.12) - e, 3.53], 'ceiling', up, { cell: 0.24 }); if (down) s.face([0.12, F + 0.011, 3.53], [5.03, F + 0.011, 3.53], [5.03, F + 0.011, 0.12], [0.12, F + 0.011, 0.12], 'floor', down, { cell: 0.24 }); };
   // Pleated cloth. along 'z' hangs in the plane x = at, along 'x' in the plane z = at.
-  const curtain = (along, at, a, b, y0, y1, col, dark) => { const n = Math.round((b - a) / 0.045); for (let i = 0; i < n; i++) { const u = a + (b - a) * i / n, v = a + (b - a) * (i + 1) / n + 0.004, d = 0.028 * Math.sin(i * 1.9), c = i % 3 === 1 ? dark : col; along === 'z' ? box(at - 0.03 + d, y0, u, at + 0.03 + d, y1, v, 'wool', c, { shade: false, cell: 0.5 }) : box(u, y0, at - 0.03 + d, v, y1, at + 0.03 + d, 'wool', c, { shade: false, cell: 0.5 }); } };
   // A row of book spines facing 'e' or 's'.
   const books = (face, at, a, b, y0, y1) => { const u = s.rnd(), l = (b - a) / 1.6, uv = [[u, 0], [u + l, 0], [u + l, 1], [u, 1]], p = face === 'e' ? [[at, F + y0, b], [at, F + y0, a], [at, F + y1, a], [at, F + y1, b]] : [[a, F + y0, at], [b, F + y0, at], [b, F + y1, at], [a, F + y1, at]]; s.face(...p, 'books', 0xffffff, { uv }); };
   // An open bookcase against the north wall.
@@ -30,7 +29,7 @@ export function daisyKit(s) {
   const wainscot = (h, body, trim) => { box(0.13, 0, 0.126, 5.02, h, 0.142, 'timber', body, no); box(0.13, 0, 3.508, 5.02, h, 3.524, 'timber', body, no); box(0.126, 0, 0.13, 0.142, h, 3.52, 'timber', body, no); box(5.008, 0, 0.13, 5.024, h, 1.64, 'timber', body, no); box(5.008, 0, 2.76, 5.024, h, 3.52, 'timber', body, no); box(0.13, h, 0.126, 5.02, h + 0.04, 0.165, 'timber', trim, no); box(0.13, h, 3.485, 5.02, h + 0.04, 3.524, 'timber', trim, no); for (let x = 0.5; x < 5; x += 0.42) { box(x, 0, 0.142, x + 0.04, h, 0.152, 'timber', trim, no); box(x, 0, 3.498, x + 0.04, h, 3.508, 'timber', trim, no); } };
   const rug = (x0, z0, x1, z1, base, tint) => { box(x0, 0, z0, x1, 0.015, z1, 'wool', base, no); s.face([x0, F + 0.02, z1], [x1, F + 0.02, z1], [x1, F + 0.02, z0], [x0, F + 0.02, z0], 'rug', tint, { uv: [[0, 0], [1.4, 0], [1.4, 1], [0, 1]], cell: 0.2 }); };
   const chair = (x, z, w, d, col, seat, turn = 'n') => { k.legs(x, z, x + w, z + d, 0, 0.44, 0.04, col); puff(x - 0.01, 0.42, z - 0.01, x + w + 0.01, 0.51, z + d + 0.01, 'wool', seat, 6); const b = { n: [x, z, x + w, z + 0.04], s: [x, z + d - 0.04, x + w, z + d], e: [x + w - 0.04, z, x + w, z + d] }[turn]; box(b[0], 0.5, b[1], b[2], 0.98, b[3], 'timber', col, no); };
-  return { ...k, paint, boards, curtain, books, caseN, caseW, wainscot, rug, chair };
+  return { ...k, paint, boards, books, caseN, caseW, wainscot, rug, chair };
 }
 
 // Small things from her sheet: the tall black boots and the hoodie with the crimson lining.

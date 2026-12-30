@@ -62,6 +62,8 @@ namespace Wonderland {
     static readonly Dictionary<string, string> Types = new Dictionary<string, string> {
       ["html"] = "text/html; charset=utf-8", ["js"] = "text/javascript; charset=utf-8", ["css"] = "text/css; charset=utf-8", ["json"] = "application/json",
       ["wasm"] = "application/wasm", ["bin"] = "application/octet-stream", ["webp"] = "image/webp", ["png"] = "image/png", ["jpg"] = "image/jpeg", ["svg"] = "image/svg+xml", ["mp3"] = "audio/mpeg", ["txt"] = "text/plain; charset=utf-8" };
+    // What YouTube's player on the television needs (src/game/tube.js): itself, its videos and pictures, and its advertisements.
+    static readonly Regex Tube = new Regex(@"(^|\.)(youtube\.com|youtube-nocookie\.com|googlevideo\.com|ytimg\.com|ggpht\.com|googleusercontent\.com|gstatic\.com|google\.com|googleapis\.com|doubleclick\.net|googlesyndication\.com)$");
     readonly ZipArchive files = new ZipArchive(Program.Inside("house.zip"));
     volatile string latest;      // the newest version there is, once GitHub has answered
     CoreWebView2Environment env; Task<CoreWebView2Environment> coming;
@@ -95,6 +97,7 @@ namespace Wonderland {
 
     CoreWebView2WebResourceResponse Answer(CoreWebView2Environment env, Uri u) {
       if (u.Scheme == "blob" || u.Scheme == "data") return null;      // made by the page itself
+      if (Tube.IsMatch(u.Host) && u.Scheme == "https") return null;      // from the internet
       if (u.Host != Host) return env.CreateWebResourceResponse(null, 403, "Forbidden", "");
       var path = Uri.UnescapeDataString(u.AbsolutePath).TrimStart('/'); if (path == "") path = "index.html";
       if (path == "app/version.json") return env.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(Versions())), 200, "OK", "Content-Type: application/json\r\nCache-Control: no-store");
@@ -106,7 +109,7 @@ namespace Wonderland {
     }
   }
 
-  // The window of the house. The page is answered from inside the exe and can't reach the internet. Only the question for a newer version goes out.
+  // The window of the house. The page is answered from inside the exe and reaches only YouTube's player on the internet. The question for a newer version goes out besides.
   class House : Form {
     readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(0x1d, 0x27, 0x36) };
     readonly Shell shell;
