@@ -2,6 +2,8 @@
 // Everything that can be used.
 import tv from './tv.js';
 import fridge from './fridge.js';
+import cupboard from './cupboard.js';
+import stove from './stove.js';
 import closet from './closet.js';
 import bath from './bath.js';
 import lamp from './lamp.js';
@@ -11,4 +13,4 @@ import fire from './fire.js';
 import candle from './candle.js';
 import record from './record.js';
 
-export const THINGS = [tv, fridge, closet, bath, basin, toilet, lamp, fire, candle, record];
+export const THINGS = [tv, fridge, stove, cupboard, closet, bath, basin, toilet, lamp, fire, candle, record];

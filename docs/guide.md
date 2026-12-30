@@ -97,7 +97,7 @@ flowchart LR
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子大部分沒有貼圖檔。只有地板和桌子這類木頭用實拍的木紋，圖在 `src/wood/`，由 `src/materials.js` 的 `PHOTO` 決定；圖只管紋路，顏色仍然由屋子決定。載入不到圖，就用算式畫的。
 - `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
-- `src/kitchen/` 是廚房。`src/festive/` 是大家共用的房間平時和聖誕的樣子。
+- `src/kitchen/` 是廚房。櫃子、抽屜和裏面的東西在 `cupboards.js`，怎樣開關在 `opening.js`，爐火和水壺在 `stove.js`。`src/festive/` 是大家共用的房間平時和聖誕的樣子。
 
 `layout.js` 和 `house.js` 寫的是**聖誕**的樣子。**平時**的深胡桃木寫在 `src/festive/everyday.js`：`WOOD` 和 `KITCHEN` 左邊是聖誕的顏色，右邊是平時的；`instead` 說哪件家具換成什麼。各人的房間和遊戲室不受影響。加一張新沙發到 `layout.js`，平時會自動換成釘扣沙發。
 
@@ -121,7 +121,7 @@ flowchart LR
 
 `src/hearth/hearth.js` 是壁爐的火：點火、滅火、加柴，柴慢慢燒成炭。火光烘焙時是單獨的一份，所以只要調大調小，不用重算。
 
-`src/moving.js` 讓屋子的零件會動（馬桶蓋、水龍頭把手、塞子）。在形狀檔裏用 `s.moving(名字, 轉軸, () => { … })` 包起來畫，之後 `moving.go(名字, { turn: [x, y, z] }, 秒)` 就會轉。它的光和屋子一起算好。
+`src/moving.js` 讓屋子的零件會動（馬桶蓋、水龍頭把手、塞子）。在形狀檔裏用 `s.moving(名字, 轉軸, () => { … })` 包起來畫，之後 `moving.go(名字, { turn: [x, y, z] }, 秒)` 就會轉。它的光和屋子一起算好。沒有動的零件和屋子一起畫，不多花電腦力氣。
 
 `src/layers.js` 防止**閃爍**。兩個面貼在同一個平面上時（欄杆上的雪、地板上的地毯），顯示卡分不出誰在前面，畫面就會閃。`tools/layers.mjs` 會找出全屋所有這種地方，決定誰在上面，每一層畫的時候往外 1 毫米。東西沒有真的移動，所以燈光不用重算。改了形狀之後跑 `node tools/layers.mjs`（5 秒，`npm run bake` 也會跑）。想看有哪些地方，跑 `node tools/layers.mjs list`。誰贏由那個檔案的 `RANK` 決定，越後面越上面。
 
@@ -174,7 +174,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 錄音時請人念的句子在 `lines.js`。高低、快慢的範圍在 `voice.js` 的 `HIGH`、`FAST`。
   - 念得準要靠兩件事：把樣本說的話一起給模型，還有先換成簡體字。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
-- `src/things/` 是可以用的東西：電視、冰箱、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
+- `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -353,11 +353,11 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 ```js
 export default ({ fridge }) => {
   const { box: b } = fridge, near = ({ body, rest }) => !rest.seat && fridge.inReach(body) ? [{ it: 'fridge', at: [(b[0] + b[3]) / 2, 1, b[5]] }] : [];      // 現在用得到嗎
-  return { id: 'fridge', icon: 'fridge', near, text: () => fridge.open ? '關上冰箱' : '打開冰箱', use: () => fridge.toggle(), spots: who => near(who).map(({ it }) => ({ id: 'fridge', it, box: b })) };
+  return { id: 'fridge', icon: 'fridge', near, text: () => fridge.open ? '關上冰箱' : '打開冰箱', use: () => fridge.toggle(), hand: () => fridge.hand, stay: 0.5, sound: () => 'seal', spots: who => near(who).map(({ it }) => ({ id: 'fridge', it, box: b })) };
 };
 ```
 
-`near` 說手碰得到什麼、在哪裏（`at`），F 鍵靠它知道你面向哪一樣。括號裏的 `body` 和 `rest` 是正在用的那個人，不一定是你，這樣以後大家也能用。`text` 是按鈕上的字，`use` 是按了之後做什麼，`spots` 是滑鼠可以點的範圍。寫好後在 `src/things/all.js` 加一行，F 鍵、右下角的按鈕和滑鼠就都有了。
+`near` 說手碰得到什麼、在哪裏（`at`），F 鍵靠它知道你面向哪一樣。括號裏的 `body` 和 `rest` 是正在用的那個人，不一定是你，這樣以後大家也能用。`text` 是按鈕上的字，`use` 是按了之後做什麼，`spots` 是滑鼠可以點的範圍，`hand` 是手碰哪裏，`stay` 是手跟着門停幾秒，`sound` 是碰到時的聲音。寫好後在 `src/things/all.js` 加一行，F 鍵、右下角的按鈕和滑鼠就都有了。
 
 想要手先伸過去，再加兩行：`hand` 是手碰哪一點（世界座標，也可以給幾點，一點接一點），`sound` 是碰到時的聲音，名字在 `src/small-sounds.js` 和 `src/hearing/recorded.js`。`use` 會等手碰到才跑。走開或馬上用別的東西，會立刻做完。伸手的動作本身是 `src/life/acts.js` 的 `reach`，換成別的動作不用改任何一樣東西。`reset` 是「全部放回原位」時要做的事。
 
@@ -420,6 +420,10 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 沒人的水龍頭多久自己關 | `src/bath/taps.js` | `FORGOT` | |
 | 一爐柴燒幾分鐘、剩炭時多亮 | `src/hearth/hearth.js` | `BURN`、`LOG`、`EMBERS` | |
 | 火焰的大小和位置 | `src/draw.js` | `drawFire` 裏的清單 | |
+| 廚房的門和抽屜開關要幾秒 | `src/kitchen/opening.js` | `OPEN`、`SHUT` | |
+| 門開多大、抽屜拉出多長 | `src/kitchen/cupboards.js` | `SWING`、`OUT`、`DOWN` | 要 |
+| 櫃子和抽屜裏放什麼 | `src/kitchen/cupboards.js` | `INSIDE`、`UPPER` | 要 |
+| 水壺幾秒燒滾、多久響一次 | `src/kitchen/stove.js` | `BOIL`、`WHISTLE` | |
 | 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
 | 沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
 | 開關、倒茶、翻書這些錄音多大聲 | `src/hearing/recorded.js` | `level` | |

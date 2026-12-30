@@ -24,7 +24,7 @@ export function bodyOf(s) {
 const known = new WeakMap();
 function bundles(g) {
   let list = known.get(g); if (list) return list; list = []; known.set(g, list);
-  const p = g.attributes.position, idx = g.index?.array, n = idx?.length ?? p.count;
+  const p = g.attributes.position, idx = g.userData.whole ?? g.index?.array, n = idx?.length ?? p.count;
   for (let i = 0; i < n; i += SOME * 3) {
     const to = Math.min(n, i + SOME * 3), b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     for (let j = i; j < to; j++) { const v = idx ? idx[j] : j, q = [p.getX(v), p.getY(v), p.getZ(v)]; for (let k = 0; k < 3; k++) { if (q[k] < b[k]) b[k] = q[k]; if (q[k] > b[k + 3]) b[k + 3] = q[k]; } }

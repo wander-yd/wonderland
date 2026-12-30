@@ -15,6 +15,7 @@ export class Shapes {
   parts = [];                     // which vertices one simple shape is made of, for what you bump into (src/bumps.js): lists of { mat, from, to }, with the line of src/layout.js when it is not there every day
   moves = [];                     // what moves by itself: { id, hinge, parts: [{ mat, idx }] }. Its corners stay in the lists above and are lit with the rest; its triangles are drawn apart (src/moving.js)
   covers = [];                    // the blankets of beds, which somebody can get under (src/covers.js): { mat, from, to, corners: [first, last], box, bed }. bed: how high the mattress is
+  opens = [];                     // what can be opened in the kitchen (src/kitchen/cupboards.js)
   seed = 7;
   rnd() { return (this.seed = (this.seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
