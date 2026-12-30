@@ -38,7 +38,7 @@ export function createLeaves({ scene, leafy, water, picture }) {
     group, falling, floating, kicked, detail(k) { falling.geometry.instanceCount = Math.round(FALLING * k); }, dress(name) { group.visible = name !== 'winter'; },
     step(lens, people, soft) {
       if (!group.visible) return; if ((look -= 1) < 0) { look = 30; const e = lens.position; leafy.map(t => [Math.hypot(t.x - e.x, t.z - e.z), t]).sort((a, b) => a[0] - b[0]).slice(0, NEAR).forEach(([, t], i) => from.value[i].set(t.x, t.y - 0.12, t.z, t.h)); }
-      let on = false; for (const b of people) { const feet = b.motion?.feet; if (!feet) continue; let up = was.get(b.motion); if (!up) was.set(b.motion, up = {}); for (const s in feet) { const F = feet[s], left = F.air && up[s] === false; up[s] = F.air; if (left && (b.speed ?? 1) > 0.8 && soft(F.p.x, F.p.z)) { ev.value[next].set(F.p.x, F.p.y, F.p.z, outside.time.value); go.value[next].set(Math.sin(b.group.rotation.y), Math.cos(b.group.rotation.y), Math.min(1, (b.speed ?? 1) / 4), 0); next = (next + 1) % KICKS; } } }
+      let on = false; for (const b of people) { const feet = b.motion?.feet; if (!feet) continue; let up = was.get(b.motion); if (!up) was.set(b.motion, up = {}); for (const s in feet) { const F = feet[s], left = (F.trod ?? 0) !== (up[s] ?? F.trod ?? 0); up[s] = F.trod ?? 0; if (left && (b.speed ?? 1) > 0.8 && soft(F.p.x, F.p.z)) { ev.value[next].set(F.p.x, F.p.y, F.p.z, outside.time.value); go.value[next].set(Math.sin(b.group.rotation.y), Math.cos(b.group.rotation.y), Math.min(1, (b.speed ?? 1) / 4), 0); next = (next + 1) % KICKS; } } }
       kicked.visible = ev.value.some(e => outside.time.value - e.w < 3);
     },
   };
