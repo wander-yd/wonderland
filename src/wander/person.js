@@ -16,6 +16,8 @@ export default {
   habits: { lively: 45, look: 60, think: 75, read: 35, drink: 30, stretch: 20, yawn: 15, hair: 5, sway: 5, stroll: 75, window: 55, fire: 25, social: 15, games: 40, room: 60, greet: 40, follow: 10 },
   // 可以改：對話時一開始的前綴，打在一句話前面就是這位在說。玩家在選單改過的優先。
   says: ['w:', 'wander:'],
+  // 可以改：念出對話時的聲音（src/voice/voices.js 的名單）、高低 high 和快慢 fast，1 是原本的樣子。
+  speaks: { voice: 'gentle' },
   measures,
   make: (ground, calm, o) => import('./wander.js').then(m => m.createWander(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),

@@ -53,6 +53,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
 | `src/desk/` | 桌面上的 Daisy，只有 Windows 程式有 |
 | `src/talk/` | 對話：前綴決定誰在說、頭上的泡泡、說過的話 |
+| `src/voice/` | 把對話念出來：下載模型、每個人的聲音、錄自己的聲音 |
 | `src/guest/` | 玩家上傳自己的模型 |
 | `src/finish/` | 頭髮、皮膚、布料的質感 |
 | `src/words.js` `src/words/` | 介面文字和翻譯 |
@@ -60,7 +61,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `sounds/` | 聲音和音樂，以及它們的來源 |
 | `tests/` `tools/` | 測試；產生燈光、預覽圖等的小工具 |
 | `apps/` | 把同一間屋子包成 Android 和 Windows 程式 |
-| `vendor/` | 別人寫的程式庫（three.js、three-vrm），不要改 |
+| `vendor/` | 別人寫的程式庫（three.js、three-vrm、onnxruntime-web），不要改 |
 
 ## 授權
 
@@ -105,6 +106,7 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
 - `src/prompts.js` keeps the buttons in the corner small (`#acts`): one or two words for a few seconds (`NAMED`), then only the key, or on touch the picture. Give a new one a short word and an icon.
 - `src/guide.js` is the guide: one line for each control, with the keys and the touch drawing. The same lines show over the picture with `?`.
 - `src/talk/` is the conversation (Enter, or the button at the top): you write every line, and a tag in front picks who says it, as in Tupperbox and PluralKit. Nobody ever says anything by themselves. `tags.js` reads the tags (text only, no page), `talk.js` keeps the tags, who speaks next and the last 1000 lines (`MOST`), in this browser only; `box.js` is where you write, `bubbles.js` what floats over the heads (the numbers for how long are at its top), `page.js` joins them to the house and has the page 角色 > 對話. The tags somebody starts with are `says` in their `person.js`. A line from code: `wonderland.talking.talk.say('w:你好')`. Checks: `node tests/talk.mjs` and `node tools/talk.cjs [folder]`.
+- `src/voice/` reads the lines aloud (選單 > 角色 > 念出對話), off until switched on. `reader.js` runs MOSS-TTS-Nano in a worker, `files.js` says where its 205 MB come from and keeps them in Cache Storage, `voice.js` is the queue with everybody's voice, pitch and speed, `voices.js` the voices that come with the house and those recorded here, `page.js` the menu page. Long lines are cut into pieces, so that the first is heard while the next is made. Nothing typed or recorded leaves the browser. The model gets the sample together with its words and simplified characters; without either it misreads far more. After three quiet minutes it is shut down to give the memory back. More than one processor thread needs the two headers in `vercel.json`; without them it works with one and is about half as fast. With those headers, whatever comes from another site has to allow it (CORS or CORP). The apps refuse every other address, so it does not work there yet. Check it with `node tools/voice.cjs`.
 - `src/photo.js` hides everything but the picture (H, or the camera button), `src/bright.js` is the brightness on the 畫面 page: it darkens or lightens the finished picture, so characters and house stay in step.
 - `src/odd.js` is the "something is odd here" button (B, or the flag; the flag shows by itself only on a copy on your own computer, elsewhere it is switched on under 設定 > 一般). It saves one picture, and the grey cells along its lower edge hold what is needed to stand there again: camera, clothes, looks, rooms, lamps, sky and every joint of whoever is close by. Nothing is sent, and what was said, poses and motions stay out (`PRIVATE`). The picture may be made smaller or saved anew, but not cut.
   - `node tools/replay.cjs <picture> [folder]` sets it up again and lays old and new side by side; `--root=<worktree>` does it with another version, `--keep=2` lets the house go on for 2 seconds. Not in it: things held in the hand, Lumo's gills, eyelids and expressions, water, uploaded models. `node tools/odd.cjs` tries the whole way in the real house.

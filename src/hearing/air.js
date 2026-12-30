@@ -3,12 +3,12 @@
 //
 //   const air = createAir(ctx, out, ways)
 //   air.ears([x, y, z], yaw)                     where you are; call it before the others
-//   air.voice(reach)                              something that goes on: { in, set(at, loud) }. in: connect a source to it. at: null for what comes from everywhere
+//   air.voice(reach)                              something that goes on: { in, set(at, loud, soon), end() }. in: connect a source to it. at: null for what comes from everywhere. soon: at once instead of slowly
 //   air.shot(buffer, at, loud, { from, long, rate, tone, reach })     something short. at: null for what is right here, such as your own feet
 //   air.detail(level)                             'low' does without the echo
 import { ECHOES, echoOf } from './ways.js';
 
-const EASE = 0.3;
+const SLOW = 0.3;
 // The echo of a room: noise that dies away, a little duller all the time.
 function ring(ctx, seconds) {
   const n = Math.ceil(seconds * ctx.sampleRate), b = ctx.createBuffer(2, n, ctx.sampleRate);
@@ -33,9 +33,9 @@ export function createAir(ctx, out, ways) {
     },
     heard: (at, reach) => ways.heard(ear, at, reach),
     voice(reach) {
-      const { tone, gain, pan } = chain(); gain.gain.value = 0;
-      return { in: tone, gain: gain.gain, set(at, loud) {
-        const h = !loud ? null : at ? ways.heard(ear, at, reach) : HERE, now = ctx.currentTime; gain.gain.setTargetAtTime(h ? Math.min(3, h.gain * loud) : 0, now, EASE); if (!h) return;
+      const { tone, gain, pan, end } = chain(); gain.gain.value = 0;
+      return { in: tone, gain: gain.gain, end, set(at, loud, soon) {
+        const h = !loud ? null : at ? ways.heard(ear, at, reach) : HERE, now = ctx.currentTime, EASE = soon ? 0.005 : SLOW; gain.gain.setTargetAtTime(h ? Math.min(3, h.gain * loud) : 0, now, EASE); if (!h) return;
         tone.frequency.setTargetAtTime(highest(h.tone), now, EASE); pan?.pan.setTargetAtTime(h.from ? side(h.from) : 0, now, EASE);
       } };
     },
