@@ -5,6 +5,7 @@
 //
 // Only what differs from the character's own is kept, one record for each of them: 'wonderland:look:<id>'. What this version does not know is ignored when read.
 import { person } from '../people/all.js';
+import { origin } from './made.js';
 import { readData, write } from '../kept.js';
 import { clamp } from '../maths.js';
 
@@ -32,9 +33,9 @@ const FITS = { ...HAIR_FIT, ...FACE_FIT };
 export const SKINS = [['', '原本的'], ['#fdeee2', '白皙'], ['#f3dccb', '淺'], ['#e6c2a6', '暖米'], ['#cfa07c', '小麥'], ['#ab897b', '淺褐'], ['#8d5f45', '褐'], ['#6a4433', '深褐'], ['#4a2f26', '黝黑']];
 export const DYES = [['', '原本的'], ['#2b2a33', '黑'], ['#6b4a3a', '棕'], ['#c9a26a', '金'], ['#e9e6ee', '銀白'], ['#b8475a', '紅'], ['#d98aa8', '粉'], ['#7d6bb0', '紫'], ['#5b86bd', '藍'], ['#5f9a86', '綠']];
 
-// Leaves out what is not known, out of range or no change.
-export function tidy(who, look, { bases, heads }) {
-  const out = {}, own = person(who); if (!own || !look || typeof look !== 'object') return out;
+// Leaves out what is not known, out of range or no change. id: somebody who lives here, or a new person, who is measured against the one they are built on (made.js).
+export function tidy(id, look, { bases, heads }) {
+  const out = {}, who = origin(id), own = person(who); if (!own || !look || typeof look !== 'object') return out;
   if (bases.includes(look.base)) out.base = look.base;
   for (const k of ['hair', 'face', 'eyes', 'mouth']) if (heads[k].includes(look[k]) && look[k] !== (k === 'eyes' || k === 'mouth' ? out.face ?? who : who)) out[k] = look[k];
   for (const k of ['skin', 'dye', 'dye2']) if (/^#[0-9a-f]{6}$/i.test(look[k])) out[k] = look[k].toLowerCase();

@@ -1,0 +1,52 @@
+// 音樂：唱片機放的歌，還有很淡的背景音樂。
+// Music: the songs of the record player in the living room, heard from where it stands, and a faint score that comes from nowhere, with long silences between.
+// A song plays while it arrives (an <audio> element); it is never held in memory as a whole.
+//
+//   const music = createMusic({ song, chosen })       song: which one lies on it. chosen(id): told when another is put on
+//   music.on, music.song, music.play(id), music.stop(), music.toggle()
+//   music.plug(ctx, air)                               once there is sound
+//   music.step(dt, { music, score, on })               how loud both are, 0 to 1. on: whether anything may be heard now
+//   music.turn(dt, moving)                             the record goes round and the arm follows the groove
+import { RECORD, SWING } from './record-player.js';
+
+// 可以改：唱片的清單，照這個次序一首接一首放。加歌：檔案放進 sounds/music，這裏加一行，來源寫進 sounds/credits.txt。
+export const SONGS = [
+  { id: 'ai-piano', zh: '輕輕的鋼琴' }, { id: 'ai-cello', zh: '大提琴和鋼琴' }, { id: 'ai-guitar', zh: '木吉他' },
+  { id: 'bach', zh: '巴哈，詠嘆調' }, { id: 'guitar-1', zh: '吉他一' }, { id: 'guitar-2', zh: '吉他二' },
+  { id: 'lac', zh: 'Barque sur le lac', own: true }, { id: 'coin', zh: 'Un coin loin du monde', own: true }, { id: 'dave', zh: 'The town where Dave lived', own: true },
+  { id: 'lofi-chill', zh: 'Chill Lofi', own: true }, { id: 'lofi-moody', zh: 'Moody Lofi', own: true }, { id: 'lofi', zh: 'Lofi', own: true },
+];
+// 可以改：SHORT 是短歌至少重複放到幾秒才換下一首；REST 是背景音樂每次之間安靜幾秒，[最短, 最長]；FAINT 是背景音樂最大聲時有多大聲。
+const SHORT = 150, REST = [70, 160], FAINT = 0.35, LOUD = 2.2, REACH = 3.2, ROUND = 33.3 / 60 * Math.PI * 2;
+
+export function createMusic({ song = SONGS[0].id, chosen = () => {} } = {}) {
+  let air = null, ctx = null, on = false, now = SONGS.some(s => s.id === song) ? song : SONGS[0].id, disc = null, score = null, been = 0, rest = 25, angle = 0, speed = 0, swing = 0, failed = null, may = true;
+  const file = id => new URL(`../../sounds/music/${id}.mp3`, import.meta.url).href;
+  function deck(reach, ended) {
+    const el = new Audio(), voice = air.voice(reach); el.preload = 'none'; ctx.createMediaElementSource(el).connect(voice.in); el.addEventListener('ended', ended); return { el, voice };
+  }
+  // A page that was opened by a touch may play; if a song does not come, the record stands still again.
+  const start = (d, id, none) => { const src = file(id); if (d.el.src !== src) d.el.src = src; d.el.currentTime = 0; d.el.play().catch(e => { if (e.name !== 'AbortError') { failed = id; console.warn('A song did not play.', id, e); none(); } }); };
+  function ended() { const again = (been += disc.el.duration || SHORT) < SHORT; if (!again) { been = 0; const i = SONGS.findIndex(s => s.id === now); now = SONGS[(i + 1) % SONGS.length].id; chosen(now); } start(disc, now, music.stop); }
+  const music = {
+    get on() { return on; }, get song() { return now; }, get failed() { return failed; },
+    play(id = now) { if (id !== now) { now = id; chosen(id); } on = true; been = 0; failed = null; if (!air) return; disc ??= deck(REACH, ended); if (may) start(disc, now, music.stop); },
+    stop() { on = false; disc?.el.pause(); }, toggle() { on ? music.stop() : music.play(); },
+    plug(c, a) { ctx = c; air = a; if (on) music.play(); },
+    // Paused as well as silent when nothing may be heard: a hidden page, or the sound switched off.
+    hush(quiet) { if (may === !quiet) return; may = !quiet; for (const d of [disc, score]) if (d) { if (quiet) d.el.pause(); else if (d === disc ? on : d.el.currentTime > 0 && !d.el.ended) { if (!d.el.src) start(d, now, music.stop); else d.el.play().catch(() => {}); } } if (!quiet && on && !disc && air) music.play(); },
+    step(dt, { music: loud, score: faint }) {
+      if (!air) return; disc?.voice.set(RECORD.at, on ? loud * LOUD : 0);
+      // The score waits while a record plays, and between two times.
+      const wanted = faint > 0 && !on && may; if (score) score.voice.set(null, wanted ? faint * FAINT : 0);
+      if (!wanted || score && !score.el.paused) return; if ((rest -= dt) > 0) return;
+      score ??= deck(1, () => {}); rest = REST[0] + (REST[1] - REST[0]) * Math.random(); start(score, 'score', () => {});
+    },
+    turn(dt, moving) {
+      speed += ((on ? ROUND : 0) - speed) * (1 - Math.exp(-dt * 2.5)); const long = disc?.el.duration, k = on ? SWING[0] + (SWING[1] - SWING[0]) * (long ? disc.el.currentTime / long : 0) : 0, to = k - swing;
+      if (speed < 0.01 && Math.abs(to) < 0.001) return; swing += to * (1 - Math.exp(-dt * 3)); angle = (angle - speed * dt) % (Math.PI * 2); moving.get('record').turn(0, angle, 0); moving.get('arm').turn(0, -swing, 0);
+    },
+    state: () => ({ on, song: now, at: disc?.el.currentTime ?? 0, loud: disc?.voice.gain.value ?? 0, score: score && !score.el.paused ? score.voice.gain.value : 0 }),
+  };
+  return music;
+}
