@@ -68,7 +68,7 @@ export function createShovel({ field, site, light, material, you, puff, heard = 
     if (q.way === 'heap') { const a = Math.random() * 6.283, r = LOOSE * Math.sqrt(Math.random()), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, spot = field.inside(X, Z) && !taken([X, 0, Z]) ? [X, Z] : [x, z]; any = field.heap(...spot); if (!any) once('high', '已經堆到最高了，換旁邊一點', '已經堆到最高了，換旁邊一點'); const p = ground(...spot); puff.burst(p, 0.10); heard('splat', p); }
     else if (q.way === 'pat') { any = field.pat(x, y, z); heard('pat', q.to.at); }
     else { any = field.dig(x, y, z, q.to.within, q.to.r); puff.burst(q.to.at, 0.07, q.to.d.map(v => v * 9)); heard('crunch', q.to.at); }
-    if (any) { site.step(0); aside(); } return any;
+    if (any) { site.step(0); if (q.way === 'heap') aside(); } return any;
   }
   // Whoever the heap has grown up to steps back.
   function aside() { for (const p of [player, ...[...others()].map(q => q.body)]) { const f = p?.flight; if (f && field.value(p.x, f.alt, p.z) > -1.6) f.alt = Math.max(f.alt, field.top(p.x, p.z) + 0.35); } for (const p of [player, ...[...others()].map(q => q.rest?.seat ? null : q.body)]) if (p?.solid && !p.flight && p.solid(p.x, p.z, p.y)) stepAside(p); }
