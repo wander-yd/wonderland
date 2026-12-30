@@ -124,11 +124,16 @@ function sizesOf(rig, size) {
 // on: 'chin', or 'elbow' for the other elbow, for an arm that carries the other one.
 // clip.still: when (0 to 1) the clip is in the pose that counts as simply standing, if that isn't its beginning.
 // clip.hands: 'L', 'R' or 'both'. still(): whether they stand still. ease: seconds it takes to come and to go.
-export function createGesture(motion, clip, { pace = 1, ease = 0.4, still = () => false } = {}) {
+export function createGesture(motion, clip, { pace = 1, ease = clip.ease ?? 0.4, still = () => false } = {}) {
   const { rig, legs, arms, solve } = motion, { bones } = rig, back = new THREE.Matrix4(), c = fit(clip, rig), first = Object.fromEntries(NAMES.map(n => [n, Q()])), from = V(), along = V(); c.at(clip.still ?? 0); for (const n of NAMES) first[n].copy(c.now.W[n]).invert(); from.copy(c.now.hips);
   const busy = n => /^(shoulder|upperArm|lowerArm|hand)/.test(n) && (clip.hands === 'both' || clip.hands === n.at(-1)), W = {}, live = {}, a = Q(), inv = Q(), own = Q(), UPPER = NAMES.filter(n => !/Leg|foot|toe/.test(n) && n !== 'hips');
   const size = clip.aim && sizesOf(rig, motion.size);
   let t = 0, w = 0, stand = 0, leaving = false, share = 0;
+  // From how the arm hangs to where the clip has it, always round the same side: the short way flips over when the two are half a turn apart, from hanging down to stretched up.
+  const side = {}, blend = (out, from, to, k, n) => {
+    let d = from.dot(to); side[n] ??= d < 0 ? -1 : 1; if (d * side[n] < -0.5) side[n] *= -1; const s = side[n], half = Math.acos(clamp(d * s, -1, 1)), sin = Math.sin(half); if (sin < 1e-4) return out.copy(from).slerp(to, k);
+    const a = Math.sin((1 - k) * half) / sin, b = s * Math.sin(k * half) / sin; return out.set(from.x * a + to.x * b, from.y * a + to.y * b, from.z * a + to.z * b, from.w * a + to.w * b).normalize();
+  };
   // Fingertips to the chin, wrist to the other elbow. again: after guard.js has moved the arm out of chest and clothes: the elbow stays where it was put, the hand goes back to the face.
   function reach(again = false) {
     for (const l in clip.aim) {
@@ -146,7 +151,7 @@ export function createGesture(motion, clip, { pace = 1, ease = 0.4, still = () =
       live.hips = (live.hips ?? Q()).copy(bones.hips.quaternion); for (const n of UPPER) live[n] = (live[n] ?? Q()).copy(live[bones[n].parent.name]).multiply(bones[n].quaternion);
       const add = (n, k) => a.identity().slerp(own.copy(C[n]).multiply(first[n]), k);
       W.hips = (W.hips ?? Q()).copy(add('hips', s)).multiply(live.hips);
-      for (const n of UPPER) { W[n] ??= Q(); if (busy(n)) W[n].copy(live[n]).slerp(C[n], e); else W[n].copy(add(n, e)).multiply(live[n]); }
+      for (const n of UPPER) { W[n] ??= Q(); if (busy(n)) blend(W[n], live[n], C[n], e, n); else W[n].copy(add(n, e)).multiply(live[n]); }
       if (s > 0) {
         const old = Object.fromEntries(SIDES.map(l => { const up = bones['upperLeg' + l], lo = bones['lowerLeg' + l], q = live.hips.clone().multiply(up.quaternion), k = up.position.clone().applyQuaternion(live.hips).add(bones.hips.position), knee = legs[l].u.clone().applyQuaternion(q), q2 = q.clone().multiply(lo.quaternion), to = k.clone().add(knee).add(legs[l].l.clone().applyQuaternion(q2)); return [l, { to, foot: q2.multiply(bones['foot' + l].quaternion), knee: V(0, 0, 1).applyQuaternion(q) }]; }));
         const d = hips.clone().sub(from).multiplyScalar(s); d.y = Math.min(0, d.y); bones.hips.position.add(d); bones.hips.quaternion.copy(W.hips); inv.copy(W.hips).invert();
