@@ -44,6 +44,9 @@ function set(daisy, lotus = null, gone = 1e9) {
   if (L.abroad) life.take('lotus'); if (lotus !== null) { homes.lotus.roam(true); Object.assign(L.body, { x: 10.3, y: 0, z: 7.7, facing: sofa.facing }); L.abroad = true; Object.assign(L.rest, { seat: sofa, share: 1, up: false, from: { x: 10.3, y: 0, z: 7.7, facing: sofa.facing } }); sofa.taken = 'lotus'; }
   D.run = keeps(D, daisy); L.run = keeps(L, lotus); run(2); put(6.2, 11.3); for (const r of life.all) r.since = gone;
 }
+const came = r => r.abroad && r.side && far(r) < 2.1 && r.body.speed < 0.1;
+// From behind you, where the game's camera is: whoever has come to you is not hidden by your own back.
+const shown = what => { const at = { x: player.x - Math.sin(player.facing) * 3.35, z: player.z - Math.cos(player.facing) * 3.35 }, to = p => Math.atan2(p.x - at.x, p.z - at.z), aside = Math.abs(turn(to(D.body) - to(player))) * 57.3; assert(aside > 8 && aside < 40, `${what}: Daisy stands ${aside.toFixed(0)}° beside you in the picture`); return aside; };
 // So that it doesn't hang on chance who gets up: this one cares very much, the others hardly.
 let sure = null; { const { tell } = life.notice; life.notice.tell = (k, o) => { let n = tell(k, sure ? { ...o, cares: o.id === sure ? 4 : 0.4 } : o); while (sure === o.id && !n) n = tell(k, { ...o, cares: 4 }); return n; }; }
 for (const r of life.all) habits.choose(r.id, 'calm'); run(1); for (const id of ['daisy', 'lotus']) habits.choose(id, 'own'); const none = things();
@@ -67,13 +70,15 @@ for (const r of life.all) habits.choose(r.id, 'calm'); run(1); for (const id of 
 sure = 'daisy'; let steps = [];
 {
   set('read', 'drink'); way(8.05, 8.1); assert(run(14, () => D.abroad), 'Daisy does not get up'); assert.equal(things(), none + 1, 'the book does not lie on the sofa'); assert.notEqual(act(D).name, 'read');
-  assert(run(12, () => far(D) < 1.42), `does not come: ${far(D).toFixed(2)} m`); run(1); const to = Math.abs(turn(Math.atan2(player.x - D.body.x, player.z - D.body.z) - D.body.facing)); assert(far(D) > 1 && to < 0.4, `stands ${far(D).toFixed(2)} m away and turned ${to.toFixed(2)} from you`); run(3); assert(D.abroad && far(D) < 1.6, 'is gone again at once');
+  assert(run(12, () => came(D)), `does not come: ${far(D).toFixed(2)} m`); run(1); shown('walking in'); const to = Math.abs(turn(Math.atan2(player.x - D.body.x, player.z - D.body.z) - D.body.facing)); assert(far(D) > 1 && to < 0.4, `stands ${far(D).toFixed(2)} m away and turned ${to.toFixed(2)} from you`); run(3); assert(D.abroad && came(D), 'is gone again at once');
   way(6.2, 11.3); assert(run(30, () => !D.abroad && act(D).name === 'read'), `does not go on reading: ${D.state}`); run(1.5); assert.equal(things(), none, 'a book is left lying'); assert(!D.left?.book || D.side, 'has not taken it up'); assert(run(60, () => !D.side)); assert.equal(D.left, null); assert.equal(act(D).lay, null); console.log('Daisy lays the book down, comes, stands with you, and reads on when you have gone');
 }
+// Wherever you stop and whichever way you look, she stands where you see her: not hidden by your own back, and not behind you, before the camera.
+for (const [x, z, facing] of [[8.1, 9.2, 2.6], [9.9, 8.6, 2.4], [8.1, 8.6, 0.3], [7.7, 10.3, 2.2]]) { set('', 'drink'); put(x, z, facing); assert(run(20, () => came(D)), `you at ${x}, ${z}: does not come, ${D.state}`); run(0.5); shown(`you at ${x}, ${z}`); }
 // You walk on through the room: she gives up and goes back. You sit down: she sits near you.
 {
   set('think', 'drink'); way(8.05, 8.1); assert(run(14, () => D.abroad)); way(7.6, 3.6); assert(run(40, () => !D.side && !D.abroad), 'runs after you for ever'); put(15, 3);
-  set('read', null); way(8.05, 8.1); assert(run(16, () => far(D) < 1.42 && D.abroad)); const s = seats.find(s => s.at[0] === 11.02 && s.at[1] === 8.45); way(10.25, 8.45); run(5, () => !path.length); rest.sit(s); assert(run(14, () => D.rest.seat && D.rest.share === 1), 'does not sit down with you'); assert(far(D) < 2.6, `sits ${far(D).toFixed(1)} m away`); run(6); assert(D.rest.seat, 'gets up at once'); rest.stand(); run(2); way(6.2, 11.3); assert(run(40, () => !D.abroad && act(D).name === 'read')); run(1.5); assert.equal(things(), none);
+  set('read', null); way(8.05, 8.1); assert(run(16, () => came(D))); const s = seats.find(s => s.at[0] === 11.02 && s.at[1] === 8.45); way(10.25, 8.45); run(5, () => !path.length); rest.sit(s); assert(run(14, () => D.rest.seat && D.rest.share === 1), 'does not sit down with you'); assert(far(D) < 2.6, `sits ${far(D).toFixed(1)} m away`); run(6); assert(D.rest.seat, 'gets up at once'); rest.stand(); run(2); way(6.2, 11.3); assert(run(40, () => !D.abroad && act(D).name === 'read')); run(1.5); assert.equal(things(), none);
 }
 // Whatever comes between: nothing stays behind, and nobody forgets their book for good. (That you become them meanwhile is in switch.mjs.)
 {

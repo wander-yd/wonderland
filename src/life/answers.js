@@ -18,8 +18,10 @@ import { clamp, mix, smooth, turn, D } from '../maths.js';
 
 // 可以改：SIGHT 是幾公尺內看得到你，SIDE 是最多看到旁邊幾度，HEARS 是背對你時幾公尺內聽得到腳步（蹲着走就聽不到），AWAY 是幾秒沒見到你才算你又進來。
 const SIGHT = 8, SIDE = 114 * D, HEARS = 3.2, AWAY = 20;
-// 可以改：NEXT 是走過來停在離你幾公尺，NEAR 是你坐下時幾公尺內有空位就坐過來，MEETS 是走到你面前時看着你幾秒，STAYS 是陪你站幾秒，SITS 是你坐下後陪你坐幾秒，NOW 是陪你時隔幾秒看你一次，HALF 是陪你站時身體轉開幾度，PATIENT 是最多走幾秒來找你，AGO 是回去後把書多看幾秒。
-const NEXT = 1.25, NEAR = 2.6, MEETS = 2, STAYS = [9, 18], SITS = [30, 70], NOW = [4, 8], HALF = 48 * D, PATIENT = 15, AGO = [15, 35];
+// 可以改：NEXT 是走過來停在離你幾公尺，那裏沒有空位就再遠一點，最多 LAST。ASIDE 是至少停在你正前方的旁邊幾公尺：正前方會被你自己的背影擋住。
+const NEXT = 1.25, LAST = 1.95, ASIDE = 0.7;
+// 可以改：NEAR 是你坐下時幾公尺內有空位就坐過來，MEETS 是走到你面前時看着你幾秒，STAYS 是陪你站幾秒，SITS 是你坐下後陪你坐幾秒，NOW 是陪你時隔幾秒看你一次，HALF 是陪你站時身體轉開幾度，PATIENT 是最多走幾秒來找你，AGO 是回去後把書多看幾秒。
+const NEAR = 2.6, MEETS = 2, STAYS = [9, 18], SITS = [30, 70], NOW = [4, 8], HALF = 48 * D, PATIENT = 15, AGO = [15, 35];
 // 可以改：DOWN 是把書放下、拿起來要幾秒，OVER 是手先抬高多少再落下（公尺），EDGE 是手抓在書的外側多遠。
 const DOWN = 0.8, OVER = 0.2, EDGE = 0.045;
 // What they go on with when they are back. The rest was only for a moment.
@@ -27,8 +29,8 @@ const ON = ['read', 'drink', 'think', 'look', 'warm', 'gaze', 'browse'];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), towards = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 
 // ways: { wait, walk, facing, up, back, sitOn }, scripts that take the resident first. of: { byId, here, acts, where, facingOf, seated, lies }, what there is to know about one of them.
-// taken(): you are busy with somebody already. gone(): you only look on, without a body. reachable(): you are somewhere they would come to. watching(seat): what is on the television there. freeSeats(test), sees(a, b), eyesOf(): as in life.js.
-export function createAnswers({ world, player, rest, cast, habits, random, attention, all, ways: { wait, walk, facing, up, back, sitOn }, of: { byId, here, acts, where, facingOf, seated, lies }, taken, gone, reachable, watching, freeSeats, sees, eyesOf }) {
+// nav: finds the way and says where there is room. taken(): you are busy with somebody already. gone(): you only look on, without a body. reachable(): you are somewhere they would come to. watching(seat): what is on the television there. freeSeats(test), sees(a, b), eyesOf(): as in life.js.
+export function createAnswers({ world, nav, player, rest, cast, habits, random, attention, all, ways: { wait, walk, facing, up, back, sitOn }, of: { byId, here, acts, where, facingOf, seated, lies }, taken, gone, reachable, watching, freeSeats, sees, eyesOf }) {
   const laid = createLaid({ world, seats }), touch = createTouch(), some = ([a, b]) => mix(a, b, random());
   const facesYou = r => () => towards(where(r), player), by = (r, far) => flat(where(r), player) < far && Math.abs(where(r).y - player.y) < 1, looks = (r, key, secs, more) => attention.notice(r.id, { key, who: 'you', secs: some(secs), wait: 0, strength: Infinity, ...more });
   const forget = r => { laid.take(r.id); r.left = null; };
@@ -81,15 +83,28 @@ export function createAnswers({ world, player, rest, cast, habits, random, atten
   }
   // Whether you are together as it is: right in front of them, or both in seats near each other. Then nobody gets up.
   const close = r => by(r, NEXT + 0.15) || !!rest.seat && seated(r) && by(r, NEAR);
+  // Where they stop: before you and a little to the side, for straight ahead your own back would hide them, and behind you they would stand before the camera. Null: there is no such place.
+  const seen = p => { const d = flat(p, player), a = turn(towards(player, p) - player.facing); return d < LAST + 0.2 && Math.cos(a) > -0.2 && Math.abs(Math.sin(a)) * d > ASIDE - 0.08; };
+  function* placeBy(r) {
+    const all = [], w = where(r), { x, y, z, facing } = player; let best = null, least = Infinity;
+    for (let far = NEXT; far <= LAST + 0.01; far += (LAST - NEXT) / 3) for (let a = Math.asin(ASIDE / far); a < 1.6; a += 0.16) for (const s of [-1, 1]) {
+      const f = facing + s * a, p = { x: x + Math.sin(f) * far, y, z: z + Math.cos(f) * far, s, more: (far - NEXT) * 3 }; if (!nav.free(p.x, y, p.z) || world.people.some(o => o.on && o.id !== r.id && o.id !== 'you' && flat(o, p) < 0.6)) continue; p.near = flat(w, p) + p.more; all.push(p);
+    }
+    // The shortest way counts, not the straight line: a sofa may stand between. One way is looked for in each picture, so that none takes long.
+    all.sort((p, q) => p.near - q.near); const tries = [1, -1].flatMap(s => all.filter(p => p.s === s).slice(0, 3)).sort((p, q) => p.near - q.near);
+    for (const p of tries) { if (p.near > least - 0.2 || !sees([p.x, y + 1.45, p.z], eyesOf())) continue; const d = nav.far(r.body, p) + p.more; if (d < least - 0.2) { least = d; best = p; } yield; } return best;
+  }
   // All the way to you, wherever you walk meanwhile, or to a free seat near yours. Returns whether they got there.
   function* goesTo(r) {
-    const from = { x: player.x, z: player.z }, start = attention.time, there = () => close(r), lost = () => r.since > 1.5 || Math.abs(where(r).y - player.y) > 1 || flat(player, from) > 5 || attention.time - start > PATIENT; let looked = false;
-    while (!lost() && !there()) {
-      const seat = seatBy(); if (seat && (yield* sitOn(r, seat))) { r.state = 'comes'; return true; }
-      const to = { x: player.x, y: player.y, z: player.z }, stop = () => { if (!looked && by(r, 2.8)) { looked = true; looks(r, 'meets:you', [1.6, 2.6]); } return there() || lost() || flat(to, player) > 0.9 || !!seatBy(); };
-      r.state = 'comes'; if (!(yield* walk(r, to, { near: NEXT, pace: () => clamp(0.8 + flat(r.body, player) * 0.16, 1, 1.6), until: stop }))) break; yield;
+    const from = { x: player.x, z: player.z }, start = attention.time, lost = () => r.since > 1.5 || Math.abs(where(r).y - player.y) > 1 || flat(player, from) > 5 || attention.time - start > PATIENT; let looked = false, there = false;
+    while (!there && !lost()) {
+      const seat = seatBy(); if (seat && (yield* sitOn(r, seat))) { r.state = 'comes'; return true; } if (there = close(r) && (seated(r) || !!rest.seat || seen(where(r)))) break;
+      const { x, y, z, facing } = player, p = rest.seat ? null : yield* placeBy(r), moved = () => flat(player, { x, z }) > 0.9 || Math.abs(turn(player.facing - facing)) > 0.9 || !!seatBy();
+      if (!p && close(r)) { there = true; break; }
+      const stop = () => { if (!looked && by(r, 2.8)) { looked = true; looks(r, 'meets:you', [1.6, 2.6]); } return lost() || moved() || by(r, NEXT + 0.05) && (!p || seen(where(r))); };
+      r.state = 'comes'; if (!(yield* walk(r, p ?? { x, y, z }, { near: p ? 0.25 : NEXT, pace: () => clamp(0.8 + flat(r.body, player) * 0.16, 1, 1.6), until: stop }))) break; there = !moved() && !lost(); yield;
     }
-    r.state = 'comes'; if (there()) return true; if (!lost()) return false; looks(r, 'off:you', [1.4, 2.4]); yield* wait(r, some([1, 1.8])); return false;
+    r.state = 'comes'; if (there) return true; if (!lost()) return false; looks(r, 'off:you', [1.4, 2.4]); yield* wait(r, some([1, 1.8])); return false;
   }
   // The free seat closest to you once you have sat down, if there is one to sit together on.
   const seatBy = () => { const far = s => Math.hypot(s.at[0] - player.x, s.at[1] - player.z); return rest.seat && rest.share === 1 ? freeSeats(s => Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && far(s) < NEAR).sort((a, b) => far(a) - far(b))[0] : null; };
