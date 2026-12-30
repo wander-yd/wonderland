@@ -35,6 +35,7 @@ export function resized(under, seat, k) {
 // shape: { at, back(bone, share), skull, top, seatThick, backThick }: where the joints stand, how thick they are behind these with their clothes on, the back and the top of the head over its joint. size: how many times as big they are drawn: for small models the bed is long and high, so they may move further.
 export function rest(under, seat, { at, back, skull, top, seatThick, backThick, size: drawn = 1 }) {
   const size = Math.min(1, drawn), lie = seat.pose === 'lie', flat = !lie && seat.lean > 60, far = lie || flat ? FAR : { up: -0.24, down: 0.12 }, height = u => { const i = clamp((u - FROM) / STEP, 0, LONG - 1.001), n = Math.floor(i); return mix(under[n], under[n + 1], i - n); };
+  const bed = lie ? [...under.slice(Math.round((0.5 - FROM) / STEP), Math.round((0.95 - FROM) / STEP))].sort((a, b) => a - b)[7] : undefined;      // how high the mattress is where the legs lie
   const cushion = !lie ? null : under.pillow === undefined ? pillowOf(under, seat) : under.pillow;
   // How far a point is from what is drawn; less than nothing inside it.
   const away = (u, y) => {
@@ -67,7 +68,7 @@ export function rest(under, seat, { at, back, skull, top, seatThick, backThick, 
       if (n + h + tilt < NECK[0] || n + h + tilt > NECK[1] && tilt > 0) return;
       const { head } = of(lean, tilt), gaps = head.map(([u, h]) => away(hips + u, y + h)), gap = Math.min(gaps[0], gaps[1], gaps[2]), now = cost + Math.abs(tilt) / (lie || flat ? 140 : 70) + (gap < -HEAD ? 12 * (-HEAD - gap) : (lie || flat ? 7 : 4) * Math.min(lie || flat ? 0.3 : 0.12, gap + HEAD)) + 12 * Math.max(0, -gaps[3] - 0.01);
       const u = hips + head[1][0], pillow = cushion ? clamp(1 - Math.max(cushion[0] - u, u - cushion[1] + 0.03) * size / 0.1, 0, 1) : lie ? clamp((height(u) - height(hips + deep)) / 0.05, 0, 1) : 1, all = now + (cushion ? 0.9 : 0.35) * (1 - pillow);
-      if (all < well) { well = all; first = tilt; } if (all < least) { least = all; best = { along: s, up: y - low, lean: lean - own, tilt, gap, pillow }; }
+      if (all < well) { well = all; first = tilt; } if (all < least) { least = all; best = { along: s, up: y - low, lean: lean - own, tilt, gap, pillow, bed }; }
     };
     for (const tilt of tilts) attempt(tilt); if (first !== null && well < least + 0.12) { const t = first; for (const d of [-6, -4, -2, 2, 4, 6]) attempt(t + d); }      // roughly, then finely where it is good
   }
@@ -88,6 +89,6 @@ export function createFit(motion, more = () => ({ back: motion.guard.skull.back,
       }
     }
     if (!fit) return seat; const flat = seat.roll === undefined ? 1 : Math.max(0, Math.cos(seat.roll)), along = seat.roll === undefined ? fit.along : 0;      // whoever rolls about stays where they are, only the head goes down
-    return { ...seat, x: seat.x + Math.sin(seat.facing) * along, z: seat.z + Math.cos(seat.facing) * along, h: seat.h + fit.up * flat, ...seat.lean !== undefined && { lean: seat.lean + fit.lean }, tilt: fit.tilt * flat, along: seat.along };
+    return { ...seat, x: seat.x + Math.sin(seat.facing) * along, z: seat.z + Math.cos(seat.facing) * along, h: seat.h + fit.up * flat, ...seat.lean !== undefined && { lean: seat.lean + fit.lean }, tilt: fit.tilt * flat, along: seat.along, bed: fit.bed };
   };
 }

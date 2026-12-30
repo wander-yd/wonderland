@@ -71,8 +71,8 @@ export function createCovers({ scene, rooms }) {
   const stale = b => b.lit.of.some(([light, version, day], i) => { const a = meshOf(b, b.pieces[i].mat).geometry.attributes; return a.light !== light || light.version !== version || a.day !== day; });
 
   function take(b) {
-    const step = STEP[level] ?? STEP.high, hang = Math.max(...b.rows.map(r => r.top)) - b.low, rows = Math.ceil(b.reach / step) + 1, cols = 2 * Math.ceil((b.wide[1] - b.wide[0] + 2 * hang) / step / 2) + 1, count = rows + ROLL, n = count * cols;
-    b.step = step; b.count = count; b.small = ((rows - 1) * step - b.long + OPEN) / ((rows - 1) * step); b.cloth = createCloth({ rows, cols, step, wide: b.wide, low: b.low }); b.relief = createRelief(b.reach + 0.1, b.wide, b.bed);
+    const step = STEP[level] ?? STEP.high, hang = Math.max(...b.rows.map(r => r.top)) - b.low - 0.05, rows = Math.ceil(b.reach / step) + 1, cols = 2 * Math.ceil((b.wide[1] - b.wide[0] + 2 * hang) / step / 2) + 1, count = rows + ROLL, n = count * cols;
+    b.step = step; b.count = count; b.nor = new Float32Array(rows * cols * 3); b.laid = new Float32Array(n * 3); b.small = ((rows - 1) * step - b.long + OPEN) / ((rows - 1) * step); b.cloth = createCloth({ rows, cols, step, wide: b.wide, low: b.low }); b.relief = createRelief(b.reach + 0.1, b.wide, b.bed);
     b.lie(b.long);
     const geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [], mats = [], of = [];
     for (let r = 0; r < count; r++) {      // the pattern goes on where the old blanket had it, and a turned back sheet stays at the neck
@@ -88,16 +88,25 @@ export function createCovers({ scene, rooms }) {
   }
   function giveBack(b) { if (!b.mesh) return; original(b, true); scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh = b.cloth = b.relief = b.lit = b.reading = null; b.state = 'away'; b.open = 1; b.calm = false; for (const p of b.people) p.springs?.tuck?.(null); b.people = []; }
 
+  // Which way is out of the cloth as it has fallen: there the layers lie on each other.
+  function normals({ cloth: { at, rows, cols }, nor }) {
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const o = (r * cols + c) * 3, l = c ? o - 3 : o, g = c < cols - 1 ? o + 3 : o, d = r ? o - cols * 3 : o, e = r < rows - 1 ? o + cols * 3 : o, ax = at[e] - at[d], ay = at[e + 1] - at[d + 1], az = at[e + 2] - at[d + 2], bx = at[g] - at[l], by = at[g + 1] - at[l + 1], bz = at[g + 2] - at[l + 2];
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, n = Math.hypot(x, y, z); if (n < 1e-7) { nor[o] = nor[o + 1] = 0; nor[o + 2] = 1; } else { nor[o] = x / n; nor[o + 1] = y / n; nor[o + 2] = z / n; }
+    }
+    return nor;
+  }
+
   // Where the points of the cloth are drawn: as it has fallen, with everything beyond b.open of its length folded to and fro on top.
   function draw(b) {
-    const { cloth: { at, rows, cols }, count, mesh: { geometry: { attributes: A } }, lit: { grid, C } } = b, P = A.position.array, col = A.color.array, lay = b.laid ??= new Float32Array(count * cols * 3), S = lay.length === count * cols * 3 ? lay : (b.laid = new Float32Array(count * cols * 3));
-    const last = rows - 1, bend = Math.max(2, last * b.open), spots = [];
+    const { cloth: { at, rows, cols }, count, mesh: { geometry: { attributes: A } }, lit: { grid, C } } = b, P = A.position.array, col = A.color.array, S = b.laid;
+    const up3 = normals(b), last = rows - 1, bend = Math.max(2, last * b.open), spots = [];
     for (let r = 0; r < count; r++) {
       const s = Math.min(r, last), k = Math.min(Math.floor(s / bend), 8), t = s - k * bend, flip = k % 2 === 1, a = flip ? bend - t : t, i = Math.min(last - 1, Math.floor(a)), f = a - i, turn = r > last ? (r - last) / ROLL * Math.PI : 0, ahead = EDGE * Math.sin(turn) * (flip ? -1 : 1), down = EDGE * (1 - Math.cos(turn));
       const up = k + smooth(clamp((t - bend + 3) / 3, 0, 1)) * (s < last ? 0.5 : 0) + (k ? smooth(clamp(t / 3, 0, 1)) * 0.5 - 0.5 : 0), band = b.fold && s > last - (b.fold.to - b.fold.from) / b.step ? 0.4 : 0; spots.push([a, flip]);
       for (let c = 0; c < cols; c++) {
         const q = (i * cols + c) * 3, o = (r * cols + c) * 3; let w = at[q] + (at[q + 3 * cols] - at[q]) * f + ahead, u = at[q + 1] + (at[q + 3 * cols + 1] - at[q + 1]) * f, h = at[q + 2] + (at[q + 3 * cols + 2] - at[q + 2]) * f; const lift = (up + band) * LAYER;
-        const side = clamp((b.wide[0] + 0.03 - u) / 0.05, 0, 1) - clamp((u - b.wide[1] + 0.03) / 0.05, 0, 1), foot = clamp((0.03 - w) / 0.05, 0, 1); u -= side * lift; w -= foot * lift; h += lift * (1 - 0.5 * Math.max(Math.abs(side), foot)) - down;
+        if (lift) { w += up3[q] * lift; u += up3[q + 1] * lift; h += up3[q + 2] * lift; } h -= down;
         S[o] = w; S[o + 1] = u; S[o + 2] = h; b.place(w, u, h, P, o);
       }
     }
@@ -121,7 +130,7 @@ export function createCovers({ scene, rooms }) {
         let seen = o.visible; for (let p = o.parent; p && seen; p = p.parent) seen = p.visible || p === motion.rig.group || !p.parent; if (!seen) continue; const { position: { count: n }, skinIndex: I, skinWeight: W } = o.geometry.attributes, swings = I && o.skeleton.bones.map(q => loose.has(q));
         for (let i = 0; i < n; i += 2) {
           if (swings && [0, 1, 2, 3].some(j => W.getComponent(i, j) > 0.4 && swings[I.getComponent(i, j)])) continue;      // what swings is put away under the blanket
-          o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const h = v.y - b.y; if (h > b.bed - 0.1 && h < b.bed + 0.5) b.relief.put(b.foot - b.along(v.x, v.z), b.across(v.x, v.z), h);
+          o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const h = v.y - b.y; if (h > b.bed - 0.12 && h < b.bed + 0.5) b.relief.put(b.foot - b.along(v.x, v.z), b.across(v.x, v.z), h);
           if (--left <= 0) { left = READ; yield; }
         }
       } }
@@ -141,7 +150,7 @@ export function createCovers({ scene, rooms }) {
     if (b.state === 'opening') {
       if (close(b.small)) { tuck(b, null); b.people = []; if (!moving) { b.people = lying; if (!lying.length) { b.lie(b.long); b.state = 'closing'; } else { b.reading = read(b); b.state = 'reading'; } dirty = true; } }
     } else if (b.state === 'reading') {
-      if (b.reading.next().done) { b.high = b.relief.done(); b.rim = Math.min(...b.people.map(p => neckOf(b, p))) - BELOW; b.cloth.lay(b.rim, b.high, 0.04); b.small = clamp((b.reach - b.rim + OPEN) / b.reach, 0.05, 0.5); b.open = b.small; b.pose = poseOf(b); b.left = ROUNDS; b.state = 'covering'; dirty = true; }
+      if (b.reading.next().done) { b.high = b.relief.done(); b.rim = Math.min(...b.people.map(p => neckOf(b, p))) - BELOW; b.cloth.lay(b.rim, b.high, b.low - 0.04, b.relief.foot()); b.small = clamp((b.reach - b.rim + OPEN) / b.reach, 0.05, 0.5); b.open = b.small; b.pose = poseOf(b); b.left = ROUNDS; b.state = 'covering'; dirty = true; }
     } else if (b.state === 'covering') {
       if (b.left) { b.cloth.fall(b.high, b.left < 15 ? 0.5 : 0.9); b.left--; dirty = true; }
       if (ROUNDS - b.left >= FIRST) close(1);
