@@ -74,7 +74,7 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
     },
     // Where the hands meet. Called when both bodies stand where they are in this picture.
     join(r) {
-      const t = tie, figure = r.home()?.motion, me = mine(), lumo = you(); if (!t || t.r !== r || !figure) return; if (!t.on || !(me || lumo)) { unlink(); return; }
+      const t = tie, figure = r.home()?.motion, me = mine(), lumo = you(); if (!t || t.r !== r || !figure) return; if (!t.on || !(me || lumo) || me?.hold || figure.hold) { unlink(); return; }      // a pose set by hand has both arms
       const [x, z] = into(player, r.body.x - player.x, r.body.z - player.z); if (rest.seat) t.side = x >= 0 ? 1 : -1; const mySide = t.side > 0 ? 'L' : 'R', [ix] = into(r.body, player.x - r.body.x, player.z - r.body.z), itsSide = rest.seat ? ix >= 0 ? 'L' : 'R' : t.side > 0 ? 'R' : 'L', B = place(figure.rig, 'upperArm' + itsSide, r.body, V()), b = armOf(figure);
       if (!me) { const p = paw(lumo, t.side, player), d = p.distanceTo(B); lumo.move.paw = { side: mySide, to: B }; if (d > b * 1.05) { unlink(); return; } link(figure, { [itsSide]: spec(p, itsSide, r.body, figure, true) }); return; }
       const A = place(me.rig, 'upperArm' + mySide, player, V()), a = armOf(me), p = A.clone().add(B).multiplyScalar(0.5); if (Math.hypot(A.x - B.x, A.z - B.z) > (a + b) * 0.93) { unlink(); return; }
