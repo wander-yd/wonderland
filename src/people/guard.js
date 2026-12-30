@@ -7,14 +7,15 @@
 import * as THREE from 'three';
 import { clamp } from '../maths.js';
 export const WAYS = 16;
-const SLICES = 9, LOW = -0.2, HIGH = 1.2, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const TUBES = [['hips', 'spine'], ['spine', 'chest'], ['chest', 'neck'], ['upperLegL', 'lowerLegL'], ['lowerLegL', 'footL'], ['upperLegR', 'lowerLegR'], ['lowerLegR', 'footR']], ARM = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff)/, FREE = /^(neck|head|wing|tail|ext|hair|back|lock|wisp|bob|braid|ribbon|foot|toe)/;
+const PARTS = 5, SLICES = 9, LOW = -0.2, HIGH = 1.2, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const TUBES = [['hips', 'spine'], ['spine', 'chest'], ['chest', 'neck'], ['upperLegL', 'lowerLegL'], ['lowerLegL', 'footL'], ['upperLegR', 'lowerLegR'], ['lowerLegR', 'footR']], ARM = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff)/;
+export const FREE = /^(neck|head|wing|tail|ext|hair|back|lock|wisp|bob|braid|ribbon|foot|toe)/;
 const LINES = /^(ink|hem|underhem|halo|glow|wing)$/;                               // outlines and wings are not something to lean on
 
 // skins: the meshes that are worn now, modelled in a frame where joint n stands at at[n].
 export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
-  const tubes = TUBES.filter(([a, b]) => at[a] && at[b]).map(([name, next]) => { const axis = at[next].clone().sub(at[name]), long = axis.length(); return { name, bone: bones[name], axis: axis.normalize(), long, wide: new Float32Array((SLICES + 1) * WAYS), bent: name.startsWith('upperLeg') ? new Float32Array((SLICES + 1) * WAYS) : null, widest: 0, m: new THREE.Matrix4(), inv: new THREE.Matrix4() }; });
-  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, bell = { ...sleeve }, cover = { L: [0, 0], R: [0, 0] }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }; let ready = false, thick = false;
+  const tubes = TUBES.filter(([a, b]) => at[a] && at[b]).map(([name, next]) => { const axis = at[next].clone().sub(at[name]), long = axis.length(); return { name, bone: bones[name], axis: axis.normalize(), long, wide: new Float32Array((SLICES + 1) * WAYS), bent: name.startsWith('upperLeg') ? new Float32Array((SLICES + 1) * WAYS) : null, widest: 0, along: row => (row / SLICES * (HIGH - LOW) + LOW) * long, m: new THREE.Matrix4(), inv: new THREE.Matrix4() }; });
+  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, bell = { ...sleeve }, cover = { L: [0, 0], R: [0, 0] }, along = { L: [], R: [] }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }; let ready = false, thick = false;
   const parent = { spine: of.hips, chest: of.spine, upperLegL: of.hips, upperLegR: of.hips, lowerLegL: of.upperLegL, lowerLegR: of.upperLegR };
 
   // A wide skirt lies lower on a lap than it stands round a leg. So the thighs have a second shape, measured with every corner where it goes when both legs bend to sit.
@@ -24,14 +25,14 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   function note(t, W, v) { const k = v.dot(t.axis); v.addScaledVector(t.axis, -k); const row = ((k / t.long - LOW) / (HIGH - LOW)) * SLICES; if (row < 0 || row > SLICES) return; const way = Math.round((Math.atan2(v.x, v.z) / TAU + 1) * WAYS) % WAYS, r = v.length(); for (const n of [Math.floor(row), Math.ceil(row)]) { const q = n * WAYS + way; if (r > W[q]) W[q] = r; } }
 
   function measure(skins) {
-    for (const t of tubes) { t.wide.fill(0); t.bent?.fill(0); } const arms = { L: [], R: [] }, uppers = { L: [], R: [] }, elbows = { L: [], R: [] }, behind = []; let skirt = 0;
+    for (const t of tubes) { t.wide.fill(0); t.bent?.fill(0); } const arms = { L: [], R: [] }, uppers = { L: [], R: [] }, elbows = { L: [], R: [] }, behind = [], rings = { L: [], R: [] }; let skirt = 0;
     for (const mesh of skins) {
       if (!mesh.isSkinnedMesh || LINES.test(mesh.name) || mesh.material.side === THREE.BackSide || mesh.material.transparent) continue; const g = mesh.geometry, { position: p, skinIndex: j, skinWeight: s } = g.attributes, seen = new Uint8Array(p.count), names = mesh.skeleton.bones.map(b => b.name), home = mesh.skeleton.bones.map(b => {
         for (let o = b; o?.isBone; o = o.parent) { if (o === b && o.name === 'head') return 'skull'; if (ARM.test(o.name)) return /^(lowerArm|upperArm)[LR]$/.test(o.name) ? 'arm ' + o.name : null; if (FREE.test(o.name)) return null; if (of[o.name]) return o.name; } return null; });
       for (const i of g.index.array) {
         if (seen[i]) continue; seen[i] = 1; let b = 0; for (let c = 1; c < 4; c++) if (s.getComponent(i, c) > s.getComponent(i, b)) b = c; let name = home[j.getComponent(i, b)]; if (!name) continue; v.fromBufferAttribute(p, i);
         if (name === 'skull') { v.sub(at.head); if (v.y > 0.05 * size && v.y < 0.16 * size && Math.abs(v.x) < 0.06 * size && v.z < 0) behind.push(-v.z); continue; }
-        if (name.startsWith('arm')) { const l = name.at(-1), low = name[4] === 'l', a = at[name.slice(4)], e = w.copy(at[(low ? 'hand' : 'lowerArm') + l]).sub(a), long = e.length(), k = v.sub(a).dot(e.divideScalar(long)); if (k > 0 && k < long) { const r = v.addScaledVector(e, -k).length(); (low ? arms : uppers)[l].push(r); if (!low && k > 0.7 * long) elbows[l].push(r); } continue; }
+        if (name.startsWith('arm')) { const l = name.at(-1), low = name[4] === 'l', a = at[name.slice(4)], e = w.copy(at[(low ? 'hand' : 'lowerArm') + l]).sub(a), long = e.length(), k = v.sub(a).dot(e.divideScalar(long)); if (k > 0 && k < long) { const r = v.addScaledVector(e, -k).length(); (low ? arms : uppers)[l].push(r); if (low) (rings[l][Math.min(PARTS - 1, Math.floor(k / long * PARTS))] ??= []).push(r); if (!low && k > 0.7 * long) elbows[l].push(r); } continue; }
         if (/^(hips|spine)$/.test(name) && v.y < at.upperLegL.y - 0.08 * size) name = 'upperLeg' + (v.x > 0 ? 'L' : 'R');      // a skirt goes with the legs
         if (name.startsWith('upperLeg') && v.y < at['lowerLeg' + name.at(-1)].y) name = 'lowerLeg' + name.at(-1);
         // Where it would be on a lap, for the thigh of its side.
@@ -43,7 +44,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
     for (const t of tubes) for (const W of [t.wide, t.bent]) if (W) for (let n = 0; n <= SLICES; n++) { const row = W.subarray(n * WAYS, (n + 1) * WAYS), was = row.slice(); for (let i = 0; i < WAYS; i++) if (!was[i]) row[i] = Math.min(was[(i + 1) % WAYS] || was[(i + 2) % WAYS], was[(i + WAYS - 1) % WAYS] || was[(i + WAYS - 2) % WAYS]); }
     // A skirt with bones of its own lies flat over both thighs, close to them (src/lotus/longskirt.js, src/lotus/skirt.js).
     if (skirt) for (const l of 'LR') { const W = of['upperLeg' + l].bent; for (let n = 0; n <= SLICES; n++) { const high = W[n * WAYS]; if (high) for (let i = -4; i <= 4; i++) W[n * WAYS + (i + WAYS) % WAYS] = Math.min((high + skirt) / Math.max(0.01, Math.cos(i / WAYS * TAU)), 0.2 * size); } }
-    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); cover[l] = [[uppers[l], upper[l]], [arms[l], sleeve[l]]].map(([a, least]) => Math.max(least, Math.min(0.08 * size, a[Math.floor(a.length * 0.8)] ?? 0))); elbows[l].sort((a, b) => a - b); bell[l] = elbows[l][Math.floor(elbows[l].length * 0.9)] ?? upper[l]; }      // bell: how far a wide sleeve hangs from the elbow. cover: a thick sleeve as hair meets it, on its outside. Only with room: elsewhere, as in a crouch, arm and chest leave the hair no way out
+    const usual = l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.6)] ?? 0.035 * size; for (const l of 'LR') { sleeve[l] = Math.min(0.06 * size, usual(arms[l])); upper[l] = Math.min(0.09 * size, usual(uppers[l])); cover[l] = [[uppers[l], upper[l]], [arms[l], sleeve[l]]].map(([a, least]) => Math.max(least, Math.min(0.08 * size, a[Math.floor(a.length * 0.8)] ?? 0))); along[l] = Array.from({ length: PARTS }, (_, i) => { const a = (rings[l][i] ?? []).sort((a, b) => a - b); return clamp(a[Math.floor(a.length * 0.85)] ?? 0, sleeve[l] * 0.9, 0.085 * size); }); elbows[l].sort((a, b) => a - b); bell[l] = elbows[l][Math.floor(elbows[l].length * 0.9)] ?? upper[l]; }      // bell: how far a wide sleeve hangs from the elbow. cover: a thick sleeve as hair meets it, on its outside. Only with room: elsewhere, as in a crouch, arm and chest leave the hair no way out. along: how thick the sleeve is in each part of the forearm, from the elbow down, for one that lies on a lap
     for (const t of tubes) t.widest = Math.max(...t.wide, ...t.bent ?? []);
     // How much room they take in all, standing: half their width and half their depth. The arms count close to the body, since they give way.
     girth.side = at.upperArmL.x + 2 * upper.L; girth.deep = 0; for (const t of tubes) for (let i = 0; i < t.wide.length; i++) { const a = (i % WAYS) / WAYS * TAU, r = t.wide[i]; girth.side = Math.max(girth.side, Math.abs(at[t.name].x + r * Math.sin(a))); girth.deep = Math.max(girth.deep, Math.abs(at[t.name].z + r * Math.cos(a))); }
@@ -82,9 +83,10 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const arm = () => ({ hand: V(), elbow: V(), toHand: V(), toElbow: V(), lift: true }), state = { L: arm(), R: arm() }, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), hq = new THREE.Quaternion(), sm = new THREE.Matrix4(), um = new THREE.Matrix4(), lm = new THREE.Matrix4(), hm = new THREE.Matrix4(), S = V(), E = V(), H = V(), one = V(), E2 = V(), H2 = V(), p = V(), way = V(), best = V(), s3 = V();
   const turn = (bone, above, from, to) => { above.decompose(s3, q, w); q2.setFromUnitVectors(from.normalize(), to.normalize()).multiply(q).premultiply(q.invert()); bone.quaternion.premultiply(q2); bone.updateMatrix(); };
   // Once a frame, when everything else has had its say. Returns whether an arm was moved.
+  // laid(s): for a hand that lies on the lap already (palms.js), how far a point is from what is under it. That hand stays there, only the elbow gives way.
   // room: how much further than touching the arms keep off, in metres.
   // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing. on(s): whether that arm may be moved, not one whose hand somebody holds. Hair wants to know where they are in any case (hair).
-  function apply(dt, on = () => true, seated = false, near = null, room = 0) {
+  function apply(dt, on = () => true, seated = false, near = null, room = 0, laid = () => null) {
     thick = room > 0; if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
     if (near?.length) { const { position: g, rotation: r } = group; place.x = g.x; place.y = g.y; place.z = g.z; place.s = Math.sin(r.y); place.c = Math.cos(r.y); } else near = null;
     const ease = 1 - Math.exp(-dt * 16); let any = false;
@@ -93,16 +95,17 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
       sm.multiplyMatrices(of.chest.m, sh.matrix); um.multiplyMatrices(sm, up.matrix); lm.multiplyMatrices(um, lo.matrix); hm.multiplyMatrices(lm, ha.matrix); S.setFromMatrixPosition(um); E.setFromMatrixPosition(lm); H.setFromMatrixPosition(hm); one.copy(at['hand' + s]).sub(at['lowerArm' + s]).normalize().transformDirection(hm);
       const line3 = limbs[s]; line3[0].copy(S); line3[1].copy(E); line3[2].copy(H); if (!on(s)) continue;
       // Two tries when something is touched: up from the lap, and the shortest way out. The one that changes the pose less counts, and the last choice is kept unless the other is clearly better.
-      const l1 = S.distanceTo(E), l2 = E.distanceTo(H); let least = Infinity, chosen = now.lift; now.toHand.set(0, 0, 0); now.toElbow.set(0, 0, 0);
+      const under = laid(s), l1 = S.distanceTo(E), l2 = E.distanceTo(H); let least = Infinity, chosen = now.lift; now.toHand.set(0, 0, 0); now.toElbow.set(0, 0, 0);
       for (const up of seated ? [true] : [now.lift, !now.lift]) {
         lift = up; E2.copy(E); H2.copy(H); let moved = false, left = 0;
         for (let r = 0; r <= ROUNDS; r++) {
           let most = 0.001, u = 0; for (const [k, on] of POINTS) {
             p.copy(E2).lerp(H2, k).addScaledVector(one, on * size);
-            for (const t of tubes) { const d = push(t, p, (k < 1 ? sleeve[s] : 0.013 * size) + room, way); t.hit = d > 0; if (d > most) { most = d; u = k; best.copy(way); } }
+            for (const t of tubes) { if (under && (k >= 1 || t.lies > 0.5)) { t.hit = false; continue; } const d = push(t, p, (k < 1 ? sleeve[s] : 0.013 * size) + room, way); t.hit = d > 0; if (d > most) { most = d; u = k; best.copy(way); } }
+            if (under && k < 0.9) { const d = along[s][Math.min(PARTS - 1, Math.floor(k * PARTS))] - under(p.x, p.y, p.z); if (d > most) { most = d; u = k; best.set(0, 1, 0); } }
             if (near) for (const b of near) { const d = clear(b, p, k < 1 ? sleeve[s] : 0.03 * size, way); if (d > most) { most = d; u = k; best.copy(way); } }
           } left = most; if (most <= 0.001 || r === ROUNDS) break; moved = true;
-          const g = most / (u * u + (1 - u) * (1 - u)); E2.addScaledVector(best, g * (1 - u)); H2.addScaledVector(best, g * u); joint(S, E2, H2, l1, l2);
+          const g = under ? most / (1 - Math.min(0.6, u)) ** 2 : most / (u * u + (1 - u) * (1 - u)); E2.addScaledVector(best, g * (1 - u)); if (!under) H2.addScaledVector(best, g * u); joint(S, E2, H2, l1, l2);
         }
         if (!moved) break; E2.sub(E).clampLength(0, 0.25 * size); H2.sub(H).clampLength(0, 0.25 * size); const cost = E2.length() + H2.length() + 8 * left + (up === now.lift ? 0 : 0.05 * size); if (cost < least) { least = cost; chosen = up; now.toHand.copy(H2); now.toElbow.copy(E2); }
       }

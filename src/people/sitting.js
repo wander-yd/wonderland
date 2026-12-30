@@ -75,10 +75,10 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
   const pick = ({ facing, from }) => { const off = turn(from.facing - facing) / D, far = c => Math.abs(c.turn - off); return ways.reduce((a, b) => far(b) < far(a) ? b : a).name; };
   const suits = s => s && s.pose === 'sit' && !s.along && s.h >= 0.35;
   function begin(seat) {
-    const g = ghost(), { x, y, z, facing, from } = seat; Object.assign(g.manner, motion.manner);
+    const g = ghost(), { x, y, z, facing, from } = seat; Object.assign(g.manner, motion.manner); g.palms = null;
     const clip = of(seat.up ? rise : pick(seat));
     // The other end, and also this one when they aren't there any more: somebody who changes their mind halfway, or whom one becomes in the middle.
-    const at = seat.up ? 1 - seat.share : seat.share, stands = () => { g.stand(from); for (let i = 0; i < (seat.up ? 20 : 1); i++) g.update(0.05, from, null, 0); return read(g.rig, seat); }, sits = () => { g.stand(from); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); return read(g.rig, seat); }, here = at < 0.04;
+    const at = seat.up ? 1 - seat.share : seat.share, stands = () => { g.stand(from); for (let i = 0; i < (seat.up ? 20 : 1); i++) g.update(0.05, from, null, 0); return read(g.rig, seat); }, sits = () => { g.stand(from); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); if (motion.palms) { g.palms = motion.palms.known(seat, g.rig); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); } return read(g.rig, seat); }, here = at < 0.04;
     const a = here ? read(rig, seat) : seat.up ? sits() : stands(), b = seat.up ? stands() : sits(); return { up: !!seat.up, tip: { L: 0, R: 0 }, clip, start: less(a, clip.at(0)), end: less(b, clip.at(1)), soft: before && seat.share > 0.02 && seat.share < 0.98 ? 1 : 0 };
   }
   return {

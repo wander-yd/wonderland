@@ -44,18 +44,18 @@ export function createGrip(fingers, size) {
   const thumb = (s, i, t, roll, out) => { const { palm: [d, b, n], ways } = fingers.sides[s], [x, y, z] = OPEN[i].map((v, c) => v + (SHUT[i][c] - v) * t), c = Math.cos(roll * D), w = Math.sin(roll * D); out.set(0, 0, 0).addScaledVector(d, x).addScaledVector(b, y * c - z * w).addScaledVector(n, y * w + z * c).normalize(); const a = out.angleTo(ways[i]), most = [45, 65, 85][i] * D; return a > most ? out.lerpVectors(ways[i], out, most / a).normalize() : out; };
   const mid = V();
   // One finger with these three amounts, 0 open to 1 shut. Returns the first of its pieces that touches, or 3. room: how near it came to the thing, less than nothing inside.
-  let room = 0;
+  let room = 0, lying = false;      // lying: on something flat a thumb may also go up from the palm, and the very tips count
   function touches(s, f, t, far, roll) {
     const { joints, tips, thick, palm: [d, , n] } = fingers.sides[s]; at.copy(joints[f * 3]); let sum = 0, hit = 3; room = 1;
     for (let i = 0; i < 3; i++) {
       const long = (i < 2 ? joints[f * 3 + i + 1] : tips[f]).distanceTo(joints[f * 3 + i]); if (f) { sum += MOST[i] * (i ? Math.max(0, t[i]) : t[i]) * D; dir.copy(d).multiplyScalar(Math.cos(sum)).addScaledVector(n, -Math.sin(sum)); } else thumb(s, i, t[i], roll, dir);
-      end.copy(at).addScaledVector(dir, long); for (const k of i ? [0.35, 0.7, 0.9] : [0.6, 0.9]) { p.copy(at).lerp(end, k).applyMatrix4(back); const r = far(p.x, p.y, p.z) * size - thick[f * 3 + i]; room = Math.min(room, r); if (r < 0 && hit > i) hit = i; } at.copy(end);
+      end.copy(at).addScaledVector(dir, long); for (const k of i ? lying ? [0.35, 0.7, 1] : [0.35, 0.7, 0.9] : [0.6, 0.9]) { p.copy(at).lerp(end, k).applyMatrix4(back); const r = far(p.x, p.y, p.z) * size - thick[f * 3 + i]; room = Math.min(room, r); if (r < 0 && hit > i) hit = i; } at.copy(end);
     }
     return hit;
   }
   // Closes one finger from wide open. [amounts, whether it met the thing, how far it is inside it when open]
   function shut(s, f, far, roll = 0) {
-    const t = [0, 0, 0], first = f ? -4 : 0; let from = 0, met = false, close = 0.02, by = 0; t.fill(first / STEPS); touches(s, f, t, far, roll); const inside = Math.max(0, -room);
+    const t = [0, 0, 0], first = f ? -4 : lying ? -8 : 0; let from = 0, met = false, close = 0.02, by = 0; t.fill(first / STEPS); touches(s, f, t, far, roll); const inside = Math.max(0, -room);
     for (let k = first + 1; k <= STEPS && from < 3; k++) { for (let i = from; i < 3; i++) t[i] = k / STEPS; const i = touches(s, f, t, far, roll); if (!met && room < close) { close = room; by = k / STEPS; } if (i < 3) { met = true; let lo = (k - 1) / STEPS, hi = k / STEPS; for (let half = 0; half < 2; half++) { const mid = (lo + hi) / 2; t.fill(mid, from); if (touches(s, f, t, far, roll) < 3) hi = mid; else lo = mid; } t.fill(lo, from); from = Math.max(from, i) + 1; } }      // what has touched stays, the pieces beyond it go on
     if (!met) t.fill(!f && close < 0.02 ? by : LOOSE); return [t, met, inside + (met ? 0 : close)];      // a thumb that goes past stays where it came nearest
   }
@@ -82,6 +82,8 @@ export function createGrip(fingers, size) {
   }
   return {
     close(s, name, inHand, k, dt) { fingers.fit(); if (!want[s] || --wait[s] < 0 && moved(last[s], inHand)) { wait[s] = 5; last[s].copy(inHand); back.copy(inHand).invert(); want[s] = found(s, FAR[name]); } go(s, want[s], k, dt); },      // looked at again only when the thing has moved in the hand
+    // On something that is seen from the figure: far(x, y, z) in metres. hand: where the hand is.
+    lay(s, far, hand, dt) { fingers.fit(); if (!want[s] || --wait[s] < 0 && moved(last[s], hand)) { wait[s] = 12; last[s].copy(hand); back.copy(hand); lying = true; want[s] = found(s, (x, y, z) => far(x, y, z) / size); lying = false; } go(s, want[s], 1, dt); },
     write, writing(s, k, dt) { fingers.fit(); want[s] = null; go(s, write(s).hand, k, dt); },
     hold(s, k, dt) { fingers.fit(); want[s] = null; go(s, plain(HAND), k, dt); },
     // A hand that is busy with nothing but talking or waving. up: how far it is raised, 0 to 1. Every finger has its own bend; raised they open and spread a little.

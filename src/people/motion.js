@@ -15,9 +15,11 @@ const SIDES = [['L', 1], ['R', -1]];
 // 可以改：Wander 走路和坐下的樣子，也是其他人的預設值。長度是公尺，角度是度，除非另外寫明。
 // 走路：spread 兩腳離中線多遠，toesOut 腳尖外開（弧度），crouch 站着時膝蓋彎多少，swing 手臂擺動幅度（1 是正常），hang 手臂垂下時離身體多開，elbow 手肘平常彎幾度。
 // 坐下：seatThick 臀部比座面高多少，seatOut 兩腳分開，kneeOut 膝蓋往外的程度（沒有單位），lapOut、lapUp、lapAhead 手放在腿上的位置（往外、往上、往前），palm 手掌轉幾度。
+// 手掌貼着腿時：lapAlong 從大腿根到膝蓋的哪裏（0 到 1），lapIn 往兩腿中間靠多少（0 在大腿正上方，1 在正中間，超過 0.5 就是左手疊在右手上），lapSide 再往外幾公尺，lapTurn 手指往內轉幾度，lapUneven 左右差多少，免得像照鏡子。
 // seatThick 太小，身體會陷進椅子；lapUp 太小，手會穿進腿裏。改完要看站、走、坐三種樣子。
 export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick: 0.17, swing: 1, crouch: 0.012,
-  heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, kneeUp: 0, chestOut: 0, lapThick: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
+  heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, kneeUp: 0, chestOut: 0, lapThick: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true,
+  lapAlong: 0.62, lapIn: 0.08, lapSide: 0, lapTurn: 12, lapUneven: 0.03 };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
 
 // 可以改：躺着時腳跟陷進床墊多深（公尺）。
 const HEELS = 0.02;
@@ -267,24 +269,36 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
         sh.updateMatrix(); const target = lap.applyMatrix4(toChest).applyMatrix4(sh.matrix.clone().invert()), bend = elbow.normalize().applyQuaternion(chestQ);
         solve(up, lo, arms[s], target, V(0, 0, -1), bend); hand.rotation.set(lie || over0 ? -10 * D : (M.handSit - 40 * smooth(M.lapThick, 0.02, 0.09)) * D, lie ? 0 : -j * M.palm * D, lie ? 0 : j * (M.handOut - j * M.handOver) * D, 'ZXY');
         [up, lo, hand].forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, kn)); });
+        const on = lie || over0 ? 0 : (api.palms?.on(s) ?? 0) * kn; if (on > 0) rest(s, j, on, sh, toChest, chestQ);
       }
     }
     // Rolling over, about the line from head to feet.
     if (seat?.roll) { const y0 = seat.y - st.y + seat.h + heightOf.flat; group.rotation.z = seat.roll; group.position.add(V(0, y0 + heightOf(seat.roll) - heightOf.flat, 0)).sub(V(0, y0, 0).applyQuaternion(group.quaternion)); }
     st.k = k; st.lie = lie;
   }
+  // The palm goes down on what is under it (palms.js). Half of the turn that needs goes into the forearm, as in a real one.
+  const AXIS = { L: arms.L.l.clone().normalize(), R: arms.R.l.clone().normalize() }, WRIST = 72 * D;
+  function rest(s, j, on, sh, toChest, chestQ) {
+    const three = [bones['upperArm' + s], bones['lowerArm' + s], bones['hand' + s]], [up, lo, hand] = three, o = three.map(b => b.quaternion.clone()), wide = clamp(((api.guard?.bell[s] ?? 0) / size - 0.1) / 0.01, 0, 1); sh.updateMatrix();      // wide: a sleeve that hangs down falls beside the thigh when the elbow is further out
+    solve(up, lo, arms[s], api.palms.spot(s).clone().applyMatrix4(toChest).applyMatrix4(sh.matrix.clone().invert()), V(0, 0, -1), V(j * (0.75 + 0.9 * wide), -0.2 + 0.3 * wide, -0.7).normalize().applyQuaternion(chestQ));
+    qa.copy(chestQ).invert().multiply(sh.quaternion).multiply(up.quaternion).multiply(lo.quaternion).invert().multiply(api.palms.turned(s)); if (qa.w < 0) qa.set(-qa.x, -qa.y, -qa.z, -qa.w);
+    const a = AXIS[s], twist = 2 * Math.atan2(qa.x * a.x + qa.y * a.y + qa.z * a.z, qa.w); qb.setFromAxisAngle(a, twist * 0.5); lo.quaternion.multiply(qb); hand.quaternion.copy(qb.invert()).multiply(qa);
+    const far = hand.quaternion.angleTo(qc.identity()), most = WRIST + Math.abs(twist) / 2; if (far > most) hand.quaternion.slerp(qc, 1 - most / far);
+    three.forEach((b, i) => { b.quaternion.copy(o[i].slerp(b.quaternion, on)); });
+  }
   // On a slow computer one picture covers a long stretch of walking, so it is worked out in smaller pieces.
   function advance(dt, b, seat, calm) {
+    api.palms?.update(seat, dt, !!seat && seat.share >= 1 && !api.clip?.running);
     const n = seat || st.fresh || Math.hypot(b.x - st.x, b.z - st.z) > 0.9 ? 1 : Math.min(6, Math.ceil(dt * 60 - 0.2)), from = { x: st.x, y: seen.y, z: st.z, facing: st.facing };
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
     update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; api.clip?.apply(seat, dt); if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
     // A recorded gesture brings the arms closer to the body than the calculated ones, so they keep off a little more.
-    if (api.guard?.apply(api.clip?.running ? dt * 0.4 : dt, s => !st.prone && !api.act?.link?.[s], !!seat && !api.clip?.busy, seat || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y), api.act?.recorded ? 0.018 * size : 0)) { api.act?.follow?.(); api.guard.look(); }
+    if (api.guard?.apply(api.clip?.running ? dt * 0.4 : dt, s => !st.prone && !api.act?.link?.[s], !!seat && !api.clip?.busy, seat || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y), api.act?.recorded ? 0.018 * size : 0, laid)) { api.act?.follow?.(); api.guard.look(); }
     api.act?.fingers?.(dt);
   }
-  const seen = { y: 0 };
+  const seen = { y: 0 }, laid = s => st.k && !api.act?.owner?.(s) && !api.hold && api.palms?.on(s) > 0.5 ? api.palms.far(s) : null;      // if this hand lies on the lap already: how far a point is from what is under it
   // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, then live, someone in front of a camera (src/live/; its body() leans the trunk before arms and legs are placed), and after it hold, a pose set by hand (src/pose/). Each is null or
   // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free). guard then keeps the arms out of body, clothes and the furniture beside them (guard.js), whatever put them there.
-  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, legs, solve, size, ground, clip: null, act: null, live: null, hold: null, guard: null, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
+  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, legs, solve, size, ground, clip: null, act: null, live: null, hold: null, guard: null, palms: null, laid, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
   return api;
 }
