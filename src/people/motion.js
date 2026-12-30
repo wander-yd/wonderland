@@ -48,7 +48,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   // Each foot is a spot on the floor (under the ankle), a heading and a pitch: heel up is positive.
   const feet = {}; for (const [s, k] of SIDES) feet[s] = { k, p: V(), yaw: 0, pitch: 0, air: false, from: V(), fromYaw: 0, fromPitch: 0, t: 1, long: 0.3, lift: 0.05 };
   const st = { phase: 0, moving: false, x: 0, y: 0, z: 0, facing: 0, vx: 0, vz: 0, v: 0, hip: 0, lean: 0, turnV: 0, time: 0, fresh: true, onStep: null, wait: 0, amp: 0, run: 0, up: 0, steer: 0, hurry: 0, trail: 0, still: 1,
-    crouch: 0, low: 0, prone: 0, fly: 0, flying: false, fall: 0, give: 0, giving: 0, crawl: 0, tread: 0, climb: 0, lead: 'L' };      // the low poses, the jump and the stairs: how far into each, 0 to 1
+    crouch: 0, low: 0, knees: 0, prone: 0, fly: 0, flying: false, fall: 0, give: 0, giving: 0, crawl: 0, tread: 0, climb: 0, lead: 'L' };      // the low poses, the jump and the stairs: how far into each, 0 to 1
   const home = (s, x, z, f, out = 0) => { const k = feet[s].k * (out ? M.spread + out : M.stand ?? M.spread), on = out ? 0 : (M.ahead ?? 0) + feet[s].k * 0.13 * size * st.crouch; return V(x + Math.cos(f) * k + Math.sin(f) * on, 0, z - Math.sin(f) * k + Math.cos(f) * on); };      // stand, ahead: how far apart and how far forward the feet are while standing. Crouching, one foot goes ahead of the other
   const floor = (x, z, y, f) => { const c = Math.cos(f), s = Math.sin(f); return Math.max(ground(x, z, y), ground(x + s * ball * 0.8, z + c * ball * 0.8, y)); };       // never through the edge of a stair
   // Feels its way from under the body to where a foot wants to go, so a foot never lands in a wall or over an edge.
@@ -165,7 +165,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     if (st.fresh || jump && !seat) stand(b);
     const ease = r => 1 - Math.exp(-dt * r), px = st.x, pz = st.z; st.sx = b.x - px; st.sz = b.z - pz;
     if (dt > 0) { const vx = (b.x - px) / dt, vz = (b.z - pz) / dt; st.vx += (vx - st.vx) * ease(18); st.vz += (vz - st.vz) * ease(18); st.turnV += (turn(b.facing - st.facing) / dt - st.turnV) * ease(8); }
-    const mv = seat ? null : b.moves, low3 = (n, to, k) => { st[n] += (to - st[n]) * ease(k); }, flew = st.flying; st.flying = !!mv?.air; st.crouch = seat ? st.crouch * (1 - ease(9)) : smooth(mv?.crouch ?? 0); st.prone = mv?.prone ?? 0; low3('low', mv?.low ?? 0, 8); low3('fly', st.flying ? 1 : 0, st.flying ? 12 : 11);
+    const mv = seat ? null : b.moves, low3 = (n, to, k) => { st[n] += (to - st[n]) * ease(k); }, flew = st.flying; st.flying = !!mv?.air; st.crouch = seat ? st.crouch * (1 - ease(9)) : smooth(mv?.crouch ?? 0); st.prone = mv?.prone ?? 0; low3('low', mv?.low ?? 0, 8); low3('knees', mv?.narrow ? 0 : mv?.low ?? 0, 8); low3('fly', st.flying ? 1 : 0, st.flying ? 12 : 11);
     if (st.flying) st.fall = mv.vy; if (Math.hypot(st.vx, st.vz) > 0.2) st.dir = Math.atan2(st.vx, st.vz); st.dir ??= b.facing;
     const climbed = b.y - st.y, was = st.y; st.y = Math.abs(climbed) > 1 || st.flying || flew ? b.y : st.y + climbed * ease(14); st.x = b.x; st.z = b.z; st.facing = b.facing; st.v = Math.hypot(st.vx, st.vz);
     st.up += ((st.v > 0.2 && !st.flying && !flew && dt > 0 ? clamp((st.y - was) / dt / st.v, -1, 1) : 0) - st.up) * ease(10);
@@ -233,7 +233,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     // Legs.
     bones.hips.updateMatrix(); const inv = bones.hips.matrix.clone().invert(), hipQ = bones.hips.quaternion.clone().invert();
     for (const [s, j] of SIDES) {
-      const { p, y, a } = ankles[s], fold = low * smooth(seat?.share ?? 0, 0.3, 1), bend = V(Math.sin(y * 0.5) + j * (0.05 + 1.5 * fold + (seat?.pose === 'kneel' ? 0 : over0 && !M.casual ? Math.min(-0.14, M.kneeOut) : M.kneeOut) * k), (seat?.along ? 1 : 0.25) * k + 0.9 * lie + 0.12 * fold, Math.cos(y * 0.5) * (1 - lie * 0.8) * (1 - fold * 0.6)); if (cr) bend.x += j * (0.60 * st.low - 0.13) * cr; if (flat) { bend.lerp(V(0, -1, 0.35).lerp(V(j, 0, 0.25), flat.sink), flat.back); } bend.normalize();
+      const { p, y, a } = ankles[s], fold = low * smooth(seat?.share ?? 0, 0.3, 1), bend = V(Math.sin(y * 0.5) + j * (0.05 + 1.5 * fold + (seat?.pose === 'kneel' ? 0 : over0 && !M.casual ? Math.min(-0.14, M.kneeOut) : M.kneeOut) * k), (seat?.along ? 1 : 0.25) * k + 0.9 * lie + 0.12 * fold, Math.cos(y * 0.5) * (1 - lie * 0.8) * (1 - fold * 0.6)); if (cr) bend.x += j * (0.60 * st.knees - 0.13) * cr; if (flat) { bend.lerp(V(0, -1, 0.35).lerp(V(j, 0, 0.25), flat.sink), flat.back); } bend.normalize();
       solve(bones['upperLeg' + s], bones['lowerLeg' + s], legs[s], p.applyMatrix4(inv), V(0, 0, 1), bend.applyQuaternion(hipQ));
       qa.setFromAxisAngle(V(0, 1, 0), y).multiply(qb.setFromAxisAngle(X, a)); if (fold) qa.multiply(qb.setFromAxisAngle(V(0, 0, 1), -j * 0.75 * fold));      // the foot's own direction
       qc.copy(bones.hips.quaternion).multiply(bones['upperLeg' + s].quaternion).multiply(bones['lowerLeg' + s].quaternion); bones['foot' + s].quaternion.copy(qc.invert()).multiply(qa);

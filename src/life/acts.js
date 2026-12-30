@@ -117,6 +117,7 @@ function createActs(motion) {
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
+    has: player => own === player || leaving.includes(player),
     // What a hand holds on to while the rest goes on: { L, R }, each as in a pose. A gesture made with one hand changes over to the other (src/life/hands.js).
     link: null,
     // Who has this hand now: 'link', what it holds on to; 'motion', one made by hand; 'gesture'; or null, nobody. One at a time, in this order, so that two things never pull at one hand.
