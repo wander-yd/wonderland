@@ -80,15 +80,15 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const arm = () => ({ hand: V(), elbow: V(), toHand: V(), toElbow: V(), lift: true }), state = { L: arm(), R: arm() }, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), hq = new THREE.Quaternion(), sm = new THREE.Matrix4(), um = new THREE.Matrix4(), lm = new THREE.Matrix4(), hm = new THREE.Matrix4(), S = V(), E = V(), H = V(), one = V(), E2 = V(), H2 = V(), p = V(), way = V(), best = V(), s3 = V();
   const turn = (bone, above, from, to) => { above.decompose(s3, q, w); q2.setFromUnitVectors(from.normalize(), to.normalize()).multiply(q).premultiply(q.invert()); bone.quaternion.premultiply(q2); bone.updateMatrix(); };
   // Once a frame, when everything else has had its say. Returns whether an arm was moved.
-  // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing. on: whether the arms may be moved. Hair wants to know where they are in any case (hair).
-  function apply(dt, on = true, seated = false, near = null) {
+  // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing. on(s): whether that arm may be moved, not one whose hand somebody holds. Hair wants to know where they are in any case (hair).
+  function apply(dt, on = () => true, seated = false, near = null) {
     if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
     if (near?.length) { const { position: g, rotation: r } = group; place.x = g.x; place.y = g.y; place.z = g.z; place.s = Math.sin(r.y); place.c = Math.cos(r.y); } else near = null;
     const ease = 1 - Math.exp(-dt * 16); let any = false;
     for (const s of 'LR') {
       const sh = bones['shoulder' + s], up = bones['upperArm' + s], lo = bones['lowerArm' + s], ha = bones['hand' + s], now = state[s]; if (!sh || !ha) continue; for (const b of [sh, up, lo, ha]) b.updateMatrix();
       sm.multiplyMatrices(of.chest.m, sh.matrix); um.multiplyMatrices(sm, up.matrix); lm.multiplyMatrices(um, lo.matrix); hm.multiplyMatrices(lm, ha.matrix); S.setFromMatrixPosition(um); E.setFromMatrixPosition(lm); H.setFromMatrixPosition(hm); one.copy(at['hand' + s]).sub(at['lowerArm' + s]).normalize().transformDirection(hm);
-      const line3 = limbs[s]; line3[0].copy(S); line3[1].copy(E); line3[2].copy(H); if (!on) continue;
+      const line3 = limbs[s]; line3[0].copy(S); line3[1].copy(E); line3[2].copy(H); if (!on(s)) continue;
       // Two tries when something is touched: up from the lap, and the shortest way out. The one that changes the pose less counts, and the last choice is kept unless the other is clearly better.
       const l1 = S.distanceTo(E), l2 = E.distanceTo(H); let least = Infinity, chosen = now.lift; now.toHand.set(0, 0, 0); now.toElbow.set(0, 0, 0);
       for (const up of seated ? [true] : [now.lift, !now.lift]) {
