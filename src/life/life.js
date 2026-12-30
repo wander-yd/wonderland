@@ -57,11 +57,12 @@ const BED = [['doze', 1]];
 
 // screen: () => { mode, at }, the television and where it hangs, or null. mode is 'game', 'film' or 'own'; seats marked tv face it.
 // people: [{ id, zh, home: () => home or null, place }]. lumo: () => Lumo at home, or null. motions: () => what others have made to move to (src/pose), or null. release: called before you make a gesture.
-export function createLife({ world, player, rest, cast, people, lumo = () => null, habits, lens = null, motions = () => null, camera = null, screen = () => null, release = () => {}, calm = 1, random = Math.random }) {
+export function createLife({ world, player, rest, cast, people, lumo = () => null, habits, lens = null, motions = () => null, camera = null, screen = () => null, release = () => {}, occupied = () => false, calm = 1, random = Math.random }) {
   const nav = createNav(world), between = (a, b) => a + (b - a) * random(), any = list => list[Math.floor(random() * list.length)], view = new THREE.Frustum(), m4 = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.25);
   const chance = list => { let all = 0; for (const [, w] of list) all += w; if (all <= 0) return null; let k = random() * all; for (const [v, w] of list) if ((k -= w) <= 0) return v; return list.at(-1)[0]; };
   // You, as the others meet you.
-  const you = { id: 'you', r: 0.36, get x() { return player.x; }, get y() { return player.y; }, get z() { return player.z; }, get on() { return !rest.seat && !apart; } };
+  const gone = () => !!cast.now?.bodiless;                                // you only look on (src/observe): nobody notices you
+  const you = { id: 'you', r: 0.36, get x() { return player.x; }, get y() { return player.y; }, get z() { return player.z; }, get on() { return !rest.seat && !apart && !gone(); } };
   let eyes = 1.5, waiting = null, waited = 0, apart = false, chat = null, hugging = null, near = null, asked = 0, pushed = 0, yours = null;
   world.people = [you];
   const all = people.map(p => {
@@ -76,7 +77,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const lies = r => r.abroad && r.rest.seat?.pose === 'lie';
   const watching = seat => seat?.tv ? screen() : null, tvAt = new THREE.Vector3();
   const pet = () => cast.who === 'lumo' ? cast.now?.here : lumo(), hands = createHands({ player, rest, nav, mine: () => mine() ? cast.now.here.motion : null, pet: lumo, you: () => cast.who === 'lumo' ? cast.now?.here ?? null : null });      // pet: Lumo, also when you are him
-  const petting = createPetting({ world, player, rest, camera, lens, random, mine: () => cast.who !== 'lumo' && mine() ? cast.now.here.motion : null, pet: () => cast.who === 'lumo' ? null : lumo(), may: () => !hugging && !hands.tie && !chat });
+  const petting = createPetting({ world, player, rest, camera, lens, random, mine: () => cast.who !== 'lumo' && mine() ? cast.now.here.motion : null, pet: () => cast.who === 'lumo' ? null : lumo(), may: () => !hugging && !hands.tie && !chat && !occupied() });
   const others = r => world.people.filter(q => q.on && q.id !== r.id).map(q => ({ x: q.x, y: q.y, z: q.z, r: q.r + 0.1 }));
 
   // ---- What one of them does, step by step. Every yield is one picture later.
@@ -87,6 +88,17 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     const { body: b } = r; if (nav.free(b.x, b.y, b.z, BODY.half + 0.001)) return; let to = null; for (let far = 0.06; far < 0.9 && !to; far += 0.06) for (let i = 0; i < 16 && !to; i++) { const a = b.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 8, x = b.x + Math.sin(a) * far, z = b.z + Math.cos(a) * far; if (nav.free(x, b.y, z)) to = { x, z }; } if (!to) return;
     const { x, z } = b, far = flat(b, to); for (let t = 0; t < 1;) { t = Math.min(1, t + r.dt * 0.6 / far); b.x = mix(x, to.x, t); b.z = mix(z, to.z, t); yield; }
   }
+  // Down from the furniture they jumped onto hand in hand with you: over the nearest edge. Ways begin on the floor, so up there they would find none and stay for good.
+  function* down(r) {
+    const { body: b } = r, floor = nav.floor(b.x, b.z, b.y); if (b.moves.air || b.y - floor < 0.3) return; let to = null;
+    for (const free of [true, false]) for (let far = 0.3; far < 3 && !to; far += 0.1) for (let i = 0; i < 24 && !to; i++) {
+      const a = b.facing + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12, x = b.x + Math.sin(a) * far, z = b.z + Math.cos(a) * far, y = nav.floor(x, z, b.y); if (!nav.free(x, y, z)) continue;
+      let open = true; for (let d = 0.1; open && free && d < far; d += 0.1) open = !b.solid(b.x + Math.sin(a) * d, b.z + Math.cos(a) * d, b.y); if (open) to = { x, z };      // over the back of a sofa only when there is no other way
+    }
+    if (!to) return; const was = b.gives; b.gives = false; b.through = true;
+    try { for (let t = 0; t < 4 && (b.moves.air || b.y - nav.floor(b.x, b.z, b.y) > 0.3 || t < 0.1); t += r.dt) { const dx = to.x - b.x, dz = to.z - b.z, d = Math.hypot(dx, dz); r.go.x = d > 0.05 ? dx / d : 0; r.go.z = d > 0.05 ? dz / d : 0; r.go.pace = 1.4; if (t > 1 && b.speed < 0.05 && !b.moves.air) b.moves.jump(); yield; } }
+    finally { r.go.x = r.go.z = 0; b.gives = was; b.through = false; }
+  }
   // The way round whoever stands about, unless that is a long detour, such as all round the house because somebody is in the doorway: then straight on, and they make room.
   const length = (from, way) => way.reduce((d, q, i) => d + flat(q, way[i - 1] ?? from), 0);
   function route(from, to, near, avoid) {
@@ -95,7 +107,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // Walks there. until: stops early when this says so. Returns whether they came all the way.
   function* walk(r, to, { near = 0.25, pace = PACE, until = null, exact = false } = {}) {
-    const { body } = r; r.face = null; yield* clear(r); let path = route(body, to, near, others(r)) ?? nav.way(body, to, { near }), stuck = 0, tick = 0, x = body.x, z = body.z; if (!path) return false;
+    const { body } = r; r.face = null; yield* down(r); yield* clear(r); let path = route(body, to, near, others(r)) ?? nav.way(body, to, { near }), stuck = 0, tick = 0, x = body.x, z = body.z; if (!path) return false;
     try {
       while (path.length) {
         if (until?.()) return true;
@@ -149,11 +161,11 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const made = () => (motions()?.list() ?? []).filter(c => (motions().get(c.id)?.kind ?? 'person') === 'person');
   const wants = r => { const on = watching(r.rest.seat); if (on && r.rest.share === 1) return WATCH[on.mode] ?? WATCH.film; if (lies(r)) return BED; if (r.rest.seat?.does) return r.rest.seat.does; const s = habits.now(r.id), sit = seated(r), list = SMALL.filter(([k]) => !(k === 'sway' && sit)).map(([k]) => [k, s[k] * (k === 'read' && !sit ? 0.3 : 1)]); for (const c of made()) if (c.pose === 'any' || c.pose === (sit ? 'sit' : 'stand')) list.push(['m:' + c.id, s['m:' + c.id] ?? 0]); return list; };
   function start(a, name, o) {                         // how long it takes
-    if (!name.startsWith('m:')) { a.play(name, o); return ACTS[name].long; }
+    if (!name.startsWith('m:')) { a.play(name, o); return a.long; }
     const id = name.slice(2), c = motions()?.get(id); if (!c) return 0; a.play2(motions().player(id, { loop: false })); return c.seconds ?? 4;
   }
   function* small(r, name = chance(wants(r))) {
-    const a = acts(r), s = habits.now(r.id); while (r.answer > 0 || a?.name === 'wave') yield;      // first they wave back
+    const a = acts(r), s = habits.now(r.id); for (let t = 0; t < 4 && (r.answer > 0 || a?.name === 'wave'); t += r.dt) yield;      // first they wave back. Not for ever: a gesture stands still while nobody sees them
     if (a && name) { r.state = 'idle'; if (['read', 'draw', 'doze'].includes(name)) r.look = null; let left = start(a, name, name === 'draw' ? { on: r.rest.seat.sheet } : undefined); if (name === 'play') { while ((left -= r.dt) > 0 && watching(r.rest.seat)?.mode === 'game') yield; if (left > 0) a.stop(); return; } yield* wait(r, left); r.look = undefined; }      // the controller goes away when something else is on
     r.state = 'free'; yield* wait(r, mix(22, 3.5, s.lively / 100) * between(0.6, 1.4) / calm); r.state = 'idle';
   }
@@ -207,10 +219,10 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
 
   // Stays with you. secs: for how long, or as long as that is what is chosen.
-  const reachable = () => !PRIVATE.has(roomAt(player.x, player.y + 0.5, player.z).id);
+  const reachable = () => !gone() && !PRIVATE.has(roomAt(player.x, player.y + 0.5, player.z).id);
   function* follow(r, secs = Infinity) {
     yield* up(r); r.state = 'follow'; let next = 3;
-    for (let t = 0; t < secs && (secs < Infinity || habits.get(r.id, 'follow') >= 95); t += r.dt) {
+    for (let t = 0; t < secs && !gone() && (secs < Infinity || habits.get(r.id, 'follow') >= 95); t += r.dt) {
       const d = flat(r.body, player), apartY = Math.abs(r.body.y - player.y) > 0.8, close = () => flat(r.body, player) < 1.5 && Math.abs(r.body.y - player.y) < 0.5;
       if (r.rest.seat) { if (!rest.seat || rest.up || d > 4.5) { yield* up(r); r.state = 'follow'; continue; } }
       else if (reachable() && (d > 2.3 || apartY)) {
@@ -265,11 +277,14 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const endChat = () => { if (!chat) return; chat = null; if (['talk', 'listen'].includes(mine()?.name)) mine().stop(); };
   // The other's back, as real points for the hands: the right one over the shoulder, the left one lower.
   const arms = motion => { const c = new THREE.Vector3(), f = new THREE.Vector3(), l = new THREE.Vector3(), R = new THREE.Vector3(), L = new THREE.Vector3(); return () => { const { bones } = motion().rig, k = motion().size, e = bones.chest.matrixWorld; bones.chest.getWorldPosition(c); f.setFromMatrixColumn(e, 2).setY(0).normalize(); l.set(f.z, 0, -f.x); R.copy(c).addScaledVector(f, -0.155 * k).addScaledVector(l, 0.115 * k); R.y += 0.115 * k; L.copy(c).addScaledVector(f, -0.15 * k).addScaledVector(l, -0.12 * k); L.y -= 0.05 * k; return { R, L }; }; };
-  const spotBy = far => { let best = null, most = -Infinity; for (let i = 0; i < 16; i++) { const a = player.facing + i * Math.PI / 8, x = player.x + Math.sin(a) * far, z = player.z + Math.cos(a) * far; if (!nav.free(x, player.y, z)) continue; const good = Math.cos(a - player.facing); if (good > most) { most = good; best = { x, y: player.y, z }; } } return best; };
+  // Where to stand beside you: on the side they come from, for you turn to them. Nobody walks round you to be in front.
+  const spotBy = (far, body) => { const all = [], from = towards(player, body); for (let i = 0; i < 16; i++) { const a = player.facing + i * Math.PI / 8, x = player.x + Math.sin(a) * far, z = player.z + Math.cos(a) * far; if (!nav.free(x, player.y, z)) continue; all.push({ x, y: player.y, z, good: Math.cos(a - from) + 0.12 * Math.cos(a - player.facing) }); }
+    let best = null, least = Infinity; for (const p of all.sort((a, b) => b.good - a.good).slice(0, 6)) { const d = nav.far(body, p); if (d < least - 0.4) { least = d; best = p; } if (d < flat(body, p) + 0.3) break; } return best;      // with a sofa between you, the side that is really the shortest to walk to
+  };
   function* close(r, far, name, o) {                // comes right up to you, does it, and steps back
     r.state = 'you'; r.look = 'you'; hugging = { r, x: player.x, z: player.z, on: false }; const mineNow = hugging, stay = () => hugging === mineNow && Math.hypot(player.x - mineNow.x, player.z - mineNow.z) < 0.35;
     try {
-      yield* up(r); r.state = 'you'; const p = spotBy(0.8); if (!p || !(yield* walk(r, p, { until: () => !stay() })) || !stay()) return; mineNow.turn = () => towards(player, r.body); r.face = facesYou(r); yield* wait(r, 0.5);
+      yield* up(r); r.state = 'you'; const p = spotBy(0.8, r.body); mineNow.turn = () => towards(player, r.body); if (!p || !(yield* walk(r, p, { until: () => !stay() })) || !stay()) return; r.face = facesYou(r); yield* wait(r, 0.5);
       r.body.through = true; apart = true; const slide = function* (to, v) { for (let t = 0; t < 3; t += r.dt) { const d = flat(r.body, player), step = clamp(to - d, -v * r.dt, v * r.dt), a = towards(player, r.body), side = o.side ?? 0; r.body.x = player.x + Math.sin(a) * (d + step); r.body.z = player.z + Math.cos(a) * (d + step); if (Math.abs(to - d) < 0.01) return; yield; } };
       mineNow.on = true; if (name === 'hug') { acts(r).play('hug', { with: arms(() => cast.now.here.motion) }); mine()?.play('hug', { with: arms(() => r.home().motion) }); r.look = null; } else acts(r).play(name, o);
       yield* slide(far, 0.55); for (let t = 0; t < (name === 'hug' ? 3.6 : 3.2) && stay(); t += r.dt) yield; acts(r).stop(); if (mine()?.name === 'hug') mine().stop(); yield* wait(r, 0.35); r.look = 'you'; yield* slide(0.8, 0.5);
@@ -288,7 +303,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
           t.on = false; if (rest.share === 1 && tired < 0) { const by = s => Math.hypot(s.at[0] - player.x, s.at[1] - player.z), s = freeSeats(s => Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && by(s) < 1.7).sort((a, b) => by(a) - by(b))[0]; tired = 3; if (s) { yield* sitOn(r, s); r.state = 'with'; continue; } } r.face = facesYou(r); yield; continue;
         }
         r.face = null;
-        if (!near() || t.late > 1 || !sees(eyesOf(), [r.body.x, r.body.y + 1.2, r.body.z])) { t.on = false; t.late = t.side = t.back = 0; const to = { x: player.x, y: player.y, z: player.z }; if (!(yield* walk(r, to, { near: 0.6, pace: () => clamp(1.1 + flat(r.body, player) * 0.5, 1.2, 3.6), until: () => !held() || near() && flat(r.body, player) < 0.95 || flat(to, player) > 0.7 }))) yield* wait(r, 0.6); r.body.through = false; yield; continue; }
+        if (!near() || t.late > 1 || !sees(eyesOf(), [r.body.x, r.body.y + 1.2, r.body.z])) { t.on = false; t.late = t.side = t.back = 0; const to = { x: player.x, y: nav.floor(player.x, player.z, player.y), z: player.z }; if (!(yield* walk(r, to, { near: player.y - to.y > 0.3 ? 1.6 : 0.6, pace: () => clamp(1.1 + flat(r.body, player) * 0.5, 1.2, 3.6), until: () => !held() || near() && flat(r.body, player) < 0.95 || flat(to, player) > 0.7 }))) yield* wait(r, 0.6); r.body.through = false; yield; continue; }
         hands.walk(r, r.dt); yield;
       }
     } finally { if (held()) hands.end(); r.held = null; r.look = undefined; }
@@ -317,7 +332,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   // ---- Every picture.
   function gaze(r) {
     const out = r.eye ??= new THREE.Vector3(), l = r.look; if (l === null) return null; const on = l === undefined && r.abroad && watching(r.rest.seat); if (on) return out.set(...(r.rest.seat.above?.() ?? on.at));
-    const isYou = l === 'you' || l === undefined && r.abroad && r.body.speed < 0.3 && Math.abs(player.y - r.body.y) < 0.8 && flat(player, r.body) < 3.2; if (isYou) return (cast.who === 'lumo' ? out.copy(pet()?.group.position ?? out) : headOf(cast.now?.here?.motion, out)) ?? out.set(player.x, player.y + eyes, player.z);
+    const isYou = !gone() && (l === 'you' || l === undefined && r.abroad && r.body.speed < 0.3 && Math.abs(player.y - r.body.y) < 0.8 && flat(player, r.body) < 3.2); if (isYou) return (cast.who === 'lumo' ? out.copy(pet()?.group.position ?? out) : headOf(cast.now?.here?.motion, out)) ?? out.set(player.x, player.y + eyes, player.z);
     if (l === undefined) return r.abroad ? null : undefined; return l.home?.() ? headOf(l.home().motion, out) : null;
   }
   function visible(r) {
@@ -344,12 +359,13 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // A wave when you come in sight, now and then.
   function greet(r) {
-    if (r.greeted > 0 || lies(r) || !['free', 'idle'].includes(r.state) || rest.seat) return; const p = where(r), d = flat(p, player); if (d > 4.2 || Math.abs(p.y - player.y) > 1.2) return;
+    if (gone() || r.greeted > 0 || lies(r) || !['free', 'idle'].includes(r.state) || rest.seat) return; const p = where(r), d = flat(p, player); if (d > 4.2 || Math.abs(p.y - player.y) > 1.2) return;
     const a = acts(r), f = r.abroad ? r.body.facing : r.home().motion.state.facing; if (!a || a.busy || Math.abs(turn(towards(p, player) - f)) > 1.5 || !sees(eyesOf(), [p.x, p.y + 1.1, p.z])) return;
     const yes = random() * 100 < habits.get(r.id, 'greet'); r.greeted = yes ? between(150, 300) : 45; if (yes) a.play('wave');
   }
   // Who you could do something with.
   function look() {
+    if (gone()) { near = null; return; }
     if (prefer && cast.who === prefer) prefer = null; let best = null, far = NEAR; const e = eyesOf(); const small = cast.who === 'lumo'; if (small && player.flight?.lift > 1.7) { near = null; return; }        // too high up to reach
     for (const r of all) { if (!here(r) || !acts(r) || r.home().motion.hold) continue; const p = where(r), off = flat(p, player) - (near?.id === r.id ? 0.25 : 0), d = off - (prefer === r.id ? 9 : 0); if (off < NEAR && d < far && Math.abs(p.y - player.y) < 0.8 && sees(e, [p.x, p.y + (seated(r) ? 0.95 : 1.25), p.z])) { best = r; far = d; } }
     const l = !small && (!best || prefer === 'lumo') && lumo(); if (l) { const p = l.mind.me; if (Math.hypot(p.x - player.x, p.z - player.z) < NEAR + 0.6 && Math.abs(p.y - player.y - 0.9) < 1.6 && sees(e, [p.x, p.y, p.z])) best = { id: 'lumo', zh: 'Lumo' }; }
@@ -369,7 +385,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   // Everyone within reach, with a box round each, for pointing at them.
   let prefer = null;
   const around = () => {
-    const out = [], e = eyesOf(), small = cast.who === 'lumo';
+    if (gone()) return []; const out = [], e = eyesOf(), small = cast.who === 'lumo';
     for (const r of all) if (here(r) && acts(r) && !r.home().motion.hold) { const p = where(r), up = seated(r) ? 1.35 : 1.7; if (flat(p, player) < NEAR && Math.abs(p.y - player.y) < 0.8 && sees(e, [p.x, p.y + up - 0.4, p.z])) out.push({ id: r.id, box: [p.x - 0.24, p.y + 0.1, p.z - 0.24, p.x + 0.24, p.y + up, p.z + 0.24] }); }
     const l = !small && lumo(); if (l) { const p = l.mind.me; if (Math.hypot(p.x - player.x, p.z - player.z) < NEAR + 0.6 && Math.abs(p.y - player.y - 0.9) < 1.6 && sees(e, [p.x, p.y, p.z])) out.push({ id: 'lumo', box: [p.x - 0.25, p.y - 0.15, p.z - 0.25, p.x + 0.25, p.y + 0.25, p.z + 0.25] }); }
     return out;

@@ -22,7 +22,7 @@ const BESIDE = 0.4, PAST = 0.95, CLOSER = 1.1, CLOSE = 0.06;                 // 
 const OWN = [[0.9, [0, 0.315, 0.15]], [2.6, [0.02, 0.15, -0.15]], [0.7, null]], PACE = 0.24;
 
 export function createPetting({ world, player, rest, camera = null, lens, mine, pet, may = () => true, random = Math.random }) {
-  const stroke = createStroke({ player, lens, mine, pet, random }); let wait = 0, lies = false, low = false, stuck = 0, again = 0, face = 0, seat = null, touch = null, goes = null, auto = null, to = null, before = null, share = 0, mid = [0, 0, 0];
+  const stroke = createStroke({ player, lens, mine, pet, random }); let wait = 0, lies = false, low = false, deep = false, stuck = 0, again = 0, face = 0, seat = null, touch = null, goes = null, auto = null, to = null, before = null, share = 0, mid = [0, 0, 0];
   const walks = () => Math.hypot(player.wx ?? 0, player.wz ?? 0) > 0.5;      // also against a wall
   const size = () => stroke.full, eye = () => camera.eye * (1 - camera.low);
 
@@ -54,7 +54,7 @@ export function createPetting({ world, player, rest, camera = null, lens, mine, 
     return turn(best);
   }
   function look(me) {
-    if (!camera) return; if (!before) before = { zoom: camera.zoom, pitch: camera.pitch }; mid = middle(me); to = view(lies ? Math.atan2(me.x - player.x, me.z - player.z) : player.facing, mid); camera.least = 0.5; if (!camera.zoom) camera.zoom = 0.5;
+    if (!camera) return; if (!before) before = { zoom: camera.zoom, pitch: camera.pitch }; camera.plain?.(); mid = middle(me); to = view(lies ? Math.atan2(me.x - player.x, me.z - player.z) : player.facing, mid); camera.least = 0.5; if (!camera.zoom) camera.zoom = 0.5;
   }
   const middle = me => { const k = lies ? 0.6 : 0.7; return [mix(player.x, me.x, k), me.y + (lies ? 0.3 : 0.1), mix(player.z, me.z, k)]; };
   // The picture goes over to the two of you, and back again. Whoever turns the view meanwhile has it.
@@ -85,11 +85,11 @@ export function createPetting({ world, player, rest, camera = null, lens, mine, 
     move(x, y) { if (!touch) return; touch.x = x; touch.y = y; if (touch.on) stroke.drag(x, y); else if (touch.new && Math.hypot(x - touch.ox, y - touch.oy) > MOVED) start(); },
     up() { if (touch?.on) stroke.release(); else if (wait > 0 && !auto) auto = { k: 0, t: 0, done: 0 }; touch = null; },      // let go before he was there: then the hand goes by itself
     step(dt) {
-      if (!(dt > 0)) return; { const v = player.moves, deep = lies && api.on && v.stance === 'crouch' ? 1 : 0; v.low = deep > v.low ? Math.min(deep, v.low + dt * 3) : Math.max(deep, v.low - dt * 4); } if (touch?.new && (touch.t += dt) > HOLD) start(); const l = pet(), m = mine();
+      if (!(dt > 0)) return; { const v = player.moves; if (lies && api.on && v.stance === 'crouch') { deep = v.narrow = true; v.low = Math.min(1, v.low + dt * 3); } else if (deep) { v.low = Math.max(0, v.low - dt * 4); deep = v.narrow = v.low > 0; } } if (touch?.new && (touch.t += dt) > HOLD) start(); const l = pet(), m = mine();
       if (wait > 0) {
         wait -= dt; if (!l || !m || m.hold || wait <= 0 || walks() && wait < WAIT - 0.4 || rest.seat !== seat) api.end();
         else {
-          const { me } = l.mind; const off = rest.seat ? 0 : turn(face - player.facing); player.facing += off * (1 - Math.exp(-dt * 8)); let there = Math.abs(off) < 0.2;
+          const { me } = l.mind; const off = rest.seat ? 0 : turn(face - player.facing); { const by = off * (1 - Math.exp(-dt * 8)); player.facing += by; if (camera && !camera.dist) camera.yaw = player.facing + Math.PI; } let there = Math.abs(off) < 0.2;
           if (lies) {
             const x = player.x, z = player.z, d = Math.hypot(goes.x - x, goes.z - z), by = d ? Math.min(d, CLOSER * dt) / d : 0; for (const [a, b] of [[(goes.x - x) * by, 0], [0, (goes.z - z) * by]]) if (!player.blocked(player.x + a, player.z + b, player.y)) { player.x += a; player.z += b; }
             stuck = Math.hypot(player.x - x, player.z - z) < d * by * 0.3 ? stuck + dt : 0; there &&= d < 0.03 && player.moves.low === 1;

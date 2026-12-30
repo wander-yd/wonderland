@@ -7,8 +7,8 @@ import { clamp } from '../maths.js';
 const STAYS = 3, EACH = 0.18, MOST = 14, FAR = 16, OVER = 0.36, EVERY = 0.12, GAP = 6;
 export const secondsFor = text => Math.min(MOST, STAYS + [...text].length * EACH);
 
-// name: who it is, small over the words, since two may stand behind each other. box: the element they go in. head(id, v): where their head is, or null. ring(id): the colour of their edge. off(): true while nothing may lie on the picture.
-export function createBubbles({ box, lens, world, head, ring, off = () => false }) {
+// name: who it is, small over the words, since two may stand behind each other. box: the element they go in. head(id, v): where their head is, or null. ring(id): the colour of their edge. off(): true while nothing may lie on the picture. over(): as in names.js.
+export function createBubbles({ box, lens, world, head, ring, off = () => false, over = () => null }) {
   const all = new Map(), v = lens.position.clone(); let since = 0;
   return {
     say({ who, name, text }) {
@@ -22,7 +22,7 @@ export function createBubbles({ box, lens, world, head, ring, off = () => false 
       for (const [id, b] of all) {
         b.left -= dt; const h = !none && b.left > 0 && head(id, v); b.on = false;
         if (h) {
-          h.y += OVER; const d = h.distanceTo(lens.position), to = [h.x, h.y, h.z]; if (check || b.seen === null) b.seen = d < FAR && !hides(world.camBlocks, lens.position.toArray(), to); h.project(lens);
+          h.y += OVER; const d = h.distanceTo(lens.position), to = [h.x, h.y, h.z]; if (check || b.seen === null) { const from = over(), at = from ? from(...to) : lens.position.toArray(); b.seen = (from || d < FAR) && !!at && !hides(world.camBlocks, at, to); } h.project(lens);
           if (b.seen && h.z < 1 && Math.abs(h.x) < 1.05 && h.y > -1.05 && h.y < 1.6) { b.on = true; b.d = d; b.x = clamp((h.x + 1) / 2 * wide, b.w / 2 + 8, Math.max(b.w / 2 + 8, wide - b.w / 2 - 8)); b.y = Math.max(b.h + 8, (1 - h.y) / 2 * high - 20); rows.push(b); }      // 20: over the name
         }
         b.show = clamp(b.show + (b.on ? dt : -dt) / 0.2); b.e.style.opacity = none ? 0 : b.show.toFixed(2); if (b.left < -0.5) { b.e.remove(); all.delete(id); }

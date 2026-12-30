@@ -14,8 +14,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
       for (const o of point.things) {
         const key = [o.zh, ...o.box.map(v => v.toFixed(2))].join(' '); if (o.word || seen.has(key)) continue; const seat = o.spot ? o.spot(x, z) : o.seat, t0 = performance.now(), { v, own } = hint.shapeOf({ ...o, seat }), ms = performance.now() - t0;
         const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; v.forEach((c, i) => { lo[i % 3] = Math.min(lo[i % 3], c); hi[i % 3] = Math.max(hi[i % 3], c); });
-        const sides = [0, 1, 2].map(i => [o.box[i + 3] - o.box[i], hi[i] - lo[i]]).sort((a, b) => b[0] - a[0]), size = Math.max(...sides.slice(0, 2).map(([a, b]) => b / a));
-        const n = { zh: o.zh, seat: !!o.seat, flat: !!o.flat, own, count: v.length / 9, size: +size.toFixed(2), ms: +ms.toFixed(1), box: o.box, from: [x, y, z] }; seen.set(key, n); news.push(n);
+        const lit = o.lit ?? o.box, sides = [0, 1, 2].map(i => [lit[i + 3] - lit[i], hi[i] - lo[i]]).sort((a, b) => b[0] - a[0]), size = Math.max(...sides.slice(0, 2).map(([a, b]) => b / a));
+        const n = { zh: o.zh, seat: !!o.seat, flat: !!o.flat, own, count: v.length / 9, size: +size.toFixed(2), ms: +ms.toFixed(1), box: lit, from: [x, y, z] }; seen.set(key, n); news.push(n);
       }
     }
     return news;

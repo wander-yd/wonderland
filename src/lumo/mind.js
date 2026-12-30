@@ -52,7 +52,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
   const tooClose = (p, more = 0) => you && Math.hypot(p[0] - you.x, p[2] - you.z) < 0.68 + more && p[1] > you.y - 0.1 && p[1] < you.y + (you.seated ? 1.35 : 2.05) + more;
   const fine = p => air.free(...p) && !inTheWay(p, 0.12) && !tooClose(p, 0.12);
 
-  function go(to, speed = CRUISE) { const w = air.way(here(), to); if (!w) return false; path = w; top = speed; goal = to; return true; }
+  function go(to, speed = CRUISE) { const w = air.way(here(), to, p => inTheWay(p, 0.1) || tooClose(p, 0.1)); if (!w) return false; path = w; top = speed; goal = to; return true; }
   // A place to look at you from: a little to the side, where he hides nothing.
   function beside() {
     let best = null, most = -Infinity;
@@ -95,9 +95,10 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
   // Along by his own speed: he slides past things, never into them.
   function drift(dt) {
     const n = Math.max(1, Math.ceil(Math.hypot(me.vx, me.vy, me.vz) * dt / 0.05));
-    for (let i = 0; i < n; i++) for (const [p, v] of [['x', 'vx'], ['z', 'vz'], ['y', 'vy']]) {
+    for (let i = 0; i < n; i++) for (const [p, v] of [['x', 'vx'], ['z', 'vz'], ['y', 'vy']]) {          // he slides along things, never into them
       const q = { x: me.x, y: me.y, z: me.z }; q[p] += me[v] * dt / n;
-      if (air.free(q.x, q.y, q.z, TIGHT) || air.gap(q.x, q.y, q.z) > air.gap(me.x, me.y, me.z)) me[p] = q[p]; else me[v] = 0;
+      const now = air.astray(me.x, me.y, me.z), then = air.astray(q.x, q.y, q.z), gap = air.gap(q.x, q.y, q.z);
+      if (air.free(q.x, q.y, q.z, TIGHT) || then <= now && gap > air.gap(me.x, me.y, me.z) || then < now && gap > 0.15) me[p] = q[p]; else me[v] = 0;      // too close to something he may come away from it, and outside his rooms only back in
     }
   }
   // Under somebody's hand (src/life/stroke.js) he stays where he is, or floats where they can reach him, and leaves whatever he was about to do for afterwards.

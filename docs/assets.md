@@ -25,7 +25,8 @@
 | 其他木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js`，油畫筆觸在 `src/brush.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
 | 按鈕上的圖示 | 沒有檔案，寫在程式裏 | `src/icons.js` |
-| 動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
+| 站着的揮手、說話、想事情、伸懶腰 | `src/<誰>/gestures.js`，來源見下面「動作」 | `src/people/gesture.js` |
+| 其他動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
 | 字型 | 沒有字型檔，用電腦或手機裏的 | `index.html` 的 `font` |
 
 ## 怎麼換
@@ -52,7 +53,7 @@
 - `steps-soft` 裏面是六個腳步聲，從 0.03 秒開始，每隔 0.35 秒一個。
 - `sit-chair` 是坐下的聲音，只播一次。
 
-- `small/` 是小聲音，名單和音量在 `src/hearing/recorded.js`。`snow` 裏面是六個踩雪聲，和 `steps-soft` 一樣從 0.03 秒開始，每隔 0.35 秒一個。`water` 和 `purr` 會循環，前後各多留 0.3 秒。
+- `small/` 是小聲音，名單和音量在 `src/hearing/recorded.js`。`snow-` 開頭的是四種踩雪聲，名單在 `src/hearing/steps.js`：前八個是腳跟，後八個是腳掌，從 0.03 秒開始，每隔 0.25 秒一個。只會下載選中的那一種。`water` 和 `purr` 會循環，前後各多留 0.3 秒。
 - `music/` 是唱片機的歌，名單在 `src/hearing/music.js`。`score` 是很淡的背景音樂。歌是邊下載邊放，沒放就不下載。
 
 念出對話用的東西（`src/voice/`）：
@@ -112,7 +113,11 @@
 | `fire-soft.mp3` | [20110503_fireplace00](https://freesound.org/people/dobroide/sounds/120644/)，作者 dobroide，剪成循環並調整音量 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，**必須保留作者名字** |
 | `breeze-soft.mp3` | [florianreichelt 的錄音](https://freesound.org/s/459977/)，剪成循環 | CC0 1.0 |
 | `steps-soft.mp3`、`sit-chair.mp3`、`music/lofi.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
-| `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth`、`snow` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
+| `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
+| `small/snow-deep` | [Ryding 的錄音](https://freesound.org/s/94322/)，剪法一樣 | CC0 1.0 |
+| `small/snow-made` | 用程式算出來的，沒有用別人的錄音 | 專案自製 |
 | `small/tea` | [stijn 的錄音](https://freesound.org/s/22890/) | CC0 1.0 |
 | `small/page`、`small/purr` | [earshot](https://github.com/Leonxlnx/earshot)，Leon Lin | MIT，全文在 `sounds/credits.txt` |
 | `music/ai-piano`、`ai-cello`、`ai-guitar`、`score` | 用 AI 模型 [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) 做的 | 專案自製（模型是 MIT） |
@@ -146,6 +151,17 @@
 | meshoptimizer 1.1 | `vendor/three/addons/libs/meshopt_decoder.module.js` | MIT |
 | Draco，Google | `vendor/three/addons/libs/draco/` | Apache 2.0 |
 | [QR Code Generator for JavaScript](http://www.d-project.com/)，Kazuhiko Arase | `src/live/qrcode.js`，畫鏡頭動捕要掃描的圖 | MIT，寫在檔案開頭 |
+
+### 動作
+
+四位的揮手、說話、想事情和伸懶腰（`src/<誰>/gestures.js`）。都改過：剪短、調速度和幅度、配合身形，只留上半身和臀部，每秒 15 格。
+
+| 來源 | 用在哪裏 | 授權 |
+|---|---|---|
+| [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)：18_08、19_08、80_48、111_28、111_32、113_21、113_23、113_27、141_16 | 四位的全身動作 | 可以使用和放進作品，也可以是商業作品；不可以直接轉賣這些動作資料，轉了格式也一樣 |
+| 用 NVIDIA [Kimodo](https://github.com/nv-tlabs/kimodo) 做的手臂動作 | 四位的想事情，Metachan 的說話和揮手 | 模型是 NVIDIA Open Model License，NVIDIA 不主張擁有做出來的動作 |
+
+CMU 要求的說明：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 ### 測試用的圖
 

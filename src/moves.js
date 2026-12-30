@@ -16,7 +16,7 @@ const HAIR = 0.06;                                                     // room f
 const TAKES = { crouch: 0.28, prone: 0.6 }, LONG = [-0.75, -0.4, 0, 0.4, 0.7], THIN = 0.13;      // seconds; where a lying body needs room, behind and ahead of its middle
 
 export function createMoves(p, world) {
-  const m = { stance: 'stand', crouch: 0, prone: 0, air: false, wind: 0, vy: 0, held: false, high: false, low: 0 };      // held: the jump key is down. high: it has been since this jump began. low: right down on one's heels, 0 to 1 (src/life/petting.js)
+  const m = { stance: 'stand', crouch: 0, low: 0, narrow: false, prone: 0, air: false, wind: 0, vy: 0, held: false, high: false };      // low: how much deeper than usual a crouch goes, 0 to 1, for hands that have to reach the ground; the knees part for the arms, unless narrow. held: the jump key is down. high: it has been since this jump began
   let asked = 0;
   m.tall = () => m.prone > 0.5 ? TALL.prone : m.stance === 'prone' ? TALL.crouch : TALL[m.stance];
   const room = tall => !p.solid(p.x, p.z, p.y, 0.35, tall);
@@ -49,7 +49,7 @@ export function createMoves(p, world) {
     if (m.air || m.wind || m.crouch > 0.5) { asked = m.air ? 0.12 : 0; return false; }      // pressed just before landing still counts
     m.wind = WIND; return true;
   };
-  m.reset = () => { Object.assign(m, { stance: 'stand', crouch: 0, prone: 0, air: false, wind: 0, vy: 0, high: false }); to = null; asked = 0; p.flight?.reset(); };
+  m.reset = () => { Object.assign(m, { stance: 'stand', crouch: 0, low: 0, prone: 0, air: false, wind: 0, vy: 0, high: false }); to = null; asked = 0; p.flight?.reset(); };
   const slide = (v, goal, by) => v < goal ? Math.min(goal, v + by) : Math.max(goal, v - by);
   m.ease = dt => {
     const low = m.stance !== 'stand' || m.prone > 0.35; m.crouch = slide(m.crouch, low ? 1 : 0, dt / TAKES.crouch);

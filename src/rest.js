@@ -33,13 +33,16 @@ export function outsideOf(world, s, zoom, yaw) {
   return best;
 }
 
+// How far a bed is from you: from the nearest part of whoever would lie there, not from the pillow, or the chair at a desk next to it would always win.
+const besideBed = ({ at: [x, z], facing }, p) => { const sin = Math.sin(facing), cos = Math.cos(facing), along = Math.max(0, Math.min(1.4, (p.x - x) * sin + (p.z - z) * cos)); return Math.hypot(x + sin * along - p.x, z + cos * along - p.z); };
+
 // Every seat you could take from here, never one behind a wall: [{ s, far }].
 export function seatsBy(world, p) {
   const out = [];
   for (const s of seats) {
     if (s.taken || s.flat || s.shut || Math.abs(p.y - FLOOR_Y[s.f]) > 0.3) continue;      // somebody sits there, only the others lie there, or its lid is down
     if (s.pad) { if (onPad(s, p)) out.push({ s, far: 0.6 }); continue; }        // anywhere on it, unless a real seat is right here
-    const far = Math.hypot(s.at[0] - p.x, s.at[1] - p.z); if (far <= REACH[s.pose] && clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) === 1) out.push({ s, far });
+    const far = Math.hypot(s.at[0] - p.x, s.at[1] - p.z); if (far <= REACH[s.pose] && clearShare(world, [p.x, p.y + EYE, p.z], eyeOf(s)) === 1) out.push({ s, far: s.pose === 'lie' ? besideBed(s, p) : far });
   }
   return out;
 }

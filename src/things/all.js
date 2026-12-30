@@ -12,5 +12,6 @@ import toilet from './toilet.js';
 import fire from './fire.js';
 import candle from './candle.js';
 import record from './record.js';
+import snow from './snow.js';
 
-export const THINGS = [tv, fridge, stove, cupboard, closet, bath, basin, toilet, lamp, fire, candle, record];
+export const THINGS = [tv, fridge, stove, cupboard, closet, bath, basin, toilet, lamp, fire, candle, record, snow];

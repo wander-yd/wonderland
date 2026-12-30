@@ -46,6 +46,29 @@ console.log(`Lumo lived ${Math.round(time / 60)} minutes:`, JSON.stringify(share
 console.log(`closest to anything ${tight.toFixed(2)} m, in front of your eyes ${(hidden / time * 100).toFixed(2)}% of the time, ${longest.toFixed(1)} s at most, slowest thought ${slowest.toFixed(0)} ms`);
 assert(longest < 3, 'he stays in front of your eyes');
 
+// Beside somebody who stays in one place he flies somewhere and rests there. He doesn't go to and fro past them for minutes, unable to settle.
+{
+  let most = 0, at = null; for (let life = 0; life < 6; life++) {
+    const random = rng(991 + life * 77), mind = createMind(world, { random }), { me } = mind, dt = 1 / 30; let p = null, left = 0, busy = 0;
+    for (let i = 0; i < 30 * 60 * 25; i++) {
+      if ((left -= dt) < 0) { const [x, z, seated] = [[10.2, 10.4], [9.3, 7.7, 1], [7, 5.5], [14.3, 9.6], [4, 10.5], [11.5, 8]][Math.floor(random() * 6)]; left = 60 + random() * 120; busy = 0; p = { x, y: 0, z, facing: random() * 6.28, speed: 0, seated: !!seated }; }
+      const yaw = p.facing + Math.PI; mind.update(dt, p, { at: [p.x + Math.sin(yaw) * 3, p.y + 2, p.z + Math.cos(yaw) * 3], way: [-Math.sin(yaw), -0.18, -Math.cos(yaw)], own: false });
+      busy = ['sit', 'lie', 'sleep', 'hover', 'stroll'].includes(me.doing) && me.speed < 0.05 || me.doing === 'visit' && me.curious || me.doing === 'stroll' ? 0 : busy + dt; if (busy > most) { most = busy; at = [p.x, p.z]; }
+    }
+  }
+  console.log(`beside somebody who stays: ${most.toFixed(0)} s without a rest at most`); assert(most < 60, `he flies about for ${most.toFixed(0)} s without a rest near ${at}`);
+}
+
+// Wherever you stand still downstairs, whichever way you look: in ten minutes he never spends most of the time flying to and fro, and never hangs in the air for good.
+{
+  const you0 = createPlayer(world); let n = 0; const bad = [];
+  for (let x = 5.8; x < 17.5; x += 0.9) for (let z = 3.6; z < 11.6; z += 0.9) for (const f of [0, 1.57, 3.14, -1.57]) {
+    if (you0.blocked(x, z, 0)) continue; n++; const mind = createMind(world, { random: rng(n * 13 + 5) }), { me } = mind, head = [x, 1.5, z], yaw = f + Math.PI, back = [Math.sin(yaw) * Math.cos(0.18), Math.sin(0.18), Math.cos(yaw) * Math.cos(0.18)], far = 3.4 * clearShare(world, head, head.map((v, k) => v + back[k] * 3.4)), cam = { at: head.map((v, k) => v + back[k] * far), way: back.map(v => -v), own: false };
+    let busy = 0; const you = { x, y: 0, z, facing: f, speed: 0, seated: false }; for (let t = 0; t < 600; t += 1 / 20) { mind.update(1 / 20, you, cam); if (me.doing === 'travel' || me.doing === 'dodge') busy += 1 / 20; } if (busy > 420) bad.push(`${x.toFixed(1)} ${z.toFixed(1)} ${f}: ${Math.round(busy)} s, at the end at ${[me.x, me.y, me.z].map(v => v.toFixed(2))}`);
+  }
+  console.log(`you stand in ${n} places and ways: he settles down everywhere`); assert(n > 200); assert.deepEqual(bad, [], 'he cannot settle down');
+}
+
 // Someone who strolls round the sofas, with the camera behind: Lumo should come along, near but not underfoot.
 {
   const mind = createMind(world, { random: rng(5) }), { me } = mind, p = createPlayer(world), dt = 1 / 60, round = [[6, 5], [11, 4.8], [12.4, 4.8], [12.4, 10.6], [7.4, 10.5], [6, 9.4]]; Object.assign(p, { x: 6, z: 9, y: 0 });
