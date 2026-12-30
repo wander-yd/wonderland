@@ -29,4 +29,4 @@ for (const p of PEOPLE) {
   const to = m.rig.bones.upperArmL.getWorldPosition(V()).add(V(0.2, -0.35, 0.1)); a.link = { L: { on: 'world', to, elbow: [0.3, -0.15, -1], twist: 0, wrist: [0, 0, 0] } }; a.play('drink', { long: Infinity }); run(2);
   assert(!open('L'), `${p.id}: the hand that is held stays flat`); assert(touching('R', FAR.cup, prop()).length >= 3, `${p.id}: the free hand does not hold the cup`); n += 2; a.link = null; a.stop(); run(2.5); assert(open('L') && open('R')); n++;
 }
-console.log(`grip: ${n} times a hand holds something or is held, thumb and at least two fingers touch it, and it opens again. Holding costs ${((spent - plain) / PEOPLE.length / 240).toFixed(3)} ms a picture for one person here.`);
+console.log(`grip: ${n} times a hand holds something or is held, thumb and at least two fingers touch it (any three under a log), and it opens again. Holding costs ${((spent - plain) / PEOPLE.length / 240).toFixed(3)} ms a picture for one person here.`);
