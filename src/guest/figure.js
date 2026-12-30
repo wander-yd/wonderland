@@ -7,6 +7,8 @@ import { FLOOR_Y } from '../layout.js';
 import { createMotion } from '../people/motion.js';
 import { createGuard } from '../people/guard.js';
 import { groundOf } from '../people/ground.js';
+import { createFit, resized } from '../people/resting.js';
+import { glide } from '../maths.js';
 import { materialsOf, dispose } from './load.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
@@ -115,8 +117,13 @@ function person(model, world, height, calm) {
   const ground = (x, z, y) => real(x * k, z * k, y * k) / k; ground.wall = (x, z, y) => real.wall(x * k, z * k, y * k); ground.soft = (x, z, y) => real.soft(x * k, z * k, y * k) / k;
   const scaled = t => t && { ...t, y: t.y / k, mid: t.mid / k, deep: t.deep / k, next: by => scaled(t.next(by)) }; ground.tread = (x, z, y) => scaled(real.tread(x * k, z * k, y * k));
   ground.near = (x, z, y) => real.near(x * k, z * k, y * k).map(b => k === 1 ? b : { x0: b.x0 / k, x1: b.x1 / k, y0: b.y0 / k, y1: b.y1 / k, z0: b.z0 / k, z1: b.z1 / k });
+  // What is drawn under a seat, seen from their size. The same list for the same seat, so that it is worked out once.
+  let seen = new Map(), seenAt = 0; ground.under = s => { if (seenAt !== k) { seen = new Map(); seenAt = k; } const there = { ...s, x: s.x * k, z: s.z * k, y: s.y * k, h: s.h * k }, all = real.under(there); if (!seen.has(all)) { if (seen.size > 40) seen.clear(); seen.set(all, resized(all, there, k)); } return seen.get(all); };
   const motion = createMotion({ group: body, bones: rig, at }, ground, { spread: Math.min(0.2, Math.max(0.06, at.upperLegL.x + 0.01)) });
   motion.guard = guardOf(scene, body, rig, at, owner, pass);
+  // Their head, which may be much bigger than Wander's: how high it is over its joint, and how far it reaches behind it, hair and all, but not a ponytail.
+  const crown = Math.max(0.05 * tall, top - head.y), behind = near(head, 0.2).filter(p => p.y > head.y + 0.3 * crown && p.y < head.y + 0.7 * crown && Math.abs(p.x - head.x) < 0.3 * crown && p.z < head.z).map(p => head.z - p.z).sort((a, b) => a - b), skull = { top: crown * LEG / leg, back: Math.min(0.8 * crown, behind[Math.floor(behind.length * 0.9)] ?? 0.5 * crown) * LEG / leg };
+  const fitted = createFit(motion, () => ({ ...skull, size: k }));
   const own = { eye: 1.5, height: 0, natural, get girth() { const { side, deep } = motion.guard.girth; return { side: side * k, deep: deep * k }; }, resize(h) { own.height = h; k = h / natural * leg / LEG; group.scale.setScalar(k); own.eye = Math.max(0.2, (head.y - low + Math.min(top - head.y, 0.13 * tall) * 0.5) * h / natural); motion.state.fresh = true; } };
   own.resize(height ?? heightFor(natural));
   const small = p => p && { ...p, x: p.x / k, y: p.y / k, z: p.z / k };
@@ -124,9 +131,9 @@ function person(model, world, height, calm) {
 
   const base = shared(model, group); let high = true, x0 = null, z0 = null, lying = 0;
   function update(dt, player, rest, feel) {
-    const s = rest?.seat, seat = s ? { ...s, along: s.pose === 'lounge' ? !s.floor : s.along || bench(s), x: s.at[0] / k, z: s.at[1] / k, y: FLOOR_Y[s.f] / k, h: s.h < 0.35 ? s.h / k : Math.max(0.351, s.h / k), share: rest.share, up: rest.up, from: small(rest.from) } : null;
+    const s = rest?.seat, seat = s ? { ...s, along: s.pose === 'lounge' ? !s.floor : s.along || bench(s), x: s.at[0] / k, z: s.at[1] / k, y: FLOOR_Y[s.f] / k, h: s.h < 0.35 ? s.h / k : Math.max(0.351, s.h / k), share: rest.share, up: rest.up, from: small(rest.from) } : null, on = seat && fitted(seat, dt), e = seat ? glide(rest.share) : 0, spot = small(player); if (on) { spot.x += (on.x - seat.x) * e; spot.z += (on.z - seat.z) * e; }      // where they really lie: src/people/resting.js
     const speed = n => player[n] === undefined ? undefined : player[n] / k, far = x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9; x0 = player.x; z0 = player.z;
-    motion.update(dt, { ...small(player), facing: player.facing, vx: speed('vx'), vz: speed('vz'), wx: speed('wx'), wz: speed('wz') }, seat, calm); pass(); group.updateMatrixWorld(true);
+    motion.update(dt, { ...spot, facing: player.facing, vx: speed('vx'), vz: speed('vz'), wx: speed('wx'), wz: speed('wz') }, on, calm); pass(); group.updateMatrixWorld(true);
     lying = s?.pose === 'lie' && !s.tv && rest.share === 1 ? lying + dt : 0; base.blink(dt, lying > 2.5 || !!motion.act?.shut); if (feel) base.shine(dt, feel);
     if (vrm) { if (far) vrm.springBoneManager?.reset(); vrm.lookAt?.update(dt); vrm.expressionManager?.update(); vrm.nodeConstraintManager?.update(); if (high) vrm.springBoneManager?.update(Math.min(dt, 0.05)); for (const m of vrm.materials ?? []) m.update?.(dt); }
   }

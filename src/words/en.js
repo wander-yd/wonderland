@@ -157,4 +157,15 @@ export default {
   '每個人的前綴': 'Everybody’s tags', '{name} 的前綴': 'Tags for {name}', '{name} 已經用了「{tag}」，換一個吧。': '{name} already has “{tag}”. Try another.', '可以寫好幾個，用空格分開。想把話包起來，就寫成 [text]。大小寫和全形、半形都算一樣。': 'You can write several, with spaces between. To wrap a line, write [text]. Capitals and wide signs count as the plain ones.',
   '沒寫前綴時': 'Without a tag', '頭上的對話泡泡': 'Speech bubbles', '說過的話只存在這個瀏覽器裏，不會傳出去。': 'What was said stays in this browser and is sent nowhere.', '刪除所有說過的話': 'Delete everything that was said',
   '替大家說話': 'Speak for everyone', '前面加前綴換人說，例如 w: 或 l:': 'A tag in front picks who says it, such as w: or l:', '對話和前綴': 'Chat and tags',
+
+  // New people and saved looks
+  '造型': 'Saved', '存下的造型': 'Saved looks', '＋ 存起來': '+ Save',
+  '造型 {n}': 'Look {n}', '造型的名字': 'Name of the look', '把改動存進「{name}」': 'Save changes to “{name}”',
+  '複製代碼': 'Copy code', '刪掉': 'Delete', '用代碼加入': 'Add from a code',
+  '加入': 'Add', '取消': 'Cancel', '貼上造型代碼': 'Paste a look code',
+  '造型代碼': 'Look code', '救回「{name}」': 'Bring back “{name}”', '把現在的外形和整套衣服存成一個造型，之後按一下就能換回來。': 'Save how you look and what you wear as a look. One tap brings it back later.',
+  '已複製「{name}」的代碼。貼到記事本或訊息裏，之後可以用代碼加回來。': 'Copied the code of “{name}”. Paste it into a note or a message; it can be added again later.', '這個瀏覽器不讓網頁自動複製，請把下面這串全部選取再複製：': 'This browser does not let the page copy by itself. Select all of this and copy it:', '這串代碼打不開，請整串複製再貼一次': 'This code can’t be read. Please copy all of it and paste it again',
+  '＋ 新人物': '+ New person', '回到改之前的「{name}」': 'Back to “{name}” before the change', '這個造型有些匯入的衣服或圖案不在這個瀏覽器裏，所以沒有用上。': 'Some imported clothes or patterns of this look are not in this browser, so they were left out.', '已複製「{name}」存好的樣子，後來的改動不在代碼裏。': 'Copied “{name}” as it was saved. What you changed since is not in the code.', '已複製「{name}」的代碼。匯入的衣服和自己的圖案不在代碼裏，別人收到時會少了這些。': 'Copied the code of “{name}”. Imported clothes and your own patterns are not in it, so others will get it without them.', '人物的名字': 'Name of the person', '做出來': 'Create', '從誰開始': 'Start from',
+  '新人物 {n}': 'Person {n}', '有造型代碼的話，貼在這裏': 'If you have a look code, paste it here', '這位現在的樣子就是起點，原本那位不會變。': 'They start out looking just like the one you choose, who stays as they are.',
+  '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
 };

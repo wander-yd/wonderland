@@ -9,6 +9,8 @@ const LINES = {
   sliders: '<path d="M3 7h9.5M18.5 7H21M3 17h2.5M11.5 17H21"/><circle cx="15.5" cy="7" r="3"/><circle cx="8.5" cy="17" r="3"/>',
   back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   next: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>',
+  undo: '<path d="M8.5 5L4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11H9"/>',
+  redo: '<path d="M15.5 5L20 9.5 15.5 14M19.5 9.5H10a5.5 5.5 0 0 0 0 11h5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   jump: '<path d="M5 14l7-7 7 7M8 19.5h8"/>',

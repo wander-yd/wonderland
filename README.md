@@ -48,7 +48,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/room/` `src/daisy/` `src/meta/` `src/game/` `src/bedroom/` | 五個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室、Wander） |
 | `src/colours.js` | 屋子的顏色 |
 | `src/kitchen/` `src/festive/` `src/lamps/` `src/bath/` `src/hearth/` `src/sky/` | 廚房、平時和聖誕的樣子、開關燈、浴室的水、壁爐的火、時間和天氣 |
-| `src/maker/` `src/bases/` | 捏角色、三個素體 |
+| `src/maker/` `src/bases/` | 捏角色、新人物和造型、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
 | `src/desk/` | 桌面上的 Daisy，只有 Windows 程式有 |
@@ -202,6 +202,15 @@ F near the television, or from a seat that faces it, goes round: game, film, off
 - Every new choice also needs its name in `page.js`, its English in `src/words/en.js` and its picture from `node tools/maker-cards.cjs`.
 - Test: `node tests/maker.mjs`.
 
+**New people, saved looks, undo.** 「＋ 新人物」 on 選單 > 角色 > 你是誰 makes somebody new, who starts out like one of the four; the page 造型 keeps as many looks as you like for everybody; the arrows beside 正面 undo and redo both looks and clothes.
+
+- `made.js` has what is kept, and nothing else: `wonderland:made` is `{ v: 1, list: [{ id: 'new-…', name, from }] }`, `from` being whose files they are built on. How they look and dress is in `look:<id>` and `wears:<id>` like everybody's. `wonderland:saved` is `{ v: 1, list: [{ id: 'saved-…', who, name, look, wears }] }`. Only names of parts, sliders and colours, never points of a model, so a body or hair that is made again shows in old looks too. If a part ever goes, let `tidy()` in `look.js` read its old name as the new one.
+- A list like that is a `shelf` (`src/shelf.js`), as for poses and motions: one entry is written at a time, and entries this version doesn't know stay where they are.
+- A code (`WL1.…`) is one look as text, `pack()` and `unpack()`. Clothes and models a player brought in are not in it. Read it as something a stranger wrote: `unpack()`, `tidy()` and `recall()` let through only what they know.
+- New people are in the house only while you play them, so they have no seat, habits or room (`newcomers.js`; `come` in `src/cast.js`). What is a character's own mark stays with them: `mark` in `measures.js`, such as Wander's long extension.
+- `creator.js` joins the parts: `page.js`, the closet, `history.js` (undo), `saves.js` (the page 造型) and `snap.js` (the small pictures, kept apart in `wonderland:snaps`; they can always be taken again).
+- Tests: `node tests/made.mjs`, and `node tools/people.cjs` in a browser.
+
 ## Clothes
 
 One closet for everyone (`src/wardrobe/`): every character can wear every outfit, whole or piece by piece. 選單 > 衣服, or the wardrobe in the dressing room upstairs, changes them; each choice is kept.
@@ -210,7 +219,7 @@ One closet for everyone (`src/wardrobe/`): every character can wear every outfit
 - Everyone's measures, which parts of their model stay on under other clothes and what those are made of are in their own `measures.js`; `src/people/usual.js` explains the fields. After changing a body, measure it again there. `bodies.js` adds the base bodies, `wearers.js` dresses a figure. `closet.js` puts clothes on and gives the character's own back untouched.
 - `lumo.js` is Lumo's: a small set in the colours of each outfit. `page.js` is the page in the menu.
 - Each part of an outfit is tagged with a slot (`as('top', ...)`), and `slots` names the pieces. A choice is `{ top: 'knit', bottom: 'uniform', handL: 'gown' }`; `pieces.js` keeps it sound. Where a slot is empty, the plain T-shirt, shorts and socks of `under.js` show, so nobody is ever undressed.
-- `src/people/resting.js` lays people on what is really there. `src/people/under.js` measures how high the mattress, pillow or backrest drawn under a seat is, once per seat, and `rest()` looks for the place along it, the height, the lean and the bend of the neck at which this back and this head touch it. So a new bed needs only a `lie` seat near its pillow; nothing has to be set per character. Uploaded models don't use it. `tests/resting.mjs` checks every bed with everybody.
+- `src/people/resting.js` lays people on what is really there. `src/people/under.js` measures how high the mattress, pillow or backrest drawn under a seat is, once per seat, and `rest()` looks for the place along it, the height, the lean and the bend of the neck at which this back and this head touch it. So a new bed needs only a `lie` seat near its pillow; nothing has to be set per character. `pillowOf()` tells the pillow from a folded blanket: it is the first thing that stands out from the head end. Uploaded people use the same (`createFit()`), with their own size and head measured from the model; models without human bones don't lie down this way. `tests/resting.mjs` checks every bed with everybody, and with uploaded models from 60 cm to 2.1 m.
 - Holding things: `src/life/grip.js`. No grip is posed. Each finger bends until it touches the cup, book or game pad and stops there, piece by piece; the thumb looks for a side it can get past on; the palm stays outside. The hand goes to the edge of the thing (`EDGE` in `src/life/acts.js`), whatever its size. A new thing needs its simple shape in `FAR`. A pencil has a grip of its own (`WRITE`), and its point follows the sheet (`tip`). `tests/grip.mjs` checks that the thumb and at least two fingers touch, and `node tools/contact.mjs all hold` how deep the skin goes.
 - One hand, one owner. `acts.owner('L')` in `src/life/acts.js` says who has a hand: `link` (somebody holds it), `motion` (one made by hand), `gesture`, or nobody. That is also the order. Whatever moves arms after that asks first: the camera (`src/live/`) and the guard. What a gesture holds moves to the free hand. Only a pose set by hand has both. `tests/onehand.mjs` checks it.
 - `resize.js` changes the size and place of a piece: `size: { bottom: 1.2, 'bottom.wide': 1.1, 'top.arm': 0.5, 'bottom.crop': 0.2, 'head.turn': 15 }`. `sizes(slot, id)` lists what can be changed and how far; `shape` in an outfit says where its hem is and whether it has sleeves or trouser legs.
