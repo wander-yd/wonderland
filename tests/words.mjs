@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { LANGUAGES, t, language, roomName } from '../src/words.js';
 
-// Chinese in the code that nobody reads: bone names in model files, and Lumo's own notes. Rooms carry their English in layout.js.
-const SKIP = /src\/(words\/|words\.js|guest\/(bones|figure)\.js|lumo\/mind\.js)/, HAN = /\p{Script=Han}/u;
+// Chinese in the code that nobody reads in the menu: bone names in model files, Lumo's own notes, numbers as they are said, and lines to read for a recording. Rooms carry their English in layout.js.
+const SKIP = /src\/(words\/|words\.js|guest\/(bones|figure)\.js|lumo\/mind\.js|voice\/(words|lines)\.js)/, HAN = /\p{Script=Han}/u;
 // Written twice, the first one is lost without a word.
 for (const id of readdirSync(new URL('../src/words/', import.meta.url))) { const seen = new Set(); for (const [, zh] of readFileSync(new URL('../src/words/' + id, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '').matchAll(/(?<=[{,]\s*)'((?:[^'\\]|\\.)*)':/g)) { assert(!seen.has(zh), `${id} has ${zh} twice`); seen.add(zh); } }
 const found = new Map(), add = (zh, where) => { if (HAN.test(zh) && !found.has(zh)) found.set(zh, where); };

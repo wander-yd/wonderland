@@ -15,6 +15,8 @@ export default {
   habits: { lively: 35, look: 30, think: 20, read: 30, drink: 60, stretch: 50, yawn: 60, hair: 10, sway: 30, stroll: 35, window: 20, fire: 70, social: 45, games: 55, room: 0, greet: 55, follow: 0 },
   // 可以改：對話時一開始的前綴，打在一句話前面就是這位在說。玩家在選單改過的優先。
   says: ['d:', 'daisy:'],
+  // 可以改：念出對話時的聲音（src/voice/voices.js 的名單）、高低 high 和快慢 fast，1 是原本的樣子。
+  speaks: { voice: 'clear', high: 0.9, fast: 0.9 },
   measures,
   make: (ground, calm, o) => import('./daisy.js').then(m => m.createDaisy(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),
