@@ -83,11 +83,11 @@
   "bedroom/cabin 床 1": {"in":3.9,"head":-2.9},
   "bedroom/cabin 床 2": {"in":4.3,"head":-3.4}},
  "hold": {
-  "playL": {"gap":0,"in":0},
-  "playR": {"gap":0,"in":0},
-  "readL": {"gap":0,"in":0.3},
-  "readR": {"gap":0,"in":0.2},
-  "drinkR": {"gap":0,"in":1.2}}},
+  "playL": {"gap":0,"in":0.3,"cuff":0},
+  "playR": {"gap":0,"in":0.1,"cuff":0},
+  "readL": {"gap":0,"in":0,"cuff":0},
+  "readR": {"gap":0,"in":0.2,"cuff":0},
+  "drinkR": {"gap":0,"in":0.3,"cuff":0}}},
 "lotus": {
  "stand": {
   "house": {"spots":3842,"bad":0,"none":0,"wide":0,"low":0},
@@ -172,11 +172,11 @@
   "bedroom/cabin 床 1": {"in":3.9,"head":1.1},
   "bedroom/cabin 床 2": {"in":4,"head":0.7}},
  "hold": {
-  "playL": {"gap":0.5,"in":0},
-  "playR": {"gap":0,"in":0},
-  "readL": {"gap":0,"in":0},
-  "readR": {"gap":0,"in":0},
-  "drinkR": {"gap":0,"in":1}}},
+  "playL": {"gap":0,"in":0.6,"cuff":0},
+  "playR": {"gap":0,"in":0.5,"cuff":0},
+  "readL": {"gap":0,"in":0,"cuff":0},
+  "readR": {"gap":0,"in":0.1,"cuff":0},
+  "drinkR": {"gap":0,"in":0.4,"cuff":0}}},
 "daisy": {
  "stand": {
   "house": {"spots":3842,"bad":10,"none":4,"wide":6,"low":0},
@@ -261,11 +261,11 @@
   "bedroom/cabin 床 1": {"in":3.9,"head":-1},
   "bedroom/cabin 床 2": {"in":4,"head":-1.3}},
  "hold": {
-  "playL": {"gap":0,"in":1.1},
-  "playR": {"gap":0,"in":1.5},
-  "readL": {"gap":0,"in":0},
-  "readR": {"gap":0,"in":0},
-  "drinkR": {"gap":0,"in":2.1}}},
+  "playL": {"gap":0,"in":0.5,"cuff":1.5},
+  "playR": {"gap":0,"in":0,"cuff":1.3},
+  "readL": {"gap":0,"in":0,"cuff":0.5},
+  "readR": {"gap":0,"in":0,"cuff":0.4},
+  "drinkR": {"gap":0,"in":0.1,"cuff":1.7}}},
 "metachan": {
  "stand": {
   "house": {"spots":3842,"bad":16,"none":1,"wide":15,"low":0},
@@ -350,9 +350,9 @@
   "bedroom/cabin 床 1": {"in":11.8,"head":-2.4},
   "bedroom/cabin 床 2": {"in":11.6,"head":-2.7}},
  "hold": {
-  "playL": {"gap":0,"in":0.7},
-  "playR": {"gap":0,"in":0.6},
-  "readL": {"gap":0,"in":0},
-  "readR": {"gap":0,"in":0},
-  "drinkR": {"gap":0,"in":0.7}}}
+  "playL": {"gap":0,"in":0.4,"cuff":0},
+  "playR": {"gap":0,"in":0.3,"cuff":0},
+  "readL": {"gap":0,"in":0.1,"cuff":0},
+  "readR": {"gap":0,"in":0.1,"cuff":0},
+  "drinkR": {"gap":0,"in":0.3,"cuff":0}}}
 }
