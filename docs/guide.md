@@ -105,7 +105,7 @@ flowchart LR
 
 `layout.js` 和 `house.js` 寫的是**聖誕**的樣子。**平時**的深胡桃木寫在 `src/festive/everyday.js`：`WOOD` 和 `KITCHEN` 左邊是聖誕的顏色，右邊是平時的；`instead` 說哪件家具換成什麼。各人的房間和遊戲室不受影響。加一張新沙發到 `layout.js`，平時會自動換成釘扣沙發。
 
-移動沙發時，記得連 `seats` 裏對應的座位一起移，不然會坐在空氣上。Wander 和 Daisy 平常坐的位子，在各自 `person.js` 的 `place`。
+**座位**：`furniture` 裏的椅子（`chair`）、高腳凳（`stool`）和長凳（`bench`）自己就是座位，移動或加一張都不用另外寫，算法在 `seatOn`。移動沙發時，記得連 `seats` 裏對應的座位一起移，不然會坐在空氣上。座位前面很近就有東西擋着的，加 `tuck`（公尺），腳會收回椅下。`node tests/seats.mjs` 會看畫出來的形狀，找出像椅子卻不能坐的東西，每間房的每種佈置都查。Wander 和 Daisy 平常坐的位子，在各自 `person.js` 的 `place`。
 
 ## 燈光
 
