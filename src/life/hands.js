@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { actsOf, offClothes } from './acts.js';
 import { SPEED } from '../moves.js';
+import { createHold } from './hold.js';
 import { MID } from '../lumo/mind.js';
 import { clamp, glide } from '../maths.js';
 
@@ -19,8 +20,8 @@ const into = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing)
 
 // player, rest, nav: as in life.js. mine: () => your figure's motion, or null. pet: () => Lumo at home, or null. you: () => you as Lumo, or null.
 export function createHands({ player, rest, nav, mine, pet, you = () => null }) {
-  let tie = null; const linked = new Set(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const unlink = () => { for (const a of linked) a.link = null; linked.clear(); }, link = (motion, l) => { const a = actsOf(motion); if (a) { a.link = l; linked.add(a); } };
+  let tie = null, loose = 0; const was = { p: V(), q: new THREE.Quaternion() }, look = V(), spot = V(), linked = new Set(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const unlink = () => { for (const a of linked) a.unhold(); linked.clear(); }, link = (motion, l) => { const a = actsOf(motion); if (a) { a.link = l; linked.add(a); } };
 
   // A point of a figure, from its bones as they were a picture ago and its body as it is now.
   function place({ group, bones }, bone, body, v) {
@@ -56,7 +57,7 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
     begin(kind, r = null) { hands.end(); tie = { kind, r, body: r?.body ?? player, side: 0, back: 0, near: 0.6, wrong: 0, other: 0, late: 0, on: false, hold: 0, swing: 0, me: mine() }; if (r) { r.body.mate = 'you'; player.mate = r.id; } return tie; },
     end() {
       if (!tie) return; const { r } = tie; if (r) { r.body.mate = player.mate = null; r.held = null; r.go.x = r.go.z = 0; if (r.body.moves.stance !== 'stand') r.body.moves.take('stand'); }
-      else { const l = pet(); if (l) { l.move.paw = null; l.mind.led = null; } } unlink(); tie = null;
+      else { const l = pet(); if (l) { if (tie.kind === 'carry') loose = tie.hold; l.move.paw = l.mind.held = l.mind.led = null; } } unlink(); tie = null;
     },
     pace(run) {
       if (!tie?.on || rest.seat || tie.kind === 'carry') return tie?.on && run ? 4 : undefined;
@@ -85,13 +86,15 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
 
     // ---- Lumo. Where he is while you hold him; his mind asks this once a picture (src/lumo/mind.js).
     lead(dt, me) {
-      const t = tie, motion = mine(); if (!t || t.r || !motion) return null; const k = motion.size, seat = rest.seat, low = 0.5 * player.moves.crouch * k, A = seat ? 0 : place(motion.rig, 'upperArm' + (t.side < 0 ? 'R' : 'L'), player, V()).y - player.y; t.rel ??= [me.x - player.x, me.y - player.y, me.z - player.z];
-      let to; if (t.kind === 'carry') { const [x, z] = out(player, 0, 0.36 * k); to = [x, (seat ? seat.h + 0.42 * k : 1.16 * k - low), z]; }
+      const t = tie, motion = mine(), l = pet(); if (!t || t.r || !motion || !l) return null; const seat = rest.seat, A = seat ? 0 : place(motion.rig, 'upperArm' + (t.side < 0 ? 'R' : 'L'), player, V()).y - player.y; t.rel ??= [me.x - player.x, me.y - player.y, me.z - player.z];
+      let to; if (t.kind === 'carry') { createHold.place(motion, l, spot, q); to = [spot.x - player.x, spot.y + MID - player.y, spot.z - player.z]; }      // to where he will lie, wherever a step or a chair has brought your chest
       else { const wide = half(motion) + 0.45 * armOf(motion), [x] = into(player, t.rel[0], t.rel[2]); sides(t, dt, x, wide, 0.14); const [a, b] = seat ? [t.side * wide, 0.18] : slot(t, dt, wide, 0.14, wide), [x1, z1] = out(player, a, b + 0.1); to = [x1, seat ? seat.h + 0.34 : Math.max(0.45, A - 0.67 * armOf(motion)) + 0.02 * Math.sin(t.swing), z1]; }
       const d = to.map((v, i) => v - t.rel[i]), far = Math.hypot(...d), step = Math.min(far, Math.max(far * (1 - Math.exp(-dt * 9)), 0), (t.on ? 3.2 : 1.8) * dt); if (far > 1e-4) d.forEach((v, i) => { t.rel[i] += v / far * step; });
       t.off = far; t.on = t.on ? far < 0.4 : far < 0.14; t.swing += dt * 1.6; const aim = t.kind === 'carry' ? player.facing + Math.PI / 2 : far > 0.6 ? Math.atan2(d[0], d[2]) : player.facing;
       return { x: player.x + t.rel[0], y: player.y + t.rel[1], z: player.z + t.rel[2], facing: aim, pose: t.kind === 'carry' && t.on ? 'held' : player.speed > 1.7 ? 'glide' : 'hover' };
     },
+    // Now and then you look down at him in your arms, less while you walk.
+    get eyes() { const l = tie?.kind === 'carry' && tie.on && pet(); return l && Math.sin(tie.swing * 0.55) > (player.speed > 0.3 ? 0.85 : -0.1) ? l.move.rig.bones.head.getWorldPosition(look) : null; },
     // Your side of it, before your figure moves.
     hold(dt) {
       const t = tie, motion = mine(), l = pet(); if (!t || t.r) return; if (!motion || !l) return hands.end();
@@ -100,13 +103,14 @@ export function createHands({ player, rest, nav, mine, pet, you = () => null }) 
         l.move.paw = { side: near > 0 ? 'L' : 'R', to: A.clone().setY(p.y + 0.02) }; if (p.distanceTo(A) > armOf(motion) * 1.15) { unlink(); return; }
         const palm = place(motion.rig, 'hand' + s, player, V(0, -PALM * motion.size, 0.012 * motion.size)); t.miss ??= V(); if (linked.size) t.miss.addScaledVector(p.clone().sub(palm), 0.12).clampLength(0, 0.08); else t.miss.set(0, 0, 0); p.add(t.miss);      // what was missing a picture ago
         link(motion, { [s]: { ...spec(p, s, player, motion, false), elbow: [0.5, -0.8, -0.5], twist: -70 } });
-      } else if (t.on) link(motion, { L: { on: 'chest', to: [0.075, -0.185, 0.235], elbow: [0.7, -0.75, -0.3], twist: -95, wrist: [-38, 0, 10] }, R: { on: 'chest', to: [0.095, -0.175, 0.215], elbow: [0.7, -0.75, -0.3], twist: -95, wrist: [-38, 0, 10] } }); else unlink();
+      } else if (t.on) { if (t.lap?.motion !== motion || !linked.size) { const by = t.lap = createHold(motion, l); link(motion, { L: by, R: by, by }); } } else unlink();
     },
     // In your arms he goes where your chest goes, breath and steps and all.
     after(dt) {
-      const t = tie, motion = mine(), l = pet(); if (!t || t.kind !== 'carry' || !motion || !l) return; t.hold = clamp(t.hold + (t.on ? dt : -dt) / 0.5, 0, 1); if (!t.hold) return;
-      const { chest } = motion.rig.bones, g = l.group, k = glide(t.hold), s = motion.size, [up, ahead] = offClothes(motion); chest.updateWorldMatrix(true, false); const at = V(-0.015 * s, -0.225 * s + up, 0.235 * s + ahead).applyMatrix4(chest.matrixWorld); q.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)).multiply(new THREE.Quaternion().setFromEuler(e.set(0, Math.PI / 2 - 0.18, 0, 'YXZ')));
-      g.position.lerp(at, k); g.quaternion.slerp(q, k); if (t.hold === 1) { t.rel = [g.position.x - player.x, g.position.y + MID - player.y, g.position.z - player.z]; t.off = 0; }
+      const t = tie, motion = mine(), l = pet(); if (!t && l && loose > 0) { loose -= dt / 0.4; l.group.position.lerp(was.p, glide(Math.max(0, loose))); l.group.quaternion.slerp(was.q, glide(Math.max(0, loose))); }      // let go, he turns out of your arms and not in one jump
+      if (!t || t.kind !== 'carry' || !motion || !l) return; t.hold = clamp(t.hold + (t.on ? dt : -dt) / 0.5, 0, 1); if (!t.hold) return;
+      const g = l.group, k = glide(t.hold), at = V(); createHold.place(motion, l, at, q);
+      g.position.lerp(at, k); g.quaternion.slerp(q, k); was.p.copy(g.position); was.q.copy(g.quaternion); if (t.hold === 1) { t.rel = [g.position.x - player.x, g.position.y + MID - player.y, g.position.z - player.z]; t.off = 0; }
     },
   };
   return hands;

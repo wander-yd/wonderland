@@ -216,6 +216,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
   }
   // led: (dt, me) => { x, y, z, facing, pose }, or null while he does as he likes (src/life/hands.js).
   // petted: what stroked() needs, or null while no hand is on him.
-  const api = { led: null, petted: null, trust: false,      // trust: whoever stands right beside him has just stroked him, so he stays lying
+  // held: balls his gills give way to while somebody carries him (src/life/hold.js), or null.
+  const api = { led: null, held: null, petted: null, trust: false,      // trust: whoever stands right beside him has just stroked him, so he stays lying
     me, moods, update, learn, get air() { return air; }, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } }; return api;
 }
