@@ -28,7 +28,7 @@ export const MOODS = { sleep: 1, lie: 1, hover: 1, visit: 1, follow: 0 };
 export function createMind(world, { random = Math.random, calm = 1, also = [], moods = { ...MOODS } } = {}) {
   let air = createAir(world, also); const between = ([a, b]) => a + (b - a) * random();
   const me = { x: 9.3, y: 1.3, z: 7.6, vx: 0, vy: 0, vz: 0, facing: -Math.PI / 2, turn: 0, speed: 0, doing: 'hover', where: 'table', pose: 'hover', look: null, asleep: false, curious: false, down: 0, eyes: 1 };
-  let path = [], left = 5, energy = 0.75, wonder = 0.8, spot = SPOTS[6], nest = spot, way = 'hover', goal = null, replan = 0, been = 0, bothered = 0, still = 0, pause = 0, top = CRUISE, fresh = [], home = true, after0 = ['hover', 0], glance = 2;
+  let path = [], left = 5, energy = 0.75, wonder = 0.8, spot = SPOTS[6], nest = spot, way = 'hover', goal = null, replan = 0, been = 0, bothered = 0, still = 0, pause = 0, top = CRUISE, fresh = [], home = true, after0 = ['hover', 0], glance = 2, swing = 0;
   const here = () => [me.x, me.y, me.z];
   // Now and then he comes down somewhere open and walks a few metres on his paws. A stroll is a place of its own, with the points he walks to.
   const bare = (x, z) => { let gap = 9; for (const b of air.things) if (b.y0 < 0.45 && b.y1 > 0.05) gap = Math.min(gap, Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1))); return gap; };
@@ -92,9 +92,26 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
     if ((glance -= dt) < -2.5) glance = 3 + random() * 6; me.look = glance < 0 && you ? [you.x, you.y + (you.seated ? 1.05 : 1.45), you.z] : null; return me;
   }
 
+  // Along by his own speed: he slides past things, never into them.
+  function drift(dt) {
+    const n = Math.max(1, Math.ceil(Math.hypot(me.vx, me.vy, me.vz) * dt / 0.05));
+    for (let i = 0; i < n; i++) for (const [p, v] of [['x', 'vx'], ['z', 'vz'], ['y', 'vy']]) {
+      const q = { x: me.x, y: me.y, z: me.z }; q[p] += me[v] * dt / n;
+      if (air.free(q.x, q.y, q.z, TIGHT) || air.gap(q.x, q.y, q.z) > air.gap(me.x, me.y, me.z)) me[p] = q[p]; else me[v] = 0;
+    }
+  }
+  // Under somebody's hand (src/life/stroke.js) he stays where he is, or floats where they can reach him, and leaves whatever he was about to do for afterwards.
+  // p: at, where he floats, facing, lean, how far he moves towards the hand, and look, eyes, turn, joy, purr and flick from petted.js.
+  function stroked(dt, p) {
+    been += dt; bothered = 0; path = []; goal = null; me.touched = true; me.curious = false; me.look = p.look; me.flick = p.flick; me.joy = p.joy; me.purr = p.purr; me.eyes += (p.eyes - me.eyes) * (1 - Math.exp(-dt * 12)); energy = Math.max(0, energy - dt / 400); wonder = 0;
+    if (me.down > 0) { const [x, y, z] = nest.at, k = me.down * me.down * (3 - 2 * me.down), e = 1 - Math.exp(-dt * 6); me.down = Math.min(1, me.down + dt / 1.6); me.x = mix(me.x, x + p.lean[0], e); me.z = mix(me.z, z + p.lean[2], e); me.y = y + MID + 0.62 * (1 - k); me.vx = me.vy = me.vz = 0; me.turn = p.turn; if (p.play > 0.6 && me.doing === 'sleep') { me.doing = 'lie'; me.pose = 'lie'; left = 12; } me.asleep = me.doing === 'sleep' && me.down === 1; me.speed = 0; return me; }
+    me.asleep = false; const e = 1 - Math.exp(-dt * 6); for (const [k, v, i] of [['x', 'vx', 0], ['y', 'vy', 1], ['z', 'vz', 2]]) me[v] += (Math.max(-0.7, Math.min(0.7, (p.at[i] + p.lean[i] - me[k]) * 3.2)) - me[v]) * e; drift(dt);
+    const want = Math.max(-1.8, Math.min(1.8, turn(p.facing - me.facing) * 2.6)); swing += (want - swing) * e; me.facing = turn(me.facing + swing * dt); me.turn = swing * 0.6 + p.turn; me.speed = Math.hypot(me.vx, me.vy, me.vz); me.pose = 'stroked'; return me;
+  }
+
   // your: x, y, z, facing, speed, seated. cam: eye position, the way it looks, and whether you look through your own eyes.
   function update(dt, your, cam) {
-    if (!(dt > 0)) return me; dt = Math.min(dt, 0.1); you = your; const at = api.led?.(dt, me); if (at) return along(dt, at); home = !!you && inHome(you.x, you.y, you.z) && you.y < 0.5;
+    if (!(dt > 0)) return me; dt = Math.min(dt, 0.1); you = your; const at = api.led?.(dt, me); if (at) return along(dt, at); if (api.petted) { me.where = 'you'; return stroked(dt, api.petted); } swing = 0; me.joy = 0; me.purr = undefined; me.flick = false; home = !!you && inHome(you.x, you.y, you.z) && you.y < 0.5;
     if (you && cam) { own = cam.own; for (let i = 0; i < 3; i++) { eye[i] = cam.at[i]; ahead[i] = cam.at[i] + cam.way[i] * 2.4; } head[0] = you.x; head[1] = you.y + (you.seated ? 1.05 : 1.4); head[2] = you.z; }
     const flying = me.down === 0, dist = you ? Math.hypot(you.x - me.x, you.z - me.z) : 99;
     energy = Math.max(0, Math.min(1, energy + dt * (me.asleep ? 1 / 70 : me.down ? 1 / 400 : -1 / 170))); wonder = Math.min(1, wonder + dt / 70 * moods.visit);
@@ -179,11 +196,7 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
       }
       if (me.doing === 'along' && dist < 0.85) { const push = (0.85 - dist) * 6; wx += (me.x - you.x) / (dist || 1) * push; wz += (me.z - you.z) / (dist || 1) * push; }     // you turned towards him: he gives way
       const e = 1 - Math.exp(-dt * (me.doing === 'dodge' || top > 1.5 ? 5 : 2.4)); me.vx += (wx - me.vx) * e; me.vy += (wy - me.vy) * e; me.vz += (wz - me.vz) * e;
-      const n = Math.max(1, Math.ceil(Math.hypot(me.vx, me.vy, me.vz) * dt / 0.05));
-      for (let i = 0; i < n; i++) for (const [p, v] of [['x', 'vx'], ['z', 'vz'], ['y', 'vy']]) {          // he slides along things, never into them
-        const q = { x: me.x, y: me.y, z: me.z }; q[p] += me[v] * dt / n;
-        if (air.free(q.x, q.y, q.z, TIGHT) || air.gap(q.x, q.y, q.z) > air.gap(me.x, me.y, me.z)) me[p] = q[p]; else me[v] = 0;
-      }
+      drift(dt);
       const level = Math.hypot(me.vx, me.vz), aim = level > 0.12 ? Math.atan2(me.vx, me.vz) : to && Math.hypot(to[0] - me.x, to[2] - me.z) > 0.3 ? Math.atan2(to[0] - me.x, to[2] - me.z) : me.look ? Math.atan2(me.look[0] - me.x, me.look[2] - me.z) : me.where === spot.id ? spot.facing : me.facing;
       const want = Math.max(-2.6, Math.min(2.6, turn(aim - me.facing) * 3)); me.turn += (want - me.turn) * (1 - Math.exp(-dt * 6)); me.facing = turn(me.facing + me.turn * dt);
     }
@@ -201,5 +214,6 @@ export function createMind(world, { random = Math.random, calm = 1, also = [], m
     if (me.down === 0 && !air.free(me.x, me.y, me.z, TIGHT)) { Object.assign(me, { x: 9.3, y: 1.3, z: 7.6, vx: 0, vy: 0, vz: 0 }); start('hover'); left = 3; }
   }
   // led: (dt, me) => { x, y, z, facing, pose }, or null while he does as he likes (src/life/hands.js).
-  const api = { led: null, me, moods, update, learn, get air() { return air; }, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } }; return api;
+  // petted: what stroked() needs, or null while no hand is on him.
+  const api = { led: null, petted: null, me, moods, update, learn, get air() { return air; }, inTheWay, tooClose, start, choose, get energy() { return energy; }, set energy(v) { energy = v; }, set wonder(v) { wonder = v; } }; return api;
 }

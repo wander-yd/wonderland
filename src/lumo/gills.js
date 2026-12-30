@@ -5,10 +5,12 @@ import * as THREE from 'three';
 const PETAL = 130, RING = 10;                      // lumo.json lists a gill petal by petal, each 13 rings of 10 points from its root to its tip
 // Safe to change. SPRING: how fast a tip comes back. AIR: how much the air holds it, so it trails. OWN: how soon it stops swinging. MOST: how far it can bend, in metres. SAG: how much it hangs.
 const SPRING = 62, AIR = 6.5, OWN = 3.0, MOST = 0.15, SAG = 0.016;
+// GIVE: how far a gill gives way to a hand or an arm, 1: just out of it.
+const GIVE = 1.25;
 
 // Call before anything else changes the materials. Returns update(dt), to be called once Lumo's bones are in place.
 export function createGills({ group, bones, meshes }, lines) {
-  const all = [], clock = { value: 0 }, way = new THREE.Vector3(), goal = new THREE.Vector3(), turn = new THREE.Matrix3(), size = new THREE.Vector3();
+  const all = [], clock = { value: 0 }, way = new THREE.Vector3(), goal = new THREE.Vector3(), turn = new THREE.Matrix3(), size = new THREE.Vector3(), push = new THREE.Vector3(), root = new THREE.Vector3(), off = new THREE.Vector3(), near = new THREE.Vector3();
   for (const name in meshes) if (name.startsWith('gill')) {
     const mesh = meshes[name], g = mesh.geometry, P = g.attributes.position, n = P.count, i = mesh.skeleton.bones.indexOf(bones[name]), root = new THREE.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[i].clone().invert()), tip = new THREE.Vector3(), p = new THREE.Vector3(); let far = 0;
     for (let v = 0; v < n; v++) { const d = p.fromBufferAttribute(P, v).distanceTo(root); if (d > far) { far = d; tip.copy(p); } }
@@ -34,13 +36,19 @@ export function createGills({ group, bones, meshes }, lines) {
       m.customProgramCacheKey = () => key + ' soft';
     }
   }
-  function update(dt, calm = 1) {
+  // round: balls { x, y, z, r } they give way to while somebody strokes him: the hand, the arm and the face above him.
+  function update(dt, calm = 1, round = null) {
     if (!(dt > 0)) return; clock.value = (clock.value + dt * calm) % 1000; group.updateMatrixWorld(true); const steps = Math.min(6, Math.ceil(dt * 90)), h = Math.min(dt, 0.066) / steps; size.setFromMatrixScale(group.matrixWorld);
     for (const o of all) {
       goal.copy(o.tip).applyMatrix4(o.bone.matrixWorld); goal.y -= SAG * size.y;
       if (o.fresh || goal.distanceTo(o.at) > 0.6) { o.at.copy(goal); o.last = (o.last ?? new THREE.Vector3()).copy(goal); o.speed.set(0, 0, 0); o.fresh = false; }      // just arrived, or moved to another place at once
-      way.copy(goal).sub(o.last).divideScalar(dt);
-      for (let i = 0; i < steps; i++) { const k = (i + 1) / steps; for (const a of ['x', 'y', 'z']) { const to = o.last[a] + (goal[a] - o.last[a]) * k; o.speed[a] += ((to - o.at[a]) * SPRING - o.speed[a] * AIR - (o.speed[a] - way[a]) * OWN) * h; o.at[a] += o.speed[a] * h; } }
+      way.copy(goal).sub(o.last).divideScalar(dt); push.set(0, 0, 0);
+      if (round) {
+        root.setFromMatrixPosition(o.bone.matrixWorld); off.copy(o.at).sub(root); const l = off.lengthSq() || 1;
+        for (const b of round) { const k = Math.max(0.35, Math.min(1, near.copy(b).sub(root).dot(off) / l)); near.copy(root).addScaledVector(off, k).sub(b); const d = near.length(); if (d < b.r) push.addScaledVector(near, SPRING * GIVE * (b.r - d) / (d + 0.01) / k ** 1.5); }
+        push.clampLength(0, SPRING * MOST * 1.5 * size.y);
+      }
+      for (let i = 0; i < steps; i++) { const k = (i + 1) / steps; for (const a of ['x', 'y', 'z']) { const to = o.last[a] + (goal[a] - o.last[a]) * k; o.speed[a] += ((to - o.at[a]) * SPRING - o.speed[a] * AIR - (o.speed[a] - way[a]) * OWN + push[a]) * h; o.at[a] += o.speed[a] * h; } }
       o.last.copy(goal); goal.y += SAG * size.y; const b = o.bend.value.copy(o.at).sub(goal).divideScalar(size.y); b.multiplyScalar(MOST / (MOST + b.length()));
       b.applyMatrix3(turn.setFromMatrix4(o.bone.matrixWorld).invert()).multiplyScalar(size.y);
     }
