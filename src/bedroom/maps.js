@@ -5,6 +5,8 @@
 // Windows: south x 13.3 to 16.7 from 0.5, east z 8.7 to 10.7 from 0.7, west z 8.9 to 10.5 from 0.9, over the living room.
 import { shapeKit, no } from '../room/kit.js';
 import { drawMap } from './drawing.js';
+import { drawPages, PAGES } from './notebook.js';
+import { smooth } from '../maths.js';
 export const id = 'maps', zh = '沒畫完的地圖';
 export const blocks = [
   { r: [14.75, 7.49, 1.5, 0.64], h: 0.82 }, { r: [16.98, 7.52, 0.42, 0.34], h: 0.52, prop: true },                    // map chest, backpack
@@ -83,7 +85,7 @@ function shelf(s, box) {
 }
 
 export function props(THREE, k) {
-  const { mat, add, cyl, ball, box, cup, tex, G } = k, char = mat(CHAR), paper = mat(PAPER), brass = mat(0xb08a4e, { roughness: 0.35 }), plum = mat(PLUM), toast = mat(TOAST), cream = mat(CREAM), gray = mat(GRAY), stone = [0x8f8a86, 0x6f6a70, 0xb3a898].map(c => mat(c));
+  const { mat, add, cyl, ball, box, cup, tex, G, part, use } = k, char = mat(CHAR), paper = mat(PAPER), brass = mat(0xb08a4e, { roughness: 0.35 }), plum = mat(PLUM), toast = mat(TOAST), cream = mat(CREAM), gray = mat(GRAY), stone = [0x8f8a86, 0x6f6a70, 0xb3a898].map(c => mat(c));
   const put = (g, geo, m, x, y, z, turn) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); if (turn) q.rotation.set(...turn); g.add(q); return q; };
   const roll = (x, y, z, r, l, turn, m = paper) => { const q = add(new THREE.CylinderGeometry(r, r, l, 18), m, x, y, z); q.rotation.set(...turn); return q; };
   // the map: one drawing over all sheets, and on past them
@@ -91,7 +93,11 @@ export function props(THREE, k) {
   for (const [x, y, m] of [[14.76, 2.26, char], [16.24, 2.26, char], [14.76, 1.1, char], [16.24, 1.1, char], [16.47, 1.9, plum], [16.92, 2.22, toast], [17.43, 2.38, plum], [15.38, 1.65, toast]]) ball(x, y, N + 0.02, 0.011, 0.011, 0.011, m);
   // on the chest: rolled sheets in a pot, a compass, a glass to look closer with
   cyl(14.95, 0.82, 7.72, 0.075, 0.085, 0.2, mat(0x6d7c80)); [[-0.03, 0, 0.08], [0.03, 0.02, -0.1], [0, -0.03, 0.02], [0.035, -0.02, -0.16]].forEach(([a, b, t], i) => roll(14.95 + a, 1.07, 7.72 + b, 0.016 + i % 2 * 0.006, 0.42 + i * 0.03, [b * 2, 0, t], i === 1 ? mat(0xd3c8b7) : paper));
-  cyl(15.42, 0.82, 7.86, 0.045, 0.045, 0.016, brass); cyl(15.42, 0.836, 7.86, 0.038, 0.038, 0.002, cream); box(15.42, 0.839, 7.86, 0.006, 0.002, 0.06, plum).rotation.y = 0.7;
+  // the compass: taken up, its needle swings and comes to rest towards the north
+  { const at = [15.42, 0.82, 7.86], shell = part(...at, () => { cyl(...at, 0.045, 0.045, 0.016, brass); cyl(at[0], at[1] + 0.016, at[2], 0.038, 0.038, 0.002, cream); }), needle = part(at[0], at[1] + 0.0195, at[2], () => { box(at[0], at[1] + 0.0195, at[2] - 0.015, 0.006, 0.002, 0.03, plum); box(at[0], at[1] + 0.0195, at[2] + 0.015, 0.006, 0.002, 0.03, gray); });
+    const lift = t => { const w = smooth(t, 0.1, 1) * (1 - smooth(t, 5, 6)); return [at[0], at[1] + 0.27 * w, at[2] + 0.3 * smooth(w, 0.15, 1)]; };
+    use({ id: 'compass', icon: 'compass', zh: () => '看指南針', at, size: [0.08, 0.05, 0.08], steps: 1, long: 6.1, stay: 6, grip: 0.4, palm: t => t > 0.35 && t < 5.4 ? 'up' : 'down', sound: () => 'click', later: [[5.95, 'latch']], hand: t => { const [x, y, z] = lift(t); return [x, y + 0.015 - 0.035 * smooth(t, 0.2, 0.8) * (1 - smooth(t, 5.2, 5.8)), z]; },
+      run(t, n) { const p = lift(t), s = Math.max(0, t - 0.15); shell.position.set(p[0], 3 + p[1], p[2]); needle.position.set(p[0], 3 + p[1] + 0.0195, p[2]); needle.rotation.y = n && t < 6.1 ? 1.5 * Math.sin(s * 4.6) * Math.exp(-s * 0.95) : 0; } }); }
   const ring = add(new THREE.TorusGeometry(0.042, 0.005, 8, 28), char, 15.78, 0.827, 7.8); ring.rotation.x = Math.PI / 2; const grip = cyl(15.86, 0.822, 7.85, 0.008, 0.008, 0.1, char); grip.rotation.set(0, -0.56, Math.PI / 2);
   const loose = add(new THREE.PlaneGeometry(0.42, 0.3), mat(0xe9dfcd, { side: THREE.DoubleSide }), 15.62, 0.824, 7.84); loose.rotation.set(-Math.PI / 2, 0, 0.2);
   desk();
@@ -106,9 +112,14 @@ export function props(THREE, k) {
 
   function desk() {
     // a notebook left open, with a small sketch of the way out
-    const c = document.createElement('canvas'); c.width = 512; c.height = 352; const g = c.getContext('2d'); g.fillStyle = '#efe6d5'; g.fillRect(0, 0, 512, 352); g.fillStyle = 'rgba(90,70,60,.22)'; g.fillRect(252, 0, 8, 352); g.strokeStyle = '#4a4148'; g.lineWidth = 2.4;
-    for (let i = 0; i < 11; i++) { g.beginPath(); for (let x = 28; x < 215 - i * 29 % 70; x += 4) g.lineTo(x, 44 + i * 26 + Math.sin(x * 1.3 + i) * 3); g.stroke(); } for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(385 + i * 5, 150 - i * 3, 92 - i * 23, 66 - i * 16, 0.3, 0, 7); g.stroke(); } g.strokeStyle = '#6f5a86'; g.lineWidth = 4; g.setLineDash([9, 8]); g.beginPath(); g.moveTo(290, 310); g.bezierCurveTo(330, 180, 420, 260, 400, 150); g.bezierCurveTo(390, 90, 460, 80, 505, 40); g.stroke();
-    const n = box(14.45, 0.75, 11.4, 0.36, 0.014, 0.25, char), page = add(new THREE.PlaneGeometry(0.34, 0.234), mat(0xffffff, { map: tex(c) }), 14.45, 0.7655, 11.4); page.rotation.set(-Math.PI / 2, 0, Math.PI + 0.1); n.rotation.y = 0.1;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 352; const picture = tex(c); drawPages(c.getContext('2d'), 0, 0);
+    const n = box(14.45, 0.75, 11.4, 0.36, 0.014, 0.25, char), page = add(new THREE.PlaneGeometry(0.34, 0.234), mat(0xffffff, { map: picture }), 14.45, 0.7655, 11.4); page.rotation.set(-Math.PI / 2, 0, Math.PI + 0.1); n.rotation.y = 0.1;
+    // Turning a page: the sheet goes over from the right to the left; below it the next one shows at once, on the left when it lies down.
+    const sheet = part(14.45, 0.7665, 11.4, () => { box(14.365, 0.7665, 11.4, 0.168, 0.0008, 0.23, mat(0xefe6d5)); }); sheet.rotation.order = 'YXZ'; let shows = '0,0';
+    const show = (left, right) => { if (shows === (shows = left + ',' + right)) return; drawPages(c.getContext('2d'), left, right); picture.needsUpdate = true; };
+    use({ id: 'notebook', icon: 'book', zh: n => n === PAGES - 1 ? '翻回第一頁' : '翻一頁', at: [14.45, 0.77, 11.4], size: [0.17, 0.05, 0.13], steps: PAGES, long: 0.95, stay: 0.85, sound: () => 'leaf',
+      hand: t => { const a = Math.PI * smooth(t, 0.05, 0.9); return [14.45 - Math.cos(a) * 0.15, 0.775 + Math.sin(a) * 0.15, 11.36]; },
+      run(t, n) { const now = n % PAGES, was = (n + PAGES - 1) % PAGES, a = smooth(t, 0.05, 0.9); sheet.visible = n > 0 && t < 0.95; sheet.rotation.set(0, 0.1, -Math.PI * a); show(t < 0.9 && n ? was : now, now); } });
     roll(14.2, 0.757, 11.34, 0.005, 0.15, [Math.PI / 2, 0, 0.5], plum); cup(14.82, 0.75, 11.42, mat(0xc08a57)); cyl(14.82, 0.79, 11.42, 0.036, 0.036, 0.002, mat(0x3c2a22));
     cyl(13.55, 0.75, 11.68, 0.035, 0.04, 0.1, gray); [0x453f42, 0x7d7090, 0xb87a45, 0xd3c8b7].forEach((q, i) => roll(13.55 + Math.sin(i * 1.7) * 0.018, 0.86, 11.68 + Math.cos(i * 1.7) * 0.018, 0.004, 0.17, [Math.cos(i * 1.7) * 0.16, 0, -Math.sin(i * 1.7) * 0.16], mat(q)));
     [[0x6d7c80, 0.27], [0xd3c8b7, 0.25], [0x5d5563, 0.23]].forEach(([q, w], i) => { box(13.78, 0.75 + i * 0.032, 11.6, w, 0.03, 0.19, mat(q)).rotation.y = i * 0.14 - 0.1; });

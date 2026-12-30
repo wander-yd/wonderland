@@ -40,7 +40,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `index.html` | 網頁本身，按鈕的樣子和版面也在這裏 |
 | `src/main.js` | 把所有零件接在一起，每一格畫面都從這裏開始 |
 | `src/people/` | 每位角色共用的身體：走路、坐下、看人、衣服避開手，還有住在這裏的人的名單 |
-| `src/things/` | 可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案 |
+| `src/things/` | 可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。各人房裏的小東西（餵魚、倒茶、下棋、切蛋糕……）在那個佈置的 `props()` 裏 |
 | `src/snow/` | 玩雪：雪球、雪人、滾過的溝、散開的雪粉；鏟子、可以走進去的雪屋和裏面的火 |
 | `src/kept.js` `src/maths.js` | 瀏覽器記住的東西；到處都用的小計算 |
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
@@ -74,6 +74,7 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
 - **A character is a folder** with `person.js` (who they are: height, eyes, place or room, habits, how to load them), `measures.js` (what their model measures and is made of), the figure itself (`wander.js`, `lotus.js`, `daisy.js`, `metachan.js`) and `home.js` (only what differs from `src/people/home.js`). `src/people/all.js` lists them. What is shared asks `person.js` and never asks for a name.
 - **A figure needs no house.** `person.make(ground, calm, { shape })` gives a body with `update(dt, who, drive)`, `sit(seat)`, `stand()`, `place(x, y, z, facing)` and `wear(outfit)`; `ground(x, z, y)` is the height of the floor. `src/people/body.js` is that body, `figure.js` builds it from a model, `look.js` turns the head and blinks. Another page can use them without the rest.
 - **A thing that can be used is a file in `src/things/`**: `near(who)`, `text`, `icon`, `use`, `spots`, explained at the top of `things.js`. The key F, the button and the pointer all follow from it. It is told who uses it, and never asks for the player. With `hand(it)` a hand goes there first and `use` comes at the touch (`touch.js`, the gesture `reach` in `src/life/acts.js`); `sound` names a small sound of `src/small-sounds.js`, which are worked out instead of recorded.
+- **A small thing that belongs to one look is written beside its drawing**, in `props()`: `part(x, y, z, draw)` makes a piece that can move, `use({ id, zh, icon, at, steps, long, hand(t, n), run(t, n), ... })` says what is done with it (`src/room/kit.js`; the fields are explained in `src/things/little.js`). `run` puts the pieces where they belong t seconds after the touch, `hand` says where the hand is meanwhile, and how far it went is kept. What stands in the middle of a table is reached by bending over it (`LEAN` in `src/things/touch.js`). `tests/little.mjs` lets everybody use each one from all round and measures the hand.
 - **F does whatever is in front of you.** `src/use.js` asks the things, the seats and the people what is within reach and picks the one you face. Something new to use hands it a list with `use.add()`; with `hold: true` it starts as F or the round button goes down and goes on while it is held (`use.down`).
 - **Every key is written once**, in `src/keys.js`; the game, the guide and the small key signs read it there (`node tests/keys.mjs`).
 - **A room with looks is a folder** with a `styles.js`, listed in `src/rooms.js`; `src/looks.js` has what they share.

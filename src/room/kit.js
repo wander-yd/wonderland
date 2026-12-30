@@ -28,12 +28,16 @@ export function butterfly(size = 512, ground, ink = '#17151c') {                
 
 
 export function propKit(THREE, F = 3) {
-  const G = new THREE.Group(), tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }), add = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, F + y, z); G.add(q); return q; };
+  let into = null; const G = new THREE.Group(), tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }), add = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, F + y, z); (into ?? G).add(q); return q; };
+  // What fn makes, as one piece that can be moved, turned and hidden: around the point x, y, z. even: lit the same from all sides, for what turns round and round.
+  const part = (x, y, z, fn, even = false) => { const p = into = new THREE.Group(); fn(p); into = null; p.position.set(x, F + y, z); for (const q of p.children) q.position.sub(p.position); p.userData.move = () => {}; p.userData.still = !even; G.add(p); return p; };
+  // Something small that can be used (src/things/little.js). at, hand(t, n) and size count from this floor.
+  const uses = [], use = q => { uses.push(q); q.F = F; return q; };
   const cyl = (x, y, z, r0, r1, h, m) => add(new THREE.CylinderGeometry(r1, r0, h, 28), m, x, y + h / 2, z), ball = (x, y, z, a, b, c, m) => { const q = add(new THREE.SphereGeometry(1, 24, 16), m, x, y, z); q.scale.set(a, b, c); return q; }, box = (x, y, z, w, h, d, m) => add(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z);
   const pot = (x, y, z, m, k = 1) => { ball(x, y + 0.06 * k, z, 0.085 * k, 0.065 * k, 0.085 * k, m); cyl(x, y + 0.115 * k, z, 0.035 * k, 0.03 * k, 0.012 * k, m); ball(x, y + 0.14 * k, z, 0.013 * k, 0.013 * k, 0.013 * k, m); const sp = cyl(x + 0.1 * k, y + 0.03 * k, z, 0.018 * k, 0.01 * k, 0.09 * k, m); sp.rotation.z = -0.8; const h = add(new THREE.TorusGeometry(0.075 * k, 0.007 * k, 8, 24, Math.PI), m, x, y + 0.1 * k, z); h.rotation.y = 0; };
   const cup = (x, y, z, m) => { const q = add(new THREE.LatheGeometry([[0.02, 0], [0.036, 0.015], [0.042, 0.055], [0.036, 0.052], [0.02, 0.02], [0, 0.02]].map(p => new THREE.Vector2(...p)), 24), m, x, y, z); m.side = THREE.DoubleSide; return q; };
-  return { F, G, tex, mat, add, cyl, ball, box, pot, cup, butterfly };
+  return { F, G, tex, mat, add, cyl, ball, box, pot, cup, butterfly, part, use, uses };
 }
 
 // Works out the lamp light on each corner of the props and joins them into a few meshes,
@@ -67,7 +71,7 @@ export function settle(THREE, G, lamps, fill, F = 3) {
   });
   if (bins.size) out.add(new THREE.Mesh(join([...bins.values()]), plain));
   for (const f of G.children.filter(q => q.userData.move)) {
-    const g = join(f.children.map(q => { const k = shine(q, q.material, true); k.applyMatrix4(q.matrix); return k; })), k = new THREE.Mesh(g, plain); movers.push(t => { f.userData.move(t); k.position.copy(f.position); k.rotation.copy(f.rotation); }); out.add(k);
+    const g = join(f.children.map(q => { const k = shine(q, q.material, !f.userData.still); k.applyMatrix4(q.matrix); return k; })), k = new THREE.Mesh(g, plain); movers.push(t => { f.userData.move(t); k.position.copy(f.position); k.rotation.copy(f.rotation); k.scale.copy(f.scale); k.visible = f.visible; }); out.add(k);
   }
   return { group: out, move: t => { for (const f of movers) f(t); } };
 }

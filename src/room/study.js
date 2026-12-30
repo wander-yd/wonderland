@@ -1,5 +1,7 @@
 // Lotus 房間的佈置：黑鳳蝶書房。
 // One way the room can look: study. Loaded only while it is in use.
+import { smooth } from '../maths.js';
+import { pour } from './pour.js';
 import { shapeKit, no } from './kit.js';
 
 export const id = 'study', zh = '黑鳳蝶書房';
@@ -45,8 +47,11 @@ export function build(s) {
   legs(2.1, 9.44, 2.66, 10.0, 0.02, 0.48, 0.05, dk); box(2.06, 0.48, 9.4, 2.7, 0.52, 10.04, 'oak', 0x6b4a34);
 }
 
+// How the game on the board goes on: which man (in the list below), and the square he goes to.
+const MOVES = [[5, 4, 4], [11, 2, 3], [1, 2, 2], [9, 6, 5]], men = [];
 // The small things, made when the page opens.
-export function props(THREE, { F, G, tex, mat, add, cyl, ball, box, pot, cup, butterfly }) {
+export function props(THREE, kit) {
+  const { F, G, tex, mat, add, cyl, ball, box, cup, butterfly, part, use } = kit;
   const br = mat(0xc79a4e, { roughness: 0.35, metalness: 0.3 });
   cyl(0.4, 0.75, 9.15, 0.075, 0.065, 0.02, br); cyl(0.4, 0.77, 9.15, 0.013, 0.013, 0.3, br); const sh = add(new THREE.CapsuleGeometry(0.055, 0.17, 6, 18), new THREE.MeshBasicMaterial({ color: 0x2c6b49 }), 0.44, 1.11, 9.15); sh.rotation.x = Math.PI / 2;
   const gl = box(0.45, 1.06, 9.15, 0.07, 0.008, 0.22, new THREE.MeshBasicMaterial({ color: 0xffe0a0 })); gl.name = 'g';
@@ -54,11 +59,15 @@ export function props(THREE, { F, G, tex, mat, add, cyl, ball, box, pot, cup, bu
   const c = document.createElement('canvas'); c.width = 512; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#10141f'; g.fillRect(0, 0, 512, 300); for (let i = 0; i < 15; i++) { let x = 24 + (i * 7 % 4) * 22; for (let j = 0; j < 4; j++) { const w = 24 + (i * 37 + j * 53) % 80; g.fillStyle = ['#7fc7d9', '#c9b27a', '#b98ad0', '#8a93a8'][(i + j) % 4]; g.fillRect(x, 20 + i * 18, w, 7); x += w + 10; } }
   const m = new THREE.Group(); const fr = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.38, 0.025), mat(0x17171a)), sc = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 0.35), new THREE.MeshBasicMaterial({ map: tex(c) })); sc.position.z = 0.014; m.add(fr, sc); m.position.set(0.38, F + 1.06, 9.78); m.rotation.y = Math.PI / 2; G.add(m); box(0.37, 0.75, 9.78, 0.03, 0.16, 0.05, mat(0x17171a)); box(0.38, 0.75, 9.78, 0.18, 0.012, 0.24, mat(0x17171a)); box(0.68, 0.75, 9.76, 0.14, 0.018, 0.42, mat(0x26262b));
   const bk = [0x7a2e22, 0x2e4637, 0x2b3c55]; bk.forEach((k, i) => { const q = box(0.45, 0.75 + i * 0.035, 10.27, 0.2, 0.033, 0.27, mat(k)); q.rotation.y = i * 0.12; });
-  // board left mid-game
+  // board left mid-game. Each time one man goes on by one square, light and dark in turn, and after the last they go back.
   const b = document.createElement('canvas'); b.width = b.height = 256; const h = b.getContext('2d'); for (let i = 0; i < 64; i++) { h.fillStyle = ((i >> 3) + i) % 2 ? '#3a261b' : '#d8bd8c'; h.fillRect((i % 8) * 32, (i >> 3) * 32, 32, 32); }
   const bm = mat(0xffffff, { map: tex(b) }), e = mat(0x2e1e15); add(new THREE.BoxGeometry(0.42, 0.025, 0.42), [e, e, bm, e, e, e], 2.32, 0.533, 9.7);
-  [[0, 1, 1], [2, 0, 1], [3, 2, 1], [5, 1, 1], [6, 0, 1], [4, 3, 1], [1, 6, 0], [3, 5, 0], [4, 7, 0], [6, 6, 0], [7, 5, 0], [2, 4, 0]].forEach(([i, j, w], n) => { const x = 2.32 - 0.184 + i * 0.0525, z = 9.7 - 0.184 + j * 0.0525, q = mat(w ? 0xefe4cc : 0x1c1719), t = n % 3 === 0 ? 0.085 : 0.055; cyl(x, 0.546, z, 0.018, 0.009, t, q); ball(x, 0.546 + t, z, 0.013, 0.013, 0.013, q); });
-  const wh = mat(0x232326, { roughness: 0.35 }); cup(2.62, 0.52, 9.5, wh); pot(2.62, 0.52, 9.95, wh, 0.75);
+  [[0, 1, 1], [2, 0, 1], [3, 2, 1], [5, 1, 1], [6, 0, 1], [4, 3, 1], [1, 6, 0], [3, 5, 0], [4, 7, 0], [6, 6, 0], [7, 5, 0], [2, 4, 0]].forEach(([i, j, w], n) => { const x = 2.32 - 0.184 + i * 0.0525, z = 9.7 - 0.184 + j * 0.0525, q = mat(w ? 0xefe4cc : 0x1c1719), t = n % 3 === 0 ? 0.085 : 0.055; const make = () => { cyl(x, 0.546, z, 0.018, 0.009, t, q); ball(x, 0.546 + t, z, 0.013, 0.013, 0.013, q); }, goes = MOVES.findIndex(m => m[0] === n); if (goes < 0) make(); else men[goes] = { man: part(x, 0.546, z, make), x, z, t, to: [MOVES[goes][1], MOVES[goes][2]].map((v, k) => [2.32, 9.7][k] - 0.184 + v * 0.0525) }; });
+  const now = (k, on, t) => { const { x, z, to, man } = men[k], w = on ? smooth(t, 0.15, 0.75) : 1 - smooth(t, 0.15, 0.75); man.position.set(x + (to[0] - x) * w, F + 0.546 + 0.05 * Math.sin(w * Math.PI), z + (to[1] - z) * w); };
+  use({ id: 'chess-study', icon: 'chess', zh: n => n === MOVES.length ? '把棋擺回去' : '下一步棋', at: [2.32, 0.6, 9.7], size: [0.2, 0.06, 0.2], steps: MOVES.length + 1, long: 1, stay: 0.75, sound: () => null, later: [[0.75, 'wood']],
+    hand: (t, n) => { const { man, t: tall } = men[Math.max(0, Math.min(t > 0 ? n - 1 : n, men.length - 1))]; return [man.position.x, man.position.y - F + tall + 0.02, man.position.z]; },
+    run(t, n) { const back = n > MOVES.length; men.forEach((_, k) => now(k, !back && n % (MOVES.length + 1) > k, back || k === n - 1 ? t : 1)); } });
+  const wh = mat(0x232326, { roughness: 0.35 }); cup(2.62, 0.52, 9.5, wh); pour(THREE, kit, { id: 'tea-study', pot: [2.62, 0.52, 9.74, wh, 0.75], cup: [2.62, 0.52, 9.5] });
   // framed drawing
   const f = box(0.155, 1.2, 8.82, 0.03, 0.62, 0.56, mat(0x2a1e18)); f.name = 'f'; const p = add(new THREE.PlaneGeometry(0.48, 0.54), mat(0xffffff, { map: tex(butterfly(512, '#e9dfc8')) }), 0.173, 1.51, 8.82); p.rotation.y = Math.PI / 2;
 }

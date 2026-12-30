@@ -1,6 +1,8 @@
 // Metachan 房間的佈置：楓庭茶室。
 // Maple tea room: an indoor maple, plants, and a small table with cake for two.
 import { curtainShapes } from '../curtains/cloth.js';
+import { cutCake } from './cake.js';
+import { pour } from '../room/pour.js';
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, daybed, pouf, round, tube } from './parts.js';
 export const id = 'maple', zh = '楓庭茶室';
@@ -28,7 +30,7 @@ export function build(s) {
   s.lathe(1.92, 5.95, [[0.2, F + 0.012], [0.26, F + 0.4], [0.23, F + 0.4], [0.22, F + 0.36], [0.001, F + 0.36]], 'plain', 0xe8dcc4, 32);
 }
 export function props(T, k) {
-  const { mat, add, cyl, ball, box, G, pot, cup } = k, F3 = 3, bark = mat(0x7a5a42);
+  const { mat, add, cyl, ball, box, G, cup } = k, F3 = 3, bark = mat(0x7a5a42);
   // maple: branches first, then leaves around their ends
   let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, tips = [];
   const B = [1.92, 0.36, 5.95]; tube(T, k, [B, [1.97, 0.9, 6.0], [1.92, 1.4, 6.02], [2.0, 1.75, 6.06]], 0.032, bark, 20);
@@ -41,10 +43,8 @@ export function props(T, k) {
   // cake stand, strawberry cake with one slice out, tea for two
   const wt = mat(0xfaf6ee), cr = mat(0xfffbf2), red = mat(0xd23a34, { emissive: 0xd23a34, emissiveIntensity: 0.12 }), sp = mat(0xecc98a), gold = mat(0xd9ae55), y = 0.72, X = 2.45, Z = 7.62;
   cyl(X, y, Z, 0.07, 0.02, 0.05, wt); cyl(X, y + 0.05, Z, 0.02, 0.02, 0.04, wt); cyl(X, y + 0.09, Z, 0.15, 0.155, 0.01, wt);
-  const wedge = (h, m, y0, r = 0.12) => { const q = add(new T.CylinderGeometry(r, r, h, 40, 1, false, 2.0, 5.4), m, X, y0 + h / 2, Z); return q; }; wedge(0.035, sp, y + 0.1, 0.117); wedge(0.012, cr, y + 0.135); wedge(0.035, sp, y + 0.147, 0.117); wedge(0.022, cr, y + 0.182);
-  for (const a of [2.0, 2.0 + 5.4]) { const w = add(new T.PlaneGeometry(0.12, 0.1), mat(0xf4dfb4, { side: T.DoubleSide }), X + Math.sin(a) * 0.06, y + 0.15, Z + Math.cos(a) * 0.06); w.rotation.y = a + Math.PI / 2 + Math.PI; }
-  for (let i = 0; i < 7; i++) { const a = 2.25 + i * 0.8; ball(X + Math.sin(a) * 0.085, y + 0.222, Z + Math.cos(a) * 0.085, 0.018, 0.024, 0.018, red); }
-  for (const [px, pz] of [[2.7, 7.55], [2.21, 7.5]]) { cyl(px, y, pz, 0.06, 0.07, 0.008, wt); cup(px, y + 0.008, pz, mat(0xffffff)); } pot(2.6, y, 7.8, wt, 0.9);
+  cutCake(T, k, { X, Y: y + 0.1, Z, sp, cr, red, wt });
+  for (const [px, pz] of [[2.7, 7.55], [2.21, 7.5]]) { cyl(px, y, pz, 0.06, 0.07, 0.008, wt); cup(px, y + 0.008, pz, mat(0xffffff)); } pour(T, k, { id: 'tea-maple', pot: [2.6, y, 7.8, wt, 0.9], cup: [2.7, y + 0.008, 7.55], side: -1 });
   // plants on the ledge and hanging
   const gr = mat(0x6f9455, { side: T.DoubleSide }), gd = mat(0x4f7a48, { side: T.DoubleSide }), tp = mat(0xc77f55);
   const bush = (x, y0, z, r, n, m, drop = 0) => { for (let i = 0; i < n; i++) { const a = i * 2.4, u = rnd(), q = add(new T.SphereGeometry(1, 8, 6), i % 3 ? m : gd, x + Math.cos(a) * r * u, y0 + rnd() * r * 1.2 - drop * u * u, z + Math.sin(a) * r * u); q.scale.set(0.035, 0.008, 0.02); q.rotation.set(rnd() * 2, a, rnd() * 2); } };
