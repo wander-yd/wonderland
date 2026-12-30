@@ -4,7 +4,7 @@
 //   const air = createAir(ctx, out, ways)
 //   air.ears([x, y, z], yaw)                     where you are; call it before the others
 //   air.voice(reach)                              something that goes on: { in, set(at, loud, soon), end() }. in: connect a source to it. at: null for what comes from everywhere. soon: at once instead of slowly
-//   air.shot(buffer, at, loud, { from, long, rate, tone, reach })     something short. at: null for what is right here, such as your own feet
+//   air.shot(buffer, at, loud, { from, long, after, rate, tone, reach })     something short, after so many seconds. at: null for what is right here, such as your own feet
 //   air.detail(level)                             'low' does without the echo
 import { ECHOES, echoOf } from './ways.js';
 
@@ -39,10 +39,10 @@ export function createAir(ctx, out, ways) {
         tone.frequency.setTargetAtTime(highest(h.tone), now, EASE); pan?.pan.setTargetAtTime(h.from ? side(h.from) : 0, now, EASE);
       } };
     },
-    shot(buffer, at, loud, { from = 0, long, rate = 1, tone: top = 20000, reach } = {}) {
+    shot(buffer, at, loud, { from = 0, long, after = 0, rate = 1, tone: top = 20000, reach } = {}) {
       const h = at ? ways.heard(ear, at, reach) : HERE; if (!buffer || h.gain * loud < 0.004) return false;
       const q = ctx.createBufferSource(), c = chain(); q.buffer = buffer; q.playbackRate.value = rate; c.gain.gain.value = h.gain * loud; c.tone.frequency.value = highest(Math.min(top, h.tone)); if (c.pan && h.from) c.pan.pan.value = side(h.from);
-      q.connect(c.tone); q.onended = () => { q.disconnect(); c.end(); }; q.start(ctx.currentTime, from, long); return true;
+      q.connect(c.tone); q.onended = () => { q.disconnect(); c.end(); }; q.start(ctx.currentTime + after, from, long); return true;
     },
     detail(level) { full = level !== 'low'; },
     get room() { return room; },

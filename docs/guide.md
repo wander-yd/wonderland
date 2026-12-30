@@ -388,6 +388,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 - 每種房間有自己的回音：廚房和浴室響一點，書房和臥室悶一點。畫質在最省的時候沒有回音。
 - 加一首歌：檔案放進 `sounds/music`，在 `src/hearing/music.js` 的 `SONGS` 加一行，名字翻成英文寫進 `src/words/en.js`，來源寫進 `sounds/credits.txt`。
 - 加一種小聲音：檔案放進 `sounds/small`，在 `src/hearing/recorded.js` 加一行，之後任何地方都可以用 `sound.at('名字', [x, y, z])`。
+- 加一種踩雪聲：檔案放進 `sounds/small`，在 `src/hearing/steps.js` 的 `SNOWS` 加一行。角色走路一秒三步，所以每一塊要短，開頭要輕，不要有尖的高音。`node tools/sound.cjs` 會量，太尖、太大聲或一開始就很響都會報錯。
 - 某個動作要有聲音：在 `src/hearing/doings.js` 的 `CUES` 加一行，寫開始後第幾秒。
 
 ## 想改什麼，開哪個檔
@@ -422,6 +423,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
 | 沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
 | 開關、倒茶、翻書這些錄音多大聲 | `src/hearing/recorded.js` | `level` | |
+| 腳步聲：踩雪的種類、多大聲、多悶 | `src/hearing/steps.js` | `SNOWS`、`FLOORS`、`level`、`tone` | |
 | 聲音傳多遠、轉彎多悶、牆漏多少 | `src/hearing/ways.js` | `REACH`、`BEND`、`LEAK`、`SHUT` | |
 | 房間的回音 | `src/hearing/ways.js` | `ECHOES` | |
 | 唱片的清單，背景音樂隔多久、多小聲 | `src/hearing/music.js` | `SONGS`、`REST`、`FAINT` | |

@@ -52,7 +52,7 @@
 - `steps-soft` 裏面是六個腳步聲，從 0.03 秒開始，每隔 0.35 秒一個。
 - `sit-chair` 是坐下的聲音，只播一次。
 
-- `small/` 是小聲音，名單和音量在 `src/hearing/recorded.js`。`snow` 裏面是六個踩雪聲，和 `steps-soft` 一樣從 0.03 秒開始，每隔 0.35 秒一個。`water` 和 `purr` 會循環，前後各多留 0.3 秒。
+- `small/` 是小聲音，名單和音量在 `src/hearing/recorded.js`。`snow-` 開頭的是四種踩雪聲，名單在 `src/hearing/steps.js`：前八個是腳跟，後八個是腳掌，從 0.03 秒開始，每隔 0.25 秒一個。只會下載選中的那一種。`water` 和 `purr` 會循環，前後各多留 0.3 秒。
 - `music/` 是唱片機的歌，名單在 `src/hearing/music.js`。`score` 是很淡的背景音樂。歌是邊下載邊放，沒放就不下載。
 
 念出對話用的東西（`src/voice/`）：
@@ -112,7 +112,11 @@
 | `fire-soft.mp3` | [20110503_fireplace00](https://freesound.org/people/dobroide/sounds/120644/)，作者 dobroide，剪成循環並調整音量 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，**必須保留作者名字** |
 | `breeze-soft.mp3` | [florianreichelt 的錄音](https://freesound.org/s/459977/)，剪成循環 | CC0 1.0 |
 | `steps-soft.mp3`、`sit-chair.mp3`、`music/lofi.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
-| `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth`、`snow` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
+| `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
+| `small/snow-deep` | [Ryding 的錄音](https://freesound.org/s/94322/)，剪法一樣 | CC0 1.0 |
+| `small/snow-made` | 用程式算出來的，沒有用別人的錄音 | 專案自製 |
 | `small/tea` | [stijn 的錄音](https://freesound.org/s/22890/) | CC0 1.0 |
 | `small/page`、`small/purr` | [earshot](https://github.com/Leonxlnx/earshot)，Leon Lin | MIT，全文在 `sounds/credits.txt` |
 | `music/ai-piano`、`ai-cello`、`ai-guitar`、`score` | 用 AI 模型 [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) 做的 | 專案自製（模型是 MIT） |

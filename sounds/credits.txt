@@ -14,9 +14,15 @@ sit-chair
 IN small/ (all cut and made equally loud for Wonderland)
 tea           by stijn, https://freesound.org/s/22890/, CC0 1.0 (Nearo)
 page, purr    earshot by Leon Lin, https://github.com/Leonxlnx/earshot, MIT licence below (Nearo)
-switch, water, drain, cup, door, cloth, snow
+switch, water, drain, cup, door, cloth
               made for Wonderland with the AI model MOSS-SoundEffect v2.0 (Apache-2.0),
               https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0
+snow-powder   "Foley Snow Footsteps" by jamesrodavidson, https://freesound.org/s/187381/, CC0 1.0
+snow-real     "Steps on snow passing by" by Aurelon, https://freesound.org/s/422630/, CC0 1.0
+snow-deep     "fotsteg i djupsnö 1" by Ryding, https://freesound.org/s/94322/, CC0 1.0
+              These three by way of the collection FSD50K, https://zenodo.org/records/4060432
+              Changed for Wonderland: cut into heels and balls of the foot, softened
+snow-made     worked out for Wonderland by program, without anyone's recordings
 
 IN music/ (whole songs, made equally loud and smaller)
 ai-piano, ai-cello, ai-guitar, score
