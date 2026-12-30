@@ -4,6 +4,7 @@
 import { writeFileSync } from 'fs';
 import { buildWorld } from '../src/world.js';
 import { buildHouse } from '../src/house.js';
+import { buildNooks } from '../src/kitchen/kitchen.js';
 import { shapesOf } from '../src/room/shapes-of.js';
 import { everydayShapes } from '../src/festive/everyday-shapes.js';
 import { STEP } from '../src/layers.js';
@@ -95,6 +96,7 @@ export function places(pairs) {
 // Everything there is, each with its pairs and whatever could not be settled. solve: work the layers out; without it they are taken from kept (what src/layers-data.js holds).
 export async function everywhere(kept) {
   const house = buildHouse(buildWorld()), parts = { house: house.groups, ...Object.fromEntries(['fixed', 'small', 'cold', 'door'].map(n => ['kitchen/' + n, house.kitchen[n].groups])), festive: house.festive.groups };
+  { const { groups, moves } = buildNooks(); for (const { parts: p } of moves) for (const { mat, idx } of p) for (const i of idx) groups[mat].idx.push(i); parts['kitchen/nooks'] = groups; }      // with what opens in its place, open
   // Layers are kept for each vertex: src/layers.js reads them. On a rounded edge two pieces share vertices, and each goes with the piece that faces its way.
   const owners = (list, g) => { const of = new Map(); for (const p of list) { const n = p.tris[0].n; for (const v of p.verts) { const d = (g.nor[v * 3] * n[0] + g.nor[v * 3 + 1] * n[1] + g.nor[v * 3 + 2] * n[2]) * p.side, was = of.get(v); if (!was || d > was.d + 1e-6) of.set(v, { p, d }); } } return of; };
   const wear = (name, list, groups) => { if (!kept) return; for (const [mat, r] of Object.entries(kept[name] ?? {})) { const of = new Map(); let at = 0; for (let i = 0; i < r.length; i += 3) { at += r[i]; for (const end = at + r[i + 1]; at < end; at++) of.set(at, r[i + 2]); } const mine = list.filter(p => p.mat === mat), who = owners(mine, groups[mat]); for (const p of mine) { const own = [...p.verts].filter(v => who.get(v).p === p), all = (own.length ? own : [...p.verts]).map(v => of.get(v) ?? 0); p.layer = all.reduce((a, v) => Math.abs(v) < Math.abs(a) ? v : a); } } };

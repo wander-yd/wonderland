@@ -10,7 +10,7 @@ import { dusk, tint } from '../src/lamps/mix.js';
 import { roofY, switches } from '../src/layout.js';
 import { spawn } from 'child_process';
 import { cpus } from 'os';
-import { fridge, swingPoint, swingWay } from '../src/kitchen/kitchen.js';
+import { fridge, swingPoint, swingWay, buildNooks, bake as warm } from '../src/kitchen/kitchen.js';
 import { styles as lotus } from '../src/room/styles.js';
 import { styles as daisy } from '../src/daisy/styles.js';
 import { styles as metachan } from '../src/meta/styles.js';
@@ -35,6 +35,8 @@ export function fingerprint(groups, lamps = []) {
 export const houseStamp = (house, lamps) => fingerprint(house.groups, [...lamps, house.occluders.map(o => [...o.lo, ...o.hi].map(v => Math.round(v * 100)))]);
 export const kitchenStamp = ({ kitchen: k }, lamps) => fingerprint(Object.fromEntries(['fixed', 'small', 'cold', 'door'].flatMap(n => Object.entries(k[n].groups).map(([m, g]) => [n + m, g]))), lamps);
 
+// The inside of the cupboards, with all of them open and the light in the oven on.
+export const nooksStamp = (house, nooks) => fingerprint(nooks.groups, [...sources, warm, kitchenStamp(house, sources)]);
 export const everydayStamp = (house, own) => fingerprint(own.groups, [...sources, everydayStops(house, own).map(o => [...o.lo, ...o.hi].map(v => Math.round(v * 100)))]);
 
 export const raysFor = n => [...Array(n)].map((_, i) => { const u = (i + 0.5) / n, a = i * 2.39996, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });      // evenly over all directions
@@ -100,7 +102,7 @@ const apart = ({ dark, parts }) => `{ dark: '${pack(plane(dark))}', parts: {\n${
 if (process.argv[1].endsWith('bake.mjs')) {
   const house = buildHouse(buildWorld()), write = (name, text) => writeFileSync(new URL('../src/' + name, import.meta.url), '// Made by tools/bake.mjs. Do not edit.\n' + text);
   const stamp = houseStamp(house, sources), kept = await import('../src/light-data.js').catch(() => ({})), fresh = kept.stamp === stamp, t0 = Date.now(), took = () => ((Date.now() - t0) / 1000).toFixed(0) + 's';
-  const old = (await import('../src/kitchen/light.js').catch(() => ({}))).stamp, one = process.argv[2]?.match(/\/|kitchen/) && fresh ? process.argv[2] : null;
+  const old = (await import('../src/kitchen/light.js').catch(() => ({}))).stamp, one = process.argv[2]?.match(/\/|kitchen|nooks/) && fresh ? process.argv[2] : null;
   if (one === 'kitchen') {
     // The kitchen, with the fridge shut; and the door and the inside once more with it open and its lamp on.
     const { kitchen } = house, shut = [...house.apart, ...kitchen.occluders], open = [...house.apart, ...kitchen.opened], cool = [...sources, asSource(fridge.lamp)];
@@ -109,6 +111,10 @@ if (process.argv[1].endsWith('bake.mjs')) {
     write('kitchen/light.js', `export const stamp = '${kitchenStamp(house, sources)}';\n` + Object.entries(parts).map(([n, { all: a }]) => `export const ${n} = { count: ${a.length / 4}, data: '${pack(a)}' };\n`).join(''));
     write('lamps/kitchen-light.js', `export const stamp = '${kitchenStamp(house, sources)}';\n` + Object.entries(parts).map(([n, a]) => `export const ${n} = ${apart(a)};\n`).join(''));
     console.log('kitchen', Object.entries(parts).map(([n, a]) => n + ' ' + a.all.length / 4).join(', '), took());
+  } else if (one === 'nooks') {
+    const nooks = buildNooks(), both = bake(nooks.groups, [...house.apart, ...nooks.open(house.kitchen)], [...sources, asSource(warm)], NAMES);
+    write('kitchen/nooks-light.js', `export const stamp = '${nooksStamp(house, nooks)}';\nexport default { count: ${both.all.length / 4}, data: '${pack(both.all)}' };\n`);
+    write('lamps/nooks-light.js', `export default ${apart(both)};\n`); console.log('nooks', both.all.length / 4, took());
   } else if (one === 'festive/light') {                                     // what is hung up at Christmas
     const both = bake(house.festive.groups, house.occluders, sources, NAMES), lit = both.all;
     write('festive/light.js', `export const stamp = '${fingerprint(house.festive.groups, sources)}';\nexport default { count: ${lit.length / 4}, data: '${pack(lit)}' };\n`);
@@ -134,6 +140,7 @@ if (process.argv[1].endsWith('bake.mjs')) {
   } else {                                                           // the house, then every look, several at a time
     if (!fresh) { const both = bake(house.groups, house.occluders, sources, NAMES), base = both.all; write('lamps/house-light.js', `export const stamp = '${stamp}';\nexport default ${apart(both)};\n`); write('light-data.js', `export const stamp = '${stamp}', count = ${base.length / 4};\nexport default '${pack(base)}';\n`); console.log('house', base.length / 4, 'vertices', took()); }
     const todo = Object.entries(SETS).flatMap(([at, list]) => list.map(s => `${at}/${s.id}`)); if (old !== kitchenStamp(house, sources)) todo.unshift('kitchen');
+    todo.push('nooks');
     todo.push('festive/light', 'festive/everyday');
     const run = async () => { for (let job; job = todo.shift();) await new Promise((ok, no) => spawn(process.execPath, [process.argv[1], job], { stdio: 'inherit' }).on('exit', c => c ? no(new Error(job + ' failed')) : ok())); };
     await Promise.all(Array.from({ length: Math.max(1, Math.min(4, cpus().length)) }, run));

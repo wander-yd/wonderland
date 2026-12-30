@@ -20,10 +20,12 @@ export function drawKitchen({ scene, world, house, sharp }) {
   const unpack = ({ data }) => read(data), shut = unpack(light.door), bytes = unpack(light.doorOpen), into = to => createMix(to.slice(), (v, ...c) => to.set(c, v * 4), () => set(share));
   const mixes = { fixed: mixInto(fixed.userData.lights, unpack(light.fixed)), small: mixInto(small.userData.lights, unpack(light.small)), cold: mixInto(cold.userData.lights, unpack(light.cold)), door: into(shut), doorOpen: into(bytes) };
   const spill = glow(); group.add(spill);
+  // Where its handle is, shut and now.
+  const handle = [2 * (fridge.front[0] - fridge.hinge[0]) - 0.07, 1.18, fridge.front[1] - fridge.hinge[2] + 0.04], hand = [0, 0, 0];
   let share = 0, want = 0, block = null;
   const set = v => {
     share = v; const k = v * v * (3 - 2 * v);
-    door.rotation.y = fridge.open * k; cold.visible = v > 0; spill.visible = v > 0; spill.material.opacity = 0.5 * k;
+    const a = door.rotation.y = fridge.open * k, [x, y, z] = handle; hand[0] = fridge.hinge[0] + x * Math.cos(a) + z * Math.sin(a); hand[1] = y; hand[2] = fridge.hinge[2] - x * Math.sin(a) + z * Math.cos(a); cold.visible = v > 0; spill.visible = v > 0; spill.material.opacity = 0.5 * k;
     leaf.userData.lights.forEach(({ a, from }) => { for (let j = 0; j < a.array.length; j++) a.array[j] = shut[from * 4 + j] + (bytes[from * 4 + j] - shut[from * 4 + j]) * k; a.needsUpdate = true; });
   };
   // The open door is something to bump into, but only once nobody stands in its way.
@@ -32,13 +34,14 @@ export function drawKitchen({ scene, world, house, sharp }) {
     if (want && !block && clear(p)) world.solids.push(block = { ...openLeaf, solid: true });
     if (!want && block) { world.solids.splice(world.solids.indexOf(block), 1); block = null; }
   };
+  set(0);
   const far = p => Math.abs(p.y) > 0.5 ? Infinity : Math.hypot(p.x - fridge.front[0], p.z - fridge.front[1]);
   return {
     group, mixes, daylit: { fixed, small, door: leaf }, meshes: { fixed, small, cold, door: leaf },
     detail: on => { small.visible = on; }, relief: on => { relief.value = on ? 1 : 0; },
     fridge: {
       box: [fridge.hinge[0], 0, fridge.hinge[2], 2 * fridge.front[0] - fridge.hinge[0], 1.8, fridge.front[1] + 0.03],
-      set, get open() { return want === 1; },
+      set, hand, get open() { return want === 1; },
       inReach: p => p.z > fridge.front[1] && p.x > 12 && far(p) < REACH,
       toggle: () => { want = 1 - want; },
       update: (dt, p, quick) => {
