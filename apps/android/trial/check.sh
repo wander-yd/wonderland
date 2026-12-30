@@ -16,6 +16,10 @@ P
 press() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; local at; at=$(adb shell cat /sdcard/ui.xml | tr -d '\r' | grep -o "content-desc=\"$1\"[^>]*bounds=\"[^\"]*\"" | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | tr '][,' '   '); read -r a c d e <<< "$at"; adb shell input tap $(((a + d) / 2)) $(((c + e) / 2)); }
 
 adb install "$1"; adb shell appops set $app SYSTEM_ALERT_WINDOW allow; adb shell pm grant $app android.permission.POST_NOTIFICATIONS; adb shell am start -W -n $app/.TrialActivity; sleep 3; picture trial-page "$2"
+for v in 1 3 5 9; do
+  adb shell am force-stop $app; adb shell am start -W -n $app/.TrialActivity --ei try $v >/dev/null; sleep 2; press daisy; until_ "try $v" 60 big daisy; adb forward tcp:9444 "localabstract:webview_devtools_remote_$(adb shell pidof $app | tr -d '\r')"; adb shell input keyevent HOME; sleep 7; picture "try-$v" "$2"
+  ask daisy 'document.body.style.cssText = "height:100px;background:rgba(255,0,0,.6)"; 1'; sleep 2; picture "try-$v-red" "$2"
+done; exit 1
 press daisy; until_ 'Daisy is out' 90 big daisy; adb forward tcp:9444 "localabstract:webview_devtools_remote_$(adb shell pidof $app | tr -d '\r')"
 adb shell input keyevent HOME; sleep 4; read -r l t r b <<< "$(frame daisy)"; echo "Daisy at $l,$t to $r,$b; $(adb shell wm size)"; picture phone "$2"
 adb shell input tap $(((l + r) / 2)) $(((t + b) / 2 + 40)); sleep 1; picture phone-wave "$2"; [ "$(ask daisy 'desk.mind.doing')" = stand ] && ok 'a tap reaches her' || fault 'a tap does not reach her'

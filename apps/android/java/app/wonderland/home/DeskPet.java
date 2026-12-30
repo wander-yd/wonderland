@@ -37,7 +37,7 @@ import java.util.Locale;
  * Somebody from the house over the other apps of the phone: a small see-through window with the page src/desk/phone.html in it.
  * Android gives a window every touch inside its frame, also where nothing is drawn. So the window is only as big as the figure, and lower when she sits.
  */
-final class DeskPet {
+public final class DeskPet {
     interface Host { void gone(DeskPet pet, String why); void here(DeskPet pet); void moved(DeskPet pet); void cost(String who, String text); }
 
     final String who, name;
@@ -54,6 +54,7 @@ final class DeskPet {
     private boolean ready, away, over, full, dark, side;
     boolean told;                        // has been told where somebody else is
 
+    public static int TRY;      // for finding out, 0 otherwise
     @SuppressLint("SetJavaScriptEnabled")
     DeskPet(Context app, String who, String name, float dpPerMetre, Host host) {
         this.who = who;
@@ -61,10 +62,10 @@ final class DeskPet {
         this.host = host;
         Display display = app.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
         Context there = app.createDisplayContext(display);
-        context = Build.VERSION.SDK_INT >= 30 ? there.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) : there;
+        context = Build.VERSION.SDK_INT >= 30 && (TRY & 2) == 0 ? there.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) : there;
         windows = context.getSystemService(WindowManager.class);
         metre = dpPerMetre * context.getResources().getDisplayMetrics().density;
-        place = window(1, 1);
+        place = window((TRY & 4) != 0 ? 360 : 1, (TRY & 4) != 0 ? 508 : 1);
         box = new Box(context);
         web = new WebView(context);
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -76,7 +77,9 @@ final class DeskPet {
         web.getSettings().setAllowContentAccess(false);
         web.setWebViewClient(new Client());
         web.addJavascriptInterface(new Page(), "phone");      // only our own files are ever loaded here
-        box.addView(web, new FrameLayout.LayoutParams(1, 1));
+        box.addView(web, new FrameLayout.LayoutParams((TRY & 4) != 0 ? 360 : 1, (TRY & 4) != 0 ? 508 : 1));
+        if ((TRY & 1) != 0) box.setBackgroundColor(0x8800ff00);
+        if ((TRY & 8) != 0) web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         windows.addView(box, place);
         web.loadUrl("https://" + HouseActivity.HOST + "/src/desk/phone.html?who=" + who);
     }

@@ -32,6 +32,7 @@ public final class TrialActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        app.wonderland.home.DeskPet.TRY = getIntent().getIntExtra("try", 0);
         size = getPreferences(MODE_PRIVATE).getInt("size", 1);
         final int d = (int) getResources().getDisplayMetrics().density;
         LinearLayout page = new LinearLayout(this);
