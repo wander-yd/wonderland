@@ -296,7 +296,7 @@ function step(dt) {
   posing.step(dt); moving.step(dt, player); things.step(dt); tend(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? observe.focus ?? life.petting.focus ?? player); const spot = observe.at ?? player; veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || observe.on || life.petting.on || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
   walked += player.speed * dt;
   figure.follow(player, camera.y, walked, seated && rest.share > 0.5 ? rest.seat : null);
-  const seen = camera.dist > (stage.focus || life.petting.on ? 0.3 : 0.75), first = !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;
+  const seen = camera.dist > (stage.focus || life.petting.close ? 0.3 : 0.75), first = !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;
   const r = roomAt(spot.x, spot.y, spot.z), from = observe.above;
   if (from) { if (place !== 'above' + language.now) { place = 'above' + language.now; $('zh').textContent = t('觀察'); $('en').textContent = $('floor').textContent = ''; } } else if (r.id + language.now !== place) {
     place = r.id + language.now; $('zh').textContent = roomName(r); $('en').textContent = roomName(r) === r.en ? '' : r.en;

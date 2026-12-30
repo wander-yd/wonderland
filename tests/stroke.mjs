@@ -50,13 +50,15 @@ steady(2.5, () => petting.move(...screen(TAIL))); steady(2.5, () => petting.move
 // Walking off ends it, and he goes on with his day.
 go = { x: 0, z: 1 }; run(0.4); assert(!petting.on && !stroke.on && !lumo.mind.petted, 'walking off does not end it'); go = { x: 0, z: 0 }; petting.up(); run(8); assert(!lumo.coat.many);
 
-// On the floor he goes on sleeping, you go down beside him, and get up again.
+// On the floor he goes on sleeping, you go down beside him, and get up again. Nobody's hand strokes the air where the arm is too short; straight down on him a wrist bends no further, so that the palm may stand up on its fingers, 5 cm at most in the middle.
+for (const who of ['lotus', 'daisy', 'metachan', 'wander']) { if (cast.who !== who) { const was = cast.who; petting.end(); cast.who = who; homes[who].away(true); homes[was].away(false); }
 for (const [id, way] of [['fire', 'sleep'], ['rug', 'lie']]) {
   const s = SPOTS.find(s => s.id === id); let free = null; for (let i = 0; i < 24 && !free; i++) { const a = i * Math.PI / 12, x = s.at[0] + Math.sin(a) * 0.95, z = s.at[2] + Math.cos(a) * 0.95; if (!player.blocked(x, z, 0)) free = [x, z]; }
   put(12.6, 9.2, 1.57); for (let i = 0; i < 5 && !(me.doing === way && me.down === 1); i++) { Object.assign(me, { x: s.at[0], y: s.at[1] + 0.9, z: s.at[2], down: 0 }); lumo.mind.start('travel', s, way); run(5, () => me.down === 1); } put(...free, Math.atan2(s.at[0] - free[0], s.at[2] - free[1])); run(0.2); assert.equal(me.doing, way); const x = me.x, z = me.z;
-  assert(petting.begin()); assert(run(5, () => stroke.hand?.touch > 0.9), `${id}: no hand on him`); let lay = 0; run(2, () => (lay = gap() > -12 && gap() < 15 ? lay + 1 : 0) > 9); assert.equal(player.moves.stance, 'crouch'); assert(me.down === 1 && Math.hypot(me.x - x, me.z - z) < 0.05 && me.asleep === (way === 'sleep'), `${id}: he does not stay lying`); assert(lay > 9, `${id}: the palm doesn't lie on him, ${gap().toFixed(0)} mm`);
-  petting.end(); run(1); assert(player.moves.stance === 'stand' && me.down === 1, `${id}: ${player.moves.stance}, ${me.doing}`);
-}
+  assert(petting.begin()); assert(run(5, () => stroke.hand?.touch > 0.9), `${who}, ${id}: no hand on him`); let lay = 0; run(2, () => (lay = gap() > -12 && gap() < 30 ? lay + 1 : 0) > 9); assert.equal(player.moves.stance, 'crouch'); assert(me.down === 1 && Math.hypot(me.x - x, me.z - z) < 0.05 && me.asleep === (way === 'sleep'), `${who}, ${id}: he does not stay lying`); assert(lay > 9, `${who}, ${id}: the palm doesn't lie on him, ${gap().toFixed(0)} mm`);
+  { let n = 0, off = 0; run(4.2, () => { if (stroke.hand?.touch > 0.9) { n++; if (gap() > 50) off++; } return false; }); assert(n > 40 && off / n < 0.05, `${who}, ${id}: the hand strokes the air in ${off} of ${n} pictures`); }
+  petting.end(); run(1); assert(player.moves.stance === 'stand' && me.down === 1, `${who}, ${id}: ${player.moves.stance}, ${me.doing}`);
+} }
 // On a seat he comes to you.
 { const s = seats.find(s => s.pose === 'sit' && s.f === 0 && !s.taken && !s.shut && !s.tv && Math.hypot(s.at[0] - 9.3, s.at[1] - 7.6) < 3); put(s.at[0] + Math.sin(s.facing) * 0.6, s.at[1] + Math.cos(s.facing) * 0.6, s.facing); rest.sit(s); run(1.5); Object.assign(me, { x: player.x + Math.sin(s.facing) * 1.2, y: 1.3, z: player.z + Math.cos(s.facing) * 1.2, down: 0 }); lumo.mind.start('hover'); assert(petting.begin() && run(6, () => stroke.hand?.touch > 0.9), 'no hand on him from a seat'); run(1); const g = gap(); assert(g > -15 && g < 40, `seated: ${g.toFixed(0)} mm`); rest.stand(); run(0.3); assert(!petting.on); run(1.5); }
 

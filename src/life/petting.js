@@ -7,6 +7,7 @@
 //   petting.begin(), petting.end(), petting.on
 //   petting.down(x, y) -> whether that press is for him, petting.move(x, y), petting.up()      from src/input.js
 //   petting.step(dt)      once a picture, after Lumo has moved and before you do
+//   petting.close         the picture has arrived there
 //   petting.focus         what the camera looks at meanwhile, or null
 import { createStroke } from './stroke.js';
 import { clearShare } from '../camera.js';
@@ -14,10 +15,10 @@ import { clamp, mix, turn, glide } from '../maths.js';
 
 // 可以改：NEAR 是離他幾公尺內按住他就能摸，WAIT 是最多等他過來幾秒，HOLD 是按住不動幾秒算是要摸，MOVED 是拖動幾個像素算是要摸。
 const NEAR = 2.8, WAIT = 8, HOLD = 0.25, MOVED = 7;
-// 可以改：ZOOM 是摸他時鏡頭多遠（公尺），SIDE 是從你正面轉過去多少（弧度），STROKES 是按 3 之後手自己摸幾下。
-const ZOOM = 1.55, SIDE = 0.5, STROKES = 3;
-// 可以改：BESIDE 是蹲在他旁邊時離他多遠，PAST 是身體轉開多少（弧度），讓膝蓋在他旁邊，不壓到他。
-const BESIDE = 0.4, PAST = 0.95, CLOSER = 1.1, CLOSE = 0.06;                 // BESIDE: on Wander's size. CLOSER: metres a second on the way there. CLOSE: how much nearer you shuffle while you stroke, metres
+// 可以改：ZOOM 是摸他時鏡頭多遠（公尺），SIDE 是從你面對的方向往摸他那隻手轉過去多少（弧度），DOWN 是從多高往下看；前一個是他浮着，後一個是他趴着。從這裏看，手最不會被鰓擋住，STROKES 是按 3 之後手自己摸幾下。
+const ZOOM = 1.55, SIDE = [1.8, 2.25], DOWN = [0.85, 0.5], STROKES = 3;
+// 可以改：BESIDE 是蹲在他旁邊時離他多遠，PAST 是身體轉開多少（弧度），讓膝蓋在他旁邊，不壓到他；差不多並排時手臂最夠長。
+const BESIDE = 0.28, PAST = 1.6, CLOSER = 1.1, CLOSE = 0.06;                 // BESIDE: on Wander's size. CLOSER: metres a second on the way there. CLOSE: how much nearer you shuffle while you stroke, metres
 // One stroke by itself, on him as he was modelled: from the top of his head to the root of his tail, then off him.
 const OWN = [[0.9, [0, 0.315, 0.15]], [2.6, [0.02, 0.15, -0.15]], [0.7, null]], PACE = 0.24;
 
@@ -36,10 +37,10 @@ export function createPetting({ world, player, rest, camera = null, lens, mine, 
     }
     return null;
   }
-  // Where to look from: from in front of you and from above, on the side of his head, where neither your back, his gills nor a wall is in the way of the hand.
+  // Where to look from: from beside the hand that strokes, and from above. Measured all round him, that is where the hand shows best on his head, back and tail; elsewhere his gills or you hide it. Then where no wall is in the way.
   function view(a, p) {
-    let best = null; const things = world.blocks.filter(b => b.kind === 'item'), far = ZOOM + (lies ? 0.35 : 0), down = lies ? 0.6 : 0.5, s = stroke.side === 'L' ? -1 : 1; for (const by of [0, 0.35, -0.35, 0.8, -0.8, -1.2]) for (const pitch of [down, down + 0.2, 0.3]) {
-      const yaw = a + s * (SIDE + by), c = Math.cos(pitch), eye = [p[0] + Math.sin(yaw) * c * far, p[1] + Math.sin(pitch) * far, p[2] + Math.cos(yaw) * c * far], free = clearShare(world, p, eye), good = Math.min(1, free) * 3 - (clearShare(world, p, eye, things) < 1 ? 0.7 : 0) - Math.abs(by) * 0.5 - Math.abs(pitch - down) * 0.5;
+    let best = null; const things = world.blocks.filter(b => b.kind === 'item'), far = ZOOM + (lies ? 0.35 : 0), down = DOWN[+lies], s = stroke.side === 'L' ? 1 : -1; for (const by of [0, 0.3, -0.3, 0.6, -0.6, -1, -1.8]) for (const pitch of [down, down + 0.25, down - 0.25]) {
+      const yaw = a + s * (SIDE[+lies] + by), c = Math.cos(pitch), eye = [p[0] + Math.sin(yaw) * c * far, p[1] + Math.sin(pitch) * far, p[2] + Math.cos(yaw) * c * far], free = clearShare(world, p, eye), good = Math.min(1, free) * 3 - (clearShare(world, p, eye, things) < 1 ? 0.7 : 0) - Math.abs(by) * 0.5 - Math.abs(pitch - down) * 0.5;
       if (!best || good > best.good) best = { yaw, pitch, good, zoom: far };
     }
     return best;
@@ -54,7 +55,7 @@ export function createPetting({ world, player, rest, camera = null, lens, mine, 
     return turn(best);
   }
   function look(me) {
-    if (!camera) return; if (!before) before = { zoom: camera.zoom, pitch: camera.pitch }; camera.plain?.(); mid = middle(me); to = view(lies ? Math.atan2(me.x - player.x, me.z - player.z) : player.facing, mid); camera.least = 0.5; if (!camera.zoom) camera.zoom = 0.5;
+    if (!camera) return; if (!before) before = { zoom: camera.zoom, pitch: camera.pitch }; camera.plain?.(); mid = middle(me); to = view(player.facing, mid); camera.least = 0.5; if (!camera.zoom) camera.zoom = 0.5;
   }
   const middle = me => { const k = lies ? 0.6 : 0.7; return [mix(player.x, me.x, k), me.y + (lies ? 0.3 : 0.1), mix(player.z, me.z, k)]; };
   // The picture goes over to the two of you, and back again. Whoever turns the view meanwhile has it.
@@ -68,6 +69,7 @@ export function createPetting({ world, player, rest, camera = null, lens, mine, 
   const api = {
     stroke, get on() { return wait > 0 || stroke.on; }, get eyes() { return stroke.eyes; },
     get focus() { if (!share || !camera) return null; const k = glide(share); spot.x = mix(player.x, mid[0], k); spot.y = player.y; spot.z = mix(player.z, mid[2], k); spot.eye = mix(eye(), mid[1] - player.y, k); return spot; },
+    get close() { return share === 1 && !to; },      // the picture has arrived: from here on you are seen however near a wall pushes it
     // auto: the hand begins by itself.
     begin(own = true) {
       if (api.on) return true; const l = pet(), m = mine(); if (!l || !m || m.hold || rest.seat && (rest.seat.pose === 'lie' || rest.share < 1) || player.moves.air || !may()) return false; const { me } = l.mind;

@@ -78,11 +78,12 @@ export function createStroke({ player, lens, mine, pet, random = Math.random }) 
   const into = p => { const x = p.x - player.x, z = p.z - player.z, sn = Math.sin(player.facing), c = Math.cos(player.facing); return [x * c - z * sn, x * sn + z * c]; };      // to your left, ahead of you
   // What this arm can stroke: the side of him that is turned to you or up, and his chin; around the far side of him no wrist bends. On the floor also no further than the arm is long: he doesn't come under the hand there.
   let far = FAR; const S = V(), reachable = m => { S.setFromMatrixPosition(m.rig.bones['upperArm' + side].matrixWorld); const l = m.arms[side]; far = lies ? l.u.length() + l.l.length() + 0.065 * full : FAR * full; }, can = (p, n) => { const x = p.x - S.x, y = p.y - S.y, z = p.z - S.z, l = Math.hypot(x, y, z); return (x * n.x + y * n.y + z * n.z) / l < AROUND && l < far && n.y > -0.75; };
-  // Where he floats: across in front of you, and a little to the side, so that whatever you stroke comes under your hand, and higher when your wrist would have to bend far. When the hand has gone he comes after it.
-  let shift = 0, close = 0, rise = 0;
+  // Where he floats: across in front of you, and a little to the side, so that whatever you stroke comes under your hand, higher when your wrist would have to bend far, and closer when your arm is too short. When the hand has gone he comes after it.
+  let shift = 0, close = 0, rise = 0, nearer = 0;
   function where(dt = 0) {
     const { me } = lumo.mind, sn = Math.sin(player.facing), c = Math.cos(player.facing); if (spot && held) { const [x, z] = into(at), [X, Z] = into(me); const e = 1 - Math.exp(-dt * 2.5); shift += (clamp(-(x - X) * 0.9 + (side === 'R' ? -0.06 : 0.06), -0.32, 0.32) - shift) * e; close += (clamp(0.4 * full - (z - Z) - AHEAD * full, -0.05, 0.07) - close) * e; } { if (held && hand?.touch > 0.5) rise = clamp(rise + clamp((hand.wrist - 32) / 20, -0.4, 1) * dt * 0.12, 0, 0.07); else rise *= 1 - Math.min(1, dt * 0.8); }
-    const size = full, ahead = AHEAD * size + 0.04 + close; state.at[0] = player.x + sn * ahead + c * shift; state.at[1] = player.y + shoulder() - DOWN * size + 0.02 + rise - answers.sink; state.at[2] = player.z + c * ahead - sn * shift;
+    if (held && hand?.touch > 0.5) nearer = clamp(nearer + (hand.short > 0.003 ? Math.min(1, hand.short * 30) : -0.1) * dt * 0.25, 0, 0.15); else nearer *= 1 - Math.min(1, dt * 0.8);      // the arm is too short for his far end: he comes closer
+    const size = full, ahead = AHEAD * size + 0.04 + close - nearer; state.at[0] = player.x + sn * ahead + c * shift; state.at[1] = player.y + shoulder() - DOWN * size + 0.02 + rise - answers.sink; state.at[2] = player.z + c * ahead - sn * shift;
     if (answers.follow) { const k = Math.min(1, answers.gone * 2) * answers.FOLLOW; for (let i = 0; i < 3; i++) { const p = i === 0 ? player.x : i === 1 ? player.y + shoulder() - 0.1 : player.z, d = p - state.at[i]; state.at[i] += clamp(d, -k, k) * (i === 1 ? 0.5 : 0.7); } }
   }
 
@@ -90,7 +91,7 @@ export function createStroke({ player, lens, mine, pet, random = Math.random }) 
   function arm(motion, s0) {
     const { rig: { group, bones, at: joints }, arms, solve, size } = motion, j = SIDES[s0], l = arms[s0], long1 = l.u.length(), long2 = l.l.length(), axis = l.l.clone().normalize();
     const inv = new THREE.Matrix4(), M = new THREE.Matrix4(), S = V(), H = V(), E = V(), C = V(), N = V(), d = V(), f = V(), b = V(), line = V(), pole = V(), side3 = V(), best = V(), x = V(), y = V(), t = V(), qs = new THREE.Quaternion(), qh = new THREE.Quaternion(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), R = new THREE.Matrix4(), R0 = new THREE.Matrix4(), old = [0, 1, 2].map(() => new THREE.Quaternion()), body = [V(), V(), V()];
-    let w = 0, leaving = false, lean = 0, bow = 0, yaw = 0, swivel = null, first = true, height = 1, tilt = 0; const bends = [0, 0, 0, 0].map(() => [0, 8, 12, 6]);
+    let w = 0, leaving = false, tip = 0, bow = 0, yaw = 0, swivel = null, first = true, height = 1, tilt = 0; const bends = [0, 0, 0, 0].map(() => [0, 8, 12, 6]);
     // The palm of this hand: which ways it has, where its middle is and how thick it is there.
     const shape = () => { const F = fingersOf(motion), o = F?.sides[s0]; if (!o) return { F: null, palm: [V(0, -1, 0), V(0, 0, 1), V(j, 0, 0)], mid: V(0, -0.062 * size, 0), thick: 0.014 * size, knuckle: 0.095 * size, long: 0.08 * size }; let deep = 0.01 * size; for (const p of o.skin) deep = Math.max(deep, -p.dot(o.palm[2])); return { F, o, palm: o.palm, mid: o.joints[6].clone().multiplyScalar(0.62), thick: deep * 0.8, knuckle: o.joints[6].length(), long: o.joints[6].distanceTo(o.tips[2]) }; };
     let hand0 = shape();
@@ -98,8 +99,8 @@ export function createStroke({ player, lens, mine, pet, random = Math.random }) 
       hands: s0, marks: [], round: null, touch: 0, down: true, wrist: 0, aside: 0, elbow: E, get leaving() { return leaving; }, get done() { return leaving && w <= 0; }, stop() { leaving = true; }, back() { leaving = false; },
       apply(_, dt) {
         if (!hand0.F) hand0 = shape(); w = clamp(w + (leaving ? -dt / 0.6 : dt / 0.7)); const share = smooth(w), ease = r => 1 - Math.exp(-dt * r); height += ((me.down && !leaving && w > 0.7 ? 0 : 1) - height) * ease(leaving ? 5 : 9); me.touch = share * (1 - smooth(height, 0.03, 0.3));
-        // The body leans and turns towards what the arm alone doesn't reach.
-        for (const [n, k] of [['spine', 0.45], ['chest', 0.55]]) { bones[n].rotation.x += bow * k * share; bones[n].rotation.y += yaw * k * share; } bones.neck.rotation.x -= bow * 0.35 * share;
+        // The body leans and turns towards what the arm alone doesn't reach. tip: which way it leans; down beside him he is not straight ahead of you.
+        for (const [n, k] of [['spine', 0.45], ['chest', 0.55]]) { bones[n].rotation.x += bow * Math.cos(tip) * k * share; bones[n].rotation.z -= bow * Math.sin(tip) * k * share; bones[n].rotation.y += yaw * k * share; } bones.neck.rotation.x -= bow * 0.35 * Math.cos(tip) * share; bones.neck.rotation.z += bow * 0.35 * Math.sin(tip) * share;
         group.updateWorldMatrix(true, false); inv.copy(group.matrixWorld).invert(); M.identity(); for (const n of ['hips', 'spine', 'chest', 'shoulder' + s0]) { bones[n].updateMatrix(); M.multiply(bones[n].matrix); } M.decompose(x, qs, y); S.copy(bones['upperArm' + s0].position).applyMatrix4(M);
         N.copy(out).transformDirection(inv); C.copy(at).applyMatrix4(inv).addScaledVector(N, HIGH * smooth(height) + 0.13 * (1 - share)).addScaledVector(x.copy(S).sub(C).normalize(), 0.12 * Math.sin(Math.PI * share)); if (arc) C.addScaledVector(x.copy(S).sub(C).normalize(), arc); const { palm, mid, thick, knuckle, long } = hand0;
         // Fingers: along the stroke, whichever end of it the arm points to; without one, straight on from the arm.
@@ -111,7 +112,7 @@ export function createStroke({ player, lens, mine, pet, random = Math.random }) 
         R.makeBasis(b, dh, x.copy(nh).multiplyScalar(j)); R0.makeBasis(palm[1], palm[0], x.copy(palm[2]).multiplyScalar(j)).transpose(); R.multiply(R0); qh.setFromRotationMatrix(R);
         H.copy(mid).addScaledVector(palm[2], -thick).applyQuaternion(qh).negate().add(C);
         const far = H.distanceTo(S), most = (long1 + long2) * 0.94; me.short = Math.max(0, far - (long1 + long2) * 0.999);
-        bow = clamp(bow + clamp((far - most) * 14, -0.12, lies ? 1.9 : 1.1) * share * dt - (far < most ? dt * 0.12 : 0), 0, lies ? 1 : 0.62); yaw += (clamp(Math.atan2(C.x - j * -0.02, Math.max(0.2, C.z)) * 0.55, -0.5, 0.5) - yaw) * ease(4);
+        bow = clamp(bow + clamp((far - most) * 14, -0.12, lies ? 1.9 : 1.1) * share * dt - (far < most ? dt * 0.12 : 0), 0, lies ? 1.25 : 0.62); tip += ((lies ? clamp(Math.atan2(C.x, Math.max(0.05, C.z)), -0.9, 0.9) : 0) - tip) * ease(4); yaw += (clamp(Math.atan2(C.x - j * -0.02, Math.max(0.2, C.z)) * 0.55, -0.5, 0.5) - yaw) * ease(4);
         // The elbow goes round on its circle to where the wrist bends least, out of him and out of yourself.
         line.copy(H).sub(S); const reach = clamp(line.length(), Math.abs(long1 - long2) + 0.02, (long1 + long2) * 0.9995); line.normalize(); const k = (long1 * long1 + reach * reach - long2 * long2) / (2 * long1 * reach), wide = long1 * Math.sqrt(Math.max(0, 1 - k * k));
         pole.set(j * 0.55, -0.85, -0.3); pole.addScaledVector(line, -pole.dot(line)).normalize(); side3.crossVectors(line, pole);
