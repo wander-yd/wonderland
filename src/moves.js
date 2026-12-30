@@ -16,7 +16,7 @@ const HAIR = 0.06;                                                     // room f
 const TAKES = { crouch: 0.28, prone: 0.6 }, LONG = [-0.75, -0.4, 0, 0.4, 0.7], THIN = 0.13;      // seconds; where a lying body needs room, behind and ahead of its middle
 
 export function createMoves(p, world) {
-  const m = { stance: 'stand', crouch: 0, prone: 0, air: false, wind: 0, vy: 0, held: false, high: false };      // held: the jump key is down. high: it has been since this jump began
+  const m = { stance: 'stand', crouch: 0, low: 0, prone: 0, air: false, wind: 0, vy: 0, held: false, high: false };      // low: how much deeper than usual a crouch goes, 0 to 1, for hands that have to reach the ground. held: the jump key is down. high: it has been since this jump began
   let asked = 0;
   m.tall = () => m.prone > 0.5 ? TALL.prone : m.stance === 'prone' ? TALL.crouch : TALL[m.stance];
   const room = tall => !p.solid(p.x, p.z, p.y, 0.35, tall);

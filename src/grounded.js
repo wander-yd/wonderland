@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { groundOf } from './people/ground.js';
 
-const MOST = 24, HIP = 0.09, RUG = 0.03;      // HIP: from the hip bone down to what one sits on
+const MOST = 60, HIP = 0.09, RUG = 0.03;      // HIP: from the hip bone down to what one sits on
 const spot = new THREE.Vector3(), hip = new THREE.Vector3(), ahead = new THREE.Vector3(), m = new THREE.Matrix4(), box = new THREE.Vector3(), turn = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
 export function createGrounded(world) {
@@ -16,10 +16,11 @@ export function createGrounded(world) {
   mesh.name = 'grounded'; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.count = 0;
   let n = 0;
   const lay = (x, y, z, wide, long, facing, much) => { if (n >= MOST || much < 0.02) return; mesh.setMatrixAt(n, m.compose(spot.set(x, y, z), turn.setFromAxisAngle(UP, facing), box.set(wide, 1, long))); dark.array[n++] = Math.min(0.9, much); };
-  // people: the figures in the picture, or { group, small: true } for one who floats. Whether they stand, sit or lie shows in their bones.
+  // people: the figures in the picture, or { group, small: true } for one who floats, or { spot: [x, y, z], wide, dark } for something round on the ground. Whether they stand, sit or lie shows in their bones.
   function update(people) {
     n = 0;
-    for (const { group, bones, sun: from, small = false } of people) {
+    for (const { group, bones, sun: from, small = false, spot: on, wide, dark: much } of people) {
+      if (on) { lay(on[0], on[1] + RUG * 0.5, on[2], wide, wide, 0, much); continue; }
       const at = group.position, sun = from?.value, dx = sun ? -sun.x * 0.16 : 0, dz = sun ? -sun.z * 0.16 : 0;
       if (small) { const y = ground(at.x, at.z, at.y), up = Math.max(0, at.y - y); lay(at.x + dx * up, y + RUG, at.z + dz * up, 0.15 + 0.10 * up, 0.24 + 0.10 * up, group.rotation.y, 0.6 / (1 + 2.2 * up)); continue; }
       if (!bones?.hips || !bones.footL) { lay(at.x + dx, ground(at.x, at.z, at.y) + RUG, at.z + dz, 0.34, 0.34, 0, 0.5); continue; }

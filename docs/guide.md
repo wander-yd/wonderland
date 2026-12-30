@@ -169,6 +169,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 每位角色一開始的前綴是 `person.js` 的 `says`。說過的話只存在瀏覽器裏，名字是 `chat-lines`。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
 - `src/things/` 是可以用的東西：電視、冰箱、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
+- `src/snow/` 是玩雪。`balls.js` 是規則（多大、滾多快長大、能不能疊、丟多遠、記住什麼），`snow.js` 是你的動作和手放哪裏，`look.js` 是雪球和雪人的樣子，`trail.js` 是滾過的溝，`puff.js` 是散開的雪粉，`light.js` 讓雪球的顏色跟腳下的雪一樣。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -427,6 +428,10 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 波斯地毯的花紋 | `src/paint.js` | `persian` | |
 | 木紋、石紋 | `src/paint.js` | | |
 | 地板和桌子的實拍木紋 | `src/materials.js` | `PHOTO`，拿掉一項就變回畫的 | |
+| 雪球多大、滾多快長大、抱得動多大的 | `src/snow/balls.js` | `SMALL`、`GROWS`、`BIG`、`LIFT`、`TOSS` | |
+| 雪人裝扮的順序和顏色 | `src/snow/balls.js`、`src/snow/look.js` | `DRESS`；`COAL`、`CARROT`、`STICK`、`SCARF` | |
+| 捏、抱、放、疊、丟各要幾秒，推雪球走多快 | `src/snow/snow.js` | `LONG`、`PUSH` | |
+| 雪球滾過的溝 | `src/snow/trail.js` | `DARK` 是深淺，`LONG` 是最多留多長 | |
 | 雪地上的腳印 | `src/tracks.js` | `DEEP` 是深淺，`FILL` 是要下多久的雪才蓋住，`MOST` 是最多留幾個 | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |

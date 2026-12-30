@@ -18,6 +18,11 @@ export const SMALL = {
   wood: { long: 0.2, level: 0.4, make: () => { const s = soft(0.3); return (t, n) => 0.5 * ring(t, 260, 38) + 0.3 * ring(t, 530, 60) + s(n()) * 0.6 * Math.exp(-t * 60); } },
   log: { long: 0.9, level: 0.6, make: () => { const s = soft(0.25); let k = 0; return (t, n) => { const v = n(); if (Math.abs(v) > 0.9994 - 0.0004 * rise(t, 0, 0.4)) k = 0.9; k *= 0.985; return 0.7 * ring(t, 140, 24) + 0.35 * ring(t, 330, 45) + 0.3 * ring(Math.max(0, t - 0.11), 190, 40) * between(t, 0.11, 1) + s(v) * (Math.exp(-t * 40) + k); }; } },
   hiss: { long: 1.7, level: 0.35, make: () => { const s = soft(0.75); return (t, n) => s(n()) * 0.7 * rise(t, 0, 0.05) * Math.exp(-t * 2.4) * (0.75 + 0.25 * Math.sin(t * 63 + 4 * Math.sin(t * 23))); } },
+  // Snow under a rolling ball, in a hand, against a wall, and an arm that throws.
+  crunch: { long: 0.34, level: 0.34, make: () => { const s = soft(0.35), b = soft(0.1); let k = 0; return (t, n) => { const v = n(); if (Math.abs(v) > 0.985) k = 1; k *= 0.96; return (s(v) * 1.1 * (0.25 + k) + b(v) * 0.8) * Math.sin(Math.min(1, t / 0.34) * Math.PI); }; } },
+  pat: { long: 0.2, level: 0.4, make: () => { const s = soft(0.14), b = soft(0.4); return (t, n) => { const v = n(); return s(v) * 2.2 * Math.exp(-t * 34) + b(v) * 0.25 * Math.exp(-t * 60) + 0.3 * ring(t, 120, 45); }; } },
+  splat: { long: 0.5, level: 0.55, make: () => { const s = soft(0.18), b = soft(0.5); return (t, n) => { const v = n(); return s(v) * 2.4 * Math.exp(-t * 26) + b(v) * 0.35 * Math.exp(-t * 11) * (0.5 + 0.5 * Math.sin(t * 380)) + 0.35 * ring(t, 95, 30); }; } },
+  throw: { long: 0.32, level: 0.2, make: () => { const s = soft(0.22); return (t, n) => s(n()) * 1.8 * Math.sin(Math.min(1, t / 0.32) * Math.PI) ** 2; } },
   chain: { long: 0.22, level: 0.4, make: () => { const s = soft(0.6); return (t, n) => s(n()) * 0.6 * (Math.exp(-t * 300) + Math.exp(-Math.max(0, t - 0.075) * 330) * between(t, 0.075, 1)) + 0.12 * ring(t, 2300, 30) + 0.08 * ring(t, 3150, 38); } },
 };
 export function render(name, rate, random = Math.random) { const { long, make } = SMALL[name], a = new Float32Array(Math.ceil(long * rate)), f = make(), noise = () => random() * 2 - 1; for (let i = 0; i < a.length; i++) { const t = i / rate; a[i] = Math.max(-1, Math.min(1, f(t, noise))) * Math.min(1, t / 0.001, (long - t) / 0.01); } return a; }

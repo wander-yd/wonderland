@@ -51,10 +51,11 @@ export function createPoint({ view, lens, world, label, hint, free }) {
   view.addEventListener('pointercancel', () => { down = null; });
   view.addEventListener('pointerup', e => {
     const tap = down?.id === e.pointerId && e.timeStamp - down.at < TAP.long && free(); down = null; if (!tap) return;
-    finger = e.pointerType === 'mouse' ? null : [e.clientX, e.clientY]; if (finger) mouse = null; gather(); const it = under(e.clientX, e.clientY); for (const f of point.taps) f(it); if (!it) return;
+    finger = e.pointerType === 'mouse' ? null : [e.clientX, e.clientY]; if (finger) mouse = null; gather(); const it = under(e.clientX, e.clientY); if (point.first.some(f => f(o.toArray(), v.toArray()))) { aim = null; return; } for (const f of point.taps) f(it); if (!it) return;
     aim = it; left = e.pointerType === 'mouse' ? SHOWN : 0.7; show(); it.use(it.seat); late = 0;
   });
   const point = {
+    first: [],                                                         // asked before anything else about a tap, with where the look starts and which way it goes; true takes the tap (a snowball is thrown)
     taps: [],                                                          // told about every tap, with what it was on or null
     add: f => { from.push(f); }, get aim() { return aim; }, get things() { return things; }, under, gather,
     step(dt) {
