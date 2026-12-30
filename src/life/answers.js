@@ -34,6 +34,8 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
   const laid = createLaid({ world, seats }), some = ([a, b]) => mix(a, b, random());
   const facesYou = r => () => towards(where(r), player), by = (r, far) => flat(where(r), player) < far && Math.abs(where(r).y - player.y) < 1, looks = (r, key, secs, more) => attention.notice(r.id, { key, who: 'you', secs: some(secs), wait: 0, strength: Infinity, ...more });
   const forget = r => { laid.take(r.id); r.left = null; };
+  // On the way a cup is only carried: nobody drinks while they walk or sit down.
+  const carries = a => a.name !== 'drink' || a.carried || a.play('drink', { long: Infinity, carried: true });
 
   // ---- Away from what they are at, and back to it.
   // Where a book can lie beside them, or null.
@@ -51,7 +53,7 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
   function* leaves(r) {
     const a = acts(r), { name } = a, seat = r.abroad ? r.rest.seat : null, { x, y, z, facing } = r.body, book = name === 'read' ? bookBy(r) : null; forget(r);
     r.left = { seat, spot: r.abroad && !seat ? { x, y, z, facing } : null, act: ON.includes(name) ? name : null, more: a.long - a.time, look: r.look, state: r.state, book }; r.look = undefined;
-    if (name === 'drink') a.play('drink', { long: Infinity, carried: true });
+    if (name === 'drink') carries(a);
     else if (book) {      // with a glance at where it goes, and then at you again
       attention.lost(r.id); r.look = null; yield* lays(r, book, false, () => laid.put(r.id, a.loose('book', book.side), book, facingOf(r), r.home().motion.rig.group.parent)); r.look = undefined; looks(r, 'up:you', [1.4, 2.4]);
     }
@@ -79,7 +81,7 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
       // You walk on, and they look after you. Only when you sit down close by do they come along.
       looks(r, 'off:you', [1.6, 2.6]); r.face = facesYou(r); for (let t = 0; t < 3.2 && r.since < 1 && !(t > 1.2 && rest.seat); t += r.dt) yield; if (!rest.seat || r.since > 1 || !by(r, 6)) break;
     }
-    if (a.name === 'drink') a.play('drink', { long: Infinity, carried: true }); yield* again(r);
+    carries(a); yield* again(r);
   }
   // Whether you are together as it is: right in front of them, or both in seats near each other. Then nobody gets up.
   const close = r => by(r, NEXT + 0.15) || !!rest.seat && seated(r) && by(r, NEAR);
@@ -113,11 +115,13 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
     const a = acts(r), cup = a.carried, there = () => by(r, seated(r) ? NEAR + 0.8 : NEAR); let secs = some(rest.seat && seated(r) ? SITS : STAYS), next = some(NOW);
     r.look = 'you'; r.face = facesYou(r); if (first && !a.busy) a.play('nod'); for (let t = 0; t < MEETS && there(); t += r.dt) yield; r.look = undefined;
     // Then half turned away, to where you look yourself, with a look at you now and then: face to face without a word would be staring.
-    const side = Math.sign(turn(player.facing - towards(where(r), player))) || 1; r.face = () => towards(where(r), player) + side * HALF;
+    const glance = () => { next = some(NOW); looks(r, 'by:you', [1.4, 2.6], { why: 'looks' }); };
+    // While you sit down they wait, and then they sit down too, with another look at you.
+    const waits = () => !!rest.seat && !seated(r) && (rest.share < 1 || !!seatBy()), side = Math.sign(turn(player.facing - towards(where(r), player))) || 1; r.face = () => towards(where(r), player) + (waits() ? 0 : side * HALF);
     for (let t = MEETS; t < secs && there(); t += r.dt) {
-      if ((next -= r.dt) < 0) { next = some(NOW); looks(r, 'by:you', [1.4, 2.6], { why: 'looks' }); }
-      if (cup && !a.busy) a.play('drink', { long: Infinity, carried: true }); else if (cup && a.carried && t < secs - 6) a.play('drink');
-      if (!seated(r) && seatBy()) { r.face = null; if (yield* sitOn(r, seatBy())) { secs = some(SITS); t = 0; } r.state = 'comes'; }
+      if ((next -= r.dt) < 0) glance();
+      if (cup && !a.busy) a.play('drink', { long: Infinity, carried: true }); else if (cup && a.carried && t < secs - 6 && !waits()) a.play('drink');
+      if (!seated(r) && !a.sips && seatBy()) { r.face = null; carries(a); if (yield* sitOn(r, seatBy())) { secs = some(SITS); t = 0; glance(); } r.state = 'comes'; }
       yield;
     }
     return there();

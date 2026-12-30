@@ -27,13 +27,21 @@ const cast = { who: 'wander', get now() { return { here: homes[this.who], eye: 1
 const by = id => life.all.find(r => r.id === id), D = by('daisy'), L = by('lotus'), act = r => actsOf(homes[r.id].motion), where = r => r.abroad ? r.body : homes[r.id].motion.rig.group.position, far = r => Math.hypot(where(r).x - player.x, where(r).z - player.z), sofa = seats.find(s => s.zh === '沙發' && s.at[0] > 11 && s.at[1] === 7.7);
 lens.position.set(11.4, 2.5, 10.9); lens.lookAt(8.6, 0.7, 6.9); lens.updateProjectionMatrix();
 let path = []; const go = { x: 0, z: 0 }, things = () => scene.children.length;
+// Nothing jumps from one picture to the next: hands beside the hips (metres a second), head and body as they turn (degrees a second), the book, in the hand or where it lies.
+const MOST = { hand: 4, head: 420, body: 300, book: 2.5 }, last = {}, quickest = {}, middle = o => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+function steady(r, dt) {
+  const { group, bones } = homes[r.id].motion.rig; if (r.abroad && !r.seen) { delete last[r.id]; return; } group.updateMatrixWorld(true); const at = b => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld), hips = at(bones.hips), beside = b => at(b).sub(hips).applyAxisAngle(new THREE.Vector3(0, 1, 0), -group.rotation.y);
+  const lies = scene.children[none], held = inHand(r), now = { L: beside(bones.handL), R: beside(bones.handR), head: bones.head.getWorldQuaternion(new THREE.Quaternion()), yaw: group.rotation.y, book: r === D && (lies || held) ? middle(lies ?? held) : null }, was = last[r.id]; last[r.id] = now; if (!was) return;
+  const v = { hand: Math.max(now.L.distanceTo(was.L), now.R.distanceTo(was.R)) / dt, head: now.head.angleTo(was.head) / dt * 57.3, body: Math.abs(turn(now.yaw - was.yaw)) / dt * 57.3, book: now.book && was.book ? now.book.distanceTo(was.book) / dt : 0 };
+  for (const k in v) { quickest[k] = Math.max(quickest[k] ?? 0, v[k]); assert(v[k] < MOST[k], `${r.id}: ${k} jumps, ${v[k].toFixed(1)} a second, ${r.state}, ${act(r).name}`); }
+}
 // You walk along the path, everybody lives on, and each() may end it. Counts how long anybody looks at you without a break.
-let longest = 0; const stares = {};
+let longest = 0, watched = false; const stares = {};
 function run(secs, each = () => false, dt = 1 / 30) {
   for (let t = 0; t < secs; t += dt) {
     if (path.length) { const [x, z] = path[0], dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); if (d < 0.15) path.shift(); go.x = path.length ? dx / d : 0; go.z = path.length ? dz / d : 0; } else go.x = go.z = 0;
     if (!rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go)) player.update(dt, go.x, go.z, false); life.update(dt, { eyes: 1.5 }); for (const id in homes) if (id !== cast.who) homes[id].update(dt, player, 1.5, life.watch(id));
-    for (const r of life.all) { stares[r.id] = life.attention.at(r.id) === 'you' && r.state !== 'talk' ? (stares[r.id] ?? 0) + dt : 0; longest = Math.max(longest, stares[r.id]); } assert(life.all.filter(r => r.side).length < 2, 'two are up for you at once'); for (const r of life.all) assert(r.abroad || !r.go.x && !r.go.z, `${r.id} walks, but has not got up`); if (each(t)) return true;
+    for (const r of life.all) { stares[r.id] = life.attention.at(r.id) === 'you' && r.state !== 'talk' ? (stares[r.id] ?? 0) + dt : 0; longest = Math.max(longest, stares[r.id]); } assert(life.all.filter(r => r.side).length < 2, 'two are up for you at once'); for (const r of life.all) assert(r.abroad || !r.go.x && !r.go.z, `${r.id} walks, but has not got up`); if (watched) for (const r of [D, L]) steady(r, dt); if (each(t)) return true;
   } return false;
 }
 const way = (x, z) => { path = (life.nav.way(player, { x, y: player.y, z }, { near: 0.1 }) ?? []).map(p => [p.x, p.z]); assert(path.length, 'no way there'); }, put = (x, z, facing = Math.PI, y = 0) => { if (rest.seat) rest.leave(); path = []; Object.assign(player, { x, y, z, facing, vx: 0, vz: 0, vy: 0 }); };
@@ -68,11 +76,12 @@ for (const r of life.all) habits.choose(r.id, 'calm'); run(1); for (const id of 
 }
 
 // The whole of it: the book is laid beside her, she comes, stands with you, looks after you, and reads on where she was.
-sure = 'daisy'; let steps = [];
+sure = 'daisy';
 {
-  set('read', 'drink'); way(8.05, 8.1); assert(run(14, () => D.abroad), 'Daisy does not get up'); assert.equal(things(), none + 1, 'the book does not lie on the sofa'); assert.notEqual(act(D).name, 'read');
+  set('read', 'drink'); watched = true; way(8.05, 8.1); assert(run(14, () => D.abroad), 'Daisy does not get up'); assert.equal(things(), none + 1, 'the book does not lie on the sofa'); assert.notEqual(act(D).name, 'read');
   assert(run(12, () => came(D)), `does not come: ${far(D).toFixed(2)} m`); run(1); shown('walking in'); const to = Math.abs(turn(Math.atan2(player.x - D.body.x, player.z - D.body.z) - D.body.facing)); assert(far(D) > 1 && to < 0.4, `stands ${far(D).toFixed(2)} m away and turned ${to.toFixed(2)} from you`); run(3); assert(D.abroad && came(D), 'is gone again at once');
-  way(6.2, 11.3); assert(run(30, () => !D.abroad && act(D).name === 'read'), `does not go on reading: ${D.state}`); run(1.5); assert.equal(things(), none, 'a book is left lying'); assert(!D.left?.book || D.side, 'has not taken it up'); assert(run(60, () => !D.side)); assert.equal(D.left, null); assert(act(D).name === 'read' && inHand(D), 'reads without a book'); console.log('Daisy lays the book down, comes, stands with you, and reads on when you have gone');
+  way(6.2, 11.3); assert(run(30, () => !D.abroad && act(D).name === 'read'), `does not go on reading: ${D.state}`); run(1.5); assert.equal(things(), none, 'a book is left lying'); assert(!D.left?.book || D.side, 'has not taken it up'); assert(run(60, () => !D.side)); assert.equal(D.left, null); assert(act(D).name === 'read' && inHand(D), 'reads without a book'); watched = false;
+  console.log(`Daisy lays the book down, comes, stands with you, and reads on when you have gone; quickest: hand ${quickest.hand.toFixed(1)} m/s beside the hips, book ${quickest.book.toFixed(1)} m/s, head ${quickest.head.toFixed(0)}°/s, body ${quickest.body.toFixed(0)}°/s`);
 }
 // Wherever you stop and whichever way you look, she stands where you see her: not hidden by your own back, and not behind you, before the camera.
 for (const [x, z, facing] of [[8.1, 9.2, 2.6], [9.9, 8.6, 2.4], [8.1, 8.6, 0.3], [7.7, 10.3, 2.2]]) { set('', 'drink'); put(x, z, facing); assert(run(20, () => came(D)), `you at ${x}, ${z}: does not come, ${D.state}`); run(0.5); shown(`you at ${x}, ${z}`); }

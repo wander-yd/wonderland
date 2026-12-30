@@ -8,11 +8,14 @@ export const NEAR = 3.2, SEES = 115 * D;
 // 可以改：HELPS 是頭轉到底還看不到時，上半身最多再幫忙轉幾度。
 const HELPS = 18;
 
+// 可以改：頭從一邊肩膀轉到另一邊，相差幾度以上時要先回到正面，才不會甩頭。
+const OVER = 75;
+
 // who.far: seen from further than NEAR, such as somebody who speaks. The head follows within what a neck can do. most: how far round, in degrees, and low: the same in the lowest level of detail.
 // pull, slow: the spring that turns it. neck: the neck's share of the turn, the head has the rest. chest: how much the chest helps, later than the head.
 export function createGaze({ bones }, motion, { most = 52, low = 28, pull = 22, slow = 9.4, neck = 0.32, chest = 0.12 } = {}) {
-  // yaw, pitch: where the head is turned. on: somebody is being looked at. allow: false keeps the head still. eyes: [side, up] for eyes that move, -1 to 1 and more; they get there before the head.
-  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, eyes: null, allow: true, look }, eye = new THREE.Vector3(), front = new THREE.Vector3();
+  // yaw, pitch: where the head is turned. on: somebody is being looked at. allow: false keeps the head still. from: which way the body faced then. eyes: [side, up] for eyes that move, -1 to 1 and more; they get there before the head.
+  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, from: null, eyes: null, allow: true, look }, eye = new THREE.Vector3(), front = new THREE.Vector3();
   function look(dt, who, facing, lowest = false) {
     gaze.on = false; gaze.eyes = null;
     if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); motion.twist = 0; Object.assign(turned, { on: false, neck: [0, 0], head: [0, 0] }); return; }      // posed by hand: the head stays as it was put
@@ -24,6 +27,10 @@ export function createGaze({ bones }, motion, { most = 52, low = 28, pull = 22, 
         front.setFromMatrixColumn(bones.head.matrixWorld, 2); const has = clamp(turn(Math.atan2(front.x, front.z) - facing) - gaze.chest, -40 * D, 40 * D), bent = clamp(-Math.asin(clamp(front.y, -1, 1)), -40 * D, 40 * D);
         yaw = clamp(a - has, -end, end); pitch = clamp(-Math.atan2(who.y - eye.y - 0.06, flat), -22 * D, 20 * D) - bent; gaze.eyes = [(a - has - gaze.yaw) / (30 * D), (gaze.pitch - pitch) / (18 * D)]; }
     }
+    // From one shoulder to the other only by way of the middle: whoever turns their back on somebody would throw their head round to see them again on the other side.
+    if (yaw * gaze.yaw < 0 && Math.abs(yaw - gaze.yaw) > OVER * D) yaw = pitch = 0;
+    // The head stays on whom it looks at while the body turns under it, or it would be thrown past them and back.
+    if (gaze.on) { if (gaze.from !== null) { const end = (most + HELPS) * D; gaze.yaw = clamp(gaze.yaw - turn(facing - gaze.from), -end, end); } gaze.from = facing; } else gaze.from = null;
     const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
     for (let i = 0; i < n; i++) { gaze.vy += ((yaw - gaze.yaw) * pull - gaze.vy * slow) * h; gaze.vp += ((pitch - gaze.pitch) * pull - gaze.vp * slow) * h; gaze.yaw += gaze.vy * h; gaze.pitch += gaze.vp * h; if (chest) gaze.chest += (Math.sign(gaze.yaw) * Math.max(Math.abs(gaze.yaw) * chest, Math.abs(gaze.yaw) - most * D) - gaze.chest) * 3 * h; }
     const rest = clamp(gaze.yaw - gaze.chest, -most * D, most * D); motion.twist = gaze.chest;      // motion.js turns the chest in the next picture, before the arms, so that hands stay where they lie

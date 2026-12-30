@@ -1,6 +1,6 @@
 // 暫時放在身旁的東西：看到一半的書放在座位上，回來再拿起來。
 // What somebody lays beside them when they get up for something: where on the seat it can lie, and the thing while it lies there.
-// The hand that does it is the gesture `reach` (src/things/touch.js); when it happens is src/life/life.js.
+// The hands that do it are the gesture `lay` (acts.js); when it happens is answers.js.
 //
 //   const laid = createLaid({ world, seats });
 //   laid.beside({ x, y, z, facing, h })    a free place next to whoever sits there: { x, y, z, side }, or null. y: the floor, h: how high the seat is. side: 'L' or 'R', the hand for it

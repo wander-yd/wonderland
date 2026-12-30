@@ -127,6 +127,8 @@ function createActs(motion) {
   const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
   const acts = {
     motion: null, get name() { return now?.name ?? null; }, get time() { return now?.t ?? 0; }, get shut() { return shut; }, get still() { return !!now?.act.still && !now.o.carried; }, get carried() { return !!now?.o.carried; },
+    // Whether the cup is on its way to the mouth, there, or on its way back.
+    get sips() { return !!now?.o.sips?.some(s => now.t > s && now.t < s + SIP) && !now.o.carried; },
     // Whether anything is going on, also while the arms are still on their way back.
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
     // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can. carried: the cup is only held, for walking about with it.

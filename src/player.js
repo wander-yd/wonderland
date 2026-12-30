@@ -3,7 +3,7 @@
 import { outdoors, FLOOR_Y } from './layout.js';
 import { landY } from './land.js';
 import { createMoves, SPEED, JUMP } from './moves.js';
-import { clamp, turn } from './maths.js';
+import { clamp, turn, spin } from './maths.js';
 
 // 你的身體佔多大，公尺。half 是半寬，改大了會過不了窄的地方。step 是不用跳就能踏上去的高度。
 export const BODY = { half: 0.24, tall: 1.7, step: 0.35 };
@@ -23,7 +23,7 @@ const GIVE = 0.35;
 // walls and furniture where there is room, and stays in the middle where there is not. gives: false while they have to come to one exact spot.
 // me: who this is, so that they are not in their own way. The others who walk about are in world.people: { id, x, y, z, r, on }.
 export function createPlayer(world, at = outdoors.start, me = null) {
-  const p = { x: at.x, y: at.y ?? 0, z: at.z, vx: 0, vz: 0, vy: 0, facing: at.facing ?? 0, speed: 0, girth: null, gives: true, turns: [10, Infinity] }, moves = p.moves = createMoves(p, world);
+  const p = { x: at.x, y: at.y ?? 0, z: at.z, vx: 0, vz: 0, vy: 0, facing: at.facing ?? 0, speed: 0, girth: null, gives: true, turns: [10, Infinity, Infinity], spin: 0 }, moves = p.moves = createMoves(p, world);
 
   const inside = (b, x, z) => x >= b.x0 - 1e-6 && x <= b.x1 + 1e-6 && z >= b.z0 - 1e-6 && z <= b.z1 + 1e-6;
   const within = (b, x, z, feet) => b.hollow && feet > b.hollow.y - 0.02 && feet < b.y1 + 2 && inside(b.hollow, x, z);
@@ -103,7 +103,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     if (!moves.air && !crawl && moves.prone === 0) giveWay(dt, dx, dz, tall);
     moves.vy = p.vy;
     p.speed = dt ? Math.hypot(p.x - ox, p.z - oz) / dt : 0;
-    if (!crawl && push > 0.1) { const [rate, most] = p.turns; p.facing += clamp(turn(Math.atan2(dx, dz) - p.facing) * (1 - Math.exp(-dt * (moves.air ? 4 : rate))), -most * dt, most * dt); }
+    p.spin = !crawl && push > 0.1 ? spin(turn(Math.atan2(dx, dz) - p.facing), p.spin, dt, moves.air ? [4, ...p.turns.slice(1)] : p.turns) : 0; p.facing += p.spin * dt;
   };
   return p;
 }
