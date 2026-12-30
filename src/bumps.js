@@ -83,5 +83,5 @@ export function bumps(shapes, { blocks, solids, surfaces }) {
 export function thicken(world, shapes, gone = []) {
   const more = { solids: [], surfaces: [], flats: [] }, kinds = Object.keys(more);
   for (const s of [shapes, shapes.kitchen?.fixed]) if (s) { const b = bumps(s, world); for (const k of kinds) { const now = b[k].filter(q => !gone.includes(q.line)); world[k].push(...now); more[k].push(...now); } }
-  more.drawn = [shapes, shapes.kitchen?.fixed].filter(Boolean).map(({ groups }) => ({ groups, without: null })); (world.drawn ??= []).push(...more.drawn); return more;
+  more.drawn = [shapes, shapes.kitchen?.fixed].filter(Boolean).map(({ groups, covers }) => ({ groups, without: covers?.length ? covers : null })); (world.drawn ??= []).push(...more.drawn); return more;
 }

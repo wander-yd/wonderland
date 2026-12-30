@@ -26,7 +26,7 @@ export function build(s) {
   }
   cross(s, 1.24, 1.34, HW, edge, 'plaster', 0xfbf5e9, 0xf6e6c8);
   lining(s, 'n', 0.13, 1.24, 0, null, 'plaster', 0xfaf3e6); lining(s, 's', 0.13, 1.24, 0, null, 'plaster', 0xfaf3e6);
-  daybed(k, al, 0xfbfaf5, 0xf1ece0, [[6.02, 0xffffff, 0.3, 0.42], [6.12, 0xe9d9b2, 0.2, 0.72]]);
+  daybed(s, k, al, 0xfbfaf5, 0xf1ece0, [[6.02, 0xffffff, 0.3, 0.42], [6.12, 0xe9d9b2, 0.2, 0.72]]);
   puff(0.12, 0.36, 7.35, 1.25, 0.57, 7.85, 'wool', 0xd9bd7c, 8, 14);
   round(s, 3.1, ZC, 0.92, 'wool', 0xf7f1e4, 0.03); 
   // long bench on the south side, and a seat without a back

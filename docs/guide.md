@@ -85,9 +85,11 @@ flowchart LR
 這一行資料會分給三個檔案用：
 
 - `src/world.js` 把它變成看不見的方塊，讓你撞到它、走不過去。
-- `src/bumps.js` 從畫出來的形狀補上方塊沒有的部分：燈罩、壁爐架、懶骨頭。新佈置在 `build(s)` 裏畫的東西會自己擋住人，矮的可以踩上去，不用另外加方塊。`props()` 加的小東西不算。多矮不用理、多薄的窗框和窗簾不擋路，在檔案開頭改。平貼在牆上的東西（窗框、窗簾、收起的門）不擋路，但手臂和身體寬的人會避開。
+- `src/bumps.js` 從畫出來的形狀補上方塊沒有的部分：燈罩、壁爐架、懶骨頭。新佈置在 `build(s)` 裏畫的東西會自己擋住人，矮的可以踩上去，不用另外加方塊。`props()` 加的小東西不算。多矮不用理、多薄的窗框和窗簾不擋路，在檔案開頭改。平貼在牆上的東西（窗框、窗簾、收起的門）不擋路，但手臂和身體寬的人會避開。 自己寫的方塊不要比畫的大，不然會變成空氣牆；圓的東西加 `round: true`，在 `props()` 裏畫的東西加 `prop: true`。`tests/bumps.mjs` 會檢查。
+- `src/lumo/tight.js` 是你當 Lumo 時會碰到的形狀，照看得到的東西切得很細，所以可以從桌子底下游過去。切多細是 `FINE`。`tests/tight.mjs` 會檢查有沒有空氣牆、有沒有穿過去。
 - 每個人連衣服實際有多寬，由 `src/people/guard.js` 從模型量出來（`girth`）。比 `BODY.half` 寬的人會離牆遠一點，窄的地方就走中間；離開的速度是 `src/player.js` 的 `GIVE`，寫 0 就不讓開。
 - 躺的地方由 `src/people/resting.js` 對好：`src/people/under.js` 量出床墊和枕頭畫得多高，每個人的背和頭就貼上去，不用一個個調。新的床只要把 `pose: 'lie'` 的座位放在枕頭附近。枕頭要在座位的中線上，靠枕不要放在脖子的位置。陷進去多深、脖子最多彎幾度，在 `resting.js` 開頭改。玩家上傳的人形模型也用同一個方法：身高和頭的大小從模型量出來，不用設定。
+- 躺下時會鑽進被子裡，由 `src/covers.js` 負責，布本身在 `src/cloth.js`。新的床要能蓋被子，只要在房間的樣式裡用 `cover(床面高度, () => { puff(...); })` 把被子包起來，不用替每個人調。被子有多厚、多鬆、垂多低，改 `src/cloth.js` 上面標了「可以改」的數字。被子上不要放書或杯子，因為被子會動。
 - `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
 - `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。
 
@@ -157,7 +159,10 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
-- `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
+- `src/observe/` 是觀察模式（O 鍵或望遠鏡按鈕）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
+- `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛往前多少是 `src/camera.js` 的 `FORE`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
+- `src/camera.js` 是鏡頭（`NEAR`、`FAR`、`CLOSE` 是可以多近、多遠、再放大幾倍），`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。 你擺了坐在或躺在地上的姿勢時，鏡頭會跟着頭放低，最多放低多少是 `DEEP`。
+- `src/input.js` 讀手機上的手指：左半邊的手指要滑超過 `SLACK` 才開始走，抖一下不會動；坐着時滑畫面只會轉視角，要起身按按鈕。`tests/thumb.mjs` 會檢查。
 - `src/odd.js` 是「這裏怪怪的」按鈕（B 鍵或旗子）：存一張圖，圖底下的灰色方格記着鏡頭、衣服、外形、房間、燈和每個關節。圖可以縮小，不能裁掉底下。說過的話不會放進去。`node tools/replay.cjs 圖片` 會重現同一個畫面，新舊並排給你看。最上面的 `LONG`、`CELL` 是圖片和方格的大小。
 - `src/map.js` 是右上角的小地圖，每個角色的小圓臉和外圈顏色在各自 `person.js` 的 `face`。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上的名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
@@ -174,6 +179,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 念得準要靠兩件事：把樣本說的話一起給模型，還有先換成簡體字。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
 - `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
+- `src/snow/` 是玩雪。`balls.js` 是規則（多大、滾多快長大、能不能疊、丟多遠、記住什麼），`snow.js` 是你的動作和手放哪裏，`look.js` 是雪球和雪人的樣子，`trail.js` 是滾過的溝，`puff.js` 是散開的雪粉，`light.js` 讓雪球的顏色跟腳下的雪一樣。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -294,7 +300,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `reach.js` 讓手不會陷進厚衣服：每位角色 `measures.js` 的 `reach` 裏，每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。改完跑 `node tests/reach.mjs`。
 - `under.js` 是打底的衣服，讓角色永遠不會沒穿。
 - `sway.js` 讓裙擺、外套下擺和寬袖慢一拍跟上身體，走路時布會繞在小腿外面。新衣服和匯入的衣服自動就會，褲子不會擺；坐下、蹲下時布不動。
-- `src/people/soak.js` 記住每個人濕到哪裏、身上有多少雪；`src/weathered.js` 看他們在浴缸、雪地還是火邊；`src/finish/soaked.js` 把濕和雪畫出來。新衣服和新頭髮自動就會，畫質最低時不畫。
+- `src/people/soak.js` 記住每個人濕到哪裏、身上有多少雪；`src/weathered.js` 看他們在浴缸、雪地還是火邊；`src/finish/soaked.js` 把濕和雪畫出來。新衣服和新頭髮自動就會，畫質最低時不畫。Lumo 也一樣，他的毛和鰓在 `soaked.js` 的 `fur`，邊緣的絨毛在 `src/lumo/fur.js`，毛往哪裏長在 `src/lumo/hairs.js`，滴水的尖毛在 `src/lumo/tufts.js`。
 - `brought.js` 和 `open.js` 讓玩家匯入自己的衣服。
 - `dye.js` 換衣服的顏色和花紋：先找出這件衣服原本是哪幾個顏色，再換成選的顏色，摺痕的深淺留着。`prints.js` 畫花紋，`paint-page.js` 是選單「顏色和花紋」的頁，`own-prints.js` 把玩家自己的圖存在瀏覽器裏。
 
@@ -392,6 +398,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 - 每種房間有自己的回音：廚房和浴室響一點，書房和臥室悶一點。畫質在最省的時候沒有回音。
 - 加一首歌：檔案放進 `sounds/music`，在 `src/hearing/music.js` 的 `SONGS` 加一行，名字翻成英文寫進 `src/words/en.js`，來源寫進 `sounds/credits.txt`。
 - 加一種小聲音：檔案放進 `sounds/small`，在 `src/hearing/recorded.js` 加一行，之後任何地方都可以用 `sound.at('名字', [x, y, z])`。
+- 加一種踩雪聲：檔案放進 `sounds/small`，在 `src/hearing/steps.js` 的 `SNOWS` 加一行。角色走路一秒三步，所以每一塊要短，開頭要輕，不要有尖的高音。`node tools/sound.cjs` 會量，太尖、太大聲或一開始就很響都會報錯。
 - 某個動作要有聲音：在 `src/hearing/doings.js` 的 `CUES` 加一行，寫開始後第幾秒。
 
 ## 想改什麼，開哪個檔
@@ -430,6 +437,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
 | 沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
 | 開關、倒茶、翻書這些錄音多大聲 | `src/hearing/recorded.js` | `level` | |
+| 腳步聲：踩雪的種類、多大聲、多悶 | `src/hearing/steps.js` | `SNOWS`、`FLOORS`、`level`、`tone` | |
 | 聲音傳多遠、轉彎多悶、牆漏多少 | `src/hearing/ways.js` | `REACH`、`BEND`、`LEAK`、`SHUT` | |
 | 房間的回音 | `src/hearing/ways.js` | `ECHOES` | |
 | 唱片的清單，背景音樂隔多久、多小聲 | `src/hearing/music.js` | `SONGS`、`REST`、`FAINT` | |
@@ -448,6 +456,10 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 波斯地毯的花紋 | `src/paint.js` | `persian` | |
 | 木紋、石紋 | `src/paint.js` | | |
 | 地板和桌子的實拍木紋 | `src/materials.js` | `PHOTO`，拿掉一項就變回畫的 | |
+| 雪球多大、滾多快長大、抱得動多大的 | `src/snow/balls.js` | `SMALL`、`GROWS`、`BIG`、`LIFT`、`TOSS` | |
+| 雪人裝扮的順序和顏色 | `src/snow/balls.js`、`src/snow/look.js` | `DRESS`；`COAL`、`CARROT`、`STICK`、`SCARF` | |
+| 捏、抱、放、疊、丟各要幾秒，推雪球走多快 | `src/snow/snow.js` | `LONG`、`PUSH` | |
+| 雪球滾過的溝 | `src/snow/trail.js` | `DARK` 是深淺，`LONG` 是最多留多長 | |
 | 雪地上的腳印 | `src/tracks.js` | `DEEP` 是深淺，`FILL` 是要下多久的雪才蓋住，`MOST` 是最多留幾個 | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |
@@ -467,6 +479,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 布離小腿多遠 | `src/wardrobe/sway.js` | `LEG` | 腿還是穿出裙子就調大一點 |
 | 多久會濕、會乾、會積雪 | `src/people/soak.js` | `DRY`、`FIRE`、`GATHER`、`MELT`、`DRIP` | 都是秒數，`FIRE` 是火邊快幾倍，`DRIP` 是化掉的雪讓人多濕 |
 | 濕了多深多亮、雪的顏色 | `src/finish/soaked.js` | `DARK`、`HAIR`、`GLOSS`、`SNOW` | `DARK` 和 `HAIR` 越小越深 |
+| Lumo 的濕毛 | `src/finish/soaked.js`、`src/lumo/fur.js`、`src/lumo/gills.js` | `FUR`、`GAP`、`SLEEK`、`CLUMP`、`WET` | `FUR` 是濕毛的顏色，`GAP` 是毛束之間多深，`SLEEK` 是濕了剩多長，`CLUMP` 是毛束多寬，`WET` 是濕鰓垂多低 |
+| Lumo 濕了的尖毛、背上的雪多厚 | `src/lumo/tufts.js`、`src/finish/soaked.js` | `LONG`、`WIDE`、`APART`、`THICK` | 單位是公尺：尖毛多長、多寬、隔多遠，雪多厚 |
 | 濕頭髮、濕衣服多重 | `src/people/springs.js`、`src/wardrobe/sway.js` | `WET`、`HEAVY` | 越大擺得越少 |
 | 一束頭髮分成幾節 | `src/people/strands.js` | `PARTS` | 載入時自動分，新頭髮不必設定 |
 | 某位的頭髮多軟 | `wander.js`、`lotus.js`、`daisy.js`、`metachan.js` | `stiff` 是彈回來的力，`drag` 是多快停下，`limit` 是最多擺多遠 | 改完跑 `clipping` 和 `strands` |
@@ -603,6 +617,8 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 
 | 測試 | 檢查什麼 |
 |---|---|
+| `zoom` | 放大時指着的地方留在原處、有上下限、鏡頭不進牆 |
+| `observe` | 觀察時全屋都在畫面裏、切開的高度剛好、被切掉或在屋頂下的人點不到 |
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |
 | `fly` | 當 Lumo 時的飛和走 |

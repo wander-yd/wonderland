@@ -1,11 +1,14 @@
 // 鏡頭看不到的角色先不畫，讓畫面順暢。
 // Leaves out the characters that can't be in the picture: outside its edges, or completely behind one wall, floor or chimney.
-// They go on living, they are only not drawn. When in doubt they are drawn.
+// They go on living, they are only not drawn. When in doubt they are drawn. Of somebody very far away the outline is left out, which is hardly to be seen there.
 //
 //   unseen.hide(lens)   before a picture. behind = false for a camera whose view starts at a mirror: then only the edges count
 //   unseen.back()       after it
 import * as THREE from 'three';
+import { SIZE, EAVE, PITCH } from './layout.js';
 
+// 可以改：LINE 是離多遠就不畫描邊（一般鏡頭約 12 公尺，放大時跟着變遠）。那時人很小，描邊幾乎看不出來，但少畫很多。
+export const LINE = 7.5;
 // Metres that hair, skirts, ears and tails reach past the bones, and what a body moves within one frame.
 const ROUND = 0.35, SOLID = new Set(['wall', 'slab', 'stone']), TRIM = 0.02;
 
@@ -32,13 +35,27 @@ export function covered(walls, eye, box) {
     return true;
   });
 }
+// What still hides anybody from this lens. Seen from above (src/observe) everything over lens.userData.cut is cut away and hides nobody.
+const standing = (walls, lens) => { const cut = lens.userData.cut ?? Infinity; return cut === Infinity ? walls : walls.filter(o => o.y1 <= cut); };
+// Whether one side of the roof hides all of a box from an eye above it. The lines to all eight corners have to go through that same side.
+export function roofed(lens, eye, box) {
+  if (lens.userData.cut !== undefined) return false; const { min: a, max: b } = box, mid = SIZE.w / 2;
+  return [1, -1].some(side => {
+    const over = (x, y) => y - (side > 0 ? EAVE + x * PITCH : EAVE + (SIZE.w - x) * PITCH), e = over(eye.x, eye.y); if (e <= 0) return false;
+    for (let i = 0; i < 8; i++) {
+      const x = i & 1 ? a.x : b.x, y = i & 2 ? a.y : b.y, z = i & 4 ? a.z : b.z, c = over(x, y); if (c >= 0) return false;
+      const t = e / (e - c), px = eye.x + (x - eye.x) * t, pz = eye.z + (z - eye.z) * t; if (pz < 0 || pz > SIZE.d || (side > 0 ? px < 0 || px > mid : px < mid || px > SIZE.w)) return false;
+    }
+    return true;
+  });
+}
 // For whoever moves the figures: may somebody in this ball (THREE.Sphere) be in the picture? view: the camera's frustum. glass: the mirrors.
 // Only the picture itself decides, never the room you are in: through an open door you see into the next one.
 const lists = new WeakMap(), round = new THREE.Box3(), from = new THREE.Vector3();
 export function inSight(world, lens, view, glass, ball) {
   if (glass?.sees(ball)) return true; if (!view.intersectsSphere(ball)) return false;
   let walls = lists.get(world); if (!walls) lists.set(world, walls = covers(world.blocks));
-  return !covered(walls, from.setFromMatrixPosition(lens.matrixWorld), ball.getBoundingBox(round));
+  from.setFromMatrixPosition(lens.matrixWorld); ball.getBoundingBox(round); return !covered(standing(walls, lens), from, round) && !roofed(lens, from, round);
 }
 // The space a body may take up, from its bones. False when it has none.
 const at = new THREE.Vector3();
@@ -52,13 +69,14 @@ export function createUnseen({ world, bodies }) {
   const walls = covers(world.blocks), known = new WeakMap(), gone = [], box = new THREE.Box3(), view = new THREE.Frustum(), m = new THREE.Matrix4();
   const bones = body => {
     let k = known.get(body); if (k && k.n === body.children.length) return k.list;
-    const list = new Set(); body.traverse(o => { if (o.isSkinnedMesh) list.add(o.skeleton); }); known.set(body, k = { n: body.children.length, list: [...list] }); return k.list;
+    const list = new Set(), lines = []; body.traverse(o => { if (o.isSkinnedMesh) list.add(o.skeleton); if (o.name === 'ink') lines.push(o); }); known.set(body, k = { n: body.children.length, list: [...list], lines }); return k.list;
   };
   return {
-    on: true, get gone() { return gone; },
+    get gone() { return gone; },
     hide(lens, behind = true) {
-      if (!this.on) return; view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse)); at.setFromMatrixPosition(lens.matrixWorld); const eye = at.clone();
-      for (const body of bodies()) if (body?.visible && space(bones(body), box) && (!view.intersectsBox(box) || behind && covered(walls, eye, box))) { body.visible = false; gone.push(body); }
+      view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse)); at.setFromMatrixPosition(lens.matrixWorld); const eye = at.clone(), up = standing(walls, lens);
+      for (const body of bodies()) if (body?.visible && space(bones(body), box) && (!view.intersectsBox(box) || behind && (covered(up, eye, box) || roofed(lens, eye, box)))) { body.visible = false; gone.push(body); }
+        else if (body?.visible && !box.isEmpty() && box.distanceToPoint(eye) > LINE * lens.projectionMatrix.elements[5]) for (const o of known.get(body)?.lines ?? []) if (o.visible) { o.visible = false; gone.push(o); }
     },
     back() { for (const body of gone) body.visible = true; gone.length = 0; },
   };

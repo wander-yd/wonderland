@@ -15,6 +15,7 @@
 //           sat: [up, ahead] added while seated: the fingers that go round a thing from below, and wide sleeves, need room above the lap.
 //           loose: how much the hand lets go of the thing for a moment, 0 to 1.
 //           then: { on, to, k } goes a share k of the way to a second spot.
+//           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. grip: how far the fingers of a linked hand close, 0 to 1.
 //   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad', 'pencil' or 'log'.
 import * as THREE from 'three';
 import { clamp, D, smooth } from '../maths.js';
@@ -88,7 +89,7 @@ function createActs(motion) {
   const { rig: { group, bones, at }, arms, solve, size, manner, state } = motion;
   let grip = null; const miss = { L: V(), R: V() }, push = { L: 0, R: 0 }, web = V(), inHand = new THREE.Matrix4(), hm = new THREE.Matrix4(), cq = new THREE.Quaternion();      // miss: how much further a hand goes so that it reaches what it holds, whatever its size
   const long = arms.L.u.length() + arms.L.l.length(), away = Object.fromEntries(SIDES.map(([s]) => [s, at['upperArm' + s].clone().sub(at.chest)])), axis = Object.fromEntries(SIDES.map(([s]) => [s, arms[s].l.clone().normalize()]));
-  const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0] }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
+  const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0], flat: 0, face: V(), along: V() }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), was = [0, 1, 2].map(() => new THREE.Quaternion()), e = new THREE.Euler(), v = V(); const used = { L: false, R: false }; let now = null, own = null, shut = false, prop = null;
   const things = new Map(), thing = n => { if (!things.has(n)) { const g = PROPS[n](); g.scale.setScalar(size); g.visible = false; group.add(g); things.set(n, g); } return things.get(n); };
   const toChest = () => { group.updateWorldMatrix(true, false); bones.hips.updateMatrix(); bones.spine.updateMatrix(); bones.chest.updateMatrix(); return m.copy(group.matrixWorld).multiply(bones.hips.matrix).multiply(bones.spine.matrix).multiply(bones.chest.matrix).invert(); };
@@ -142,6 +143,7 @@ function createActs(motion) {
         const h = hand[s], a = p[s]; if (a) {
           const to = goal(a, s, j, V()); if (a.then?.k) to.lerp(goal(a.then, s, j, V()), a.then.k); const el = v.set(a.elbow[0] * j, a.elbow[1], a.elbow[2]), fresh = h.w < 0.03, f = fresh ? 1 : 1 - Math.exp(-dt * 11);
           h.to.lerp(to, a.on === 'world' ? Math.max(f, h.w ** 4) : f); h.elbow.lerp(el, f); h.twist += ((a.twist ?? 0) - h.twist) * f; h.wrist = mixed(h.wrist, a.wrist ?? ZERO, f);
+          h.flat += ((a.face ? 1 : 0) - h.flat) * f; if (a.face) { h.face.lerp(v.set(...a.face), f).normalize(); h.along.lerp(v.set(...a.along), f).normalize(); }
         }
         h.w += ((a ? 1 : 0) - h.w) * (1 - Math.exp(-dt * rate * 0.8)); if (h.w < 0.004) { h.w = a ? h.w : 0; if (!a) continue; }
         const sh = bones['shoulder' + s], up = bones['upperArm' + s], lo = bones['lowerArm' + s], ha = bones['hand' + s], three = [up, lo, ha]; three.forEach((b, i) => was[i].copy(b.quaternion));
@@ -149,12 +151,20 @@ function createActs(motion) {
         const inv = m.copy(sh.matrix).invert(), target = h.to.clone().add(v.copy(miss[s]).applyQuaternion(cq)).applyMatrix4(inv), pole = h.elbow.clone().transformDirection(inv);
         solve(up, lo, arms[s], target, V(0, 0, -1), pole); q.setFromAxisAngle(axis[s], j * h.twist * 0.5 * D); lo.quaternion.multiply(q);
         ha.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(e.set(h.wrist[0] * D, h.wrist[1] * j * D, h.wrist[2] * j * D)));
+        if (h.flat > 0.01) ha.quaternion.slerp(lying(s, j, h, sh, up, lo), h.flat);
         three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, smooth(h.w))); });
       }
       hold(p.holds); holds = p.holds; reach(p, dt); asked = p;
     },
   };
   let holds = null, asked = null;
+  // How a hand has to be turned so that its palm looks at `face` and its fingers point `along`, as far as a wrist can go from a straight arm.
+  const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), ax = V(), ay = V(), az = V(), STRAIGHT = new THREE.Quaternion(), WRIST = 80 * D;
+  function lying(s, j, h, sh, up, lo) {
+    const [d, , n] = motion.rig.fingers?.sides[s].palm ?? [V(0, -1, 0), null, V(j, 0, 0)]; az.copy(h.face).negate(); ax.copy(h.along).addScaledVector(az, -h.along.dot(az)).normalize(); m1.makeBasis(ax, ay.crossVectors(az, ax), az); m2.makeBasis(d, ay.crossVectors(n, d), n);
+    q1.setFromRotationMatrix(m1).multiply(q2.setFromRotationMatrix(m2).invert()); q2.setFromEuler(group.rotation).multiply(q3.copy(cq).invert()).multiply(sh.quaternion).multiply(up.quaternion).multiply(lo.quaternion).invert(); q1.premultiply(q2);
+    const far = q1.angleTo(STRAIGHT); return far > WRIST ? q1.slerp(STRAIGHT, 1 - WRIST / far) : q1;
+  }
   // The matrix of a hand in the figure's own frame.
   const handAt = s => { hm.identity(); for (let b = bones['hand' + s]; b && b !== group; b = b.parent) { b.updateMatrix(); hm.premultiply(b.matrix); } return hm; };
   // Which thing this hand holds, if any.
@@ -173,7 +183,7 @@ function createActs(motion) {
   function close(p, dt) {
     if (grip) for (const [s] of SIDES) {
       const l = acts.link?.[s], g = held(s, p); if (g) { g.updateMatrix(); if (prop === 'pencil') grip.writing(s, 1, dt); else grip.close(s, prop, inHand.copy(handAt(s)).invert().multiply(g.matrix), 1 - (p[s].loose ?? 0), dt); }
-      else if (l) grip.hold(s, l.on === 'world' ? 1 : 0.5, dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
+      else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
     }
   }
   // A thing in the hands: it stays between them until they have come down again. With one hand held by somebody, the other has it alone.
