@@ -43,7 +43,7 @@ export function createRoom({ id, at, sign, dark: isDark, scene, world, house, dr
     const more = thicken(world, shapes); for (const k in more) put[k] = [...put[k], ...more[k]]; on.put = put;
     walls.set(id, shapes.occluders); stops(tracer, house); lit ||= !look.unlit; shine(); scene.add(group); frame.show(look);
   }
-  return { wear, lamps, tiles: frame.tiles, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get main() { return on?.main; }, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
+  return { wear, lamps, tiles: frame.tiles, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get group() { return on?.group; }, get main() { return on?.main; }, get look() { return on?.look; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
 }
 
 // Three small butterflies in a frame. The one that glows is how the room looks now.
