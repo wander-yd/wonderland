@@ -29,6 +29,10 @@ import { clamp, mix, turn, glide, D } from '../maths.js';
 
 // 可以改：PACE 是自己走動時的速度（每秒公尺），SIT 是坐下要幾秒，NEAR 是離多近才會出現揮手、聊天的按鈕。N、S、E、W 是北、南、東、西。
 const N = Math.PI, S = 0, E = Math.PI / 2, W = -E, PACE = 1.2, SIT = 1.1, NEAR = 2.2;
+// 可以改：走路轉彎有多快：第一個數字越大越快，第二個是最快每秒轉多少弧度（3.14 是半圈）。你自己走路時轉得比較快。
+const TURNS = [7, 5];
+// 可以改：從站着到走開時，要去的方向差多少度以上會先轉身（AROUND），起步後幾秒才走到平常的速度（SETS）。
+const AROUND = 50 * D, SETS = 0.5;
 // 可以改：你打開某個人的小選單時，那個人最多停下來等幾秒。
 const WAITS = 20;
 // 可以改：SPOKEN 是幾公尺內聽到有人說話會看過去，CLOSE 是別人走到幾公尺內會注意到、坐着時會偶爾看一眼，SIDE 是最多看到旁邊幾度的人。
@@ -72,7 +76,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   let eyes = 1.5, waiting = null, waited = 0, apart = false, chat = null, hugging = null, near = null, asked = 0, pushed = 0, yours = null, stroke = 0;
   world.people = [you];
   const all = people.map(p => {
-    const body = createPlayer(world, { x: 0, y: 0, z: 0 }, p.id), person = { id: p.id, r: 0.34, x: 0, y: 0, z: 0, on: false }; world.people.push(person);
+    const body = Object.assign(createPlayer(world, { x: 0, y: 0, z: 0 }, p.id), { turns: TURNS }), person = { id: p.id, r: 0.34, x: 0, y: 0, z: 0, on: false }; world.people.push(person);
     return { ...p, body, person, rest: { seat: null, share: 0, up: false, from: null }, abroad: false, run: null, state: 'idle', partner: null, dt: 0, go: { x: 0, z: 0, pace: PACE }, face: null, look: undefined, sat: null, seen: false, spot: null, side: null, left: null, since: Infinity };      // the last three: src/life/answers.js
   });
   const byId = id => all.find(r => r.id === id), here = r => r.home() && cast.who !== r.id, acts = r => actsOf(r.home()?.motion), mine = () => actsOf(cast.now?.here?.motion);
@@ -112,12 +116,14 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // Walks there. until: stops early when this says so. Returns whether they came all the way.
   function* walk(r, to, { near = 0.25, pace = PACE, until = null, exact = false } = {}) {
-    const { body } = r; r.face = null; yield* down(r); yield* clear(r); let path = route(body, to, near, others(r)) ?? nav.way(body, to, { near }), stuck = 0, tick = 0, x = body.x, z = body.z; if (!path) return false;
+    const { body } = r; r.face = null; yield* down(r); yield* clear(r); let path = route(body, to, near, others(r)) ?? nav.way(body, to, { near }), stuck = 0, tick = 0, x = body.x, z = body.z, under = clamp(body.speed / PACE), round = 0; if (!path) return false;
     try {
       while (path.length) {
         if (until?.()) return true;
-        const p = path[0], dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz), last = path.length === 1; body.gives = !last || d > 0.5; if (d < (last ? (exact ? 0.035 : 0.09) : 0.16)) { path.shift(); continue; }
-        const v = (typeof pace === 'function' ? pace() : pace) * (last ? clamp(d / 0.4, 0.16, 1) : 1); r.go.x = dx / d; r.go.z = dz / d; r.go.pace = v;
+        const p = path[0], dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz), last = path.length === 1; body.gives = !last || d > 0.5; if (d < (last ? (exact ? 0.035 : 0.09) : 0.16) && (last || d < Math.max(0.05, body.speed * r.dt) || nav.open(body, path[1]))) { path.shift(); continue; }      // past a corner only when the way on is free from here, or they would stand against the table
+        // Whoever stands turns round first, and sets off gently. under: how far they are under way, 0 to 1.
+        const way = Math.atan2(dx, dz); if (body.speed < 0.05) under = 0; if (!under && round < 1.3 && Math.abs(turn(way - body.facing)) > AROUND) { round += r.dt; r.face = way; r.go.x = r.go.z = 0; yield; continue; }
+        r.face = null; round = 0; under = Math.min(1, under + r.dt / SETS); const v = (typeof pace === 'function' ? pace() : pace) * (last ? clamp(d / 0.4, 0.16, 1) : 1) * mix(0.35, 1, under); r.go.x = dx / d; r.go.z = dz / d; r.go.pace = v;
         if ((tick += r.dt) > 0.7) {
           if (Math.hypot(body.x - x, body.z - z) < Math.min(0.1, v * 0.2)) {        // not getting on: round whoever is there, and at last between them
             if (++stuck > 7) return false; yield* clear(r); if (stuck > 2) body.through = true; path = route(body, to, near, stuck > 2 ? [] : others(r)) ?? path;

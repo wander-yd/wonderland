@@ -15,7 +15,7 @@ export function createGaze({ bones }, motion, { most = 52, low = 28, pull = 22, 
   const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, eyes: null, allow: true, look }, eye = new THREE.Vector3(), front = new THREE.Vector3();
   function look(dt, who, facing, lowest = false) {
     gaze.on = false; gaze.eyes = null;
-    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); motion.twist = 0; return; }      // posed by hand: the head stays as it was put
+    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); motion.twist = 0; Object.assign(turned, { on: false, neck: [0, 0], head: [0, 0] }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0;
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - facing);
@@ -27,8 +27,10 @@ export function createGaze({ bones }, motion, { most = 52, low = 28, pull = 22, 
     const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
     for (let i = 0; i < n; i++) { gaze.vy += ((yaw - gaze.yaw) * pull - gaze.vy * slow) * h; gaze.vp += ((pitch - gaze.pitch) * pull - gaze.vp * slow) * h; gaze.yaw += gaze.vy * h; gaze.pitch += gaze.vp * h; if (chest) gaze.chest += (Math.sign(gaze.yaw) * Math.max(Math.abs(gaze.yaw) * chest, Math.abs(gaze.yaw) - most * D) - gaze.chest) * 3 * h; }
     const rest = clamp(gaze.yaw - gaze.chest, -most * D, most * D); motion.twist = gaze.chest;      // motion.js turns the chest in the next picture, before the arms, so that hands stay where they lie
-    bones.neck.rotation.y += rest * neck; bones.head.rotation.y += rest * (1 - neck); bones.neck.rotation.x += gaze.pitch * 0.3; bones.head.rotation.x += gaze.pitch * 0.7;
+    turned.on = gaze.on; turned.neck = [gaze.pitch * 0.3, rest * neck]; turned.head = [gaze.pitch * 0.7, rest * (1 - neck)]; turned.add(1);
   }
+  // How far the look has turned neck and head in the last picture. A hand that goes to the face is placed before the look comes on top: src/life/acts.js adds it for that sum, and takes it off again.
+  const turned = motion.turned = { on: false, neck: [0, 0], head: [0, 0], add(k) { for (const n of ['neck', 'head']) { bones[n].rotation.x += turned[n][0] * k; bones[n].rotation.y += turned[n][1] * k; } } };
   return gaze;
 }
 

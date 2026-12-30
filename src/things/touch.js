@@ -3,7 +3,7 @@
 // It never makes anybody wait: walking off, or using the next thing, does at once what was still to come. Who has no arms does it at once too.
 //
 //   const touch = createTouch();
-//   touch.go(who, [[x, y, z], ...], k => { ... }, { act, holds, stay, deep, side, first })    one point after the other; the function is called at each touch. act: another gesture than `reach`. holds(k): what is in the hand on the way there. stay: how many seconds it stays at the last point, which may move meanwhile. deep: how many arms below the shoulder one goes down on one's heels. side: 'L' or 'R', the hand that does it. first: how many seconds until the first touch
+//   touch.go(who, [[x, y, z], ...], k => { ... }, { act, holds, stay, deep })    one point after the other; the function is called at each touch. act: another gesture than `reach`. holds(k): what is in the hand on the way there. stay: how many seconds it stays at the last point, which may move meanwhile. deep: how many arms below the shoulder one goes down on one's heels
 //   touch.step(dt)
 //
 // The movement itself is the gesture `reach` of src/life/acts.js, so a better one can take its place there.
@@ -32,11 +32,11 @@ export function createTouch() {
   function finish(g) { end(g); for (; g.k < g.points.length; g.k++) if (!g.did) g.at(g.k); else g.did = false; }
   return {
     get busy() { return going.size > 0; }, of: id => going.has(id),
-    go(who, points, at, { act = 'reach', holds = () => null, stay = STAY, deep = 1.95, side = holds(points.length - 1) ? 'R' : null, first = TOUCH } = {}) {
+    go(who, points, at, { act = 'reach', holds = () => null, stay = STAY, deep = 1.95 } = {}) {
       const was = going.get(who.id); if (was) finish(was);
       const acts = who.acts?.(), { body } = who, reach = points.length && points.every(([x, , z]) => Math.hypot(x - body.x, z - body.z) < FAR) && points.every(p => p[1] - body.y < 2.1);
       if (!acts?.motion || !reach || acts.link?.R && acts.link?.L) { for (let k = 0; k < Math.max(1, points.length); k++) at(k); return; }
-      const g = { who, points, at, acts, motion: acts.motion, k: 0, t: 0, did: false, side, down: false, act, stay, deep, first }; aim(g); going.set(who.id, g);
+      const g = { who, points, at, acts, motion: acts.motion, k: 0, t: 0, did: false, side: holds(points.length - 1) ? 'R' : null, down: false, act, stay, deep }; aim(g); going.set(who.id, g);
       acts.play(act, { with: () => ({ side: g.side, to: place(g), bend: g.bend, look: g.look, holds: holds(g.k + (g.did ? 1 : 0)) && (!g.did || g.k + 1 < points.length) ? holds(points.length - 1) : null }) });
     },
     step(dt) {
@@ -47,7 +47,7 @@ export function createTouch() {
           body.facing += turn(Math.atan2(dx, dz) - body.facing) * (1 - Math.exp(-dt * 12));
           const v = Math.min(CLOSER * dt, d - g.want); if (v > 0 && !body.flight) for (const [a, b] of [[dx / d * v, 0], [0, dz / d * v]]) if (!body.blocked(body.x + a, body.z + b, body.y)) { body.x += a; body.z += b; }
         }
-        const long = g.k ? NEXT : g.first;
+        const long = g.k ? NEXT : TOUCH;
         if (!g.did && g.t >= long && (rest.seat || d < g.want + 0.04 || g.t > LATE)) { g.did = true; g.done = g.t; g.at(g.k); }
         if (g.did && g.t > g.done + (g.k + 1 < g.points.length ? STAY : g.stay)) { if (g.k + 1 < g.points.length) { g.k++; g.did = false; aim(g); } else end(g); }
       }

@@ -46,10 +46,10 @@ for (const r of others) { assert(when[r.id].length >= 5, `${r.id} does not look 
 }
 // Outside the picture they are only moved, not drawn: whoever looks at them still looks where they are now.
 {
-  lens.position.set(60, 2, 60); lens.lookAt(90, 2, 90); lens.updateMatrixWorld(); rest.stand(); for (const r of life.all) habits.choose(r.id, 'lively'); let n = 0, worst = 0, last = 0;
-  run(100, t => {
+  lens.position.set(60, 2, 60); lens.lookAt(90, 2, 90); lens.updateMatrixWorld(); rest.stand(); for (const r of life.all) habits.choose(r.id, 'busy'); life.home(); let n = 0, worst = 0, last = 0;      // sent home, so that nobody only stands about with you
+  run(250, t => {
     if (t - last > 2) { last = t; for (const r of others) for (const o of others) if (o !== r) life.attention.notice(r.id, { key: `now:${t}`, who: o.id, strength: Infinity, secs: 1.6, wait: 0 }); }
-    for (const r of others) { const o = others.find(o => o.id === life.attention.at(r.id)); if (o?.abroad && !o.seen && r.eye && o.body.speed > 0.3) { n++; worst = Math.max(worst, Math.hypot(r.eye.x - o.body.x, r.eye.z - o.body.z)); } }
+    for (const r of others) { const o = others.find(o => o.id === life.attention.at(r.id)); if (o?.abroad && !o.seen && r.eye && o.body.speed > 0.3) { n++; worst = Math.max(worst, Math.hypot(r.eye.x - o.body.x, r.eye.z - o.body.z)); } } return n > 260;
   });
   console.log(`somebody outside the picture walks about: looked at ${n} times, at most ${(worst * 100).toFixed(0)} cm off`); assert(n > 200, `only ${n}`); assert(worst < 0.4, `looks ${worst.toFixed(1)} m past somebody who is not in the picture`);
 }
