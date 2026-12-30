@@ -42,8 +42,9 @@ public class HouseActivity extends Activity {
     static final String START = "https://" + HOST + "/index.html";
     static final int FILES = 1;
     static final String RELEASES = "https://github.com/wander-yd/wonderland/releases/latest";
-    // Closes the menu if it is open, and says whether it did.
-    static final String CLOSE_MENU = "(function(){if(!document.body.classList.contains('menu'))return false;"
+    // Leaves the television, or closes the menu if it is open, and says whether it did.
+    static final String CLOSE_MENU = "(function(){if(window.wonderland&&wonderland.watch&&wonderland.watch.on){wonderland.watch.leave();return true}"
+            + "if(!document.body.classList.contains('menu'))return false;"
             + "dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));"
             + "return !document.body.classList.contains('menu')})()";
 
@@ -213,9 +214,14 @@ public class HouseActivity extends Activity {
         if (answer != null) answer.onReceiveValue(files);
     }
 
+    // What YouTube's player on the television needs (src/game/tube.js): itself, its videos and pictures, and its advertisements.
+    static final Pattern TUBE = Pattern.compile("(^|\\.)(youtube\\.com|youtube-nocookie\\.com|googlevideo\\.com|ytimg\\.com|ggpht\\.com|googleusercontent\\.com|gstatic\\.com|google\\.com|googleapis\\.com|doubleclick\\.net|googlesyndication\\.com)$");
+    static boolean tube(Uri u) { return "https".equals(u.getScheme()) && u.getHost() != null && TUBE.matcher(u.getHost()).find(); }
+
     private class Client extends WebViewClient {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (tube(request.getUrl())) return null;      // from the internet
             if (!HOST.equals(request.getUrl().getHost())) return answer(403, "Forbidden", "text/plain", new ByteArrayInputStream(new byte[0]));
             String path = request.getUrl().getPath();
             if (path == null || path.equals("/")) path = "/index.html";
@@ -229,7 +235,7 @@ public class HouseActivity extends Activity {
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            if (HOST.equals(request.getUrl().getHost())) return false;
+            if (HOST.equals(request.getUrl().getHost()) || !request.isForMainFrame() && tube(request.getUrl())) return false;
             // The credits for the sounds open in the phone's own browser.
             if ("https".equals(request.getUrl().getScheme())) {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); } catch (ActivityNotFoundException none) { /* no browser */ }
