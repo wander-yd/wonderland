@@ -118,7 +118,7 @@ const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'
 const names = createNames({ box: $('names'), view, lens, world, player, people: () => life.everyone(), head: (id, v) => cast.list().find(p => p.id === id)?.body?.visible && beside.who !== id ? life.head(id, v) : null, off: () => photo.on || !!posing?.on || !!stage?.focus });
 
 const trees = createTrees(forest.group.children.filter(o => o.isInstancedMesh), scene.fog);
-const resize = () => { renderer.setDrawingBufferSize(innerWidth, innerHeight, quality.now.res); lens.aspect = innerWidth / innerHeight; lens.fov = lens.aspect < 1 ? 76 : 62; 
+const resize = () => { renderer.setDrawingBufferSize(innerWidth, innerHeight, quality.now.res); lens.aspect = innerWidth / innerHeight; camera.fov = lens.aspect < 1 ? 76 : 62;
   makeRoom(); };
 // With the menu open, the picture moves into the part of the screen that is still free: its width and height.
 const free = () => { if (!document.body.classList.contains('menu') || photo.on) return [innerWidth, innerHeight]; return [innerWidth, $('menu').getBoundingClientRect().top - (SHOWS[menu.part] && menu.at !== 'pose' && innerHeight > 480 ? 60 : 0)]; };      // 60: the buttons for front, back and face, which are at the side on a phone on its side
@@ -152,7 +152,7 @@ await sky.go(true);
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
 quality.watch(now => { trees.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
 
-const setZoom = () => { camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
+const setZoom = () => { camera.plain(); camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
 const plan = createPlan($('map'), () => menu.refresh());
 const clear = createClear({ view, player, camera, busy: () => menu.isOpen || photo.on || !!posing?.on });
 const goHome = () => { rest.leave(); player.moves.reset(); Object.assign(player, createPlayerStart()); camera.yaw = player.facing + Math.PI; camera.pitch = 0.18; };

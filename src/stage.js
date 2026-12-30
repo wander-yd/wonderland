@@ -19,7 +19,7 @@ export function createStage({ world, player, camera, rest, lens, cast, input, fr
   const focus = () => { if (!on || rest.seat) return null; const [middle] = part(); return { x: player.x, y: player.y, z: player.z, eye: camera.tall * (flying() ? 1 : middle) }; };
   // How far away the camera has to be for that to fit.
   function far() {
-    const [w, h] = free(), half = Math.tan(lens.fov * Math.PI / 360), reach = camera.tall * (flying() ? 0.34 : part()[1]), room = h - 20;
+    const [w, h] = free(), half = Math.tan(camera.fov * Math.PI / 360), reach = camera.tall * (flying() ? 0.34 : part()[1]), room = h - 20;
     return Math.max(0.6, reach / half / Math.max(0.15, room / innerHeight), reach * SIDE / half / (w / innerHeight));
   }
   // The clearest side to look from, with no wall and no furniture between, as near as possible to where you face.
@@ -33,7 +33,7 @@ export function createStage({ world, player, camera, rest, lens, cast, input, fr
     return best;
   }
   // You turn towards the camera, or away from it, so the light and the room stay the same from front to back.
-  const go = next => { to = next; if (quick) { arrive(next); to = null; } }, arrive = ({ facing, ...rest }) => { Object.assign(camera, rest); if (facing !== undefined) player.facing = facing; };
+  const go = next => { to = next; camera.plain(); if (quick) { arrive(next); to = null; } }, arrive = ({ facing, ...rest }) => { Object.assign(camera, rest); if (facing !== undefined) player.facing = facing; };
   function show(next = what) {
     what = next; if (!on) return; const zoom = far(), fresh = who !== cast.who; who = cast.who; if (fresh || yaw === null) yaw = side(zoom);
     go({ yaw, pitch: what === 'face' ? 0.02 : 0.08, zoom, ...(rest.seat ? {} : { facing: yaw + (what === 'back' ? Math.PI : 0) }) });

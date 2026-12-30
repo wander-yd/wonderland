@@ -102,7 +102,7 @@ export default {
   '互動': 'Interact', '用滑鼠點': 'Click things', '直接點東西': 'Tap things', '燈、開關、椅子、電視、冰箱': 'Lamps, switches, chairs, the TV, the fridge', '打開互動選單': 'Open their menu', '走近後面向對方，或點對方': 'Walk up and face them, or click them', '用面前的東西': 'Use what is in front of you', '坐下、開燈、和人互動': 'Sit, switch a lamp, meet somebody', '右下角的按鈕': 'The button at the bottom right', '坐進去後用滑鼠點': 'Click it when you sit inside', '坐進去後直接點': 'Tap it when you sit inside', '遊戲室擺成電視房時；坐着時用點的': 'When the game room is the TV lounge; click it when seated', '關上選單': 'Close the menu', '走近後點對方': 'Walk up and tap them', '換這個房間的佈置': 'Change this room’s look', '點門邊牆上的小圖示': 'The small icons on the wall by the door',
   '或方向鍵': 'or the arrow keys', '左手拖曳': 'Drag on the left', '走近椅子或床': 'Beside a chair or bed', '或右上角的三條線': 'or the lines at the top right', '右上角': 'At the top right', '移動': 'Move',
   '按住再走': 'Hold it and walk', '再按一次起來': 'Again to get up', '或直接走開': 'or just walk away', '在地板沙發上滾': 'Roll on the floor sofa', '先躺下': 'Lie down first', '看': 'Look',
-  '右邊用兩指': 'Two fingers on the right', '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',
+  '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',
   '再按一次就不用跟了': 'Again to stop following', '房間和家具': 'Rooms and furniture', '走近燈或牆上的開關': 'Beside a lamp or a wall switch', '在廚房': 'In the kitchen', '在二樓的衣帽間': 'In the dressing room upstairs', '換電視節目': 'Change what is on TV',
   '這裏怪怪的': 'Something is odd here', '「這裏怪怪的」按鈕': 'Button for “something is odd here”', '存一張圖，之後能重現這個畫面': 'Saves a picture from which this view can be set up again', '這裏存不了圖片，請用瀏覽器打開': 'Pictures cannot be saved here. Please open it in a browser', '存好了，圖片在「下載」裏。把圖片傳出去，就能重現這個畫面': 'Saved to your downloads. Whoever gets the picture can set this view up again', '沒存成，請再試一次': 'Not saved, please try again',
   '創作和拍照': 'Create and photo', '拖曳身上的圓點': 'Drag the dots on the body', '藏起所有按鈕來拍照': 'Hide all buttons for a photo', '再按一次就回來': 'Again to bring them back', '點一下畫面就回來': 'Tap the picture to bring them back',
@@ -114,7 +114,7 @@ export default {
 
   '跟我來': 'Come along', '不用跟了': 'Stop following',
   '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
-  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel',
+  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪，朝滑鼠指的地方': 'Mouse wheel, towards the pointer', '右邊用兩指，朝手指中間': 'Two fingers on the right, towards the middle of them',
 
   '坐下、躺下': 'Sit or lie down',
   '換房間佈置': 'Change a room’s look',

@@ -32,7 +32,7 @@ const GROUPS = [
     { what: '在地板沙發上滾', keys: 'ahead left back right', touch: '@left', note: '先躺下' },
   ]],
   ['看', [
-    { what: '拉近、拉遠', keys: '@wheel', touch: '@pinch', note: '滾輪', tapNote: '右邊用兩指' },
+    { what: '拉近、拉遠', keys: '@wheel', touch: '@pinch', note: '滾輪，朝滑鼠指的地方', tapNote: '右邊用兩指，朝手指中間' },
     { what: '第一人稱', keys: 'view', touch: '@eye', note: '再按一次回到後面' },
     { what: '用鍵盤轉視角', keys: 'turnLeft turnRight' },
     { what: '平面圖', keys: 'plan', touch: '@map', note: '指到小圓臉，看是誰、在做什麼', tapNote: '點小圓臉，看是誰、在做什麼' },
