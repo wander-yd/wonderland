@@ -36,7 +36,7 @@ function triangles(sets, skip) {
 async function* places() {
   yield { label: 'house', world, sets: house, own: house, seats };
   for (const [at, room] of LOOKS) for (const id of (await import(`../src/${at}/styles.js`)).styles.map(s => s.id)) {
-    const look = await import(`../src/${at}/${id}.js`), own = [shapesOf(look).groups], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces] }; wear(here, look);
+    const look = await import(`../src/${at}/${id}.js`), own = [shapesOf(look).groups], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
     yield { label: `${at}/${id}`, room, world: here, own, sets: [...house, ...own], seats: upstairs(look.seats) };
   }
 }
@@ -111,8 +111,9 @@ async function stand(P, { step = 0.24 } = {}) {
 }
 
 async function sitting(P) {
-  const her = await make(P, groundOf(world)), out = {}, worst = [], turned = new THREE.Quaternion();
+  let real = groundOf(world); const her = await make(P, Object.assign((...a) => real(...a), Object.fromEntries(['wall', 'near', 'soft', 'tread', 'under'].map(k => [k, (...a) => real[k](...a)])))), out = {}, worst = [], turned = new THREE.Quaternion();
   for await (const place of places()) {
+    real = groundOf(place.world);
     const T = triangles(place.sets), seating = createSeating(place.world), count = {};
     for (const s of place.seats) {
       if (s.pad) continue;                                                  // anywhere on it; the seats on it are looked at one by one
@@ -121,7 +122,8 @@ async function sitting(P) {
       const N = around(T, [s.at[0], y + s.h, s.at[1]]), body = points(her, 300), deep = {}; for (const p of body) { const r = N.near(p.x - N.c[0], p.y - N.c[1], p.z - N.c[2], 0.12, () => true); if (r?.d < -0.03) (deep[p.part] ??= []).push(-r.d); }
       const e = { in: 0 }; for (const k in deep) if (deep[k].length >= 3) e.in = Math.max(e.in, +(Math.max(...deep[k]) * 100).toFixed(1));
       if (s.pose !== 'sit' && s.pose !== 'kneel') {
-        const h = her.bones.head; h.getWorldQuaternion(turned); const c = h.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.09, 0).applyQuaternion(turned)), back = new THREE.Vector3(0, 0, -1).applyQuaternion(turned), own = Math.max(...body.filter(p => /^head/.test(p.bone)).map(p => (p.x - c.x) * back.x + (p.y - c.y) * back.y + (p.z - c.z) * back.z)); e.head = +Math.min(100, (look(N, c, back) - own) * 100).toFixed(1);
+        const h = her.bones.head; h.getWorldQuaternion(turned); const c = h.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.09, 0).applyQuaternion(turned)), back = new THREE.Vector3(0, 0, -1).applyQuaternion(turned), own = Math.max(...body.filter(p => /^head/.test(p.bone)).map(p => { const v = new THREE.Vector3(p.x, p.y, p.z).sub(c), far = v.dot(back); return v.addScaledVector(back, -far).length() < 0.08 && far < 0.16 ? far : 0; }));
+        e.head = +Math.min(100, (look(N, c, back) - own) * 100).toFixed(1);
       }
       const id = `${place.label} ${s.zh}`, key = `${id} ${count[id] = (count[id] ?? 0) + 1}`; out[key] = e; worst.push([Math.max(e.in, e.head ?? 0), `${key}: ${e.head === undefined ? '' : `head ${e.head} cm off what is behind it, `}deepest ${e.in} cm${Object.keys(deep).length ? ` (${Object.keys(deep)})` : ''}`]);
     }
