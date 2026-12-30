@@ -21,7 +21,9 @@ export const FILE = new URL('../tests/contact.json', import.meta.url), CHECKS = 
 const LOOKS = [['game', 'game'], ['room', 'lotus'], ['daisy', 'daisy'], ['meta', 'reserved'], ['bedroom', 'bedroom']];
 // A look without the blankets that one gets under (src/covers.js).
 const bare = ({ groups, covers }) => Object.fromEntries(Object.entries(groups).map(([mat, g]) => [mat, { ...g, idx: g.idx.filter((_, i) => !covers.some(c => c.mat === mat && i >= c.corners[0] && i < c.corners[1])) }]));
-const world = wholeWorld(), { house: H } = world, house = [H.groups, H.kitchen.fixed.groups, H.kitchen.small.groups], AIR = /^(glow|flame|fire|glass)$/, GROUND = /^(floor|ground|snow)$/;
+// Curtains are drawn apart from the rest (src/moving.js), but one can lean on them.
+const curtainsOf = ({ groups, moves = [] }) => Object.fromEntries(moves.filter(m => m.id.startsWith('curtain:')).flatMap(m => m.parts.map(({ mat, idx }) => [`${mat}, ${m.id}`, { pos: groups[mat].pos, idx }])));
+const world = wholeWorld(), { house: H } = world, house = [H.groups, curtainsOf(H), H.kitchen.fixed.groups, H.kitchen.small.groups], AIR = /^(glow|flame|fire|glass)$/, GROUND = /^(floor|ground|snow)$/;
 // Triangles no longer than 25 cm, as { at: nine numbers each, name: what they are made of }.
 function triangles(sets, skip) {
   const at = [], name = [], long = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), mid = (p, q) => p.map((v, i) => (v + q[i]) / 2);
@@ -39,7 +41,7 @@ function triangles(sets, skip) {
 async function* places(last = false) {
   const own = { label: 'house', world, sets: house, own: house }; yield { ...own, seats: seats.filter(s => !s.wc) };
   for (const [at, room] of LOOKS) for (const id of (await import(`../src/${at}/styles.js`)).styles.map(s => s.id)) {
-    const look = await import(`../src/${at}/${id}.js`), made = shapesOf(look), own = [bare(made)], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
+    const look = await import(`../src/${at}/${id}.js`), made = shapesOf(look), own = [bare(made), curtainsOf(made)], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
     yield { label: `${at}/${id}`, room, world: here, own, sets: [...house, ...own], seats: upstairs(look.seats) };
   }
   if (last) yield { ...own, seats: seats.filter(s => s.wc) };

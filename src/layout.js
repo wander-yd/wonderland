@@ -128,7 +128,7 @@ export const furniture = [
   { f: 0, r: [8.3, 8.95, 1.8, 0.85], h: 0.42, k: 'sofa', back: 's' },
   { f: 0, r: [8.8, 7.1, 0.8, 1.2], h: 0.4, k: 'table' },
   { f: 0, r: [5.17, 10.7, 0.4, 1.18], h: 0.45, k: 'bench' },
-  { f: 0, r: [7.6, 11.2, 0.45, 0.45], h: 1.5, k: 'pine' },
+  { f: 0, r: [7.6, 11.07, 0.45, 0.45], h: 1.5, k: 'pine' },
   { f: 0, r: [5.25, 3.07, 1, 0.42], h: 0.62, k: 'record', back: 'n' },
   // pet corner and book room, and the low case between the pet corner and the game room
   // game room: see src/game, which has four looks
@@ -257,13 +257,23 @@ export const roomPlates = { lotus: [5.03, 4.15, 9.87, 'w'], daisy: [5.03, 4.15, 
 export const fire = { at: [7.55, 0.42, 7.7], p: 7, logs: [7.02, 0.35, 7.7], pile: [7.05, 0.35, 9.2] };      // at: where its light comes from. logs: where it burns. pile: the logs beside it
 
 // Mirrors that reflect: the wall side they look to ('e' or 's'), where the glass is along that way (x or z),
-// and the panes, [from, to, bottom, top], along the wall and up from that floor.
+// and the panes, [from, to, bottom, top], along the wall and up from that floor. A fifth number is how far behind the first pane this one hangs.
 // frame: the glass has no frame of its own in src/house.js yet, so src/mirror.js makes one.
 export const mirrors = [
-  { id: 'dressing', f: 1, face: 'e', at: 12.649, panes: [[5.61, 6.27, 0.18, 1.84], [6.5, 7.16, 0.18, 1.84]] },   // on the wardrobe doors
+  { id: 'dressing', f: 1, face: 'e', at: 12.6505, panes: [[5.58, 6.33, 0.18, 1.86], [6.49, 7.19, 0.18, 1.86, -0.019]] },   // on the wardrobe doors (src/closet)
   { id: 'ensuite', f: 1, face: 's', at: 5.504, panes: [[15.55, 16.45, 1.25, 1.9]] },
   { id: 'bath', f: 1, face: 's', at: 3.724, panes: [[1.85, 2.45, 1.25, 1.9]] },
   { id: 'toilet', f: 0, face: 'e', at: 5.196, panes: [[2.15, 2.6, 1.15, 1.85]], frame: true },
+];
+
+// Curtains that can be drawn, on the south wall; what the names mean is in src/curtains/cloth.js. Rooms that change their look bring their own.
+// 可以改：open 是拉開時每片剩下多寬，y 是下擺和上緣的高度，at 是布離牆多遠。改完跑 npm run bake。
+const south = { at: 11.755, room: -1, wall: 0.125, rod: 0xc79a4e };
+export const curtains = [
+  { id: 'living', f: 0, x: [7.45, 11.85], y: [0.04, 2.74], open: 0.32, ...south },
+  // close to the wall and down to the seat only, so that its cushions stand before it
+  { id: 'dining', f: 0, x: [13, 17], y: [0.5, 2.6], open: 0.36, ...south, at: 11.78, wall: 0.1, deep: 0.026, lean: 0.45 },
+  { id: 'private', f: 1, x: [12.95, 17.05], y: [0.04, 2.55], open: 0.33, ...south, at: 11.784, wall: 0.096, deep: 0.026, lit: 0.85 },
 ];
 
 export const outdoors = {
