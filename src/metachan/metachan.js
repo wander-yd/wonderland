@@ -10,6 +10,7 @@ import { createSkirt } from './skirt.js';
 import { createWings } from './wings.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import measured from './measures.js';
+import recorded from './gestures.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { D, clamp, glide } from '../maths.js';
@@ -26,7 +27,7 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'metres' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K)), skirt = createSkirt(fig, data.waist, data.rows, K * made.across), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
   const closet = dressUp(fig, 'metachan', 'dress', made.fit, motion), T = data.trunk, step = T.y[0] - T.y[1];
-  const her = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, long: 1.5, gaze: { most: 50, pull: 18, slow: 8.5 }, blink: { first: 2.6, long: 0.14, twice: 0.12, again: 0.3, least: 2.8, more: 4 } }), { body } = her;
+  const her = createBody(fig, { hand: measured.hand, gestures: recorded, motion, knees, closet, calm, long: 1.5, gaze: { most: 50, pull: 18, slow: 8.5 }, blink: { first: 2.6, long: 0.14, twice: 0.12, again: 0.3, least: 2.8, more: 4 } }), { body } = her;
 
   // Hair stays outside her cape and dress, whose measures the chest carries.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };

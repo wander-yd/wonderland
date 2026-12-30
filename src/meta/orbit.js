@@ -3,7 +3,7 @@
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, cross, daybed, pouf, round, torus, tube } from './parts.js';
 export const id = 'orbit', zh = '星軌';
-export const blocks = [{ r: [0.13, 5.6, 1.25, 2.5], h: 0.5 }, { r: [1.6, 7.72, 1.5, 0.4], h: 0.78 }, { r: [1.8, 5.67, 0.5, 0.5], h: 1.3 }, { r: [3.5, 7.47, 0.5, 0.5], h: 0.45 },
+export const blocks = [{ r: [0.13, 5.6, 1.12, 2.5], h: 0.5 }, { r: [1.6, 7.72, 1.5, 0.4], h: 0.78 }, { r: [1.8, 5.67, 0.5, 0.5], h: 1.3, prop: true, round: true }, { r: [3.5, 7.47, 0.5, 0.5], h: 0.45 },
   { r: [1.28, 5.57, 0.12, 0.33], h: 2.6 }, { r: [1.28, 7.8, 0.12, 0.33], h: 2.6 }, { r: [1.28, 5.57, 0.12, 2.56], y: 1.95, h: 1.1 }];
 // Metachan's own stool, under the orbits: she faces the door, with room around her for open wings.
 export const metachan = { at: [3.05, 6.85], facing: Math.PI / 2, h: 0.45, wide: 0.42, deep: 0.42, step: 0.36, y: 0.031, block: [2.82, 6.55, 0.9, 0.6] };
@@ -25,7 +25,7 @@ export function build(s) {
   for (const [a, b] of [[Z0 + 0.06, ZC - HW - 0.07], [ZC + HW + 0.07, Z1 - 0.06]]) for (const [u, v] of [[0.12, 0.95], [1.05, 1.95]]) box(1.4, u, a, 1.415, v, b, 'timber', 0x3a5b96, no);
   box(1.36, H + 0.02, Z0 + 0.02, 1.47, H + 0.1, Z1 - 0.02, 'timber', 0xc39a4c, no);
   for (const x of [0.13]) { lining(s, 'n', x, 1.28, 0, null, 'timber', oak); lining(s, 's', x, 1.28, 0, null, 'timber', oak); }
-  daybed(k, 0x6e4b30, 0xf6efe0, 0x2d4674, [[6.02, 0xfaf5e8, 0.3, 0.42], [6.14, 0xc79a4e, 0.2, 0.74]]);
+  daybed(s, k, 0x6e4b30, 0xf6efe0, 0x2d4674, [[6.02, 0xfaf5e8, 0.3, 0.42], [6.14, 0xc79a4e, 0.2, 0.74]]);
   // gathered curtains
   for (const [z, w] of [[ZC - HW, 0.34], [ZC + HW - 0.34, 0.34]]) for (let i = 0; i < 6; i++) { const c = z + w * (i + 0.5) / 6; puff(1.2 + (i % 2) * 0.025, -0.12, c - 0.042, 1.28 + (i % 2) * 0.025, H + 0.16, c + 0.042, 'wool', 0xe9dcc0, 5, 8); }
   round(s, 3.0, ZC, 0.95, 'wool', 0x33507f, 0.025); round(s, 3.0, ZC, 0.86, 'wool', 0xcba65a, 0.028); round(s, 3.0, ZC, 0.835, 'wool', 0x33507f, 0.031);

@@ -2,6 +2,8 @@
 // Draws Lumo with his own light: soft two-tone shade, pale velvet edge, thin plum outline. Loads lumo.json and its pictures.
 import { raw } from '../bytes.js';
 import * as THREE from 'three';
+import { comb } from './hairs.js';
+import { growTufts, grow } from './tufts.js';
 import { bathe } from '../around.js';
 import { loadPicture } from '../picture.js';
 import { turn } from '../turns.js';
@@ -29,7 +31,7 @@ export async function buildLumo(data, base = './') {
   const bones = {}, list = data.bones.map(b => { const o = bones[b.name] = new THREE.Bone(); o.name = b.name; return o; }), at = Object.fromEntries(data.bones.map(b => [b.name, b.at]));
   for (const b of data.bones) { const o = bones[b.name], p = b.parent ? at[b.parent] : [0, 0, 0]; o.position.set(b.at[0] - p[0], b.at[1] - p[1], b.at[2] - p[2]); (b.parent ? bones[b.parent] : group).add(o); }
   group.updateMatrixWorld(true);
-  const skeleton = new THREE.Skeleton(list), meshes = {}, home = bones.hips.position.y, lines = {};
+  const skeleton = new THREE.Skeleton(list), meshes = {}, home = bones.hips.position.y, lines = {}; let wet = [];
   const attach = (g, m, name, order) => { const s = new THREE.SkinnedMesh(g, m); s.name = name; s.renderOrder = order; s.frustumCulled = false; s.bind(skeleton, new THREE.Matrix4()); group.add(s); return s; };
   // The material of one part. k: its `look` in lumo.json.
   function skin(k) {
@@ -54,12 +56,17 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
     const g = new THREE.BufferGeometry(), f = (k, n) => new THREE.BufferAttribute(new Float32Array(raw(p[k])), n), k = p.look;
     g.setAttribute('position', f('pos', 3)); g.setAttribute('normal', f('nor', 3)); g.setAttribute('uv', f('uv', 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw(p.col)), 3, true));
     g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw(p.joint)), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));
-    const m = skin(k);
+    const names = data.bones.map(b => b.name), ways = p.name === 'body' && comb(g, names, at), m = skin(k);
     meshes[p.name] = attach(g, m, p.name, k.alpha ? 2 : 0); meshes[p.name].userData.look = k;
     if (k.line) {
       const o = new THREE.MeshBasicMaterial({ color: '#7a4256', side: THREE.BackSide });
       o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${(k.line / 1000).toFixed(5)};`); };
       o.customProgramCacheKey = () => 'line' + k.line; lines[p.name] = attach(g, o, p.name + 'Line', 0);
+    }
+    if (ways) {      // the tufts of wet fur, not drawn while he is dry (tufts.js)
+      const t = growTufts(g, names, ways); await turn();
+      meshes.tufts = attach(t.tufts, skin(k), 'tufts', 0); meshes.tufts.userData.look = k; lines.tufts = attach(t.line, new THREE.MeshBasicMaterial({ color: '#7a4256', side: THREE.BackSide }), 'tuftsLine', 0);
+      wet = [meshes.tufts, lines.tufts]; for (const o of wet) o.visible = false; wet.bare = t.bare;
     }
   }
   // Sets a pose. `t` in seconds adds the air-swimming sway; leave it out for a still.
@@ -84,6 +91,8 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
   // Tints everything by the light around him. White shows his own colours.
   const tints = new Map(); group.traverse(o => { if (o.material) tints.set(o.material, o.material.color.clone()); });
   const setLight = c => { for (const [m, own] of tints) m.color.copy(own).multiply(c); };
+  // His wet tufts. on: whether they are drawn; dressed: only those that no garment covers.
+  const tufts = { grow: soaked => { for (const o of wet) grow(o.material, soaked); }, show(on, dressed) { for (const o of wet) { o.visible = on; o.geometry.setDrawRange(0, dressed ? wet.bare : Infinity); } } };
   pose('stand');
-  return { group, sun, bones, meshes, lines, gills, pose, setLight };
+  return { group, tufts, sun, bones, meshes, lines, gills, pose, setLight, crown: [0.318, 0.15] };      // crown: the top of his head and how far forward it is, for the snow
 }
