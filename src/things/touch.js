@@ -29,9 +29,13 @@ export function createTouch() {
     g.bend = clamp((low - arm * 0.75) * 62, 0, 40); g.look = clamp((body.y + 1.35 - y) * 24, -14, 26);
     if (low > arm * g.deep && !rest.seat && body.moves?.stance === 'stand' && !g.down) { g.down = body.moves.take('crouch'); if (low < arm * 1.95) g.bend = 8; }      // on one's heels the hand is there already, and the head stays clear of what is above
   }
-  function place(g) { const p = g.points[g.k]; measure(g.motion, g.side); wrist.set(...p).sub(shoulder); const d = wrist.length() || 1; return wrist.multiplyScalar(Math.max(0.12, d - g.arm * (g.grip ? HELD : PALM)) / d).add(shoulder); }
+  function place(g) {
+    const p = g.points[g.k]; measure(g.motion, g.side); const f = g.grip && facing(g);
+    if (f) { wrist.set(...p).addScaledVector(f.along, -g.arm * HELD * 0.9).addScaledVector(new THREE.Vector3(...f.face), f.face[1] > 0 ? -0.012 : -0.032); return wrist; }      // what is held lies in the palm
+    wrist.set(...p).sub(shoulder); const d = wrist.length() || 1; return wrist.multiplyScalar(Math.max(0.12, d - g.arm * (g.grip ? HELD : PALM)) / d).add(shoulder);
+  }
   const FACES = { up: [0, 1, 0], down: [0, -1, 0] }, along = new THREE.Vector3();
-  function facing(g) { const f = FACES[g.palm()]; if (!f) return null; along.set(g.points[g.k][0] - g.who.body.x, 0, g.points[g.k][2] - g.who.body.z).normalize(); return { face: new THREE.Vector3(...f), along: along.clone() }; }
+  function facing(g) { const f = FACES[g.palm()]; if (!f) return null; along.set(g.points[g.k][0] - g.who.body.x, 0, g.points[g.k][2] - g.who.body.z).normalize(); return { face: f, along: along.clone() }; }
   const gap = g => { measure(g.motion, g.side); return Math.hypot(shoulder.x - g.points[g.k][0], shoulder.y - g.points[g.k][1], shoulder.z - g.points[g.k][2]); };
   function end(g) { going.delete(g.who.id); if (g.acts.name === g.act) g.acts.stop(); if (g.down && g.who.body.moves.stance === 'crouch') g.who.body.moves.take('stand'); }
   function finish(g) { end(g); for (; g.k < g.points.length; g.k++) if (!g.did) g.at(g.k); else g.did = false; }

@@ -19,7 +19,7 @@ export function pour(THREE, kit, { id, pot, cup, side = 1, tea = 0x8a4a22 }) {
   }, tip = t => TIP * smooth(t, 1.2, 1.6) * (1 - smooth(t, 2.95, 3.25));
   let had = false;                                                      // whether tea is in the cup already: then it is filled up again
   return use({
-    id, icon: 'tea', zh: () => '倒茶', at: [px, py + 0.1 * k, pz], size: 0.11 * k, steps: 1, long: LONG, stay: LONG - 0.05, grip: 0.75, palm: () => 'down', sound: () => 'latch',
+    id, icon: 'tea', zh: () => '倒茶', at: [px, py + 0.1 * k, pz], size: 0.11 * k, steps: 1, near: 0.85, long: LONG, stay: LONG - 0.05, grip: 0.75, palm: () => 'down', sound: () => 'latch',
     hand(t) { const [x, y, z] = place(t), a = tip(t); return [x + side * Math.sin(a) * 0.17 * k, y + Math.cos(a) * 0.17 * k, z]; },
     run(t, n) {
       const [x, y, z] = place(t), a = tip(t), flow = t > 1.5 && t < 3.05, full = !n ? 0 : had ? 1 - 0.35 * smooth(t, 0, 1) * (1 - smooth(t, 1.6, 3.05)) : smooth(t, 1.6, 3.05); if (n && t >= LONG) had = true;

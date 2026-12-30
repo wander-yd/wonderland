@@ -36,14 +36,14 @@ function hills(g) {
   const peak = (x, y, wide, base, light, shade, rock) => {
     const left = rough(x - wide, base, x, y, wide * 0.16), right = rough(x, y, x + wide * 0.95, base, wide * 0.16), ridge = rough(x, y, x - wide * 0.12, base, wide * 0.2); fill(light, left, right); fill(shade, ridge.slice().reverse(), right);
     g.save(); g.beginPath(); [...left, ...right].forEach(p => g.lineTo(...p)); g.clip();
-    for (let i = 0; i < 26; i++) { const h = 0.12 + 0.8 * r(), side = r() < 0.5 ? -1 : 1, X = x + side * wide * h * (0.12 + 0.7 * r()), Y = y + (base - y) * h, l = wide * (0.05 + 0.1 * r()); g.globalAlpha = 0.5 + 0.4 * r(); fill(rock, rough(X, Y - l, X + side * l * 0.9, Y + l * 0.9, l * 0.5, 3), rough(X + side * l * 0.9, Y + l * 0.9, X + side * l * 0.1, Y + l * 0.35, l * 0.5, 3)); }
+    for (let i = 0; i < 26; i++) { const h = 0.12 + 0.8 * r(), side = r() < 0.5 ? -1 : 1, X = x + side * wide * h * (0.12 + 0.7 * r()), Y = y + (base - y) * h, l = wide * (0.05 + 0.1 * r()); g.globalAlpha = 0.25 + 0.3 * r(); fill(rock, rough(X, Y - l, X + side * l * 0.9, Y + l * 0.9, l * 0.5, 3), rough(X + side * l * 0.9, Y + l * 0.9, X + side * l * 0.1, Y + l * 0.35, l * 0.5, 3)); }
     g.globalAlpha = 1; g.restore();
   };
   for (const [x, y, w] of [[120, 300, 210], [640, 270, 230], [420, 330, 190]]) peak(x, y, w, 560, '#dde8f2', '#b3c6da', '#a3b4c6');
   for (const [x, y, w] of [[560, 300, 240], [330, 170, 330], [130, 370, 200]]) peak(x, y, w, 600, '#f8fbfd', '#a9bfd8', '#66788c');
-  const mist = g.createLinearGradient(0, 430, 0, 600); mist.addColorStop(0, 'rgba(226,236,243,0)'); mist.addColorStop(1, 'rgba(232,240,245,.95)'); g.fillStyle = mist; g.fillRect(0, 430, SIZE, 290);
-  const trees = Array.from({ length: 190 }, () => [r() * SIZE, 560 + r() * 130]).sort((a, b) => a[1] - b[1]);
-  for (const [x, y] of trees) { const near = (y - 560) / 130, h = 34 + near * 46, green = `rgb(${86 - near * 48},${112 - near * 44},${122 - near * 56})`; for (let k = 0; k < 4; k++) { const Y = y - h + h * 0.2 * k, w = h * (0.11 + 0.055 * k), low = Y + h * 0.36; fill(green, [[x, Y], [x - w, low], [x + w, low]]); fill('rgba(244,249,252,.9)', [[x, Y], [x - w, low], [x - w * 0.35, low - h * 0.05], [x + w * 0.1, low - h * 0.12], [x + w * 0.45, low - h * 0.14]]); } }
+  const mist = g.createLinearGradient(0, 430, 0, 600); mist.addColorStop(0, 'rgba(226,236,243,0)'); mist.addColorStop(0.75, 'rgba(232,240,245,1)'); g.fillStyle = mist; g.fillRect(0, 430, SIZE, 290);
+  const trees = Array.from({ length: 90 }, () => [r() * SIZE, 560 + r() * 130]).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of trees) { const near = (y - 560) / 130, h = (34 + near * 56) * (0.8 + 0.7 * r()), green = `rgb(${86 - near * 48},${112 - near * 44},${122 - near * 56})`; for (let k = 0; k < 4; k++) { const Y = y - h + h * 0.2 * k, w = h * (0.11 + 0.055 * k), low = Y + h * 0.36; fill(green, [[x, Y], [x - w, low], [x + w, low]]); fill('rgba(244,249,252,.9)', [[x, Y], [x - w, low], [x - w * 0.35, low - h * 0.05], [x + w * 0.1, low - h * 0.12], [x + w * 0.45, low - h * 0.14]]); } }
 }
 
 let glass = null, turn = 0;

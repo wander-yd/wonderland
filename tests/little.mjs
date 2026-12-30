@@ -14,10 +14,10 @@ const where = g => { const o = []; g.traverse(m => { m.updateMatrix(); o.push(..
 // By itself: every step has its words, the hand never jumps, and after the last step all is as at first.
 for (const { label, uses, drawn } of all) for (const q of uses) {
   assert(!ids.has(q.id), `${q.id} twice`); ids.add(q.id); assert(icons.includes(`\n  ${q.icon}: '`), `${q.id}: no icon`); for (let n = 0; n < q.steps; n++) assert(EN[q.zh(n)], `${q.id}: no English for ${q.zh(n)}`); 
-  for (const name of [...Array.from({ length: q.steps }, (_, n) => q.sound?.(n + 1)), ...(q.later ?? []).map(l => l[1])]) assert(!name || SMALL[name] || RECORDED[name], `${q.id}: no sound ${name}`);
+  for (const name of [...Array.from({ length: q.steps }, (_, n) => q.sound?.(n + 1)), ...Array.from({ length: q.steps }, (_, n) => (typeof q.later === 'function' ? q.later(n + 1) : q.later) ?? []).flat().map(l => l[1])]) assert(!name || SMALL[name] || RECORDED[name], `${q.id}: no sound ${name}`);
   q.run(q.long, q.steps > 1 ? 0 : 1); drawn.move?.(0); const first = where(drawn.group);
   for (let n = 1; n <= q.steps; n++) { let was = null; q.run(0, n); if (n > 1 || q.steps === 1) { const now = where(drawn.group); q.run(q.long, n - 1); assert(off(now, where(drawn.group)) < 0.02, `${label}, ${q.id}: something jumps at the start of step ${n}`); }
-    for (let t = 0; t <= q.long; t += dt) { q.run(t, n); const h = q.hand?.(t, t ? n : n - 1); if (h) { assert(h.every(Number.isFinite), q.id); if (was && t <= q.stay) assert(Math.hypot(...h.map((v, i) => v - was[i])) < 3 * dt, `${q.id}: the hand jumps at ${t.toFixed(2)} of step ${n}`); was = h; } } q.run(q.long, n); }
+    for (let t = 0; t <= q.long; t += dt) { q.run(t, n); const h = q.hand?.(t, t ? n : n - 1); if (h) { assert(h.every(Number.isFinite), q.id); if (was && t <= (typeof q.stay === 'function' ? q.stay(n) : q.stay)) assert(Math.hypot(...h.map((v, i) => v - was[i])) < 3 * dt, `${q.id}: the hand jumps at ${t.toFixed(2)} of step ${n}`); was = h; } } q.run(q.long, n); }
   drawn.move?.(0); assert(off(first, where(drawn.group)) < 1e-3, `${label}, ${q.id}: not as at first after the last step`);
 }
 // By everybody, from the places round it where one can stand.

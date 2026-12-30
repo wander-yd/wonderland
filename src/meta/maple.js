@@ -44,7 +44,7 @@ export function props(T, k) {
   const wt = mat(0xfaf6ee), cr = mat(0xfffbf2), red = mat(0xd23a34, { emissive: 0xd23a34, emissiveIntensity: 0.12 }), sp = mat(0xecc98a), gold = mat(0xd9ae55), y = 0.72, X = 2.45, Z = 7.62;
   cyl(X, y, Z, 0.07, 0.02, 0.05, wt); cyl(X, y + 0.05, Z, 0.02, 0.02, 0.04, wt); cyl(X, y + 0.09, Z, 0.15, 0.155, 0.01, wt);
   cutCake(T, k, { X, Y: y + 0.1, Z, sp, cr, red, wt });
-  for (const [px, pz] of [[2.7, 7.55], [2.21, 7.5]]) { cyl(px, y, pz, 0.06, 0.07, 0.008, wt); cup(px, y + 0.008, pz, mat(0xffffff)); } pour(T, k, { id: 'tea-maple', pot: [2.6, y, 7.8, wt, 0.9], cup: [2.7, y + 0.008, 7.55], side: -1 });
+  for (const [px, pz] of [[2.63, 7.37], [2.27, 7.8]]) { cyl(px, y, pz, 0.06, 0.07, 0.008, wt); cup(px, y + 0.008, pz, mat(0xffffff)); } pour(T, k, { id: 'tea-maple', pot: [2.74, y, 7.6, wt, 0.9], cup: [2.63, y + 0.008, 7.37], side: -1 });
   // plants on the ledge and hanging
   const gr = mat(0x6f9455, { side: T.DoubleSide }), gd = mat(0x4f7a48, { side: T.DoubleSide }), tp = mat(0xc77f55);
   const bush = (x, y0, z, r, n, m, drop = 0) => { for (let i = 0; i < n; i++) { const a = i * 2.4, u = rnd(), q = add(new T.SphereGeometry(1, 8, 6), i % 3 ? m : gd, x + Math.cos(a) * r * u, y0 + rnd() * r * 1.2 - drop * u * u, z + Math.sin(a) * r * u); q.scale.set(0.035, 0.008, 0.02); q.rotation.set(rnd() * 2, a, rnd() * 2); } };

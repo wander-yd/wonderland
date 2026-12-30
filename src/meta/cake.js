@@ -1,5 +1,5 @@
-// 切蛋糕：拿起刀，切下一塊，放到小碟上。切完了就端上新的。
-// The strawberry cake of the maple room, in six pieces. One is cut each time and goes onto the small plate; when all are gone a new cake comes.
+// 切蛋糕：拿起刀，切下一塊，放到小碟上，再吃掉。六塊都吃完就端上新的。
+// The strawberry cake of the maple room, in six pieces. One is cut and goes onto the small plate, then it is eaten, then the next; when all are gone a new cake comes.
 import { smooth } from '../maths.js';
 
 // 可以改：COUNT 是切幾塊，WIDE 是每塊多大（弧度），六塊就是 0.9，FRONT 是切的那一塊朝哪邊（弧度，Math.PI 是向着房門那邊）。PLATE 是小碟在哪裏，KNIFE 是刀放在哪裏、朝哪邊。
@@ -28,15 +28,21 @@ export function cutCake(T, { mat, add, cyl, ball, box, part, use, F }, { X, Y, Z
     const cuts = [X + out[0] * 0.1, Y + 0.018 + saw + 0.04, Z + out[1] * 0.1], go = smooth(t, 0, 0.7), home = smooth(t, 2.75, 3.6), [dx, dy, dz] = pieceAt(t).map((v, i) => v - start[i]), there = cuts.map((v, i) => v + [dx, Math.max(0, dy), dz][i] * 0.9);
     const w = go * (1 - home), at = mix(lies, there, w); at[1] += 0.1 * Math.sin(Math.PI * (t < 1 ? go : home)); return { at, yaw: KNIFE[3] + (yaw - KNIFE[3]) * w, roll: -0.12 * w };
   }
+  // Eating: the piece goes from the plate to the mouth of whoever eats, and gets smaller with each of three bites.
+  const plate = [PLATE[0], PLATE[1] + 0.0095, PLATE[2]], BITES = [1.4, 2.1, 2.8], head = new T.Vector3(); let eater = null;
+  function mouth() { const bone = eater?.acts?.()?.motion?.rig?.bones?.head; if (!bone) return [plate[0], plate[1] + 0.5, plate[2] - 0.2]; bone.getWorldPosition(head); const { facing } = eater.body; return [head.x + Math.sin(facing) * 0.13, head.y - F - 0.03, head.z + Math.cos(facing) * 0.13]; }
+  const eaten = t => { const at = mix(plate, mouth(), smooth(t, 0.1, 1.2)); return { at, left: 1 - BITES.filter(b => t > b).length / 3 }; };
+  const LAST = 2 * COUNT + 1, step = n => ({ cut: n > 0 && n < LAST && n % 2 === 1, eat: n > 0 && n < LAST && n % 2 === 0, k: Math.ceil(n / 2) });      // the n-th use, and which piece it is about
   return use({
-    id: 'cake', icon: 'cake', zh: n => n === COUNT ? '端上新蛋糕' : '切蛋糕', at: [X, Y + 0.06, Z], size: [0.15, 0.09, 0.15], steps: COUNT + 1, long: LONG, stay: 3.6, grip: 0.8, palm: () => 'down', sound: () => null, later: [[1.4, 'pat'], [2.6, 'latch']],
-    hand(t, n) { if (n > COUNT || !t && n === COUNT) return [X, Y + 0.02, Z - 0.12]; const { at, yaw } = knifeAt(t); return [at[0] + Math.cos(yaw) * 0.09, at[1] + 0.02, at[2] - Math.sin(yaw) * 0.09]; },
+    id: 'cake', icon: 'cake', zh: n => n === LAST - 1 ? '端上新蛋糕' : n % 2 ? '吃蛋糕' : '切蛋糕', at: [X, Y + 0.06, Z], size: [0.15, 0.09, 0.15], steps: LAST, long: LONG, sound: () => null, later: n => step(n).cut ? [[1.4, 'pat'], [2.6, 'latch']] : step(n).eat ? BITES.map(b => [b, 'crumbs']) : [[0.8, 'latch']],
+    stay: n => step(n).cut ? 3.6 : step(n).eat ? 3 : 0.3, grip: 0.8, palm: (t, n) => step(t ? n : n + 1).eat && t > 0.3 ? 'up' : 'down', start(who) { eater = who; },
+    hand(t, n) { const s = step(t ? n : n + 1); if (s.eat) { const { at } = eaten(Math.min(t, 2.8)); return [at[0], at[1] + 0.03 * (1 - smooth(t, 0.3, 0.7)), at[2]]; } if (!s.cut) return [X, Y + 0.02, Z - 0.12]; const { at, yaw } = knifeAt(t); return [at[0] + Math.cos(yaw) * 0.09, at[1] + 0.012, at[2] - Math.sin(yaw) * 0.09]; },
     run(t, n) {
-      const whole = n > COUNT || !n, k = whole ? { at: KNIFE.slice(0, 3), yaw: KNIFE[3], roll: 0 } : knifeAt(t), next = turned(whole ? 1 : n + 1), now = whole ? next : turned(n), angle = now + (n < COUNT ? near(next - now, 0) * smooth(t, 3.4, LONG) : 0);
-      knife.position.set(k.at[0], F + k.at[1], k.at[2]); knife.rotation.set(0, k.yaw, k.roll);
+      const { cut, eat, k } = step(n), whole = !cut && !eat, lies = { at: KNIFE.slice(0, 3), yaw: KNIFE[3], roll: 0 }, kn = cut ? knifeAt(t) : lies, now = turned(whole ? 1 : k), next = turned(whole ? 1 : k + 1), angle = now + (cut && k < COUNT ? near(next - now, 0) * smooth(t, 3.4, LONG) : eat ? near(next - now, 0) : 0);
+      knife.position.set(kn.at[0], F + kn.at[1], kn.at[2]); knife.rotation.set(0, kn.yaw, kn.roll);
       pieces.forEach((q, i) => {
-        const taken = COUNT - i, off = !whole && taken === n, a = off ? now : angle, m = q.m + a, at = off ? pieceAt(t) : [X + Math.sin(m) * 0.07, Y, Z + Math.cos(m) * 0.07];
-        q.it.visible = whole || taken >= n; q.it.rotation.y = a; q.it.position.set(at[0], F + at[1] + (n > COUNT ? 0.12 * (1 - smooth(t, 0, 0.8)) : 0), at[2]);
+        const taken = COUNT - i, off = !whole && taken === k, a = off ? now : angle, m = q.m + a, bite = off && eat ? eaten(t) : null, at = bite ? bite.at : off ? pieceAt(t) : [X + Math.sin(m) * 0.07, Y, Z + Math.cos(m) * 0.07];
+        q.it.visible = whole || taken > k || off && (!bite || bite.left > 0.01); q.it.scale.setScalar(bite ? Math.max(0.01, bite.left) ** 0.6 : 1); q.it.rotation.y = a; q.it.position.set(at[0], F + at[1] + (whole && n ? 0.12 * (1 - smooth(t, 0, 0.8)) : 0), at[2]);
       });
     },
   });

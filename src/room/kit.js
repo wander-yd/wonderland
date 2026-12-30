@@ -71,7 +71,9 @@ export function settle(THREE, G, lamps, fill, F = 3) {
   });
   if (bins.size) out.add(new THREE.Mesh(join([...bins.values()]), plain));
   for (const f of G.children.filter(q => q.userData.move)) {
-    const g = join(f.children.map(q => { const k = shine(q, q.material, !f.userData.still); k.applyMatrix4(q.matrix); return k; })), k = new THREE.Mesh(g, plain); movers.push(t => { f.userData.move(t); k.position.copy(f.position); k.rotation.copy(f.rotation); k.scale.copy(f.scale); k.visible = f.visible; }); out.add(k);
+    const ready = q => { const k = shine(q, q.material, !f.userData.still); k.applyMatrix4(q.matrix); return k; }, k = new THREE.Mesh(join(f.children.filter(q => !q.material.map).map(ready)), plain);
+    for (const q of f.children) if (q.material.map) k.add(new THREE.Mesh(ready(q), new THREE.MeshBasicMaterial({ map: q.material.map, vertexColors: true })));      // what has a picture on it stays by itself, and goes along
+    movers.push(t => { f.userData.move(t); k.position.copy(f.position); k.rotation.copy(f.rotation); k.scale.copy(f.scale); k.visible = f.visible; }); out.add(k);
   }
   return { group: out, move: t => { for (const f of movers) f(t); } };
 }
