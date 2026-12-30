@@ -157,7 +157,9 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
-- `src/camera.js` 是鏡頭，`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
+- `src/observe/` 是觀察模式（O 鍵或望遠鏡按鈕）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
+- `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛往前多少是 `src/camera.js` 的 `FORE`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
+- `src/camera.js` 是鏡頭（`NEAR`、`FAR`、`CLOSE` 是可以多近、多遠、再放大幾倍），`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。
 - `src/odd.js` 是「這裏怪怪的」按鈕（B 鍵或旗子）：存一張圖，圖底下的灰色方格記着鏡頭、衣服、外形、房間、燈和每個關節。圖可以縮小，不能裁掉底下。說過的話不會放進去。`node tools/replay.cjs 圖片` 會重現同一個畫面，新舊並排給你看。最上面的 `LONG`、`CELL` 是圖片和方格的大小。
 - `src/map.js` 是右上角的小地圖，每個角色的小圓臉和外圈顏色在各自 `person.js` 的 `face`。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上的名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
@@ -600,6 +602,8 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 
 | 測試 | 檢查什麼 |
 |---|---|
+| `zoom` | 放大時指着的地方留在原處、有上下限、鏡頭不進牆 |
+| `observe` | 觀察時全屋都在畫面裏、切開的高度剛好、被切掉或在屋頂下的人點不到 |
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |
 | `fly` | 當 Lumo 時的飛和走 |

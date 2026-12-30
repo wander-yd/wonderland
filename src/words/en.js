@@ -116,7 +116,7 @@ export default {
   '互動': 'Interact', '用滑鼠點': 'Click things', '直接點東西': 'Tap things', '燈、開關、椅子、電視、冰箱': 'Lamps, switches, chairs, the TV, the fridge', '打開互動選單': 'Open their menu', '走近後面向對方，或點對方': 'Walk up and face them, or click them', '用面前的東西': 'Use what is in front of you', '坐下、開燈、和人互動': 'Sit, switch a lamp, meet somebody', '右下角的按鈕': 'The button at the bottom right', '開水、關水': 'Turn a tap on or off', '水龍頭；浴缸滿了拔塞子放掉': 'Taps; pull the plug to empty a full tub', '用馬桶': 'Use a toilet', '掀蓋、坐下、沖水、蓋上': 'Lid up, sit, flush, lid down', '壁爐和蠟燭': 'The fire and the candles', '點火、滅火；旁邊的木柴可以加進去': 'Light them, put them out; add a log from beside the hearth', '遊戲室擺成電視房時；坐着時用點的': 'When the game room is the TV lounge; click it when seated', '關上選單': 'Close the menu', '走近後點對方': 'Walk up and tap them', '換這個房間的佈置': 'Change this room’s look', '點門邊牆上的小圖示': 'The small icons on the wall by the door',
   '或方向鍵': 'or the arrow keys', '左手拖曳': 'Drag on the left', '走近椅子或床': 'Beside a chair or bed', '或右上角的三條線': 'or the lines at the top right', '右上角': 'At the top right', '移動': 'Move',
   '按住再走': 'Hold it and walk', '再按一次起來': 'Again to get up', '或直接走開': 'or just walk away', '在地板沙發上滾': 'Roll on the floor sofa', '先躺下': 'Lie down first', '看': 'Look',
-  '右邊用兩指': 'Two fingers on the right', '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',
+  '再按一次回到後面': 'Again for the view from behind', '用鍵盤轉視角': 'Look around by keyboard', '和別人': 'With others', '走近對方': 'Walk up to them', '擁抱、摸摸': 'Hug or pat',
   '再按一次就不用跟了': 'Again to stop following', '房間和家具': 'Rooms and furniture', '門邊牆上的開關，或燈的拉鏈': 'The switches by the doors, or the chain of a lamp', '在廚房': 'In the kitchen', '在二樓的衣帽間': 'In the dressing room upstairs', '換電視節目': 'Change what is on TV',
   '這裏怪怪的': 'Something is odd here', '「這裏怪怪的」按鈕': 'Button for “something is odd here”', '存一張圖，之後能重現這個畫面': 'Saves a picture from which this view can be set up again', '這裏存不了圖片，請用瀏覽器打開': 'Pictures cannot be saved here. Please open it in a browser', '存好了，圖片在「下載」裏。把圖片傳出去，就能重現這個畫面': 'Saved to your downloads. Whoever gets the picture can set this view up again', '沒存成，請再試一次': 'Not saved, please try again',
   '創作和拍照': 'Create and photo', '拖曳身上的圓點': 'Drag the dots on the body', '藏起所有按鈕來拍照': 'Hide all buttons for a photo', '再按一次就回來': 'Again to bring them back', '點一下畫面就回來': 'Tap the picture to bring them back',
@@ -126,9 +126,11 @@ export default {
   '畫面上的按鈕': 'Buttons on the picture', '一直顯示': 'Always', '隱藏': 'Hidden', '走動或轉視角時藏起來，停下來或點一下畫面就回來。': 'They hide while you walk or look around, and come back when you stop or tap the picture.', '走動時也留在畫面上。': 'They stay while you walk.', '點一下畫面才出現幾秒。坐下、開關燈這類按鈕還是會出現。': 'A tap on the picture shows them for a few seconds. Buttons such as Sit still appear.',
   '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '聊天': 'Chat',
 
+  '觀察模式': 'Observer mode', '觀察': 'Observing', '跟著看': 'Follow', '變成 {name}': 'Become {name}', '不跟了': 'Stop following', '屋頂': 'Roof',
+  '從上面看全屋': 'See the whole house from above', '再按一次回到自己那裏；點一個人可以跟著看或變成對方': 'Press again to go back to yourself; click somebody to follow or become them', '再點一次回到自己那裏；點一個人可以跟著看或變成對方': 'Tap again to go back to yourself; tap somebody to follow or become them', '觀察時飛高、飛低': 'Up and down while observing', '按住': 'Hold',
   '跟我來': 'Come along', '不用跟了': 'Stop following',
   '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
-  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪': 'Mouse wheel',
+  '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪，朝滑鼠指的地方': 'Mouse wheel, towards the pointer', '右邊用兩指，朝手指中間': 'Two fingers on the right, towards the middle of them',
 
   '坐下、躺下': 'Sit or lie down',
   '換房間佈置': 'Change a room’s look',

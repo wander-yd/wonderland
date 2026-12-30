@@ -38,7 +38,7 @@ export function createInput(el, camera, stick) {
       stick.firstElementChild.style.transform = `translate(${dx / d * s * 34}px,${dy / d * s * 34}px)`;
     } else if (looking().length > 1) {
       const [a, b] = looking(), gap = () => Math.hypot(a.x - b.x, a.y - b.y), was = gap();
-      p.x = e.clientX; p.y = e.clientY; camera.zoomBy((was - gap()) * 0.02);
+      p.x = e.clientX; p.y = e.clientY; camera.zoomBy((was - gap()) * 0.012, [(a.x + b.x) / 2, (a.y + b.y) / 2]);
     } else camera.look((e.clientX - p.x) * 0.005, (e.clientY - p.y) * 0.004);
     p.x = e.clientX; p.y = e.clientY;
   });
@@ -47,7 +47,8 @@ export function createInput(el, camera, stick) {
     pointers.delete(e.pointerId);
   };
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);
-  el.addEventListener('wheel', e => { e.preventDefault(); camera.zoomBy(Math.sign(e.deltaY) * 0.4); }, { passive: false });
+  // A notch of a wheel is about 100 pixels, or 3 lines. A touchpad sends many small steps instead, and a pinch on it comes with ctrlKey and smaller still.
+  el.addEventListener('wheel', e => { e.preventDefault(); const by = e.deltaY * (e.deltaMode ? 33 : e.ctrlKey ? 4 : 1) / 100; camera.zoomBy(Math.max(-1, Math.min(1, by)) * 0.4, [e.clientX, e.clientY]); }, { passive: false });
 
   // Direction to walk in, turned to match the camera. rise: up or down, for Lumo; held: the same from a button on the screen.
   input.read = dt => {

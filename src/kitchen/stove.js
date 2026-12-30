@@ -3,7 +3,7 @@
 //
 //   const stove = createStove({ scene, moving, heard, stands })    stands(): whether the pots are there; a low setting leaves them out
 //   stove.toggle(q)     lights or shuts one of stove.list: { id, at, hand, on, heat }
-//   stove.step(dt, p)   p: where you are
+//   stove.step(dt, p)   p: where you are, or where you look from while observing
 import * as THREE from 'three';
 import { burners } from './kitchen.js';
 import { smooth } from '../maths.js';

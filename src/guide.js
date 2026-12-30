@@ -32,8 +32,10 @@ const GROUPS = [
     { what: '在地板沙發上滾', keys: 'ahead left back right', touch: '@left', note: '先躺下' },
   ]],
   ['看', [
-    { what: '拉近、拉遠', keys: '@wheel', touch: '@pinch', note: '滾輪', tapNote: '右邊用兩指' },
+    { what: '拉近、拉遠', keys: '@wheel', touch: '@pinch', note: '滾輪，朝滑鼠指的地方', tapNote: '右邊用兩指，朝手指中間' },
     { what: '第一人稱', keys: 'view', touch: '@eye', note: '再按一次回到後面' },
+    { what: '從上面看全屋', keys: 'observe', touch: '@observe', note: '再按一次回到自己那裏；點一個人可以跟著看或變成對方', tapNote: '再點一次回到自己那裏；點一個人可以跟著看或變成對方' },
+    { what: '觀察時飛高、飛低', keys: 'jump run', touch: '@jump @sink', note: '按住' },
     { what: '用鍵盤轉視角', keys: 'turnLeft turnRight' },
     { what: '平面圖', keys: 'plan', touch: '@map', note: '指到小圓臉，看是誰、在做什麼', tapNote: '點小圓臉，看是誰、在做什麼' },
     { what: '頭上的名字', keys: 'names', note: '一直、走近時、不顯示' },
