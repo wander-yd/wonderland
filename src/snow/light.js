@@ -48,7 +48,7 @@ export function createSnowLight(group, land) {
   return it;
 }
 
-// Firelight on blue snow would pass through violet on its way to orange: so the snow first turns grey where the fire reaches, and then warm.
+// Firelight on blue snow would pass through violet on its way to orange: so the snow first turns grey where the fire gives a part of the light, and then warm. By day it gives next to nothing.
 export function createSnowMaterial() {
   const m = lit(new THREE.MeshBasicMaterial({ vertexColors: true }), RANGE), first = m.onBeforeCompile;
   m.onBeforeCompile = s => {
@@ -60,7 +60,7 @@ varying vec3 vGrit, vFrom; varying float vGrain, vGlow; uniform float fire;
 float grit1(vec3 p) { p = fract(p * 0.3183099 + 0.1) * 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float grit(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(grit1(i), grit1(i + vec3(1, 0, 0)), f.x), mix(grit1(i + vec3(0, 1, 0)), grit1(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(grit1(i + vec3(0, 0, 1)), grit1(i + vec3(1, 0, 1)), f.x), mix(grit1(i + vec3(0, 1, 1)), grit1(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float grits(vec3 p) { return grit(p) + 0.5 * grit(p * 2.3); }`)
-      .replace('e.rgb += e.a * flicker', `{ float g = vGlow * fire, w = smoothstep(0.02, 0.20, g); e.rgb = mix(e.rgb, vec3(dot(e.rgb, vec3(0.25, 0.6, 0.15))) * vec3(0.92, 1.0, 0.98), smoothstep(0.0, 0.08, g)) + g * mix(vec3(0.62, 0.74, 0.70), vec3(1.0, 0.63, 0.27), w); } { vec3 q = vGrit * ${FINE.toFixed(1)}; float seen = vGrain * (1.0 - smoothstep(0.4, 1.2, fwidth(q.x) + fwidth(q.y) + fwidth(q.z))); if (seen > 0.01) e.rgb *= max(0.3, 1.0 + ${GRAIN.toFixed(2)} * seen * (grits(q) - grits(q + vFrom * 0.55))); }
+      .replace('e.rgb += e.a * flicker', `{ float g = vGlow * fire, own = dot(e.rgb, vec3(0.25, 0.6, 0.15)), part = g / (g + own + 0.001), w = smoothstep(0.12, 0.70, part); e.rgb = mix(e.rgb, own * vec3(0.92, 1.03, 0.98), smoothstep(0.0, 0.35, part)) + g * mix(vec3(0.58, 0.74, 0.66), vec3(1.0, 0.64, 0.29), w); } { vec3 q = vGrit * ${FINE.toFixed(1)}; float seen = vGrain * (1.0 - smoothstep(0.4, 1.2, fwidth(q.x) + fwidth(q.y) + fwidth(q.z))); if (seen > 0.01) e.rgb *= max(0.3, 1.0 + ${GRAIN.toFixed(2)} * seen * (grits(q) - grits(q + vFrom * 0.55))); }
 e.rgb += e.a * flicker`);
   };
   return m;

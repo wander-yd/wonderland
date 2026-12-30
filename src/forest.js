@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as L from './layout.js';
 import { snowY } from './house.js';
+import { landY } from './land.js';
 
 // Outdoors is drawn after the house, so what a wall covers costs nothing. Still before anything you can see through.
 const LATE = 0.5;
@@ -29,7 +30,7 @@ export function drawForest(world) {
   const kinds = [0, 1, 2].map(k => pine(k)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   kinds.forEach((g, k) => {
     const list = world.trees.filter((_, i) => i % 3 === k), trees = new THREE.InstancedMesh(g, mat, list.length);
-    list.forEach((t, i) => trees.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, -0.15, t.z), q.setFromAxisAngle(up, t.turn), new THREE.Vector3(t.h * 0.95, t.h * 1.15, t.h * 0.95))));
+    list.forEach((t, i) => trees.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, landY(t.x, t.z) - 0.03, t.z), q.setFromAxisAngle(up, t.turn), new THREE.Vector3(t.h * 0.95, t.h * 1.15, t.h * 0.95))));
     trees.renderOrder = LATE; group.add(trees);
   });
 

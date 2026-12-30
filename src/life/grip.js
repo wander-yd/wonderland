@@ -20,6 +20,7 @@ const stick = (x, y, z, a, b, r) => { const u = b[0] - a[0], v = b[1] - a[1], w 
 const half = (x, y, z, j) => { const c = Math.cos(0.22), s = Math.sin(0.22) * j; return box((x * c + y * s) * j - 0.057, y * c - x * s - 0.005, z, 0.0575, 0.008, 0.0825); };      // one side of an open book
 export const FAR = {
   log: (x, y, z) => { const p = Math.hypot(y, z) - 0.0525, q = Math.abs(x) - 0.2; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); },
+  bar: (x, y, z) => stick(x, y, z, [-0.055, 1.047, -0.018], [0.055, 1.047, -0.018], 0.0145),      // and the piece across its end
   shaft: (x, y, z) => stick(x, y, z, [0, 0.36, -0.018], [0, 1.0, -0.018], 0.0155),      // of the shovel (src/snow/shovel.js)
   cup: (x, y, z) => { const p = Math.hypot(x, z) - 0.030, q = Math.abs(y) - 0.034; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); },
   book: (x, y, z) => Math.min(half(x, y, z, 1), half(x, y, z, -1)),

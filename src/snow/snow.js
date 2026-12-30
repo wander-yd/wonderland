@@ -88,7 +88,7 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
   function shoulders() { const m = me(); if (!m || !actsOf(m)) return null; const k = m.rig.group.scale.x; return Object.fromEntries(['L', 'R'].map(e => [e, { at: m.rig.bones['upperArm' + e].getWorldPosition(V()), long: (m.arms[e].u.length() + m.arms[e].l.length()) * k, fore: m.rig.bones['hand' + e].getWorldPosition(V()).sub(m.rig.bones['lowerArm' + e].getWorldPosition(V())).normalize() }])); }
   // The two hands on the shovel, and the back bent with it. null: they let go.
   function both(to, bend = 0) { const m = me(), a = m && actsOf(m); if (!to || !a) return unlink(); linked = a; a.link = { ...to, chest: [bend, 0, 0], head: [clamp(8 - bend * 0.2, 0, 10), 0, 0] }; }
-  const shovel = createShovel({ field, site, light, material: stuff, puff, heard, tip, others, balls, you: { player, out, into, body, foot, here, idle, bare, above: onSnow, hands: both, shoulders, closer: (...a) => closer(...a) } }); 
+  const shovel = createShovel({ field, site, light, material: stuff, puff, heard, tip, others, balls, you: { player, out, into, body, foot, here, idle, bare, above: onSnow, hands: both, shoulders, closer: (...a) => closer(...a), farther: (...a) => farther(...a) } }); 
   const fire = createCampfire({ field, site, light, material: stuff, world, heard, you: { player, out, idle } }), hills = createHills({ field, light, material: stuff, fire }); camp.sees = p => sees(field, p); scene.add(shovel.group, fire.group, hills.group);
   // Lets go of everything at once: somebody takes your hand, you sit down, or you become somebody else.
   // The ball goes down in front of you, or where it was last, or where it was taken up. Only one that fits nowhere bursts.
@@ -103,6 +103,8 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
   };
   // A step closer to a point, as far as arms ask for. Says whether one is there.
   function closer(p, want, dt) { const dx = p[0] - player.x, dz = p[2] - player.z, d = Math.hypot(dx, dz), v = Math.min(1.5 * dt, d - want); if (v < 0.005 || player.flight) return true; for (const [a, b] of [[dx / d * v, 0], [0, dz / d * v]]) if (!player.blocked(player.x + a, player.z + b, player.y)) { player.x += a; player.z += b; } return false; }
+  // And a step back from what is too near to work on, where there is room.
+  function farther(p, least, dt) { const dx = player.x - p[0], dz = player.z - p[2], d = Math.hypot(dx, dz), v = Math.min(1.7 * dt, least - d); if (v < 0.003 || d < 0.05 || player.flight) return; const x = player.x + dx / d * v, z = player.z + dz / d * v; if (!player.blocked(x, z, player.y)) { player.x = x; player.z = z; } }
   let aim = null; const face = p => { aim = { x: p.x, z: p.z, t: 0.5 }; };
 
   let who = null; function step(dt, go = { x: 0, z: 0 }) {
