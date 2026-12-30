@@ -87,7 +87,7 @@ export function actsOf(motion) { if (!motion?.solve) return null; if (!known.has
 export const offClothes = ({ manner, state }) => [manner.lapThick * (state.k ?? 0), manner.chestOut];
 function createActs(motion) {
   const { rig: { group, bones, at }, arms, solve, size, manner, state } = motion;
-  let grip = null; const miss = { L: V(), R: V() }, push = { L: 0, R: 0 }, web = V(), inHand = new THREE.Matrix4(), hm = new THREE.Matrix4(), cq = new THREE.Quaternion();      // miss: how much further a hand goes so that it reaches what it holds, whatever its size
+  let grip = null; const miss = { L: V(), R: V() }, push = { L: 0, R: 0 }, web = V(), inHand = new THREE.Matrix4(), hm = new THREE.Matrix4(), cq = new THREE.Quaternion(), lq = new THREE.Quaternion(), lv = V();      // miss: how much further a hand goes so that it reaches what it holds, whatever its size
   const long = arms.L.u.length() + arms.L.l.length(), away = Object.fromEntries(SIDES.map(([s]) => [s, at['upperArm' + s].clone().sub(at.chest)])), axis = Object.fromEntries(SIDES.map(([s]) => [s, arms[s].l.clone().normalize()]));
   const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0], flat: 0, face: V(), along: V() }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), was = [0, 1, 2].map(() => new THREE.Quaternion()), e = new THREE.Euler(), v = V(); const used = { L: false, R: false }; let now = null, own = null, shut = false, prop = null;
@@ -126,8 +126,10 @@ function createActs(motion) {
     owner: s => acts.link?.[s] ? 'link' : own && !own.done && [undefined, 'both', s].includes(own.hands) ? now?.move ? 'gesture' : 'motion' : used[s] ? 'gesture' : null,
     // Puts what they hold back into the hands, after something else has moved these (src/people/guard.js).
     follow() { if (prop) hold(holds); own?.follow?.(); },
-    // Another one of what they can hold, for when it lies somewhere: a book is shut, and its middle is where it is put.
-    loose(name) { const g = PROPS[name](), all = new THREE.Group(); all.scale.setScalar(size); if (name === 'book') { fold(g, 'R', 0); g.position.x = SPINE; } all.add(g); return all; },
+    // Another one of what they can hold, for when it lies somewhere: a book is shut, its middle is where it is put, and by is the hand that held it.
+    loose(name, by = 'R') { const g = PROPS[name](), all = new THREE.Group(); all.scale.setScalar(size); if (name === 'book') { fold(g, by, 0); g.position.x = by === 'L' ? -SPINE : SPINE; } all.add(g); return all; },
+    // Where the shut book in one hand is going to lie, or has lain just now: { x, y, z, facing, k } in the house, its middle. k: 0 in the hand, 1 there.
+    lay: null,
     // The fingers, last of all.
     fingers(dt) { close(asked ?? {}, dt); asked = null; },
     // Everything back at once.
@@ -200,6 +202,7 @@ function createActs(motion) {
     else if (prop === 'book') {
       const M = R, L = main === 'L' ? M : spot('L'), Q = main === 'L' ? spot('R') : M; g.position.copy(L).add(Q).multiplyScalar(0.5); if (hand.L.to.x - hand.R.to.x < 0.2 * size) g.position.x = L.x - 0.1 * size;
       if (ajar < 1) g.position.lerp(v.copy(M).setX(M.x + j * 0.1 * size), 1 - ajar); fold(g, by, ajar); g.position.y += 0.012 * size; g.rotation.set((-0.75 + bones.hips.rotation.x) * ajar, 0, 0);
+      const { lay } = acts; if (lay && ajar < 1) { lq.setFromAxisAngle(UP, lay.facing - group.rotation.y); v.set(j * SPINE * size, 0, 0).applyQuaternion(lq); lv.set(lay.x, lay.y, lay.z).applyMatrix4(m.copy(group.matrixWorld).invert()).add(v); g.position.lerp(lv, lay.k); g.quaternion.slerp(lq, lay.k); }
     }
     else if (prop === 'pad') { g.position.copy(R); if (!alone) g.position.add(spot('L')).multiplyScalar(0.5); g.rotation.set(bones.hips.rotation.x + bones.spine.rotation.x + bones.chest.rotation.x + 0.5, 0, 0); }
     else if (prop === 'pencil' && grip) { const { pinch, along } = grip.write(main), h = handAt(main); g.quaternion.setFromUnitVectors(UP, v.copy(along).transformDirection(h)); g.position.copy(pinch).applyMatrix4(h).addScaledVector(v, 0.012 * size); }

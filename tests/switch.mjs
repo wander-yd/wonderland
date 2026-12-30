@@ -39,7 +39,7 @@ async function change(id, what) {
   assert(Math.abs(player.y - (rest.seat ? FLOOR_Y[rest.seat.f] : player.y)) < 0.3, 'you are on another floor than your seat');
   if (sat) assert(rest.seat === sat, `${id} does not stay on the seat`); if (seat && was !== 'lumo' && by(was).abroad) assert(by(was).rest.seat === seat && seat.taken === was, `${was} does not stay on the seat`); count++;
 }
-for (const id of ids) habits.choose(id, 'lively'); run(2);
+for (const id of ids) habits.choose(id, 'lively'); for (const r of life.all) r.since = 0; run(2);      // they have seen you already, so nobody gets up to greet you (src/life/answers.js)
 // In your own seat, on the sofa, standing, crouching.
 put(12, 0, 9.6, 1); run(1); await change('daisy', 'at home'); assert(rest.seat, 'Daisy sat at home'); run(1.5); await change('wander', 'back again'); assert(!rest.seat && Math.hypot(player.x - 12, player.z - 9.6) < 0.2); run(1);
 player.moves.take('crouch'); run(1); await change('lotus', 'crouching'); run(4.5); assert(by('wander').body.moves.stance === 'stand'); await change('metachan', 'from her own seat');

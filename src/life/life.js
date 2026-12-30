@@ -366,7 +366,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     if (now.aside) { const [s, c] = [Math.sin(now.aside[0] * D), Math.cos(now.aside[0] * D)]; out.set(a.x + x * c + z * s, out.y - Math.tan(now.aside[1] * D) * d, a.z + z * c - x * s); } return out;
   }
   // What they do when they notice you come in.
-  const answers = createAnswers({ world, player, rest, cast, habits, random, attention, all, ways: { wait, walk, facing, up, back, sitOn }, of: { byId, here, acts, where, facingOf, seated, lies }, taken: () => !!chat || !!hugging || !!hands.tie?.r || stroke > 0, gone, reachable, watching, freeSeats, sees, eyesOf });
+  const answers = createAnswers({ world, player, rest, cast, habits, random: whim, attention, all, ways: { wait, walk, facing, up, back, sitOn }, of: { byId, here, acts, where, facingOf, seated, lies }, taken: () => !!chat || !!hugging || !!hands.tie?.r || stroke > 0, gone, reachable, watching, freeSeats, sees, eyesOf });
   // A line is said, by you or by one of them: whoever could hear it looks, and the speaker looks at whoever spoke before, or at whoever is closest.
   let spoke = null;
   function heard(id, secs) {
