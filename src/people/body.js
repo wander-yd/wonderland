@@ -59,6 +59,7 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
     // to: where they end up, if that is not where they sat down from.
     stand(to) { if (!b.seat || b.up) return false; if (to) b.seat.from = { ...to }; b.up = true; return true; },
     again() { if (b.seat) { b.up = false; motion.state.rising = false; } },      // sits back down when asked halfway up
+    already() { if (b.seat && !b.up) b.share = 1; },      // sits there from the start, without the way down
     place(x, y, z, facing) { Object.assign(body, { x, y, z, facing }); b.seat = null; b.share = 0; motion.stand(body); b.springs.reset(); b.reset(); },
   };
   return b;

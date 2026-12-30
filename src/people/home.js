@@ -58,7 +58,7 @@ export async function createHome(person, env) {
     // At their place, at once. look: their room has another look now.
     settle(look) {
       if (look) { const p = person.placeIn(look); h.place = p ? { ...p, x: p.at[0], z: p.at[1], y: FLOOR_Y[1] + (p.y ?? 0) } : null; } h.free(out()); if (person.placeIn) ownSeat(h.mine ? h.place : null); if (out()) return;
-      h.hide(); if (!h.place) return; h.floor = h.place.y; h.arrange(); soak(120, () => h.her.update(1 / 60));
+      h.hide(); if (!h.place) return; h.floor = h.place.y; h.arrange(); h.her.already(); soak(120, () => h.her.update(1 / 60));
     },
     arrange() { const { x, y, z, facing } = h.door; h.her.place(x, y, z, facing); if (h.sits && !h.risen) h.sitDown(); },
     seat(on) { if (on === h.sits) return; h.sits = on; keep(KEY, on); if (!h.place || h.mine || h.risen) return; h.busy = 4; if (!on) h.her.stand(); else h.sitDown() || h.her.again(); },
