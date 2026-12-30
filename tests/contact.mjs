@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { check, known, PEOPLE } from '../tools/contact.mjs';
 const part = process.argv[2], people = PEOPLE.filter((p, i) => part === undefined || i % 4 === +part), was = known(), worse = []; let n = 0;
 // How much worse is too much: spots, and centimetres. NEW is the most for a place, a seat or a person without numbers yet.
-const MORE = { spots: 3, share: 0.05, cm: 1 }, NEW = { bad: 0.1, in: 6, head: 6, gap: 2 };
+const MORE = { spots: 3, share: 0.05, cm: 1 }, NEW = { bad: 0.1, in: 6, head: 6, gap: 2, cuff: 3 };
 for (const p of people) {
   const old = was[p.id] ?? {}, { numbers: legs, worst } = await check.stairs(p); n++;
   assert(legs.same > 50, `${p.id}: hardly ever both feet on one stair, so nothing was measured`);

@@ -19,7 +19,7 @@ const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applicatio
     const c = await b.newContext({ viewport: { width, height } }); await c.addInitScript(kept => { for (const k in kept) localStorage.setItem('wonderland:' + k, kept[k]); }, say.kept);
     const p = await c.newPage(); p.on('pageerror', e => { bad = 1; console.log('ERR', e.message); }); await p.goto(`${at}/index.html?still&who=${encodeURIComponent(say.who)}`); await p.waitForFunction('window.wonderland', null, { timeout: 180000 });
     const wrong = await p.evaluate(async ({ say, parts, keep }) => {
-      const w = wonderland, { put } = await import('/src/odd.js'); await Promise.all([...w.crew.list.map(o => o.ready), ...w.wardrobe.dressed].map(q => Promise.resolve(q).catch(() => {}))); w.quality.choose('high');
+      const w = wonderland, { put, ready } = await import('/src/odd.js'); await Promise.all([...w.crew.list.map(o => o.ready), ...w.wardrobe.dressed].map(q => Promise.resolve(q).catch(() => {}))); w.quality.choose('high'); await ready?.(w, say);      // versions before the fingers have no ready
       const wrong = put(w, { say, parts: parts.map(a => Uint8Array.from(a)) }); if (keep) for (let i = 0; i < keep * 30; i++) w.step(1 / 30); w.draw(); window.shot = w.renderer.domElement.toDataURL('image/png'); if (w.cast.who !== say.who) wrong.push(`${say.who} can't be played here (an uploaded model?)`); return wrong;
     }, { ...now, keep: +(opt('keep') ?? 0) });
     const png = Buffer.from((await p.evaluate('shot')).split(',')[1], 'base64'); fs.writeFileSync(path.join(out, 'now.png'), png);
