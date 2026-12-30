@@ -3,6 +3,7 @@
 //   grass    one fixed set of tufts that always lies round the camera. A tuft asks a small picture of the land how high the ground is there and whether anything grows
 //   reeds    along the water, in every season         shrubs   beside the paths, at the height of a hand; touched, they let go what they carry: snow or leaves
 import * as THREE from 'three';
+import { createSparse } from '../detail.js';
 import { outside, PUSHERS, PUSHED, WIND, FOG, haze } from './outside.js';
 import { NEW, SHADE, SHADE_AT, shadeParts } from './shade.js';
 import { noise } from '../paint.js';
@@ -97,7 +98,7 @@ export function createPlants({ scene, land, ground, picture, clear = () => false
 
   // Shrubs. Every leaf (in winter: every lump of snow) hangs at one place of a stem and has a number; when the shrub is touched, those with a low number let go and fall, later they are there again.
   const { geometry, leaves } = shrub(), spots = []; for (const [k, line] of Object.entries(land.ways)) if (k !== 'door') for (let d = 3 + rnd() * 3; d < line.long - 2; d += 2.6 + rnd() * 5) { let i = 1; while (line[i][2] < d) i++; const p = line[i - 1], q = line[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, off = (rnd() < 0.5 ? -1 : 1) * (1.15 + 0.35 * rnd()), x = p[0] - (q[1] - p[1]) / l * off, z = p[1] + (q[0] - p[0]) / l * off; if (land.trail(x, z, 3).d < 1.05 || land.shore(x, z, 3).d < 0.5 || land.free(x, z) < 0.25 || clear(x, z, 0.3) || [...PLACES.grass, ...PLACES.flowers].some(([a, b, far]) => Math.hypot(a - x, b - z) < far + 0.6) || x > 9 && x < 21.2 && z > 11.5 && z < 21) continue; if (spots.some(s => Math.hypot(s.x - x, s.z - z) < 1.8)) continue; spots.push({ x, z, y: ground.top(x, z) - 0.05, size: 0.8 + 0.45 * rnd(), last: -99 }); }
-  geometry.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(s => [s.x, s.y, s.z, rnd() * 6.283])), 4)); const mine = new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(s => [s.size, rnd(), 0, -99])), 4); mine.setUsage(THREE.DynamicDrawUsage); geometry.setAttribute('own', mine); geometry.instanceCount = spots.length;
+  geometry.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(s => [s.x, s.y, s.z, rnd() * 6.283])), 4)); const mine = new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(s => [s.size, rnd(), 0, -99])), 4); geometry.setAttribute('own', mine); geometry.instanceCount = spots.length;
   const shrubs = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ ...flat(), uniforms: { ...given(scene), ...picture, snow },
     vertexShader: `attribute vec4 at, own, hang; attribute vec3 pad; attribute float h; uniform float snow; varying vec3 vC; varying float far; ${WIND} ${GIVE} ${LAND} ${LIT}
       void main(){ float c = cos(at.w), z = sin(at.w), age = time - own.w, leaf = step(0.0, hang.w), goes = leaf * step(hang.w, mix(0.22, 1.0, snow)), a = age - 0.45 * fract(hang.w * 7.3), on = goes * step(0.0, a), back = smoothstep(40.0, 60.0, age), still = 1.0 - on * (1.0 - back);
@@ -113,6 +114,7 @@ export function createPlants({ scene, land, ground, picture, clear = () => false
     vertexShader: `attribute vec4 at, own; attribute float h, part; uniform vec3 blossom, blossom2, heart, green; varying vec3 vC; varying float far; ${WIND} ${GIVE} ${LAND} ${LIT}
       void main(){ float c = cos(at.w), z = sin(at.w); vec3 p = at.xyz + bend(vec3(c * position.x + z * position.z, position.y, c * position.z - z * position.x) * own.x * smoothstep(0.35, 0.8, distance(cameraPosition.xz, at.xz)), give(at.xyz, 0.15) * 0.6, h);
         vec3 petal = mix(blossom, blossom2, own.y); float k = fract(part); vC = part < 1.0 ? green * (0.55 + 0.9 * k) : part < 2.0 ? petal * (0.62 + 0.42 * k) : heart; vC *= lit(texture2D(net2, onNet(at.xz)), p); vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }` })); flowers.frustumCulled = false; flowers.name = 'outdoor-flowers'; flowers.renderOrder = 0.32; group.add(flowers);
+  const shrubby = createSparse(geometry, ['at', 'own'], 1.6), sparse = [shrubby, createSparse(reeds.geometry, ['at', 'own'], 1.5), createSparse(bg, ['at', 'own'], 0.7)];
   const cells = new Map(), key = (x, z) => Math.floor(x / 2) + ',' + Math.floor(z / 2); spots.forEach((s, i) => { const k = key(s.x, s.z); cells.has(k) ? cells.get(k).push(i) : cells.set(k, [i]); });
 
   // Any part of the tufts is spread evenly, because their order is shuffled: fewer of them is thinner grass everywhere.
@@ -121,9 +123,10 @@ export function createPlants({ scene, land, ground, picture, clear = () => false
     group, grass, reeds, shrubs, spots, snow, detail(k) { share = k; count(); },
     dress(name) { const w = COLOUR[name]; a.value.set(...w.a); b.value.set(...w.b); reed.value.set(...w.reed); for (const [k, u] of [['petal', blossom], ['petal2', blossom2], ['heart', heart], ['leaf', green]]) u.value.set(...FLOWER[name][k]); snow.value = name === 'winter' ? 1 : 0; most = name === 'winter' ? WINTER : who.length; count(); },
     // touched(x, y, z): somebody has just brushed against a shrub, for the sound.
-    step(lens, touched) {
+    step(lens, touched, glass = null) {
       const e = lens.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; centre.value.set(e[12] - e[8] / l * (SIDE / 2 - 5), e[14] - e[10] / l * (SIDE / 2 - 5));
-      for (const p of outside.push.value) { if (p.y < -50) continue; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const n of cells.get(key(p.x + i * 2, p.z + j * 2)) ?? []) { const s = spots[n]; if (outside.time.value - s.last < 3 || Math.hypot(s.x - p.x, s.z - p.z) > 0.36 + 0.42 * s.size || Math.abs(s.y - p.y) > 1.2) continue; const fresh = outside.time.value - s.last > 60; if (fresh) { mine.setW(n, outside.time.value); mine.needsUpdate = true; } s.last = fresh ? outside.time.value : s.last; if (fresh) touched?.(s.x, s.y + 0.7, s.z); } }
+      for (const p of outside.push.value) { if (p.y < -50) continue; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const n of cells.get(key(p.x + i * 2, p.z + j * 2)) ?? []) { const s = spots[n]; if (outside.time.value - s.last < 3 || Math.hypot(s.x - p.x, s.z - p.z) > 0.36 + 0.42 * s.size || Math.abs(s.y - p.y) > 1.2) continue; const fresh = outside.time.value - s.last > 60; if (fresh) { shrubby.set('own', n, 3, outside.time.value); } s.last = fresh ? outside.time.value : s.last; if (fresh) touched?.(s.x, s.y + 0.7, s.z); } }
+      lens.updateMatrixWorld(); for (const q of sparse) q.update(lens, glass);
     },
   };
 }

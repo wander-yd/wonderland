@@ -16,6 +16,12 @@ for (const [x, z, w, d] of LEVEL) for (let i = 0; i <= 8; i++) for (let j = 0; j
 // A trunk to sit on is a floor of its own, but the plan of the house still has two: seven more once cost a laptop 4 ms in every picture.
 { const { createAbove } = await import('../src/above.js'), { FLOOR_Y } = await import('../src/layout.js'), box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()), g = new THREE.Group(); g.add(box); assert(FLOOR_Y.length > 2, 'no trunk to sit on'); assert.equal(createAbove(() => [g], [0, 0, 4, 4], 4).step(1e9).length, 2, 'the plan of the house has more than two floors'); }
 
+// Every tree stands on a trunk without a gap: once three of the four kinds hung in the air. And plants out of sight are not drawn, but come back.
+{ const { grow } = await import('../src/outdoors/trees.js'), { createSparse } = await import('../src/detail.js');
+  for (const k of [0, 1, 2, 3]) { const p = grow(k).wood.attributes.position, spans = []; for (let i = 0; i < p.count; i += 3) { const y = [0, 1, 2].map(c => p.getY(i + c)); spans.push([Math.min(...y), Math.max(...y)]); } let up = 0; assert(spans.some(q => q[0] < 0), `tree ${k} does not reach the ground`); for (const [a, b] of spans.sort((q, r) => q[0] - r[0])) { if (a > up + 0.002) break; up = Math.max(up, b); } assert(up > 0.5, `tree ${k} has a gap at ${up.toFixed(2)} of its height`); }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, -5, 0, 0, 0, 5, 0]), 4)); g.setAttribute('own', new THREE.InstancedBufferAttribute(new Float32Array([1, 0, 0, -99, 2, 0, 0, -99]), 4)); const lens = new THREE.PerspectiveCamera(50, 1, 0.1, 50), some = createSparse(g, ['at', 'own'], 1);
+  lens.updateMatrixWorld(); some.update(lens); assert.deepEqual([g.instanceCount, g.attributes.own.getX(0)], [1, 1]); some.set('own', 1, 3, 7); lens.rotation.y = Math.PI; lens.updateMatrixWorld(); some.update(lens); assert.deepEqual([g.instanceCount, g.attributes.own.getX(0), g.attributes.own.getW(0)], [1, 2, 7]); }
+
 const faults = [], through = {};
 for (const [name, line] of Object.entries(land.ways)) {
   let steep = 0, where = ''; for (let i = 5; i < line.length; i++) { const a = line[i - 5], b = line[i], g = Math.abs(land.y(a[0], a[1]) - land.y(b[0], b[1])) / (b[2] - a[2]); if (g > steep) { steep = g; where = `${b[0].toFixed(1)}, ${b[1].toFixed(1)}`; } }
