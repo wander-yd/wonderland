@@ -438,6 +438,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 開關、倒茶、翻書這些錄音多大聲 | `src/hearing/recorded.js` | `level` | |
 | 腳步聲：踩雪的種類、多大聲、多悶 | `src/hearing/steps.js` | `SNOWS`、`FLOORS`、`level`、`tone` | |
 | 聲音傳多遠、轉彎多悶、牆漏多少 | `src/hearing/ways.js` | `REACH`、`BEND`、`LEAK`、`SHUT` | |
+| 很多聲音同時很響時，從多大聲開始壓（不會破音） | `src/hearing/limit.js` | `TOP` | |
 | 房間的回音 | `src/hearing/ways.js` | `ECHOES` | |
 | 唱片的清單，背景音樂隔多久、多小聲 | `src/hearing/music.js` | `SONGS`、`REST`、`FAINT` | |
 | 唱片機的位置 | `src/layout.js` | `furniture` 裏的 `record` | 要 |
