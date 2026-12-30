@@ -345,7 +345,7 @@ export default ({ fridge }) => {
 
 `near` 說手碰得到什麼、在哪裏（`at`），F 鍵靠它知道你面向哪一樣。括號裏的 `body` 和 `rest` 是正在用的那個人，不一定是你，這樣以後大家也能用。`text` 是按鈕上的字，`use` 是按了之後做什麼，`spots` 是滑鼠可以點的範圍。寫好後在 `src/things/all.js` 加一行，F 鍵、右下角的按鈕和滑鼠就都有了。
 
-想要手先伸過去，再加兩行：`hand` 是手碰哪一點（世界座標，也可以給幾點，一點接一點），`sound` 是碰到時的聲音，名字在 `src/small-sounds.js`。`use` 會等手碰到才跑。走開或馬上用別的東西，會立刻做完。伸手的動作本身是 `src/life/acts.js` 的 `reach`，換成別的動作不用改任何一樣東西。`reset` 是「全部放回原位」時要做的事。
+想要手先伸過去，再加兩行：`hand` 是手碰哪一點（世界座標，也可以給幾點，一點接一點），`sound` 是碰到時的聲音，名字在 `src/small-sounds.js` 和 `src/hearing/recorded.js`。`use` 會等手碰到才跑。走開或馬上用別的東西，會立刻做完。伸手的動作本身是 `src/life/acts.js` 的 `reach`，換成別的動作不用改任何一樣東西。`reset` 是「全部放回原位」時要做的事。
 
 ## 選單和文字
 
@@ -370,7 +370,12 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 - `src/quality.js` 的 `preset` 是省電、平衡、高這幾種模式各用什麼設定。「自動」時，走動或轉視角跟不上就先降一點清晰度，站定後變回最清楚：`createEase` 上面的 `LATE` 是多慢才算慢，`REST` 是站定幾秒才變清楚，`WALK` 是看幾格才決定。`src/detail.js` 決定遠處省掉什麼。
 - `src/unseen.js` 不畫看不到的角色（在畫面外，或整個人被一面牆擋住），他們照樣在過日子。覺得有人不該消失，就把 `ROUND`（骨頭外多留幾公尺）加大。每個角色要不要畫，都問同一個檔案裏的 `inSight()`，只看鏡頭看不看得到，不看你在哪個房間。
 - 先畫牆、最後畫戶外，被牆擋住的樹就不花時間：`src/draw.js` 的 `BIG` 和 `src/forest.js` 的 `LATE`。
-- `src/sound.js` 放火聲、風聲和腳步聲，離壁爐越近越大聲。`usual` 是第一次來的音量。
+- `src/sound.js` 管所有的聲音，零件在 `src/hearing/`。`usual` 是第一次來的音量。
+- 聲音會從門口繞過來，轉彎越多越悶，隔牆只剩一點低音。門口是程式從牆壁自己找的，所以在 `src/layout.js` 搬牆或開門，不用改聲音。
+- 每種房間有自己的回音：廚房和浴室響一點，書房和臥室悶一點。畫質在最省的時候沒有回音。
+- 加一首歌：檔案放進 `sounds/music`，在 `src/hearing/music.js` 的 `SONGS` 加一行，名字翻成英文寫進 `src/words/en.js`，來源寫進 `sounds/credits.txt`。
+- 加一種小聲音：檔案放進 `sounds/small`，在 `src/hearing/recorded.js` 加一行，之後任何地方都可以用 `sound.at('名字', [x, y, z])`。
+- 某個動作要有聲音：在 `src/hearing/doings.js` 的 `CUES` 加一行，寫開始後第幾秒。
 
 ## 想改什麼，開哪個檔
 
@@ -402,7 +407,12 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 一爐柴燒幾分鐘、剩炭時多亮 | `src/hearth/hearth.js` | `BURN`、`LOG`、`EMBERS` | |
 | 火焰的大小和位置 | `src/draw.js` | `drawFire` 裏的清單 | |
 | 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
-| 開關、沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
+| 沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
+| 開關、倒茶、翻書這些錄音多大聲 | `src/hearing/recorded.js` | `level` | |
+| 聲音傳多遠、轉彎多悶、牆漏多少 | `src/hearing/ways.js` | `REACH`、`BEND`、`LEAK`、`SHUT` | |
+| 房間的回音 | `src/hearing/ways.js` | `ECHOES` | |
+| 唱片的清單，背景音樂隔多久、多小聲 | `src/hearing/music.js` | `SONGS`、`REST`、`FAINT` | |
+| 唱片機的位置 | `src/layout.js` | `furniture` 裏的 `record` | 要 |
 | 門邊開關的位置 | `src/layout.js` | `switches` 的 `plates`、`roomPlates` | 要 |
 | 馬桶、洗手盆的樣子 | `src/bath/toilet.js`、`basin.js` | 各圈輪廓的數字 | 要 |
 | 浴缸水的顏色 | `src/bath/water.js` | `vec3(0.11, 0.42, 0.90)` | |
@@ -579,6 +589,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `contact` | 站在樓梯上腿有沒有彎，身體有沒有進到東西裏，頭有沒有靠到，手有沒有碰到拿着的東西 |
 | `pose` `life` | 姿勢、日常 |
 | `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
+| `sound` | 每個房間都聽得到壁爐，近的大聲、轉彎的悶；每個聲音檔都有來源；動作的聲音只響一次 |
 | `things` | 水龍頭、馬桶、浴缸、壁爐、蠟燭照順序用一遍，手碰到才發生，每個聲音都有 |
 | `guest` | 上傳的模型 |
 | `plugin` `kept` `maths` | 角色不靠屋子也能載入、記住的東西各有一個主人、小計算只有一份 |

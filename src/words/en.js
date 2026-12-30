@@ -26,6 +26,8 @@ export default {
   '黑鳳蝶書房': 'Black swallowtail study', '蓮花水光': 'Lotus and water light', '初雪': 'First snow', '暗梅色房間': 'Dark plum room', '窗邊簾子床': 'Curtained bed by the window', '雙人窗邊座': 'Window seat for two',
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
   '浴缸': 'bathtub', '放水': 'Run a bath', '拔塞子': 'Pull the plug', '塞上塞子': 'Put the plug in', '開水': 'Turn on the tap', '關水': 'Turn off the tap', '馬桶': 'toilet', '掀起馬桶蓋': 'Lift the lid', '蓋上馬桶蓋': 'Close the lid', '沖水': 'Flush', '壁爐上的蠟燭': 'candles on the mantel', '茶几上的蠟燭': 'candles on the coffee table', '餐桌上的蠟燭': 'candles on the dining table',
+  '唱片機': 'Record player', '放唱片': 'Play a record', '停下唱片': 'Stop the record', '唱片': 'Record', '小聲音': 'Small sounds', '背景音樂': 'Background music',
+  '輕輕的鋼琴': 'Quiet piano', '大提琴和鋼琴': 'Cello and piano', '木吉他': 'Acoustic guitar', '巴哈，詠嘆調': 'Bach, Aria', '吉他一': 'Guitar one', '吉他二': 'Guitar two',
   '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
   '開關燈': 'Lights on and off',
   '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
