@@ -19,6 +19,8 @@ const SIDES = [['L', 1], ['R', -1]];
 export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick: 0.17, swing: 1, crouch: 0.012,
   heel: 0.075, seatOut: 0.12, kneeOut: 0.1, lapOut: 0.13, lapUp: 0.13, lapAhead: 0.26, palm: 0, handSit: 25, step: 0.09, rest: 0, kneel: 0.185, pace: 1.55, lift: 0.0022, lapOver: 0, kneeUp: 0, chestOut: 0, lapThick: 0, handOut: 0, handOver: 0, hang: 1.5, reachOut: 0.03, elbow: 9, casual: true };      // casual: half lying with one knee up and the other leg stretched out; otherwise the knees stay together
 
+// 可以改：在平地起步後幾秒內，腳落後了就早一點跨下一步，身體才不會往下沉。0 就是不管。
+const SETS = 1.5;
 // 可以改：躺着時腳跟陷進床墊多深（公尺）。
 const HEELS = 0.02;
 export function createMotion({ group, bones, at }, ground, manner = {}) {
@@ -47,7 +49,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
 
   // Each foot is a spot on the floor (under the ankle), a heading and a pitch: heel up is positive.
   const feet = {}; for (const [s, k] of SIDES) feet[s] = { k, p: V(), yaw: 0, pitch: 0, air: false, from: V(), fromYaw: 0, fromPitch: 0, t: 1, long: 0.3, lift: 0.05 };
-  const st = { phase: 0, moving: false, x: 0, y: 0, z: 0, facing: 0, vx: 0, vz: 0, v: 0, hip: 0, lean: 0, turnV: 0, time: 0, fresh: true, onStep: null, wait: 0, amp: 0, run: 0, up: 0, steer: 0, hurry: 0, trail: 0, still: 1,
+  const st = { phase: 0, moving: false, x: 0, y: 0, z: 0, facing: 0, vx: 0, vz: 0, v: 0, hip: 0, lean: 0, turnV: 0, time: 0, fresh: true, onStep: null, wait: 0, amp: 0, run: 0, up: 0, steer: 0, hurry: 0, sets: 0, trail: 0, still: 1,
     crouch: 0, low: 0, prone: 0, fly: 0, flying: false, fall: 0, give: 0, giving: 0, crawl: 0, tread: 0, climb: 0, lead: 'L' };      // the low poses, the jump and the stairs: how far into each, 0 to 1
   const home = (s, x, z, f, out = 0) => { const k = feet[s].k * (out ? M.spread + out : M.stand ?? M.spread), on = out ? 0 : (M.ahead ?? 0) + feet[s].k * 0.13 * size * st.crouch; return V(x + Math.cos(f) * k + Math.sin(f) * on, 0, z - Math.sin(f) * k + Math.cos(f) * on); };      // stand, ahead: how far apart and how far forward the feet are while standing. Crouching, one foot goes ahead of the other
   const floor = (x, z, y, f) => { const c = Math.cos(f), s = Math.sin(f); return Math.max(ground(x, z, y), ground(x + s * ball * 0.8, z + c * ball * 0.8, y)); };       // never through the edge of a stair
@@ -69,6 +71,8 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const last = F.p.clone(), both = f => mix(air[0][f](t), air[1][f](t), st.run), up = to.y - F.from.y, r = up > 0 ? smooth(t, 0, 0.62) : smooth(t, 0.35, 1), s = mix(smooth(t), both('along'), k); F.s = t;
     F.p.lerpVectors(F.from, to, s); F.p.y = mix(F.from.y, to.y, r) + mix(0.045 * Math.sin(Math.PI * t), both('up'), k) + 0.03 * Math.min(1, Math.abs(up) * 6) * Math.sin(Math.PI * t); F.yaw = F.fromYaw + turn(yaw - F.fromYaw) * smooth(t);
     const d = F.p.distanceTo(last), far = 15 * dt; if (d > far) F.p.lerpVectors(last, F.p.clone(), far / d);
+    // A knee bends only so far: running up the stairs the foot would else come up to the hip, and the knee snap over it.
+    const off = Math.hypot(F.p.x - st.x, F.p.z - st.z), near = 0.4 * reach; if (off < near) F.p.y = Math.min(F.p.y, Math.max(F.from.y, st.y + hipH + st.hip + legTop.y - ankleH - Math.sqrt(near * near - off * off)));
     const flat = Math.abs(up) > 0.08 ? smooth(t, 0.55, 0.9) : 0; F.pitch = mix(0.2 * Math.sin(Math.PI * t), both('tilt'), k) * (1 - flat) + (F.fromPitch - both('tilt') * k) * (1 - smooth(t, 0, 0.3)) * (t < 0.3 ? 1 : 0);
   }
 
@@ -82,10 +86,14 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const tread = ground.tread?.(b.x + Math.sin(st.dir) * 0.2, b.z + Math.cos(st.dir) * 0.2, b.y + 0.05) ?? ground.tread?.(b.x, b.z, b.y), two = st.v > 1.5 ? 2 : 1; st.tread += ((tread ? 1 : 0) - st.tread) * (1 - Math.exp(-dt * 16));      // on the stairs a step is one stair long, and two when he runs
     const L = mix(mix(Math.min(1.74, 1.23 * Math.sqrt(Math.max(st.v, 0.15))), 0.64 * st.v, st.run) * size * (1 - 0.42 * steep) * (1 - 0.38 * st.steer) * (1 - 0.25 * st.crouch), tread ? tread.deep * 2 * two : 0.6, st.tread), duty = mix(WALK.down - 0.05 * smooth(st.v, 1.4, 2.3), RUN.down - 0.04 * smooth(st.v, 3.5, 5), st.run), share = mix(mix(air[0].ahead / WALK.stride, air[1].ahead / RUN.stride, st.run), st.up > 0 ? 0.2 : 0.26, st.tread), way = Math.atan2(st.vx, st.vz);
     let rate = Math.max(0.75 * (1 - st.tread), st.v / L);
-    if (!st.moving) { st.moving = true; const first = Math.abs(turn(way - b.facing)) > 0.1 && turn(way - b.facing) < 0 ? 'R' : 'L'; st.phase = first === 'L' ? duty - 0.001 : duty + 0.499; for (const [s] of SIDES) if (feet[s].air) { const F = feet[s]; F.own = true; F.to = null; st.phase = (s === 'L' ? 1 : 1.5) - rate * 0.24 * (1 - F.t); } }      // a foot already in the air comes down first
+    if (!st.moving) { st.moving = true; const first = Math.abs(turn(way - b.facing)) > 0.1 && turn(way - b.facing) < 0 ? 'R' : 'L'; const level = [0.3, 0.6, 0.9].every(d => Math.abs(ground(b.x + Math.sin(way) * d, b.z + Math.cos(way) * d, b.y + 0.1) - b.y) < 0.1);
+      // The other foot stands under the body, so it is already in the middle of its part of the stride, and the first step is half a one. Where stairs begin it is a whole one, or it would come down on them before the body is there.
+      st.phase = (first === 'L' ? 0 : 0.5) + (level ? share + 0.5 : duty - 0.001); feet[first].sets = level; st.sets = level ? SETS : 0; for (const [s] of SIDES) if (feet[s].air) { const F = feet[s]; F.own = true; F.to = null; st.phase = (s === 'L' ? 1 : 1.5) - rate * 0.24 * (1 - F.t); } }      // a foot already in the air comes down first
     // In a turn the standing foot ends up beside or behind him. Then both legs step quicker, so left and right keep taking turns evenly.
     let late = 0; const sn = Math.sin(b.facing), cs = Math.cos(b.facing), range = L * (duty - share) + 0.06, off = F => { const x = F.p.x - b.x, z = F.p.z - b.z, side = x * cs - z * sn - F.k * M.spread * 0.6, front = x * sn + z * cs; return Math.max(Math.abs(side) / 0.24, front < 0 ? -front / range : front / (L * share + 0.12)); };
-    for (const [s] of SIDES) if (!feet[s].air) late = Math.max(late, off(feet[s]) - 1);
+    // Setting off, a foot comes down near and the body speeds up over it: it is soon further behind than its part of the stride says. Then too the next step comes sooner, or the body would sink into a lunge.
+    const due = (F, p) => p < duty ? (share - ((F.p.x - b.x) * Math.sin(way) + (F.p.z - b.z) * Math.cos(way)) / L - p - 0.04) * 6 : 0; if (tread || steep > 0.02 || (st.sets -= dt) < 0) st.sets = 0;
+    for (const [s] of SIDES) if (!feet[s].air) late = Math.max(late, off(feet[s]) - 1, st.sets && st.v > 0.3 ? due(feet[s], (st.phase + (s === 'L' ? 0 : 0.5)) % 1) : 0);
     st.hurry += (clamp(late * 1.6, 0, 1) - st.hurry) * (1 - Math.exp(-dt * 25)); rate *= 1 + 0.9 * st.hurry;
     st.phase = (st.phase + rate * dt) % 1;
     for (const [s, j] of SIDES) {
@@ -99,7 +107,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
         const q = p / duty, a = F.hold ? 0 : mix(WALK.foot(q * WALK.down), RUN.foot(q * RUN.down), st.run) * D * st.amp * (q < 0.2 && Math.abs(st.up) > 0.2 ? 0 : 1); if (F.eased) F.pitch += (Math.max(0, a) - F.pitch) * (1 - Math.exp(-dt * 20)); else F.pitch = a;
         const twist = turn(b.facing + F.k * M.toesOut - F.yaw); F.yaw += twist * (q < 0.2 ? 0.1 : 0) + (twist - clamp(twist, -0.45, 0.45)) * (1 - Math.exp(-dt * 14));      // the shoe pivots on the spot when the body has turned too far over it
       } else {
-        if (!F.air) { lift(F); F.off = p < 0.9 ? duty : p; }
+        if (!F.air) { lift(F); F.off = p < 0.9 && !F.sets ? duty : p; F.sets = false; }
         const t = F.own ? F.t : clamp((p - F.off) / (1.001 - F.off), 0, 1), rest = F.own ? (1 - t) * 0.24 : (1 - p) / rate, n = later(b, rest), ahead = L * share * (1 - 0.35 * st.steer), to = home(s, n.x, n.z, n.facing, -0.05);
         to.x += Math.sin(n.way) * ahead; to.z += Math.cos(n.way) * ahead; find(to, b); if (st.tread > 0.3) onto(to, F, G, n.way, two); const g = to.y;
         if (!F.to) { F.to = to; F.toYaw = n.facing; }
