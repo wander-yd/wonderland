@@ -112,6 +112,8 @@ export default {
   '畫面上的按鈕': 'Buttons on the picture', '一直顯示': 'Always', '隱藏': 'Hidden', '走動或轉視角時藏起來，停下來或點一下畫面就回來。': 'They hide while you walk or look around, and come back when you stop or tap the picture.', '走動時也留在畫面上。': 'They stay while you walk.', '點一下畫面才出現幾秒。坐下、開關燈這類按鈕還是會出現。': 'A tap on the picture shows them for a few seconds. Buttons such as Sit still appear.',
   '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '聊天': 'Chat',
 
+  '觀察模式': 'Observer mode', '觀察': 'Observing', '跟著看': 'Follow', '變成 {name}': 'Become {name}', '不跟了': 'Stop following', '屋頂': 'Roof',
+  '從上面看全屋': 'See the whole house from above', '再按一次回到自己那裏；點一個人可以跟著看或變成對方': 'Press again to go back to yourself; click somebody to follow or become them', '再點一次回到自己那裏；點一個人可以跟著看或變成對方': 'Tap again to go back to yourself; tap somebody to follow or become them', '觀察時飛高、飛低': 'Up and down while observing', '按住': 'Hold',
   '跟我來': 'Come along', '不用跟了': 'Stop following',
   '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪，朝滑鼠指的地方': 'Mouse wheel, towards the pointer', '右邊用兩指，朝手指中間': 'Two fingers on the right, towards the middle of them',

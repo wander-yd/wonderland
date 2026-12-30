@@ -9,13 +9,13 @@ import { EVERYBODY } from '../people/all.js';
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
 // portrait(p): the picture of somebody in the cast. own(): whether you see yourself. off(): nothing may lie on the picture. opened(on): the box opens or shuts.
-export function addTalk({ find, menu, cast, life, lens, world, player, camera, portrait, own, off, opened, leave }) {
-  const people = () => cast.list().map(p => ({ id: p.id, zh: p.zh, pic: p.load ? portrait(p) : null, says: EVERYBODY.find(q => q.id === p.id)?.says })), talk = createTalk({ people, me: () => cast.who });
+export function addTalk({ find, menu, cast, life, lens, world, player, camera, portrait, own, off, over, opened, leave }) {
+  const people = () => cast.list().map(p => ({ id: p.id, zh: p.zh, pic: p.load ? portrait(p) : null, says: EVERYBODY.find(q => q.id === p.id)?.says })), talk = createTalk({ people, me: () => cast.own });
   function head(id, v) {
     if (id !== cast.who) return cast.list().find(p => p.id === id)?.body?.visible ? life.head(id, v) : null; if (!own()) return null;
     const h = cast.now?.here, b = h?.motion?.rig?.bones?.head; if (b) return b.getWorldPosition(v); return h?.figure?.motion || !h?.group ? v.set(player.x, player.y + camera.eye, player.z) : v.copy(h.group.position);
   }
-  const bubbles = createBubbles({ box: find('bubbles'), lens, world, head, ring: ringOf, off }), box = createBox({ panel: find('say'), button: find('chat'), talk, people, opened, leave });
+  const bubbles = createBubbles({ box: find('bubbles'), lens, world, head, ring: ringOf, off, over }), box = createBox({ panel: find('say'), button: find('chat'), talk, people, opened, leave });
   talk.follow(line => { if (!talk.bubbles) bubbles.hush(); if (!line) return; if (talk.bubbles) bubbles.say(line); life.say(line.who, secondsFor(line.text) * 0.6); });
 
   const row = item => menu.add({ tab: 'chat', ...item });

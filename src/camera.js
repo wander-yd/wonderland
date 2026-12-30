@@ -46,7 +46,8 @@ export function createCamera(cam, world) {
   c.fov = cam.fov; c.close = 1; c.aim = [0, 0, 0]; c.turned = [0, 0];     // fov: of the lens when nothing is enlarged. close: how many times it enlarges. aim: how far the middle of the picture is from your head. turned: how far a narrow lens looks to the side and down, in radians
   let lens = 1, eye = false;                                         // lens: how much it enlarges in this picture, on its way to `close`
   c.plain = () => { c.close = 1; c.aim = [0, 0, 0]; c.turned = [0, 0]; };
-  c.look = (dx, dy) => { c.yaw -= dx / c.close; c.pitch = Math.max(-Math.max(0.9, c.steep), Math.min(1.25, c.pitch + dy / c.close)); };
+  c.taken = null;                                                     // whoever moves the lens instead, with { look, zoomBy } of their own (src/observe)
+  c.look = (dx, dy) => { if (c.taken) return c.taken.look(dx, dy); c.yaw -= dx / c.close; c.pitch = Math.max(-Math.max(0.9, c.steep), Math.min(1.25, c.pitch + dy / c.close)); };
   // Where on the picture a point of the page is, from the middle to the edge -1 to 1. With the menu open the middle is higher up.
   function place(at) {
     if (!at) return [0, 0]; const v = cam.view?.enabled ? cam.view : { fullWidth: innerWidth, fullHeight: innerHeight, offsetX: 0, offsetY: 0 };
@@ -54,6 +55,7 @@ export function createCamera(cam, world) {
   }
   // d: how far, below 0 is closer; one notch of a wheel is 0.4. at: [x, y] on the page, which stays where it is on the picture.
   c.zoomBy = (d, at = null) => {
+    if (c.taken) return c.taken.zoomBy(d, at);
     const [u, v] = place(at), high = Math.tan(c.fov * Math.PI / 360), wide = high * cam.aspect, near = c.least || NEAR, k = Math.exp(d * 0.3);
     const enlarge = to => {
       const was = c.close; c.close = clamp(to, 1, CLOSE); if (c.close < was) { const share = was > 1 ? (c.close - 1) / (was - 1) : 0; c.turned = c.turned.map(a => a * share); return; }
@@ -71,7 +73,9 @@ export function createCamera(cam, world) {
     if (c.zoom === near && was * k < near) enlarge(c.close * near / (was * k));
   };
   // p: who is in the picture. It may say how high to look with an eye of its own.
+  c.place = place;
   c.update = (dt, p) => {
+    if (c.taken) return;
     // Whoever walks off looks ahead again, and so does the picture when it is about something else.
     if (eye !== (p.eye !== undefined)) { eye = !eye; c.plain(); }
     if (p.speed > 0.3 && !eye) { const k = Math.exp(-dt * 5); c.close = 1 + (c.close - 1) * k; if (c.close < 1.01) c.close = 1; for (const l of [c.aim, c.turned]) l.forEach((v, i) => { l[i] = Math.abs(v) < 1e-3 ? 0 : v * k; }); }
