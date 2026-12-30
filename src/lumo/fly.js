@@ -3,7 +3,7 @@
 // No drawing here, so the tests can use it. player.y stays the floor under him, so that the house still knows which floor you are on;
 // player.flight.alt is how high his paws are, and lift how far that is above the floor.
 import { roofY, SIZE, lamps, slabs, FLOOR_Y, outdoors } from '../layout.js';
-import { createTight, DRAWN } from './tight.js';
+import { tightOf, DRAWN } from './tight.js';
 
 export const BEAM = 0.18;                          // how far the beams hang below the floor above
 export const HOVER = 0.85, TALL = 0.42;           // how high his paws are when he takes off, and his height with the gills
@@ -34,7 +34,7 @@ export function createFlight(p, world) {
   const all = () => { if (solids !== world.solids || things.n !== world.solids.length) { solids = world.solids; things = [...world.solids.filter(b => !b.tree).map(b => b.kind === 'slab' ? { ...b, y0: b.y0 - BEAM } : b), ...world.blocks.filter(b => b.kind === 'step'), ...hanging, ...pines(world)]; things.n = world.solids.length; } return things; };
   const over = (b, x, z) => x + HALF > b.x0 && x - HALF < b.x1 && z + HALF > b.z0 && z - HALF < b.z1;
   // Everything over or under this spot, piece by piece. The pieces of a thing are made when he first comes to it, or before that, a little in each picture.
-  const tight = createTight(world); let spot = null, next = null;
+  const tight = tightOf(world); let spot = null, next = null;
   const here = (x, z) => { const list = all(); if (spot?.x === x && spot.z === z && spot.list === list) return spot.found; const found = []; for (const b of list) if (over(b, x, z)) { if (!DRAWN.test(b.kind)) found.push(b); else for (const q of tight(b)) if (over(q, x, z)) found.push(q); } spot = { x, z, list, found }; return found; };
   f.touches = (x = p.x, z = p.z) => here(x, z);
   const floor = (x, z, alt) => p.floorAt(x, z, alt, -99);          // the floor or the stairs, never furniture

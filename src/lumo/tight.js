@@ -13,6 +13,10 @@ export const LIGHT = /^(glow|flame|fire|floor|ground|snow|contact|rug)$/;      /
 
 export const DRAWN = /^(item|part|lamp)$/;          // the kinds of boxes that are taken as close as they are drawn
 
+// One for each world, so that what is cut once stays cut when you become somebody else and Lumo again.
+const made = new WeakMap();
+export const tightOf = world => { if (!made.has(world)) made.set(world, createTight(world)); return made.get(world); };
+
 export function createTight(world) {
   const known = new WeakMap(), sorted = new Map(), PART = 400;      // PART: how many triangles between two chances to pause
   // The triangles of one set of shapes, by square metre.
