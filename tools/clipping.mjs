@@ -35,7 +35,7 @@ export async function person(who, outfit) {
   // Takes a pose, always from the same start, so that the hair does not hang where the pose before left it. Returns the moments to look at: how many steps on for each.
   function pose(name) {
     const p = POSES[name], acts = actsOf(her.motion); acts.drop(); acts.stop(); if (studio.held(who)) studio.release(who, true); luck = 1; Object.assign(her.motion.state, { time: 0, hold: 5, lean: 0, phase: 0, still: 1 });
-    Object.assign(player, { speed: 0, vz: 0, z: 0, y: 0, moves: { crouch: p.crouch ?? 0, prone: p.prone ?? 0, air: !!p.air, wind: 0, vy: 0 } }); her.place(0, 0, 0, 0); if (p.sit) her.sit({ x: 0, y: 0, z: 0, facing: 0, h: p.h ?? 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: p.kneel ? 'kneel' : 'sit' }); her.springs.reset(); run(p.air ? 20 : 100, p);
+    Object.assign(player, { speed: 0, vz: 0, z: 0, y: 0, moves: { crouch: p.crouch ?? 0, prone: p.prone ?? 0, air: !!p.air, wind: 0, vy: 0 } }); her.place(0, 0, 0, 0); if (p.sit) her.sit({ x: 0, y: 0, z: 0, facing: 0, h: p.h ?? 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: p.kneel ? 'kneel' : 'sit' }); her.springs.reset(); if (her.seat) while (her.share < 1) run(1, p); run(p.air ? 20 : p.sit ? 40 : 100, p);
     was = p; if (p.act) { acts.play(p.act, { long: Infinity }); run(66, p); return [0, 40]; }
     if (p.ready) { const h = studio.take(who); run(2, p); h.body.pose = solve(h.body, p.ready, p.sit ? { start: h.body.copy() } : {}); run(60, p); return [0]; }
     return p.speed ? [0, 9, 9, 9] : [0];

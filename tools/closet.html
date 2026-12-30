@@ -33,7 +33,7 @@ window.sheet = async ({ who, outfit = '', look, views, w = 420, h = 760, plain =
     if (p === now) return; now = p; const H = p === 'kneel' ? 0.09 : 0.45; box.visible = p === 'sit' || p === 'kneel'; box.scale.y = H; box.position.set(0, H / 2 - 0.004, 0); player.z = 0; player.speed = 0;
     if (who === 'lumo') { box.visible = false; her.pose(p); g.updateMatrixWorld(true); } else {
       player.moves = p === 'crouch' ? low : still; her.place(0, 0, 0, 0); if (p === 'sit' || p === 'kneel') her.sit({ x: 0, y: 0, z: 0, facing: 0, h: H, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: p });
-      if (p === 'half') { her.sit({ x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25 }); for (let i = 0; i < 36; i++) her.update(1 / 60); } else for (let i = 0; i < 150; i++) p === 'crouch' ? her.update(1 / 60, null, { player, seating: null }) : her.update(1 / 60);
+      if (p === 'half') { her.sit({ x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25 }); for (let i = 0; i < 36; i++) her.update(1 / 60); } else for (let i = 0; i < 240; i++) p === 'crouch' ? her.update(1 / 60, null, { player, seating: null }) : her.update(1 / 60);
       if (p === 'walk' || p === 'run') { const v = p === 'run' ? 4 : 1.4; for (let i = 0; i < 158; i++) { player.speed = v; player.vz = v; player.z += v / 60; her.update(1 / 60, null, { player, seating: null }); } g.updateMatrixWorld(true); }
     }
   };

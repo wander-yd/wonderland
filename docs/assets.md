@@ -27,6 +27,7 @@
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
 | 按鈕上的圖示 | 沒有檔案，寫在程式裏 | `src/icons.js` |
 | 站着的揮手、說話、想事情、伸懶腰 | `src/<誰>/gestures.js`，來源見下面「動作」 | `src/people/gesture.js` |
+| 坐下、起身 | `src/people/sittings.js`，來源見下面「動作」 | `src/people/sitting.js`，誰用哪一段在 `src/<誰>/measures.js` 的 `sits` |
 | 其他動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
 | 字型 | 沒有字型檔，用電腦或手機裏的 | `index.html` 的 `font` |
 
@@ -158,11 +159,12 @@
 
 ### 動作
 
-四位的揮手、說話、想事情和伸懶腰（`src/<誰>/gestures.js`）。都改過：剪短、調速度和幅度、配合身形，只留上半身和臀部，每秒 15 格。
+四位的揮手、說話、想事情和伸懶腰（`src/<誰>/gestures.js`）。都改過：剪短、調速度和幅度、配合身形，只留上半身和臀部，每秒 15 格。坐下和起身（`src/people/sittings.js`）也剪短、調過速度，腳踩定的地方不滑，全身都留，每秒 15 格。
 
 | 來源 | 用在哪裏 | 授權 |
 |---|---|---|
-| [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)：18_08、19_08、80_48、111_28、111_32、113_21、113_23、113_27、141_16 | 四位的全身動作 | 可以使用和放進作品，也可以是商業作品；不可以直接轉賣這些動作資料，轉了格式也一樣 |
+| [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)：18_08、19_08、80_48、111_28、111_32、113_21、113_23、113_27、141_16 | 四位的手勢 | 可以使用和放進作品，也可以是商業作品；不可以直接轉賣這些動作資料，轉了格式也一樣 |
+| CMU，同一個資料庫：111_11、113_15、114_05、114_06、143_18、14_30、14_31、14_32 | 四位坐下和起身 | 同上 |
 | 用 NVIDIA [Kimodo](https://github.com/nv-tlabs/kimodo) 做的手臂動作 | 四位的想事情，Metachan 的說話和揮手 | 模型是 NVIDIA Open Model License，NVIDIA 不主張擁有做出來的動作 |
 
 CMU 要求的說明：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

@@ -25,6 +25,6 @@ export function createDoings({ people, pet, play, purr }) {
       const here = [at.x, at.y + HIGH, at.z]; if (now.name && now.t !== last.t) for (const s of between(now.name, last.name === now.name && last.t < now.t ? last.t : 0, now.t)) play(s, here);
       if (!you && now.seat !== last.seat) play('cloth', here);
     }
-    const p = pet(), calm = p && (p.asleep || p.touched); purr(calm ? [p.x, p.y, p.z] : null, calm ? p.touched ? 1 : 0.6 : 0);
+    const p = pet(), calm = p && (p.asleep || p.touched); purr(calm ? [p.x, p.y, p.z] : null, calm ? p.purr ?? (p.touched ? 1 : 0.6) : 0);
   } };
 }

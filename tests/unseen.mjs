@@ -17,7 +17,7 @@ for (const id in homes) {
   for (let i = 0; i < 60; i++) h.drive(dt, { player: body, rest, seen: true }); assert(Math.hypot(group().x - 8.87, group().z - 9.26) < 0.4, `${id} does not sit on the sofa`);
   Object.assign(rest, { seat: null, share: 0 }); Object.assign(body, front); for (let i = 0; i < 10; i++) h.drive(dt, { player: body, rest, seen: false });      // up, and away, out of your sight
   Object.assign(body, h.door); for (let i = 0; i < 10; i++) h.drive(dt, { player: body, rest, seen: false }); h.roam(false);
-  for (let i = 0; i < 100; i++) homes[id].update(dt, player, 1.5); assert(own() < 1.2 && group().distanceTo(before) < 0.1, `${id} went home, but is still at ${group().x.toFixed(2)}, ${group().z.toFixed(2)} and not at ${before.x.toFixed(2)}, ${before.z.toFixed(2)}`);
+  for (let i = 0; i < 130; i++) homes[id].update(dt, player, 1.5); assert(own() < 1.2 && group().distanceTo(before) < 0.1, `${id} went home, but is still at ${group().x.toFixed(2)}, ${group().z.toFixed(2)} and not at ${before.x.toFixed(2)}, ${before.z.toFixed(2)}`);
   lens.position.set(before.x + 1.2, before.y + 1.4, before.z + 0.6); lens.lookAt(before.x, before.y + 0.8, before.z); Object.assign(player, { x: lens.position.x, y: before.y, z: lens.position.z }); homes[id].update(dt, player, 1.5); assert(h.motion.rig.group.visible, `${id} is hidden while you look at them`);
   console.log(`${id}: on the sofa, up unseen, and home again`);
 }
