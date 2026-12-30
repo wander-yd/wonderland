@@ -27,6 +27,8 @@ import { createNames } from './names.js';
 import { createSpot } from './spot.js';
 import { createRest } from './rest.js';
 import { createSound } from './sound.js';
+import { createDoings } from './hearing/doings.js';
+import { running } from './hearing/water.js';
 import { drawKitchen } from './kitchen/draw.js';
 import { createMoving } from './moving.js';
 import { glint } from './kitchen/surface.js';
@@ -150,7 +152,7 @@ let drawnAt = 0, sound = null;
 const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches, trees: (...a) => trees.update(...a) });
 quality.follow(level => mirrors.detail(level));
 // What is heard and how light it is somewhere, for the water.
-const heard = (name, at) => sound?.small(name, at), felt = createFelt(), lit = p => measure(tracer, p, felt, { base: [0.1, 0.1, 0.12] }).sum;
+const heard = (name, at) => sound?.at(name, at), felt = createFelt(), lit = p => measure(tracer, p, felt, { base: [0.1, 0.1, 0.12] }).sum;
 const baths = createBaths({ scene, renderer, moving, lit, heard }), taps = createTaps({ scene, moving, lit }), toilets = createToilets({ scene, moving, lit, heard }); quality.follow(level => baths.detail(level));
 const repaint = () => { mirrors.forget(); baths.forget(); taps.forget(); toilets.forget(); };           // the house looks different now
 const hearth = createHearth({ scene, flames, heard, changed: repaint });
@@ -167,7 +169,7 @@ const setZoom = () => { camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
 const plan = createPlan($('map'), () => menu.refresh());
 const clear = createClear({ view, player, camera, busy: () => menu.isOpen || photo.on || !!posing?.on });
 const goHome = () => { rest.leave(); player.moves.reset(); Object.assign(player, createPlayerStart()); camera.yaw = player.facing + Math.PI; camera.pitch = 0.18; };
-sound = createSound(world); sound.blow(sky.shown.wind); const stepped = () => sound.step({ ...player, run: player.speed > 2.5 });
+sound = createSound(world); sound.blow(sky.shown.wind); quality.follow(level => sound.detail(level)); sound.told = () => menu.refresh(); const stepped = () => sound.step({ ...player, run: player.speed > 2.5 });
 // Who you are. The others are at home. The change happens behind the same dark veil as a new look for a room.
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
@@ -244,7 +246,8 @@ const here = () => cast.list().flatMap(p => {
 const hint = createHint({ scene, roots: () => { const not = new Set([figure, grounded.mesh, forest.group, ...cast.list().map(p => p.body)]); return scene.children.filter(o => !not.has(o)); } });
 const point = createPoint({ view, lens, world, label: $('aim'), hint, free: () => !looks.turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden });
 point.add(sitting.spots); point.add(signs(looks, player, { within, box }));
-const things = createThings({ env: { menu, rooms: looks, lamps, baths, taps, toilets, hearth, fridge, tv, screen: () => tvLook()?.TV, wardrobe }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
+const doings = createDoings({ play: sound.at, purr: sound.purr, pet: () => cast.who === 'lumo' ? null : crew.by('lumo').home?.mind.me ?? null, people: () => [{ id: 'you', you: true, acts: actsOf(cast.now?.here?.motion), at: player, seat: rest.seat }, ...life.doers()] });
+const things = createThings({ env: { menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, tv, screen: () => tvLook()?.TV, wardrobe }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
 // Whoever of the others warms themselves while the fire is low puts a log on.
 let look = 0; function tend(dt) { if (!alive || !hearth.low || (look -= dt) > 0) return; look = 4; const pile = things.all.find(q => q.id === 'fire'); for (const who of life.hands()) if (who.acts()?.name === 'warm' && Math.hypot(who.body.x - fire.pile[0], who.body.z - fire.pile[2]) < 1.38) return things.use(pile, { id: 'log' }, who); }
 point.add(() => life.around().map(q => ({ id: 'who:' + q.id, zh: '互動', word: true, box: q.box, use: () => { if (beside.who === q.id) beside.open(null); else if (life.pick(q.id)) { lifePage.update(); beside.open(q.id); } } })));
@@ -285,7 +288,7 @@ function step(dt) {
   clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); prompts.step(dt); moveButtons.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); sound.water(Math.max(taps.update(dt, player), baths.update(dt, player, rest, renderer.domElement.height))); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); prompts.step(dt); moveButtons.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || player.y < 1.9 && player.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: player.y > 1.9 ? Infinity : Math.hypot(player.x - 4.9, player.z - 1.5), sound: sound.set.on }); taps.update(dt, player); baths.update(dt, player, rest, renderer.domElement.height); sound.water(running(baths, taps)); doings.step(dt); sound.music.turn(dt, moving); sound.update(dt, { x: player.x, y: player.y, z: player.z, eye: camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   drawMap(player); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); talking.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.

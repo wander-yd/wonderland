@@ -84,7 +84,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
   }
   let leaving = []; const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
   const acts = {
-    motion: null, get name() { return now?.name ?? null; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
+    motion: null, get name() { return now?.name ?? null; }, get time() { return now?.t ?? 0; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
     // Whether anything is going on, also while the arms are still on their way back.
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
     play(name, o = {}) { letGo(); now = ACTS[name] ? { name, act: ACTS[name], t: 0, o, long: o.long ?? ACTS[name].long } : null; return !!now; },
