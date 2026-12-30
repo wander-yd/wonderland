@@ -274,6 +274,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
     update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
     if (api.guard?.apply(dt, s => !st.prone && !api.act?.link?.[s], !!seat, seat || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y))) api.act?.follow?.();
+    api.act?.fingers?.(dt);
   }
   const seen = { y: 0 };
   // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, then live, someone in front of a camera (src/live/; its body() leans the trunk before arms and legs are placed), and after it hold, a pose set by hand (src/pose/). Each is null or

@@ -13,11 +13,18 @@ export class Shapes {
   hung = [];                      // the vertices of lamps on a cord: { mat, from, to }
   marks = [];                     // which vertices belong to which lamp: { s, mat, from, to }
   parts = [];                     // which vertices one simple shape is made of, for what you bump into (src/bumps.js): lists of { mat, from, to }, with the line of src/layout.js when it is not there every day
+  moves = [];                     // what moves by itself: { id, hinge, parts: [{ mat, idx }] }. Its corners stay in the lists above and are lit with the rest; its triangles are drawn apart (src/moving.js)
   seed = 7;
   rnd() { return (this.seed = (this.seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
   group(mat) {
     return this.groups[mat] ??= { pos: [], nor: [], uv: [], col: [], mid: [], idx: [] };
+  }
+
+  // All that fn draws becomes one piece that can turn round hinge, shift, or be put away.
+  moving(id, hinge, fn) {
+    const was = new Map(Object.entries(this.groups).map(([n, g]) => [n, g.idx.length])), first = this.parts.length; fn(); this.parts.length = first;      // nothing to bump into
+    const parts = Object.entries(this.groups).map(([mat, g]) => ({ mat, idx: g.idx.splice(was.get(mat) ?? 0) })).filter(p => p.idx.length); this.moves.push({ id, hinge, parts });
   }
 
   // Four corners, counter-clockwise from outside. o.uv gives the corners their
