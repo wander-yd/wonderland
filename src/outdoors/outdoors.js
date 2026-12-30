@@ -67,9 +67,10 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
       const n = near(land.brook, x, z, 40), i = Math.min(land.brook.length - 1, n.i), [bx, bz] = land.brook[i], quick = land.speed(LEVELS, n.s);
       return [{ name: 'brook', at: [bx, GROUND_Y + along(LEVELS, n.s) + 0.1, bz], much: 0.55 + 0.3 * Math.min(1, quick - 0.35), long: 13, reach: 2.6 }, { name: 'fall', at: [FOOT[0], 1.2, FOOT[1]], much: 0.8, long: 13, reach: 4.5 }];
     },
-    step(dt) {
+    // glass: the mirror that is on, if any: what it shows is drawn as well.
+    step(dt, glass = null) {
       stepOutside(dt, sky, sky.shown.wind ?? 1); blow?.((sky.shown.wind ?? 1) * (0.55 + 0.9 * gust(lens.position.x, lens.position.z)));      // the same gust that bends the grass is heard
-      const here = [...people()]; splash.walk(here, water); touch(here); plants.step(lens, (x, y, z) => told?.(shape.snowy ? 'shed' : 'rustle', [x, y, z])); { const near = here.reduce((a, b) => Math.min(a, b.group.position.distanceTo(lens.position)), 9); wood.step(lens, near < 0.8 ? 0 : Math.min(2.8, near * 0.8)); } leaves.step(lens, here, (x, z) => land.trail(x, z, 2).d > 0.9 && !water.flow(x, z) && land.free(x, z) > 0.1);
+      const here = [...people()]; splash.walk(here, water); touch(here); plants.step(lens, (x, y, z) => told?.(shape.snowy ? 'shed' : 'rustle', [x, y, z]), glass); { const near = here.reduce((a, b) => Math.min(a, b.group.position.distanceTo(lens.position)), 9); wood.step(lens, near < 0.8 ? 0 : Math.min(2.8, near * 0.8), glass); } leaves.step(lens, here, (x, z) => land.trail(x, z, 2).d > 0.9 && !water.flow(x, z) && land.free(x, z) > 0.1);
       const y = ground.top(lens.position.x, lens.position.z) + 0.25; if (lens.position.y < y && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)) { lens.position.y = y; lens.updateMatrixWorld(); }
     } };
   all.dress(SEASON); return all;
