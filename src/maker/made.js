@@ -25,11 +25,14 @@ export const saved = shelf('saved', e => typeof e?.id === 'string' && typeof e.w
 export const origin = id => made.get(id)?.from ?? id;
 export const addSaved = (who, name, look, wears) => { const e = { id: newId('saved'), who, name, look, wears }; saved.put(e); return e; };
 
+// Clothes without the player's own pictures, which stay in this browser (src/wardrobe/own-prints.js). The colour under them stays.
+const unprinted = wears => { try { const w = JSON.parse(wears); for (const k in w.paint) if (/^print-/.test(w.paint[k])) for (const end of ['.print', '.ink', '.big', '.turn']) delete w.paint[k.split('.')[0] + end]; return JSON.stringify(w); } catch { return wears; } };
+
 // ---- as text
 const FRONT = 'WL1.', MOST = 8000;
 const to64 = s => { let b = ''; for (const c of new TextEncoder().encode(s)) b += String.fromCharCode(c); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const from64 = s => new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
-export const pack = ({ name, from, look, wears }) => FRONT + to64(JSON.stringify({ n: name, f: from, l: look, w: wears }));
+export const pack = ({ name, from, look, wears }) => FRONT + to64(JSON.stringify({ n: name, f: from, l: look, w: unprinted(wears) }));
 export function unpack(text) {
   // Mail and chats break long lines.
   const s = String(text ?? '').replace(/\s+/g, ''); if (!s.startsWith(FRONT) || s.length > MOST) return null;

@@ -12,8 +12,8 @@ const el = (tag, set = {}, ...kids) => { const e = Object.assign(document.create
 export function addSaves({ menu, maker, wardrobe, snaps, step, settled }) {
   const chosen = new Map(), who = () => maker.wearing(), list = () => saved.list().filter(s => s.who === who()); let says = null, adding = false, shown = ''; const lost = [];
   const plain = id => pictureOf(origin(id)), wears = id => note(wardrobe.wears(id));
-  // Clothes a player brought in may be missing here. If nothing else is left of them, they keep what they have on.
-  const clothes = s => { const w = recall(s.wears); return w && note(w) === '{}' && s.wears !== '{}' ? null : w; }, brought = s => /"mine-|^mine-/.test(s.wears ?? ''), missing = s => { try { const all = JSON.parse(s.wears), w = recall(s.wears) ?? {}; return Object.keys(all).some(k => /^mine-/.test(all[k]) && w[k] !== all[k]); } catch { return false; } };
+  // Clothes and pictures a player brought in may be missing here. If nothing else is left of them, they keep what they have on.
+  const clothes = s => { const w = recall(s.wears); return w && note(w) === '{}' && s.wears !== '{}' ? null : w; }, brought = s => /"(mine|print)-|^mine-/.test(s.wears ?? ''), missing = s => { try { const all = JSON.parse(s.wears), w = recall(s.wears) ?? {}; return Object.keys(all).some(k => /^mine-/.test(all[k]) && w[k] !== all[k]) || Object.keys(all.paint ?? {}).some(k => /^print-/.test(all.paint[k]) && w.paint?.[k] !== all.paint[k]); } catch { return false; } };
   // The same as what they are now. Clothes that are not in this closet any more are left as they were.
   const on = s => same(maker.sound(s.who, s.look), maker.look(s.who)) && (!clothes(s) || note(clothes(s)) === wears(s.who));
   // The one the rows below the cards are about: the last that was put on or saved, or else the one that looks like now.
@@ -26,14 +26,14 @@ export function addSaves({ menu, maker, wardrobe, snaps, step, settled }) {
   // At once, or when the last change shows.
   const photograph = s => { snaps.drop(s.id); if (maker.busy || wardrobe.busy || !snaps.take(s.id, maker.home(s.who))) settled(s.who); };
   function over() { const s = now(); lost.push({ s, picture: snaps.of(s.id), over: true }); saved.put({ ...s, ...keep() }); photograph(s); tell(); }
-  function wear(id) { const s = saved.get(id); if (!s) return; chosen.set(s.who, id); tell(missing(s) && '這個造型有些匯入的衣服不在這個瀏覽器裏，所以沒有穿上。'); step(s.who); return put(s.who, s.look, clothes(s)); }
+  function wear(id) { const s = saved.get(id); if (!s) return; chosen.set(s.who, id); tell(missing(s) && '這個造型有些匯入的衣服或圖案不在這個瀏覽器裏，所以沒有用上。'); step(s.who); return put(s.who, s.look, clothes(s)); }
   // Without a step of its own to undo: whoever calls this has made one.
   function put(id, look, what) { if (maker.canShape(id)) maker.set(id, look); return what && note(what) !== wears(id) ? wardrobe.dress(id, what) : null; }
   function remove() { const s = now(); lost.push({ s, picture: snaps.of(s.id) }); chosen.delete(s.who); saved.remove(s.id); snaps.drop(s.id); tell(); }
   function back() { const { s, picture } = lost.splice(lost.findLastIndex(l => l.s.who === who()), 1)[0]; saved.put(s); if (picture) snaps.put(s.id, picture); else snaps.drop(s.id); tell(); }
   async function copy() {
     const s = now(), text = pack({ name: s.name, from: origin(s.who), look: s.look, wears: s.wears }); shown = '';
-    try { await navigator.clipboard.writeText(text); tell(!on(s) ? '已複製「{name}」存好的樣子，後來的改動不在代碼裏。' : brought(s) ? '已複製「{name}」的代碼。匯入的衣服不在代碼裏，別人收到時會少了那幾件。' : '已複製「{name}」的代碼。貼到記事本或訊息裏，之後可以用代碼加回來。', { name: s.name }); } catch { shown = text; tell('這個瀏覽器不讓網頁自動複製，請把下面這串全部選取再複製：'); }
+    try { await navigator.clipboard.writeText(text); tell(!on(s) ? '已複製「{name}」存好的樣子，後來的改動不在代碼裏。' : brought(s) ? '已複製「{name}」的代碼。匯入的衣服和自己的圖案不在代碼裏，別人收到時會少了這些。' : '已複製「{name}」的代碼。貼到記事本或訊息裏，之後可以用代碼加回來。', { name: s.name }); } catch { shown = text; tell('這個瀏覽器不讓網頁自動複製，請把下面這串全部選取再複製：'); }
   }
   function read(text) {
     const c = unpack(text); if (!c) { tell('這串代碼打不開，請整串複製再貼一次'); return false; }

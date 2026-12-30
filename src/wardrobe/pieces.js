@@ -4,6 +4,7 @@
 import { OUTFITS } from './outfits.js';
 import { BODIES } from './bodies.js';
 import { sizesOf, held } from './resize.js';
+import { tidyPaint } from './dye.js';
 
 export const SLOTS = [['head', '頭飾'], ['neck', '頸飾'], ['outer', '外套'], ['top', '上衣'], ['bottom', '下身'], ['legs', '襪子'], ['legL', '左腿飾'], ['legR', '右腿飾'], ['shoes', '鞋子'], ['handL', '左手套'], ['handR', '右手套'], ['back', '翅膀']].map(([id, zh]) => ({ id, zh }));
 // The slots somebody can fill: who has wings already gets no second pair.
@@ -17,7 +18,7 @@ export const sizes = (slot, id) => sizesOf(OUTFITS[id], slot);
 export function tidy(choice) {
   const out = {}; for (const { id: s } of SLOTS) { const id = choice?.[s]; if (id && OUTFITS[id]?.slots?.[s]) out[s] = id; }
   for (const s in out) for (const t of OUTFITS[out[s]]?.also?.[s] ?? []) delete out[t];
-  const size = {}; for (const s of Object.keys(out)) { const all = sizes(s, out[s]); for (const { key } of all) { const v = held(all, key, choice.size?.[key]); if (v !== undefined) size[key] = v; } } if (Object.keys(size).length) out.size = size; return out;
+  const size = {}; for (const s of Object.keys(out)) { const all = sizes(s, out[s]); for (const { key } of all) { const v = held(all, key, choice.size?.[key]); if (v !== undefined) size[key] = v; } } const paint = tidyPaint(choice?.paint, Object.keys(out)); if (Object.keys(size).length) out.size = size; if (Object.keys(paint).length) out.paint = paint; return out;
 }
 // Clothes as they are kept between visits: the name of a whole outfit, or a choice of pieces as JSON. null: nothing that is in the closet.
 export const note = what => typeof what === 'string' ? what : JSON.stringify(what);
@@ -28,6 +29,6 @@ export const whole = () => Object.entries(OUTFITS).filter(([, o]) => !o.single).
 export const apart = id => tidy(Object.fromEntries(Object.keys(OUTFITS[id]?.slots ?? {}).map(s => [s, id])));
 // The choice after putting one more piece on (or taking it off: id null). A one-piece takes the place of what it covers, and gives way to it.
 export function change(choice, slot, id) {
-  const out = { ...tidy(typeof choice === 'string' ? apart(choice) : choice) }; const size = out.size; delete out.size; if (id !== out[slot] && size) for (const key in size) if (key.split('.')[0] === slot) delete size[key]; delete out[slot]; if (!id) return tidy({ ...out, size });
-  for (const s in out) if (OUTFITS[out[s]].also?.[s]?.includes(slot)) delete out[s]; out[slot] = id; return tidy({ ...out, size });
+  const out = { ...tidy(typeof choice === 'string' ? apart(choice) : choice) }; const { size, paint } = out; delete out.size; delete out.paint; if (id !== out[slot]) for (const own of [size, paint]) for (const key in own) if (key.split('.')[0] === slot) delete own[key]; delete out[slot]; if (!id) return tidy({ ...out, size, paint });
+  for (const s in out) if (OUTFITS[out[s]].also?.[s]?.includes(slot)) delete out[s]; out[slot] = id; return tidy({ ...out, size, paint });
 }

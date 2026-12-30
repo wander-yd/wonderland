@@ -9,13 +9,14 @@ import person from './person.js';
 import { renewer } from '../maker/renew.js';
 import { note, recall } from '../wardrobe/pieces.js';
 import { ready as brought } from '../wardrobe/brought.js';
+import { ready as prints } from '../wardrobe/own-prints.js';
 import { read, write } from '../kept.js';
 
 const PLAIN = OUTFITS[0].id;
 const worn = () => recall(read('lotus-wears')) ?? PLAIN, remember = wears => write('lotus-wears', note(wears));
 
 export const createHome = async env => {
-  await brought;                                                     // she may have gone to bed in imported clothes
+  await brought; await prints;                                       // she may have gone to bed in imported clothes, or with a picture of the player's on them
   return homeOf({
     ...person, placeIn: ({ lotus: p }) => p && { ...p, step: p.pose === 'kneel' ? -0.17 : p.step, by: p.step ?? 0.4 },      // by: how far in front of it somebody else has room
     light: { own: [1, 0.97, 0.95], sit: 0.8, stand: 1.15 }, ball: { r: 0.95, up: 0.75 }, lighter: ['hair', 'jacket', 'shoe', 'bow'], sees: room => room.id === 'lotus', own,

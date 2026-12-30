@@ -3,6 +3,8 @@
 // It also opens at the wardrobe in the dressing room upstairs.
 import { t } from '../words.js';
 import { SLOTS, slotsOf, pieces, sizes, change, tidy, whole, note, recall } from './pieces.js';
+import { addPaint } from './paint-page.js';
+import { ready as prints } from './own-prints.js';
 import { addBrought, ready as brought } from './brought.js';
 import { read as stored, write } from '../kept.js';
 import { EVERYBODY, pictureOf } from '../people/all.js';
@@ -24,7 +26,7 @@ const PLACE = /\.(up|side|front|turn|tilt|nod)$/, signed = v => (v > 0 ? '+' : '
 // chosen: () => whose clothes to show (null: nobody's), for a page that has its own row for that. frame: see src/maker/frame.js; it pulls at a piece you wear yourself.
 export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame, changing = () => {}, done = () => {} }) {
   const homes = new Map(), drafts = new Map(), late = new Map(); let shown = null, part = 'top', fine = false; const known = id => people.some(p => p[0] === id), now = () => { if (chosen) return chosen(); const id = shown ?? who?.(); return known(id) ? id : people[0][0]; };
-  const join = ([id, , ready, self]) => ready.then(async h => { homes.set(id, h); await brought; const v = self ? null : id === 'lumo' ? lumoKept() : kept(id); if (v && v !== own(id)) await h.wear(v); menu.refresh(); }).catch(e => console.warn(`${id} keeps their own clothes:`, e)), dressed = people.map(join);
+  const join = ([id, , ready, self]) => ready.then(async h => { homes.set(id, h); await brought; await prints; const v = self ? null : id === 'lumo' ? lumoKept() : kept(id); if (v && v !== own(id)) await h.wear(v); menu.refresh(); }).catch(e => console.warn(`${id} keeps their own clothes:`, e)), dressed = people.map(join);
   // wanted: what they are putting on right now. The last wish counts.
   const wanted = new Map(), wears = id => drafts.get(id) ?? wanted.get(id) ?? homes.get(id)?.wears ?? own(id);
   async function dress(id, what) {
@@ -80,6 +82,7 @@ export function addCloset({ menu, tab = 'clothes', who, chosen, people, frame, c
   menu.add({ tab: 'pieces', kind: 'switch', zh: '移動和旋轉這件', when: () => able().some(s => PLACE.test(s.key)), get: () => fine, set: v => { fine = v; } });
   [...kinds.values()].filter(r => PLACE.test(r[0])).forEach(row);
   menu.add({ tab: 'pieces', kind: 'button', zh: '這件的大小和位置回到原本', when: () => able().some(s => value(s) !== s.plain), run: () => set(Object.fromEntries(able().map(s => [s.key, undefined]))) });
+  addPaint({ menu, now, apart, choice, show: s => { part = s; frame?.off(); }, at, closet: () => homes.get(now())?.her?.closet, homes: () => homes, put, paint(values) { const id = now(), c = choice(), [k, more] = Object.keys(values); changing(id, !more && /\.(big|turn)$/.test(k) ? k : ''); drafts.set(id, tidy({ ...c, paint: { ...c.paint, ...values } })); follow(id); } });
   // dressed: everyone is here, in the clothes that were chosen last time.
   return { dressed, wears, put, get busy() { return wanted.size + drafts.size > 0; }, join, leave(id) { homes.delete(id); drafts.delete(id); }, dress(id, what) { drafts.delete(id); return dress(id, what); }, open() { menu.show(tab); menu.open(true); } };
 }
