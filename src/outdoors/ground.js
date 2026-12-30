@@ -127,7 +127,7 @@ function shaded(m, snow) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace; varying float vWest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz; vWest = day.w;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPlace; varying float vWest; uniform vec3 sun, lum; ${WIND} ${sunlit(true)} ${HAZY}
       vec3 some(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }`)
-      .replace('d.y * dayMorning + d.z * dayNoon', '(d.y * dayMorning + d.z * dayNoon) * sunlit(vPlace, 1.0) + vWest * vWest * 2.0 * hazeGlow * (1.0 - shadeOn)')
+      .replace('d.y * dayMorning + d.z * dayNoon', '(d.y * dayMorning + d.z * dayNoon) * sunlit(vPlace, 1.0) + vWest * vWest * 1.5 * hazeGlow * (1.0 - shadeOn)')
       .replace('#include <fog_fragment>', `${snow ? GRAINS : ''}\nfloat fogFactor = smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor.rgb = mix(gl_FragColor.rgb, hazy(fogColor), fogFactor);`);
   };
   const key = m.customProgramCacheKey?.bind(m); m.customProgramCacheKey = () => 'outdoor-shade' + snow + (key ? key() : ''); return m;
@@ -135,7 +135,7 @@ function shaded(m, snow) {
 // One grain of snow in each small square: a tiny mirror with its own tilt. It lights up while it happens to face half way between the eye and the light, softly, as one walks past. Only near by, where a grain is larger than a point of the screen.
 const GRAINS = `{ float far = distance(cameraPosition, vPlace); if (far < 11.0) { vec2 g = vPlace.xz * 9.0, i = floor(g); vec3 r = some(i); vec2 f = fract(g) - 0.5 - 0.7 * (r.xy - 0.5); float dotSize = 0.055 + 0.004 * far;
   if (r.z > 0.45 && dot(f, f) < dotSize * dotSize) { vec3 r2 = some(i + 71.7), tilt = normalize(vec3(r2.x - 0.5, 0.75, r2.y - 0.5)), v = normalize(cameraPosition - vPlace), l = shadeOn > 0.01 ? hazeAt : normalize(vec3(hazeWay.x, 0.35, hazeWay.y));
-    float shine = pow(max(dot(normalize(v + l), tilt), 0.0), 90.0) * smoothstep(dotSize, dotSize * 0.3, length(f)) * smoothstep(11.0, 6.0, far); gl_FragColor.rgb += shine * (sun * 0.9 * sunlit(vPlace, 1.0) + lum * 2.2 + hazeGlow * 2.0); } } }`;
+    float shine = pow(max(dot(normalize(v + l), tilt), 0.0), 90.0) * smoothstep(dotSize, dotSize * 0.3, length(f)) * smoothstep(11.0, 6.0, far); gl_FragColor.rgb += shine * (sun * 0.9 * sunlit(vPlace, 1.0) + lum * 2.2 + hazeGlow * 1.5); } } }`;
 
 // The light that lay on the old ground at any place: lamps behind windows, and the shadow of the house at dusk. Beyond it, the open sky.
 function oldLight(mesh) {

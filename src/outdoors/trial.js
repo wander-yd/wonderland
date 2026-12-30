@@ -61,7 +61,7 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
     detail(level) { const k = SHARE[level]; plants.detail(k); leaves.detail(k); fall.mist.visible = level === 'high'; },
     step(dt) {
       stepOutside(dt, sky, sky.shown.wind ?? 1); blow?.((sky.shown.wind ?? 1) * (0.55 + 0.9 * gust(lens.position.x, lens.position.z)));      // the same gust that bends the grass is heard
-      const here = [...people()]; splash.walk(here, water); touch(here); if (shade) { shade.step(here, here.map(b => b.group.position).sort((a, b) => a.distanceToSquared(lens.position) - b.distanceToSquared(lens.position))[0] ?? lens.position, daylight); shade.look(lens, forest.air, daylight, renderer.getDrawingBufferSize(size)); } plants.step(lens); wood.step(lens); leaves.step(lens, here, (x, z) => land.trail(x, z, 2).d > 0.9 && !water.flow(x, z) && land.free(x, z) > 0.1);
+      const here = [...people()]; splash.walk(here, water); touch(here); if (shade) { shade.step(here, here.map(b => b.group.position).sort((a, b) => a.distanceToSquared(lens.position) - b.distanceToSquared(lens.position))[0] ?? lens.position, daylight); shade.look(lens, forest.air, renderer.getDrawingBufferSize(size)); } plants.step(lens); wood.step(lens); leaves.step(lens, here, (x, z) => land.trail(x, z, 2).d > 0.9 && !water.flow(x, z) && land.free(x, z) > 0.1);
       const y = ground.top(lens.position.x, lens.position.z) + 0.25; if (lens.position.y < y && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)) { lens.position.y = y; lens.updateMatrixWorld(); }
     } };
   all.dress(wanted === 'autumn' ? 'autumn' : 'winter'); return all;

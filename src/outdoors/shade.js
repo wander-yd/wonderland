@@ -4,7 +4,7 @@
 //
 //   sunlit(fragment)      GLSL: float sunlit(vec3 p, float who), 0 in the shade to 1 in the sun. who: 0 leaves out the shade of people, so that nobody stands in their own. Needs WIND before it
 //   shadeParts            the uniforms for it          HAZY, hazeParts   GLSL: vec3 hazy(vec3 haze), the haze in this direction: warm towards the sun and towards the last light
-//   createShade(...)      { step(people, at, daylight), look(lens, air, daylight, size) }     at: whom the picture of the people lies around
+//   createShade(...)      { step(people, at, daylight), look(lens, air, size) }     at: whom the picture of the people lies around
 import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { SUNS } from '../sky/sun.js';
@@ -30,10 +30,10 @@ export const sunlit = fragment => `uniform sampler2D shadeOf, shadeWho; uniform 
     if (who > 0.5) { vec2 w = q - whoBox.xy; w = vec2(dot(w, whoBox.zw), dot(w, vec2(-whoBox.w, whoBox.z))) * ${(1 / AROUND).toFixed(5)} + 0.5; if (all(greaterThan(w, vec2(0.0))) && all(lessThan(w, vec2(1.0)))) { vec4 b = textureLod(shadeWho, w, 3.0); b = textureLod(shadeWho, w, 0.8 + 1.2 * clamp((b.g / max(b.r, 0.02) * ${UP.toFixed(1)} - (p.y - whoLow)) * 0.6, 0.0, 1.0)); s = max(s, b.r * smoothstep(0.0, 0.012, b.g / max(b.r, 0.02) - (p.y - whoLow) / ${UP.toFixed(1)})); } }
     return 1.0 - s * shadeOn; }`;
 
-// Where a pixel looks, from its place on the screen, so that no shader has to hand anything on.
-export const hazeParts = { lookOn: { value: new THREE.Vector3() }, lookX: { value: new THREE.Vector3() }, lookY: { value: new THREE.Vector3() }, hazeGlow: { value: new THREE.Vector3() }, hazeSun: { value: new THREE.Vector3() }, hazeAt: { value: new THREE.Vector3(0, 1, 0) }, hazeWay: v2() };
-export const HAZY = `uniform vec3 lookOn, lookX, lookY, hazeGlow, hazeSun, hazeAt; uniform vec2 hazeWay;
-  vec3 hazy(vec3 haze){ vec3 d = normalize(lookOn + lookX * gl_FragCoord.x + lookY * gl_FragCoord.y); return haze + hazeGlow * pow(max(dot(normalize(d.xz + 1e-4), hazeWay), 0.0), 4.0) + hazeSun * pow(max(dot(d, hazeAt), 0.0), 5.0); }`;
+// Where a pixel looks, from its place on the screen, so that no shader has to hand anything on. Towards the light the haze takes the colour the sky has just above the trees there (dome in src/forest.js), so that nothing far away is brighter than the sky behind it.
+export const hazeParts = { lookOn: { value: new THREE.Vector3() }, lookX: { value: new THREE.Vector3() }, lookY: { value: new THREE.Vector3() }, hazeLow: { value: new THREE.Vector3() }, hazeGlow: { value: new THREE.Vector3() }, hazeAt: { value: new THREE.Vector3(0, 1, 0) }, hazeWay: v2() };
+export const HAZY = `uniform vec3 lookOn, lookX, lookY, hazeLow, hazeGlow, hazeAt; uniform vec2 hazeWay;
+  vec3 hazy(vec3 haze){ vec3 d = normalize(lookOn + lookX * gl_FragCoord.x + lookY * gl_FragCoord.y); float w = max(dot(normalize(d.xz + 1e-4), hazeWay), 0.0), q = w * w; return mix(haze, hazeLow + hazeGlow * 0.4 * q * q * w * exp(-7.0 * max(d.y, 0.0)), 0.8 * q * w); }`;
 
 const quiet = (renderer, target, draw) => { const was = renderer.getRenderTarget(), colour = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), auto = renderer.autoClear; renderer.setRenderTarget(target); renderer.setClearColor(0, 0); renderer.autoClear = true; draw(); renderer.setRenderTarget(was); renderer.setClearColor(colour, alpha); renderer.autoClear = auto; };
 // The light between the leaves. Each gap is a pinhole, so what it throws on the ground is a round picture of the sun, drawn out along its way; they come in groups (what people found calmest is uneven, in clusters).
@@ -91,10 +91,10 @@ export function createShade({ renderer, trees, box }) {
       if (stand(people)) quiet(renderer, who, () => renderer.render(them, lens));
     },
     // The haze takes the colour of the sky behind it. air: the colours of the sky (src/forest.js)
-    look(lens, air, daylight, size) {
+    look(lens, air, size) {
       const H = hazeParts, t = Math.tan(lens.fov * Math.PI / 360) / lens.zoom, x = p.setFromMatrixColumn(lens.matrixWorld, 0).multiplyScalar(2 * t * lens.aspect / size.x), y = q.setFromMatrixColumn(lens.matrixWorld, 1).multiplyScalar(2 * t / size.y);
       H.lookX.value.copy(x); H.lookY.value.copy(y); H.lookOn.value.setFromMatrixColumn(lens.matrixWorld, 2).negate().addScaledVector(x, -size.x / 2).addScaledVector(y, -size.y / 2);
-      H.hazeGlow.value.copy(air.glow.value).multiplyScalar(0.75); H.hazeWay.value.copy(air.way.value); H.hazeSun.value.copy(daylight.morning.value).add(daylight.noon.value).multiplyScalar(0.14); H.hazeAt.value.copy(air.at.value).normalize();
+      H.hazeLow.value.lerpVectors(air.low.value, air.mid.value, 0.3); H.hazeGlow.value.copy(air.glow.value); H.hazeWay.value.copy(air.way.value).normalize(); H.hazeAt.value.copy(air.at.value).normalize();
     },
   };
 }
