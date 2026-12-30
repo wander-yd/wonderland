@@ -24,7 +24,8 @@ import { fits, skull, withoutHead } from './inside.js';
 import { createStage } from './stage.js';
 import { createInput } from './input.js';
 import { keyOf, labelKeys } from './keys.js';
-import { createMap } from './map.js';
+import { createMap, AREA, FINE } from './map.js';
+import { createAbove } from './above.js';
 import { createNames } from './names.js';
 import { createSpot } from './spot.js';
 import { createRest } from './rest.js';
@@ -135,7 +136,7 @@ camera.yaw = player.facing + Math.PI;
 camera.y = player.y;
 const rest = createRest(world, player, camera, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.01 : 0.9);
 const still = location.search.includes('still'); createSpot({ player, camera, rest, map: $('map'), still, away: () => !!cast?.now?.bodiless });
-const input = createInput(view, camera, $('stick')), drawMap = createMap($('map'), { label: $('whois'), people: () => alive && names.plan.now !== 'nobody' ? life.everyone() : [], named: () => names.plan.now === 'names' });
+const input = createInput(view, camera, $('stick')), above = createAbove(() => [drawn.group, ...festive.shown, ...Object.values(kitchen.meshes), ...rooms.map(r => r.room.group)], AREA, FINE), drawMap = createMap($('map'), { above, label: $('whois'), people: () => alive && names.plan.now !== 'nobody' ? life.everyone() : [], named: () => names.plan.now === 'names' });
 // Names over the heads, and who is on the plan. N goes through the choices for the heads.
 const names = createNames({ box: $('names'), view, lens, world, player, people: () => life.everyone(), head: (id, v) => cast.list().find(p => p.id === id)?.body?.visible && beside.who !== id ? life.head(id, v) : null, off: () => photo.on || !!posing?.on || !!stage?.focus, over: () => observe?.on ? observe.from : null });
 
