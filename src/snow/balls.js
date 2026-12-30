@@ -14,7 +14,7 @@ import { readData, write } from '../kept.js';
 import { clamp, turn } from '../maths.js';
 
 // 可以改：SMALL 是剛捏好的雪球多大（半徑，公尺），FIRM 是放到地上時再拍一層雪之後多大。GROWS 是每滾一公尺半徑長多少。BIG 是最大能滾到多大。LIFT 是最大能抱起多大的。TOSS 是多小才丟得出去。
-export const SMALL = 0.085, FIRM = 0.15, GROWS = 0.03, BIG = 0.56, LIFT = 0.36, TOSS = 0.16;
+export const SMALL = 0.072, FIRM = 0.15, GROWS = 0.03, BIG = 0.56, LIFT = 0.36, TOSS = 0.16;
 // 可以改：最多有幾個雪球、幾個雪人。超過時，最小的那個小雪球會不見。SPEED 是丟雪球每秒飛幾公尺。
 export const MOST = 24, SPEED = 10;
 // 雪人的裝扮，一樣一樣加上去的順序。
@@ -82,7 +82,7 @@ export function createBalls({ world, told = () => {}, store }) {
     },
     // From a hand towards a point, in the arc that gets it there.
     toss(from, to) {
-      const b = held, d = to.map((v, i) => v - from[i]), t = clamp(Math.hypot(...d) / SPEED, 0.12, 2.2); held = null; Object.assign(b, { x: from[0], y: from[1], z: from[2], v: [d[0] / t, d[1] / t + PULL * t / 2, d[2] / t], left: 6 }); flying.push(b);
+      const b = held, d = to.map((v, i) => v - from[i]), t = clamp(Math.hypot(...d) / SPEED, 0.12, 2.2); held = null; Object.assign(b, { x: from[0], y: from[1], z: from[2], v: [d[0] / t, d[1] / t + PULL * t / 2, d[2] / t], left: 6 }); flying.push(b); save();
     },
     step(dt) {
       for (const b of [...flying]) {

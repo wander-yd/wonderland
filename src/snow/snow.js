@@ -49,38 +49,40 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
   const carried = r => { const b = body(), big = smooth(r, 0.1, 0.24); return [0, b.high - (0.30 - 0.06 * big) * b.size + r * 0.12 * big + (own() ? 0.16 * (1 - big) - 0.34 * big : 0), b.deep + r * (1.02 + 0.02 * big) + 0.14 * b.size * (1 - big)]; };
   // Where the two hands lie on a ball: directions from its middle, in your own frame, and which way the fingers point.
   const HOW = {
-    small: { at: [0.62, -0.78, -0.12], along: [-0.15, 0.25, 1] }, big: { at: [0.68, -0.28, -0.67], along: [-0.55, -0.50, 0.7] }, low: { at: [0.84, 0.10, -0.54], along: [-0.2, -0.35, 0.9] },
+    small: { at: [0.62, -0.78, -0.12], along: [-0.15, 0.25, 1] }, big: { at: [0.70, -0.42, -0.58], along: [-0.55, -0.30, 0.8] }, low: { at: [0.84, 0.10, -0.54], along: [-0.2, -0.35, 0.9] },
     push: { at: [0.48, 0.70, -0.62], along: [-0.10, 0.65, 0.7] }, heavy: { at: [0.40, 0.56, -0.73], along: [-0.05, 0.8, 0.6] }, press: { at: [0.62, 0.72, -0.30], along: [-0.35, 0.1, 0.9] },
+    cup: { L: { at: [0.42, -0.86, -0.20], along: [-0.55, 0.0, 0.8] }, R: { at: [0.35, 0.88, -0.25], along: [-0.55, 0.1, 0.8] } },          // one hand below, the other on top
   };
-  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), blend = (a, b, k) => ({ at: mix(a.at, b.at, k), along: mix(a.along, b.along, k) });
+  const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), blend = (a, b, k) => a.L || b.L ? { L: blend(a.L ?? a, b.L ?? b, k), R: blend(a.R ?? a, b.R ?? b, k) } : { at: mix(a.at, b.at, k), along: mix(a.along, b.along, k) };
   const n = V(), l = V(), spin = (v, [x, y, z]) => { const s = Math.sin(player.facing), c = Math.cos(player.facing); return v.set(x * c + z * s, y, z * c - x * s); };
   function hand(b, how, side, size, off = 0) {
-    const j = side === 'L' ? 1 : -1; spin(n, [how.at[0] * j, how.at[1], how.at[2]]).normalize(); spin(l, [how.along[0] * j, how.along[1], how.along[2]]); l.addScaledVector(n, -l.dot(n)).normalize();
+    how = how[side] ?? how; const j = side === 'L' ? 1 : -1; spin(n, [how.at[0] * j, how.at[1], how.at[2]]).normalize(); spin(l, [how.along[0] * j, how.along[1], how.along[2]]); l.addScaledVector(n, -l.dot(n)).normalize();
     return { on: 'world', to: V(b.x, b.y, b.z).addScaledVector(n, b.r + 0.024 * size + off).addScaledVector(l, -0.075 * size), elbow: [0.75, -0.62, -0.25], twist: 0, wrist: [0, 0, 0], face: n.clone().negate().toArray(), along: l.toArray(), grip: 0.10 + 0.25 * smooth(-b.r, -0.2, -0.08) };
   }
   // Both hands on the ball, and the back bent as far as the hands have to go down.
   // What the shoulders lack to the ball is added to the bend little by little, so that every figure gets there.
   let more = 0, tick = 0, saved = 0; const wide = V(), upper = V();
-  function link(b, how, { only = null, off = 0, back = 0 } = {}) {
-    const m = me(), a = m && actsOf(m); if (!a) return; const { size, high, arm } = body(), L = hand(b, how, 'L', size, off), R = hand(b, how, 'R', size, off), low = high - ((L.to.y + R.to.y) / 2 - foot()), first = clamp((low - arm * 0.62) * 58 / m.size, 0, BEND);
-    if (!only) { const far = ['L', 'R'].reduce((sum, s) => sum + m.rig.bones['upperArm' + s].getWorldPosition(upper).distanceTo(wide.copy((s === 'L' ? L : R).to)), 0) / 2 / arm; more = clamp(more + (far - 0.95) * 360 * tick, -first, BEND - first); } const bend = Math.max(first + more, 0) - back * (1 - smooth(first + more, 0, 14));
+  function link(b, how, { only = null, off = 0, back = 0, most = BEND } = {}) {
+    const m = me(), a = m && actsOf(m); if (!a) return; const { size, high, arm } = body(), L = hand(b, how, 'L', size, off), R = hand(b, how, 'R', size, off), low = high - ((L.to.y + R.to.y) / 2 - foot()), first = clamp((low - arm * 0.62) * 58 / m.size, 0, most);
+    if (!only) { const far = ['L', 'R'].reduce((sum, s) => sum + m.rig.bones['upperArm' + s].getWorldPosition(upper).distanceTo(wide.copy((s === 'L' ? L : R).to)), 0) / 2 / arm; more = clamp(more + (far - 0.95) * 360 * tick, -first, most - first); } const bend = Math.max(first + more, 0) - back * (1 - smooth(first + more, 0, 14));
     linked = a; a.link = { ...(only !== 'R' && { L }), ...(only !== 'L' && { R }), chest: [bend, 0, 0], head: [clamp((high + 0.18 - (b.y - foot())) * 20 - bend * 0.25, -10, 26), 0, 0] };
   }
   function unlink() { more = 0; if (linked) linked.link = null; linked = null; }
   const crouch = on => { player.moves.low = on ? 1 : 0; if (player.flight) { down = false; return; } if (on && player.moves.stance === 'stand') down = player.moves.take('crouch'); else if (!on && down) { if (player.moves.stance === 'crouch') player.moves.take('stand'); down = false; } };
-  const begin = (kind, o = {}) => { now = { kind, t: 0, ...o }; }, rest0 = () => { now = null; unlink(); crouch(false); };
+  const begin = (kind, o = {}) => { now = { kind, t: 0, who: me(), ...o }; }, rest0 = () => { now = null; unlink(); crouch(false); };
   const put = (b, p) => { [b.x, b.y, b.z] = p; };
   const carries = () => balls.held && now && now.kind !== 'toss';
 
   // A free spot on the snow in front of you for a ball of this size, or null.
   function spot(r) { const far = body().deep + 0.16 + r; for (const a of [0, 0.4, -0.4, 0.8, -0.8]) for (const d of [far, far + 0.25]) { const [x, , z] = out(Math.sin(a) * d, 0, Math.cos(a) * d); if (balls.free(x, z, r, balls.held, 'you')) return [x, z]; } return null; }
-  const flat = b => Math.hypot(b.x - player.x, b.z - player.z), here = () => onSnow(player.x, player.z) && Math.abs(player.y - GROUND_Y) < 0.4 || !!player.flight && onSnow(player.x, player.z);
+  const flat = b => Math.hypot(b.x - player.x, b.z - player.z), above = () => onSnow(player.x, player.z), here = () => above() && Math.abs((player.flight ? player.flight.alt : player.y) - GROUND_Y) < (player.flight ? 1.1 : 0.4);
   const idle = () => free() && !rest.seat && !player.moves.air && player.moves.stance !== 'prone';
   // Lets go of everything at once: somebody takes your hand, you sit down, or you become somebody else.
-  function leave() { const b = balls.held; if (b) { const p = here() && spot(b.r); if (p) balls.down(...p); else { balls.gone(b); puff.burst([b.x, b.y, b.z], b.r); heard('splat', [b.x, b.y, b.z]); balls.save(); } } if (now?.kind === 'push') { trail.end(now.b); balls.release(now.b); } rest0(); }
+  // The ball goes down in front of you, or where it was last, or where it was taken up. Only one that fits nowhere bursts.
+  function leave(gone = now?.who !== me()) { const b = balls.held; if (b) { const p = [!gone && here() && spot(b.r), [b.x, b.z], b.home].find(p => p && balls.free(...p, Math.max(b.r, FIRM), b)); if (p) balls.down(...p); else { balls.gone(b); puff.burst([b.x, b.y, b.z], b.r); heard('splat', [b.x, b.y, b.z]); balls.save(); } } if (now?.kind === 'push') { trail.end(now.b); balls.release(now.b); } rest0(); }
 
   const DO = {
-    make() { const [x, y, z] = out(0, 0, 0.20 + body().deep); begin('make', { at: [x, snowTop(x, z) + 0.13, z], from: null }); crouch(true); heard('crunch', [x, y, z]); },
+    make() { const [x, y, z] = out(0, 0, 0.24 + body().deep); begin('make', { at: [x, snowTop(x, z) + 0.07, z], from: null }); crouch(true); heard('crunch', [x, y, z]); },
     lift(b) { trail.end(b); begin('lift', { b, from: [b.x, b.y, b.z] }); balls.lift(b); crouch(true); face(b); },
     down() { const b = balls.held, r = Math.max(b.r, FIRM), p = spot(r); if (!p) return; begin('down', { b, r0: b.r, r, from: into([b.x, b.y, b.z]), to: [p[0], lies(...p, r), p[1]] }); crouch(true); if (b.r <= TOSS) once('roll', '走向雪球就能推着它滾，越滾越大', '走向雪球就能推着它滾，越滾越大'); else once('stack', '抱起另一個雪球，就能疊上去做雪人', '抱起另一個雪球，就能疊上去做雪人'); },
     stack(on) { const b = balls.held, top = on.man ? on.man.balls.at(-1) : on; if (!balls.canStack(b, on)) { const s = b.r > top.r ? '上面的雪球要比下面的小' : '這個太小了，放在地上滾大一點再疊'; return tip(s, s); } begin('stack', { b, on, from: into([b.x, b.y, b.z]), to: [top.x, top.y + (top.r + b.r) * 0.82, top.z] }); face(top); },
@@ -93,9 +95,9 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
   function step(dt, go = { x: 0, z: 0 }) {
     const was = last; tick = dt; last = { x: player.x, z: player.z }; balls.step(dt); puff.step(dt);
     if (aim) { player.facing += turn(Math.atan2(aim.x - player.x, aim.z - player.z) - player.facing) * (1 - Math.exp(-dt * 12)); if ((aim.t -= dt) < 0) aim = null; }
-    if (now && !(free() && !rest.seat && player.moves.stance !== 'prone') || now && linked && linked.motion !== me()) return leave();
+    if (now && !(free() && !rest.seat && player.moves.stance !== 'prone') || now && now.who !== me()) return leave();
     // Whoever ends up against a ball is moved off it, never shut in.
-    if (!now && player.solid(player.x, player.z, player.y)) { const b = balls.list.find(b => b.r >= 0.15 && (!b.man || b === b.man.balls[0]) && flat(b) < b.r + 0.4); if (b) { const d = flat(b) || 1, v = 1.2 * dt / d; player.x += (player.x - b.x) * v; player.z += (player.z - b.z) * v; } }
+    if (!now && player.solid(player.x, player.z, player.y)) { const b = balls.list.find(b => b.r >= 0.15 && (!b.man || b === b.man.balls[0]) && flat(b) < b.r + 0.4); if (b) { const d = flat(b) || 1, v = 1.2 * dt / d, x = player.x + (player.x - b.x) * v, z = player.z + (player.z - b.z) * v; if (!world.solids.some(o => o.kind !== 'snow' && x > o.x0 - 0.15 && x < o.x1 + 0.15 && z > o.z0 - 0.15 && z < o.z1 + 0.15 && o.y1 > player.y + 0.3 && o.y0 < player.y + 1.5)) { player.x = x; player.z = z; } } }
     if (!now) { const wants = Math.hypot(go.x, go.z); if (wants > 0.3 && idle() && here()) start(go); if (!now) return; }
     now.t += dt; STEP[now.kind](now, dt, go, was);
   }
@@ -107,19 +109,19 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
   const b0 = on => (on.man?.balls[0] ?? on).r;
   const STEP = {
     make(q) {
-      const { t } = q, r0 = SMALL * (0.45 + 0.55 * glide(t, GRIP, 0.95)); if (!balls.held && t >= GRIP) { const b = balls.make(...q.at); if (!b) return rest0(); q.b = b; q.from = into(q.at); heard('pat', q.at); } const b = q.b;
+      const { t } = q, r0 = SMALL * (0.45 + 0.55 * glide(t, GRIP, 0.95)); if (!balls.held && t >= GRIP) { const b = balls.make(...q.at); if (!b) return rest0(); q.b = b; q.from = into(q.at); heard('pat', q.at); puff.burst(q.at, 0.03); } const b = q.b;
       if (!b) { link({ x: q.at[0], y: q.at[1], z: q.at[2], r: 0.05 }, HOW.press, { off: 0.03 }); return; }
-      if (t > 0.72) crouch(false); b.r = r0; put(b, out(...mix(q.from, carried(SMALL), glide(t, 0.62, 1.15)))); const pat = t > 0.6 ? 0.016 * Math.max(0, Math.sin((t - 0.6) * 22)) : 0; if (t > 0.78 && !q.pat) { q.pat = true; heard('pat', [b.x, b.y, b.z]); }
-      link(b, blend(HOW.press, HOW.small, glide(t, 0.5, 0.9)), { off: pat }); if (t >= LONG.make) { b.r = SMALL; begin('hold', { b }); once('toss', '點畫面丟出去，按 F 放在雪地上', '點畫面丟出去，按右下角放在雪地上'); }
+      if (t > 0.66) crouch(false); b.r = r0; put(b, out(...mix(q.from, carried(SMALL), glide(t, 0.50, 1.05)))); const pat = t > 0.6 ? 0.016 * Math.max(0, Math.sin((t - 0.6) * 22)) : 0; if (t > 0.78 && !q.pat) { q.pat = true; heard('pat', [b.x, b.y, b.z]); }
+      link(b, blend(blend(HOW.press, HOW.cup, glide(t, 0.46, 0.62)), HOW.small, glide(t, 1.05, 1.2)), { off: pat }); if (t >= LONG.make) { b.r = SMALL; begin('hold', { b }); once('toss', '點畫面丟出去，按 F 放在雪地上', '點畫面丟出去，按右下角放在雪地上'); }
     },
     lift(q, dt) {
       const { b } = q; if (!closer(q.from, b.r + body().deep + 0.22, dt) && q.t > GRIP - 0.1 && (q.wait = (q.wait ?? 0) + dt) < 0.8) q.t = GRIP - 0.1; const { t } = q; if (t > GRIP + 0.1) crouch(false); const k = glide(t, GRIP, LONG.lift), low = into(q.from), to = carried(b.r); if (k === 0) put(b, q.from); else put(b, out(...mix(low, to, k))); const big = smooth(b.r, 0.1, 0.2);
       link(b, blend(HOW.small, blend(HOW.low, HOW.big, k), big), { off: 0.03 * (1 - glide(t, 0.1, GRIP)) }); if (t >= LONG.lift) begin('hold', { b });
     },
     hold(q, dt, go, was) {
-      const { b } = q; if (!balls.held) return rest0(); const [x, y, z] = carried(b.r); put(b, out(x, y, z)); link(b, blend(HOW.small, HOW.big, smooth(b.r, 0.1, 0.2)), { back: 7 * smooth(b.r, 0.15, 0.3) });
-      // A big one goes through no door.
-      if (b.r > 0.2 && !here() && onSnow(was.x, was.z)) { Object.assign(player, { ...was, vx: 0, vz: 0, speed: 0 }); last = was; if (!q.told) { q.told = true; tip('太大了，帶不進屋裏', '太大了，帶不進屋裏'); } }
+      const { b } = q; if (!balls.held) return rest0(); const [x, y, z] = carried(b.r); put(b, out(x, y, z)); link(b, blend(HOW.small, HOW.big, smooth(b.r, 0.1, 0.2)), { back: 7 * smooth(b.r, 0.15, 0.3), most: 9 });
+      // A big one goes through no door. Who is taken inside all at once leaves it behind.
+      if (b.r > 0.2 && !above() && onSnow(was.x, was.z)) { if (Math.hypot(player.x - was.x, player.z - was.z) > 1) return leave(true); Object.assign(player, { ...was, vx: 0, vz: 0, speed: 0 }); last = was; if (!q.told) { q.told = true; tip('太大了，帶不進屋裏', '太大了，帶不進屋裏'); } }
     },
     down(q) {
       const { b, t } = q, k = glide(t, 0.05, 0.55), a = out(...mix(q.from, into(q.to), k)); b.r = q.r0 + (q.r - q.r0) * k; put(b, k >= 1 ? q.to : a); link(b, blend(blend(HOW.small, HOW.big, smooth(b.r, 0.1, 0.2)), HOW.press, k * 0.7), { off: 0.05 * glide(t, 0.58, LONG.down) });
@@ -160,11 +162,11 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
     if (!idle() || now && now.kind !== 'hold') return []; const b = balls.held, item = (id, zh, icon, at, use) => ({ id, zh, icon, at, use }), ahead = d => out(0, 0.5, d), can = [];
     if (b) {
       for (const on of balls.list) if (on !== b && (!on.man || on === on.man.balls[0]) && flat(on) < on.r + b.r + NEAR && (on.man?.balls.length ?? 1) < 3) can.push(item('stack' + on.id, '疊上去', 'snow', [on.x, on.y, on.z], () => DO.stack(on)));
-      if (here()) { if (spot(Math.max(b.r, FIRM))) can.push(item('down', '放在雪地上', 'snow', ahead(1.6), DO.down)); } else can.push(item('drop', '丟掉雪球', 'snow', ahead(2.3), DO.drop)); return can;
+      if (above()) { if (here()) can.push(item('down', '放在雪地上', 'snow', ahead(1.6), () => spot(Math.max(b.r, FIRM)) ? DO.down() : tip('這裏放不下，換個空一點的地方', '這裏放不下，換個空一點的地方'))); } else can.push(item('drop', '丟掉雪球', 'snow', ahead(2.3), DO.drop)); return can;
     }
     if (!here()) return [];
     for (const q of balls.list) if (!q.man && !balls.flying.includes(q) && balls.canLift(q) && flat(q) < q.r + NEAR) can.push(item('lift' + q.id, '抱起雪球', 'snow', [q.x, q.y, q.z], () => DO.lift(q)));
-    for (const m of balls.men) { const [q] = m.balls; if (flat(q) < q.r + NEAR) can.push(m.worn < DRESS.length ? { ...item('man' + m.id, DRESS[m.worn], 'snow', [q.x, q.y, q.z], () => { balls.dress(m, Math.atan2(player.x - q.x, player.z - q.z)); dressed = ms(); }), man: m } : ms() < dressed + 3000 ? { ...item('man' + m.id, '', 'snow', [q.x, q.y, q.z], () => {}) } : item('man' + m.id, ms() < sure ? '再按一次，拆掉雪人' : '拆掉雪人', 'snow', [q.x, q.y, q.z], () => { if (ms() > sure) sure = ms() + 4000; else if (ms() > sure - 3400) { sure = 0; balls.fell(m); } })); }
+    for (const m of balls.men) { const [q] = m.balls; if (flat(q) < q.r + NEAR && (m.worn < DRESS.length || ms() > dressed + 3000)) can.push(m.worn < DRESS.length ? { ...item('man' + m.id, DRESS[m.worn], 'snow', [q.x, q.y, q.z], () => { balls.dress(m, Math.atan2(player.x - q.x, player.z - q.z)); dressed = ms(); }), man: m } : item('man' + m.id, ms() < sure ? '再按一次，拆掉雪人' : '拆掉雪人', 'snow', [q.x, q.y, q.z], () => { if (ms() > sure) sure = ms() + 4000; else if (ms() > sure - 3400) { sure = 0; balls.fell(m); } })); }
     if (balls.room()) can.push(item('make', '捏雪球', 'snow', ahead(2.3), DO.make)); return can;
   }
   return {

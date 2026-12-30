@@ -19,5 +19,11 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   }
   for (const zh of ['裝上眼睛和嘴巴', '插上胡蘿蔔鼻子', '按上鈕扣', '插上樹枝手', '圍上圍巾']) { await use(zh); await run(0.3); if (zh[0] === '插') await shot('dress' + zh.length); await run(1); }
   await stand(x + 2.4, z + 0.7, x, z, 0); await run(0.4); await get(() => { wonderland.camera.yaw = wonderland.player.facing + Math.PI; }); await run(0.1); await shot('snowman'); await open(); assert.deepEqual(await get(() => [wonderland.snow.balls.men.length, wonderland.snow.balls.men[0]?.worn]), [1, 5], 'it is gone after a reload');
+  
+  // A big ball is never lost and never comes inside: taken into the house, or somebody else played, it stays on the snow.
+  for (const [what, go] of [['taken inside', () => { Object.assign(wonderland.player, { x: 10.7, y: 0, z: 10.2 }); }], ['somebody else', () => wonderland.cast.play(wonderland.cast.who === 'daisy' ? 'lotus' : 'daisy')]]) {
+    await get(who => wonderland.cast.play(who), who); await get(() => { const { snow } = wonderland, b = snow.balls.make(14, 0, 20); b.r = 0.32; snow.balls.down(14, 20); }); await stand(14, 18.9, 14, 20); await use('抱起雪球'); await run(1.6); assert.equal(await get(() => wonderland.snow.doing), 'hold');
+    await get(go); await run(0.3); assert.deepEqual(await get(() => { const { snow } = wonderland, b = snow.balls.list.find(b => !b.man), r = [snow.doing, !!b && b.z > 17]; if (b) snow.balls.gone(b); return r; }), [null, true], what);
+  }
   assert.deepEqual(bad, []); console.log(`snow, ${who}: made, thrown, rolled, stacked, dressed, and there again`); await b.close(); s.close();
 })().catch(e => { console.error(e); process.exit(1); });
