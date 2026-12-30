@@ -14,6 +14,8 @@ import { thin } from '../detail.js';
 import { dressLumo } from '../wardrobe/lumo.js';
 import { createFinish } from '../finish/finish.js';
 import { createFur } from './fur.js';
+import { createCoat } from './coat.js';
+import { createHide } from './hide.js';
 import { soakOf } from './soak.js';
 
 const LONG = 0.68 / 0.585;                         // 68 cm from nose to tail, from the 58.5 cm he was modeled at
@@ -23,8 +25,8 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   const base = new URL('./', import.meta.url).href;
   const lumo = await buildLumo(await readModel(base + 'lumo.json'), base), g = lumo.group, light = new THREE.Color(), sum = new THREE.Color(), felt = createFelt(), PINK = new THREE.Color(1, 0.91, 0.91), way = new THREE.Vector3(), eye = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 0.5);
   g.scale.setScalar(LONG); g.visible = false; scene.add(g); let wait = 0, first = true;
-  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo, 'own', finish.wets), fur = createFur(lumo, finish.wets), soak = soakOf(lumo, finish.soaked); lumo.tufts.grow(finish.wets.soaked);
-  await turn();
+  const finish = createFinish(lumo, 'lumo'), closet = dressLumo(lumo, 'own', finish.wets), fur = createFur(lumo, finish.wets), coat = createCoat(lumo), soak = soakOf(lumo, finish.soaked); lumo.tufts.grow(finish.wets.soaked);
+  await turn(); const hide = createHide(lumo); await turn();
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.35 : 1, mind = createMind(world, { calm, also }), move = createMove(lumo, calm), your = {}, cam = { at: [0, 0, 0], way: [0, 0, 0], own: false };
   move.settle(mind.me); await turn();
 
@@ -51,7 +53,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   function update(dt, player, camera, seated) {
     lens.updateMatrixWorld(); lens.getWorldDirection(way);
     Object.assign(your, { x: player.x, y: player.y, z: player.z, facing: player.facing, speed: seated ? 0 : player.speed, seated }); cam.at[0] = lens.position.x; cam.at[1] = lens.position.y; cam.at[2] = lens.position.z; cam.way[0] = way.x; cam.way[1] = way.y; cam.way[2] = way.z; cam.own = camera.dist < 0.75;
-    const me = move.hold ? mind.me : mind.update(dt, your, cam); move.update(dt, me); lumo.gills.heavy = soak.heavy; lumo.gills.update(dt, calm);      // posed by hand, he waits where he is
+    const me = move.hold ? mind.me : mind.update(dt, your, cam); move.update(dt, me); lumo.gills.heavy = soak.heavy; lumo.gills.update(dt, calm * (1 - 0.55 * (me.joy ?? 0)), mind.petted?.hand); coat.step(dt);      // posed by hand, he waits where he is
     ball.center.set(me.x, me.y, me.z); eye.copy(lens.position);
     view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
     g.visible = eye.distanceTo(ball.center) > 0.45 && (view.intersectsSphere(ball) || glass.sees(ball));
@@ -67,7 +69,7 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     { const by = (y - own.y) * (1 - Math.exp(-dt * (walks ? 16 : 7))), top = (shift.t -= dt) > 0 ? 2.4 * dt : Infinity; own.y = far ? y : own.y + Math.max(-top, Math.min(top, by)); } own.x = player.x; own.z = player.z; own.facing = player.facing; begun = true;
     const e = 1 - Math.exp(-dt * 8); own.vx = s ? 0 : player.vx; own.vz = s ? 0 : player.vz; own.vy += ((far || !dt ? 0 : (own.y - was) / dt) - own.vy) * e; own.turn += ((far || !dt ? 0 : Math.max(-2.6, Math.min(2.6, turned / dt))) - own.turn) * e; own.speed = s ? 0 : player.speed;
     own.pose = k > 0.35 ? (s.pose === 'lie' ? 'curl' : 'sit') : walks ? (f.lying ? 'lie' : 'walk') : own.speed > 0.4 ? 'glide' : 'hover'; own.slope = walks ? f.slope : 0; own.lead = s || f.land ? 0 : f.rise; own.asleep = s?.pose === 'lie' && rest.share === 1; own.eyes += ((own.asleep ? 0 : 1) - own.eyes) * (1 - Math.exp(-dt * 2.2));
-    own.x += shift.x; own.z += shift.z; move.update(dt, own); own.x = player.x; own.z = player.z; lumo.gills.heavy = soak.heavy; lumo.gills.update(dt, calm); g.visible = seen; if (seen) { const far = lens.getWorldPosition(eye).distanceTo(g.position); draw(inked > 0, fluff(far)); feel(dt, own.x, own.y + 0.05, own.z); }
+    own.x += shift.x; own.z += shift.z; move.update(dt, own); own.x = player.x; own.z = player.z; lumo.gills.heavy = soak.heavy; lumo.gills.update(dt, calm); coat.step(dt); g.visible = seen; if (seen) { const far = lens.getWorldPosition(eye).distanceTo(g.position); draw(inked > 0, fluff(far)); feel(dt, own.x, own.y + 0.05, own.z); }
   }
   // You become him, or he goes back to doing as he likes, from where you left him if that is somewhere he goes.
   // stay: you leave him where he is, and life.js shows him the way if he does not fly there by himself.
@@ -78,5 +80,5 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
     move.settle(me);
   }
   const spot = () => ({ x: mind.me.x, y: 0, z: mind.me.z, facing: mind.me.facing });      // the floor below him; alt, from life.js, is how high he is himself
-  return { wear: closet.wear, get wears() { return closet.wears; }, update, detail, away, spot, play, group: g, mind, move, fur, soak, finish };
+  return { wear: closet.wear, get wears() { return closet.wears; }, update, detail, away, spot, play, group: g, mind, move, fur, coat, hide, soak, finish };
 }

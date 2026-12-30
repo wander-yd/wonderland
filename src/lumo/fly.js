@@ -30,9 +30,9 @@ const pines = world => (world.trees ?? []).flatMap(({ x, z, h }) => { const base
 export function createFlight(p, world) {
   const f = { alt: 0, lift: HOVER, vy: 0, land: false, lying: false, rise: 0, rest: 0, slope: 0, under: 0 };
   let sank = false;                                 // whether down was held a moment ago
-  let goal = null, held = true, put = true, last = [0, 0, 0], solids = null, things = null;
+  let goal = null, held = true, put = true, last = [0, 0, 0], solids = null, things = null, stamp;
   // The house can change its furniture, so the list is made again when it does.
-  const all = () => { if (solids !== world.solids || things.n !== world.solids.length) { solids = world.solids; things = [...world.solids.filter(b => !b.tree).map(b => b.kind === 'slab' ? { ...b, y0: b.y0 - BEAM } : b), ...world.blocks.filter(b => b.kind === 'step'), ...hanging, ...pines(world)]; things.n = world.solids.length; } return things; };
+  const all = () => { if (solids !== world.solids || things.n !== world.solids.length || stamp !== world.stamp) { solids = world.solids; stamp = world.stamp; things = [...world.solids.filter(b => !b.tree).map(b => b.kind === 'slab' ? { ...b, y0: b.y0 - BEAM } : b), ...world.blocks.filter(b => b.kind === 'step'), ...hanging, ...pines(world)]; things.n = world.solids.length; } return things; };
   const over = (b, x, z) => x + HALF > b.x0 && x - HALF < b.x1 && z + HALF > b.z0 && z - HALF < b.z1;
   // Everything over or under this spot, piece by piece. The pieces of a thing are made when he first comes to it, or before that, a little in each picture.
   const tight = tightOf(world); let spot = null, next = null;

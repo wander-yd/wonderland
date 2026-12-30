@@ -33,7 +33,7 @@ export function feel(tracer, p, sum, dir, side = null) {
 }
 
 // forest: from drawForest. trees: from createTrees. changed(): the house looks different now. dim(k): how bright small things are with the lamps off.
-export function createSky({ scene, forest, trees, wish = {}, quick = false, changed = () => {}, dim = () => {}, loud = () => {} }) {
+export function createSky({ scene, blinds = null, forest, trees, wish = {}, quick = false, changed = () => {}, dim = () => {}, loud = () => {} }) {
   const now = good({ ...recall(), ...Object.fromEntries(Object.entries(wish).filter(([, v]) => v)) }), dressed = new Map(); let from = null, to = null, share = 1, minute = 0, lit = false, asked = null, fallen = 0;
   const hour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   const goal = () => mixed(now.time === 'clock' ? atHour(hour()) : TIMES[now.time], WEATHERS[now.weather]);
@@ -49,7 +49,7 @@ export function createSky({ scene, forest, trees, wish = {}, quick = false, chan
   async function wear(group, name, part) {
     const light = (await import(`./light/${name}.js`))[part], day = unpack(light); await turn(); let at = 0;
     for (const m of group.children) { const n = m.geometry?.attributes.light?.count; if (!n) continue; if (at + n > day.length / 4) break; m.geometry.setAttribute('day', new THREE.BufferAttribute(day.slice(at * 4, (at + n) * 4), 4, true)); at += n; }
-    if (at !== day.length / 4) console.warn('The daylight is out of date. Run "npm run bake".');
+    blinds?.add(group); if (at !== day.length / 4) console.warn('The daylight is out of date. Run "npm run bake".');
   }
   const load = () => asked ??= Promise.all([...dressed].map(([group, [name, part]]) => wear(group, name, part))).then(() => { lit = true; }).catch(e => { asked = null; throw e; });
   const needs = s => s.light.some((v, i) => Math.abs(v - DUSK[i]) > 1e-4) || s.noon[0] > 0 || s.morning[0] > 0;
@@ -61,7 +61,7 @@ export function createSky({ scene, forest, trees, wish = {}, quick = false, chan
   return {
     now, go,
     async dress(group, name, part) { dressed.set(group, [name, part]); if (asked) await asked.catch(() => {}); if (lit) await wear(group, name, part).catch(e => console.warn(e)); },
-    undress(group) { dressed.delete(group); },
+    undress(group) { dressed.delete(group); blinds?.drop(group); },
     async choose(o) { Object.assign(now, good({ ...now, ...o })); write('sky', now); await go(); },
     // outside: whether the camera is out in the open. Indoors the haze begins beyond the windows.
     update(dt, outside) {

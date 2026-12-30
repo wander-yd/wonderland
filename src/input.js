@@ -6,9 +6,10 @@ import { KEYS, keyOf } from './keys.js';
 const SLACK = 14;
 export function createInput(el, camera, stick) {
   const down = new Set(), pointers = new Map();
-  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false, seated: false, flying: false };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk. seated: the same again, so that a hand on the screen doesn't get you up; the button does. flying: Lumo in the air, where Shift goes down and ahead twice goes faster
+  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false, seated: false, flying: false, grab: null };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk. seated: the same again, so that a hand on the screen doesn't get you up; the button does. flying: Lumo in the air, where Shift goes down and ahead twice goes faster. grab: { down(x, y, e), move(x, y), up() }, somebody who may take a press for themselves (src/life/petting.js); then it neither walks nor turns the view
   // sinks: the Shift that is down was pressed in the air, so it never makes him run when he lands, and one from running doesn't pull him down when he takes off.
   const AGAIN = 300; let sinks = false, dash = false, ahead = -AGAIN;             // AGAIN: milliseconds between two taps
+  input.on = name => KEYS[name].some(c => down.has(c));                  // whether a key is held down now
   const typing = e => e.ctrlKey || e.metaKey || e.altKey;
   addEventListener('keydown', e => {
     if (typing(e)) return; const key = keyOf(e);
@@ -22,10 +23,11 @@ export function createInput(el, camera, stick) {
   addEventListener('blur', release);
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
 
-  const looking = () => [...pointers.values()].filter(p => !p.walk);
+  const looking = () => [...pointers.values()].filter(p => !p.walk && !p.grab);
   el.addEventListener('pointerdown', e => {
     el.focus({ preventScroll: true });
     try { el.setPointerCapture(e.pointerId); } catch {}
+    if (input.grab?.down(e.clientX, e.clientY, e)) { pointers.set(e.pointerId, { grab: true }); input.used = true; return; }
     // The first finger on the left walks. Any other finger looks, and two of those pinch.
     const walk = !input.still && !input.calm && !input.seated && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...pointers.values()].some(p => p.walk);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, ox: e.clientX, oy: e.clientY, walk });
@@ -34,7 +36,8 @@ export function createInput(el, camera, stick) {
   el.addEventListener('pointermove', e => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
-    if (p.walk) {
+    if (p.grab) input.grab.move(e.clientX, e.clientY);
+    else if (p.walk) {
       const dx = e.clientX - p.ox, dy = e.clientY - p.oy, d = Math.hypot(dx, dy) || 1; if (!p.goes && d < SLACK) return; if (!p.goes) { p.goes = input.used = true; stick.style.opacity = 1; }
       const s = Math.max(0, Math.min(1, (d - SLACK / 2) / (50 - SLACK / 2)));
       input.stick = [dx / d * s, dy / d * s]; input.run = d > 85; stick.classList.toggle('run', input.run);
@@ -47,6 +50,7 @@ export function createInput(el, camera, stick) {
   });
   const end = e => {
     if (pointers.get(e.pointerId)?.walk) { input.stick = [0, 0]; input.run = false; stick.classList.remove('run'); stick.style.opacity = 0; stick.firstElementChild.style.transform = ''; }
+    if (pointers.get(e.pointerId)?.grab) input.grab.up();
     pointers.delete(e.pointerId);
   };
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);

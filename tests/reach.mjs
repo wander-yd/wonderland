@@ -34,7 +34,7 @@ function cuts(her) {
 for (const who in WHO) {
   if (process.argv[2] && process.argv[2] !== who) continue; const her = await WHO[who](), own = her.closet.wears, player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, acts = actsOf(her.motion);
   const go = (pose, n = 100) => { player.moves = { crouch: pose === 'crouch' ? 1 : 0, prone: 0, air: false, wind: 0 }; her.place(0, 0, 0, 0); if (pose === 'sit') her.sit({ x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: 'sit' });
-    for (let i = 0; i < n; i++) her.update(1 / 60, null, pose === 'crouch' ? { player, seating: null } : undefined); };
+    for (let i = 0; i < n || her.seat && her.share < 1; i++) her.update(1 / 60, null, pose === 'crouch' ? { player, seating: null } : undefined); };
   for (const id of new Set([own, ...Object.keys(OUTFITS).filter(id => !OUTFITS[id].single)])) {
     assert(await her.wear(id)); const seen = {};
     for (const pose of ['stand', 'sit', 'crouch', 'wave']) { acts.drop(); acts.stop(); if (pose === 'wave') acts.play('wave', { long: Infinity }); go(pose === 'wave' ? 'sit' : pose); const n = cuts(her); seen[pose] = n.other; assert(n.other < FEW, `${who} in ${id}, ${pose}: ${n.other} edges of the hands go through the clothes; see src/wardrobe/reach.js`); if (who === 'daisy' && id === own) assert(n.sleeve < 10, `Daisy's cuff, ${pose}: ${n.sleeve}`); }
