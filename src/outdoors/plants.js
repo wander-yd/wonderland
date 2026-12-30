@@ -38,11 +38,11 @@ export function createTouch() {
 }
 
 // The land as two small pictures: [height, how much grows, , ] and [sun of the morning, of noon, which colour, share of the sky].
-export function landPicture(ground, land) {
-  const { X0, Z0, NX, NZ, CELL, firm, soft, wet, crown, shade } = ground.net, W = NX + 1, H = NZ + 1, a = new Float32Array(W * H * 4), b = new Uint8Array(W * H * 4);
+export function landPicture(ground) {
+  const { X0, Z0, NX, NZ, CELL, firm, soft, wet, path, crown, shade } = ground.net, W = NX + 1, H = NZ + 1, a = new Float32Array(W * H * 4), b = new Uint8Array(W * H * 4);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const k = j * W + i, x = X0 + i * CELL, z = Z0 + j * CELL, i1 = Math.min(NX, i + 1), j1 = Math.min(NZ, j + 1), steep = Math.hypot(firm[j * W + i1] - firm[k], firm[j1 * W + i] - firm[k]) / CELL, house = Math.hypot(Math.max(-x, x - 18, 0), Math.max(-z, z - 12, 0)), n = noise(x / 27 + 9, z / 27 + 9, 13, 13, 3);
-    a[k * 4] = firm[k] + soft[k]; a[k * 4 + 1] = smoothstep(0.75, 1.7, land.trail(x, z, 2).d) * smoothstep(0.2, 0.7, wet[k]) * (1 - smoothstep(0.55, 0.8, steep)) * smoothstep(0.5, 1.6, house) * mix(0.25, 1, smoothstep(0.35, 0.62, n)); a[k * 4 + 3] = 1;
+    a[k * 4] = firm[k] + soft[k]; a[k * 4 + 1] = smoothstep(0.75, 1.7, path[k]) * smoothstep(0.2, 0.7, wet[k]) * (1 - smoothstep(0.55, 0.8, steep)) * smoothstep(0.5, 1.6, house) * mix(0.25, 1, smoothstep(0.35, 0.62, n)); a[k * 4 + 3] = 1;
     b.set([255 * shade.morning[k], 255 * shade.noon[k], 255 * noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), 255 * clamp(crown[k])], k * 4);
   }
   const tex = (d, type, sharp) => { const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, type); t.minFilter = t.magFilter = sharp ? THREE.NearestFilter : THREE.LinearFilter; t.needsUpdate = true; return t; }, half = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) half[i] = THREE.DataUtils.toHalfFloat(a[i]);

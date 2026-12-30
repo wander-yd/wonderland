@@ -30,9 +30,9 @@ const LOOK = {
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
 
 // How much soft snow lies on the firm ground, metres. The same rule as snowY in house.js, for all paths and with thin snow at the water.
-export function coverOf(land) {
-  return (x, z, wet = land.shore(x, z, 1).d) => {
-    if (wet < 0) return 0; const path = land.trail(x, z, 1.8).d, away = Math.max(-x, x - 18, -z, z - 12, 0), yard = x > -6.8 && x < 0 && z > 3.4 && z < 9.2;
+export function coverOf() {
+  return (x, z, wet, path) => {
+    if (wet < 0) return 0; const away = Math.max(-x, x - 18, -z, z - 12, 0), yard = x > -6.8 && x < 0 && z > 3.4 && z < 9.2;
     const wave = 0.5 + 0.25 * Math.sin(x * 0.9 + Math.sin(z * 0.7)) + 0.25 * Math.sin(z * 1.1 + x * 0.35);
     return -0.03 + clamp((path - 0.8) / 0.9) * clamp((away - 0.5) / 1.2) * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1) * smoothstep(0, 0.7, wet);
   };
@@ -40,9 +40,9 @@ export function coverOf(land) {
 
 // old: the ground's mesh in the house, for the warm light that falls out of the windows. trees: [{ x, z, h }]
 export function createGround({ land, trees, sharp, old = null }) {
-  const cover = coverOf(land), W = NX + 1, F = FINE * NX + 1, count = W * (NZ + 1), firm = new Float32Array(count), soft = new Float32Array(count), wet = new Float32Array(count), split = new Uint8Array(NX * NZ);
-  const X = i => X0 + i * CELL, Z = j => Z0 + j * CELL, own = new Map();            // own: height and snow at the finer corners, by their number
-  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, x = X(i), z = Z(j); wet[k] = land.shore(x, z, 4).d; firm[k] = GROUND_Y + land.y(x, z); soft[k] = cover(x, z, wet[k]); }
+  const cover = coverOf(), W = NX + 1, F = FINE * NX + 1, count = W * (NZ + 1), firm = new Float32Array(count), soft = new Float32Array(count), wet = new Float32Array(count), path = new Float32Array(count), split = new Uint8Array(NX * NZ);
+  const X = i => X0 + i * CELL, Z = j => Z0 + j * CELL, own = new Map();            // own: height, snow, water and path at the finer corners, by their number
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, x = X(i), z = Z(j), a = land.at(x, z); wet[k] = a.wet; path[k] = a.path; firm[k] = GROUND_Y + a.y; soft[k] = cover(x, z, a.wet, a.path); }
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * W + i, d = [wet[k], wet[k + 1], wet[k + W], wet[k + W + 1]]; if (Math.min(...d) < NEAR && Math.max(...d) > -1.5) split[j * NX + i] = 1; }
   const parted = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ && split[j * NX + i] === 1;
   // Between the corners of a whole square, as it is drawn: two triangles that share the line from its first to its last corner.
@@ -51,8 +51,8 @@ export function createGround({ land, trees, sharp, old = null }) {
   // A finer corner. On an edge towards a whole square it lies on that square's edge, so that no gap opens.
   function corner(p, q) {
     const n = q * F + p, had = own.get(n); if (had) return had; const i = Math.floor(p / FINE), j = Math.floor(q / FINE), a = p % FINE, b = q % FINE, x = X0 + p * CELL / FINE, z = Z0 + q * CELL / FINE;
-    const rim = !(parted(i, j) && (a || parted(i - 1, j)) && (b || parted(i, j - 1)) && (a || b || parted(i - 1, j - 1))), w = rim || !a && !b ? 0 : land.shore(x, z, 1).d;
-    const made = rim || !a && !b ? [coarse(firm, p / FINE, q / FINE), coarse(soft, p / FINE, q / FINE)] : [GROUND_Y + land.y(x, z), cover(x, z, w)]; own.set(n, made); return made;
+    const rim = !(parted(i, j) && (a || parted(i - 1, j)) && (b || parted(i, j - 1)) && (a || b || parted(i - 1, j - 1))), l = rim || !a && !b ? null : land.at(x, z);
+    const made = l ? [GROUND_Y + l.y, cover(x, z, l.wet, l.path), l.wet, l.path] : [firm, soft, wet, path].map(list => coarse(list, p / FINE, q / FINE)); own.set(n, made); return made;
   }
   const read = (x, z, both) => {
     const u = clamp((x - X0) / CELL, 0, NX - 1e-6), v = clamp((z - Z0) / CELL, 0, NZ - 1e-6), i = Math.floor(u), j = Math.floor(v), get = both ? c => c[0] + c[1] : c => c[0];
@@ -83,11 +83,11 @@ export function createGround({ land, trees, sharp, old = null }) {
       const u = p / FINE, v = q / FINE, x = X0 + u * CELL, z = Z0 + v * CELL, small = parted(Math.floor(u), Math.floor(v)) || parted(Math.ceil(u) - 1, Math.ceil(v) - 1), e = small ? 1 : FINE, h = (a, b) => { const i = clamp(a, 0, F - 1), j = clamp(b, 0, FINE * NZ); if (small) { const c = corner(i, j); return c[0] + c[1]; } const k = Math.round(j / FINE) * W + Math.round(i / FINE); return firm[k] + soft[k]; };
       const y = h(p, q), n0 = [-(h(p + e, q) - h(p - e, q)) / (2 * e * CELL / FINE), 1, -(h(p, q + e) - h(p, q - e)) / (2 * e * CELL / FINE)], l = Math.hypot(...n0), nor = n0.map(c => c / l);
       pos.push(x, y, z); uv.push(x, z);
-      const w = coarse(wet, u, v), deep = w < 0 ? Math.min(1, -w / 0.8) : 0, sky = (0.5 + 0.5 * nor[1]) * coarse(crown, u, v) * (1 - 0.3 * deep), was = lamp(x, z);
+      const mine = small && corner(p, q), w = mine ? mine[2] : coarse(wet, u, v), way = mine ? mine[3] : coarse(path, u, v), deep = w < 0 ? Math.min(1, -w / 0.8) : 0, sky = (0.5 + 0.5 * nor[1]) * coarse(crown, u, v) * (1 - 0.3 * deep), was = lamp(x, z);
       for (let c = 0; c < 4; c++) li.push(65535 * Math.sqrt(clamp((c < 3 ? was[c] * sky : was[3]) / RANGE)));
       const sun = [0, 1].map(k => { const c = dot(nor, S[k]); return c <= 0 ? 0 : c * coarse(shade[k ? 'noon' : 'morning'], u, v) * (x > -24 && x < 42 && z > -26 && z < 34 && hidden(x, y, z, S[k]) ? 0 : 1); });
       da.push(...[sky, ...sun].map(v => 65535 * Math.sqrt(clamp(v / FULL))), 0);
-      for (const name in col) col[name].push(...paint(name, x, z, nor[1], w)); return at;
+      for (const name in col) col[name].push(...paint(name, x, z, nor[1], w, way)); return at;
     };
     for (let j = J; j < Math.min(NZ, J + PIECE); j++) for (let i = I; i < Math.min(NX, I + PIECE); i++) {
       const cut = parted(i, j) ? 1 : FINE; for (let q = j * FINE; q < (j + 1) * FINE; q += cut) for (let p = i * FINE; p < (i + 1) * FINE; p += cut) { const a = add(p, q), b = add(p, q + cut), c = add(p + cut, q + cut), d = add(p + cut, q); idx.push(a, b, c, a, c, d); }
@@ -97,20 +97,20 @@ export function createGround({ land, trees, sharp, old = null }) {
     for (const name in col) looks[name].push(new THREE.Float32BufferAttribute(col[name], 3)); g.setAttribute('color', looks.winter.at(-1));
     const m = new THREE.Mesh(g); m.name = 'outdoor-ground'; m.renderOrder = 0.4; pieces.push(m); group.add(m);
   }
-  function paint(name, x, z, up, w) {
-    const L = LOOK[name], path = land.trail(x, z, 2).d, n = noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), m = noise(x / 23 + 9, z / 23 + 9, 11, 11, 5); let c;
+  function paint(name, x, z, up, w, path) {
+    const L = LOOK[name], n = noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), m = noise(x / 23 + 9, z / 23 + 9, 11, 11, 5); let c;
     if (name === 'winter') c = blend(L.path, L.top, smoothstep(0.6, 1.1, path)); else c = blend(blend(blend(L.moss, L.straw, smoothstep(0.35, 0.7, n)), L.rust, 0.85 * smoothstep(0.45, 0.72, m)), L.path, 1 - smoothstep(0.55, 1.2, path + 0.5 * (n - 0.5)));
     c = blend(c, L.rock, 1 - smoothstep(0.62, 0.8, up)); if (w < 0.55) c = blend(c, L.shore, (name === 'winter' ? 0.55 : 0.8) * (1 - smoothstep(0.02, 0.5, w))); return w < 0 ? blend(c, L.bed, smoothstep(0, 0.25, -w)) : c;
   }
   // Beyond the net: wide squares into the haze, a little lower, so that they start under it.
-  { const far = [], uv = [], idx = [], n = 41, step = 6, at = v => -110 + v * step, c = { winter: [], autumn: [] }, li = [], da = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = at(i), z = at(j), inside = x > X0 + 1 && x < X(NX) - 1 && z > Z0 + 1 && z < Z(NZ) - 1; far.push(x, GROUND_Y + land.raw(x, z) + (inside ? -3 : -0.12), z); uv.push(x, z); for (const name in c) c[name].push(...paint(name, x, z, 1, 9)); for (let k = 0; k < 4; k++) li.push(65535 * Math.sqrt(k < 3 ? DUSK_SKY[k] * 0.93 / RANGE : 0)); da.push(...[1, S[0][1] * 0.6, S[1][1] * 0.6].map(v => 65535 * Math.sqrt(v / FULL)), 0); }
+  { const far = [], uv = [], idx = [], n = 41, step = 6, at = v => -110 + v * step, c = { winter: [], autumn: [] }, li = [], da = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = at(i), z = at(j), inside = x > X0 + 1 && x < X(NX) - 1 && z > Z0 + 1 && z < Z(NZ) - 1; far.push(x, GROUND_Y + land.raw(x, z) + (inside ? -3 : -0.12), z); uv.push(x, z); for (const name in c) c[name].push(...paint(name, x, z, 1, 9, 9)); for (let k = 0; k < 4; k++) li.push(65535 * Math.sqrt(k < 3 ? DUSK_SKY[k] * 0.93 / RANGE : 0)); da.push(...[1, S[0][1] * 0.6, S[1][1] * 0.6].map(v => 65535 * Math.sqrt(v / FULL)), 0); }
     for (let j = 0; j + 1 < n; j++) for (let i = 0; i + 1 < n; i++) { const a = j * n + i, b = a + n; idx.push(a, b, b + 1, a, b + 1, a + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(far, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.setAttribute('light', new THREE.BufferAttribute(new Uint16Array(li), 4, true)); g.setAttribute('day', new THREE.BufferAttribute(new Uint16Array(da), 4, true)); for (const name in c) looks[name].push(new THREE.Float32BufferAttribute(c[name], 3)); g.setAttribute('color', looks.winter.at(-1)); const m = new THREE.Mesh(g); m.name = 'outdoor-far'; m.renderOrder = 0.45; pieces.push(m); group.add(m); }
   const materials = {};
   return {
     group, firm: (x, z) => read(x, z, false), top: (x, z) => read(x, z, true), soft: (x, z) => Math.max(0, read(x, z, true) - read(x, z, false)), wet: (x, z) => coarse(wet, clamp((x - X0) / CELL, 0, NX - 1e-6), clamp((z - Z0) / CELL, 0, NZ - 1e-6)),
     dress(name) { const m = materials[name] ??= createMaterial(LOOK[name].picture, RANGE, sharp); pieces.forEach((p, i) => { p.material = m; p.geometry.setAttribute('color', looks[name][i]); }); },
-    net: { X0, Z0, NX, NZ, CELL, firm, soft, wet, crown, shade },               // for plants that read it in a shader
+    net: { X0, Z0, NX, NZ, CELL, firm, soft, wet, path, crown, shade },               // for plants that read it in a shader
     get triangles() { return pieces.reduce((a, p) => a + p.geometry.index.count / 3, 0); },
   };
 }
