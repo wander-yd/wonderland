@@ -1,101 +1,104 @@
 // 在你的房間裡看角色：用手機鏡頭找到地板，讓一位角色照真實身高站在上面。
-// One character in your own room, through the camera of a phone (WebXR in Chrome on Android; no house).
+// One character in your own room, seen through a phone, without the house. The app around this page (apps/ar) shows what the camera sees; this page lies over it and draws the character alone.
 //
-// The character always stands at 0, 0, 0 of the scene and faces +z. Putting them somewhere moves the scene, not the character:
-// `base` is where the phone began, and the scene hangs from it at the spot that was tapped. An anchor lets the phone correct that spot while it learns the room.
+// The app calls arFrame(facts) for every picture of the camera, and waits with that picture until this page has drawn for it. facts, in metres and in the phone's own idea of the room:
+//   sure, why     does the phone know where it is, and if not, why
+//   me, lens      where the camera is and how it sees, as matrices
+//   floor         the floor in the middle of the screen, if there is one
+//   at, puts      the spot that was tapped, which the phone corrects while it learns the room, and how many taps there have been
+//   light         the light in the room: red, green, blue, and how much
+// arSays(what, why) tells how the start goes. The page asks with phone.start(), phone.put() and phone.stop().
+//
+// The character always stands at 0, 0, 0 and faces +z. Putting them somewhere moves the scene, not the character.
 import * as THREE from 'three';
 import { person } from '../people/all.js';
 import { lean } from '../around.js';
 import { createGrounded } from '../grounded.js';
+import { clamp } from '../maths.js';
 import { t, say } from '../words.js';
 
 // 可以改：WHO 是誰站在你的房間裡（wander、lotus、daisy、metachan）。網址後面加 ?who=lotus 也可以；手機程式裡只有 Daisy，見 apps/ar/build.sh。
 const WHO = 'daisy';
 // 可以改：BRIGHT 是角色多亮；SUN 是光從哪裏來（右、上、前），數字越大，亮暗差越多。
 const BRIGHT = 0.9, SUN = [-0.25, 0.3, 0.5];
-const SLOW = 8, FAR = 6, LOW = 0.8;      // SLOW: seconds without a floor before another hint. FAR: metres; a floor further away than that is mostly a wrong guess. LOW: how far under the phone it has to be, or it is a table or a bed
+// 可以改：房間的燈影響角色多少。DARK 是最暗剩多少，LIGHT 是最亮到多少。
+const DARK = 0.5, LIGHT = 1.1;
+const SLOW = 8;      // seconds without a floor before another hint
 
-const $ = id => document.getElementById(id), xr = navigator.xr, one = person(new URLSearchParams(location.search).get('who') ?? WHO) ?? person(WHO), who = one.zh;
+const $ = id => document.getElementById(id), phone = globalThis.phone, one = person(new URLSearchParams(location.search).get('who') ?? WHO) ?? person(WHO), who = one.zh;
 const tell = (zh, values) => { $('say').textContent = zh ? t(zh, values) : ''; };
-say($('move'), '換位置'); say($('out'), '離開'); $('go').textContent = t('在我的房間裡看 {who}', { who });
+say($('move'), '換位置'); say($('out'), '離開'); say($('google'), '找地板用的是 Google Play Services for AR（ARCore），由 Google 提供，適用 Google 隱私權政策。這個程式不會把鏡頭畫面傳出去。'); $('go').textContent = t('在我的房間裡看 {who}', { who });
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), alpha: true, antialias: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0, 0); renderer.xr.enabled = true;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0, 0);
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.19, 0.225, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.95, depthWrite: false })); ring.visible = false; scene.add(ring);
 // One flat floor at height 0 is all the ground there is.
 const floor = { blocks: [], solids: [], surfaces: [{ x0: -99, x1: 99, z0: -99, z1: 99, y: 0 }] }, shade = createGrounded(floor); shade.mesh.position.y = -0.028; scene.add(shade.mesh);      // it lies 3 cm up in the house, because of rugs
 
-let her = null, session = null, last = 0, spent = 0, frames = 0, quiet = 0, failed = null;
-const eye = new THREE.Vector3(), place = { base: null, hits: null, hit: null, anchor: null, at: null, yaw: 0, aiming: false, tapped: false };
+let her = null, inside = false, last = 0, spent = 0, frames = 0, quiet = 0, hint = '';      // inside: the camera is on
+const eye = new THREE.Vector3(), place = { aiming: false, standing: false, puts: 0, yaw: 0, at: new THREE.Vector3() }, hang = new THREE.Matrix4(), me = new THREE.Matrix4(), one3 = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), lamp = new THREE.Color(1, 1, 1), shine = new THREE.Color();
 
 // A tight dark patch under each sole as well, reaching past the toes: on a real floor the soft shadow of the house alone leaves them pasted on.
 // 可以改：wide 是鞋底黑影多寬（公尺），dark 是多深。
 const sole = new THREE.Vector3(), tip = new THREE.Vector3(), soles = () => ['L', 'R'].flatMap(s => { const { ['foot' + s]: foot, ['toe' + s]: toe = foot } = her.motion.rig.bones ?? her.bones ?? {}; if (!foot) return []; foot.getWorldPosition(sole); toe.getWorldPosition(tip); return [0.1, 0.85, 1.6].map(k => ({ spot: [sole.x + (tip.x - sole.x) * k, 0.014, sole.z + (tip.z - sole.z) * k], wide: 0.1, dark: 0.7 })); });
 
-const size = () => { if (session) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.position.set(0, 1.0, Math.max(3.9, 2.6 / camera.aspect)); camera.lookAt(0, 0.86, 0); camera.updateProjectionMatrix(); };
+const size = () => {
+  renderer.setSize(innerWidth, innerHeight, false); if (inside) return;
+  camera.aspect = innerWidth / innerHeight; camera.position.set(0, 1.0, Math.max(3.9, 2.6 / camera.aspect)); camera.lookAt(0, 0.86, 0); camera.updateProjectionMatrix();
+};
 addEventListener('resize', size); size();
 
-// The scene hangs from the tapped spot.
-function hang() { const { base, at, yaw } = place; renderer.xr.setReferenceSpace(base.getOffsetReferenceSpace(new XRRigidTransform(at, { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }))); }
-// What the phone found is only good for the picture it was found in, so a tap is carried out while the next one is drawn.
-function put(frame) {
-  const { hit, base } = place;
-  const spot = hit.getPose(base)?.transform.position, me = frame.getViewerPose(base)?.transform.position; if (!spot || !me) return;
-  place.anchor?.delete(); place.anchor = null; place.at = { x: spot.x, y: spot.y, z: spot.z }; place.yaw = Math.atan2(me.x - spot.x, me.z - spot.z); place.aiming = false;
-  const turn = place.turn = {}; hit.createAnchor?.().then(a => { if (place.turn === turn) place.anchor = a; else a.delete(); }, () => {});
-  hang(); her.place(0, 0, 0, 0); place.come = 2; ring.visible = false; $('move').hidden = false; tell('{who} 來了。把手機抬高一點。', { who }); const said = $('say').textContent; setTimeout(() => { if ($('say').textContent === said) tell(''); }, 4000);
-}
-function aim() { place.aiming = true; place.tapped = false; place.hit = null; quiet = 0; $('move').hidden = true; tell('慢慢移動手機，照着地板。'); }
-
-function look(frame, dt) {
-  if (place.come && !--place.come) her.group.visible = true;      // the moved scene counts from the next picture on
-  const { base, hits, anchor, at } = place, now = renderer.xr.getReferenceSpace();
-  if (anchor && frame.trackedAnchors?.has(anchor)) { const p = frame.getPose(anchor.anchorSpace, base)?.transform.position; if (p && Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z) > 0.004) { place.at = { x: p.x, y: p.y, z: p.z }; hang(); } }
-  if (!place.aiming || !hits) return; const had = !!place.hit, me = frame.getViewerPose(now)?.transform.position; place.hit = null; ring.visible = false;
-  for (const h of frame.getHitTestResults(hits)) {
-    const p = h.getPose(now)?.transform; if (!p || !me || p.matrix[5] < 0.9) continue;      // [5]: how far its up points up. Walls don't count
-    if (p.position.y > me.y - LOW || Math.hypot(p.position.x - me.x, p.position.z - me.z) > FAR) continue;      
-    place.hit = h; ring.position.set(p.position.x, p.position.y + 0.004, p.position.z); ring.visible = true; break;
-  }
-  if (place.hit) { quiet = 0; if (!had) tell('圓圈放在哪裡，{who} 就站在哪裡。按一下畫面。', { who }); } else { quiet += dt; if (had) tell('慢慢移動手機，照着地板。'); if (quiet > SLOW) tell('還找不到地板。開多一點燈，照有花紋的地方，地板太光滑會難找。'); }
-  if (place.hit && place.tapped) put(frame); place.tapped = false;
-}
-
-function draw(time, frame) {
-  const dt = Math.min(0.1, (time - last) / 1000 || 0); if (session && last) { spent += time - last; frames++; } last = time;
-  if (session && frame) look(frame, dt);
+function draw(time) {
+  const dt = clamp((time - last) / 1000 || 0, 0, 0.1); if (inside && last) { spent += time - last; frames++; } last = time;
   if (her?.group.visible) {
-    (session ? renderer.xr.getCamera() : camera).getWorldPosition(eye);
+    camera.getWorldPosition(eye); her.setLight?.(shine.copy(lamp).multiplyScalar(BRIGHT));
     const n = Math.max(1, Math.ceil(dt * 30)); for (let i = 0; i < n; i++) her.update(dt / n, eye);      // long steps are made of short ones, or hair and ribbons would leap
     shade.update([her, ...soles()]);
   } else shade.mesh.visible = false;
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); return dt;
 }
+const alone = time => { if (!inside) draw(time); };      // on the first page there is no camera to wait for
 
-async function start() {
-  $('go').hidden = true; tell('');
-  let s; try { s = await xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'dom-overlay'], optionalFeatures: ['anchors'], domOverlay: { root: $('ui') } }); } catch (e) {
-    $('go').hidden = false; return tell('AR 沒有打開。看看 Chrome 能不能用鏡頭（網址左邊的圖示 > 權限），還有 Play 商店裡「Google Play Services for AR」是不是最新的，再按一次。（{why}）', { why: `${e.name} ${e.message}` });
+const hintOnce = (zh, values) => { if (hint !== zh) { hint = zh; tell(zh, values); } };
+const LOST = { INSUFFICIENT_LIGHT: '太暗了，手機看不清楚房間。開多一點燈。', EXCESSIVE_MOTION: '手機動得太快。慢一點。', INSUFFICIENT_FEATURES: '這裡太單調，手機認不出位置。照有花紋或有東西的地方。', CAMERA_UNAVAILABLE: '鏡頭正被別的程式使用。關掉那個程式再試。' };
+globalThis.arFrame = f => {
+  if (!inside || !her) return; const { aiming } = place; let found = false;
+  if (f.sure) {
+    if (f.puts > place.puts && f.at) { place.puts = f.puts; place.aiming = false; place.standing = true; place.yaw = Math.atan2(f.me[12] - f.at[0], f.me[14] - f.at[2]); her.place(0, 0, 0, 0); $('move').hidden = false; hintOnce('{who} 來了。把手機抬高一點。', { who }); setTimeout(() => { if (hint === '{who} 來了。把手機抬高一點。') hintOnce(''); }, 4000); }
+    if (f.at && place.standing) place.at.fromArray(f.at);
+    hang.compose(place.at, q.setFromAxisAngle(up, place.yaw), one3).invert(); me.fromArray(f.me).premultiply(hang).decompose(camera.position, camera.quaternion, camera.scale);
+    camera.projectionMatrix.fromArray(f.lens); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    if (f.light) { const [r, g, b, much] = f.light, k = clamp(0.4 + much * 1.29, DARK, LIGHT); lamp.lerp(shine.setRGB(k * (1 + (r - 1) * 0.5), k * (1 + (g - 1) * 0.5), k * (1 + (b - 1) * 0.5)), 0.08); }      // 0.466 is an ordinary room, and changes nothing
+    if (place.aiming && f.floor) { ring.position.fromArray(f.floor).applyMatrix4(hang); ring.position.y += 0.004; found = true; }
   }
-  session = s; last = spent = frames = 0; her.group.visible = false; Object.assign(place, { hits: null, hit: null, anchor: null, at: null, turn: null, come: 0 });
-  s.addEventListener('select', () => { place.tapped = place.aiming; });
-  try {
-    renderer.xr.setReferenceSpaceType('local'); await renderer.xr.setSession(s); place.base = renderer.xr.getReferenceSpace(); s.addEventListener('end', ended);      // after three.js has asked for the end too, so that it has put its own things back first
-    $('out').hidden = false; aim(); place.hits = await s.requestHitTestSource({ space: await s.requestReferenceSpace('viewer') });
-  } catch (e) { failed = `${e.name} ${e.message}`; await s.end().catch(() => {}); ended(); }
+  ring.visible = found; her.group.visible = place.standing && f.sure; const dt = draw(performance.now());
+  if (!f.sure) return hintOnce(LOST[f.why] ?? (place.standing ? '手機認不出位置。照回剛才的地方。' : '慢慢移動手機，照着地板。'));
+  if (Object.values(LOST).includes(hint) || hint === '手機認不出位置。照回剛才的地方。') hintOnce('');
+  if (!place.aiming || !aiming) return;
+  if (found) { quiet = 0; hintOnce('圓圈放在哪裡，{who} 就站在哪裡。按一下畫面。', { who }); } else { quiet += dt; hintOnce(quiet > SLOW ? '還找不到地板。開多一點燈，照有花紋的地方，地板太光滑會難找。' : '慢慢移動手機，照着地板。'); }
+};
+
+function aim() { place.aiming = true; quiet = 0; $('move').hidden = true; }
+function start() { $('go').hidden = true; tell('正在準備鏡頭……'); phone.start(); }
+function leave(zh, values) {
+  inside = false; last = 0; place.aiming = place.standing = false; ring.visible = false; lamp.setRGB(1, 1, 1); camera.scale.set(1, 1, 1); her.place(0, 0, 0, 0); her.group.visible = true;
+  document.body.classList.remove('ar'); $('move').hidden = $('out').hidden = true; $('go').hidden = false; size(); hint = ''; tell(zh, values);
 }
-function ended() {
-  if (!session) return; session = null; last = 0; place.hits = place.hit = place.anchor = place.turn = null; place.aiming = false; place.come = 0; ring.visible = false; her.place(0, 0, 0, 0); her.group.visible = true;
-  $('move').hidden = $('out').hidden = true; $('go').hidden = false; size(); if (failed) tell('打不開 AR：{why}', { why: failed }); else tell('剛才平均每秒 {fps} 格。', { fps: spent ? Math.round(frames / spent * 1000) : 0 }); failed = null;
-}
-$('go').onclick = start; $('out').onclick = () => session?.end(); $('move').onclick = aim;
-$('row').addEventListener('beforexrselect', e => e.preventDefault());      // a tap on a button doesn't also put them down
+const bye = () => leave('剛才平均每秒 {fps} 格。', { fps: spent ? Math.round(frames / spent * 1000) : 0 });
+globalThis.arSays = (what, why) => {
+  if (what === 'on') { inside = true; last = spent = frames = place.puts = 0; place.standing = false; place.at.set(0, 0, 0); place.yaw = 0; her.group.visible = false; hint = ''; document.body.classList.add('ar'); $('out').hidden = false; aim(); size(); return; }
+  if (what === 'install') return tell('這部手機可以用 AR，要先裝或更新 Google 的「Google Play Services for AR」。照着畫面按就可以。');
+  if (what === 'off') return bye();
+  const zh = { never: '這個型號不能用 AR，Google 沒有支援它。{why}', declined: '沒有「Google Play Services for AR」就看不到房間裡的 {who}。想好了再按一次。', camera: '沒有鏡頭就看不到房間。再按一次，選「允許」。', blocked: '鏡頭被關掉了。到手機的設定 > 應用程式 > Wonderland AR 試用 > 權限，打開相機，再回來。' }[what] ?? '打不開 AR：{why}';
+  leave(zh, { who, why });
+};
+$('go').onclick = start; $('out').onclick = () => { phone.stop(); bye(); }; $('move').onclick = aim;
+addEventListener('click', e => { if (inside && place.aiming && !e.target.closest('button')) phone.put(); });      // a tap on a button doesn't also put them down
 
 tell('{who} 正在過來……', { who });
 try {
-  her = await one.make(() => 0, 1, {}); scene.add(her.group); her.group.visible = true; her.detail('medium'); her.setLight?.(new THREE.Color(BRIGHT, BRIGHT, BRIGHT)); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) }); her.place(0, 0, 0, 0);
-  renderer.setAnimationLoop(draw);
-  if (await xr?.isSessionSupported('immersive-ar').catch(() => false)) { tell('真實身高 {cm} 公分', { cm: one.cm }); $('go').hidden = false; }
-  else tell(/Android/.test(navigator.userAgent) ? '這部手機的 Chrome 說它不支援 AR。先到 Play 商店安裝或更新「Google Play Services for AR」和 Chrome，再打開一次。如果還是一樣，這個型號就是不能用 AR。' : '這裡只能看到 {who}。要放進房間，請用 Android 手機的 Chrome。', { who });
+  her = await one.make(() => 0, 1, {}); scene.add(her.group); her.group.visible = true; her.detail('medium'); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) }); her.place(0, 0, 0, 0);
+  renderer.setAnimationLoop(alone);
+  if (phone) { tell('真實身高 {cm} 公分', { cm: one.cm }); $('go').hidden = false; } else tell('這裡只能看到 {who}。要放進房間，請用手機程式。', { who });
 } catch (e) { tell('打不開：{why}', { why: String(e?.message ?? e) }); throw e; }
-if (new URLSearchParams(location.search).has('test')) window.trial = { place, scene, renderer, camera, ring, get her() { return her; } };
+if (new URLSearchParams(location.search).has('test')) globalThis.trial = { place, scene, renderer, camera, ring, get her() { return her; } };

@@ -1,15 +1,20 @@
 #!/bin/bash
-# apps/ar/check.sh <signed.apk>: on a running emulator. Opens the app as a finger would, then looks into the page that Chrome shows.
+# apps/ar/check.sh <debug apk> <Google Play Services for AR, for emulators>: on a running emulator whose back camera is the virtual room.
+# First without Google's AR, as on a phone that has none; then with it, while the emulator plays its own walk past a table and over the floor.
 set -euo pipefail
-here=$(cd "$(dirname "$0")" && pwd); app=app.wonderland.ar
-adb shell dumpsys package com.android.chrome | grep versionName | head -1
-# Chrome's welcome pages would stand in the way.
-adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run --enable-unsafe-swiftshader' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome
-adb install "$1"
-# Without Google's AR service, as on this emulator, it says so and stays where it is.
-adb shell am start -W -n $app/.ArActivity; sleep 5; adb shell uiautomator dump /sdcard/screen.xml >/dev/null; adb shell cat /sdcard/screen.xml | grep -q "沒有 Google 的 AR 服務"; echo "says that this device has no AR"
-adb shell am force-stop $app; adb shell am start -W -n $app/.ArActivity --ez anyway true; sleep 25
-adb forward tcp:9334 localabstract:chrome_devtools_remote
-if ! node "$here/check.mjs" 9334; then adb shell dumpsys activity activities | grep -E "ResumedActivity" || true; adb logcat -d | grep -iE "wonderland|AndroidRuntime|ForegroundService" | tail -40; exit 1; fi
-sleep 60; adb shell dumpsys activity services $app | grep -q "isForeground=true"; echo "still lending after a minute behind Chrome"
-if adb logcat -d | grep -E "FATAL EXCEPTION" -A8 | grep "$app"; then exit 1; fi
+here=$(cd "$(dirname "$0")" && pwd); app=app.wonderland.ar; adb logcat -c || true
+page() { pid=$(adb shell pidof $app); adb forward tcp:9334 "localabstract:webview_devtools_remote_$pid" >/dev/null; node "$here/check.mjs" 9334 "$@"; }
+# The picture goes into the log, small: files of a workflow can't be fetched from everywhere.
+shot() { adb exec-out screencap -p > "$1.png"; python3 -c 'import PIL' 2>/dev/null || pip install -q pillow --break-system-packages; python3 -c 'import sys, io, base64; from PIL import Image; i = Image.open(sys.argv[1] + ".png").convert("RGB"); i.thumbnail((700, 900)); b = io.BytesIO(); i.save(b, "JPEG", quality=70); print("PICTURE", sys.argv[1], base64.b64encode(b.getvalue()).decode())' "$1"; }
+wrong() { shot wrong || true; adb logcat -d | grep -iE "wonderland|AndroidRuntime|arcore|chromium.*(error|console)" | tail -60; exit 1; }
+adb install "$1"; adb shell pm grant $app android.permission.CAMERA
+adb shell am start -W -n $app/.ArActivity; sleep 6; page ready || wrong; shot first
+page without || wrong; shot without
+adb shell am force-stop $app; adb install "$2"
+adb shell am start -W -n $app/.ArActivity; sleep 4; page ready || wrong; page on || wrong
+walk=$ANDROID_HOME/emulator/resources/macros/Track_horizontal_plane; ls "$walk"; adb emu automation play "$walk" || adb emu help automation || true
+page put || wrong; shot put; sleep 4; shot later; page state
+# Away and back: the camera is let go and taken again.
+adb shell input keyevent HOME; sleep 3; adb shell am start -W -n $app/.ArActivity; sleep 4; page state; shot back
+adb shell input keyevent BACK; sleep 2; page left || wrong
+if adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" -A8 | grep "$app"; then wrong; fi

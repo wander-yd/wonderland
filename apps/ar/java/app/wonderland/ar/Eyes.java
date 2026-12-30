@@ -1,0 +1,217 @@
+package app.wonderland.ar;
+
+import android.app.Activity;
+import android.opengl.GLES11Ext;
+import android.opengl.GLES20;
+import android.opengl.GLSurfaceView;
+import com.google.ar.core.Anchor;
+import com.google.ar.core.Camera;
+import com.google.ar.core.Coordinates2d;
+import com.google.ar.core.Frame;
+import com.google.ar.core.HitResult;
+import com.google.ar.core.LightEstimate;
+import com.google.ar.core.Plane;
+import com.google.ar.core.Pose;
+import com.google.ar.core.Session;
+import com.google.ar.core.TrackingState;
+import com.google.ar.core.exceptions.CameraNotAvailableException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.util.Arrays;
+import java.util.Locale;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+
+/**
+ * Draws what the camera sees, and tells the page about each picture: where the phone was, where the floor is.
+ *
+ * The page needs a moment to draw the character for a picture. If the camera's picture were shown at once, the character would
+ * swim behind it whenever the phone turns. So a picture waits here, in one of a few textures, until the page says that it has drawn the
+ * character that belongs to it.
+ */
+class Eyes implements GLSurfaceView.Renderer {
+    interface Page { void picture(int id, String facts); void broken(String why); }
+
+    // Change these to taste. LOW: how far under the phone a floor has to be, in metres, or it is a table or a bed. FAR: how far away it may be. WAITING: how many pictures the page may work on at once.
+    static final float LOW = 0.8f, FAR = 6f;
+    static final int WAITING = 2, KEPT = WAITING + 2;
+
+    private final Activity activity;
+    private final Page page;
+    volatile Session session;
+    volatile boolean tapped;
+    private Session bound;
+    private Anchor anchor;
+    private int puts, id, eye, shown = -1, wide, high, turned = -1, fromEye, fromKept;
+    private int[] kept = new int[KEPT], frames = new int[KEPT];
+    private final int[] idOf = new int[KEPT];
+    private int seen;                          // the newest picture the page has finished
+    private final int[] asked = new int[WAITING];      // the pictures it is working on, 0: none
+    private long since, lastTime;
+    private final float[] m = new float[16], p = new float[16], light = new float[4];
+    private final FloatBuffer corners = floats(-1, -1, 1, -1, -1, 1, 1, 1), plain = floats(0, 0, 1, 0, 0, 1, 1, 1), uv = floats(0, 0, 0, 0, 0, 0, 0, 0);
+
+    Eyes(Activity activity, Page page) { this.activity = activity; this.page = page; }
+
+    static FloatBuffer floats(float... v) {
+        FloatBuffer b = ByteBuffer.allocateDirect(v.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        b.put(v).position(0);
+        return b;
+    }
+
+    /** The page has drawn picture `n`, and it will be on the screen with the next one that Android puts together. */
+    synchronized void drawn(int n) { seen = Math.max(seen, n); for (int i = 0; i < WAITING; i++) if (asked[i] != 0 && asked[i] <= n) asked[i] = 0; }
+
+    /** Forgets the spot and everything that is under way. Only while nothing is drawn. */
+    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = 0; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
+
+    @Override
+    public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+        String through = "attribute vec2 at; attribute vec2 uv; varying vec2 v; void main() { v = uv; gl_Position = vec4(at, 0.0, 1.0); }";
+        fromEye = program(through, "#extension GL_OES_EGL_image_external : require\nprecision mediump float; varying vec2 v; uniform samplerExternalOES t; void main() { gl_FragColor = vec4(texture2D(t, v).rgb, 1.0); }");
+        fromKept = program(through, "precision mediump float; varying vec2 v; uniform sampler2D t; void main() { gl_FragColor = vec4(texture2D(t, v).rgb, 1.0); }");
+        int[] one = new int[1];
+        GLES20.glGenTextures(1, one, 0);
+        eye = one[0];
+        soft(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, eye);
+        kept = new int[KEPT];
+        frames = new int[KEPT];
+        bound = null;
+    }
+
+    @Override
+    public synchronized void onSurfaceChanged(GL10 gl, int w, int h) {
+        wide = w;
+        high = h;
+        turned = -1;
+        if (kept[0] != 0) { GLES20.glDeleteTextures(KEPT, kept, 0); GLES20.glDeleteFramebuffers(KEPT, frames, 0); }
+        GLES20.glGenTextures(KEPT, kept, 0);
+        GLES20.glGenFramebuffers(KEPT, frames, 0);
+        for (int i = 0; i < KEPT; i++) {
+            soft(GLES20.GL_TEXTURE_2D, kept[i]);
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, frames[i]);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, kept[i], 0);
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        Arrays.fill(idOf, 0);
+        shown = -1;
+    }
+
+    @Override
+    public void onDrawFrame(GL10 gl) {
+        Session s = session;
+        if (s != null) try { look(s); } catch (CameraNotAvailableException | RuntimeException e) { session = null; page.broken(e.getClass().getSimpleName() + " " + e.getMessage()); }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glViewport(0, 0, wide, high);
+        GLES20.glClearColor(0.114f, 0.153f, 0.212f, 1);
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+        synchronized (this) { for (int i = 0; i < KEPT; i++) if (idOf[i] != 0 && idOf[i] <= seen && (shown < 0 || idOf[i] > idOf[shown])) shown = i; }
+        if (shown >= 0) sheet(fromKept, GLES20.GL_TEXTURE_2D, kept[shown], plain);
+    }
+
+    private void look(Session s) throws CameraNotAvailableException {
+        if (s != bound) { s.setCameraTextureName(eye); bound = s; turned = -1; }
+        int turn = activity.getWindowManager().getDefaultDisplay().getRotation();
+        if (turn != turned) { s.setDisplayGeometry(turn, wide, high); turned = turn; }
+        Frame f = s.update();
+        if (f.getTimestamp() == 0 || f.getTimestamp() == lastTime) return;
+        long now = System.nanoTime();
+        int slot = -1, place = -1;
+        synchronized (this) {
+            // The page may have been too slow or have gone away: after a second it is asked again.
+            if (now - since > 1000000000L) Arrays.fill(asked, 0);
+            for (int i = 0; i < WAITING; i++) if (asked[i] == 0) place = i;
+            if (place < 0) return;
+            for (int i = 0; i < KEPT; i++) if (i != shown && (slot < 0 || idOf[i] < idOf[slot])) slot = i;
+            idOf[slot] = 0;
+        }
+        lastTime = f.getTimestamp();
+        f.transformCoordinates2d(Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES, corners, Coordinates2d.TEXTURE_NORMALIZED, uv);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, frames[slot]);
+        GLES20.glViewport(0, 0, wide, high);
+        sheet(fromEye, GLES11Ext.GL_TEXTURE_EXTERNAL_OES, eye, uv);
+        String facts = facts(s, f);
+        synchronized (this) { idOf[slot] = asked[place] = ++id; since = now; }
+        page.picture(id, facts);
+    }
+
+    // One picture in numbers, as the page reads it (src/ar/ar.js).
+    private String facts(Session s, Frame f) {
+        Camera c = f.getCamera();
+        boolean sure = c.getTrackingState() == TrackingState.TRACKING;
+        StringBuilder b = new StringBuilder("{\"sure\":").append(sure).append(",\"why\":\"").append(c.getTrackingFailureReason()).append('"');
+        if (sure) {
+            Pose me = c.getDisplayOrientedPose();
+            me.toMatrix(m, 0);
+            c.getProjectionMatrix(p, 0, 0.05f, 40);
+            HitResult hit = floor(f, me);
+            if (tapped && hit != null) { if (anchor != null) anchor.detach(); anchor = hit.createAnchor(); puts++; }
+            tapped = false;
+            list(b, "me", m);
+            list(b, "lens", p);
+            if (hit != null) list(b, "floor", hit.getHitPose().getTranslation());
+            if (anchor != null && anchor.getTrackingState() != TrackingState.STOPPED) list(b, "at", anchor.getPose().getTranslation());
+            LightEstimate l = f.getLightEstimate();
+            if (l.getState() == LightEstimate.State.VALID) { l.getColorCorrection(light, 0); list(b, "light", light); }
+        }
+        return b.append(",\"puts\":").append(puts).append('}').toString();
+    }
+
+    // The floor in the middle of the screen: level, seen from above, and low and near enough.
+    private HitResult floor(Frame f, Pose me) {
+        for (HitResult h : f.hitTest(wide / 2f, high / 2f)) {
+            if (!(h.getTrackable() instanceof Plane)) continue;
+            Plane plane = (Plane) h.getTrackable();
+            Pose at = h.getHitPose();
+            if (plane.getType() != Plane.Type.HORIZONTAL_UPWARD_FACING || !plane.isPoseInPolygon(at)) continue;
+            if (at.ty() > me.ty() - LOW || Math.hypot(at.tx() - me.tx(), at.tz() - me.tz()) > FAR) continue;
+            return h;
+        }
+        return null;
+    }
+
+    private static void list(StringBuilder b, String name, float[] v) {
+        b.append(",\"").append(name).append("\":[");
+        for (int i = 0; i < v.length; i++) b.append(i == 0 ? "" : ",").append(String.format(Locale.ROOT, "%.6f", v[i]));
+        b.append(']');
+    }
+
+    private void sheet(int program, int kind, int texture, FloatBuffer from) {
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST);
+        GLES20.glUseProgram(program);
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(kind, texture);
+        GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "t"), 0);
+        int at = GLES20.glGetAttribLocation(program, "at"), to = GLES20.glGetAttribLocation(program, "uv");
+        GLES20.glVertexAttribPointer(at, 2, GLES20.GL_FLOAT, false, 0, corners);
+        GLES20.glVertexAttribPointer(to, 2, GLES20.GL_FLOAT, false, 0, from);
+        GLES20.glEnableVertexAttribArray(at);
+        GLES20.glEnableVertexAttribArray(to);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+    }
+
+    private static void soft(int kind, int texture) {
+        GLES20.glBindTexture(kind, texture);
+        GLES20.glTexParameteri(kind, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(kind, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(kind, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+        GLES20.glTexParameteri(kind, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+    }
+
+    private static int program(String vertex, String fragment) {
+        int all = GLES20.glCreateProgram();
+        int[] ok = new int[1];
+        for (int i = 0; i < 2; i++) {
+            int part = GLES20.glCreateShader(i == 0 ? GLES20.GL_VERTEX_SHADER : GLES20.GL_FRAGMENT_SHADER);
+            GLES20.glShaderSource(part, i == 0 ? vertex : fragment);
+            GLES20.glCompileShader(part);
+            GLES20.glAttachShader(all, part);
+        }
+        GLES20.glLinkProgram(all);
+        GLES20.glGetProgramiv(all, GLES20.GL_LINK_STATUS, ok, 0);
+        if (ok[0] == 0) throw new IllegalStateException("shader: " + GLES20.glGetProgramInfoLog(all));
+        return all;
+    }
+}

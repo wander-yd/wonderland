@@ -1,86 +1,221 @@
 package app.wonderland.ar;
 
+import android.Manifest;
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
-import android.graphics.Color;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.net.Uri;
+import android.graphics.Color;
+import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import com.google.ar.core.ArCoreApk;
+import com.google.ar.core.Config;
+import com.google.ar.core.Session;
+import com.google.ar.core.exceptions.UnavailableDeviceNotCompatibleException;
+import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationException;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.Collections;
+import org.json.JSONObject;
 
-/** Starts the pages and sends you to Chrome. This screen is what you see when you come back. */
-public class ArActivity extends Activity {
-    static final String PAGE = "http://localhost:" + Pages.PORT + "/src/ar/ar.html";
-    static final String CHROME = "com.android.chrome", AR = "com.google.ar.core";      // AR: without Google's AR service no browser and no app can do this kind of AR
-    private TextView words;
-    private Button shop;
+/** The camera's picture (Eyes) at the back, and over it a page (src/ar) that sees through except where the character is. */
+public class ArActivity extends Activity implements Eyes.Page {
+    static final String HOST = "appassets.androidplatform.net", START = "https://" + HOST + "/src/ar/ar.html";
+    private WebView web;
+    private GLSurfaceView glass;
+    private Eyes eyes;
+    private Session session;
+    private boolean wanted, front, ask;        // wanted: the page wants AR. front: the app is in front. ask: Google's AR may still offer to install itself
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout all = new LinearLayout(this);
-        int edge = (int) (28 * getResources().getDisplayMetrics().density);
-        all.setOrientation(LinearLayout.VERTICAL);
-        all.setGravity(Gravity.CENTER);
-        all.setPadding(edge, edge, edge, edge);
-        words = new TextView(this);
-        words.setTextSize(18);
-        words.setTextColor(Color.rgb(0xf4, 0xea, 0xd9));
-        words.setGravity(Gravity.CENTER);
-        Button go = new Button(this);
-        go.setText("在 Chrome 打開");
-        go.setAllCaps(false);
-        go.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { open(); } });
-        shop = new Button(this);
-        shop.setText("到 Play 商店查這部能不能用");
-        shop.setAllCaps(false);
-        shop.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { shop(); } });
-        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        at.topMargin = edge;
-        all.addView(words);
-        all.addView(shop, at);
-        all.addView(go, at);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
+        eyes = new Eyes(this, this);
+        glass = new GLSurfaceView(this);
+        glass.setEGLContextClientVersion(2);
+        glass.setPreserveEGLContextOnPause(true);
+        glass.setRenderer(eyes);
+        glass.setVisibility(View.GONE);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.TRANSPARENT);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.setWebViewClient(new Client());
+        web.addJavascriptInterface(new Phone(), "phone");
+        FrameLayout all = new FrameLayout(this);
+        all.addView(glass);
+        all.addView(web);
         setContentView(all);
-        tell();
-        if (state == null && (has(AR) || getIntent().getBooleanExtra("anyway", false))) open();      // anyway: tests, on an emulator without AR
+        fill();
+        web.loadUrl(START);
     }
 
-    @Override protected void onResume() { super.onResume(); tell(); }
-
-    private boolean has(String app) {
-        try { return getPackageManager().getApplicationInfo(app, 0).enabled; } catch (PackageManager.NameNotFoundException none) { return false; }
+    /** What the page may ask for. These arrive on a thread of their own. */
+    class Phone {
+        @JavascriptInterface public void start() { runOnUiThread(new Runnable() { @Override public void run() { wanted = ask = true; begin(); } }); }
+        @JavascriptInterface public void stop() { runOnUiThread(new Runnable() { @Override public void run() { end(); } }); }
+        @JavascriptInterface public void put() { eyes.tapped = true; }
     }
 
-    // Says first whether this device can do AR at all: installing Chrome doesn't help one that can't.
-    private void tell() {
-        boolean ar = has(AR), chrome = has(CHROME);
-        shop.setVisibility(ar ? View.GONE : View.VISIBLE);
-        if (!ar) words.setText("這部機器（" + Build.MANUFACTURER + " " + Build.MODEL + "）沒有 Google 的 AR 服務，很可能不能用 AR。\n\n到 Play 商店查一下：可以安裝，裝好再回來；寫着不相容，就是這個型號不能用，裝了 Chrome 也沒有用。");
-        else if (!chrome) words.setText("這部機器有 AR，只是沒有 Chrome。這個試用版要用 Chrome 打開，請先從 Play 商店安裝。");
-        else words.setText("角色會在 Chrome 裡出現。\n\nChrome 說頁面打不開的時候，回到這裡再按一次。");
+    // Goes through everything AR needs, one thing after the other. Called again each time one of them has been settled.
+    private void begin() {
+        if (!wanted || !front || session != null) return;
+        try {
+            ArCoreApk.Availability can = ArCoreApk.getInstance().checkAvailability(this);
+            if (can.isTransient()) { web.postDelayed(new Runnable() { @Override public void run() { begin(); } }, 200); return; }
+            if (can == ArCoreApk.Availability.UNSUPPORTED_DEVICE_NOT_CAPABLE) { fail("never", ""); return; }
+            if (can != ArCoreApk.Availability.SUPPORTED_INSTALLED) say("install", "");
+            if (ArCoreApk.getInstance().requestInstall(this, ask) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) { ask = false; return; }      // onResume comes back here
+            if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[] {Manifest.permission.CAMERA}, 1); return; }
+            Session s = new Session(this);
+            Config c = new Config(s);
+            c.setPlaneFindingMode(Config.PlaneFindingMode.HORIZONTAL);
+            c.setLightEstimationMode(Config.LightEstimationMode.AMBIENT_INTENSITY);
+            c.setUpdateMode(Config.UpdateMode.LATEST_CAMERA_IMAGE);
+            c.setFocusMode(Config.FocusMode.AUTO);
+            s.configure(c);
+            session = s;
+            eyes.clear();
+            s.resume();
+            eyes.session = s;
+            glass.setVisibility(View.VISIBLE);
+            glass.onResume();
+            say("on", "");
+        } catch (UnavailableUserDeclinedInstallationException no) { fail("declined", "");
+        } catch (UnavailableDeviceNotCompatibleException no) { fail("never", "");
+        } catch (Exception e) { fail("failed", e.getClass().getSimpleName() + " " + e.getMessage()); }
     }
 
-    private void shop() {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + AR))); }
-        catch (ActivityNotFoundException none) { words.setText("這部機器沒有 Play 商店，所以也沒有 Google 的 AR，不能用。"); }
+    private void end() {
+        wanted = false;
+        if (session == null) return;
+        glass.onPause();                       // waits until nothing is being drawn
+        eyes.session = null;
+        session.pause();
+        session.close();
+        session = null;
+        eyes.clear();
+        glass.setVisibility(View.GONE);
     }
 
-    private void open() {
-        startForegroundService(new Intent(this, Lender.class));
-        // A moment for the pages to open, or Chrome comes too early.
-        words.postDelayed(new Runnable() {
+    private void fail(String what, String why) { end(); say(what, why); }
+
+    private void say(String what, String why) {
+        if (web != null) web.evaluateJavascript("arSays(" + JSONObject.quote(what) + "," + JSONObject.quote(why + " (" + Build.MANUFACTURER + " " + Build.MODEL + ")") + ")", null);
+    }
+
+    @Override
+    public void broken(final String why) { runOnUiThread(new Runnable() { @Override public void run() { if (session != null) fail("failed", why); } }); }
+
+    @Override
+    public void picture(final int id, final String facts) {
+        runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (Lender.taken) { words.setText("這部手機上有別的程式佔用了 " + Pages.PORT + " 這個位置。重新開機後再試一次。"); return; }
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE)).setPackage(CHROME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                catch (ActivityNotFoundException none) { words.setText("這部機器沒有 Chrome。這個試用版要用 Chrome 打開。"); }
+                if (web == null || session == null) return;
+                web.evaluateJavascript("arFrame(" + facts + ")", new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String done) {
+                        if (web != null) web.postVisualStateCallback(id, new WebView.VisualStateCallback() { @Override public void onComplete(long n) { eyes.drawn((int) n); } });
+                    }
+                });
             }
-        }, 400);
+        });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] given) {
+        if (given.length == 0) return;         // interrupted: it will be asked again
+        if (given[0] == PackageManager.PERMISSION_GRANTED) begin();
+        else fail(shouldShowRequestPermissionRationale(names[0]) ? "camera" : "blocked", "");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        front = true;
+        web.onResume();
+        if (session == null) { begin(); return; }
+        try { session.resume(); eyes.session = session; glass.onResume(); } catch (Exception e) { fail("failed", e.getClass().getSimpleName() + " " + e.getMessage()); }
+    }
+
+    @Override
+    protected void onPause() {
+        front = false;
+        if (session != null) { glass.onPause(); eyes.session = null; session.pause(); }
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        end();
+        WebView w = web;
+        web = null;
+        ((FrameLayout) w.getParent()).removeView(w);
+        w.destroy();
+        super.onDestroy();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() { if (session != null) { end(); say("off", ""); } else super.onBackPressed(); }
+
+    @Override
+    public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus) fill(); }
+
+    @SuppressWarnings("deprecation")
+    private void fill() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(WindowInsets.Type.systemBars());
+        } else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    // The page's files lie in assets/house. Nothing else can be fetched.
+    private class Client extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            String path = request.getUrl().getPath();
+            if (HOST.equals(request.getUrl().getHost()) && path != null) try {
+                return new WebResourceResponse(type(path), "utf-8", 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), getAssets().open("house" + path));
+            } catch (IOException missing) { /* 404 */ }
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", Collections.<String, String>emptyMap(), new ByteArrayInputStream(new byte[0]));
+        }
+
+        @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return true; }
+        @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) { finish(); return true; }      // the phone took the page's memory
+    }
+
+    static String type(String path) {
+        switch (path.substring(path.lastIndexOf('.') + 1)) {
+            case "html": return "text/html";
+            case "js": return "text/javascript";
+            case "json": return "application/json";
+            case "webp": return "image/webp";
+            case "png": return "image/png";
+            default: return "application/octet-stream";
+        }
     }
 }
