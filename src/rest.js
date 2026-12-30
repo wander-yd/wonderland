@@ -53,6 +53,10 @@ export function createRest(world, player, camera, seconds = 0.9) {
   const can = () => !r.seat && !player.moves?.air && !player.moves?.prone && !(player.flight?.lift > 1.7);
   // share: 0 standing, 1 settled. near: the closest seat, seats(): all you could take from here.
   const r = { seat: null, from: null, share: 0, get near() { return can() ? seatNear(world, player) : null; }, seats: () => can() ? seatsBy(world, player) : [] };
+  // lasts(rest): how many seconds whoever you are takes to sit down or get up here, 0 if it is up to us.
+  r.lasts = null;
+  // Up from a chair the way you sat: to the place in front of it if that is free, else back to where you came from.
+  const ahead = s => { for (const far of [0.42, 0.5, 0.6, 0.7, 0.8]) for (const side of [0, 0.35, -0.35]) { const a = s.facing + side, x = s.at[0] + Math.sin(a) * far, z = s.at[1] + Math.cos(a) * far, y = player.floorAt(x, z, FLOOR_Y[s.f] + 0.05); if (Math.abs(y - FLOOR_Y[s.f]) < 0.1 && !player.blocked(x, z, y)) return { x, y, z, facing: s.facing }; } return null; };
   let turnBy = [0, 0], turned = 1, out = true, up = false, free = false;
   // Turn the view: to all of you from outside, or to what the seat looks at through your own eyes.
   const aim = () => {
@@ -71,7 +75,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
   };
   r.stand = () => {
     if (!r.seat || up) return false;
-    up = true; camera.steep = 0;
+    up = true; camera.steep = 0; if (r.share === 1 && seconds > 0.1 && r.lasts?.(r)) Object.assign(r.from, ahead(r.seat) ?? { facing: r.seat.facing });
     return true;
   };
   // You become somebody who sits or lies here already: s and from as in sit(), share how far down they are, rising whether they are getting up.
@@ -94,7 +98,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
     if (r.seat.pad) {                                                // here a push rolls you over instead of getting you up
       const s = r.seat; if (up) s.roll = turn(s.roll) * Math.exp(-dt * 9); else if (r.share === 1 && (rollOn(s, free ? go : { x: 0, z: 0 }, dt, seats) || s.rolling)) { const [x, z] = middle(s); Object.assign(r.from, { x, z, facing: s.facing }); }
     }
-    r.share = Math.min(1, Math.max(0, r.share + (up ? -1.6 : 1) * dt / seconds));
+    const long = seconds > 0.1 && r.lasts?.(r) || 0; r.share = Math.min(1, Math.max(0, r.share + (long ? (up ? -dt : dt) / long : (up ? -1.6 : 1) * dt / seconds)));
     if (player.flight) player.flight.rest = r.share;
     const k = glide(r.share), s = r.seat, mix = (a, b) => a + (b - a) * k;
     player.x = mix(r.from.x, s.at[0]); player.z = mix(r.from.z, s.at[1]);

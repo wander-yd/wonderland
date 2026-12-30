@@ -28,7 +28,7 @@ A walkable 3D house in plain JavaScript modules and three.js. No build step, no 
 
 ## Files
 - The first line of every file in `src` says in Traditional Chinese what it does; notes in English below. Above a number that is safe to change: `// 可以改：…`, saying what it does. Keep both when code moves. Use `//` for Chinese, not `/* */`.
-- `*-light.js`, `*-off.js` and `*.bin` are generated. Never edit them: `npm run bake`, `npm run pack`. So is `src/<who>/gestures.js`: `node tools/gestures.mjs`.
+- `*-light.js`, `*-off.js` and `*.bin` are generated. Never edit them: `npm run bake`, `npm run pack`. So are `src/<who>/gestures.js`: `node tools/gestures.mjs`, and `src/people/sittings.js`: `node tools/sittings.mjs`.
 - Text that people read is written in Traditional Chinese and needs its English in `src/words/en.js`.
 - When something changes, so do `README.md`, `docs/guide.md` and, for models, pictures and sounds, `docs/assets.md`.
 
