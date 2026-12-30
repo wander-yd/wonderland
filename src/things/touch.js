@@ -22,7 +22,7 @@ export function createTouch() {
   function measure(motion, side) { const { bones, at, group } = motion.rig; group.updateWorldMatrix(true, true); bones['upperArm' + side].getWorldPosition(shoulder); return (at['lowerArm' + side].distanceTo(at['upperArm' + side]) + at['hand' + side].distanceTo(at['lowerArm' + side])) * group.scale.x; }
   function aim(g) {
     const [x, y, z] = g.points[g.k], { body, rest } = g.who, across = (x - body.x) * Math.cos(body.facing) - (z - body.z) * Math.sin(body.facing);
-    if (!g.side) g.side = rest.seat && across > 0.05 ? 'L' : 'R'; const arm = measure(g.motion, g.side), low = shoulder.y - y;
+    const held = g.acts.link; if (held?.R || held?.L) g.side = held.R ? 'L' : 'R'; else if (!g.side) g.side = rest.seat && across > 0.05 ? 'L' : 'R'; const arm = measure(g.motion, g.side), low = shoulder.y - y;
     g.arm = arm; g.want = Math.sqrt(Math.max(0.09, (arm * 1.22) ** 2 - Math.min(Math.abs(low), arm) ** 2)); g.t = 0;      // want: how far away one may stand
     g.bend = clamp((low - arm * 0.75) * 62, 0, 40); g.look = clamp((body.y + 1.35 - y) * 24, -14, 26);
     if (low > arm * 1.95 && !rest.seat && body.moves?.stance === 'stand' && !g.down) g.down = body.moves.take('crouch');

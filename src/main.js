@@ -84,6 +84,7 @@ import { createFelt } from './around.js';
 import { createSky } from './sky/sky.js';
 import { createYourLight } from './your-light.js';
 import { createGrounded } from './grounded.js';
+import { createTracks } from './tracks.js';
 import { getReady, bringIn } from './ready.js';
 import { news } from './news.js';
 import { reopen } from './picture.js';
@@ -113,7 +114,7 @@ const lamps = createLamps({ parts: { house: drawn.mix, festive: festive.lamps, .
 style.start(wish.get('paint')); await festive.open(); await looks.open(lamps);
 await lamps.start();
 const figure = createStandIn(); scene.add(figure);
-const grounded = createGrounded(world); scene.add(grounded.mesh);
+const grounded = createGrounded(world), tracks = createTracks(); scene.add(grounded.mesh, tracks.mesh);
 
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150);
 const player = createPlayer(world, undefined, 'you'), camera = createCamera(lens, world);
@@ -281,7 +282,7 @@ function step(dt) {
   cast.update(dt, { who: life.eyes, seen: shown, felt: light.felt, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
-  grounded.update(shadowed()); if (self && !seen) self.visible = false;
+  grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); if (self && !seen) self.visible = false;
   clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
@@ -312,7 +313,7 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { moving, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { moving, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
