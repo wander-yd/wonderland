@@ -20,8 +20,8 @@ import { clamp, mix, smooth, turn, D } from '../maths.js';
 const SIGHT = 8, SIDE = 114 * D, HEARS = 3.2, AWAY = 20;
 // 可以改：NEXT 是走過來停在離你幾公尺，那裏沒有空位就再遠一點，最多 LAST。ASIDE 是至少停在你正前方的旁邊幾公尺：正前方會被你自己的背影擋住。
 const NEXT = 1.25, LAST = 1.95, ASIDE = 0.7;
-// 可以改：NEAR 是你坐下時幾公尺內有空位就坐過來，MEETS 是走到你面前時看着你幾秒，STAYS 是陪你站幾秒，SITS 是你坐下後陪你坐幾秒，NOW 是陪你時隔幾秒看你一次，HALF 是陪你站時身體轉開幾度，PATIENT 是最多走幾秒來找你，AGO 是回去後把書多看幾秒。
-const NEAR = 2.6, MEETS = 2, STAYS = [9, 18], SITS = [30, 70], NOW = [4, 8], HALF = 48 * D, PATIENT = 15, AGO = [15, 35];
+// 可以改：NEAR 是你坐下時幾公尺內有空位就坐過來，SOON 是你走開幾秒後他們就轉頭看你，MEETS 是走到你面前時看着你幾秒，STAYS 是陪你站幾秒，SITS 是你坐下後陪你坐幾秒，NOW 是陪你時隔幾秒看你一次，HALF 是陪你站時身體轉開幾度，PATIENT 是最多走幾秒來找你，AGO 是回去後把書多看幾秒。
+const NEAR = 2.6, SOON = 0.3, MEETS = 2, STAYS = [9, 18], SITS = [30, 70], NOW = [4, 8], HALF = 48 * D, PATIENT = 15, AGO = [15, 35];
 // 可以改：EDGE 是放書時手抓在書的外側多遠（公尺），RESTS 是放好後手多停幾秒。放下和拿起要幾秒在 acts.js 的 SHUT、OVER 和 REACH。
 const EDGE = 0.045, RESTS = 0.12;
 // 可以改：跟你打招呼的點頭。deep 是比平常點深幾倍，slow 是每秒幾次，long 是幾秒後結束；這樣剛好慢慢點一下。
@@ -121,8 +121,10 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
     // Then half turned away, to where you look yourself, with a look at you now and then: face to face without a word would be staring.
     const glance = () => { next = some(NOW); looks(r, 'by:you', [1.4, 2.6], { why: 'looks' }); };
     // While you sit down they wait, and then they sit down too, with another look at you.
-    const waits = () => !!rest.seat && !seated(r) && (rest.share < 1 || !!seatBy()), side = Math.sign(turn(player.facing - towards(where(r), player))) || 1; r.face = () => towards(where(r), player) + (waits() ? 0 : side * HALF);
+    const waits = () => !!rest.seat && !seated(r) && (rest.share < 1 || !!seatBy()), half = () => (Math.sign(turn(player.facing - towards(where(r), player))) || 1) * HALF; let aside = half(), goes = 0; r.face = () => towards(where(r), player) + (waits() || goes > SOON ? 0 : aside);
     for (let t = MEETS; t < secs && there(); t += r.dt) {
+      // You set off: they look and turn after you at once, and not only when you are out of reach.
+      const went = goes > SOON; goes = !rest.seat && player.speed > 0.6 ? goes + r.dt : 0; if (went && !goes) aside = half(); else if (!went && goes > SOON) glance();
       if ((next -= r.dt) < 0) glance();
       if (cup && !a.busy) a.play('drink', { long: Infinity, carried: true }); else if (cup && a.carried && t < secs - 6 && !waits()) a.play('drink');
       if (!seated(r) && !a.sips && seatBy()) { r.face = null; carries(a); if (yield* sitOn(r, seatBy())) { secs = some(SITS); t = 0; glance(); } r.state = 'comes'; }
