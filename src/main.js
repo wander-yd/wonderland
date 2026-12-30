@@ -15,6 +15,7 @@ import { breathe, gently, pace } from './turns.js';
 import { createTracer, sources } from './light.js';
 import { fire, lamps as hanging } from './layout.js';
 import { createRooms } from './rooms.js';
+import { createCovers } from './covers.js';
 import { createStandIn } from './standin.js';
 import { read } from './kept.js';
 import { createPlayer, stepAside } from './player.js';
@@ -277,6 +278,8 @@ observe = createObserve({ find: $, view, lens, camera, cast, player, life, world
 const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posing.library });
 menu.add({ place: 'stage', on: (page, part) => SHOWS[part] && page !== 'pose', kind: 'pick', zh: '看哪裏', options: [['front', '正面'], ['back', '背面'], ['face', '臉']], get: () => stage.on ? stage.what : null, set: what => stage.open(true, what, menu.part === 'moves') });
 
+// Whoever sits or lies somewhere, for the blankets of the beds.
+const covers = createCovers({ scene, rooms }), inBed = () => [{ rest, who: cast.now?.here }, ...life.all.filter(r => r.abroad).map(r => ({ rest: r.rest, who: r.home() }))]; quality.follow(level => covers.detail(level));
 const veiled = createVeil(thin.value);
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
@@ -303,7 +306,7 @@ function step(dt) {
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
   camera.skull = first ? skull(cast.now.here, player) : null; snow.after(dt, sky.fallen); grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
-  clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); stove.step(dt, spot); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]);
+  clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); stove.step(dt, spot); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]); covers.update(dt, player, inBed());
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !observe.on && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
   outside(observe.cut); trees.lift(observe.above ? Math.max(0, lens.position.y - 4) * 1.6 : 0); observe.draw(); clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); prompts.step(dt); moveButtons.step(); $('eye').setAttribute('aria-pressed', !camera.zoom); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || spot.y < 1.9 && spot.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: spot.y > 1.9 ? Infinity : Math.hypot(spot.x - 4.9, spot.z - 1.5), sound: sound.set.on }); taps.update(dt, player); baths.update(dt, player, rest, renderer.domElement.height); sound.water(running(baths, taps)); doings.step(dt); sound.music.turn(dt, moving); sound.update(dt, { x: spot.x, y: spot.y, z: spot.z, eye: observe.on ? lens.position.y : camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
@@ -336,7 +339,7 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { observe, snow, moving, cupboards, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { observe, snow, covers, moving, cupboards, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });

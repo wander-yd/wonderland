@@ -9,7 +9,7 @@ export const blocks = [
   { r: [1.7, 10.8, 1.3, 0.7], y: 0.12, h: 0.35 }, { r: [3.4, 11.28, 1.5, 0.58], h: 1.85 },
   { r: [0.94, 10.95, 0.62, 0.4], y: 0.12, h: 1.4, k: 'lotus' },
 ];
-export const seats = [{ at: [3.07, 11.13], h: 0.22, facing: -Math.PI / 2, look: [2.2, 4.0, 12.6], pose: 'sit', zh: '看雪的位子' }];
+export const seats = [{ at: [3.07, 11.13], h: 0.22, facing: -Math.PI / 2, look: [2.2, 4.0, 12.6], pose: 'sit', zh: '看雪的位子' }, { at: [1.0, 9.53], h: 0.36, facing: Math.PI / 2, look: [4.6, 4.2, 10.6], pose: 'lie', zh: '被鋪' }];
 // Lotus's own place: the cushion at the table by the window.
 export const lotus = { at: [1.27, 11.15], y: 0.205, h: 0, facing: Math.PI / 2, pose: 'kneel' };
 // c is the colour of the light; kind 'none' has no lamp to see.
