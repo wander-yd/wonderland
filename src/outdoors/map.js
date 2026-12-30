@@ -1,6 +1,6 @@
 // 屋外的路線圖：小路、小溪、水潭、高地在哪裏。
 // The way it lies outside, as data: metres, x east, z south, as in src/layout.js. Heights are metres above the flat ground round the house. land.js makes the ground from it.
-// 可以改：每一條線都是一串點 [x, z]。改了以後用 tools/land.mjs 看看會不會太斜。
+// 可以改：每一條線都是一串點 [x, z]。改了以後執行 node tests/outdoors.mjs，看每條路走不走得通、有多斜。
 export const BOUNDS = [-31, -34, 49, 46];
 export const SMALL = [[6.2, 15.5], [8.6, 20], [14, 21.5], [19.8, 20.9], [24.4, 17], [26, 8], [23, -4], [12, -11], [-1, -10], [-10, -3], [-11, 9], [-5, 17], [2, 19.5]];      // the ring round the house, south of the place for snow houses
 export const PATHS = {
