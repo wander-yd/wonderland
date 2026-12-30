@@ -15,5 +15,7 @@
 </style>
 <canvas id="c"></canvas>
 <div id="ui"><div id="say" role="status"></div><div id="foot"><div id="row"><button id="go" hidden></button><button id="move" class="quiet" hidden></button><button id="out" class="quiet" hidden></button></div><p id="google"></p></div></div>
+<!-- A phone's web engine from before 2021 can't start the page at all, so it says so here. Any other overwrites this. -->
+<script>if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) document.getElementById('say').textContent = document.documentElement.lang === 'en' ? 'Please update “Android System WebView” in your app store, then open this again.' : '請先在應用程式商店更新「Android System WebView」，再打開一次。';</script>
 <script type="module" src="./ar.js"></script>
 </html>

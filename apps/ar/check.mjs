@@ -12,6 +12,7 @@ const tap = id => ask(`document.getElementById('${id}').click()`);
 if (what === 'ready') await until(v => v.go, 60);
 if (what === 'without') { await tap('go'); await until(v => /install|never|declined|failed/.test(v.heard), 25); }
 if (what === 'on') { await tap('go'); await until(v => v.on && v.pictures > 5, 40); }
-if (what === 'put') { for (let i = 0; i < 90; i++) { const v = await state(); if (i % 10 === 0) console.log(JSON.stringify(v)); if (v.floor) { await ask(`document.body.click()`); break; } await wait(0.3); } await until(v => v.puts > 0 && v.at && v.move, 15); }
+if (what === 'put') { for (let i = 0; i < 40; i++) { const v = await state(); if (i % 10 === 0) console.log(JSON.stringify(v)); if (v.floor) { await ask(`document.body.click()`); break; } await wait(0.3); } await until(v => v.puts > 0 && v.at && v.move, 15); }
+if (what === 'back') { const { pictures } = await state(); await until(v => v.on && v.pictures > pictures + 3, 20); }
 if (what === 'left') await until(v => !v.on && v.go, 5);
 const a = await state(); await wait(3); const b = await state(); console.log(what, JSON.stringify(b), `${((b.pictures - a.pictures) / 3).toFixed(1)} pictures a second`); process.exit(0);
