@@ -338,7 +338,9 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   const BUSY = ['read', 'draw', 'play'], attention = createAttention({ random: whim }), from = new THREE.Vector3();
   const headAt = (id, out) => {
     if (id === 'you') return gone() ? null : (cast.who === 'lumo' ? out.copy(pet()?.group.position ?? out) : headOf(cast.now?.here?.motion, out)) ?? out.set(player.x, player.y + eyes, player.z);
-    if (id === 'lumo') { const l = lumo(); return l ? out.copy(l.group.position) : null; } const r = byId(id); return r && here(r) ? headOf(r.home().motion, out) : null;
+    if (id === 'lumo') { const l = lumo(); return l ? out.copy(l.group.position) : null; } const r = byId(id); if (!r || !here(r)) return null;
+    if (r.abroad && !r.seen) return out.set(r.body.x, r.body.y + (r.rest.seat ? 1.1 : 1.45), r.body.z);      // outside the picture they are only moved, and their bones stay where they were last drawn
+    return headOf(r.home().motion, out);
   };
   const facingOf = r => r.abroad ? r.body.facing : r.home().motion.state.facing, idOf = who => who === cast.who ? 'you' : who, spot3 = new THREE.Vector3(), mid = v => [v.x, v.y, v.z];
   // Whether r could see them from there: near enough, not behind, and nothing between. The last costs the most, so it is asked last, and only when somebody chooses.

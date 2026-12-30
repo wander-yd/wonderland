@@ -352,6 +352,8 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/desk/` 是桌面上的 Daisy，只有 Windows 程式有。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關。真正的視窗在 `apps/windows/Pet.cs`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 - `src/life/attention.js` 決定誰看誰、看多久、什麼時候移開視線：有人說話就看說話的人，有人走近或坐下會注意到一次，坐着時偶爾看看你或彼此。想改看多久、隔多久，數字都在檔案開頭。看多遠、看多側面在 `life.js` 的 `SPOKEN`、`CLOSE`、`SIDE`；頭和上半身轉多少在 `src/people/look.js`。
+- `src/life/notice.js` 決定誰注意到發生了什麼事，回應有多大：沒注意到、看一眼、揮手或點頭、起身過來。一次最多一位起身。現在只有一種事情，就是你走進來。看幾秒、隔多久才算「又見面」、手上有事時還剩多少注意力，數字都在檔案開頭。
+- `src/life/answers.js` 是注意到之後做什麼：把書合起來放在身旁（`laid.js` 找放的地方），或拿着杯子走過來，陪你一下，再回去原來的位子接着做。停在離你多近、陪你多久、隔多久看你一次，也都在檔案開頭。誰比較常起身，看 `person.js` 裏 `habits` 的 `greet`。
 
 這裏沒有接 AI，都是簡單的規則。
 
@@ -500,6 +502,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 桌面上的角色走多快、每件事做多久、多久畫一張 | `src/desk/mind.js` | `PACE`、`STAY`、`SMALL`、`WAIT` | |
 | 桌面上的角色多大 | `apps/windows/Pet.cs` | `Metre` | 要重新做 EXE |
+| 你走進來時，他們多容易抬頭或起身 | `src/life/notice.js` | `SIZES`、`TAKEN`、`KINDS` | 改完跑 `node tests/notice.mjs` |
+| 走過來的人停多近、陪你多久 | `src/life/answers.js` | `NEXT`、`STAYS`、`SITS` | |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 手勢多常左右對調、說話停多久 | `src/life/acts.js` | `FLIP`、`PAUSE` | |
 | 手掌慢多少跟上、說話時掌心轉多少 | `src/people/gesture.js` | `LAG`、`BEND`、`ROLL` | |
