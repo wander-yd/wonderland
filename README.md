@@ -40,14 +40,14 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `index.html` | 網頁本身，按鈕的樣子和版面也在這裏 |
 | `src/main.js` | 把所有零件接在一起，每一格畫面都從這裏開始 |
 | `src/people/` | 每位角色共用的身體：走路、坐下、看人、衣服避開手，還有住在這裏的人的名單 |
-| `src/things/` | 可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案 |
+| `src/things/` | 可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案 |
 | `src/snow/` | 玩雪：雪球、雪人、滾過的溝、散開的雪粉；鏟子、可以走進去的雪屋和裏面的火 |
 | `src/kept.js` `src/maths.js` | 瀏覽器記住的東西；到處都用的小計算 |
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
 | `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
 | `src/room/` `src/daisy/` `src/meta/` `src/game/` `src/bedroom/` | 五個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室、Wander） |
 | `src/colours.js` | 屋子的顏色 |
-| `src/kitchen/` `src/festive/` `src/lamps/` `src/bath/` `src/hearth/` `src/sky/` | 廚房、平時和聖誕的樣子、開關燈、浴室的水、壁爐的火、時間和天氣 |
+| `src/kitchen/` `src/festive/` `src/lamps/` `src/curtains/` `src/closet/` `src/bath/` `src/hearth/` `src/sky/` | 廚房、平時和聖誕的樣子、開關燈、窗簾、衣櫃、浴室的水、壁爐的火、時間和天氣 |
 | `src/maker/` `src/bases/` | 捏角色、新人物和造型、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
@@ -133,6 +133,7 @@ How it hangs together, and what may know what (`node tests/plugin.mjs` checks th
   - Light adds up. The bake keeps what each switch gives to every point (`*-light.js` in `src/lamps/`), and `mix.js` adds up those that are on. That happens once, when you switch, so it costs nothing while you walk about. These files (about 1.5 MB on the wire) load after the house has opened.
   - `dusk` in `mix.js` keeps a little grey light in a dark room, as eyes do. Change `EYES` and `LEAST` to make dark rooms darker or lighter, then run `npm run bake`. What it adds must not grow with the light that is gone, or a lamp that is off still shows on the wall; `tests/dusk.mjs` checks every lamp and every look.
 - `src/moving.js` moves pieces of the house: what a shape file draws inside `s.moving(id, hinge, fn)` keeps its baked light and can turn, shift or be put away. A piece at rest is drawn together with the house, so a house full of shut doors costs no more to draw. The inside of the cupboards is built, and its light baked, with everything open (`buildNooks` in `src/kitchen/kitchen.js`); `src/kitchen/inside.js` makes it some seconds after the house has opened, and it is drawn only while something is open.
+- `src/curtains/` hangs the curtains: `cloth.js` the shapes (all folds pressed together; drawing them makes the piece wider from its outer edge, a `size` in `moving.go`), `curtains.js` drawing, remembering, and bringing a look's own curtains along, `sun.js` takes the sun out of the corners that it can no longer reach behind drawn cloth. `src/closet/` is the wardrobe: `shapes.js`, and `doors.js`, which slides the mirror's pane along with its door. `src/lamps/levers.js` turns each switch on the wall and lights its small lamp as its lamp burns or not. `tests/curtains.mjs` checks all of them.
 - `src/hearth/hearth.js` is the fire: `level` follows how much wood is left and drives the flames, the baked firelight (`clock.flicker`), the light on people (`flame.p`) and the sound.
 - `src/bath/toilet.js` and `basin.js` are the toilets and washbasins as shapes, `toilets.js` and `taps.js` what they do.
 - `src/bath/` has the bathtubs too. `tub.js` makes the hollow shape and the tap from a `tub` line in `furniture` (`src/layout.js`; `tap` is the end the tap is on, and a line in `seats` with `tub: '<id>'` is where you sit). `water.js` draws the water: F beside the tub, or in it, puts the plug in and opens the tap, shuts it, or pulls the plug, and it is remembered. Nothing flows; waves, rings and the bright net on the bottom are sums in the shader, the reflection is a picture of the empty room taken once. For another colour change `tint` in `water.js`, for more or less steam `amount`, for the height of the water `SPACE`. Hair, ribbons and wings stay inside the tub through `basinOf`.

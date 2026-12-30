@@ -101,6 +101,7 @@ flowchart LR
 - `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
 - `src/kitchen/` 是廚房。櫃子、抽屜和裏面的東西在 `cupboards.js`，怎樣開關在 `opening.js`，爐火和水壺在 `stove.js`。`src/festive/` 是大家共用的房間平時和聖誕的樣子。
+- `src/curtains/` 是窗簾和床簾：布的樣子在 `cloth.js`，拉上和拉開在 `curtains.js`，拉上後太陽照不進來在 `sun.js`。大家共用的房間有哪些窗簾，寫在 `src/layout.js` 的 `curtains`；會換佈置的房間寫在那個佈置的檔案裏。`src/closet/` 是衣櫃和它的推拉門。牆上的燈掣在 `src/lamps/levers.js`：向上、亮着小燈就是開。
 
 `layout.js` 和 `house.js` 寫的是**聖誕**的樣子。**平時**的深胡桃木寫在 `src/festive/everyday.js`：`WOOD` 和 `KITCHEN` 左邊是聖誕的顏色，右邊是平時的；`instead` 說哪件家具換成什麼。各人的房間和遊戲室不受影響。加一張新沙發到 `layout.js`，平時會自動換成釘扣沙發。
 
@@ -180,7 +181,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 錄音時請人念的句子在 `lines.js`。高低、快慢的範圍在 `voice.js` 的 `HIGH`、`FAST`。
   - 念得準要靠兩件事：把樣本說的話一起給模型，還有先換成簡體字。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
-- `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
+- `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/snow/` 是玩雪。`balls.js` 是規則（多大、滾多快長大、能不能疊、丟多遠、記住什麼），`snow.js` 是你的動作和手放哪裏，`look.js` 是雪球和雪人的樣子，`trail.js` 是滾過的溝，`puff.js` 是散開的雪粉，`light.js` 讓雪球的顏色跟腳下的雪一樣。
   - 雪屋：`field.js` 是雪本身，記住空地上每 12.5 公分有沒有雪，堆、拍、挖都是改這些數字；`hills.js` 把它畫出來；`site.js` 讓它會擋路、能走進去、下次還在（存在 `hills` 這個名字下）；`shovel.js` 是鏟子和三個動作；`campfire.js` 是雪屋裏的火；`bar.js` 是下面那排按鈕。
   - 從裏面挖時頭上和旁邊一定留一層雪，所以屋頂不會破；要開窗就點牆。角色怎樣拿鏟子不用一位一位調：鏟子先走，兩隻手跟着握上去，手不夠長時整把鏟子靠近一點。
@@ -440,6 +441,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 門開多大、抽屜拉出多長 | `src/kitchen/cupboards.js` | `SWING`、`OUT`、`DOWN` | 要 |
 | 櫃子和抽屜裏放什麼 | `src/kitchen/cupboards.js` | `INSIDE`、`UPPER` | 要 |
 | 水壺幾秒燒滾、多久響一次 | `src/kitchen/stove.js` | `BOIL`、`WHISTLE` | |
+| 窗簾掛在哪裏、多寬多長、拉開時剩多寬 | `src/layout.js` 的 `curtains`，或那個佈置的檔案 | `x`、`y`、`open` | 要 |
+| 窗簾的摺子多寬多深、什麼顏色 | `src/curtains/cloth.js` | `FOLD`、`DEEP`、`COLOURS` | 要 |
 | 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
 | 沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
 | 開關、倒茶、翻書這些錄音多大聲 | `src/hearing/recorded.js` | `level` | |
@@ -657,6 +660,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `game` `roll` `kitchen` `house` `lamps` `mirror` `bath` `layers` `sky` `around` | 遊戲室、在沙發上滾、廚房、裝飾和影子、燈、鏡子、浴缸、貼在一起的面、時間和天氣、角色身上的光和影子 |
 | `sound` | 每個房間都聽得到壁爐，近的大聲、轉彎的悶；每個聲音檔都有來源；動作的聲音只響一次 |
 | `things` | 水龍頭、馬桶、浴缸、壁爐、蠟燭照順序用一遍，手碰到才發生，每個聲音都有 |
+| `curtains` | 每對窗簾和床簾都拉得到、拉上後沒有東西穿過、太陽照不進來；衣櫃門帶着鏡子滑開；燈掣跟着燈 |
 | `guest` | 上傳的模型 |
 | `plugin` `kept` `maths` | 角色不靠屋子也能載入、記住的東西各有一個主人、小計算只有一份 |
 | `quality` `ready` `words` | 畫質、載入、翻譯 |
