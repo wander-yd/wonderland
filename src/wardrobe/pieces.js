@@ -22,7 +22,12 @@ export function tidy(choice) {
 }
 // Clothes as they are kept between visits: the name of a whole outfit, or a choice of pieces as JSON. null: nothing that is in the closet.
 export const note = what => typeof what === 'string' ? what : JSON.stringify(what);
-export function recall(text) { if (!text) return null; if (text[0] !== '{') return OUTFITS[text] && !OUTFITS[text].single ? text : null; try { return tidy(JSON.parse(text)); } catch { return null; } }
+export function recall(text) { if (!text) return null; if (text[0] !== '{') return Object.hasOwn(OUTFITS, text) && !OUTFITS[text].single ? text : null; try { return tidy(JSON.parse(text)); } catch { return null; } }
+// Whether clothes or pictures that a player brought in are not in this browser (any more), so that recall() leaves them out.
+export function missing(text) {
+  if (!text) return false; if (text[0] !== '{') return /^mine-/.test(text) && !recall(text); const w = recall(text) ?? {};
+  try { const { paint = {}, ...all } = JSON.parse(text); return Object.keys(all).some(k => /^mine-/.test(all[k]) && w[k] !== all[k]) || Object.keys(paint).some(k => /^print-/.test(paint[k]) && w.paint?.[k] !== paint[k]); } catch { return false; }
+}
 // The outfits that can be worn whole.
 export const whole = () => Object.entries(OUTFITS).filter(([, o]) => !o.single).map(([id, o]) => ({ id, zh: o.zh }));
 // What a whole outfit is made of, as a choice of pieces.
