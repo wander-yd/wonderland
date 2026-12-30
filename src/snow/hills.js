@@ -11,18 +11,19 @@ import { clamp } from '../maths.js';
 const BRIGHT = 1.5, INSIDE = 0.28;
 const AGAIN = 0.5, GRID = 0.75;                                          // seconds between two looks at whether a lamp was switched; metres between two readings of the ground's light
 
-export function createHills({ field, light, material }) {
-  const group = new THREE.Group(), blocks = new Map(), dim = new Set(), still = new THREE.Matrix4(), { place } = field; group.name = 'snow-hills'; let late = 0, key = '', map = null;
+export function createHills({ field, light, material, fire = null }) {
+  const group = new THREE.Group(), blocks = new Map(), dim = new Set(), still = new THREE.Matrix4(), { place } = field; group.name = 'snow-hills'; let late = 0, key = '', burns = 0, map = null;
   const W = Math.round(place.w / GRID) + 1, D = Math.round(place.d / GRID) + 1;
   // The light of the ground on a coarse grid, so that a corner needn't look for its own.
   function read() { map = []; let k = ''; for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) { const a = light.at(place.x + i * GRID, place.z + j * GRID); map.push([...a.base, ...a.day, ...a.lamp]); k += a.key; } const changed = k !== key; key = k; return changed; }
   function here(x, z) {
     const u = clamp((x - place.x) / GRID, 0, W - 1.001), v = clamp((z - place.z) / GRID, 0, D - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, n = i + W * j, p = map[n], q = map[n + 1], r = map[n + W], s = map[n + W + 1], o = p.map((c, k) => (c * (1 - a) + q[k] * a) * (1 - b) + (r[k] * (1 - a) + s[k] * a) * b); return { base: o.slice(0, 4), day: o.slice(4, 7), lamp: o.slice(7) };
   }
-  function shine(id) { const o = blocks.get(id); if (!o) return; const nor = o.geometry.attributes.normal.array; light.lay(o.geometry, still, here, (x, y, z, i) => INSIDE + (1 - INSIDE) * field.open(x, y, z, [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]])); }
+  function shine(id) { const o = blocks.get(id); if (!o) return; const nor = o.geometry.attributes.normal.array; light.lay(o.geometry, still, here, (x, y, z, i) => INSIDE + (1 - INSIDE) * field.open(x, y, z, [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]]));
+    if (!fire) return; const p = o.geometry.attributes.position, g = o.geometry.attributes.glow; for (let i = 0; i < p.count; i++) g.array[i] = fire.glow(p.getX(i), p.getY(i), p.getZ(i), [nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]]); g.needsUpdate = true; }
   function build(id) {
     const m = field.mesh(id), was = blocks.get(id); if (was) { group.remove(was); was.geometry.dispose(); blocks.delete(id); } if (!m || !m.idx.length) return;
-    const g = new THREE.BufferGeometry(), n = m.pos.length / 3, F = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', F(m.pos, 3)); g.setAttribute('normal', F(m.nor, 3)); g.setAttribute('grain', F(m.rough, 1)); g.setIndex(m.idx);
+    const g = new THREE.BufferGeometry(), n = m.pos.length / 3, F = (a, k) => new THREE.Float32BufferAttribute(a, k); g.setAttribute('position', F(m.pos, 3)); g.setAttribute('normal', F(m.nor, 3)); g.setAttribute('grain', F(m.rough, 1)); g.setAttribute('glow', F(new Float32Array(n), 1)); g.setIndex(m.idx);
     const col = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) col[i] = SNOW[i % 3] * BRIGHT; g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const o = new THREE.Mesh(light.ready(g), material); o.matrixAutoUpdate = false; o.userData.noHint = true; group.add(o); blocks.set(id, o);
   }
   return {
@@ -30,6 +31,7 @@ export function createHills({ field, light, material }) {
     step(dt, all = false) {
       if (!map) read(); if (field.touched.size) { const now = [...field.touched]; field.touched.clear(); for (const id of now) { build(id); shine(id); } for (const id of blocks.keys()) if (!now.includes(id)) dim.add(id); }
       if ((late -= dt) < 0 && blocks.size) { late = AGAIN; if (read()) for (const id of blocks.keys()) dim.add(id); }
+      if (fire && fire.stamp !== burns) { burns = fire.stamp; for (const id of blocks.keys()) dim.add(id); }
       for (const id of dim) { dim.delete(id); shine(id); if (!all) break; }
     },
   };

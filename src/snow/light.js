@@ -19,11 +19,13 @@ const UNDER = 0.30, SIDE = 0.75, COOL = [0.80, 0.92, 1.12];
 const GRAIN = 0.20, FINE = 34;
 export const SNOW = [0.80, 0.85, 0.92];
 
+const glowing = { value: 0 };
 export function createSnowLight(group, land) {
   const mesh = group.children.find(m => m.name === 'snow'), read = (name, v, k) => { const a = mesh.geometry.attributes[name]; return a ? (a.array[(land + v) * 4 + k] / 255) ** 2 : 0; };
   const amount = (corners, k) => corners.reduce((sum, [v, w]) => sum + w * read('light', v, k), 0) * RANGE, daily = (corners, k) => corners.reduce((sum, [v, w]) => sum + w * read('day', v, k), 0) * FULL;
   const p = new THREE.Vector3(), n = new THREE.Vector3(), turned = new THREE.Matrix3(), root = v => Math.round(255 * Math.sqrt(clamp(v)));
   const it = {
+    fire: glowing,                                                       // how high the fire in the snow house burns now, for the `glow` of the corners round it
     at(x, z) {
       const c = landAt(x, z), base = [0, 1, 2, 3].map(k => amount(c, k)), day = [0, 1, 2].map(k => daily(c, k)), lum = (x, z) => { const c = landAt(x, z); return amount(c, 0) + amount(c, 3); }, far = 0.7, one = Math.max(0.02, base[0] + base[3]);
       const gx = (lum(x + far, z) - lum(x - far, z)) / one, gz = (lum(x, z + far) - lum(x, z - far)) / one, g = Math.hypot(gx, gz), k = g > 1e-4 ? Math.min(1, g * 1.6) / g : 0;
@@ -49,15 +51,15 @@ export function createSnowLight(group, land) {
 export function createSnowMaterial() {
   const m = lit(new THREE.MeshBasicMaterial({ vertexColors: true }), RANGE), first = m.onBeforeCompile;
   m.onBeforeCompile = s => {
-    first(s);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float grain; varying vec3 vGrit, vFrom; varying float vGrain;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = grain; vGrit = position * length(modelMatrix[0].xyz); vFrom = normalize(vec3(0.45, 0.75, 0.3) * mat3(modelMatrix));');
+    first(s); s.uniforms.fire = glowing;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float grain, glow; varying float vGlow; varying vec3 vGrit, vFrom; varying float vGrain;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = grain; vGlow = glow; vGrit = position * length(modelMatrix[0].xyz); vFrom = normalize(vec3(0.45, 0.75, 0.3) * mat3(modelMatrix));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vGrit, vFrom; varying float vGrain;
+varying vec3 vGrit, vFrom; varying float vGrain, vGlow; uniform float fire;
 float grit1(vec3 p) { p = fract(p * 0.3183099 + 0.1) * 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float grit(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(grit1(i), grit1(i + vec3(1, 0, 0)), f.x), mix(grit1(i + vec3(0, 1, 0)), grit1(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(grit1(i + vec3(0, 0, 1)), grit1(i + vec3(1, 0, 1)), f.x), mix(grit1(i + vec3(0, 1, 1)), grit1(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 float grits(vec3 p) { return grit(p) + 0.5 * grit(p * 2.3); }`)
-      .replace('e.rgb += e.a * flicker', `{ vec3 q = vGrit * ${FINE.toFixed(1)}; float seen = vGrain * (1.0 - smoothstep(0.4, 1.2, fwidth(q.x) + fwidth(q.y) + fwidth(q.z))); if (seen > 0.01) e.rgb *= max(0.3, 1.0 + ${GRAIN.toFixed(2)} * seen * (grits(q) - grits(q + vFrom * 0.55))); }
+      .replace('e.rgb += e.a * flicker', `{ float g = vGlow * fire; e.rgb = e.rgb / (1.0 + g * vec3(0.0, 0.5, 2.5)) + g * vec3(1.0, 0.59, 0.23); } { vec3 q = vGrit * ${FINE.toFixed(1)}; float seen = vGrain * (1.0 - smoothstep(0.4, 1.2, fwidth(q.x) + fwidth(q.y) + fwidth(q.z))); if (seen > 0.01) e.rgb *= max(0.3, 1.0 + ${GRAIN.toFixed(2)} * seen * (grits(q) - grits(q + vFrom * 0.55))); }
 e.rgb += e.a * flicker`);
   };
   return m;

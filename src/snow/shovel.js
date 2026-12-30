@@ -117,7 +117,7 @@ export function createShovel({ field, site, light, material, you, puff, heard = 
     choose(to) { if (!WAYS[to]) return; way = to; late = 0; if (to === 'dig') once('dig', '先挖一個門走進去，在裏面挖不會挖破屋頂', '先挖一個門走進去，在裏面挖不會挖破屋頂'); }, next() { const all = Object.keys(WAYS); api.choose(all[(all.indexOf(way) + 1) % all.length]); },
     offers() {
       if (held) { const [x, z] = facing(0); return [{ id: 'stroke', zh: WAYS[way].zh, icon: WAYS[way].icon, at: [player.x + x * 0.4, foot() + 0.8, player.z + z * 0.4], use: stroke }]; }
-      return you.idle() && here() && flat() < NEAR ? [{ id: 'shovel', zh: '拿起鏟子', icon: 'dig', at: [stuck[0], 0.4, stuck[1]], use: take, shovel: true }] : [];
+      return you.idle() && here() && flat() < NEAR ? [{ id: 'shovel', zh: '拿起鏟子', icon: 'dig', at: [stuck[0], 0.4, stuck[1]], use: take, touch: tool.localToWorld(V(0, 1.0, 0)).toArray() }] : [];
     },
     // pressed(): whether F is held.
     step(dt, pressed = false) {
