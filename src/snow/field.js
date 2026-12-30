@@ -63,6 +63,11 @@ export function createField({ ground, place = PLACE }) {
       const w = 1 - Math.hypot(a - x, b - y, c - z) / r; if (w <= 0 || !i || !j || !k || i === X - 1 || j === Y - 1 || k === Z - 1) return o; rough[n] = Math.round(rough[n] * (1 - Math.min(1, w * 1.6) * firm)); let t = 0;
       for (let q = -T; q <= T; q += T) for (let v = -X; v <= X; v += X) t += old[n + q + v - 1] + old[n + q + v] + old[n + q + v + 1]; return Math.max(o + (t / 27 / Q - o) * Math.min(1, w * much), Math.min(o, (base[i + X * k] + FLOOR - b) / CELL)); });
   }
+  // Thorns that two strokes leave between them break off. The rim of a thin wall has more snow round it than a thorn, so walls and roofs stay.
+  function trim(x, y, z, r) {
+    const T = X * Z; for (let go = 0; go < 2; go++) { const old = V.slice(); each(x, y, z, r, (o, a, b, c, n, i, j, k) => {
+      if (o <= 0 || !i || !j || !k || i === X - 1 || j === Y - 1 || k === Z - 1 || (base[i + X * k] + FLOOR - b) / CELL > -1) return o; let many = 0, t = 0; for (let q = -T; q <= T; q += T) for (let v = -X; v <= X; v += X) for (let h = -1; h < 2; h++) { const e = old[n + q + v + h]; t += e; if (e > 0) many++; } return many < 11 ? Math.min(o, t / 27 / Q) : o; }); }
+  }
   // What hangs in the air and touches nothing falls to dust.
   const seen = new Uint8Array(V.length), heap = new Int32Array(V.length);
   function fall() {
@@ -83,7 +88,7 @@ export function createField({ ground, place = PLACE }) {
       const tops = topping(), high = (i, k) => { const p = clamp(i, 0, X - 1), q = clamp(k, 0, Z - 1); return Math.max(tops(p + X * q, X0 + p * CELL, Z0 + q * CELL), base[p + X * q]); };
       const shell = (b, i, k) => (high(i, k) - b) / Math.hypot(1, (high(i + 1, k) - high(i - 1, k)) / 2 / CELL, (high(i, k + 1) - high(i, k - 1)) / 2 / CELL);      // how far it is to the air outside, as if the slope went on straight
       const bite = (r, keep) => each(x, y, z, r + 0.35, (o, a, b, e, n, i, j, k) => { const ball = (r - Math.hypot(a - x, b - y, e - z)) / CELL; if (ball < -2) return o; const left = Math.min(o, Math.max((base[i + X * k] + FLOOR - b) / CELL, keep ? (ROOF - shell(b, i, k)) / CELL : -LIM)); if (ball > -1 && !dry) rough[n] = Math.min(rough[n], 120); return Math.max(-blend(-o, ball, 1.2), left); }, r + 0.35, dry); if (dry) return bite(r, within);
-      const any = bite(r, within); if (any) { if (!within) soften(x, y, z, r + 0.2, 0.5); fall(); } return any;
+      const any = bite(r, within); if (any) { if (!within) soften(x, y, z, r + 0.2, 0.5); trim(x, y, z, r + 0.3); fall(); } return any;
     },
     // The flat of the shovel: smooth and firm.
     pat(x, y, z, r = PALM) { return soften(x, y, z, r, 2, 0.6); },
@@ -119,7 +124,7 @@ export function createField({ ground, place = PLACE }) {
         const v0 = V[n], v1 = V[n + 1], v2 = V[n + X], v3 = V[n + X + 1], v4 = V[n + T], v5 = V[n + T + 1], v6 = V[n + T + X], v7 = V[n + T + X + 1], m = (v0 > 0) + (v1 > 0) + (v2 > 0) + (v3 > 0) + (v4 > 0) + (v5 > 0) + (v6 > 0) + (v7 > 0); if (!m || m === 8) continue;
         let sx = 0, sy = 0, sz = 0, q = 0; const e = (p, r, ox, oy, oz, ax) => { if ((p > 0) === (r > 0)) return; const t = p / (p - r); sx += ox + (ax === 0 ? t : 0); sy += oy + (ax === 1 ? t : 0); sz += oz + (ax === 2 ? t : 0); q++; };
         e(v0, v1, 0, 0, 0, 0); e(v2, v3, 0, 0, 1, 0); e(v4, v5, 0, 1, 0, 0); e(v6, v7, 0, 1, 1, 0); e(v0, v2, 0, 0, 0, 2); e(v1, v3, 1, 0, 0, 2); e(v4, v6, 0, 1, 0, 2); e(v5, v7, 1, 1, 0, 2); e(v0, v4, 0, 0, 0, 1); e(v1, v5, 1, 0, 0, 1); e(v2, v6, 0, 0, 1, 1); e(v3, v7, 1, 0, 1, 1);
-        const px = X0 + (x + sx / q) * CELL, py = Y0 + (y + sy / q) * CELL, pz = Z0 + (z + sz / q) * CELL, h = CELL * 0.9; if (py > base[x + X * z] - UNDER * 0.6) out = true; mark3[w(i, j, k)] = pos.length / 3; pos.push(px, py, pz); rou.push(rough[n] / 255);
+        const px = X0 + (x + sx / q) * CELL, py = Y0 + (y + sy / q) * CELL, pz = Z0 + (z + sz / q) * CELL, h = CELL * 0.9; const c = x + X * z; if (py > Math.max(base[c], base[c + 1], base[c + X], base[c + X + 1]) - UNDER * 0.6) out = true; mark3[w(i, j, k)] = pos.length / 3; pos.push(px, py, pz); rou.push(rough[n] / 255);
         let nx = value(px - h, py, pz) - value(px + h, py, pz), ny = value(px, py - h, pz) - value(px, py + h, pz), nz = value(px, py, pz - h) - value(px, py, pz + h); const l = Math.hypot(nx, ny, nz) || 1; nor.push(nx / l, ny / l, nz / l);
       }
       if (!out) return null;                                             // nothing but untouched snow, which the ground hides

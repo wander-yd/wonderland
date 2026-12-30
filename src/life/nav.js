@@ -8,7 +8,7 @@ const G = 0.15, ROOM = BODY.half + 0.01, EASY = 0.4, MOST = 26000;      // metre
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 export function createNav(world) {
-  const feet = createPlayer({ surfaces: world.surfaces, ramps: world.ramps, solids: [] }), [X0, Z0, X1, Z1] = outdoors.bounds;
+  const feet = createPlayer({ surfaces: world.surfaces, ramps: world.ramps, solids: [], get hill() { return world.hill; } }), [X0, Z0, X1, Z1] = outdoors.bounds;
   let cells = new Map(), known = new Map(), count = -1, stamp;
   // What stands near each square metre. Furniture comes and goes with the looks of the rooms: clear() after a change that keeps the number the same, or a new world.stamp (snowballs, src/snow/balls.js).
   function clear() { cells = new Map(); known = new Map(); count = world.solids.length; stamp = world.stamp; for (const b of world.solids) for (let i = Math.floor(b.x0 - 0.5); i <= b.x1 + 0.5; i++) for (let j = Math.floor(b.z0 - 0.5); j <= b.z1 + 0.5; j++) { const k = i * 1000 + j; cells.get(k)?.push(b) ?? cells.set(k, [b]); } }
