@@ -47,7 +47,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/room/` `src/daisy/` `src/meta/` `src/game/` `src/bedroom/` | 五個可以換佈置的房間（Lotus、Daisy、Metachan、遊戲室、Wander） |
 | `src/colours.js` | 屋子的顏色 |
 | `src/kitchen/` `src/festive/` `src/lamps/` `src/bath/` `src/hearth/` `src/sky/` | 廚房、平時和聖誕的樣子、開關燈、浴室的水、壁爐的火、時間和天氣 |
-| `src/maker/` `src/bases/` | 捏角色、三個素體 |
+| `src/maker/` `src/bases/` | 捏角色、新人物和造型、三個素體 |
 | `src/wardrobe/` | 衣服 |
 | `src/pose/` `src/life/` | 姿勢和自訂動作、角色的日常和互動 |
 | `src/desk/` | 桌面上的 Daisy，只有 Windows 程式有 |
@@ -199,6 +199,15 @@ F near the television, or from a seat that faces it, goes round: game, film, off
 - To add eyes: `node tools/vroid-eyes.cjs model.vrm <id> <half>` takes them from a VRoid model, `node tools/drawn-eyes.cjs` draws ours (eyes and mouths are a few lines each at its top). Then the id goes into `EYES` or `MOUTHS`.
 - Every new choice also needs its name in `page.js`, its English in `src/words/en.js` and its picture from `node tools/maker-cards.cjs`.
 - Test: `node tests/maker.mjs`.
+
+**New people, saved looks, undo.** 「＋ 新人物」 on 選單 > 角色 > 你是誰 makes somebody new, who starts out like one of the four; the page 造型 keeps as many looks as you like for everybody; the arrows beside 正面 undo and redo both looks and clothes.
+
+- `made.js` has what is kept, and nothing else: `wonderland:made` is `{ v: 1, list: [{ id: 'new-…', name, from }] }`, `from` being whose files they are built on. How they look and dress is in `look:<id>` and `wears:<id>` like everybody's. `wonderland:saved` is `{ v: 1, list: [{ id: 'saved-…', who, name, look, wears }] }`. Only names of parts, sliders and colours, never points of a model, so a body or hair that is made again shows in old looks too. If a part ever goes, let `tidy()` in `look.js` read its old name as the new one.
+- A list like that is a `shelf` (`src/shelf.js`), as for poses and motions: one entry is written at a time, and entries this version doesn't know stay where they are.
+- A code (`WL1.…`) is one look as text, `pack()` and `unpack()`. Clothes and models a player brought in are not in it. Read it as something a stranger wrote: `unpack()`, `tidy()` and `recall()` let through only what they know.
+- New people are in the house only while you play them, so they have no seat, habits or room (`newcomers.js`; `come` in `src/cast.js`). What is a character's own mark stays with them: `mark` in `measures.js`, such as Wander's long extension.
+- `creator.js` joins the parts: `page.js`, the closet, `history.js` (undo), `saves.js` (the page 造型) and `snap.js` (the small pictures, kept apart in `wonderland:snaps`; they can always be taken again).
+- Tests: `node tests/made.mjs`, and `node tools/people.cjs` in a browser.
 
 ## Clothes
 

@@ -8,11 +8,11 @@
 //   motions.list(), motions.get(id), motions.follow(f)      f runs after every change
 //   motions.player(id, { loop })                             { apply(rig, dt), done, stop() }, for a figure's motion.act
 import * as THREE from 'three';
-import { read, write } from '../kept.js';
+import { shelf, newId } from '../shelf.js';
 import { clamp, glide } from '../maths.js';
 const r3 = v => Math.round(v * 1000) / 1000;
 const LEGS = /^(hips|(upperLeg|lowerLeg|foot|toe)[LR])$/;
-export const LIMITS = { go: [0.1, 5], stay: [0, 5], speed: [0.25, 3] }, newId = kind => `${kind}-${(globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 13)}`;
+export const LIMITS = { go: [0.1, 5], stay: [0, 5], speed: [0.25, 3] };
 
 const neat = p => ({ hip: p.hip.map(r3), q: Object.fromEntries(Object.entries(p.q).map(([n, q]) => [n, q.map(r3)]).filter(([, q]) => Math.abs(q[3]) < 0.99999)) });
 // What another version of the house, or another device, may have written. Anything that can't be used is left out.
@@ -20,24 +20,6 @@ const list4 = q => Array.isArray(q) && q.length === 4 && q.every(Number.isFinite
 const num = (v, [a, b], first) => Number.isFinite(v) ? clamp(v, a, b) : first;
 const readMotion = m => !m?.id || !Array.isArray(m.keys) ? null : { ...m, name: String(m.name ?? '').slice(0, 30), kind: m.kind === 'lumo' ? 'lumo' : 'person', pose: ['sit', 'any'].includes(m.pose) ? m.pose : 'stand', loop: m.loop !== false, speed: num(m.speed, LIMITS.speed, 1), keys: m.keys.filter(isPose).map(k => ({ ...k, go: num(k.go, LIMITS.go, 0.6), stay: num(k.stay, LIMITS.stay, 0) })) };
 
-// Another tab, or the sync between devices, may write the same list. So every change starts from what is stored now and touches one entry only.
-// Entries that made() can't use stay stored, unseen: a newer version of the house may have made them.
-function shelf(name, made) {
-  let kept = [], list = []; const followers = new Set(), waiting = new Map();      // waiting: changes that could not be stored yet, id -> entry, or null when it was removed
-  const apply = (all, id, x) => { const i = all.findIndex(y => y?.id === id); return i < 0 ? x ? [...all, x] : all : x ? all.with(i, x) : all.toSpliced(i, 1); };
-  function load() {
-    try { const text = read(name), d = text === null ? { list: [] } : JSON.parse(text); if (Array.isArray(d?.list)) kept = d.list; } catch { /* storage is off, or holds something else */ }
-    for (const [id, x] of waiting) kept = apply(kept, id, x); list = kept.map(made).filter(Boolean);
-  }
-  const tell = () => { for (const f of followers) f(); };
-  // Whether it could be stored. It works for this visit either way.
-  function change(id, x) {
-    waiting.set(id, x); load(); const ok = write(name, { v: 1, list: kept }); if (ok) waiting.clear();
-    tell(); return ok;
-  }
-  globalThis.addEventListener?.('storage', e => { if (e.key === null || e.key === 'wonderland:' + name) { load(); tell(); } }); load();
-  return { list: () => list, get: id => list.find(x => x.id === id), follow(f) { followers.add(f); return () => followers.delete(f); }, put: x => change(x.id, x), remove: id => change(id, null) };
-}
 export function createLibrary() {
   const poses = shelf('poses', p => p?.id && isPose(p) ? p : null), shelved = shelf('motions', readMotion);
   return {

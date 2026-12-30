@@ -273,6 +273,14 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 3. `make.js` 拿角色的模型檔來改：先 `heads.js` 換頭髮和五官，再 `body.js` 調身材。
 4. `renew.js` 用改好的資料換上新的身體。
 
+新人物、造型和復原：
+
+- `made.js` 是存檔的格式：玩家新增了誰（`made`），存了哪些造型（`saved`）。只記名字、選了哪些部件、滑桿和顏色，不記模型。所以以後換了更好的頭髮或素體，舊造型照樣打得開，還會換上新版的樣子。
+- 新人物用的是原本某一位的檔案，只在你扮演的時候出現，不住在屋裏。`newcomers.js` 是「你是誰」頁裏新增、改名和刪掉的部分。
+- 有些東西只屬於原本那位，例如 Wander 的長髮片。寫在那位的 `measures.js` 的 `mark`，從那位開始捏的新人物就不會有。
+- `saves.js` 是「造型」頁，`history.js` 是復原和重做，`snap.js` 替每個造型拍小照片，`creator.js` 把它們接起來。
+- 造型代碼（`WL1.` 開頭的一串字）就是一個造型，可以貼給別人。自己匯入的衣服不在裏面。
+
 衣服（`src/wardrobe/`）是另一條：
 
 - `outfits.js` 是全部服裝的清單。六套是用程式裁的，五套原本是照某一位角色做的。
@@ -503,7 +511,7 @@ localStorage.removeItem('wonderland:look:wander')     // 只忘記 Wander 捏過
 Object.keys(localStorage).filter(k => k.startsWith('wonderland:'))     // 只列出記住了什麼，不會刪
 ```
 
-名字裏有 `poses` 和 `motions` 的是你自己做的姿勢和動作，`chat-lines` 是說過的話，刪掉就沒有了。
+名字裏有 `poses` 和 `motions` 的是你自己做的姿勢和動作，`made` 是你新增的人物，`saved` 是存下的造型，`chat-lines` 是說過的話，刪掉就沒有了。`snaps` 只是造型的小照片，刪掉不要緊。
 
 ## 怎麼找出哪裏壞了
 
@@ -580,6 +588,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
+| `made` | 新人物、造型存檔、代碼、復原 |
 | `dye` | 每件衣服都換得了顏色和花紋，拿掉後和原本一樣 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `strands` | 每個人的頭髮跑步時有沒有真的在擺，不會卡在限度上像一塊板 |
