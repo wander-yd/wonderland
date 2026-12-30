@@ -79,9 +79,11 @@ export function createField({ ground, place = PLACE }) {
     V, touched, place, stamp: 0, empty: true, value, top, inside, clear,
     // A shovelful: everything round the spot rises a little, and what is too steep fills up to the slope that loose snow keeps.
     heap(x, z, high = RISE) {
-      if (!inside(x, z)) return false; const own = Math.max(top(x, z), ground(x, z)), y = Math.min(LID, own + high), c = 1 / Math.hypot(1, SLOPE), foot = Math.min(ground(x, z), own) - 0.1, wide = Math.max((y - foot) / SLOPE + 0.2, WIDE), tops = topping();
+      if (!inside(x, z)) return false; const own = Math.max(top(x, z), ground(x, z)); if (own > LID - 0.15) return false; const y = Math.min(LID, own + high), c = 1 / Math.hypot(1, SLOPE), foot = Math.min(ground(x, z), own) - 0.1, wide = Math.max((y - foot) / SLOPE + 0.2, WIDE), tops = topping();
       return each(x, (y + foot) / 2, z, wide, (o, a, b, e, n, i, j, k) => { const r = Math.hypot(a - x, e - z), was = Math.max(tops(i + X * k, a, e), base[i + X * k]), up = Math.min(LID, was + high * Math.max(0, 1 - (r / WIDE) ** 2) ** 1.5) - b, cone = Math.max((y - b - r * SLOPE) * c, r < WIDE && b > was - 0.1 ? up * 0.75 : -1) / CELL + 0.30 * lumps(a, b, e); if (cone > o - 0.5) rough[n] = 255; return blend(o, Math.min(cone, (edge(a, e) * SLOPE - 0.15 + base[i + X * k] - b) * c / CELL), 1); }, (y - foot) / 2 + 0.3);
     },
+    // How far from its middle the next heap would reach over the ground.
+    wide(x, z, high = RISE) { return Math.max(0.6, (Math.min(LID, Math.max(top(x, z), ground(x, z)) + high) - ground(x, z)) / SLOPE); },
     // dry: only says whether it would be worth it.
     // Takes a ball of snow away, but never the ground. within: whoever digs stands inside, then a shell is left between them and the air outside. Or the way a digger outside faces, [x, y, z]. Without it the stroke goes through, and makes a door or a window.
     dig(x, y, z, within = false, r = BITE, dry = false) {
@@ -95,9 +97,11 @@ export function createField({ ground, place = PLACE }) {
     // The flat of the shovel: smooth and firm.
     pat(x, y, z, r = PALM) { return soften(x, y, z, r, 2, 0.6); },
     meet([x, y, z], [dx, dy, dz], far = 9) { let was = -LIM; for (let s = 0; s < far; s += 0.06) { const v = value(x + dx * s, y + dy * s, z + dz * s); if (v > 0 && was <= 0 && s) { const t = s - 0.06 * v / (v - was); return { at: [x + dx * t, y + dy * t, z + dz * t], far: t }; } was = v; } return null; },
-    // Looks up and to the sides through the numbers. n: the way the surface faces.
-    open(x, y, z, [nx, ny, nz]) {
-      let sum = 0, all = 0; for (const [a, b, c, w] of WAYS) { const lean = a * nx + b * ny + c * nz; let dx = a, dy = b, dz = c; if (lean < 0) { dx -= 1.6 * lean * nx; dy -= 1.6 * lean * ny; dz -= 1.6 * lean * nz; } let free = 1; all += w; if (dy < 0.05) { sum += 0; continue; }
+    // Whether the sun, which stands that way, gets here: 0 to 1.
+    sunny(x, y, z, [a, b, c]) { let free = 1; const l = Math.hypot(a, b, c); for (const s of STEPS) { const k = s * 1.5 / l; free = Math.min(free, clamp(0.5 - 0.9 * value(x + a * k, y + b * k, z + c * k))); if (!free || y + b * k > LID + 0.3) break; } return free; },
+    // Looks up and to the sides through the numbers. n: the way the surface faces. rough: fewer looks, for weak devices.
+    open(x, y, z, [nx, ny, nz], rough = false) {
+      let sum = 0, all = 0; for (const [a, b, c, w] of rough ? FEW : WAYS) { const lean = a * nx + b * ny + c * nz; let dx = a, dy = b, dz = c; if (lean < 0) { dx -= 1.6 * lean * nx; dy -= 1.6 * lean * ny; dz -= 1.6 * lean * nz; } let free = 1; all += w; if (dy < 0.05) { sum += 0; continue; }
         for (const s of STEPS) { const v = value(x + nx * 0.1 + dx * s, y + ny * 0.1 + dy * s, z + nz * 0.1 + dz * s); free = Math.min(free, clamp(0.5 - 0.9 * v)); if (!free || v < -3.9 && s > 1) break; } sum += free * w; }
       return sum / all;
     },
@@ -153,3 +157,4 @@ export function createField({ ground, place = PLACE }) {
 const STEPS = [0.1, 0.19, 0.28, 0.37, 0.46, 0.55, 0.65, 0.75, 0.85, 0.96, 1.08, 1.2, 1.35, 1.5, 1.65, 1.8, 2];
 // Up, and leaning over all round, with how much each counts.
 const WAYS = [[0, 1, 0, 1.4], ...[0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 + 0.3; return [Math.cos(a) * 0.75, 0.66, Math.sin(a) * 0.75, 1]; })];
+const FEW = WAYS.filter((_, i) => !i || i % 2);

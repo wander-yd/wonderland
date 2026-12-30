@@ -27,7 +27,7 @@ import { createTouch } from './touch.js';
 export function createThings({ env, you, key, point, busy = () => false, heard = () => {} }) {
   const all = THINGS.map(make => make(env)), touch = createTouch();
   const use = (thing, it, who) => { const to = thing.hand?.(it, who), points = !to?.length ? [] : typeof to[0] === 'number' ? [to] : to; touch.go(who, points, k => { const name = thing.sound?.(it, k); if (name) heard(name, points[k] ?? [who.body.x, who.body.y + 1, who.body.z]); thing.use(it, who, k); }, { act: thing.act?.(it), holds: k => thing.holds?.(it, k), stay: thing.stay, deep: thing.deep }); };
-  const near = who => all.flatMap(thing => thing.near(who).map(({ it, at }) => ({ id: thing.id + ':' + (it?.id ?? it), at, zh: thing.text(it), icon: it?.icon ?? thing.icon, use: () => use(thing, it, who) })));
+  const near = who => all.flatMap(thing => thing.near(who).map(({ it, at }) => ({ id: thing.id + ':' + (it?.id ?? it), at, zh: thing.text(it), icon: it?.icon ?? thing.icon, hold: !!it?.hold, use: () => use(thing, it, who) })));
   key.add(() => busy() ? [] : near(you));
   for (const thing of all) point.add(() => thing.spots(you).map(({ it, ...spot }) => ({ ...spot, zh: thing.text(it), use: () => use(thing, it, you) })));
   return { all, near, use, touch, step(dt) { touch.step(dt); for (const thing of all) thing.step?.(dt); }, reset() { for (const thing of all) thing.reset?.(); } };
