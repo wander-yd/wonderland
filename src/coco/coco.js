@@ -51,6 +51,11 @@ export async function createCoco(ground = () => 0, calm = 1, { shape = null } = 
     p.applyMatrix4(her.inv).add(at.chest); p.x = Math.min(p.x, -(0.335 + Math.max(0.085 * (her.seat ? her.share : 0), 0.12 * ahead())) * K); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld);
     const { seat, share } = her, k = Math.max(ground(p.x, p.z, her.body.y), seat && share > 0.3 ? seat.y + seat.h * glide(clamp((share - 0.3) / 0.6, 0, 1)) : -9) + 0.012; p.y = Math.max(p.y, k);
   };
+  // The vine hangs in front of a wall beside them, not in it.
+  const walls = [], from = { x: 1e9, z: 0 }, clearOf = p => {
+    const { x, y, z } = her.body; if (Math.hypot(x - from.x, z - from.z) > 0.02) { walls.length = 0; walls.push(...ground.near?.(x, z, y) ?? []); from.x = x; from.z = z; }
+    for (const b of walls) { if (p.y < b.y0 || p.y > b.y1) continue; const out = [p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z].map(d => d + 0.025 * K), least = Math.min(...out), way = out.indexOf(least); if (least > 0 && least < 0.2) p[way < 2 ? 'x' : 'z'] += way % 2 ? least : -least; }
+  };
   const springs = createSprings(fig, [
     ...(made.hair ? hairChains(made.hair, fig, { calm, room, seat: () => her.seat && { ...her.seat, share: her.share } }) : [
       ...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', hair: true, along: 0.65, stiff: 3.2, drag: 0.16, fall: 1.0, sway: 0.16 * calm, limit: 0.7, keep: both(back('back' + c), off('back' + c)) })),
@@ -59,7 +64,7 @@ export async function createCoco(ground = () => 0, calm = 1, { shape = null } = 
     { names: ['sprout'], part: 'sprout', along: 0.3, stiff: 11, drag: 0.09, fall: 0, sway: 0.9 * calm, limit: 0.5 },
     { names: chain('tie', 2), part: 'tie', along: 0.6, stiff: 4, drag: 0.2, fall: 0.8, sway: 0.1 * calm, limit: 0.35, keep: front },
     { names: ['bag'], part: 'bag', along: 0.6, stiff: 0.5, drag: 0.10, fall: 5, sway: 0, limit: 0.9, keep: beside, away: true },
-    { names: chain('trail', 3), part: 'creeper', along: 0.7, stiff: 1.2, drag: 0.2, fall: 4, sway: 0.1 * calm, limit: 1 },
+    { names: chain('trail', 3), part: 'creeper', along: 0.7, stiff: 1.2, drag: 0.2, fall: 4, sway: 0.1 * calm, limit: 1, keep: clearOf },
   ]);
   springs.guard = motion.guard;
 

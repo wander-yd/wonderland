@@ -17,7 +17,7 @@ export const KINDS = ['hand', 'arm', 'hair', 'skin'], FILE = new URL('../tests/c
 
 // ---- the poses: { sit, crouch, prone, air, speed, act, ready }
 export const POSES = { stand: {}, walk: { speed: 1.4 }, run: { speed: 4 }, crouch: { crouch: 1 }, prone: { prone: 1 }, jump: { air: true }, sit: { sit: true }, kneel: { sit: true, h: 0.09, kneel: true } };
-for (const a in ACTS) if (!/^(hug|pat|draw|doze)$/.test(a)) POSES[a] = { act: a };      // those four need somebody or something to reach for, or only close the eyes
+for (const a in ACTS) if (!/^(hug|pat|draw|doze|reach|blow)$/.test(a)) POSES[a] = { act: a };      // those six need somebody or something to reach for, or only close the eyes
 for (const a of ['wave', 'think', 'read', 'drink', 'laugh', 'yawn', 'stretch', 'hair', 'play', 'snack', 'cheer', 'warm']) POSES['sit+' + a] = { sit: true, act: a };
 for (const p of READY) if (p.in !== 'lumo') POSES['ready:' + (p.in === 'sit' ? 'sit-' : '') + p.id] = { sit: p.in === 'sit', ready: p };
 for (const m of MOTIONS) if (m.in !== 'lumo') m.keys.forEach((k, i) => { POSES[`motion:${m.id}${i + 1}`] = { sit: m.in === 'sit', ready: k }; });
