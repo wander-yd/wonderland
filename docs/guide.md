@@ -321,6 +321,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
 - 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
+- `src/desk/` 是桌面上的 Daisy，只有 Windows 程式有。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關。真正的視窗在 `apps/windows/Pet.cs`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 
 這裏沒有接 AI，都是簡單的規則。
@@ -431,6 +432,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 可選的衣服顏色 | `src/wardrobe/paint-page.js` | `CLOTHS` | 名字要在 `src/words/en.js` 加英文 |
 | 衣服的花紋 | `src/wardrobe/prints.js` | `PRINTS`，一行一種，`size` 是花紋多大（公尺） | 名字要在 `src/words/en.js` 加英文 |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
+| 桌面上的角色走多快、每件事做多久、多久畫一張 | `src/desk/mind.js` | `PACE`、`STAY`、`SMALL`、`WAIT` | |
+| 桌面上的角色多大 | `apps/windows/Pet.cs` | `Metre` | 要重新做 EXE |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 選單的部分和頁 | `src/menu.js` | `TABS` | |
 | 「動作」每一頁有哪些小人 | `src/pose/figures.js` | `PAGES` | |
