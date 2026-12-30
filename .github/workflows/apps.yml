@@ -17,6 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.commit }}' }
+      - uses: actions/cache@v4      # the Android library: Maven Central refuses now and then
+        with: { path: ~/.cache/wonderland, key: android-all-14 }
       - run: sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange dotnet-sdk-8.0
       - name: Build both, and an older APK to update from
         run: |
@@ -62,6 +64,8 @@ jobs:
         with: { ref: '${{ inputs.commit }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - uses: actions/cache@v4      # the Android library: Maven Central refuses now and then
+        with: { path: ~/.cache/wonderland, key: android-all-14 }
       - run: |
           sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange python3-pil
           if [ ! -f apps/android/trial/build.sh ]; then exit 0; fi      # an older commit has none
