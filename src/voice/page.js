@@ -1,6 +1,7 @@
 // 選單的「念出對話」頁：開關、每個人的聲音和滑桿、錄自己的聲音。
 // Reading aloud, a page of the menu beside the conversation: the switch, whose voice is whose with its sliders, and recording a voice of one's own.
 import { t, say, language } from '../words.js';
+import { EVERYBODY } from '../people/all.js';
 import { createVoices } from './voices.js';
 import { createVoice, HIGH, FAST, BRIGHT, SIZE, MORE } from './voice.js';
 import { check, decode, record, twice, LONG } from './sample.js';
@@ -13,7 +14,7 @@ const button = (zh, onclick, className = '') => say(make('button', { type: 'butt
 export function addVoice({ menu, talk, people, me, sound, mouth, begins }) {
   const voices = createVoices(); let asking = false, here = false, who = null, last = 0;
   const told = () => { const now = performance.now(); if (voice.state === 'coming' && now - last < 250) return; last = now; menu.refresh(); };
-  const voice = createVoice({ voices, told, play: (wav, id, how) => sound.speak(wav, 48000, () => mouth(id), how), begins: (line, seconds, part) => { if (!line.trial) begins(line, seconds, part); } });
+  const voice = createVoice({ voices, told, usual: id => EVERYBODY.find(p => p.id === id)?.speaks, play: (wav, id, how) => sound.speak(wav, 48000, () => mouth(id), how), begins: (line, seconds, part) => { if (!line.trial) begins(line, seconds, part); } });
   voices.ready.then(told); voice.here().then(v => { here = v; told(); });
   talk.follow(line => { if (!line && !talk.lines.length) { voice.hush(); sound.quiet(); } });
   const one = () => people().some(p => p.id === who) ? who : who = me(), on = () => voice.on && !['coming', 'broken'].includes(voice.state), row = item => menu.add({ tab: 'voice', ...item });

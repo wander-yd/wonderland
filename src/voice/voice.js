@@ -19,8 +19,8 @@ export const SIZE = total(FILES), MORE = total(LEARN);
 // Half of what the processor has, so that the house keeps running. More than one needs a page that is cut off from other sites (the headers in vercel.json).
 export const threads = (cores = globalThis.navigator?.hardwareConcurrency ?? 2, alone = globalThis.crossOriginIsolated) => alone ? clamp(Math.floor(cores / 2), 1, 4) : 1;
 
-// voices: voices.js. play(samples, who, { high, bright }): is heard; resolves when it is over. begins(line, seconds): when a line starts to be heard. told(): something changed that the menu shows.
-export function createVoice({ voices, play, begins = () => {}, told = () => {}, store, spawn = () => new Worker(new URL('./reader.js', import.meta.url), { type: 'module' }) }) {
+// voices: voices.js. play(samples, who, { high, bright }): is heard; resolves when it is over. begins(line, seconds): when a line starts to be heard. told(): something changed that the menu shows. usual(id): how they sound until the player chooses (person.js).
+export function createVoice({ voices, play, begins = () => {}, told = () => {}, usual = () => null, store, spawn = () => new Worker(new URL('./reader.js', import.meta.url), { type: 'module' }) }) {
   const kept0 = readData('voices', store), set = { on: false, who: {}, ...kept0 }; let worker = null, waking = null, state = set.on ? 'asleep' : 'off', got = 0, why = '', next = 1, run = 0, timer = 0, jobs = 0;
   const waits = new Map(), queue = [], keep = () => write('voices', set, store), be = s => { state = s; told(); };
   const stop = () => { clearTimeout(timer); worker?.terminate(); worker = waking = null; for (const w of waits.values()) w.no(new Error('stopped')); waits.clear(); };
@@ -60,7 +60,7 @@ export function createVoice({ voices, play, begins = () => {}, told = () => {}, 
   }
   const voice = {
     get on() { return set.on; }, get state() { return state; }, get got() { return got; }, get why() { return why; }, get busy() { return busy; },
-    of: id => ({ ...USUAL, ...set.who[id] }),
+    of: id => ({ ...USUAL, ...usual(id), ...set.who[id] }),
     set(id, some) { set.who[id] = { ...voice.of(id), ...some }; keep(); told(); },
     // Everybody who had a voice that is gone is silent again.
     drop(gone) { for (const w of Object.values(set.who)) if (w.voice === gone) w.voice = ''; keep(); told(); },
