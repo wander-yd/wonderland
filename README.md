@@ -41,7 +41,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/main.js` | 把所有零件接在一起，每一格畫面都從這裏開始 |
 | `src/people/` | 每位角色共用的身體：走路、坐下、看人、衣服避開手，還有住在這裏的人的名單 |
 | `src/things/` | 可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案 |
-| `src/snow/` | 玩雪：雪球、雪人、滾過的溝、散開的雪粉 |
+| `src/snow/` | 玩雪：雪球、雪人、滾過的溝、散開的雪粉；鏟子、可以走進去的雪屋和裏面的火 |
 | `src/kept.js` `src/maths.js` | 瀏覽器記住的東西；到處都用的小計算 |
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
 | `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 五位角色 |
