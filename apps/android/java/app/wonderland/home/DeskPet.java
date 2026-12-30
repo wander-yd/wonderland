@@ -37,7 +37,7 @@ import java.util.Locale;
  * Somebody from the house over the other apps of the phone: a small see-through window with the page src/desk/phone.html in it.
  * Android gives a window every touch inside its frame, also where nothing is drawn. So the window is only as big as the figure, and lower when she sits.
  */
-public final class DeskPet {
+final class DeskPet {
     interface Host { void gone(DeskPet pet, String why); void here(DeskPet pet); void moved(DeskPet pet); void cost(String who, String text); }
 
     final String who, name;
@@ -51,10 +51,12 @@ public final class DeskPet {
     private TextView home;
     private final float metre;             // pixels of the screen for one metre
     private int w, h, x, y, cut;
-    private boolean ready, away, over, full, dark, side;
+    private boolean ready, away, over, full, dark, side, placed;
     boolean told;                        // has been told where somebody else is
 
-    public static int TRY;      // for finding out, 0 otherwise
+    // The size of the picture in metres: WIDE and TALL of src/desk/phone.js, rounded as src/desk/pet.js does. The window needs it from the start:
+    // a page that begins in a window of one point never shows its canvas later, although it draws.
+    private static final float WIDE = 1.3f, TALL = 1.85f;
     @SuppressLint("SetJavaScriptEnabled")
     DeskPet(Context app, String who, String name, float dpPerMetre, Host host) {
         this.who = who;
@@ -62,10 +64,14 @@ public final class DeskPet {
         this.host = host;
         Display display = app.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
         Context there = app.createDisplayContext(display);
-        context = Build.VERSION.SDK_INT >= 30 && (TRY & 2) == 0 ? there.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) : there;
+        context = Build.VERSION.SDK_INT >= 30 ? there.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) : there;
         windows = context.getSystemService(WindowManager.class);
         metre = dpPerMetre * context.getResources().getDisplayMetrics().density;
-        place = window((TRY & 4) != 0 ? 360 : 1, (TRY & 4) != 0 ? 508 : 1);
+        w = Math.round(WIDE * metre / 4) * 4;
+        h = Math.round(TALL * metre / 4) * 4;
+        place = window(w, h);
+        place.alpha = 0;      // until she has a place
+        place.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         box = new Box(context);
         web = new WebView(context);
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -77,9 +83,7 @@ public final class DeskPet {
         web.getSettings().setAllowContentAccess(false);
         web.setWebViewClient(new Client());
         web.addJavascriptInterface(new Page(), "phone");      // only our own files are ever loaded here
-        box.addView(web, new FrameLayout.LayoutParams((TRY & 4) != 0 ? 360 : 1, (TRY & 4) != 0 ? 508 : 1));
-        if ((TRY & 1) != 0) box.setBackgroundColor(0x8800ff00);
-        if ((TRY & 8) != 0) web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        box.addView(web, new FrameLayout.LayoutParams(w, h));
         windows.addView(box, place);
         web.loadUrl("https://" + HouseActivity.HOST + "/src/desk/phone.html?who=" + who);
     }
@@ -98,7 +102,7 @@ public final class DeskPet {
     }
 
     int middle() { return x + w / 2; }
-    boolean seen() { return ready && !away; }
+    boolean seen() { return placed && !away; }
 
     /** The part of the screen she may stand on: above the bar at the bottom. Again after the phone was turned. */
     void area(Integer at) {
@@ -142,13 +146,13 @@ public final class DeskPet {
 
     private void say(String what) { if (web != null) web.evaluateJavascript("globalThis.desk?." + what, null); }
 
-    // The window itself stays while she hides, as a single point that no touch meets: it hears when the film is over.
+    // The window itself stays while she hides, see-through and out of the way of touches: it hears when the film is over.
     private void put() {
-        if (over || !ready) return;
-        place.width = away ? 1 : w;
-        place.height = away ? 1 : h - cut;
-        place.x = away ? 0 : x;
-        place.y = away ? 0 : y + cut;
+        if (over || !ready || !placed) return;
+        place.alpha = away ? 0 : 1;
+        place.height = h - cut;
+        place.x = x;
+        place.y = y + cut;
         if (away) place.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else place.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         web.setTranslationY(-cut);
         windows.updateViewLayout(box, place);
@@ -253,7 +257,7 @@ public final class DeskPet {
             } });
         }
         @JavascriptInterface public void place(final int atX, final int atY, final int top) {
-            main.post(new Runnable() { @Override public void run() { x = atX; y = atY; cut = top; if (!away) put(); host.moved(DeskPet.this); } });
+            main.post(new Runnable() { @Override public void run() { x = atX; y = atY; cut = top; placed = true; put(); host.moved(DeskPet.this); } });
         }
         @JavascriptInterface public void failed(final String why) { main.post(new Runnable() { @Override public void run() { close(why); } }); }
         @JavascriptInterface public void cost(double each, double ms, double most) {
