@@ -173,6 +173,7 @@ final class DeskPet {
     // Pressed for a while: a small button to send her home.
     private void askHome() {
         if (home != null || away) return;
+        say("click()");      // she stops and looks at you, instead of walking away from her button
         float d = context.getResources().getDisplayMetrics().density;
         home = new TextView(context);
         home.setText(name + " 回家");
@@ -186,6 +187,7 @@ final class DeskPet {
         home.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { close(null); } });
         home.measure(0, 0);
         WindowManager.LayoutParams p = window(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT);
+        p.setTitle("Wonderland home");
         p.x = Math.max(0, middle() - home.getMeasuredWidth() / 2);
         p.y = Math.max(0, y + cut - home.getMeasuredHeight());
         windows.addView(home, p);
