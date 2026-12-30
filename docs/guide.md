@@ -294,6 +294,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `reach.js` 讓手不會陷進厚衣服：每位角色 `measures.js` 的 `reach` 裏，每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。改完跑 `node tests/reach.mjs`。
 - `under.js` 是打底的衣服，讓角色永遠不會沒穿。
 - `sway.js` 讓裙擺、外套下擺和寬袖慢一拍跟上身體，走路時布會繞在小腿外面。新衣服和匯入的衣服自動就會，褲子不會擺；坐下、蹲下時布不動。
+- `src/people/soak.js` 記住每個人濕到哪裏、身上有多少雪；`src/weathered.js` 看他們在浴缸、雪地還是火邊；`src/finish/soaked.js` 把濕和雪畫出來。新衣服和新頭髮自動就會，畫質最低時不畫。
 - `brought.js` 和 `open.js` 讓玩家匯入自己的衣服。
 - `dye.js` 換衣服的顏色和花紋：先找出這件衣服原本是哪幾個顏色，再換成選的顏色，摺痕的深淺留着。`prints.js` 畫花紋，`paint-page.js` 是選單「顏色和花紋」的頁，`own-prints.js` 把玩家自己的圖存在瀏覽器裏。
 
@@ -462,6 +463,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 頭髮多軟，所有人 | `src/people/springs.js` | `PACE`、`GIVE`、`AFTER`、`NEAR` | `PACE` 越小，跑步時越往後飄；`AFTER` 越長，停下後頭髮越慢回來 |
 | 裙擺和寬袖擺多少 | `src/wardrobe/sway.js` | `SPRING`、`SLOW`、`AIR`、`MOST`、`TURN`、`SLEEVE` | `SPRING` 越小越慢跟上；`SLOW` 越大越快停；不必替每套衣服設定 |
 | 布離小腿多遠 | `src/wardrobe/sway.js` | `LEG` | 腿還是穿出裙子就調大一點 |
+| 多久會濕、會乾、會積雪 | `src/people/soak.js` | `DRY`、`FIRE`、`GATHER`、`MELT`、`DRIP` | 都是秒數，`FIRE` 是火邊快幾倍，`DRIP` 是化掉的雪讓人多濕 |
+| 濕了多深多亮、雪的顏色 | `src/finish/soaked.js` | `DARK`、`HAIR`、`GLOSS`、`SNOW` | `DARK` 和 `HAIR` 越小越深 |
+| 濕頭髮、濕衣服多重 | `src/people/springs.js`、`src/wardrobe/sway.js` | `WET`、`HEAVY` | 越大擺得越少 |
 | 一束頭髮分成幾節 | `src/people/strands.js` | `PARTS` | 載入時自動分，新頭髮不必設定 |
 | 某位的頭髮多軟 | `wander.js`、`lotus.js`、`daisy.js`、`metachan.js` | `stiff` 是彈回來的力，`drag` 是多快停下，`limit` 是最多擺多遠 | 改完跑 `clipping` 和 `strands` |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
@@ -604,6 +608,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `dye` | 每件衣服都換得了顏色和花紋，拿掉後和原本一樣 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
 | `sway` | 每個人的每套衣服，擺動時布會不會撕開、褲子有沒有不動、停下後會不會回到原位 |
+| `soak` | 泡水濕到哪裏、雪會不會積和化、火邊有沒有乾得快、最後會不會全乾 |
 | `strands` | 每個人的頭髮跑步時有沒有真的在擺，不會卡在限度上像一塊板 |
 | `clipping` | 手、手臂、頭髮、皮膚有沒有比上次穿得更深。失敗會寫是誰、哪套衣服、哪個動作 |
 | `width` | 身體寬的人不貼着牆、每條窄路都走得過，手臂不穿進牆 |

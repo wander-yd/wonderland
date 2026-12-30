@@ -45,6 +45,7 @@ export function createBody(fig, { motion, hand = null, knees, closet, calm = 1, 
       const { seat, share, up } = b;
       motion.update(dt, body, seat && { ...seat, share, up }, calm); gaze.look(dt, who, body.facing, b.level === 'low'); if (face && !motion.hold && !motion.live?.head) join(face.head, seat?.pose === 'lie' ? 1 - share : 1); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); b.early?.(dt); group.updateMatrixWorld(true);
       b.cloth?.(dt); group.updateMatrixWorld(true);
+      if (b.soak) { b.springs.wet = b.soak.heavy; if (closet.sway) closet.sway.wet = b.soak.heavy; }      // wet hair and cloth are heavy
       b.inv.copy(bones.chest.matrixWorld).invert(); b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null }); group.updateMatrixWorld(true);
       lying = sleeps && seat?.pose === 'lie' && !seat.tv && share === 1 ? lying + dt : 0; const { act } = motion, closed = lying > 2.5 || !!act?.shut;
       if (face) face.update(dt, { shut: closed, talk: act?.name === 'talk', look: gaze.eyes, act: act?.name, calm: !calm }); else eyes(dt, closed);

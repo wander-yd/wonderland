@@ -8,6 +8,8 @@ import { clamp, smoothstep } from '../maths.js';
 
 // 可以改：SPRING 是布多快跟上來，SLOW 是多快停止擺動，AIR 是空氣拖住布多少（走路時往後飄），MOST 是下擺最多斜多少，TURN 是轉身時最多扭多少，SLEEVE 是寬袖最多擺多少（1 是碰到手臂為止）。
 const SPRING = 70, SLOW = 5, AIR = 1.6, MOST = 0.34, TURN = 0.45, SLEEVE = 0.75;
+// 可以改：HEAVY 是全濕的布少擺多少（0 是照樣擺，1 是完全不擺）。
+const HEAVY = 0.55;
 // 可以改：LEG 是小腿連鞋子算多粗（公尺），布會繞在外面。
 const LEG = 0.075;
 const STEP = 1 / 90, ARM = 0.062;                 // metres from the middle of a forearm where a sleeve begins to be wide
@@ -44,7 +46,7 @@ const AROUND = `float aroundLegs(vec3 p, vec2 rest, float under) {
 export function createSway({ group, bones, at }) {
   const hem = { value: new THREE.Vector4() }, mid = { value: new THREE.Vector3() }, legs = Object.fromEntries(['legTop', 'legThigh', 'legShin', 'legHigh', 'legLong'].map(n => [n, { value: new THREE.Vector4() }])), where = Array.from({ length: 6 }, () => new THREE.Vector3()), around = { value: 0 }, rest = { value: new THREE.Vector2(at.hips.x, at.hips.z) }, sleeve = { L: { value: new THREE.Vector3() }, R: { value: new THREE.Vector3() } };
   // One thing that follows a point: where it is, how fast, and where the point was.
-  const follower = () => ({ at: new THREE.Vector3(), v: new THREE.Vector3(), last: new THREE.Vector3() }), hips = follower(), arms = { L: follower(), R: follower() }, goal = new THREE.Vector3(), way = new THREE.Vector3(), back = new THREE.Matrix3(), size = new THREE.Vector3(); let fresh = true, yaw = 0, turned = 0, spin = 0;
+  const follower = () => ({ at: new THREE.Vector3(), v: new THREE.Vector3(), last: new THREE.Vector3() }), hips = follower(), arms = { L: follower(), R: follower() }, goal = new THREE.Vector3(), way = new THREE.Vector3(), back = new THREE.Matrix3(), size = new THREE.Vector3(); let wet = 0, fresh = true, yaw = 0, turned = 0, spin = 0;
   function follow(o, dt, steps, air = AIR) {
     const h = dt / steps; way.copy(goal).sub(o.last).divideScalar(dt);
     for (let i = 1; i <= steps; i++) for (const a of ['x', 'y', 'z']) { const to = o.last[a] + (goal[a] - o.last[a]) * i / steps; o.v[a] += ((to - o.at[a]) * SPRING - o.v[a] * air - (o.v[a] - way[a]) * SLOW) * h; o.at[a] += o.v[a] * h; }
@@ -57,11 +59,11 @@ export function createSway({ group, bones, at }) {
     if (!(dt > 0)) return; const steps = Math.min(6, Math.ceil(dt / STEP)), h = Math.min(dt, 0.066); goal.setFromMatrixPosition(bones.hips.matrixWorld);
     if (fresh || goal.distanceTo(hips.last) > 0.6) { start(hips); for (const s of 'LR') { arm(s); start(arms[s]); } yaw = facing(); turned = spin = 0; fresh = false; around.value = 0; hem.value.set(0, 0, 0, 0); for (const s of 'LR') sleeve[s].value.set(0, 0, 0); return; }
     back.setFromMatrix4(group.matrixWorld).invert(); size.setFromMatrixScale(group.matrixWorld); mid.value.copy(goal).applyMatrix4(inside.copy(group.matrixWorld).invert());
-    const loose = 1 - still; around.value = loose; for (let i = 0; i < 6; i++) where[i].setFromMatrixPosition(joints[i].matrixWorld).applyMatrix4(inside); laid();
-    follow(hips, h, steps); way.y = 0; soft(way.multiplyScalar(3), MOST).applyMatrix3(back).multiplyScalar(loose * size.x);
+    const loose = 1 - still, light = 1 - HEAVY * wet; around.value = loose; for (let i = 0; i < 6; i++) where[i].setFromMatrixPosition(joints[i].matrixWorld).applyMatrix4(inside); laid();
+    follow(hips, h, steps); way.y = 0; soft(way.multiplyScalar(3), MOST).applyMatrix3(back).multiplyScalar(loose * light * size.x);
     const f = facing(), step = Math.atan2(Math.sin(f - yaw), Math.cos(f - yaw)); yaw = f; turned -= step; spin += (-turned * SPRING - spin * SLOW * 1.2) * h; turned += spin * h; const t = turned * TURN / (TURN + Math.abs(turned));
-    hem.value.set(way.x, Math.min(0.16, Math.abs(spin) * 0.03) * loose, way.z, t * loose);
-    for (const s of 'LR') { arm(s); follow(arms[s], h, steps); soft(way.multiplyScalar(14), SLEEVE).applyMatrix3(back).multiplyScalar(size.x); sleeve[s].value.copy(way); }
+    hem.value.set(way.x, Math.min(0.16, Math.abs(spin) * 0.03) * loose * light, way.z, t * loose * light);
+    for (const s of 'LR') { arm(s); follow(arms[s], h, steps); soft(way.multiplyScalar(14), SLEEVE).applyMatrix3(back).multiplyScalar(size.x * light); sleeve[s].value.copy(way); }
   }
   function laid() {
     const [a, b, c, d, e, f] = where, long = legs.legLong.value.set(a.y - b.y, d.y - e.y, b.y - c.y, e.y - f.y).max(least); legs.legTop.value.set(a.x, a.z, d.x, d.z); legs.legHigh.value.set(a.y, d.y, b.y, e.y);
@@ -83,6 +85,6 @@ export function createSway({ group, bones, at }) {
     };
     m.customProgramCacheKey = () => key + ' sway' + under;
   }
-  return { update, add, hem: hem.value, sleeve, still() { fresh = true; around.value = 0; hem.value.set(0, 0, 0, 0); for (const s of 'LR') sleeve[s].value.set(0, 0, 0); } };
+  return { update, add, set wet(k) { wet = k; }, hem: hem.value, sleeve, still() { fresh = true; around.value = 0; hem.value.set(0, 0, 0, 0); for (const s of 'LR') sleeve[s].value.set(0, 0, 0); } };
 }
 export const stillness = (share, thighs) => clamp(Math.max(share, smoothstep(0.5, 1.1, thighs)));
