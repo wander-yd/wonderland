@@ -13,4 +13,7 @@ export default {
   finish: { ...PERSON, body: 'skin', scalp: 'skin', nape: 'skin', front: 'hair', under: 'hair', hairback: 'hair', braid: 'locks', coat: 'cotton', sleeve: 'cotton', hood: 'cotton', rib: 'cotton', top: 'cotton', shorts: 'cotton', coatin: 'plain', sleevein: 'plain', hoodin: 'plain', boot: 'plain', sole: 'plain', strap: 'plain', leather: 'leather', ribbon: 'silk' },
   head: { files: ['daisy-home/base'], art: 'daisy-home/', shut: 'shut.webp', chin: 1.4454, crown: 1.6298, half: 0.0699, back: -0.0737, front: 0.0860, skin: '#ab897b' },
   hair: { zh: '編髮', tint: { second: '#a82f55', gain: 1.05, streak: ([r, g]) => smoothstep(0.1, 0.18, r) * smoothstep(0.7, 0.86, 1 - g / (r + 1e-4)) }, chains: { bob: 6, braid: 3 } },
+  hand: { parts: ['body'], long: 0.1237,
+    joints: [[0.001, -0.016, 0.019], [-0.003, -0.042, 0.029], [-0.004, -0.062, 0.034], [0.0147, -0.052, 0.029], [0.016, -0.083, 0.039], [0.0137, -0.1, 0.0435], [0.0177, -0.054, 0.015], [0.0156, -0.085, 0.0225], [0.0079, -0.102, 0.025], [0.0166, -0.054, 0.002], [0.0134, -0.083, 0.0055], [0.0038, -0.097, 0.007], [0.0131, -0.053, -0.011], [0.0077, -0.076, -0.01], [0.0027, -0.089, -0.0095]],
+    tips: [[-0.004, -0.083, 0.041], [0.0103, -0.115, 0.0465], [-0.0013, -0.122, 0.028], [-0.0084, -0.111, 0.0085], [-0.013, -0.101, -0.009]] },
 };

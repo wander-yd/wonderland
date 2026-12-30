@@ -9,6 +9,7 @@ import { createBody, raised, chain, roomIn } from '../people/body.js';
 import { createSkirt } from './skirt.js';
 import { createWings } from './wings.js';
 import { dressUp } from '../wardrobe/wearers.js';
+import measured from './measures.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { D, clamp, glide } from '../maths.js';
@@ -25,7 +26,7 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'metres' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K)), skirt = createSkirt(fig, data.waist, data.rows, K * made.across), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
   const closet = dressUp(fig, 'metachan', 'dress', made.fit, motion), T = data.trunk, step = T.y[0] - T.y[1];
-  const her = createBody(fig, { motion, knees, closet, calm, long: 1.5, gaze: { most: 50, pull: 18, slow: 8.5 }, blink: { first: 2.6, long: 0.14, twice: 0.12, again: 0.3, least: 2.8, more: 4 } }), { body } = her;
+  const her = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, long: 1.5, gaze: { most: 50, pull: 18, slow: 8.5 }, blink: { first: 2.6, long: 0.14, twice: 0.12, again: 0.3, least: 2.8, more: 4 } }), { body } = her;
 
   // Hair stays outside her cape and dress, whose measures the chest carries.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };
@@ -45,7 +46,7 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
     if (ahead < 0.5 && p.y < top && side < 0.18) { const d = (0.18 - side) * e * Math.min(1, (top - p.y) / 0.05); p.x += c0 * d * k; p.z -= s0 * d * k; } if (p.y < seat.y + seat.h + 0.01 && ahead < 0.24 && side < (seat.wide ?? 0.5) / 2 + 0.01) p.y = seat.y + seat.h + 0.01;
   };
   const springs = createSprings(fig, [
-    ...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => her.seat && { ...her.seat, share: her.share } }) : [...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', along: 0.7, stiff: 3.0, drag: 0.16, fall: 1.0, sway: 0.13 * calm, limit: 0.8, keep: back('back' + c, 4) })),
+    ...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => her.seat && { ...her.seat, share: her.share } }) : [...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', hair: true, along: 0.7, stiff: 3.0, drag: 0.16, fall: 1.0, sway: 0.13 * calm, limit: 0.8, keep: back('back' + c, 4) })),
     ...['L', 'R'].map(s => ({ names: chain('lock' + s, 2), part: 'lock', along: 0.7, stiff: 3.4, drag: 0.18, fall: 1.4, sway: 0.08 * calm, limit: 0.7, keep: clear(0.006) }))]),
     ...['L', 'R'].map(s => ({ names: chain('cuff' + s, 2), part: 'cuff', along: 0.6, stiff: 0.5, drag: 0.2, fall: 3.2, sway: 0.06 * calm, limit: way => 1.9 - 1.5 * glide(clamp((way.y + 0.1) / 0.6, 0, 1)), keep: cuff(s === 'L' ? 1 : -1) })),
   ]);

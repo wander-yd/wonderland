@@ -317,7 +317,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `stairs`：雙腳在同一級，兩條腿卻都彎着。這一種必須是零。
 - `stand`：站着時身體有一部分在東西裏。`none` 是那樣東西沒有擋人的形狀，`wide` 是身體比走路用的方塊寬，`low` 是矮得可以踩上去的東西。
 - `seats`：`head` 是後腦離後面的東西多少公分，`in` 是身體陷進家具多深。
-- `hold`：`gap` 是手離拿着的東西多少公分，`in` 是手陷進去多深。
+- `hold`：`gap` 是手離拿着的東西多少公分，`in` 是手陷進去多深，`cuff` 是袖口陷進去多深（布是軟的，所以分開算）。
 
 只看一個人、一種：`node tools/contact.mjs lotus seats`。它會列出最嚴重的地方和位置。目前的數字記在 `tests/contact.json`，變差了 `npm test` 就失敗。加了新座位或新佈置，圖也看過、覺得可以，才用 `--save` 記下來，不要用它來讓失敗的測試變綠。
 
@@ -328,8 +328,11 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
 - `src/pose/person.js` 規定關節能轉多少，`library.js` 把玩家做的存在瀏覽器裏。
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
+- `src/life/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
+- 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
 - 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
+- `src/desk/` 是桌面上的 Daisy，只有 Windows 程式有。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關。真正的視窗在 `apps/windows/Pet.cs`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 
 這裏沒有接 AI，都是簡單的規則。
@@ -443,6 +446,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 頭髮在臉上的影子 | `src/face/fringe.js` | `COLOUR` 是深淺和顏色，`DOWN` 是多長，`ASIDE` 是往旁邊多少 | |
 | 走路的樣子，一位 | `lotus.js`、`daisy.js`、`metachan.js`；Wander 用 `src/people/motion.js` 的預設 | `MANNER` | |
 | 誰常做什麼 | 角色資料夾的 `person.js` | `habits` | |
+| 頭髮多軟，所有人 | `src/people/springs.js` | `PACE`、`GIVE`、`AFTER`、`NEAR` | `PACE` 越小，跑步時越往後飄；`AFTER` 越長，停下後頭髮越慢回來 |
+| 一束頭髮分成幾節 | `src/people/strands.js` | `PARTS` | 載入時自動分，新頭髮不必設定 |
+| 某位的頭髮多軟 | `wander.js`、`lotus.js`、`daisy.js`、`metachan.js` | `stiff` 是彈回來的力，`drag` 是多快停下，`limit` 是最多擺多遠 | 改完跑 `clipping` 和 `strands` |
 | Lumo 愛去的地方 | `src/lumo/mind.js` | `SPOTS` | |
 | Lumo 的毛多長、多粗，描邊多寬 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LINE` | |
 | Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
@@ -457,6 +463,8 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 可選的衣服顏色 | `src/wardrobe/paint-page.js` | `CLOTHS` | 名字要在 `src/words/en.js` 加英文 |
 | 衣服的花紋 | `src/wardrobe/prints.js` | `PRINTS`，一行一種，`size` 是花紋多大（公尺） | 名字要在 `src/words/en.js` 加英文 |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
+| 桌面上的角色走多快、每件事做多久、多久畫一張 | `src/desk/mind.js` | `PACE`、`STAY`、`SMALL`、`WAIT` | |
+| 桌面上的角色多大 | `apps/windows/Pet.cs` | `Metre` | 要重新做 EXE |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 選單的部分和頁 | `src/menu.js` | `TABS` | |
 | 「動作」每一頁有哪些小人 | `src/pose/figures.js` | `PAGES` | |
@@ -579,6 +587,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
 | `dye` | 每件衣服都換得了顏色和花紋，拿掉後和原本一樣 |
 | `reach` | 站、坐、蹲、揮手時，手有沒有穿過衣服 |
+| `strands` | 每個人的頭髮跑步時有沒有真的在擺，不會卡在限度上像一塊板 |
 | `clipping` | 手、手臂、頭髮、皮膚有沒有比上次穿得更深。失敗會寫是誰、哪套衣服、哪個動作 |
 | `width` | 身體寬的人不貼着牆、每條窄路都走得過，手臂不穿進牆 |
 | `bumps` | 屋子和每種佈置裏畫出來的東西都會擋住人或可以踩上去，換佈置時會跟着收走 |

@@ -13,6 +13,8 @@ const OWN = Object.fromEntries(EVERYBODY.map(p => [p.id, p.outfit]));
 const small = (slot, id) => new URL(`./pictures/pieces/${slot}-${id}.webp`, import.meta.url).href;
 const NOTHING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="#e9e1d6"/><circle cx="90" cy="90" r="34" fill="none" stroke="#a79c90" stroke-width="6"/><path d="M66 114l48-48" stroke="#a79c90" stroke-width="6"/></svg>');
 const kept = id => recall(stored('wears:' + id)), keep = (id, v) => write('wears:' + id, note(v));
+// What somebody was last dressed in, once the clothes that players brought are there; null for their own. For a figure outside the house (src/desk).
+export const wornBy = async id => { await brought; const v = kept(id); return v && v !== OWN[id] ? v : null; };
 
 // The front of the wardrobe in the dressing room (layout.js).
 

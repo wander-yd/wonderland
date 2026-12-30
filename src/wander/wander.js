@@ -7,13 +7,14 @@ import { createMotion, MANNER } from '../people/motion.js';
 import { createSprings } from '../people/springs.js';
 import { createBody, roomIn } from '../people/body.js';
 import { dressUp } from '../wardrobe/wearers.js';
+import measured from './measures.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { createFace } from '../face/face.js';
 
 // 身高的比例，1 是模型原本的大小。
 export const TALL = 1;                                         // he is modeled at his real size: 167 cm and the soles of his shoes
-const hair = names => names.map(n => ({ names: [n], stiff: 9, drag: 0.22, fall: 0, sway: 0.35, limit: 0.3, hair: true }));
+const hair = names => names.map(n => ({ names: [n], stiff: 10, drag: 0.16, fall: 0, sway: 0.3, limit: 0.2, hair: true, ...(/[FB]$/.test(n) && { side: 0.05 }) }));
 
 // Clothes one can sit in anyhow, with a knee up. In anything else, like a skirt from the closet, the knees stay together.
 const EASY = new Set(['jacket', 'coat', 'knit', 'pyjamas', 'apron']), easy = w => typeof w === 'string' ? EASY.has(w) : ['bottom', 'top', 'outer'].every(s => !w?.[s] || EASY.has(w[s]));
@@ -25,7 +26,7 @@ export async function createWander(ground = () => 0, calm = 1, { shape = null, w
   // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
   const face = made.blink ? null : await createFace(fig, 'wander').catch(e => { console.warn('no moving face:', e); return null; });
   let on = null;
-  const him = createBody(fig, { motion, knees, closet, calm, face, long: 1.1, step: () => 0.55, sleeps: true, gaze: { low: 52 }, blink: { first: 2.5, least: 2.2, more: 3.6 },
+  const him = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, face, long: 1.1, step: () => 0.55, sleeps: true, gaze: { low: 52 }, blink: { first: 2.5, least: 2.2, more: 3.6 },
     takes(seat) { if (on !== (seat.at ?? seat)) { on = seat.at ?? seat; motion.manner.casual = easy(closet.wears); } seat.drape = drape(seat); } }), me = him.body;
   him.early = () => { if (!him.seat) on = null; };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.
@@ -42,7 +43,7 @@ export async function createWander(ground = () => 0, calm = 1, { shape = null, w
     } else { z = Math.min(z, -0.15 - 0.012 * i); p.y = Math.max(p.y, ground(p.x, p.z, me.y) + 0.04); }
     p.x = me.x + x * c + z * s; p.z = me.z - x * s + z * c;
   };
-  const springs = createSprings(fig, [...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => him.seat && { ...him.seat, share: him.share } }) : [...hair(['hairF', 'hairB', 'hairL', 'hairR']), { names: ['ahoge'], hair: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }]), { names: ['charm'], stiff: 0.6, drag: 0.06, fall: 9, limit: 0.9, sway: 0 },
+  const springs = createSprings(fig, [...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => him.seat && { ...him.seat, share: him.share } }) : [...hair(['hairF', 'hairB', 'hairL', 'hairR']), { names: ['ahoge'], hair: true, whole: true, stiff: 14, drag: 0.12, fall: 0, sway: 1.2 * calm, limit: 0.45 }]), { names: ['charm'], stiff: 0.6, drag: 0.06, fall: 9, limit: 0.9, sway: 0 },
     { names: [0, 1, 2, 3, 4].map(i => 'extA' + i), stiff: 1.6, drag: 0.15, fall: 1.7, limit: 0.95, sway: 0.7 * calm, keep: keep(1) }, { names: [0, 1, 2, 3].map(i => 'extB' + i), stiff: 1.9, drag: 0.17, fall: 1.6, limit: 0.95, sway: 0.9 * calm, keep: keep(1) }]);
   springs.guard = motion.guard;
 
@@ -60,7 +61,7 @@ export async function createWander(ground = () => 0, calm = 1, { shape = null, w
     }
     return drapes.get(key);
   };
-  // How much work he is: high moves everything, medium leaves the hair still, low also stops the extension and charm and drops the ink line.
-  function detail(level) { him.level = level; springs.only(level === 'high' ? null : level === 'medium' ? c => !c.hair : () => false); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); face?.detail(level); }
+  // How much work he is: high moves everything, medium too, low stops the hair, the extension and the charm and drops the ink line.
+  function detail(level) { him.level = level; springs.only(level === 'low' ? () => false : null); group.getObjectByName('ink').visible = level !== 'low'; closet.detail(level); face?.detail(level); }
   return Object.assign(him, fig, { face, tall: made.k, closet, wear: closet.wear, knees, detail });
 }

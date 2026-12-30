@@ -14,4 +14,5 @@ export default {
   finish: { ...PERSON, slit: 'hair', flow: 'locks', shirt: 'cotton', hood: 'cotton', jacket: 'canvas', sleeve: 'canvas', leg: 'canvas', bag: 'canvas', shoe: 'plain', trim: 'plain' },
   head: { files: ['wander/wander'], art: 'wander/', shut: 'shut.webp', chin: 1.4602, crown: 1.6766, half: 0.0604, back: -0.0714, front: 0.0879, skin: '#f1dccf' },
   hair: { zh: '蓬鬆短髮', tint: { second: '#a99bb5', gain: 1.5, streak: ([, g, b]) => smoothstep(0.08, 0.3, (b - g) / (b + 1e-4)) }, chains: { solo: ['hairF', 'hairB', 'hairL', 'hairR'], ahoge: 1 } },
+  hand: () => import('../live/hand-shape.js').then(m => m.default),
 };

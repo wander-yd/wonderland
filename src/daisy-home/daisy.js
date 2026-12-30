@@ -8,6 +8,7 @@ import { createSprings } from '../people/springs.js';
 import { createBody, raised, chain, roomIn } from '../people/body.js';
 import { createHem } from './hem.js';
 import { dressUp } from '../wardrobe/wearers.js';
+import measured from './measures.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { clamp, glide } from '../maths.js';
@@ -22,7 +23,7 @@ export async function createDaisy(ground = () => 0, calm = 1, { shape = null } =
   const pieces = Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), made = await make('daisy', Object.values(pieces), shape), M = sized(made.manner(MANNER), made.k); if (made.k !== 1) for (const n in pieces) resize(pieces[n], made.k);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'clip' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, M), hem = createHem(fig);
   fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie', made.fit, motion); let outfit = 'hoodie';
-  const her = createBody(fig, { motion, knees, closet, calm, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
+  const her = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
 
   // Ribbons stay off the floor and lie on the seat; the braid stays in the hood; the ends of her hair stay outside her neck.
   const onto = (p, i) => {
@@ -33,8 +34,8 @@ export async function createDaisy(ground = () => 0, calm = 1, { shape = null } =
   const nest = p => { p.applyMatrix4(her.inv).add(at.chest); p.x = clamp(p.x, -0.035, 0.065); p.z = clamp(p.z, -0.085 - closet.room * 2, -0.062 - closet.room * 1.3); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };
   const neck = p => { p.applyMatrix4(her.inv).add(at.chest); const x = p.x, z = p.z - at.neck.z, r = Math.hypot(x, z); if (r < 0.062) { p.x = x / r * 0.062; p.z = at.neck.z + z / r * 0.062; } p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };
   const springs = createSprings(fig, [
-    ...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => her.seat && { ...her.seat, share: her.share } }) : [...[0, 1, 2, 3, 4, 5].map(i => ({ names: ['bob' + i], part: 'bob', along: 0.5, stiff: 5.5, drag: 0.20, fall: 0.5, sway: 0.16 * calm, limit: 0.35, keep: neck })),
-    { names: chain('braid', 3), part: 'braid', along: 0.5, stiff: 3.4, drag: 0.22, fall: 0.8, sway: 0.08 * calm, limit: 0.7, keep: (p, i) => nest(p) }]),
+    ...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => her.seat && { ...her.seat, share: her.share } }) : [...[0, 1, 2, 3, 4, 5].map(i => ({ names: ['bob' + i], part: 'bob', hair: true, along: 0.5, stiff: 12, drag: 0.15, fall: 0.8, sway: 0.5 * calm, limit: 0.42, keep: neck })),
+    { names: chain('braid', 3), part: 'braid', hair: true, along: 0.5, stiff: 3.4, drag: 0.22, fall: 0.8, sway: 0.08 * calm, limit: 0.7, keep: (p, i) => nest(p) }]),
     { names: ['hood'], part: 'hood', stiff: 9, drag: 0.24, fall: 0.6, sway: 0.10 * calm, limit: 0.12 },
     ...['La', 'Ra', 'Lb', 'Rb'].map((r, i) => ({ names: chain('ribbon' + r, 4), part: 'ribbon', along: 0.5, stiff: 0.35, drag: 0.12, fall: 2.2, sway: (r[1] === 'a' ? 0.20 : 0.28) * calm, limit: 2, keep: onto })),
   ]);
@@ -42,9 +43,9 @@ export async function createDaisy(ground = () => 0, calm = 1, { shape = null } =
 
   her.springs = springs; her.reset = () => hem.reset();
   her.cloth = dt => { const { seat, share } = her; hem.update(dt, ['L', 'R'].map(s => Math.max(0, raised(bones, s))), seat ? seat.y + seat.h : null, share, her.level === 'high' ? calm : 0); };
-  // How much work she is: high moves everything, medium keeps the ribbons and the braid, low stops the sway, the ink line and wide turns of the head.
+  // How much work she is: high moves everything, medium stills only the hem, low also stops the hair, the ink line and wide turns of the head.
   // Without the hoodie its hood and ribbons need no work, whatever the level.
-  const moves = () => springs.only(c => (outfit === 'hoodie' || c.part !== 'hood' && c.part !== 'ribbon') && (her.level === 'high' || c.part === 'ribbon' || her.level === 'medium' && c.part === 'braid'));
+  const moves = () => springs.only(c => (outfit === 'hoodie' || c.part !== 'hood' && c.part !== 'ribbon') && (her.level !== 'low' || c.part === 'ribbon'));
   async function wear(name) { if (!await closet.wear(name)) return false; outfit = name; moves(); return true; }
   moves();
   function detail(l) { her.level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }

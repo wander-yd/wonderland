@@ -13,7 +13,7 @@
 // When nothing comes any more, everything goes back to how the figure moves by itself.
 import * as THREE from 'three';
 import { REST } from '../face/face.js';
-import { createFingers, palmOf } from './fingers.js';
+import { fingersOf, palmOf } from './fingers.js';
 import { clamp, D, glide } from '../maths.js';
 // Which share of the upper body's [turning, leaning] each bone does. A lean adds up to more than 1: you lean from the seat up, the figure bends further up its back, and its shoulders have to get as far over as yours.
 const BEND = { hips: [0, 0.4], spine: [0.5, 0.6], chest: [0.5, 0.35] }, LEANS = 1.35;
@@ -59,7 +59,6 @@ export function createLive() {
   const hip = [0, 0, 0, 0, 0, 0], turn = [0, 0, 0], lean = [0, 0, 0], w = { head: 0, body: 0, L: 0, R: 0 }, arm = { L: null, R: null }, was = [0, 0, 0].map(() => new THREE.Quaternion()), m = new THREE.Matrix4(), e = new THREE.Euler();
   // Small shaking is held back, quick movement is let through.
   const near = (from, to, dt, still, quick, far) => from + (to - from) * (1 - Math.exp(-dt * (still + (quick - still) * Math.min(1, Math.abs(to - from) / far))));
-  let shape = null, asked = false; const getShape = () => { if (!asked) { asked = true; import('./hand-shape.js').then(m => { shape = m.default; }, () => {}); } return shape; };
   // Between two results the numbers glide from one to the next, in about the time the camera needs for one. A slow tablet is then late, but doesn't jerk. The fingers come more seldom than the arms, so each kind has a pace of its own.
   const between = (a, b, k) => typeof b === 'number' ? typeof a === 'number' ? a + (b - a) * k : b : Array.isArray(b) ? b.map((v, i) => between(a?.[i], v, k)) : b && typeof b === 'object' ? Object.fromEntries(Object.entries(b).map(([n, v]) => [n, between(a?.[n], v, k)])) : b;
   // What comes is already about a tenth of a second old, so a movement is carried on a little (AHEAD, a share of the last step), and taken back if nothing follows. Only for places and turns: a lid or a mouth must not overshoot.
@@ -99,9 +98,9 @@ export function createLive() {
       // The fingers: the bones are added when the first ones come, and new clothes and gloves are looked after.
       const pose = { L: null, R: null };
       function curl(s, a, dt) {
-        const on = !!a?.bend; if (on && fingers === undefined) { const s = getShape(); if (s) fingers = createFingers(motion.rig, s); } if (!fingers) return; if (s === 'L') fingers.fit();
+        const on = !!a?.bend; if (on && !fingers) fingers = fingersOf(motion); if (!fingers) return; if (s === 'L') fingers.fit();
         bent[s] = clamp(bent[s] + (on ? dt : -dt) / 0.35, 0, 1); if (on) { const p = pose[s] ??= { bend: a.bend.map(f => [...f]), thumb: [...a.thumb] }; a.bend.forEach((f, i) => f.forEach((v, c) => { p.bend[i][c] = near(p.bend[i][c], v, dt, 7, 24, 25); })); a.thumb.forEach((v, c) => { p.thumb[c] = near(p.thumb[c], v, dt, 7, 24, 0.4); }); }
-        fingers.bend(s, bent[s] ? pose[s] : null, glide(bent[s])); if (!bent[s]) pose[s] = null;
+        if (bent[s] || pose[s]) fingers.bend(s, bent[s] ? pose[s] : null, glide(bent[s])); if (!bent[s]) pose[s] = null;      // otherwise they may be holding something (src/life/grip.js)
       }
       return {
         legs: false, get head() { return set.head && w.head > 0.02; },
