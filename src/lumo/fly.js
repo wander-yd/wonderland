@@ -2,7 +2,8 @@
 // How Lumo gets about while you are him: he swims through the air at the height you choose, and walks once he is on the floor.
 // No drawing here, so the tests can use it. player.y stays the floor under him, so that the house still knows which floor you are on;
 // player.flight.alt is how high his paws are, and lift how far that is above the floor.
-import { roofY, SIZE, lamps, FLOOR_Y, outdoors } from '../layout.js';
+import { roofY, SIZE, lamps, slabs, FLOOR_Y, outdoors } from '../layout.js';
+import { createTight, DRAWN } from './tight.js';
 
 export const BEAM = 0.18;                          // how far the beams hang below the floor above
 export const HOVER = 0.85, TALL = 0.42;           // how high his paws are when he takes off, and his height with the gills
@@ -16,32 +17,43 @@ const HALF = 0.24, STEP = 0.35, TOP = 3.5;        // half his width, the highest
 const WIDE = 0.3;                                 // a thing at least this wide is something to stand on
 const EDGE = { step: STEP + 0.02, slab: STEP + 0.02, wall: 0.07 };       // how far the edges that belong to the stairs may stick up before him while he is close to the floor
 
-// The lamps are not in the world's blocks, but he can reach them.
-export const hanging = lamps.filter(l => !l.out && ['pendant', 'chandelier'].includes(l.k)).map(l => { const [x, y, z] = l.at, r = l.k === 'chandelier' ? 0.6 : 0.2, at = FLOOR_Y[l.f] + y; return { x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: at - 0.2, y1: 9 }; });
+// The lamps are not in the world's blocks, but he can reach them. A lamp hangs from the floor above it, or from the roof where there is none.
+export const hanging = lamps.filter(l => !l.out && ['pendant', 'chandelier'].includes(l.k)).map(l => { const [x, y, z] = l.at, r = l.k === 'chandelier' ? 0.6 : 0.2, at = FLOOR_Y[l.f] + y; return { kind: 'lamp', x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: at - 0.2, y1: l.f === 0 && slabs.some(([a, b, w, d]) => x > a && x < a + w && z > b && z < b + d) ? FLOOR_Y[1] - BEAM : 9 }; });
+// 可以改：每一格最多花幾毫秒，先把附近的東西算好。
+const AHEAD = 1.5;
+const UP = 0.1;                                    // how far he steps up from one cushion to the next
+
+// A pine is a thin trunk with branches further up, as src/forest.js draws it; for people it is one post (src/world.js).
+const pines = world => (world.trees ?? []).flatMap(({ x, z, h }) => { const low = h * 0.11 - 0.15, box = (r, y0, y1) => ({ kind: 'pine', x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0, y1 }); return [box(h * 0.022, -0.12, low), box(h * 0.13, low, 4)]; });
 
 export function createFlight(p, world) {
   const f = { alt: 0, lift: HOVER, vy: 0, land: false, lying: false, rise: 0, rest: 0, slope: 0, under: 0 };
   let sank = false;                                 // whether down was held a moment ago
   let goal = null, held = true, put = true, last = [0, 0, 0], solids = null, things = null;
   // The house can change its furniture, so the list is made again when it does.
-  const all = () => { if (solids !== world.solids || things.n !== world.solids.length) { solids = world.solids; things = [...world.solids.map(b => b.kind === 'slab' ? { ...b, y0: b.y0 - BEAM } : b), ...world.blocks.filter(b => b.kind === 'step'), ...hanging]; things.n = world.solids.length; } return things; };
+  const all = () => { if (solids !== world.solids || things.n !== world.solids.length) { solids = world.solids; things = [...world.solids.filter(b => !b.tree).map(b => b.kind === 'slab' ? { ...b, y0: b.y0 - BEAM } : b), ...world.blocks.filter(b => b.kind === 'step'), ...hanging, ...pines(world)]; things.n = world.solids.length; } return things; };
   const over = (b, x, z) => x + HALF > b.x0 && x - HALF < b.x1 && z + HALF > b.z0 && z - HALF < b.z1;
+  // Everything over or under this spot, piece by piece. The pieces of a thing are made when he first comes to it, or before that, a little in each picture.
+  const tight = createTight(world); let spot = null, next = null;
+  const here = (x, z) => { const list = all(); if (spot?.x === x && spot.z === z && spot.list === list) return spot.found; const found = []; for (const b of list) if (over(b, x, z)) { if (!DRAWN.test(b.kind)) found.push(b); else for (const q of tight(b)) if (over(q, x, z)) found.push(q); } spot = { x, z, list, found }; return found; };
+  f.touches = (x = p.x, z = p.z) => here(x, z);
   const floor = (x, z, alt) => p.floorAt(x, z, alt, -99);          // the floor or the stairs, never furniture
   // The first steps ahead and the edge of the upper floor count as part of the stairs he is on.
-  const hits = (x, z, alt, low) => all().find(b => over(b, x, z) && b.y1 > alt + (low ? EDGE[b.kind] ?? 0.005 : 0.005) && b.y0 < alt + TALL);
+  const hits = (x, z, alt, low) => here(x, z).find(b => b.y1 > alt + (low ? EDGE[b.kind] ?? 0.005 : 0.005) && b.y0 < alt + TALL);
   const roof = x => Math.min(roofY(x - HALF), roofY(x + HALF)) - 0.3 - TALL, inside = (x, z) => x > 0 && x < SIZE.w && z > 0 && z < SIZE.d;
   const lid = (x, z) => inside(x, z) ? roof(x) : TOP;
   // The top of whatever is under him, and whether he can stand on it.
   function under(x, z, alt) {
     const base = floor(x, z, alt); let y = base, firm = true;
-    for (const b of all()) if (b.kind !== 'step' && !(EDGE[b.kind] && b.y1 < base + STEP) && b.y1 > y && b.y1 <= alt + 0.006 && over(b, x, z)) { y = b.y1; firm = b.x1 - b.x0 > WIDE && b.z1 - b.z0 > WIDE; }
+    const tops = here(x, z).filter(b => b.kind !== 'step' && !(EDGE[b.kind] && b.y1 < base + STEP) && b.y1 > base && b.y1 <= alt + 0.006); for (const b of tops) y = Math.max(y, b.y1);
+    if (y > base) { const flat = tops.filter(b => b.y1 > y - 0.06), wide = a => Math.max(...flat.map(b => b[a + '1'])) - Math.min(...flat.map(b => b[a + '0'])); firm = wide('x') > WIDE && wide('z') > WIDE; }
     return { y, firm };
   }
   // Where his paws would be over there, or null if there is no room. The floor carries him up and down the stairs; over an edge he keeps his height.
   function there(x, z) {
     const now = floor(p.x, p.z, f.alt), next = floor(x, z, f.alt), low = f.alt - now < STEP, free = y => y >= next - 1e-9 && y <= lid(x, z) + 1e-9 && !hits(x, z, y, low);
     const high = Math.min(lid(x, z), Math.max(next, f.alt + (Math.abs(next - now) < 0.5 && f.alt - now < 1.4 ? next - now : 0)));
-    if (f.on && f.on.y > now + 0.01) return free(Math.max(f.alt, next)) ? Math.max(f.alt, next) : null;       // walking on furniture
+    if (f.on && f.on.y > now + 0.01) { const y = Math.max(f.alt, next, ...here(x, z).filter(b => b.y1 <= f.alt + UP).map(b => b.y1)); return free(y) ? y : null; }       // walking on furniture
     return free(high) ? high : free(Math.max(f.alt, next)) ? Math.max(f.alt, next) : null;
   }
 
@@ -57,7 +69,7 @@ export function createFlight(p, world) {
 
   // dx, dz: which way, length 0 to 1. f.rise: 1 up, -1 down, 0 stay. In the air he swims: he starts softly and glides on when you let go.
   f.update = (dt, dx, dz, run, pace = Infinity) => {
-    if (!(dt > 0)) return; p.met = null; if (!put && (p.y !== last[1] || Math.hypot(p.x - last[0], p.z - last[2]) > 0.5)) f.reset();
+    if (!(dt > 0)) return; p.met = null; { const list = all(), far = b => Math.hypot((b.x0 + b.x1) / 2 - p.x, (b.z0 + b.z1) / 2 - p.z) + Math.abs(b.y0 - p.y); if (next?.of !== list) { next = list.filter(b => DRAWN.test(b.kind)).sort((a, b) => far(a) - far(b)); next.of = list; } if (next.length) tight.ahead(next, AHEAD); } if (!put && (p.y !== last[1] || Math.hypot(p.x - last[0], p.z - last[2]) > 0.5)) f.reset();
     if (put) { put = false; f.alt = p.y + HOVER; } const was = f.alt; let rise = f.rise; if (held) { if (rise) rise = 0; else held = false; }     // a key still down from getting up does not count
     const push = Math.hypot(dx, dz); if (f.lying && (push > 0.1 || rise > 0)) f.lying = false;
     if (rise > 0) { if (f.land) goal = HOVER; f.land = false; if (goal !== null && f.lift >= goal) goal = null; }
@@ -70,7 +82,7 @@ export function createFlight(p, world) {
     const want = rise > 0 ? PACE.rise : f.land ? -PACE.fall : rise < 0 || goal === null && gap < 0 ? Math.max(-PACE.sink, Math.min(PACE.rise, -gap * 3)) : goal === null ? 0 : Math.max(-PACE.sink, Math.min(PACE.rise, d * 2)); if (goal !== null && Math.abs(d) < 0.02 && Math.abs(f.vy) < 0.05) goal = null;
     f.vy += (want - f.vy) * (1 - Math.exp(-dt * (f.land ? 7 : goal !== null ? 8 : FEEL.upDown))); f.on = null;
     let y = Math.min(f.alt + f.vy * dt, lid(p.x, p.z)); if (!f.land && f.vy < 0) { const low = Math.min(f.alt, s.y + SKIM); if (y < low) { y = low; f.vy = 0; } }
-    if (f.vy > 0) for (const b of all()) if (over(b, p.x, p.z) && b.y0 >= f.alt + TALL - 0.01 && y > b.y0 - TALL) { y = Math.max(f.alt, b.y0 - TALL); f.vy = 0; }
+    if (f.vy > 0) for (const b of here(p.x, p.z)) if (b.y0 >= f.alt + TALL - 0.01 && y > b.y0 - TALL) { y = Math.max(f.alt, b.y0 - TALL); f.vy = 0; }
     if (y <= s.y + 0.002) { y = s.y; if (f.vy <= 0) { f.vy = 0; if (s.firm && f.land) f.on = s; } }
     f.alt = y; f.under = s.y;
 

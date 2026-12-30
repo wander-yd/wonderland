@@ -3,7 +3,7 @@
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, cross, daybed, pouf, round, torus, tube } from './parts.js';
 export const id = 'orbit', zh = '星軌';
-export const blocks = [{ r: [0.13, 5.6, 1.25, 2.5], h: 0.5 }, { r: [1.6, 7.72, 1.5, 0.4], h: 0.78 }, { r: [1.8, 5.67, 0.5, 0.5], h: 1.3 }, { r: [3.5, 7.47, 0.5, 0.5], h: 0.45 },
+export const blocks = [{ r: [0.13, 5.6, 1.12, 2.5], h: 0.5 }, { r: [1.6, 7.72, 1.5, 0.4], h: 0.78 }, { r: [1.8, 5.67, 0.5, 0.5], h: 1.3, prop: true, round: true }, { r: [3.5, 7.47, 0.5, 0.5], h: 0.45 },
   { r: [1.28, 5.57, 0.12, 0.33], h: 2.6 }, { r: [1.28, 7.8, 0.12, 0.33], h: 2.6 }, { r: [1.28, 5.57, 0.12, 2.56], y: 1.95, h: 1.1 }];
 // Metachan's own stool, under the orbits: she faces the door, with room around her for open wings.
 export const metachan = { at: [3.05, 6.85], facing: Math.PI / 2, h: 0.45, wide: 0.42, deep: 0.42, step: 0.36, y: 0.031, block: [2.82, 6.55, 0.9, 0.6] };
