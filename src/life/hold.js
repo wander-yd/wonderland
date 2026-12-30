@@ -11,15 +11,17 @@ import { D } from '../maths.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // 可以改：他在你胸前哪裏，公尺：往你左邊、往上（從胸骨算）、離衣服多遠。
-export const AT = [0.01, -0.075, 0.06];
+const AT = [0.01, -0.075, 0.06];
 // 可以改：他怎麼躺，角度：鼻子抬高多少、臉往外轉多少、背往你靠多少。
-export const TURN = [-18, 80, 8];
+const TURN = [-18, 80, 8];
 // 可以改：坐着時鼻子抬高多少，低一點才不會擋住你的臉。放手後手臂等幾秒才放下。
 const SAT = -4, WAIT = 0.25;
+// 可以改：你彎腰時他還保持多平，0 是跟着你一起歪，1 是完全平。LIFT 是蹲着時把他抱高多少公尺，才不會卡進膝蓋。
+const LEVEL = 0.8, LIFT = 0.13;
 // 可以改：兩隻手按在他身上哪裏（他自己的座標，公尺），手指往哪邊伸（你的左、上、前）。L 從他胸口下面托過去，R 抱着他的屁股。
-export const HANDS = { L: { at: [0, 0.045, 0.07], along: [-1, 0.1, 0.1] }, R: { at: [-0.055, 0.09, -0.03], along: [1, 0, 0.3] } };
+const HANDS = { L: { at: [0, 0.045, 0.07], along: [-1, 0.1, 0.1] }, R: { at: [-0.055, 0.09, -0.03], along: [1, 0, 0.3] } };
 
-const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), front = new WeakMap();
+const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), ahead = V(), front = new WeakMap();
 // How far your chest and belly stand out with what you wear.
 function deep(motion) {
   const { guard, size } = motion; if (!guard) return 0.11 * size; const kept = front.get(guard); if (kept?.of === guard.girth.deep) return kept.deep; let most = 0;
@@ -32,7 +34,7 @@ export function createHold(motion, lumo) {
   for (const s of ['L', 'R']) { spots[s] = lumo.hide.find(V(...HANDS[s].at)); on[s] = { at: V(), out: V(0, 1, 0), way: V(), arc: 0, lies: false, firm: true, lumo }; palms[s] = createPalm(motion, s, on[s]); }
   // What his gills give way to: your arms, your face, your chest and belly.
   const trunk = [0, 1].map(() => Object.assign(V(), { r: 0.13 * motion.size })), round = [];
-  let leaving = false, wait = WAIT; const was = V(), before = new THREE.Quaternion(), by = { spots,
+  let leaving = false, wait = WAIT; const was = V(), before = new THREE.Quaternion(), by = {
     motion, hands: 'both', get deep() { return deep(motion); }, get done() { return palms.L.done && palms.R.done; }, stop() { leaving = true; }, palms,
     apply(rig, dt) {
       if (leaving && (wait -= dt) < 0) { palms.L.stop(); palms.R.stop(); }
@@ -51,7 +53,8 @@ export function createHold(motion, lumo) {
 createHold.place = (motion, lumo, at, turned) => {
   const { chest } = motion.rig.bones, s = motion.size, [up] = offClothes(motion); chest.updateWorldMatrix(true, false);
   const nose = TURN[0] + (SAT - TURN[0]) * Math.min(1, motion.state.k ?? 0);
-  turned.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)).multiply(q.setFromEuler(e.set(0, TURN[1] * D, 0, 'YXZ'))).multiply(q.setFromEuler(e.set(nose * D, 0, TURN[2] * D, 'XYZ')));
+  // When you bend, he stays nearly level.
+  turned.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)); ahead.set(0, 0, 1).applyQuaternion(turned); turned.slerp(q.setFromEuler(e.set(0, Math.atan2(ahead.x, ahead.z), 0, 'YXZ')), LEVEL).multiply(q.setFromEuler(e.set(0, TURN[1] * D, 0, 'YXZ'))).multiply(q.setFromEuler(e.set(nose * D, 0, TURN[2] * D, 'XYZ')));
   // The middle of his body goes there, not his feet.
-  at.set(AT[0] * s, AT[1] * s + up, deep(motion) + AT[2]).applyMatrix4(chest.matrixWorld).sub(V(0, 0.1 * lumo.group.scale.y, 0.03).applyQuaternion(turned));
+  at.set(AT[0] * s, AT[1] * s + up + LIFT * s * (motion.state.crouch ?? 0), deep(motion) + AT[2]).applyMatrix4(chest.matrixWorld).sub(V(0, 0.1 * lumo.group.scale.y, 0.03).applyQuaternion(turned));
 };
