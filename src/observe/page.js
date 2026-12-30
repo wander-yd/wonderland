@@ -34,10 +34,10 @@ export function createObserve({ find, view, lens, camera, cast, player, life, wo
     } finally { busy = false; }
   }
   function pick(id) { picked = id; menu.hidden = !id; if (id) { along.lastElementChild.textContent = t('跟著看'); become.lastElementChild.textContent = t('變成 {name}', { name: name(id) }); } }
-  function watch(id) { pick(null); follow = id; focused = null; f.begin(); camera.taken = null; camera.plain(); camera.zoom = camera.dist = 2.6; camera.pitch = 0.15; const p = there(id), b = cast.list().find(q => q.id === id)?.body; if (p) { const facing = b ? b.rotation.y : 0; camera.yaw = facing + 0.5; camera.y = p.y; } }
+  function watch(id) { pick(null); follow = id; focused = null; f.begin(); camera.taken = null; delete lens.userData.cut; camera.plain(); camera.zoom = camera.dist = 2.6; camera.pitch = 0.15; const p = there(id), b = cast.list().find(q => q.id === id)?.body; if (p) { const facing = b ? b.rotation.y : 0; camera.yaw = facing + 0.5; camera.y = p.y; } }
   // You are somebody again: by the key, by the menu, or by choosing a person.
   const step = { enter() { on = true; Object.assign(player, PARKED, { vx: 0, vz: 0, vy: 0, speed: 0 }); camera.taken = f; document.body.classList.add('observing'); button.setAttribute('aria-pressed', true); changed(true); } };
-  function end() { on = false; bar.hidden = true; follow = focused = null; pick(null); camera.taken = null; camera.plain(); camera.zoom = camera.dist = before?.zoom ?? 3.4; camera.y = player.y; lens.updateProjectionMatrix(); document.body.classList.remove('observing'); button.setAttribute('aria-pressed', false); changed(false); focus(); }
+  function end() { on = false; bar.hidden = true; follow = focused = null; pick(null); camera.taken = null; camera.plain(); camera.zoom = camera.dist = before?.zoom ?? 3.4; camera.y = player.y; delete lens.userData.cut; lens.updateProjectionMatrix(); document.body.classList.remove('observing'); button.setAttribute('aria-pressed', false); changed(false); focus(); }
 
   // Whom a point of the page is on. Everybody is a box, a little larger than they are, because from above they are small.
   function under(x, y) {

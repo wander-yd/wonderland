@@ -281,7 +281,7 @@ function step(dt) {
   walked += player.speed * dt;
   figure.follow(player, camera.y, walked, seated && rest.share > 0.5 ? rest.seat : null);
   const seen = camera.dist > (stage.focus ? 0.3 : 0.75), first = !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;
-  const r = roomAt(spot.x, spot.y, spot.z), from = observe.above; unseen.on = !observe.cut;
+  const r = roomAt(spot.x, spot.y, spot.z), from = observe.above;
   if (from) { if (place !== 'above' + language.now) { place = 'above' + language.now; $('zh').textContent = t('觀察'); $('en').textContent = $('floor').textContent = ''; } } else if (r.id + language.now !== place) {
     place = r.id + language.now; $('zh').textContent = roomName(r); $('en').textContent = roomName(r) === r.en ? '' : r.en;
     $('floor').textContent = r.id === 'forest' || r.id === 'petyard' ? t('戶外') : t(spot.y > 1.9 ? '二樓' : '一樓');

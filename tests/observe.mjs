@@ -2,7 +2,7 @@
 // The lens while you observe: the whole house fits on any screen, the cut takes away what is above it and nothing else, the wheel goes to the pointer, and whoever is cut away or under the roof counts as out of sight.
 import assert from 'node:assert/strict';
 import './setup/bare.mjs';
-const THREE = await import('three'), { createCamera } = await import('../src/camera.js'), { createFlightView, CUT } = await import('../src/observe/flight.js'), { buildWorld } = await import('../src/world.js');
+const THREE = await import('three'), { createCamera, clearShare } = await import('../src/camera.js'), { createFlightView, CUT } = await import('../src/observe/flight.js'), { buildWorld } = await import('../src/world.js');
 const world = buildWorld(), v = new THREE.Vector3(), still = { x: 0, z: 0, rise: 0 };
 const make = (w, h) => { globalThis.innerWidth = w; globalThis.innerHeight = h; const lens = new THREE.PerspectiveCamera(62, w / h, 0.06, 150), camera = createCamera(lens, world); camera.fov = w < h ? 76 : 62; lens.position.set(10, 1.6, 9); lens.lookAt(9, 1.2, 6); lens.updateMatrixWorld(); const f = createFlightView(lens, camera); f.begin(); camera.taken = f; return { lens, camera, f, run: (n = 90, go = still) => { for (let i = 0; i < n; i++) f.step(1 / 60, go); lens.updateMatrixWorld(); } }; };
 const drawn = (lens, ...p) => { const q = new THREE.Vector4(...p, 1).applyMatrix4(lens.matrixWorldInverse).applyMatrix4(lens.projectionMatrix); return q.z > -q.w && q.z < q.w; }, page = (lens, ...p) => { v.set(...p).project(lens); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
@@ -24,4 +24,15 @@ for (const [w, h] of [[1280, 800], [1920, 1080], [844, 390], [390, 844], [360, 6
 { const { lens, f, run } = make(1280, 800); f.overview(1); run(); const middle = page(lens, 9, 4.8, 6.3), far = f.p.clone(); f.look(0.8, 0); run(1); assert(far.distanceTo(f.p) > 5); assert(Math.abs(page(lens, 9, 3, 6.3)[0] - innerWidth / 2) < 90, 'the house slides away'); run(60, { x: 1, z: 0, rise: 0 }); assert(!f.whole); run(600, { x: 0, z: 0, rise: -1 }); assert(f.p.y < 1); assert.equal(middle.length, 2); }
 // Out of sight: over the cut, and under the roof.
 { const { f, run } = make(1280, 800); f.overview(0); run(); assert.equal(f.from(9, 4, 6), null); const a = f.from(9, 1, 6); assert(a && a[1] < CUT[0] && a[1] > CUT[0] - 0.1); f.overview(2); run(); assert.equal(f.from(9, 1, 5), null, 'through the roof'); assert(f.from(9, 1, 16), 'in the snow'); }
+// Who is left out of the picture because nobody could see them: nobody the lens does see, whatever is cut away, and from above with the roof on nobody who is outdoors.
+{ const { inSight } = await import('../src/unseen.js'), m = new THREE.Matrix4(), view = new THREE.Frustum(), ball = new THREE.Sphere(new THREE.Vector3(), 0.9), left = [0, 0, 0], all = [0, 0, 0];
+  for (const floor of [0, 1, 2]) for (const turn of [0, 0.8, 2.4]) {
+    const { lens, f, run } = make(1280, 800); f.overview(floor); run(); if (turn) { f.look(turn, 0); run(1); } lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
+    for (const up of [0, 1]) for (let x = -3; x <= 21; x += 0.8) for (let z = -3; z <= 15; z += 0.8) {
+      const inside = x > 0.6 && x < 17.4 && z > 0.6 && z < 11.4; if (up && !inside) continue; const y = up * 3 + 0.85, seen = inSight(world, lens, view, null, (ball.center.set(x, y, z), ball));
+      const from = f.from(x, y, z), clear = from && clearShare(world, from, [x, y, z], undefined, 0) >= 0.99 && drawn(lens, x, y, z) && page(lens, x, y, z).every((v, i) => v > 0 && v < [1280, 800][i]);
+      if (clear && (inside || x < -0.8 || x > 18.8 || z < -0.8 || z > 12.8)) assert(seen, `floor ${floor}: somebody at ${x.toFixed(1)}, ${y}, ${z.toFixed(1)} is left out`); if (inside && !(up && floor === 0)) { all[floor]++; if (!seen) left[floor]++; }
+    }
+  }
+  assert.equal(left[0], 0); assert(left[1] > all[1] * 0.1 && left[2] > all[2] * 0.6, left.join() + ' of ' + all.join()); console.log(`left out because the floor or the roof hides them: ${left.map((n, i) => Math.round(n / all[i] * 100) + '%').join(', ')} of the places indoors`); }
 console.log('observing: the house fits on six screens, cut at 2.6 and 5 m, the wheel goes to the pointer');

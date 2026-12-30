@@ -52,7 +52,7 @@ export function createFlightView(lens, camera) {
       if (to) { to.t = Math.min(1, to.t + dt / GLIDE); const k = glide(to.t); p.lerpVectors(to.from, to.at, k); f.yaw = mix(...to.yaw, k); f.pitch = mix(...to.pitch, k); if (to.t === 1) to = null; }
       const want = mix(camera.fov, LONG, smooth(p.y, 5, 11)); fov = dt ? want + (fov - want) * Math.exp(-dt * 6) : want; lens.fov = fov; lens.position.copy(p); ahead(ray); lens.lookAt(v.copy(p).add(ray));
       if (held) { const high = Math.tan(fov * Math.PI / 360); ray.set(held.u * high * lens.aspect, held.w * high, -1).applyQuaternion(lens.quaternion); if (ray.y < -0.1) { const k = (held.at.y - p.y) / ray.y; p.x = held.at.x - ray.x * k; p.z = held.at.z - ray.z * k; hold(); lens.position.copy(p); } if (Math.abs(want - fov) < 0.05) held = null; }
-      lens.updateProjectionMatrix(); if (f.cut !== null) cutAt(lens, f.cut);
+      lens.updateProjectionMatrix(); delete lens.userData.cut; if (f.cut !== null) cutAt(lens, lens.userData.cut = f.cut);
     },
     // From where the lens can see this point: itself, or where the way down passes the cut. Null when the point is cut away, or under the roof while that is on.
     from(x, y, z) {
