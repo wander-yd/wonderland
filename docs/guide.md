@@ -308,7 +308,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `stairs`：雙腳在同一級，兩條腿卻都彎着。這一種必須是零。
 - `stand`：站着時身體有一部分在東西裏。`none` 是那樣東西沒有擋人的形狀，`wide` 是身體比走路用的方塊寬，`low` 是矮得可以踩上去的東西。
 - `seats`：`head` 是後腦離後面的東西多少公分，`in` 是身體陷進家具多深。
-- `hold`：`gap` 是手離拿着的東西多少公分，`in` 是手陷進去多深。
+- `hold`：`gap` 是手離拿着的東西多少公分，`in` 是手陷進去多深，`cuff` 是袖口陷進去多深（布是軟的，所以分開算）。
 
 只看一個人、一種：`node tools/contact.mjs lotus seats`。它會列出最嚴重的地方和位置。目前的數字記在 `tests/contact.json`，變差了 `npm test` 就失敗。加了新座位或新佈置，圖也看過、覺得可以，才用 `--save` 記下來，不要用它來讓失敗的測試變綠。
 
@@ -319,6 +319,8 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
 - `src/pose/person.js` 規定關節能轉多少，`library.js` 把玩家做的存在瀏覽器裏。
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
+- `src/life/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
+- 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
 - 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。

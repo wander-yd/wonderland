@@ -4,7 +4,7 @@
 //   stairs  bent    both feet are on the same height and still both knees are bent; level: the same on a level floor
 //   stand   none    a part of the body is in a thing that has no solid box        wide  the thing has a box, but the body is wider than BODY in src/player.js        low  its box is so low that one steps on it
 //   seats   head    centimetres between the back of the head and what is behind it, lying or half lying        in  how deep the body is in the furniture, 12 at most
-//   hold    gap     centimetres between a hand and the thing in it        in  how deep the hand is in the thing
+//   hold    gap     centimetres between a hand and the thing in it        in  how deep the hand is in the thing        cuff  the same for its sleeve
 //   --save writes the results to tests/contact.json, which node tests/contact.mjs compares with (not the stairs: there it has to be none).       --fine  every 12 cm instead of every 24 (four times as long)       --top=20  how many places to print
 // It does not see: moving from one pose to the next, two people touching, loose hair and cloth, and the small things that a look adds in props().
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gather, placed, grid } from './clipping.mjs';                      // first: it makes 'three' and the models load in Node
 const THREE = await import('three'), { FLOOR_Y, seats } = await import('../src/layout.js'), { roomAt } = await import('../src/world.js'), { createPlayer, reach } = await import('../src/player.js'), { groundOf } = await import('../src/people/ground.js');
-const { shapesOf, upstairs } = await import('../src/room/shapes-of.js'), { createSeating } = await import('../src/place.js'), { PEOPLE } = await import('../src/people/all.js'), { actsOf } = await import('../src/life/acts.js'), { wholeWorld, wear } = await import('./world.mjs');
+const { shapesOf, upstairs } = await import('../src/room/shapes-of.js'), { createSeating } = await import('../src/place.js'), { PEOPLE } = await import('../src/people/all.js'), { actsOf } = await import('../src/life/acts.js'), { fingersOf } = await import('../src/live/fingers.js'), { wholeWorld, wear } = await import('./world.mjs');
 export { PEOPLE };
 export const FILE = new URL('../tests/contact.json', import.meta.url), CHECKS = ['stairs', 'stand', 'seats', 'hold'], known = () => { try { return JSON.parse(readFileSync(FILE)); } catch { return {}; } };
 
@@ -63,7 +63,7 @@ function look(N, from, way) { let best = Infinity; ray.set(from.clone().sub(hit.
 const partOf = (q, bone) => q.hair ? 'hair' : /^(head|neck)/.test(bone) ? 'head' : /^(hand|finger|thumb|lowerArm|upperArm|shoulder)/.test(bone) ? 'arm' : /^(foot|toe|lowerLeg|upperLeg|knee|skirt)/.test(bone) ? 'leg' : 'trunk', HANGS = /^(wing|tail|ext)/;
 export function points(her, each) {
   const body = gather(her), at = placed(body), out = [];
-  body.parts.forEach((q, i) => { const step = Math.max(1, Math.floor(q.n / each)); for (let v = 0; v < q.n; v += step) { const bone = body.bones[q.main[v]].name; if (!HANGS.test(bone)) out.push({ x: at[i][v * 3], y: at[i][v * 3 + 1], z: at[i][v * 3 + 2], part: partOf(q, bone), bone }); } });
+  body.parts.forEach((q, i) => { const step = Math.max(1, Math.floor(q.n / each)); for (let v = 0; v < q.n; v += step) { const bone = body.bones[q.main[v]].name; if (!HANGS.test(bone)) out.push({ x: at[i][v * 3], y: at[i][v * 3 + 1], z: at[i][v * 3 + 2], part: partOf(q, bone), bone, skin: q.skin }); } });
   return out;
 }
 const make = (P, ground) => P.make(ground, 1, { outfit: P.outfit, world }), bend = (rig, s) => 2 * Math.acos(Math.min(1, Math.abs(rig.bones['lowerLeg' + s].quaternion.w))) * 180 / Math.PI;
@@ -132,13 +132,16 @@ async function sitting(P) {
 }
 
 async function hold(P) {
-  const her = await make(P, () => 0), acts = actsOf(her.motion), out = {}, worst = [], v = new THREE.Vector3();
+  const her = await make(P, () => 0), acts = actsOf(her.motion); if (her.motion.rig.hand) while (!fingersOf(her.motion)) await new Promise(r => setTimeout(r, 5)); const out = {}, worst = [], v = new THREE.Vector3();
   for (const [act, hands] of [['play', 'LR'], ['read', 'LR'], ['drink', 'R']]) {
     acts.drop(); acts.stop(); her.place(0, 0, 0, 0); for (let i = 0; i < 60; i++) her.update(1 / 60); const before = new Set(); her.group.traverse(o => { if (o.isMesh && o.visible) before.add(o); });
-    acts.play(act, { long: Infinity }); for (let i = 0; i < 100; i++) her.update(1 / 60); her.group.updateMatrixWorld(true);
+    acts.play(act, { long: Infinity }); for (let i = 0; i < 240; i++) her.update(1 / 60); her.group.updateMatrixWorld(true);
     const at = []; her.group.traverse(o => { let seen = o.isMesh && !o.isSkinnedMesh && !!o.geometry.index; for (let p = o; p && seen; p = p.parent) seen = p.visible; if (!seen || before.has(o) && !/^(pad|book|cup)$/.test(o.parent?.name)) return; const g = o.geometry; for (const i of g.index.array) at.push(...v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld).toArray()); });
     if (!at.length) throw Error(`${P.id} holds nothing when they ${act}`); const thing = grid({ count: at.length / 9, at: Float32Array.from(at) }), body = points(her, 1e9).filter(p => /^(hand|finger|thumb)/.test(p.bone));
-    for (const s of hands) { let gap = 20, deep = 0; for (const p of body) { if (!p.bone.includes(s)) continue; const r = thing.near(p.x, p.y, p.z, 0.2, () => true); if (!r) continue; gap = Math.min(gap, Math.abs(r.d) * 100); deep = Math.max(deep, -r.d * 100); } const e = out[act + s] = { gap: +gap.toFixed(1), in: +Math.max(0, deep).toFixed(1) }; worst.push([Math.max(e.gap, e.in), `${act}, hand ${s}: ${e.gap} cm away, ${e.in} cm deep`]); }
+    for (const s of hands) {
+      let gap = 20, part = ''; const deep = { hand: 0, cuff: 0 }; for (const p of body) { if (!p.bone.endsWith(s)) continue; const r = thing.near(p.x, p.y, p.z, 0.2, () => true); if (!r) continue; const d = r.d * 100, k = p.skin ? 'hand' : 'cuff'; gap = Math.min(gap, Math.abs(d)); if (-d > deep[k]) { deep[k] = -d; if (p.skin) part = ` (${p.bone})`; } }
+      const e = out[act + s] = { gap: +gap.toFixed(1), in: +deep.hand.toFixed(1), cuff: +deep.cuff.toFixed(1) }; worst.push([Math.max(e.gap, e.in), `${act}, hand ${s}: ${e.gap} cm away, ${e.in} cm deep${e.in ? part : ''}${e.cuff ? `, sleeve ${e.cuff} cm` : ''}`]);
+    }
   }
   return { numbers: out, worst };
 }
