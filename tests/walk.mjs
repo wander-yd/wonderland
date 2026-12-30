@@ -113,10 +113,11 @@ sets.forEach((s, i) => {
   console.log(`${s.at}: the choice is kept`);
 });
 
-const { fingerprint, houseStamp, kitchenStamp } = await import('../tools/bake.mjs'), { stamp } = await import('../src/light-data.js');
+const { fingerprint, houseStamp, kitchenStamp, nooksStamp, NO_LIGHT } = await import('../tools/bake.mjs'), { stamp } = await import('../src/light-data.js');
 const { sources } = await import('../src/light.js'), old = 'the light is out of date: run "npm run bake"';
 assert.equal(stamp, houseStamp(house, sources), old);
 assert.equal((await import('../src/kitchen/light.js')).stamp, kitchenStamp(house, sources), old);
+{ const { stamp, default: { count } } = await import('../src/kitchen/nooks-light.js'), nooks = (await import('../src/kitchen/kitchen.js')).buildNooks(); assert.equal(stamp, nooksStamp(house, nooks), old); assert.equal(count, Object.entries(nooks.groups).reduce((n, [k, g]) => n + (NO_LIGHT.has(k) ? 0 : g.pos.length / 3), 0), old); }
 assert.equal((await import('../src/festive/light.js')).stamp, fingerprint(house.festive.groups, sources), old);
 for (const s of sets) for (const l of s.looks) assert.equal((await import(`../src/${s.at}/${l.id}-light.js`)).stamp, fingerprint(shapesOf(l).groups, l.lamps), old);
 console.log('light: up to date');
