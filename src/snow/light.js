@@ -16,7 +16,7 @@ import { clamp } from '../maths.js';
 // 可以改：UNDER 是雪球底下還剩多少光，SIDE 是朝着燈的一面亮多少。COOL 是背光的雪偏什麼顏色（紅、綠、藍）。
 const UNDER = 0.30, SIDE = 0.75, COOL = [0.80, 0.92, 1.12];
 // 可以改：雪的顆粒。GRAIN 是多明顯，FINE 是每公尺幾粒。
-const GRAIN = 0.26, FINE = 34;
+const GRAIN = 0.20, FINE = 34;
 export const SNOW = [0.80, 0.85, 0.92];
 
 export function createSnowLight(group, land) {

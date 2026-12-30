@@ -33,6 +33,7 @@ export default {
   '裝上眼睛和嘴巴': 'Give it eyes and a mouth', '插上胡蘿蔔鼻子': 'Give it a carrot nose', '按上鈕扣': 'Press in the buttons', '插上樹枝手': 'Give it arms of twigs', '圍上圍巾': 'Put on the scarf',
   '點畫面丟出去，按 F 放在雪地上': 'Click to throw it, or press F to put it on the snow', '點畫面丟出去，按右下角放在雪地上': 'Tap to throw it, or put it on the snow with the button at the bottom right', '走向雪球就能推着它滾，越滾越大': 'Walk against the ball to roll it. It grows as it rolls',
   '抱起另一個雪球，就能疊上去做雪人': 'Pick up another ball and stack it on top to make a snowman', '這個雪球抱不動了，當雪人的身體剛剛好': 'This one is too heavy to lift. It is just right for the bottom of a snowman', '按 F 幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Press F to give the snowman eyes, a nose, arms and a scarf', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Use the button at the bottom right to give the snowman eyes, a nose, arms and a scarf',
+  '上面的雪球要比下面的小': 'The ball on top has to be smaller than the one below', '這個太小了，放在地上滾大一點再疊': 'This one is too small. Roll it bigger on the ground first', '太大了，帶不進屋裏': 'Too big to take inside',
   '把雪地抹平': 'Smooth the snow', '真的抹平？雪球和雪人都會不見': 'Really? All snowballs and snowmen will be gone', '捏雪球、堆雪人': 'Make snowballs and a snowman', '在外面的雪地；走向雪球就能推大，點畫面就丟出去': 'On the snow outside. Walk against a ball to roll it, click to throw it', '在外面的雪地；走向雪球就能推大，點畫面丟出去': 'On the snow outside. Walk against a ball to roll it, tap to throw it',
   '開關燈': 'Lights on and off',
   '全部開燈': 'All lights on', '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
