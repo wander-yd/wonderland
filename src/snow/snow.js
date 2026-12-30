@@ -82,7 +82,7 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
 
   // A free spot on the snow in front of you for a ball of this size, or null.
   function spot(r) { const far = body().deep + 0.16 + r; for (const a of [0, 0.4, -0.4, 0.8, -0.8]) for (const d of [far, far + 0.25]) { const [x, , z] = out(Math.sin(a) * d, 0, Math.cos(a) * d); if (balls.free(x, z, r, balls.held, 'you')) return [x, z]; } return null; }
-  const flat = b => Math.hypot(b.x - player.x, b.z - player.z), above = () => onSnow(player.x, player.z), here = () => above() && Math.abs((player.flight ? player.flight.alt : player.y) - GROUND_Y) < (player.flight ? 1.1 : 0.4);
+  const flat = b => Math.hypot(b.x - player.x, b.z - player.z), above = () => onSnow(player.x, player.z), here = () => above() && Math.abs((player.flight ? player.flight.alt : player.y) - GROUND_Y) < (player.flight ? 1.6 : 0.4);
   const idle = () => free() && !rest.seat && !player.moves.air && player.moves.stance !== 'prone';
   // Where the arms begin and how long they are, or null for who has none.
   function shoulders() { const m = me(); if (!m || !actsOf(m)) return null; const k = m.rig.group.scale.x; return Object.fromEntries(['L', 'R'].map(e => [e, { at: m.rig.bones['upperArm' + e].getWorldPosition(V()), long: (m.arms[e].u.length() + m.arms[e].l.length()) * k }])); }
