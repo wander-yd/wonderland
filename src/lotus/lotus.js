@@ -35,7 +35,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   group.traverse(o => { const k = o.userData.look?.sink; if (!k) return; const first = o.material.onBeforeCompile; o.material.onBeforeCompile = s => { first(s); s.vertexShader = s.vertexShader.replace(/}\s*$/, `gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.toFixed(3)} / length(mvPosition.xyz)), 1.0);\n}`); }; });
   // On something low she kneels when you are her, as she does at home.
   const lap = (seat, body, share) => { if (seat.pose !== 'sit' || seat.along || seat.h >= 0.35) return seat; const low = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += seat.h * glide(share); return low; };
-  const her = createBody(fig, { hand: measured.hand, gestures: recorded, motion, knees, closet, calm, long: 1.15, lap, step: s => s.pose === 'kneel' ? -0.17 : s.step ?? 0.36 }), T = data.trunk, step = T.y[0] - T.y[1];
+  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, motion, knees, closet, calm, long: 1.15, lap, step: s => s.pose === 'kneel' ? -0.17 : s.step ?? 0.36 }), T = data.trunk, step = T.y[0] - T.y[1];
 
   // Hair stays outside her jacket. The jacket is the one in the drawing's measures, carried by the chest.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };
@@ -61,8 +61,10 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   let tight = 0;      // how far the wings stay folded while she stands, where there is no room for them
   her.cloth = dt => {
     const { seat, share, level } = her, up = s => raised(bones, s), free = motion.free && !seat, low = free ? Math.max(motion.state.crouch, Math.min(1, motion.state.fly * 2.5)) : 0, side = s => { const a = up(s); return { k: glide(clamp((a - 0.2) / 1.1, 0, 1)), lap: 90 * D - a }; };
-    const thigh = free ? Math.min(up('L'), up('R')) + low * Math.abs(up('L') - up('R')) / 2 : up('L'), open = free ? glide(clamp((thigh - 0.2) / 1.1, 0, 1)) : clamp(thigh / (76 * D), 0, 1), sway = level === 'high' ? calm : 0;
-    if (closet.own) skirt.update(dt, free || seat && seat.pose !== 'lie' ? open : 0, sway, !floorLong ? 90 * D - thigh : free ? { pose: 'sit', h: Math.max(0, bones.hips.position.y - 0.12), own: low > 0 } : seat, free ? floorLong ? 1 : 1 - low : seat ? 0 : motion.state.amp, low ? { w: low, L: side('L'), R: side('R') } : null);
+    // On the way down to a seat or up from it, one knee may be higher than the other, and the front of the skirt lies on the thighs long before the back goes under her.
+    const moving = seat && motion.clip?.running, lap = s => { const a = up(s); return { k: glide(clamp(a / (30 * D), 0, 1)), lap: 90 * D - a }; };
+    const thigh = free ? Math.min(up('L'), up('R')) + low * Math.abs(up('L') - up('R')) / 2 : moving ? (up('L') + up('R')) / 2 : up('L'), open = free ? glide(clamp((thigh - 0.2) / 1.1, 0, 1)) : clamp(thigh / (76 * D), 0, 1), sway = level === 'high' ? calm : 0;
+    if (closet.own) skirt.update(dt, free || seat && seat.pose !== 'lie' ? open : 0, sway, !floorLong ? 90 * D - thigh : free ? { pose: 'sit', h: Math.max(0, bones.hips.position.y - 0.12), own: low > 0 } : seat, free ? floorLong ? 1 : 1 - low : seat ? 0 : motion.state.amp, low ? { w: low, L: side('L'), R: side('R') } : moving && !floorLong ? { w: 1, back: 0, rear: { k: open, lap: 90 * D - thigh }, L: lap('L'), R: lap('R') } : null);
     wings?.update(dt, Math.max(tight, seat ? glide(clamp(share * 1.5, 0, 1)) : 0), sway);
   };
   // How much work she is: high moves everything, medium moves her hair and stills her clothes, low also stops the hair, the ink line and wide turns of the head.

@@ -90,7 +90,9 @@ for (const [x, z, facing] of [[8.1, 9.2, 2.6], [9.9, 8.6, 2.4], [8.1, 8.6, 0.3],
 {
   const at = (secs, what) => { set('read', 'drink'); way(8.05, 8.1); assert(run(14, () => D.side)); run(secs); what(); path = []; run(1); };
   at(4, () => { assert(run(8, () => life.near?.id === 'daisy')); life.hug(); }); assert(run(40, () => !life.busy && !D.abroad && act(D).name === 'read'), `after a hug: ${D.state}, ${act(D).name}`); run(1.5); assert.equal(things(), none);
-  at(3, () => life.home()); assert(run(40, () => !D.abroad && !D.side)); run(4); assert.equal(things(), none, 'a book is left when everybody is sent home'); at(3, () => life.changed()); put(15, 3); run(60); assert.equal(things(), none);
+  // Sent home while she lays the book down, gets up, or is on her way: she sits down again and reads on.
+  for (const secs of [0.5, 2, 3, 6]) { at(secs, () => life.home()); assert(run(40, () => !D.abroad && !D.side && homes.daisy.share === 1 && act(D).name === 'read'), `sent home after ${secs} s: ${D.state}, ${act(D).name}`); run(4); assert.equal(things(), none, 'a book is left when everybody is sent home'); assert(inHand(D), 'reads without a book'); }
+  at(3, () => life.changed()); put(15, 3); run(60); assert.equal(things(), none);
 }
 // Who doesn't: asleep, told to stay calm, on the television, from behind when you creep, and when you only look on.
 {

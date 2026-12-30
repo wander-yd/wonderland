@@ -44,7 +44,8 @@ const RAYS = 40, dirs = raysFor(RAYS);
 const JIT = [[0, 0, 0], [0.1, 0.05, 0.1], [-0.1, 0.05, -0.1], [0.1, -0.05, -0.1]];
 // Where light arrives at vertex i of a shape: a little off the surface, and clear of whatever stands against it. T: the tracer.
 export function standAt(g, i, mat, T) {
-  const n = [g.nor[i], g.nor[i + 1], g.nor[i + 2]], p0 = [0, 1, 2].map(k => g.pos[i + k] + n[k] * 0.02), to = [0, 1, 2].map(k => g.mid[i + k] - g.pos[i + k]), l = Math.hypot(...to) || 1;
+  // Cloth that will hang somewhere else than where it is built says where (g.drawn).
+  const n = [g.nor[i], g.nor[i + 1], g.nor[i + 2]], at = g.drawn?.get(i / 3) ?? [g.pos[i], g.pos[i + 1], g.pos[i + 2]], p0 = at.map((v, k) => v + n[k] * 0.02), to = g.drawn?.has(i / 3) ? n.map(v => v * 0.1) : at.map((v, k) => g.mid[i + k] - v), l = Math.hypot(...to) || 1;
   let p = p0;
   for (let k = 0; k < 14 && k * 0.03 <= l; k++) { p = p0.map((v, q) => v + to[q] / l * (k * 0.03 + Math.min(0.015, l / 3))); if (!T.inside(p)) break; }
   // On a floor's edge light would come up through it from below.
@@ -88,7 +89,9 @@ function bake(groups, occluders, lamps, split = []) {
       for (let k = 0; k < 3; k++) { let v = e[k]; for (let j = 1; j <= S; j++) v += e[j * 3 + k]; out.push(byte(v)); } out.push(byte(fire));
       if (!S) continue;
       for (let k = 0; k < 3; k++) dark.push(byte(e[k]));
-      parts.forEach((q, j) => { const v = e.slice(j * 3 + 3, j * 3 + 6).map(byte); if (Math.max(...v) > 7) { q.index.push(vertex); q.data.push(...v); } });
+      // What a lamp hardly adds is left out, unless many such lamps together would be missed.
+      const each = parts.map((_, j) => e.slice(j * 3 + 3, j * 3 + 6).map(byte)), missed = few => [0, 1, 2].some(k => out[vertex * 4 + k] - Math.sqrt(each.reduce((v, l) => v + (Math.max(...l) > few ? l[k] ** 2 : 0), dark[vertex * 3 + k] ** 2)) > 5), few = missed(7) ? 2 : 7;
+      parts.forEach((q, j) => { if (Math.max(...each[j]) > few) { q.index.push(vertex); q.data.push(...each[j]); } });
     }
   }
   const all = Uint8Array.from(out); return S ? { all, dark, parts: Object.fromEntries(split.map((s, i) => [s, parts[i]])) } : all;

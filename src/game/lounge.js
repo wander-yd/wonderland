@@ -1,13 +1,14 @@
 // 遊戲室的一種佈置：影音休息室，有大電視和可以躺的地板沙發。
 // One way the game room can look: a lounge with a big television. The sofa is the floor: one big low cushion to half lie on
 // against the backs, to lie down on anywhere and to roll about on. Two bean bags, a console with controllers, and popcorn. What is on the television: tv.js.
+import { curtainShapes } from '../curtains/cloth.js';
 import { gameKit, lights, down, no } from './kit.js';
 import { tv, show } from './tv.js';
 export { floor } from './kit.js';
 export const id = 'lounge', zh = '影音休息室';
 export const TV = { at: [4.965, 1.42, 1.5], w: 2.24, h: 1.26 };              // the middle of the screen, which faces west
 // A second screen hangs over the floor sofa and leans towards the face of whoever lies on their back there. It shows the same.
-export const OVER = { at: [2.55, 2.32, 1.77], w: 1.9, h: 1.07 }; const above = () => tv.on && tv.over ? OVER.at : null;
+export const OVER = { at: [2.55, 2.32, 1.77], w: 1.9, h: 1.07 }; const above = () => tv.on && tv.over && tv.mode !== 'tube' ? OVER.at : null;
 const E = Math.PI / 2, SOFA = [0.8, 1.77, 2.74], FLAT = [1.285, 2.255], BAGS = [[1.15, 4.0], [2.98, 3.96]], to = ([x, z]) => Math.atan2(TV.at[0] - x, TV.at[2] - z);
 const PAD = { x0: 0.16, z0: 0.24, x1: 3.56, z1: 3.32, h: 0.15 };
 // The pad is low enough to walk on. All the rest is more than BODY.step above it, so nobody climbs on by accident.
@@ -31,6 +32,9 @@ export const lamps = down([
 ]);
 export const fill = [0.2, 0.18, 0.2];
 
+// 窗簾，可以拉上（src/curtains）。改完跑 npm run bake。
+const heavy = { f: 0, room: 1, deep: 0.03, cols: [0x7d3f42, 0x5e2f34], rod: 0xb08a4c };
+export const curtains = [{ id: 'lounge-north', at: 0.235, lean: 0.2, lit: 0.72, x: [1.3, 3.56], y: [0.03, 2.42], open: 0.56, ...heavy }, { id: 'lounge-west', along: 'z', at: 0.235, lean: 0.12, lit: 0.3, x: [1.16, 3.7], y: [0.6, 2.42], open: 0.6, ...heavy }];
 export function build(s) {
   const k = gameKit(s), { box, puff, paint, ceiling, ground, panel, stand } = k, oat = 0xcdbfa8, oat2 = 0xdccfb9, walnut = 0x5a3d2b, dark = 0x2a211e, rust = 0xb2603c, teal = 0x3f6f73, ochre = 0xc9973f;
   paint(0x47566a); ceiling(0x6b5140, 0x4a382c); ground(0x9a7658, 'floor', 0x4a382c); panel(walnut, 'timber'); for (let x = 0.6; x < 3.9; x += 0.48) box(x, 0.03, 5.108, x + 0.012, 1.08, 5.116, 'plain', dark, no);
@@ -54,9 +58,8 @@ export function build(s) {
   s.lathe(2.32, 3.76, [[0.17, 0.012], [0.19, 0.05], [0.19, 0.27], [0.2, 0.28], [0.2, 0.305], [0.001, 0.305]], 'timber', walnut, 28);
   // a narrow case with games beside the window
   { const c = stand(3.93, 0.14, 0); c.box(-0.31, 0, 0, 0.31, 1.1, 0.02, 'timber', dark); for (const u of [-0.31, 0.285]) c.box(u, 0, 0, u + 0.025, 1.1, 0.32, 'timber', walnut); for (let j = 0; j < 4; j++) c.box(-0.31, j * 0.358, 0, 0.31, j * 0.358 + 0.026, 0.325, 'timber', walnut, no); const COL = [0xb2603c, 0x3f6f73, 0xc9973f, 0xe6dccb, 0x6b4a78, 0x38445f]; for (let j = 0; j < 3; j++) { let u = -0.275; while (u < (j === 1 ? 0.02 : 0.22)) { const t = 0.018 + s.rnd() * 0.012, h = 0.2 + s.rnd() * 0.05; c.box(u, j * 0.358 + 0.026, 0.07, u + t, j * 0.358 + 0.026 + h, 0.29, 'plain', COL[Math.floor(s.rnd() * 6)], no); u += t + 0.002; } } }
-  // heavy curtains, half drawn
-  const cloth = (along, at, a, b) => { const n = Math.round((b - a) / 0.045); for (let i = 0; i < n; i++) { const u = a + (b - a) * i / n, v = a + (b - a) * (i + 1) / n + 0.004, d = 0.026 * Math.sin(i * 1.9), c = i % 3 === 1 ? 0x5e2f34 : 0x7d3f42; along ? box(at - 0.026 + d, 0.44, u, at + 0.026 + d, 2.4, v, 'wool', c, { shade: false, cell: 0.5 }) : box(u, 0.03, at - 0.026 + d, v, 2.4, at + 0.026 + d, 'wool', c, { shade: false, cell: 0.5 }); } };
-  cloth(false, 0.19, 1.3, 1.95); cloth(false, 0.19, 3.1, 3.56); cloth(true, 0.19, 1.16, 1.75); cloth(true, 0.19, 3.1, 3.7); box(1.2, 2.41, 0.17, 3.6, 2.435, 0.2, 'plain', 0xb08a4c, no); box(0.17, 2.41, 1.08, 0.2, 2.435, 3.78, 'plain', 0xb08a4c, no);
+  // heavy curtains
+  for (const c of curtains) curtainShapes(s, c);
 }
 
 export function props(T, k) {
@@ -86,5 +89,5 @@ add(new T.BoxGeometry(0.042, 0.016, 0.15), ink, 4.77, 0.468, 2.32).rotation.y = 
   for (const [m, x] of [[train, 0.48], [foxes, 0.98]]) { add(new T.BoxGeometry(0.43, 0.6, 0.02), ink, x, 1.72, 0.138); add(new T.PlaneGeometry(0.4, 0.57), m, x, 1.72, 0.1495); }
   // on the case: a small old television and a pile of discs
   add(new T.BoxGeometry(0.24, 0.2, 0.18), mat(0xc9973f), 3.85, 1.2, 0.32); add(new T.PlaneGeometry(0.15, 0.13), mat(0x26353a), 3.83, 1.205, 0.411); for (const y of [1.17, 1.22]) { const q = cyl(3.94, y, 0.412, 0.012, 0.012, 0.012, ink); q.rotation.x = E; } for (const e of [-1, 1]) { const q = cyl(3.85 + e * 0.035, 1.29, 0.3, 0.003, 0.003, 0.16, brass); q.rotation.z = -e * 0.45; } for (let i = 0; i < 4; i++) add(new T.BoxGeometry(0.15, 0.016, 0.19), mat([0xb2603c, 0xe6dccb, 0x3f6f73, 0x38445f][i]), 4.09, 1.108 + i * 0.017, 0.31).rotation.y = i * 0.13;
-  L.done(); return t => { for (const g of hung) g.visible = tv.over; picture.tick(t); };
+  L.done(); return t => { for (const g of hung) g.visible = tv.over && tv.mode !== 'tube'; picture.tick(t); };
 }

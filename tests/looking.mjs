@@ -42,7 +42,7 @@ for (const r of others) { assert(when[r.id].length >= 5, `${r.id} does not look 
 // Whoever reads really looks up from the book.
 {
   const r = others.find(r => r.id === 'metachan'), up = () => { homes.metachan.motion.rig.group.updateMatrixWorld(true); v.set(0, 0, 1).applyQuaternion(homes.metachan.motion.rig.bones.head.getWorldQuaternion(q)); return Math.asin(v.y) / D; }; const a = actsOf(homes.metachan.motion); let low = 0, high = -90;
-  a.play('read', { long: 40 }); run(4); low = up(); life.say('wander', 4); run(4, () => { if (life.attention.at(r.id) === 'you') high = Math.max(high, up()); }); console.log(`reading, the face points ${low.toFixed(0)}° up, and ${high.toFixed(0)}° when you speak`); assert(low < -8 && high > low + 8 && off('metachan', 'wander') < 60, 'the face stays in the book');
+  a.play('read', { long: 40 }); run(2); low = up(); life.say('wander', 4); run(4, () => { if (life.attention.at(r.id) === 'you') high = Math.max(high, up()); }); console.log(`reading, the face points ${low.toFixed(0)}° up, and ${high.toFixed(0)}° when you speak`); assert(low < -8 && high > low + 8 && off('metachan', 'wander') < 60, 'the face stays in the book');
 }
 // Outside the picture they are only moved, not drawn: whoever looks at them still looks where they are now.
 {
