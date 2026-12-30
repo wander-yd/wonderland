@@ -4,7 +4,9 @@
 // so the water gets dark with the room.
 //
 //   baths.near(player, seat)    the tub within reach, or the one you sit in
-//   baths.toggle(id)            runs the water in, or lets it out
+//   baths.tap(b, on), baths.plug(b, on)    the tap, and the plug in the drain
+//   baths.next(b)               what comes next here: 'fill', 'shut', 'pull' or 'stop'
+//   baths.toggle(b)             fills an empty one, empties a full one
 //   baths.forget()              the room looks different now: take the picture again
 //   baths.photograph(empty)     call it before the picture is drawn; empty(true) sends everybody out
 import * as THREE from 'three';
@@ -19,7 +21,7 @@ export const recall = store => { const o = readData('baths', store); return o &&
 const vertex = 'varying vec3 at; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); at = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }';
 // The picture is kept as the screen shows it, colours and brightness, so that no other shader has to be made for it.
 const around = 'vec3 around(samplerCube room){ return pow(textureLod(room, vec3(0.0, 1.0, 0.0), 6.0).rgb * 0.6 + textureLod(room, vec3(0.3, -0.2, 0.3), 6.0).rgb * 0.4, vec3(2.2)); }';
-const water = `${around} varying vec3 at; uniform float time, deep, known, pour, breath; uniform vec4 rings[${RINGS}]; uniform vec2 mouth; uniform vec3 body, lo, hi, spot; uniform samplerCube room;
+const water = `${around} varying vec3 at; uniform float time, deep, known, pour, breath, whirl; uniform vec4 rings[${RINGS}]; uniform vec2 mouth, drain; uniform vec3 body, lo, hi, spot; uniform samplerCube room;
   // A slope for each wave, the way it runs. All in metres and seconds.
   vec2 wave(vec2 p, vec2 way, float k, float speed, float steep){ return way * steep * cos(dot(p, way) * k + time * speed); }
   vec2 slopes(vec2 p){
@@ -27,6 +29,7 @@ const water = `${around} varying vec3 at; uniform float time, deep, known, pour,
     for (int i = 0; i < ${RINGS}; i++) { vec4 r = rings[i]; float age = time - r.z; if (r.w <= 0.0 || age < 0.0 || age > 4.0) continue;
       vec2 d = p - r.xy; float l = length(d) + 0.001, w = (l - age * 0.32) / (0.05 + age * 0.03); s += d / l * r.w * exp(-age * 1.1 - w * w) * cos((l - age * 0.32) * 75.0); }
     if (pour > 0.0) { vec2 d = p - mouth; float l = length(d) + 0.001; s += d / l * pour * 0.30 * exp(-l * 5.0) * cos(l * 70.0 - time * 17.0); }
+    if (whirl > 0.0) { vec2 d = p - drain; float l = length(d) + 0.004, a = atan(d.y, d.x); s += whirl * (d / l * 1.5 * exp(-l * 17.0) + vec2(-d.y, d.x) / l * 0.35 * sin(a * 2.0 + l * 55.0 + time * 9.0) * exp(-l * 6.5)); }
     if (body.z > 0.0) { vec2 d = p - body.xy; float l = length(d) + 0.001; s += d / l * body.z * 0.035 * exp(-l * 3.0) * cos(l * 34.0 - time * 2.6) * breath; }
     return s;
   }
@@ -58,12 +61,13 @@ export function nearTub(list, p, seat) {
   for (const b of list) { const { r: [x, z, w, d] } = b.f, far = Math.hypot(Math.max(x - p.x, 0, p.x - x - w), Math.max(z - p.z, 0, p.z - z - d)); if (Math.abs(p.y - b.y) < 0.5 && far < best) { best = far; hit = b; } } return hit;
 }
 
-export function createBaths({ scene, renderer, jet: jetColour = 0x9fd0d6 }) {
+// moving: the handles, the plug and its chain (src/moving.js). lit(p): the light at a point. heard(name, at): a small sound.
+export function createBaths({ scene, renderer, moving = null, lit = null, heard = () => {}, jet: jetColour = 0x9fd0d6 }) {
   const kept = recall(), tall = { value: 800 }, time = { value: 0 }, eye = new THREE.CubeCamera(0.03, 30, null), side = new THREE.PerspectiveCamera(90, 1, 0.03, 30); let queue = null, level = 'high';
   const list = furniture.filter(f => f.k === 'tub').map(f => {
     const { r: [x, z, w, d], h, id } = f, y = FLOOR_Y[f.f], mid = [x + w / 2, z + d / 2], ring = outline(-w / 2, -d / 2, w / 2, d / 2, 0), g = new THREE.BufferGeometry(), at = spoutOf(f), room = rooms.find(r => r.id === id).r;
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, ...ring.flatMap(p => [p.x, 0, p.z])], 3)); g.setIndex(ring.flatMap((_, i) => [0, (i + 1) % ring.length + 1, i + 1]));
-    const u = { time, deep: { value: 0 }, known: { value: 0 }, pour: { value: 0 }, breath: { value: 1 }, rings: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -99, 0)) }, mouth: { value: new THREE.Vector2(at.mouth[0], at.mouth[2]) }, body: { value: new THREE.Vector3() }, room: { value: null },
+    const u = { time, deep: { value: 0 }, known: { value: 0 }, pour: { value: 0 }, whirl: { value: 0 }, drain: { value: new THREE.Vector2(at.drain[0], at.drain[2]) }, breath: { value: 1 }, rings: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, -99, 0)) }, mouth: { value: new THREE.Vector2(at.mouth[0], at.mouth[2]) }, body: { value: new THREE.Vector3() }, room: { value: null },
       spot: { value: new THREE.Vector3(mid[0], y + h + 0.35, mid[1]) }, lo: { value: new THREE.Vector3(room[0] + 0.07, y, room[1] + 0.07) }, hi: { value: new THREE.Vector3(room[0] + room[2] - 0.07, roofY(mid[0]), room[1] + room[3] - 0.07) } };
     const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: water, transparent: true, premultipliedAlpha: true, depthWrite: false, toneMapped: false })); mesh.name = 'water-' + id; mesh.position.set(mid[0], y, mid[1]); mesh.renderOrder = 1;
     const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.007, 1, 8, 1, true).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: jetColour, transparent: true, opacity: 0.55, depthWrite: false })); jet.name = 'jet-' + id; jet.position.set(at.mouth[0], y + at.mouth[1], at.mouth[2]); jet.visible = false; jet.renderOrder = 2;
@@ -71,7 +75,7 @@ export function createBaths({ scene, renderer, jet: jetColour = 0x9fd0d6 }) {
     p.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(STEAM * 3), 3)); p.setAttribute('seed', new THREE.Float32BufferAttribute(Array.from({ length: STEAM * 3 }, (_, i) => rnd(i)), 3)); p.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.6);
     const steam = new THREE.Points(p, new THREE.ShaderMaterial({ uniforms: su, vertexShader: steamVertex, fragmentShader: steamPixel, transparent: true, depthWrite: false, toneMapped: false })); steam.name = 'steam-' + id; steam.position.copy(mesh.position); steam.renderOrder = 4;
     scene.add(mesh, jet, steam);
-    const full = kept[id] !== false; return { f, id, y, h, mid, mesh, jet, steam, u, su, want: full ? 1 : 0, level: full ? 1 : 0, rise: 0, still: null, face: 0, next: 0, ring: 0, in: 0 };
+    const level = kept[id] === false ? 0 : typeof kept[id] === 'number' ? kept[id] : 1, lift = ([a, b, c]) => [a, b + y, c]; return { f, id, y, h, mid, mesh, jet, steam, u, su, on: false, in_: level > 0, level, hand: lift([at.at[0], h + 0.06, at.at[1]]), chain: lift(at.chain), drain: lift(at.drain), rise: 0, still: null, face: 0, next: 0, ring: 0, in: 0 };
   });
   const splash = (b, x, z, strength) => { b.u.rings.value[b.ring++ % RINGS].set(x, z, time.value, strength); };
   // Puts the surface at its height, as wide as the tub is there.
@@ -81,20 +85,29 @@ export function createBaths({ scene, renderer, jet: jetColour = 0x9fd0d6 }) {
     b.steam.visible = b.level > 0.05 && level !== 'low'; b.su.amount.value = 0.17 * Math.min(1, b.level * 1.6);
   };
   for (const b of list) lay(b);
+  const keep = b => { kept[b.id] = !b.in_ ? false : b.on || b.level > 0.99 ? true : Math.round(b.level * 100) / 100; write('baths', kept); }, glow = b => { if (lit) b.jet.material.color.setRGB(0.7, 0.85, 0.9).multiply(lit([b.mid[0], b.y + b.h + 0.3, b.mid[1]])); };
+  const show = b => { moving?.get('plug-in:' + b.id).show(b.in_); moving?.get('plug-out:' + b.id).show(!b.in_); }; list.forEach(show);
   const all = {
-    list, get busy() { return list.some(b => b.level !== b.want); },
+    list, get busy() { return list.some(b => b.on || !b.in_ && b.level > 0); },
     detail(to) { level = to; list.forEach(lay); },
-    forget() { for (const b of list) b.face = 0; },
+    forget() { for (const b of list) { b.face = 0; if (b.on) glow(b); } },
     near: (p, seat) => nearTub(list, p, seat),
-    toggle(b) { b.want = 1 - b.want; kept[b.id] = !!b.want; write('baths', kept); },
+    tap(b, on = !b.on) { if (on === b.on) return; b.on = on; if (on) glow(b); moving?.go('warm:tub-' + b.id, { turn: [0, on ? -1.35 : 0, 0] }, 0.28); keep(b); },
+    plug(b, on = !b.in_) {
+      if (on === b.in_) return; b.in_ = on; keep(b); if (!moving) return; const now = 'plug-in:' + b.id, up = { shift: [0, 0.16, 0] }, down = { shift: [0, 0, 0] };
+      if (on) { show(b); moving.get(now).shift(0, 0.16, 0); moving.go(now, down, 0.3); } else moving.go(now, up, 0.22, () => { moving.get(now).shift(0, 0, 0); show(b); });
+    },
+    next: b => b.on ? 'shut' : b.in_ ? b.level > 0.02 ? 'pull' : 'fill' : b.level > 0.02 ? 'stop' : 'fill',
+    toggle(b) { const fill = !(b.on || b.in_ && b.level > 0.02); all.plug(b, fill); all.tap(b, fill); }, reset() { for (const b of list) { all.plug(b, true); all.tap(b, b.level < 1); } },
     // rest: whether somebody (you) sits in one. Returns how loud running water is where you are, 0 to 1.
     update(dt, p, rest, high) {
       time.value += dt; tall.value = high; let loud = 0;
       for (const b of list) {
         const far = Math.hypot(p.x - b.mid[0], p.z - b.mid[1]) + Math.abs(p.y - b.y) * 3; b.close = far < NEAR;
-        const was = b.level; b.level = b.want > b.level ? Math.min(1, b.level + dt / FILL) : Math.max(b.want, b.level - dt / DRAIN); const run = b.want && b.level < 1; b.u.pour.value += ((run ? 1 : 0) - b.u.pour.value) * Math.min(1, dt * 5);
+        const was = b.level, out = b.in_ ? 0 : dt / DRAIN * Math.min(1, 0.35 + b.level * 1.5); b.level = Math.max(b.on && !b.in_ ? 0.03 : 0, Math.min(1, b.level + (b.on ? b.in_ ? dt / FILL : 0 : 0) - out)); if (b.on && b.level === 1) all.tap(b, false); const run = b.on, sinks = !b.in_ && b.level > 0;
+        if (sinks && was > 0.13 && b.level <= 0.13 && !b.on) heard('gurgle', b.drain); b.u.whirl.value += ((sinks ? 0.35 + 0.65 * Math.max(0, 1 - b.level * 2.2) : 0) - b.u.whirl.value) * Math.min(1, dt * 3); b.u.pour.value += ((run ? 1 : 0) - b.u.pour.value) * Math.min(1, dt * 5);
         b.jet.visible = !!run; if (run) b.jet.scale.y = Math.max(0.01, b.jet.position.y - b.y - b.up);
-        if (was !== b.level) loud = Math.max(loud, (run ? 1 : 0.45) / (1 + (far / 1.6) ** 2));
+        if (run || was !== b.level) loud = Math.max(loud, (run ? 1 : 0.4) / (1 + (far / 1.6) ** 2));
         // Somebody climbs in: rings spread from their legs, the water comes up a little, and it keeps moving with their breath.
         const s = rest.seat?.tub === b.id ? rest.seat : null, share = s ? rest.share : 0, wet = b.level > 0.15;
         if (s && wet) for (const [k, a, strength] of [[0.35, 0.55, 0.16], [0.6, 0.2, 0.22], [0.85, 0, 0.26]]) if ((b.in < k) !== (share < k)) splash(b, s.at[0] + Math.sin(s.facing) * a, s.at[1] + Math.cos(s.facing) * a, strength);

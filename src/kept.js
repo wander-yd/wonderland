@@ -9,6 +9,7 @@
 // The names below are what players' browsers already hold. Never rename one: what was kept under it would be lost.
 //   v1 where you were · who · quality · brightness · buttons · sound · sky · decor · lamps-off · painting · baths · tv · hint · language · later (news) · odd (the button for faults) · life (habits) · live (capture) · poses · motions
 //   chat (tags, who speaks) · chat-lines (what was said)
+//   lids (of the toilets) · hearth (whether the fire burns, how much wood)
 //   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · lotus-room, daisy-room, metachan-room, game-room, bedroom
 const FRONT = 'wonderland:', place = store => store ?? globalThis.localStorage;
 export const read = (name, store) => { try { return place(store).getItem(FRONT + name); } catch { return undefined; } };

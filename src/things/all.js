@@ -5,5 +5,9 @@ import fridge from './fridge.js';
 import closet from './closet.js';
 import bath from './bath.js';
 import lamp from './lamp.js';
+import basin from './basin.js';
+import toilet from './toilet.js';
+import fire from './fire.js';
+import candle from './candle.js';
 
-export const THINGS = [tv, fridge, closet, bath, lamp];
+export const THINGS = [tv, fridge, closet, bath, basin, toilet, lamp, fire, candle];
