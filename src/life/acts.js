@@ -10,7 +10,7 @@
 //           elbow: which way it points. twist: turns the palm, 90 makes a raised palm face forward, -90 makes a palm in front face up.
 //   The third argument is the figure's own manner; raise says how high its clothes let the arms go in a stretch, 1 is all the way up.
 //           then: { on, to, k } goes a share k of the way to a second spot.
-//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad' or 'pencil'.
+//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad', 'pencil' or 'log'.
 import * as THREE from 'three';
 import { clamp, D, smooth } from '../maths.js';
 const SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -57,12 +57,16 @@ export const ACTS = {
   cheer: { long: 2.4, still: true, pose: t => { const k = bump(t, 0.1, 0.5, 1.7, 2.2), arm = { on: 'arm', to: [0.12, 0.25 + 0.25 * k + 0.05 * osc(t, 2.4), 0.5], elbow: [0.9, -0.4, 0], twist: 40 }; return { L: arm, R: arm, head: [-6 * k, 0, 0] }; } },
   // The other's back, or the head to stroke, comes in as real points: o.with() gives { L, R } for a hug and { at } for a pat.
   hug: { long: 4.2, still: true, ease: 4.5, pose: (t, o) => { const p = o.with(), pat = 0.012 * osc(t, 1.1) * bump(t, 1.4, 1.8, 2.8, 3.2); return { R: { on: 'world', to: p.R, up: pat, elbow: [1, 0.05, 0.25], twist: -80, wrist: [0, 0, -50] }, L: { on: 'world', to: p.L, elbow: [1, -0.25, 0.1], twist: -70, wrist: [0, 0, -50] }, chest: [5, 0, -3], head: [7, 10, -11], shut: t > 1 && t < 3.3 }; } },
+  // To what one uses (src/things/touch.js): o.with() gives { side, to, bend, look }, the hand, where its wrist goes, and how far one bends and looks down.
+  reach: { long: Infinity, ease: 13, pose: (t, o) => { const p = o.with(); return { [p.side]: { on: 'world', to: p.to, elbow: [0.55, -0.85, -0.15], twist: -55, wrist: [0, 0, 0] }, chest: [p.bend, 0, 0], head: [p.look, 0, 0], holds: p.holds }; } },
+  // A candle: leaning in, a hand behind the flame.
+  blow: { long: Infinity, ease: 11, pose: (t, o) => { const p = o.with(), k = bump(t, 0.2, 0.42, 0.55, 0.8); return { [p.side]: { on: 'world', to: p.to, elbow: [0.6, -0.8, -0.1], twist: 10, wrist: [-20, 0, 20] }, chest: [p.bend + 5 + 5 * k, 0, 0], head: [p.look * 0.6 + 6 * k, 0, 0] }; } },
   pat: { long: 3.4, ease: 6, pose: (t, o) => ({ R: { on: 'world', to: o.with().at, side: 0.045 * osc(t, 0.9), up: 0.015 * Math.abs(osc(t, 0.9)), elbow: OUT, twist: 45, wrist: [8, 0, 0] }, head: [8, 0, 4], chest: [3, 0, 0] }) },
 };
 
 const known = new WeakMap();
 // The gestures of this figure. Null for something without arms (a model that is not a person).
-export function actsOf(motion) { if (!motion?.solve) return null; if (!known.has(motion)) known.set(motion, motion.act = createActs(motion)); return known.get(motion); }
+export function actsOf(motion) { if (!motion?.solve) return null; if (!known.has(motion)) { const a = createActs(motion); a.motion = motion; known.set(motion, motion.act = a); } return known.get(motion); }
 
 // How far up and ahead whatever is held at the chest moves for the clothes: off thick ones, and above a lap of them. In metres, in the chest's frame.
 export const offClothes = ({ manner, state }) => [manner.lapThick * (state.k ?? 0), manner.chestOut];
@@ -80,7 +84,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
   }
   let leaving = []; const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
   const acts = {
-    get name() { return now?.name ?? null; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
+    motion: null, get name() { return now?.name ?? null; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
     // Whether anything is going on, also while the arms are still on their way back.
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
     play(name, o = {}) { letGo(); now = ACTS[name] ? { name, act: ACTS[name], t: 0, o, long: o.long ?? ACTS[name].long } : null; return !!now; },
@@ -129,6 +133,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
     if (prop === 'book' && alone) { g.position.copy(R); g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
     else if (prop === 'book') { const L = spot('L'); g.position.copy(L).add(R).multiplyScalar(0.5); if (hand.L.to.x - hand.R.to.x < 0.2 * size) g.position.x = L.x - 0.1 * size; g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
     else if (prop === 'pad') { g.position.copy(R); if (!alone) g.position.add(spot('L')).multiplyScalar(0.5); g.rotation.set(bones.hips.rotation.x + bones.spine.rotation.x + bones.chest.rotation.x + 0.5, 0, 0); }
+    else if (prop === 'log') { g.position.copy(R); g.position.y -= 0.03 * size; g.position.z += 0.03 * size; g.rotation.set(0, j * 0.35, 0); }
     else if (prop === 'pencil') { g.position.copy(R); g.position.x += j * 0.012 * size; g.position.z += 0.02 * size; g.rotation.set(-0.5, 0, j * 0.35); }
     else { g.position.copy(R); g.position.x += j * 0.035 * size; g.position.z += 0.01 * size; g.rotation.set(-0.5 * smooth(-head[0], 0, 7), 0, 0); }
   }
@@ -138,6 +143,7 @@ function createActs({ rig: { group, bones, at }, arms, solve, size, manner, stat
 // What can be held, at Wander's size. Flat colours, like the figures.
 const flat = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 const PROPS = {
+  log() { const g = new THREE.Group(), bark = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.4, 9, 1, true).rotateZ(Math.PI / 2), flat(0x5e4330)), cut = flat(0xb08d62); g.add(bark); for (const e of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.052, 9).rotateY(e * Math.PI / 2), cut); c.position.x = e * 0.2; g.add(c); } return g; },
   pad() {
     const g = new THREE.Group(), body = flat(0x2c2d35), dark = flat(0x15151a), put = (geo, m, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); g.add(q); };
     put(new THREE.CapsuleGeometry(0.024, 0.08, 6, 12), body, 0, 0, 0, 0, Math.PI / 2); for (const e of [-1, 1]) { put(new THREE.CapsuleGeometry(0.018, 0.045, 6, 10), body, e * 0.056, -0.006, -0.028, Math.PI / 2 + 0.2, e * 0.25); put(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 10), dark, e * 0.026, 0.026, -0.006); }
