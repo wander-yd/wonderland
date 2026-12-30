@@ -9,11 +9,12 @@
 import { PEOPLE, EVERYBODY } from './all.js';
 import LUMO from '../lumo/person.js';
 import { createPlace } from '../place.js';
+import { floorOf } from '../land.js';
 import { holdSoak, crawling } from '../turns.js';
 
 // me: who you were last time. look(id): what the character creator made of them. about: () => whose page of the menu is open.
 export function createCrew({ env, cast, quality, menu, rooms, look, quick, still, me, about }) {
-  const { world, player } = env, upstairs = player.y > 1.9, known = EVERYBODY, asked = known.some(p => p.id === me) ? me : known[0].id;
+  const { world, player } = env, upstairs = floorOf(player.x, player.y, player.z) === 1, known = EVERYBODY, asked = known.some(p => p.id === me) ? me : known[0].id;
   // Every place is held before Lumo is made: he learns once what is in his way.
   const places = new Map(PEOPLE.filter(p => p.place).map(p => [p.id, createPlace(world, p.place, p.id)]));
   // 誰要在載入畫面結束前準備好：和你同一層樓的人。其他人之後才出現，這樣可以早點進屋。
