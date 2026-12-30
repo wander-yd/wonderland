@@ -19,7 +19,7 @@ function stone(kind) {                                                    // a b
 }
 
 export function createRocks({ land, scene, clear = () => false }) {
-  let s = 4711; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, list = [], cover = { colour: { value: new THREE.Vector3() }, from: { value: 0.5 } }, grey = { value: new THREE.Vector3() }, tone = { cover, head: 'uniform vec3 grey;', move: 'c *= grey;', parts: { grey }, off: 0.2 };
+  let s = 4711; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, list = [], cover = { colour: { value: new THREE.Vector3() }, from: { value: 0.5 } }, grey = { value: new THREE.Vector3() }, tone = { cover, head: 'uniform vec3 grey;', move: 'c *= grey;', parts: { grey }, off: 0.5 };
   const lay = (x, z, size, { sink = 0.35, flat = 1, y = null, always = false } = {}) => { const r = { x, z, y: GROUND_Y + (y ?? land.y(x, z)) + size * (0.75 * flat - sink), size, flat, turn: rnd() * 6.28, kind: list.length % 3, tip: (rnd() - 0.5) * 0.3 }; if (always || !clear(x, z, 0.2 + size)) list.push(r); };      // clear: where a bridge or steps are
   const at = (line, s) => { let i = 1; while (i < line.length - 1 && line[i][2] < s) i++; const [ax, az, as] = line[i - 1], [bx, bz, bs] = line[i], t = clamp((s - as) / (bs - as || 1)), l = Math.hypot(bx - ax, bz - az) || 1; return [mix(ax, bx, t), mix(az, bz, t), (bx - ax) / l, (bz - az) / l]; };
   // Every small fall is a row of stones that holds the water back; then some along the banks, never on a path.
@@ -46,7 +46,7 @@ export function createRocks({ land, scene, clear = () => false }) {
   // Some big ones at its foot.
   for (let i = 2; i < cols - 2; i++) { const p = P[i][0], q = P[i][rows]; if (rnd() < 0.4 || Math.abs(p[0] - 34) < 1.9 || land.trail(p[0], p[2], 3).d < 1.9) continue; const l = Math.hypot(p[0] - q[0], p[2] - q[2]) || 1, k = 0.35 + rnd() * 0.5; lay(p[0] + (p[0] - q[0]) / l * k, p[2] + (p[2] - q[2]) / l * k, 0.3 + 0.55 * rnd() ** 1.5); }
 
-  const group = new THREE.Group(), material = solid(scene, { ...tone, off: 0, side: THREE.DoubleSide }), cliff = new THREE.Mesh(wall, material); cliff.name = 'outdoor-cliff'; cliff.renderOrder = 0.3; group.add(cliff); const icicles = new THREE.Mesh(hung, solid(scene, { side: THREE.DoubleSide })); icicles.name = 'outdoor-icicles'; icicles.renderOrder = 0.3; group.add(icicles);
+  const group = new THREE.Group(), material = solid(scene, { ...tone, off: 0.02, side: THREE.DoubleSide }), cliff = new THREE.Mesh(wall, material); cliff.name = 'outdoor-cliff'; cliff.renderOrder = 0.3; group.add(cliff); const icicles = new THREE.Mesh(hung, solid(scene, { side: THREE.DoubleSide })); icicles.name = 'outdoor-icicles'; icicles.renderOrder = 0.3; group.add(icicles);
   const m = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(); for (let k = 0; k < 3; k++) { const mine = list.filter(r => r.kind === k), mesh = new THREE.InstancedMesh(stone(k), solid(scene, tone), mine.length); mine.forEach((r, i) => mesh.setMatrixAt(i, m.compose(new THREE.Vector3(r.x, r.y, r.z), q.setFromEuler(e.set(r.tip, r.turn, r.tip)), new THREE.Vector3(r.size * 1.15, r.size * r.flat, r.size * 0.95)))); mesh.computeBoundingSphere(); mesh.name = 'outdoor-stones'; mesh.renderOrder = 0.3; group.add(mesh); }
   return { group, list, cover, dress(name) { icicles.visible = name === 'winter'; cover.colour.value.set(...COVER[name].colour); cover.from.value = COVER[name].from; grey.value.set(...COVER[name].stone); } };
 }

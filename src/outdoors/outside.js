@@ -13,6 +13,7 @@ export const outside = {
   time: { value: 0 },
   wind: { value: new THREE.Vector4(0.8, 0.6, 1, 0) },                     // which way it blows (x, z), how strong (1: a breeze), and how far the gusts have come
   lum: { value: new THREE.Vector3(...DUSK_SKY) },                          // what falls on something that lies open to the sky
+  shady: { value: new THREE.Vector3(...DUSK_SKY) },                        // what falls on it when something stands before the sun
   dim: { value: new THREE.Vector3(...DUSK_SKY) }, sunny: { value: 0 },      // what falls on a side that sees half of the sky and no sun; how much of the light is the sun's, 0 to 1
   late: { value: 0 },                                                       // which of the two places of the sun gives its light: 0 morning, 1 noon
   sun: { value: new THREE.Vector3() }, sunAt: { value: new THREE.Vector3(0, 1, 0) },
@@ -34,19 +35,20 @@ function open(sky = 1, sun = 1) {
 }
 // The material of everything solid out here that is not the ground: rocks, foam, leaves. Its light comes from which way a side faces; what looks up wears the season (snow, moss).
 // soft, off: for the trial of light outside: how soft the shade on it is, no shade at all if null; and how many metres higher, towards the sun, it looks itself up, so that a thing that throws shade itself does not stand in its own; it also gets the smoother edges (keptOn).
+// In the shade a side has the same light as one that faces away from the sun, so no edge shows on it; what looks up takes the blue of the open sky, white things all of it, stone and wood half.
 // move: GLSL that may change vec3 p (the place), vec3 n (the way it faces) and vec3 c (the colour), all in the world. parts: more uniforms. head: more GLSL before main.
 export function solid(scene, { move = '', head = '', parts = {}, cover = null, cut = '', side = THREE.FrontSide, soft = 0.3, off = 0 } = {}) {
   const shade = NEW && soft !== null;
-  return new THREE.ShaderMaterial({ side, vertexColors: true, uniforms: { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, sunAt: outside.sunAt, ...haze(scene), ...cover && { cover: cover.colour, from: cover.from }, ...shade && shadeParts, ...parts },
+  return new THREE.ShaderMaterial({ side, vertexColors: true, uniforms: { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, shady: outside.shady, sunny: outside.sunny, sunAt: outside.sunAt, ...haze(scene), ...cover && { cover: cover.colour, from: cover.from }, ...shade && shadeParts, ...parts },
     vertexShader: `varying vec3 vC, vN; varying float far; ${WIND} ${shade ? `varying vec4 vTrees, vPeople; ${SHADE} ${SHADE_AT}` : ''} ${head} void main(){ mat4 m = modelMatrix;
       #ifdef USE_INSTANCING
       m = m * instanceMatrix;
       #endif
       vec3 p = (m * vec4(position, 1.0)).xyz, n = normalize(mat3(m) * normal), c = color; ${move}
       vC = c; vN = n; ${shade ? `vTrees = inTrees(p + ${off.toFixed(2)} * vec3(slant.x, 1.0, slant.y), ${soft.toFixed(2)}); vPeople = inPeople(p);` : ''} vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }`,
-    fragmentShader: `varying vec3 vC, vN; varying float far; ${shade ? `varying vec4 vTrees, vPeople; ${SHADE}` : ''} uniform vec3 lum, dim, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG}
+    fragmentShader: `varying vec3 vC, vN; varying float far; ${shade ? `varying vec4 vTrees, vPeople; ${SHADE}` : ''} uniform vec3 lum, dim, shady, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG}
       ${cut} void main(){ ${cut && 'thinned();'} vec3 n = normalize(gl_FrontFacing ? vN : -vN), c = vC; ${cover ? 'c = mix(c, cover, smoothstep(from, from + 0.08, n.y));' : ''}
-        float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0)${shade ? ` * (1.0 - ${off ? 'keptOn' : 'kept'}(vTrees, vPeople))` : ''}, sunny), 0.0, 1.0); c *= mix(dim, lum, k);
+        float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0), sunny), 0.0, 1.0); c *= ${shade ? `mix(mix(dim, lum, k), mix(mix(dim, lum, 0.22), shady, smoothstep(0.2, 0.9, n.y) * (0.5 + 0.5 * smoothstep(0.4, 0.8, c.r))), sunny * ${off ? 'keptOn' : 'kept'}(vTrees, vPeople))` : 'mix(dim, lum, k)'};
         gl_FragColor = vec4(mix(c, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -55,5 +57,5 @@ export function solid(scene, { move = '', head = '', parts = {}, cover = null, c
 // sky: src/sky/sky.js. blow: how strong the wind is, about 0.35 to 2.2 (src/sky/times.js).
 export function stepOutside(dt, sky, blow = 1) {
   const o = outside, s = sky.shown; o.time.value += dt; o.wind.value.z += (blow - o.wind.value.z) * Math.min(1, dt); o.wind.value.w += dt * 1.1 * (0.6 + 0.4 * o.wind.value.z);
-  o.sun.value.copy(daylight.morning.value).add(daylight.noon.value); o.sunAt.value.set(...s.at).normalize(); const bright = open(), shade = open(0.5, 0); o.lum.value.set(...bright); o.dim.value.set(...shade); o.sunny.value = Math.min(1, o.sun.value.length() / 1.6); const n = daylight.noon.value.length(), m = daylight.morning.value.length(); o.late.value = n + m ? n / (n + m) : 0;
+  o.sun.value.copy(daylight.morning.value).add(daylight.noon.value); o.sunAt.value.set(...s.at).normalize(); const bright = open(), shade = open(0.5, 0); o.lum.value.set(...bright); o.dim.value.set(...shade); o.shady.value.set(...open(1, 0)); o.sunny.value = Math.min(1, o.sun.value.length() / 1.6); const n = daylight.noon.value.length(), m = daylight.morning.value.length(); o.late.value = n + m ? n / (n + m) : 0;
 }

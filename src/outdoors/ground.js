@@ -11,7 +11,7 @@ import { createMaterial } from '../materials.js';
 import { EAVE, PITCH, lamps } from '../layout.js';
 import { RANGE } from '../light.js';
 import { SUNS, FULL } from '../sky/sun.js';
-import { DUSK_SKY, TIMES } from '../sky/times.js';
+import { DUSK_SKY } from '../sky/times.js';
 import { noise } from '../paint.js';
 import { mix, clamp, smoothstep } from '../maths.js';
 import { TOP } from './map.js';
@@ -92,10 +92,10 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
       const y = h(p, q), n0 = [-(h(p + e, q) - h(p - e, q)) / (2 * e * CELL / FINE), 1, -(h(p, q + e) - h(p, q - e)) / (2 * e * CELL / FINE)], l = Math.hypot(...n0), nor = n0.map(c => c / l);
       pos.push(x, y, z); uv.push(x + 0.35 * Math.max(0, y - 0.6), z - Math.max(0, y - 0.6));      // where the hill falls towards the south the picture runs down it instead of being drawn out
      
-      const mine = small && corner(p, q), w = mine ? mine[2] : coarse(wet, u, v), way = mine ? mine[3] : coarse(path, u, v), deep = w < 0 ? Math.min(1, -w / 0.8) : 0, sky = (0.5 + 0.5 * nor[1]) * coarse(crown, u, v) * (1 - 0.3 * deep), was = lamp(x, z);
+      const mine = small && corner(p, q), w = mine ? mine[2] : coarse(wet, u, v), way = mine ? mine[3] : coarse(path, u, v), deep = w < 0 ? Math.min(1, -w / 0.8) : 0, sky = (NEW ? 0.65 + 0.35 * nor[1] : 0.5 + 0.5 * nor[1]) * coarse(crown, u, v) * (1 - 0.3 * deep), was = lamp(x, z);
       for (let c = 0; c < 4; c++) li.push(65535 * Math.sqrt(clamp((c < 3 ? was[c] * sky : was[3]) / RANGE)));
       const sun = [0, 1].map(k => { const c = dot(nor, S[k]); return c <= 0 ? 0 : c * coarse(shade[k ? 'noon' : 'morning'], u, v) * (x > -24 && x < 42 && z > -26 && z < 34 && hidden(x, y, z, S[k]) ? 0 : 1); });
-      da.push(...[sky, ...sun, NEW ? sky * Math.max(0, dot(nor, WEST) - 0.03) : 0].map(v => 65535 * Math.sqrt(clamp(v / FULL))));
+      da.push(...[sky, ...sun].map(v => 65535 * Math.sqrt(clamp(v / FULL))), 0);
       for (const name in col) col[name].push(...paint(name, x, z, nor[1], w, way)); return at;
     };
     for (let j = J; j < Math.min(NZ, J + PIECE); j++) for (let i = I; i < Math.min(NX, I + PIECE); i++) {
@@ -109,7 +109,7 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
   function paint(name, x, z, up, w, path) {
     const L = LOOK[name]; let c;
     if (name === 'winter') c = blend(L.path, L.top, smoothstep(0.6, 1.1, path)); else { const n = noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), m = noise(x / 23 + 9, z / 23 + 9, 11, 11, 5); c = blend(blend(blend(L.moss, L.straw, smoothstep(0.35, 0.7, n)), L.rust, 0.85 * smoothstep(0.45, 0.72, m)), L.path, 1 - smoothstep(0.55, 1.2, path + 0.5 * (n - 0.5))); }
-    c = blend(c, L.rock, 1 - smoothstep(0.62, 0.8, up)); if (w < 0.55) c = blend(c, L.shore, (name === 'winter' ? 0.55 : 0.8) * (1 - smoothstep(0.02, 0.5, w))); return w < 0 ? blend(c, L.bed, smoothstep(0, 0.25, -w)) : c;
+    c = blend(c, L.rock, 1 - smoothstep(0.62, 0.8, up)); if (w < 0.55) c = blend(c, L.shore, (name === 'winter' ? 0.55 : 0.8) * (1 - smoothstep(0.02, 0.5, w))); return w < 0 ? blend(c, L.bed, smoothstep(0, 0.25, -w) * (NEW ? 0.35 + 0.65 * smoothstep(0.5, 0.85, up) : 1)) : c;      // trial: where the water falls the bed is rock
   }
   // Beyond the net: wide squares into the haze. They begin exactly at its rim.
   {
@@ -127,15 +127,13 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
   };
 }
 
-// Trial: slopes that face the last light in the west take some of it. How much of it lies on level ground is none.
-const WEST = (([x, z]) => { const l = Math.hypot(x, z); return [x / l, 0, z / l]; })(TIMES.dusk.way);
 // Trial: the sun on the ground less the shade of trees and people, and haze that is warm towards the sun. The corners work out where to look, a pixel reads two pictures.
 function shaded(m) {
   if (!NEW) return m; const before = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
   m.onBeforeCompile = s => {
     before(s); Object.assign(s.uniforms, shadeParts, hazeParts, { time: outside.time, wind: outside.wind });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec4 vTrees, vPeople, vHaze; ${WIND} ${SHADE} ${SHADE_AT}\n${HAZE_AT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; vTrees = inTrees(p, 0.3); vPeople = inPeople(p); vHaze = vec4(hazeAt(p), day.w * day.w); }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vTrees, vPeople, vHaze; uniform vec3 west; ${SHADE}`).replace('d.y * dayMorning + d.z * dayNoon', '(d.y * dayMorning + d.z * dayNoon) * (1.0 - kept(vTrees, vPeople)) + vHaze.a * west').replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vHaze.rgb, smoothstep(fogNear, fogFar, vFogDepth));');
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec4 vTrees, vPeople; varying vec3 vHaze; ${WIND} ${SHADE} ${SHADE_AT}\n${HAZE_AT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; vTrees = inTrees(p, 0.3); vPeople = inPeople(p); vHaze = hazeAt(p); }');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vTrees, vPeople; varying vec3 vHaze; ${SHADE}`).replace('d.y * dayMorning + d.z * dayNoon', '(d.y * dayMorning + d.z * dayNoon) * (1.0 - kept(vTrees, vPeople))').replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vHaze, smoothstep(fogNear, fogFar, vFogDepth));');
   };
   m.customProgramCacheKey = () => 'outdoor-shade' + (key ? key() : ''); return m;
 }
