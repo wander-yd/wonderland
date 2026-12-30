@@ -4,6 +4,7 @@
 // Small things (a bow, a hood, a cap) are stiff and ride on one bone. All places are metres in the model as it stands, nose towards +z.
 import * as THREE from 'three';
 import { bathe } from '../around.js';
+import { HEAP, SHARE, soakFlat } from '../finish/soaked.js';
 
 const NECK = [0, 0.142, 0.128], WAY = [0, 0.80, 0.60];         // the neckline is a slanted cut between the chest and the head
 // back: where the garment ends towards the tail. neck: how far the neckline moves up. legs: how far down the front legs it reaches. low: leaves the belly bare below this height.
@@ -22,19 +23,20 @@ const SETS = {
   apron: { coat: vest('#8f6a48', '#6b4c32', { back: 0.006, legs: 0.056, top: 0.112 }), add: K => [...K.bow('chest', [0, 0.166, 0.062], 0.028, '#8f6a48', true), ...K.strings('#8f6a48')] },
 };
 
-export function dressLumo(lumo, own = 'own') {
+export function dressLumo(lumo, own = 'own', wets = null) {      // wets: how wet and snowed on he is (src/finish/soaked.js)
   const { group, bones, sun } = lumo, body = lumo.meshes.body, at = {}, sets = new Map(), light = new THREE.Color(1, 1, 1); let now = own, level = 'high';
   body.skeleton.bones.forEach((b, i) => at[b.name] = new THREE.Vector3().setFromMatrixPosition(body.skeleton.boneInverses[i].clone().invert()));
-  // One flat colour and one shade, like everything Lumo is drawn with. cut: the edges of a garment.
-  function paint(color, cut) {
+  // One flat colour and one shade, like everything Lumo is drawn with. cut: the edges of a garment. by: where a stiff thing's bone is.
+  function paint(color, cut, by = [0, 0, 0]) {
     const m = new THREE.MeshBasicMaterial({ color, side: cut ? THREE.FrontSide : THREE.DoubleSide }), c = v => ({ value: new THREE.Color(v) });
     m.onBeforeCompile = s => {
-      s.uniforms.sun = sun; if (cut) Object.assign(s.uniforms, { trim: c(cut.trim), extra: c(cut.zip ?? cut.sash ?? cut.dots ?? cut.color), spots: c(cut.dots ?? cut.color) });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;' + (cut ? ' transformed += normal * 0.0042;' : '')).replace('#include <project_vertex>', '#include <project_vertex>\nvN = ' + (cut ? 'inverseTransformDirection(transformedNormal, viewMatrix);' : 'mat3(modelMatrix) * normal;'));
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vP; uniform vec3 sun, trim, extra, spots;').replace('#include <color_fragment>', '#include <color_fragment>\n' + (cut ? edges(cut) : '') + 'vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); diffuseColor.rgb *= mix(vec3(0.74, 0.70, 0.80), vec3(1.0), smoothstep(-0.16, -0.06, dot(N, sun)));');
+      s.uniforms.sun = sun; if (wets) Object.assign(s.uniforms, wets); if (cut) Object.assign(s.uniforms, { trim: c(cut.trim), extra: c(cut.zip ?? cut.sash ?? cut.dots ?? cut.color), spots: c(cut.dots ?? cut.color) });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vP;' + (cut && wets ? ' uniform vec4 soaked; uniform vec2 crown;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position + ' + vec(by) + ';' + (cut ? ' transformed += normal * 0.0042;' + (wets ? HEAP : '') : '')).replace('#include <project_vertex>', '#include <project_vertex>\nvN = ' + (cut ? 'inverseTransformDirection(transformedNormal, viewMatrix);' : 'mat3(modelMatrix) * normal;'));
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN, vP; uniform vec3 sun, trim, extra, spots;').replace('#include <color_fragment>', '#include <color_fragment>\n' + (cut ? edges(cut) : '') + 'vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0); diffuseColor.rgb *= mix(vec3(0.74, 0.70, 0.80), vec3(1.0), smoothstep(-0.16, -0.06, dot(N, sun)));' + (wets ? soakFlat : ''));
+      if (wets) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SHARE);
       bathe(s, sun, { rim: false });
     };
-    m.customProgramCacheKey = () => 'lumo' + JSON.stringify(cut ?? 0); return m;
+    m.customProgramCacheKey = () => 'lumo' + !!wets + JSON.stringify([cut ?? 0, by]); return m;
   }
   const f = v => v.toFixed(4), vec = v => `vec3(${v.map(f).join(', ')})`;
   const edges = c => `float e = min(vP.z - ${f(c.back)}, ${f(c.neck)} - dot(vP - ${vec(NECK)}, normalize(${vec(WAY)}))); e = min(e, vP.y - (vP.z > 0.085 ? ${f(c.legs)} : ${f(Math.max(0.050, c.low))}));${c.top ? ` e = min(e, max(${f(c.top)} - vP.y, vP.z - 0.150));` : ''}
@@ -47,7 +49,7 @@ if (e < ${f(c.edge)}) diffuseColor.rgb *= trim / diffuse; if (e < 0.0012) diffus
 `;
   const line = (g, bone) => { const m = new THREE.MeshBasicMaterial({ color: '#3a2630', side: THREE.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * 0.0011;'); }; m.customProgramCacheKey = () => 'lumo-hem'; const o = new THREE.Mesh(g, m); o.name = 'hemLine'; bone.add(o); return o; };
   // A stiff thing on one bone, its corners given where they are in the model.
-  const stiff = (bone, g, color, inked = true) => { g.translate(-at[bone].x, -at[bone].y, -at[bone].z); if (!g.attributes.normal) g.computeVertexNormals(); const o = new THREE.Mesh(g, paint(color)); bones[bone].add(o); return inked ? [o, line(g, bones[bone])] : [o]; };
+  const stiff = (bone, g, color, inked = true) => { g.translate(-at[bone].x, -at[bone].y, -at[bone].z); if (!g.attributes.normal) g.computeVertexNormals(); const o = new THREE.Mesh(g, paint(color, null, at[bone].toArray())); bones[bone].add(o); return inked ? [o, line(g, bones[bone])] : [o]; };
   const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...WAY).normalize());
   const ring = (r, thick, up = 0) => { const g = new THREE.TorusGeometry(r, thick, 10, 36); g.scale(1, 1.02, 1.1); g.applyQuaternion(turn); g.translate(...NECK.map((v, i) => v + WAY[i] * up)); return g; };
   const K = {
