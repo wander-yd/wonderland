@@ -21,7 +21,7 @@ import { outside, WIND } from './outside.js';
 // 可以改：CELL 是地面一格多寬（公尺），FINE 是水邊每格再分幾份，PIECE 是幾格畫成一塊。越細越圓滑，也越吃力。
 const CELL = 0.55, FINE = 3, PIECE = 24, NEAR = 1.7;                     // NEAR: metres from the water that get the finer squares
 const X0 = -14 - 31 * CELL, Z0 = -13 - 61 * CELL, NX = 146, NZ = 189;     // the squares lie on those of the old ground, so its light fits
-const STEP = 6, LIE = 0.08, OPEN = 0.75;                                    // the wide squares beyond the net: how wide, how high they lie on the land, and how much of the sun gets through to them
+const STEP = 6, LIE = 0.08, OPEN = NEW ? 1 : 0.75;                                    // the wide squares beyond the net: how wide, how high they lie on the land, and how much of the sun gets through to them
 const dot = (n, d) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
 
 // Colours, not lit yet. What each place looks like in each season is decided here, once for every corner.

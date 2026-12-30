@@ -1,6 +1,6 @@
 // 樹影和人影：太陽出來時，屋外每樣東西都查同一張影子圖，所以影子會落在雪、石頭、橋、冰和人身上，也跟着風動。
 // Shade outside, a trial (?light=new). Whatever stands in the sun is drawn flat, the way the sun sees it, onto a picture that lies on the land; everything outside looks its own place up in it.
-// The trees are drawn once for each place of the sun, people for every picture, as a few rounded rods along their bones. The shade of a crown swings with the same gust as the crown itself.
+// The trees are drawn once for each place of the sun, people for every picture, in a tenth of the corners they have. The shade of a crown swings with the same gust as the crown itself.
 // It has to be cheap: the corners of a surface work out where to look (SHADE_AT), a pixel only reads each picture once (SHADE). Between the corners of a flat piece the place runs straight, so nothing is lost by it.
 //
 //   SHADE                 GLSL: float kept(vec4 trees, vec4 people), how much of the sun is kept away: 0 to 1. keptTrees, keptPeople: only one of them
@@ -17,7 +17,7 @@ import { SUNS } from '../sky/sun.js';
 export const NEW = new URLSearchParams(globalThis.location?.search ?? '').get('light') === 'new';
 // 可以改：SIZE 是樹影圖有多細；SOFT 是影子邊緣多柔（0 每處一樣清楚，1 像真的太陽）；SHIVER 是葉影在風裏抖多遠（公尺）。SPOT 是葉縫漏下來的光點多大（公尺），LET 是光點多亮（0 沒有，1 和太陽下一樣），GROUPS 是光點聚成多大的一群（公尺）。
 const SIZE = 2048, SOFT = 0.5, SHIVER = 0.06, SPOT = 0.52, LET = 0.95, GROUPS = 2.6, ROUND = 0.0093;          // ROUND: how wide the sun is, seen from here (half a degree): one metre from the leaf the edge of its shade is 9 mm wide, ten metres away 9 cm
-const BASE = GROUND_Y - 3, TALL = 24, SWING = 0.6, WHO = 512, AROUND = 14, MOST = 80, UP = 6;      // metres: the plane the pictures lie on, how high they reach, how far a crown swings at most, how wide the picture of the people is
+const BASE = GROUND_Y - 3, TALL = 24, SWING = 0.6, WHO = 512, AROUND = 14, UP = 6, CLOSE = 0.03;      // metres: heights are told from BASE up to TALL above it; how far a crown swings at most; how wide the picture of the people is. The pictures themselves lie at the height of the ground round the house, or a low sun would push them sideways, off the land
 const f = (v, n = 4) => v.toFixed(n);
 
 const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THREE.Vector3() }), v4 = () => ({ value: new THREE.Vector4() });
@@ -27,16 +27,16 @@ export const SHADE = `uniform sampler2D shadeOf, shadeWho; uniform float shadeOn
   float keptTrees(vec4 t){ if (shadeOn < 0.01) return 0.0; vec4 a = textureLod(shadeOf, t.xy, t.z); return shadeOn * a.r * smoothstep(0.0, 0.03, a.g / max(a.r, 0.02) - t.w); }
   float keptPeople(vec4 w){ if (shadeOn < 0.01) return 0.0; vec4 b = textureLod(shadeWho, w.xy, w.z); return shadeOn * b.r * smoothstep(-0.02, 0.0, b.g / max(b.r, 0.02) - w.w); }
   float kept(vec4 t, vec4 w){ return max(keptTrees(t), keptPeople(w)); }`;
-// Each answer: x, y the place in the picture; z how soft; w how high the place itself lies, far above everything where the picture ends.
+// Each answer: x, y the place in the picture; z how soft; w how high the place itself lies. Beyond the land the picture of the trees goes on as in a mirror, so its shade never ends in a line; where that of the people ends, w is far above everything.
 export const SHADE_AT = `uniform vec4 shadeBox, whoBox; uniform vec3 whoAt; uniform vec2 slant; uniform float fine;
-  vec4 inStill(vec3 p, float soft){ vec2 u = (p.xz - (p.y - ${f(BASE)}) * slant - shadeBox.xy) * shadeBox.zw, o = abs(u - 0.5); return vec4(u, soft, (p.y - ${f(BASE)}) / ${f(TALL)} + 9.0 * step(0.497, max(o.x, o.y))); }
+  vec4 inStill(vec3 p, float soft){ return vec4((p.xz - (p.y - ${f(GROUND_Y)}) * slant - shadeBox.xy) * shadeBox.zw, soft, (p.y - ${f(BASE)}) / ${f(TALL)}); }
   vec4 inTrees(vec3 p, float soft){
     vec4 t = inStill(p, soft), a = textureLod(shadeOf, t.xy, 4.0); float r = max(a.r, 0.02), above = max(a.g / r - t.w, 0.0) * ${f(TALL)}, swing = a.b / r, d = distance(cameraPosition, p);      // roughly: how high is what stands before the sun, and how far the wind carries it
     vec2 c = p.xz + above * slant; float g = 0.3 + gust(c);
     t.xy -= shadeBox.zw * wind.z * (swing * ${f(SWING)} * g * wind.xy + step(0.03, swing) * ${f(SHIVER)} * (0.1 + g) * vec2(sin(time * 1.5 + c.y * 2.3 + c.x), cos(time * 1.2 + c.x * 2.7 - c.y)));
     t.z = max(soft + log2(1.0 + above * ${f(SOFT * ROUND * SIZE)} * length(vec3(slant, 1.0)) * shadeBox.z), log2(1e-4 + d * fine * sqrt(d / (abs(cameraPosition.y - p.y) + 0.3))));      // soft where what throws it is far, and small pictures for far away
     return t; }
-  vec4 inPeople(vec3 p){ vec2 q = p.xz - (p.y - ${f(BASE)}) * slant - whoBox.xy, w = vec2(dot(q, whoBox.zw), dot(q, vec2(-whoBox.w, whoBox.z))) * ${f(1 / AROUND, 6)} + 0.5, o = abs(w - 0.5);
+  vec4 inPeople(vec3 p){ vec2 q = p.xz - (p.y - ${f(GROUND_Y)}) * slant - whoBox.xy, w = vec2(dot(q, whoBox.zw), dot(q, vec2(-whoBox.w, whoBox.z))) * ${f(1 / AROUND, 6)} + 0.5, o = abs(w - 0.5);
     return vec4(w, 0.25 + 0.8 * clamp(dot(whoAt.xz - p.xz, slant) / max(dot(slant, slant), 0.01), 0.0, 1.8), (p.y - whoAt.y) / ${f(UP)} + 9.0 * step(0.49, max(o.x, o.y))); }`;
 
 // Towards the light the haze takes the colour the sky has just above the trees there (dome in src/forest.js), so that nothing far away is brighter than the sky behind it.
@@ -60,7 +60,18 @@ const GAPS = `vec3 some(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103
       for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 c = i + vec2(float(x), float(y)); vec3 a = some(c + 7.0 + 31.0 * float(k)), b = some(c + 113.0 - 17.0 * float(k)); float r = 0.25 + 0.3 * a.z * a.z, many = smoothstep(0.25, 0.8, cloud(c * cell * ${f(1 / GROUPS)} + 40.0));
         s = max(s, step(b.x, 0.12 + 0.78 * many) * (0.45 + 0.55 * b.y) * smoothstep(r * 1.2, r * 0.55, length(g - c - a.xy))); } }
     return s; }`;
-const flatly = `vec2 q = p.xz - (p.y - ${f(BASE)}) * slant;`, HIGHEST = { side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };      // of all that lies over one place the highest counts, so no depth is needed
+const flatly = `vec2 q = p.xz - (p.y - ${f(GROUND_Y)}) * slant;`, HIGHEST = { side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };      // of all that lies over one place the highest counts, so no depth is needed
+
+// Several shapes on the same bones as one, in fewer corners: those closer together than CLOSE become one.
+function few(list) {
+  const seen = new Map(), P = [], J = [], W = [], I = [], had = new Set(), part = v => Math.round(v / CLOSE) + 512;
+  for (const g of list) {
+    const { position: p, skinIndex: j, skinWeight: w } = g.attributes, to = new Int32Array(p.count).fill(-1), n = g.index?.count ?? p.count;
+    const at = i => { const v = g.index ? g.index.getX(i) : i; if (to[v] >= 0) return to[v]; const x = p.getX(v), y = p.getY(v), z = p.getZ(v), k = (part(x) * 1024 + part(y)) * 1024 + part(z); let o = seen.get(k); if (o === undefined) { seen.set(k, o = P.length / 3); P.push(x, y, z); for (let c = 0; c < 4; c++) { J.push(j.getComponent(v, c)); W.push(w.getComponent(v, c)); } } return to[v] = o; };
+    for (let i = 0; i < n; i += 3) { const [a, b, c] = [at(i), at(i + 1), at(i + 2)].sort((x, y) => x - y), k = (a * 65536 + b) * 65536 + c; if (a === b || b === c || had.has(k)) continue; had.add(k); I.push(a, b, c); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return g;
+}
 
 // trees: [{ mesh, loose }], InstancedMeshes with every tree in them. loose: true for a crown, which lets a little light through and swings. box: [x0, z0, x1, z1]
 export function createShade({ renderer, trees, box }) {
@@ -76,34 +87,34 @@ export function createShade({ renderer, trees, box }) {
   const PARTS = 4, copy = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { tile, fineOne: { value: null } }, vertexShader: `uniform vec3 tile; varying vec2 u; void main(){ u = uv; gl_Position = vec4((uv + tile.xy) / tile.z * 2.0 - 1.0, 0.0, 1.0); }`,
     fragmentShader: `uniform sampler2D fineOne; varying vec2 u; void main(){ vec2 o = vec2(${f(PARTS / SIZE / 2, 8)}); gl_FragColor = 0.25 * (texture2D(fineOne, u + o) + texture2D(fineOne, u - o) + texture2D(fineOne, u + vec2(o.x, -o.y)) + texture2D(fineOne, u + vec2(-o.x, o.y))); }` })); copy.frustumCulled = false; const small = new THREE.Scene(); small.add(copy);
   const draw = name => {
-    const t = new THREE.WebGLRenderTarget(SIZE, SIZE, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), part = new THREE.WebGLRenderTarget(SIZE / PARTS * 2, SIZE / PARTS * 2, { samples: 4, depthBuffer: false }), s = SUNS[name]; P.slant.value.set(s[0] / s[1], s[2] / s[1]); copy.material.uniforms.fineOne.value = part.texture; quiet(renderer, t, () => renderer.clear());
+    const t = new THREE.WebGLRenderTarget(SIZE, SIZE, { wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }), part = new THREE.WebGLRenderTarget(SIZE / PARTS * 2, SIZE / PARTS * 2, { samples: 4, depthBuffer: false }), s = SUNS[name]; P.slant.value.set(s[0] / s[1], s[2] / s[1]); copy.material.uniforms.fineOne.value = part.texture; quiet(renderer, t, () => renderer.clear());
     for (let i = 0; i < PARTS * PARTS; i++) { tile.value.set(i % PARTS, Math.floor(i / PARTS), PARTS); quiet(renderer, part, () => renderer.render(lay, lens)); quiet(renderer, t, () => { renderer.autoClear = false; renderer.render(small, lens); }); }
     part.dispose(); return t.texture;
   };
 
-  // People: rods with round ends. a, b: the ends and how thick it is there.
-  const rod = new THREE.CapsuleGeometry(1, 2, 3, 8), g = new THREE.InstancedBufferGeometry(), a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4), b = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
-  g.setAttribute('position', rod.attributes.position); g.setIndex(rod.index); for (const [k, v] of [['a', a], ['b', b]]) { v.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, v); }
-  const rods = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...HIGHEST, uniforms: { slant: P.slant, whoBox: P.whoBox, whoAt: P.whoAt },
-    vertexShader: `attribute vec4 a, b; uniform vec2 slant; uniform vec4 whoBox; uniform vec3 whoAt; varying float v; void main(){ float end = step(0.0, position.y); vec3 o = position; o.y -= end * 2.0 - 1.0; vec3 y = b.xyz - a.xyz; y = length(y) > 1e-4 ? normalize(y) : vec3(0.0, 1.0, 0.0); vec3 x = normalize(cross(y, abs(y.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0))), z = cross(x, y);
-      vec3 p = mix(a.xyz, b.xyz, end) + (x * o.x + y * o.y + z * o.z) * mix(a.w, b.w, end); ${flatly} v = (p.y - whoAt.y) / ${f(UP)}; q -= whoBox.xy; gl_Position = vec4(vec2(dot(q, whoBox.zw), dot(q, vec2(-whoBox.w, whoBox.z))) * ${f(2 / AROUND, 6)}, 0.0, 1.0); }`,
-    fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(1.0, v, 0.0, 1.0); }' })); rods.frustumCulled = false;
-  const them = new THREE.Scene(), who = new THREE.WebGLRenderTarget(WHO, WHO, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }); them.add(rods); P.shadeWho.value = who.texture;
-  // 可以改：人影每一段多粗（公尺），從哪根骨頭到哪根骨頭。
-  const RODS = [['hips', 'chest', 0.16, 0.17], ['chest', 'head', 0.09, 0.07], ['upperArmL', 'upperArmR', 0.085, 0.085], ...['L', 'R'].flatMap(s => [['upperArm' + s, 'lowerArm' + s, 0.08, 0.075], ['lowerArm' + s, 'hand' + s, 0.07, 0.05], ['upperLeg' + s, 'lowerLeg' + s, 0.115, 0.1], ['lowerLeg' + s, 'foot' + s, 0.095, 0.065]])];
-  const p = new THREE.Vector3(), q = new THREE.Vector3(), up = new THREE.Vector3();
-  function stand(people) {
-    let n = 0; const put = (p, r, q, s) => { if (n >= MOST) return; a.setXYZW(n, p.x, p.y, p.z, r); b.setXYZW(n++, q.x, q.y, q.z, s); }, { x: ox, y: oz, z: c, w: s } = P.whoBox.value, k = P.slant.value;
-    for (const { group, bones, small } of people) {
-      { const o = group.position, u = o.x - (o.y + 0.85 - BASE) * k.x - ox, v = o.z - (o.y + 0.85 - BASE) * k.y - oz; if (Math.abs(u * c + v * s) > AROUND / 2 - 2.6 || Math.abs(v * c - u * s) > AROUND / 2 - 0.7) continue; }      // their shade would run over the edge of the picture
-      if (small || !bones?.hips) { const t = group.rotation.y; p.copy(group.position); q.set(Math.sin(t), 0, Math.cos(t)); put(up.copy(p).addScaledVector(q, -0.2), 0.09, p.clone().addScaledVector(q, 0.12), 0.13); continue; }
-      for (const [from, to, r, s] of RODS) if (bones[from] && bones[to]) put(p.setFromMatrixPosition(bones[from].matrixWorld), r, q.setFromMatrixPosition(bones[to].matrixWorld), s);
-      for (const s of ['L', 'R']) if (bones['foot' + s] && bones['toe' + s]) { p.setFromMatrixPosition(bones['foot' + s].matrixWorld); q.setFromMatrixPosition(bones['toe' + s].matrixWorld); up.subVectors(q, p); put(up.clone().multiplyScalar(0.35).add(q), 0.045, up.set(p.x - up.x * 0.35, Math.min(p.y, q.y + 0.03), p.z - up.z * 0.35), 0.045); }      // the whole shoe, from the heel behind the ankle to the tip, or its shade would begin beside it
-      p.setFromMatrixPosition(bones.head.matrixWorld); up.setFromMatrixColumn(bones.head.matrixWorld, 1).normalize(); put(up.clone().multiplyScalar(0.05).add(p), 0.125, q.copy(p).addScaledVector(up, 0.13), 0.14);
-    }
-    g.instanceCount = n; a.needsUpdate = b.needsUpdate = true; return n;
+  // People: their own shape, with hair, clothes and wings, so that nobody's shade has to be made up. Corners closer together than CLOSE become one, which leaves about a tenth. Put together again when somebody changes clothes.
+  const flat = new THREE.ShaderMaterial({ ...HIGHEST, uniforms: { slant: P.slant, whoBox: P.whoBox, whoAt: P.whoAt }, vertexShader: `uniform vec2 slant; uniform vec4 whoBox; uniform vec3 whoAt; varying float v;
+    #include <skinning_pars_vertex>
+    void main(){
+      #include <skinbase_vertex>
+      vec4 o = bindMatrix * vec4(position, 1.0); vec3 p = (boneMatX * o * skinWeight.x + boneMatY * o * skinWeight.y + boneMatZ * o * skinWeight.z + boneMatW * o * skinWeight.w).xyz; ${flatly} v = (p.y - whoAt.y) / ${f(UP)}; q -= whoBox.xy; gl_Position = vec4(vec2(dot(q, whoBox.zw), dot(q, vec2(-whoBox.w, whoBox.z))) * ${f(2 / AROUND, 6)}, 0.0, 1.0); }`, fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(1.0, v, 0.0, 1.0); }' });
+  const them = new THREE.Scene(), who = new THREE.WebGLRenderTarget(WHO, WHO, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthBuffer: false }), known = new Map(); let made = false; P.shadeWho.value = who.texture;
+  function shapeOf(group) {
+    const k = known.get(group) ?? { was: [], meshes: [], wait: 0 }; known.set(group, k); if (k.wait-- > 0) return k.meshes; k.wait = 20;      // looked at three times a second is often enough
+    const now = []; group.traverse(o => { if (o.isSkinnedMesh && o.visible && !o.material.transparent && o.material.side !== THREE.BackSide) now.push(o, o.geometry.index); }); if (now.length === k.was.length && now.every((o, i) => o === k.was[i])) return k.meshes; if (made) { k.wait = 0; return k.meshes; } made = true; k.was = now;      // one body for each picture: it takes about 20 ms
+    for (const [g, { meshes }] of known) if (g === group || !g.parent) { for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } if (g !== group) known.delete(g); }
+    const by = new Map(); for (let i = 0; i < now.length; i += 2) by.set(now[i].skeleton, [...by.get(now[i].skeleton) ?? [], now[i]]);
+    k.meshes = [...by].map(([skeleton, list]) => { const m = new THREE.SkinnedMesh(few(list.map(o => o.geometry)), flat); m.bind(skeleton, list[0].bindMatrix); m.frustumCulled = false; them.add(m); return m; }); return k.meshes;
   }
-  let shown = null, bare = false, wanted = true, empty = false;
+  function stand(people) {
+    let any = made = false; for (const m of them.children) m.visible = false; const { x: ox, y: oz, z: c, w: s } = P.whoBox.value, k = P.slant.value;
+    for (const { group } of people) {
+      const o = group.position, u = o.x - (o.y + 0.85 - GROUND_Y) * k.x - ox, v = o.z - (o.y + 0.85 - GROUND_Y) * k.y - oz; if (Math.abs(u * c + v * s) > AROUND / 2 - 2.6 || Math.abs(v * c - u * s) > AROUND / 2 - 0.9) continue;      // their shade would run over the edge of the picture
+      group.updateWorldMatrix(true, true); for (const m of shapeOf(group)) m.visible = any = true;      // the bones as they are now: seen through somebody's own eyes the head was left out of the last picture
+    }
+    return any;
+  }
+  let shown = null, bare = false, wanted = true, empty = false; const right = new THREE.Vector3(), up = new THREE.Vector3();
   return {
     pictures, renderer,
     // In winter the crowns are bare, and so is their shade.
@@ -113,12 +124,12 @@ export function createShade({ renderer, trees, box }) {
     step(people, at, daylight) {
       const m = daylight.morning.value.length(), n = daylight.noon.value.length(), all = m + n, name = n >= m ? 'noon' : 'morning', key = name + bare; P.shadeOn.value = all < 0.01 ? 0 : Math.min(1, all * 8) * THREE.MathUtils.smoothstep(Math.abs(n - m) / all, 0.1, 0.4); if (all < 0.01) return;      // while the sun goes from one place to the other there is no shade for a moment
       if (key !== shown) { P.shadeOf.value = pictures[key] ??= draw(name); shown = key; } const s = SUNS[name]; P.slant.value.set(s[0] / s[1], s[2] / s[1]);
-      P.whoAt.value.set(at.x, at.y - 2, at.z); const k = P.slant.value, l = Math.hypot(k.x, k.y) || 1; P.whoBox.value.set(at.x - (at.y + 0.85 - BASE) * k.x, at.z - (at.y + 0.85 - BASE) * k.y, k.x / l, k.y / l);
+      P.whoAt.value.set(at.x, at.y - 2, at.z); const k = P.slant.value, l = Math.hypot(k.x, k.y) || 1; P.whoBox.value.set(at.x - (at.y + 0.85 - GROUND_Y) * k.x, at.z - (at.y + 0.85 - GROUND_Y) * k.y, k.x / l, k.y / l);
       const any = stand(wanted ? people : []); if (any || !empty) quiet(renderer, who, () => renderer.render(them, lens)); empty = !any;
     },
     // The haze takes the colour of the sky behind it. air: the colours of the sky (src/forest.js)
     look(lens, air, size) {
-      const H = hazeParts, t = Math.tan(lens.fov * Math.PI / 360) / lens.zoom, x = p.setFromMatrixColumn(lens.matrixWorld, 0).multiplyScalar(2 * t * lens.aspect / size.x), y = q.setFromMatrixColumn(lens.matrixWorld, 1).multiplyScalar(2 * t / size.y);
+      const H = hazeParts, t = Math.tan(lens.fov * Math.PI / 360) / lens.zoom, x = right.setFromMatrixColumn(lens.matrixWorld, 0).multiplyScalar(2 * t * lens.aspect / size.x), y = up.setFromMatrixColumn(lens.matrixWorld, 1).multiplyScalar(2 * t / size.y);
       H.lookX.value.copy(x); H.lookY.value.copy(y); H.lookOn.value.setFromMatrixColumn(lens.matrixWorld, 2).negate().addScaledVector(x, -size.x / 2).addScaledVector(y, -size.y / 2); P.fine.value = 2 * t / size.y * SIZE * P.shadeBox.value.z;
       H.hazeLow.value.lerpVectors(air.low.value, air.mid.value, 0.3); H.hazeGlow.value.copy(air.glow.value); H.hazeWay.value.copy(air.way.value).normalize(); H.west.value.copy(air.glow.value).multiplyScalar(2 * (1 - P.shadeOn.value));
     },

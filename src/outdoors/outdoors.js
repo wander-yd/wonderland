@@ -87,7 +87,7 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
   // The picture of the people lies round whoever is nearest to the camera. The blot under their feet is blue in the sun, as their shade is.
   function shadow(here) {
     const [near] = here.map(b => b.group.position).sort((a, b) => a.distanceToSquared(lens.position) - b.distanceToSquared(lens.position)), on = outside.sunny.value * (near && (near.x < 0 || near.x > 18 || near.z < 0 || near.z > 12) ? 1 : 0);
-    renderer.getDrawingBufferSize(size); shade.step(here, near ?? lens.position, daylight); shade.look(lens, forest.air, size); glints.step(lens, size.y); contact.ink.value.set(0.012 + 0.06 * on, 0.006 + 0.09 * on, 0.004 + 0.18 * on); contact.much.value = 1 - 0.45 * on;
+    renderer.getDrawingBufferSize(size); shade.step(on ? here : [], near ?? lens.position, daylight); shade.look(lens, forest.air, size); glints.step(lens, size.y); contact.ink.value.set(0.012 + 0.06 * on, 0.006 + 0.09 * on, 0.004 + 0.18 * on); contact.much.value = 1 - 0.45 * on;
   }
   all.dress(SEASON); return all;
 }
