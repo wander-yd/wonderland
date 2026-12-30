@@ -205,7 +205,7 @@ export const OUTFITS = {
   hoodie: { zh: '長版連帽外套', slots: { outer: '長版連帽外套', top: '黑色內搭', legs: '黑色褲襪', legL: '綁帶與護膝', legR: '綁帶、護膝與網襪', shoes: '厚底短靴' }, shape: { outer: { hem: 0.11, arm: true }, top: { hem: 2.2 }, legs: { hem: -0.28, legs: true } }, room: 0.030, make: hoodie },
   uniform: { zh: '校服', slots: { neck: '藍色蝴蝶結', top: '西裝外套與襯衫', bottom: '百褶裙', legs: '及膝襪', shoes: '樂福鞋' }, shape: { top: { hem: 2.17, arm: true }, bottom: { hem: 1.52 }, legs: { sock: 1 } }, room: 0, make: uniform },
   gown: { zh: '燕尾蝶禮服', slots: { head: '觸角髮箍', top: '蝴蝶馬甲', bottom: '燕尾長裙', shoes: '蝴蝶高跟鞋', handL: '黑色長手套', handR: '黑色長手套', back: '蝴蝶翅膀' }, shape: { top: { hem: 2.71 }, bottom: { hem: -0.8 } }, room: 0.010, gloves: '#2c2a30', moves: fig => fig.bones.wingL && createWings(fig), make: gown },
-  dress: { zh: '白裙與短披肩', slots: { top: '白色短披肩', bottom: '白色長裙', shoes: '金邊涼鞋' }, shape: { top: { hem: 2.14 }, bottom: { hem: 0.06 } }, room: 0.030, make: dress },
+  dress: { zh: '白裙與短披肩', slots: { top: '白色短披肩', bottom: '白色長裙', shoes: '金邊涼鞋' }, shape: { top: { hem: 2.14 }, bottom: { hem: 0.06 } }, room: 0.036, make: dress },
   knit: { zh: '居家毛衣', slots: { top: '粗針毛衣', bottom: '居家長褲', shoes: '毛氈拖鞋' }, shape: { top: { hem: 2.24, arm: true }, bottom: { hem: 0, legs: true } }, room: 0.016, make: knit },
   coat: { zh: '冬日大衣', slots: { neck: '紫色圍巾', outer: '羊毛大衣', bottom: '窄管褲', shoes: '綁帶長靴' }, shape: { outer: { hem: 0.82, arm: true }, bottom: { hem: 0.33, legs: true } }, room: 0.026, make: coat },
   yukata: { zh: '蝶紋浴衣', slots: { top: '蝶紋浴衣', shoes: '足袋與草履' }, also: { top: ['bottom'] }, shape: { top: { hem: 0.06, arm: true } }, room: 0.012, make: yukata },

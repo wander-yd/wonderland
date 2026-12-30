@@ -5,6 +5,7 @@
 //   cast.add({ id, zh, load: async () => figure })  a guest, only here while played. figure: { group, motion, update(dt, player, rest, felt, eye), detail(level), eye }
 //   cast.add({ id, zh, eye, come: async () => home })  a new person: only here while played too, but with a home like those who live here (src/maker/newcomers.js)
 //   await cast.play(id), cast.remove(id), cast.rename(id, zh), cast.who
+//   cast.add({ id, bodiless: true, load })         nobody: who you are while you only look on (src/observe). Never listed, never remembered
 //   cast.house = { take(id), stay(id, was) }        who lives here by themselves (src/life): then nobody moves when you change over
 //
 // flies: gets about like Lumo, through the air and on the floor (src/lumo/fly.js).
@@ -18,7 +19,7 @@ const FIRST = 'wander', visits = p => !!(p.load || p.come);
 export function createCast({ world, player, camera, rest, scene, quality, wish = null, fade = async f => f(), stepped = () => {}, changed = () => {} }) {
   const people = new Map(); let who = FIRST, asked = wish, busy = false, aside = null;
   asked ??= read('who');
-  const keep = id => write('who', id);
+  let own = FIRST; const keep = id => { if (!people.get(id)?.bodiless) { own = id; write('who', id); } };
 
   function stand(p) { const eye = (p.eye ?? EYE) * (p.tall ?? 1); camera.tall = eye; camera.up = p.up ?? eye / EYE; if (!rest.seat) camera.eye = eye; if (!p.flies) player.flight = null; else player.flight ??= createFlight(player, world); }
   // The nearest spot to this one where you can stand, with no wall in between.
@@ -37,12 +38,14 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
   function guest(p, figure) {
     if (figure.eye) p.eye = figure.eye;
     figure.group.visible = false; scene.add(figure.group); figure.motion?.onStep?.(() => stepped()); quality.follow(level => figure.detail?.(level));
-    return { figure, get motion() { return figure.motion; }, away() { figure.group.visible = false; }, spot: () => null, play(dt, { seen, felt, eye }) { figure.update(dt, player, rest, felt, eye); figure.group.visible = seen; }, gone() { scene.remove(figure.group); } };
+    return { figure, get motion() { return figure.motion; }, away() { figure.group.visible = false; }, spot: () => null, play(dt, { player, rest, seen, felt, eye }) { figure.update(dt, player, rest, felt, eye); figure.group.visible = seen; }, gone() { scene.remove(figure.group); } };
   }
   const arrive = p => p.ready ??= (p.load ? p.load().then(f => guest(p, f)) : p.come ? p.come() : p.home).then(h => { p.here = h; p.id === who ? h.away(true) : h.away(false); changed(); return h; });
 
   const cast = {
-    get who() { return who; }, get now() { return people.get(who); }, list: () => [...people.values()],
+    get who() { return who; }, get now() { return people.get(who); }, list: () => [...people.values()].filter(p => !p.bodiless),
+    // Whose life is yours: who you are, or were before you only looked on.
+    get own() { return !people.get(who)?.bodiless ? who : people.has(own) ? own : FIRST; },
     add(p) {
       people.set(p.id, p = { ...p, get body() { const h = this.here; return h?.figure?.group ?? h?.group ?? null; } });   // body: what is drawn of them
       if (p.id === asked && !visits(p)) { const was = people.get(who); who = p.id; asked = null; if (was && was !== p) back(was); stand(p); }
@@ -54,15 +57,18 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
     rename(id, zh) { const p = people.get(id); if (p) { p.zh = zh; changed(); } },
     house: null,
     // Become someone else, where they are now, sitting or lying if they are. The one you were stays where you leave them, and goes on by themselves.
-    async play(id) {
+    // quiet: without the dark veil, when nothing on the picture jumps.
+    async play(id, quiet = false) {
       const p = people.get(id); if (!p || busy || id === who) return false; busy = true;
       try {
         await arrive(p).catch(e => { if (visits(p)) p.ready = null; throw e; });
-        await fade(() => {
+        await (quiet ? async f => f() : fade)(() => {
           // How you leave the one you were: in a seat, or on their feet. In their own seat they are at home.
           const was = people.get(who), { house } = cast, { seat, share, from } = rest, up = rest.up, { stance, crouch, prone } = player.moves, left = { x: player.x, y: player.y, z: player.z, facing: player.facing, stance, crouch, prone, rest: seat && { seat, share, from: { ...from }, up } };
-          const home = !!seat && !up && (seat === was?.place?.seat || !!seat.own), now = house?.take(id) ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
-          who = id; leave(p); const stays = !!was && !home && !visits(was) && !!was.here && !!house?.stay(was.id, left); if (was) { if (stays) { was.place?.keep(); was.place?.empty(true); } else back(was); }
+          const home = !!seat && !up && (seat === was?.place?.seat || !!seat.own), waited = p.waits, now = house?.take(id) ?? waited ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
+          if (was && !was.bodiless) own = was.id;
+          for (const q of people.values()) if (q.waits) { q.waits = null; if (q !== p) back(q); }
+          who = id; leave(p); const stays = !!was && !home && !visits(was) && !!was.here && !!house?.stay(was.id, left); if (was) { if (stays) { was.place?.keep(); was.place?.empty(true); } else if (p.bodiless && visits(was) && was.here) was.waits = left; else back(was); }      // an uploaded model or a new person has no life of their own: they stay as you leave them
           // And where the new one is.
           const seated = now?.rest ?? (now?.own ? { seat: p.place?.seat ?? seats.find(s => s.own), ...now.own, from: roomFor(spot) ?? spot } : null);
           if (seated?.seat) { stand(p); rest.take(seated.seat, seated.from, seated.share, seated.up); keep(id); return; }
@@ -84,6 +90,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
       if (aside) { const dx = aside.x - player.x, dz = aside.z - player.z, d = Math.hypot(dx, dz), v = Math.min(d, 1.2 * dt); if (d < 0.01 || rest.seat || d > 2.6) aside = null; else { player.x += dx / d * v; player.z += dz / d * v; } }
       const here = cast.now?.here; player.girth = here?.figure?.girth ?? here?.motion?.guard?.girth ?? null;      // how wide you are now
       here?.play(dt, { player, rest, ...now });
+      for (const { waits: w, here: h } of people.values()) if (w && h) h.play(dt, { ...now, seen: true, player: { x: w.x, y: w.y, z: w.z, facing: w.facing, speed: 0, vx: 0, vz: 0, vy: 0, moves: { stance: w.stance, crouch: w.crouch, prone: w.prone, air: false } }, rest: w.rest ?? { seat: null, share: 0, up: false } });
     },
   };
   return cast;

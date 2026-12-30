@@ -25,6 +25,9 @@ export const FAR = {
   pad: (x, y, z) => { const e = Math.abs(x); return Math.min(stick(x, y, z, [-0.04, 0, 0], [0.04, 0, 0], 0.024), stick(e, y, z, [0.056, -0.0104, -0.0063], [0.056, -0.0016, -0.0497], 0.018)); },
 };
 // 可以改：手指最多彎幾度，三節分開。LOOSE 是什麼都沒碰到時彎多少，1 是握拳。HAND 是牽手時彎多少。
+// 可以改：空手時每根手指彎幾度，食指到小指，每根是 [張開, 第一節, 第二節, 第三節]。HANG 是手垂着，OPENED 是手舉着。
+const HANG = [[1, 16, 24, 12], [0, 22, 32, 16], [-2, 26, 36, 18], [-4, 24, 30, 14]], OPENED = [[6, 2, 7, 3], [1, 6, 11, 5], [-3, 8, 13, 6], [-9, 1, 5, 2]];
+const WIDE = [0.62, 0.74, -0.2, 0.82, 0.52, -0.2, 0.92, 0.36, -0.16];      // the thumb of a raised hand, well away from the others
 const MOST = [78, 88, 55], LOOSE = 0.42, HAND = 0.5, STEPS = 16, ROLL = [0, 20, -20, 40, -40, 60, -60];
 // The thumb, piece by piece, as seen from the palm: [towards the fingers, towards the index finger, towards the back of the hand], open and closed.
 const OPEN = [[0.72, 0.62, -0.3], [0.85, 0.5, -0.2], [0.9, 0.42, -0.15]], SHUT = [[0.6, 0.2, -0.78], [0.62, -0.35, -0.7], [0.45, -0.75, -0.5]];
@@ -79,6 +82,8 @@ export function createGrip(fingers, size) {
     close(s, name, inHand, k, dt) { fingers.fit(); if (!want[s] || --wait[s] < 0 && moved(last[s], inHand)) { wait[s] = 5; last[s].copy(inHand); back.copy(inHand).invert(); want[s] = found(s, FAR[name]); } go(s, want[s], k, dt); },      // looked at again only when the thing has moved in the hand
     write, writing(s, k, dt) { fingers.fit(); want[s] = null; go(s, write(s).hand, k, dt); },
     hold(s, k, dt) { fingers.fit(); want[s] = null; go(s, plain(HAND), k, dt); },
+    // A hand that is busy with nothing but talking or waving. up: how far it is raised, 0 to 1. Every finger has its own bend; raised they open and spread a little.
+    free(s, up, k, dt) { fingers.fit(); want[s] = null; go(s, { bend: HANG.map((f, i) => f.map((v, c) => v + (OPENED[i][c] - v) * up)), thumb: plain(LOOSE).thumb.map((v, i) => v + (WIDE[i] - v) * up) }, k, dt); },
     rest(s, dt) { want[s] = null; if (now[s]) go(s, null, 0, dt); },
     // How deep the palm is in the thing, metres.
     deep(s, name, inHand) { if (!FAR[name]) return 0; back.copy(inHand).invert(); let least = 0; for (const a of fingers.sides[s].skin) { p.copy(a).applyMatrix4(back); least = Math.min(least, FAR[name](p.x, p.y, p.z)); } return -least * size; },

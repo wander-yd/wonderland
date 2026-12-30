@@ -1,21 +1,25 @@
 // 屋子裏的聲音：柴火、風、腳步、水、小聲音和音樂，隨你的位置變大變小。
-// All that is heard. The parts are in src/hearing: ways.js (doors and walls), air.js (loudness, sides, echo), music.js, doings.js (what everyone does), recorded.js (the small sounds that are files).
+// All that is heard. The parts are in src/hearing: ways.js (doors and walls), air.js (loudness, sides, echo), music.js, doings.js (what everyone does), recorded.js (the small sounds that are files), steps.js (footsteps), limit.js (nothing crackles when much is loud at once).
 // Everything follows where you are: louder by the hearth, dull behind a wall and through the doorway, windy outside.
 //
 //   sound.at(name, [x, y, z], loud)      a small sound at a place; the names are in recorded.js and src/small-sounds.js
 //   sound.water([{ at, much }])          where water runs just now        sound.purr(at, loud)      Lumo; at: null when he is quiet
 //   sound.speak(samples, hz, where, { high, bright })    somebody says it; where(): [x, y, z] of their mouth just now, or null for you. Resolves when it is over. sound.quiet() stops them all
+//   sound.trySnow()                      a few steps in the chosen snow, for the menu
 //   sound.music                          src/hearing/music.js
+import { landY, floorOf } from './land.js';
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { readData, write } from './kept.js';
 import { SMALL, render } from './small-sounds.js';
 import { RECORDED } from './hearing/recorded.js';
+import { stepOn, snowOf, snowTone, nextPiece } from './hearing/steps.js';
 import { createWays } from './hearing/ways.js';
 import { createAir } from './hearing/air.js';
 import { createMusic } from './hearing/music.js';
+import { createLimit } from './hearing/limit.js';
 
-// 可以改：第一次來時的音量，0 到 1。small 是開關、翻書這些小聲音，voice 是念出對話，music 是唱片機，score 是很淡的背景音樂。已經調過音量的人，瀏覽器記住的優先。
-export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6, small: 0.6, voice: 0.8, music: 0.6, score: 0.3, song: 'ai-piano' };
+// 可以改：第一次來時的音量，0 到 1。small 是開關、翻書這些小聲音，voice 是念出對話，music 是唱片機，score 是很淡的背景音樂。snow 是踩雪聲的種類（src/hearing/steps.js），crisp 是踩雪的高音。已經調過音量的人，瀏覽器記住的優先。
+export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6, small: 0.6, voice: 0.8, music: 0.6, score: 0.3, song: 'ai-piano', snow: 'powder', crisp: 1 };
 const FIRE = [fire.at[0] + 0.1, 0.9, fire.at[2]];
 
 // How loud the wind is at the ears, and how clear (the highest pitch let through, in Hz): everywhere outside, through the walls inside.
@@ -25,16 +29,15 @@ export function windAt([x, , z]) {
 }
 export const fireAt = (ways, ear) => ways.heard(ear, FIRE);
 export function underfoot(x, y, z) {
-  if (y < -0.05) return 'snow';
-  const f = y > 1.9 ? 1 : 0;
+  if (y < landY(x, z) + 0.07) return 'snow';
+  const f = floorOf(x, y, z);
   return furniture.some(({ k, f: g, r: [a, b, w, d] }) => (k === 'rug' || k === 'tatami' || k === 'pad') && g === f && Math.abs(y - FLOOR_Y[f]) < 0.2 && x > a && x < a + w && z > b && z < b + d) ? 'soft' : 'wood';
 }
 
-
 export function createSound(world) {
   const set = { ...usual };
-  { const s = readData('sound'); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = typeof usual[k] === 'number' ? Math.min(1, Math.max(0, s[k])) : s[k]; }
-  let blow = 1, burn = 1, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
+  { const s = readData('sound'); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = typeof usual[k] === 'number' ? Math.min(1, Math.max(0, s[k])) : s[k]; set.snow = snowOf(set.snow).id; }
+  let blow = 1, burn = 1, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, trod = [], wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
   // blow: how hard the wind blows. burn: how high the fire burns
   const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
   const music = s.music = createMusic({ song: set.song, chosen: id => { set.song = id; write('sound', set); s.told?.(); } });
@@ -45,29 +48,18 @@ export function createSound(world) {
   const miss = e => { s.failed = true; console.warn('A sound did not load.', e); };
   // Something that goes on and on. The loops have 0.3 s to spare at both ends, because MP3 adds a little silence there.
   function loop(name, into, long) { load(name).then(buffer => { const q = ctx.createBufferSource(); Object.assign(q, { buffer, loop: true, loopStart: 0.3, loopEnd: 0.3 + long }); q.connect(into); q.start(0, 0.3); }).catch(miss); }
-  function snow() {                                                  // three crunches of noise that breaks up into grains, until the recording is there
-    const rate = ctx.sampleRate;
-    return [0, 1, 2].map(() => {
-      const b = ctx.createBuffer(1, rate * 0.3, rate), a = b.getChannelData(0); let low = 0, slow = 0, grain = 0;
-      for (let i = 0; i < a.length; i++) {
-        const t = i / rate; if (i % 90 === 0) grain = Math.random() ** 2.5;
-        low += (Math.random() * 2 - 1 - low) * 0.32; slow += (low - slow) * 0.04;
-        a[i] = (low - slow) * (0.25 + grain) * Math.min(1, t / 0.02) * Math.exp(-t * 15) * 0.9;
-      }
-      return b;
-    });
-  }
   function begin() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* only on iPhone */ }
     ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)();
-    main = ctx.createGain(); main.gain.value = 0; main.connect(ctx.destination); air = createAir(ctx, main, find()); air.detail(level);
-    clips.snow = snow();
+    main = ctx.createGain(); main.gain.value = 0; main.connect(createLimit(ctx, ctx.destination)); air = createAir(ctx, main, find()); air.detail(level);
     beds.fire = air.voice(); loop('fire-soft', beds.fire.in, 56);
     // The wind is all round, so it has no place and no echo.
     wind = { tone: ctx.createBiquadFilter(), gain: ctx.createGain() }; wind.tone.type = 'lowpass'; wind.tone.Q.value = 0.3; wind.gain.gain.value = 0; wind.tone.connect(wind.gain).connect(main); loop('breeze-soft', wind.tone, 22);
-    load('steps-soft').then(b => { clips.steps = b; }).catch(miss); load('sit-chair').then(b => { clips.sit = b; }).catch(miss); load('small/snow').then(b => { clips.crunch = b; }).catch(miss);
+    for (const on of ['wood', 'snow']) feet(on); load('sit-chair').then(b => { clips.sit = b; }).catch(miss);
     music.plug(ctx, air);
   }
+  // The file of a floor's steps. Only the snow that is chosen gets loaded.
+  function feet(on) { const { file } = stepOn(on, set.snow); return clips[file] ??= load(file).then(b => { clips[file] = b; return b; }).catch(e => { delete clips[file]; miss(e); }); }
   const hushed = () => music.hush(document.hidden || !set.on);
   // Browsers stay silent until the first tap or key.
   s.wake = () => { if (!set.on || document.hidden) return; try { if (!ctx) begin(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); hushed(); } catch (e) { s.failed = true; console.warn(e); } };
@@ -79,12 +71,18 @@ export function createSound(world) {
   // Sitting down and getting up: the seat creaks when it is one to sit up on, and the clothes rustle.
   s.sit = seat => { if (!seat?.tub && seat?.pose !== 'lie') clip(clips.sit, 3.2 * set.steps); if (!seat?.tub) s.at('cloth', null); };
 
+  function tread(on, run) {
+    const b = feet(on), { level, tone, parts } = stepOn(on, set.snow); if (!b || b instanceof Promise) return;
+    const loud = level * (run ? 1.35 : 1) * (0.86 + Math.random() * 0.28) * set.steps, top = on === 'snow' ? snowTone(set.crisp) : tone;
+    parts.forEach(({ first, many, every, long, after }, i) => { const n = trod[i] = nextPiece(many, trod[i] ?? -1, Math.random()); clip(b, loud, { from: 0.03 + (first + n) * every, long, after: run ? after * 0.6 : after, rate: 0.93 + Math.random() * 0.14, tone: top }); });
+  }
+  // A few steps in the snow, wherever you are: for whoever chooses in the menu.
+  let trying = 0, left = 0;
+  s.trySnow = () => { left = 5; if (trying || !ready()) return; trying = setInterval(() => { if (left-- > 0) tread('snow'); else { clearInterval(trying); trying = 0; } }, 330); };
   // One footfall. Wander's own feet call this; the plain figure counts metres instead.
   s.step = ({ x, y, z, run }) => {
     if (!ctx) return; foot++;
-    const on = underfoot(x, y, z), rate = 0.92 + Math.random() * 0.16, hard = run ? 1.35 : 1;
-    if (on === 'snow') clips.crunch ? clip(clips.crunch, 1.5 * hard * set.steps, { from: 0.03 + foot % 6 * 0.35, long: 0.3, rate }) : clip(clips.snow[foot % 3], 0.5 * hard * set.steps, { rate });
-    else clip(clips.steps, (on === 'soft' ? 1.6 : 3) * hard * set.steps, { from: 0.03 + foot % 6 * 0.35, long: 0.3, rate, tone: on === 'soft' ? 700 : 5000 });
+    tread(underfoot(x, y, z), run);
   };
 
   // A small sound at a place in the house, or right here when at is null. A recording comes from its file the first time, so that one is a moment late.

@@ -10,13 +10,13 @@ import { addVoice } from '../voice/page.js';
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
 // portrait(p): the picture of somebody in the cast. own(): whether you see yourself. off(): nothing may lie on the picture. opened(on): the box opens or shuts. sound: src/sound.js, for lines that are read aloud (src/voice).
-export function addTalk({ sound, find, menu, cast, life, lens, world, player, camera, portrait, own, off, opened, leave }) {
-  const people = () => cast.list().map(p => ({ id: p.id, zh: p.zh, pic: p.load || p.come ? portrait(p) : null, at: p.face?.(), says: EVERYBODY.find(q => q.id === p.id)?.says })), talk = createTalk({ people, me: () => cast.who });
+export function addTalk({ sound, find, menu, cast, life, lens, world, player, camera, portrait, own, off, over, opened, leave }) {
+  const people = () => cast.list().map(p => ({ id: p.id, zh: p.zh, pic: p.load || p.come ? portrait(p) : null, at: p.face?.(), says: EVERYBODY.find(q => q.id === p.id)?.says })), talk = createTalk({ people, me: () => cast.own });
   function head(id, v) {
     if (id !== cast.who) return cast.list().find(p => p.id === id)?.body?.visible ? life.head(id, v) : null; if (!own()) return null;
     const h = cast.now?.here, b = h?.motion?.rig?.bones?.head; if (b) return b.getWorldPosition(v); return h?.figure?.motion || !h?.group ? v.set(player.x, player.y + camera.eye, player.z) : v.copy(h.group.position);
   }
-  const bubbles = createBubbles({ box: find('bubbles'), lens, world, head, ring: ringOf, off }), box = createBox({ panel: find('say'), button: find('chat'), talk, people, opened, leave });
+  const bubbles = createBubbles({ box: find('bubbles'), lens, world, head, ring: ringOf, off, over }), box = createBox({ panel: find('say'), button: find('chat'), talk, people, opened, leave });
   talk.follow(line => { if (!talk.bubbles) bubbles.hush(); if (!line) return; if (talk.bubbles) bubbles.say(line); if (!aloud.voice.say(line)) life.say(line.who, secondsFor(line.text) * 0.6); });
 
   const row = item => menu.add({ tab: 'chat', ...item });
@@ -36,7 +36,7 @@ export function addTalk({ sound, find, menu, cast, life, lens, world, player, ca
   row({ kind: 'pick', zh: '沒寫前綴時', options: USUAL, get: () => talk.mode, set: v => { talk.mode = v; } });
   row({ kind: 'switch', zh: '頭上的對話泡泡', get: () => talk.bubbles, set: v => { talk.bubbles = v; } });
   // A line that is read aloud comes some seconds later: the words show again and the mouth moves when it is heard. Whoever is out of sight is still heard from where they are.
-  const at = lens.position.clone(), aloud = addVoice({ menu, talk, sound, people, me: () => cast.who, begins(line, seconds) { if (talk.bubbles) bubbles.say(line); life.say(line.who, seconds); }, mouth(id) {
+  const at = lens.position.clone(), aloud = addVoice({ menu, talk, sound, people, me: () => cast.own, begins(line, seconds) { if (talk.bubbles) bubbles.say(line); life.say(line.who, seconds); }, mouth(id) {
     if (id === cast.who) return null; const h = life.head(id, at); if (h) return h.toArray(); const b = cast.list().find(p => p.id === id)?.body; return b ? [b.position.x, b.position.y + 1.4, b.position.z] : null;
   } });
   row({ kind: 'text', get: () => '說過的話只存在這個瀏覽器裏，不會傳出去。' });
