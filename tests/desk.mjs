@@ -23,6 +23,9 @@ mind.hold(-300, 500); mind.screen({ left: -1280, right: 0, floor: 700, scale: 12
 const { SITS } = { SITS: Object.fromEntries([...readFileSync(new URL('../src/desk/pet.js', import.meta.url), 'utf8').match(/SITS = \{([^}]+)\}/)[1].matchAll(/(\w+): '(\w+)'/g)].map(m => [m[1], m[2]])) };
 for (const p of Object.values(SITS)) assert(POSES.some(q => q.id === p && q.in === 'floor'), 'no such pose: ' + p);
 
+// Somebody without a house around them is dry: nothing tells them otherwise there. (three.js makes a new Vector4 with a 1 at its end, which was a head full of snow.)
+const { createSoaked } = await import('../src/finish/soaked.js'); assert.deepEqual(createSoaked(1.6, 0).soaked.value.toArray(), [0, 0, 0, 0], 'wet or snowed on from the start');
+
 // The switch in the menu: only in the app, and nobody is in two places.
 const { addDesk } = await import('../src/desk/send.js'), rows = [], said = [], log = []; let hear;
 const app = { postMessage: m => said.push(m), addEventListener: (_, f) => { hear = data => f({ data }); } }, cast = { who: 'wander' }, gone = new Set();
