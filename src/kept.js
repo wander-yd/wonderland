@@ -11,7 +11,7 @@
 //   v1 where you were · who · quality · brightness · buttons · sound · sky · decor · lamps-off · painting · baths · tv · hint · language · later (news) · odd (the button for faults) · life (habits) · live (capture) · poses · motions
 //   chat (tags, who speaks) · chat-lines (what was said) · voices (whether lines are read aloud, whose voice is whose and how it sounds)
 //   snow (balls and snowmen outside) · lids (of the toilets) · hearth (whether the fire burns, how much wood) · cupboards (which ones of the kitchen stand open)
-//   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · made (new people) · saved (looks) · snaps (small pictures of both, not worth syncing) · lotus-room, daisy-room, metachan-room, game-room, bedroom
+//   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · made (new people) · saved (looks) · quilt (whether you cover yourself in bed) · snaps (small pictures of both, not worth syncing) · lotus-room, daisy-room, metachan-room, game-room, bedroom
 const FRONT = 'wonderland:', place = store => store ?? globalThis.localStorage;
 export const read = (name, store) => { try { return place(store).getItem(FRONT + name); } catch { return undefined; } };
 export const readData = (name, store) => { try { return JSON.parse(read(name, store) ?? null); } catch { return null; } };
