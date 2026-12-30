@@ -1,0 +1,41 @@
+#!/bin/bash
+# apps/android/trial/check.sh <signed debug apk> <pictures folder>: on a running emulator. Sends both out over the launcher and touches them as a finger does.
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd); app=app.wonderland.pettrial; mkdir -p "$2"; bad=0
+ok() { echo "ok: $1"; }; fault() { echo "FAULT: $1"; bad=1; }
+frame() { adb shell dumpsys window windows | tr -d '\r' | awk -v n="Wonderland $1}" 'index($0, n) && /Window #/ {on=1} on && /frame=/ {match($0, / frame=\[[-0-9]+,[-0-9]+\]\[[-0-9]+,[-0-9]+\]/); s=substr($0, RSTART+7, RLENGTH-7); gsub(/[^-0-9]+/, " ", s); print s; exit}'; }
+ask() { node "$here/ask.mjs" 9444 "$@"; }
+until_() { local what=$1 n=$2; shift 2; for ((i = 0; i < n; i++)); do if "$@" >/dev/null 2>&1; then ok "$what ($i s)"; return 0; fi; sleep 1; done; fault "$what: not within $n s"; return 1; }
+big() { read -r l t r b <<< "$(frame "$1")"; [ $((${r:-0} - ${l:-0})) -gt 50 ]; }; small() { ! big "$1"; }
+picture() { adb exec-out screencap -p > "$2/$1.png"; python3 - "$2/$1.png" "$1" <<'P'
+import sys, io, base64
+from PIL import Image
+i = Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((360, 800)); b = io.BytesIO(); i.save(b, 'JPEG', quality=70); print('PICTURE', sys.argv[2], base64.b64encode(b.getvalue()).decode())
+P
+}
+press() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; local at; at=$(adb shell cat /sdcard/ui.xml | tr -d '\r' | grep -o "content-desc=\"$1\"[^>]*bounds=\"[^\"]*\"" | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | tr '][,' '   '); read -r a c d e <<< "$at"; adb shell input tap $(((a + d) / 2)) $(((c + e) / 2)); }
+
+adb install "$1"; adb shell appops set $app SYSTEM_ALERT_WINDOW allow; adb shell pm grant $app android.permission.POST_NOTIFICATIONS; adb shell am start -W -n $app/.TrialActivity; sleep 3; picture trial-page "$2"
+press daisy; until_ 'Daisy is out' 90 big daisy; adb forward tcp:9444 "localabstract:webview_devtools_remote_$(adb shell pidof $app | tr -d '\r')"
+adb shell input keyevent HOME; sleep 4; read -r l t r b <<< "$(frame daisy)"; echo "Daisy at $l,$t to $r,$b; $(adb shell wm size)"; picture phone "$2"
+adb shell input tap $(((l + r) / 2)) $(((t + b) / 2 + 40)); sleep 1; picture phone-wave "$2"; [ "$(ask daisy 'desk.mind.doing')" = stand ] && ok 'a tap reaches her' || fault 'a tap does not reach her'
+# Dragged up, then let go.
+sleep 4; read -r l t r b <<< "$(frame daisy)"; x=$(((l + r) / 2)); y=$(((t + b) / 2)); adb shell input motionevent DOWN $x $y; for i in 1 2 3 4 5 6; do adb shell input motionevent MOVE $((x - 30 * i)) $((y - 100 * i)); done; sleep 1; read -r l2 t2 r2 b2 <<< "$(frame daisy)"; picture phone-held "$2"; echo "dragged by $((l2 - l)),$((b2 - b))"
+[ $((b - b2)) -gt 500 ] && ok 'she follows the finger' || fault 'she does not follow the finger'; adb shell input motionevent UP $((x - 180)) $((y - 600))
+back() { read -r _ _ _ b3 <<< "$(frame daisy)"; [ $((b3 - b)) -ge -3 ] && [ $((b3 - b)) -le 3 ]; }; until_ 'she falls back' 15 back
+# Beside her the launcher gets the touch: a long press on the empty wallpaper opens its menu, so only the focus is looked at here.
+adb shell am start -W -n $app/.TrialActivity; sleep 2; press lotus; until_ 'Lotus is out too' 90 big lotus; adb shell input keyevent HOME; sleep 5; picture phone-two "$2"
+read -r l t r b <<< "$(frame daisy)"; read -r m _ _ _ <<< "$(frame lotus)"; echo "Daisy $l, Lotus $m"; [ $((l > m ? l - m : m - l)) -gt 100 ] && ok 'side by side' || fault 'one inside the other'
+# What it costs, without a graphics card.
+adb shell dumpsys meminfo $app | grep -E "TOTAL PSS" ; adb shell dumpsys meminfo | grep -iE "webview.*(sandboxed|render)|pettrial" | head -4; ask daisy 'desk.mind.doing'
+# Screen off: she stops drawing. On again: she goes on.
+adb shell input keyevent SLEEP; sleep 3; until_ 'she hides while the screen is off' 5 small daisy; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; until_ 'and is back' 10 big daisy
+# An app over the whole screen, and the phone on its side.
+adb shell settings put global policy_control 'immersive.full=*'; adb shell cmd window user-rotation lock 1 >/dev/null; adb shell am start -W -n com.android.settings/.Settings >/dev/null; until_ 'she hides when the phone lies on its side' 10 small daisy; picture phone-side "$2"
+adb shell cmd window user-rotation lock 0 >/dev/null; adb shell input keyevent HOME; until_ 'and is back upright' 15 big daisy
+# Held long: the button to go home.
+sleep 3; read -r l t r b <<< "$(frame daisy)"; adb shell input swipe $(((l + r) / 2)) $(((t + b) / 2 + 40)) $(((l + r) / 2)) $(((t + b) / 2 + 40)) 1200; sleep 1; picture phone-home "$2"
+adb shell input tap $(((l + r) / 2)) $((t - 40)); gone() { [ -z "$(frame daisy)" ]; }; until_ 'she went home' 8 gone; [ -n "$(frame lotus)" ] && ok 'Lotus stays' || fault 'Lotus went too'
+adb shell am start -W -n $app/.TrialActivity >/dev/null; sleep 2; picture trial-page-later "$2"; press lotus; none() { ! adb shell dumpsys activity services $app | grep -q DeskService; }; until_ 'nothing goes on running' 10 none
+adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | grep -A12 "$app" && fault 'a crash'
+exit $bad

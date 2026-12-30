@@ -54,6 +54,32 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: android-pictures, path: pictures }
+  trial:      # the characters over other apps, a small app of its own that is in no release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.commit }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange python3-pil
+          if [ ! -f apps/android/trial/build.sh ]; then exit 0; fi      # an older commit has none
+          apps/android/trial/build.sh 1 out/u.apk debug
+          keytool -genkeypair -keystore test.p12 -storepass testing -alias t -keyalg RSA -dname CN=test
+          apksigner sign --ks test.p12 --ks-pass pass:testing --out out/trial.apk out/u.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: hashFiles('apps/android/trial/check.sh') != ''
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: apps/android/trial/check.sh out/trial.apk pictures
   windows:
     needs: build
     runs-on: windows-2025

@@ -28,8 +28,9 @@ const BRIGHT = 0.9, SUN = [-0.25, 0.3, 0.5];
 // 可以改：被拎起來時腿垂下多少，0 是縮起膝蓋，4 是完全伸直。
 const HANG = 3.2;
 
-export async function createPet({ canvas, scale, mind = createMind() }) {
-  const w = Math.round(WIDE * scale / 4) * 4, h = Math.round(TALL * scale / 4) * 4;
+// wide, tall: the size of the picture in metres, where another one fits better (a phone, src/desk/phone.js).
+export async function createPet({ canvas, scale, mind = createMind(), wide = WIDE, tall = TALL }) {
+  const w = Math.round(wide * scale / 4) * 4, h = Math.round(tall * scale / 4) * 4;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', preserveDrawingBuffer: true }), gl = renderer.getContext();
   renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.setClearColor(0, 0);
   const cam = new THREE.OrthographicCamera(-w / scale / 2, w / scale / 2, h / scale - LOW, -LOW, 1, 14), scene = new THREE.Scene();
