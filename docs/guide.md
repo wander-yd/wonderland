@@ -96,6 +96,7 @@ flowchart LR
 
 另外幾個檔案：
 
+- `src/land.js` 說屋外的地面有多高，現在是平的。腳、鏡頭、樹、腳印和 Lumo 都問它，以後要有山坡只改這裏。
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子大部分沒有貼圖檔。只有地板和桌子這類木頭用實拍的木紋，圖在 `src/wood/`，由 `src/materials.js` 的 `PHOTO` 決定；圖只管紋路，顏色仍然由屋子決定。載入不到圖，就用算式畫的。
 - `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
 - `src/forest.js` 是天空、松樹、雪和雪人，`src/shadows.js` 是家具腳下的柔影，`src/mirror.js` 是鏡子。
