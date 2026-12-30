@@ -25,7 +25,7 @@ const dot = (n, d) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
 // Colours, not lit yet. What each place looks like in each season is decided here, once for every corner.
 // 可以改：每個季節地面的顏色，[紅, 綠, 藍]，0 到 1。
 const LOOK = {
-  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.39, 0.365, 0.355], rock: [0.40, 0.42, 0.47], shore: [0.30, 0.33, 0.38], bed: [0.20, 0.21, 0.22] },
+  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.40, 0.42, 0.47], shore: [0.30, 0.33, 0.38], bed: [0.20, 0.21, 0.22] },
   autumn: { picture: 'litter', moss: [0.15, 0.19, 0.05], straw: [0.46, 0.34, 0.12], rust: [0.46, 0.16, 0.035], path: [0.30, 0.21, 0.12], rock: [0.33, 0.30, 0.27], shore: [0.10, 0.075, 0.045], bed: [0.21, 0.19, 0.15] },
 };
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
@@ -44,12 +44,12 @@ export function createGround({ land, trees, sharp, old = null }) {
   const cover = coverOf(), W = NX + 1, F = FINE * NX + 1, count = W * (NZ + 1), firm = new Float32Array(count), soft = new Float32Array(count), wet = new Float32Array(count), path = new Float32Array(count), split = new Uint8Array(NX * NZ);
   const X = i => X0 + i * CELL, Z = j => Z0 + j * CELL, own = new Map();            // own: height, snow, water and path at the finer corners, by their number
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, x = X(i), z = Z(j), a = land.at(x, z); wet[k] = a.wet; path[k] = a.path; firm[k] = GROUND_Y + a.y; soft[k] = cover(x, z, a.wet, a.path); }
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * W + i, d = [wet[k], wet[k + 1], wet[k + W], wet[k + W + 1]]; if (Math.min(...d) < NEAR && Math.max(...d) > -1.5) split[j * NX + i] = 1; }
-  // At its rim the net runs into the wide squares beyond it, without a step and without a line in the light.
+  // At its rim the net runs into the wide squares beyond it, without a step and without a line in the light. The bed of the brook rises there too, or one would see the sky through the gap.
   const rim = (x, z) => smoothstep(0, 4, Math.min(x - X0, X(NX) - x, z - Z0, Z(NZ) - z)), far = [[X0, X(NX)], [Z0, Z(NZ)]].map(([a, b]) => { const out = [a, b]; for (let v = a - STEP; v > -116; v -= STEP) out.unshift(v); for (let v = a + STEP; v < b - 1; v += STEP) out.push(v); for (let v = b + STEP; v < 136; v += STEP) out.push(v); return out.sort((p, q) => p - q); }), farAt = (i, j) => GROUND_Y + land.raw(far[0][i], far[1][j]) + LIE;
   const farY = (x, z) => { const [i, j] = [x, z].map((v, k) => { let n = 0; while (n < far[k].length - 2 && far[k][n + 1] <= v) n++; return n; }), s = (x - far[0][i]) / (far[0][i + 1] - far[0][i]), t = (z - far[1][j]) / (far[1][j + 1] - far[1][j]); return between(farAt(i, j), farAt(i, j + 1), farAt(i + 1, j + 1), farAt(i + 1, j), s, t); };
   const between = (a, b, c, d, s, t) => s < t ? a + (b - a) * t + (c - b) * s : a + (d - a) * s + (c - d) * t;      // between the corners of a square, as it is drawn: two triangles that share the line from its first to its last corner. a: 0,0  b: 0,1  c: 1,1  d: 1,0
-  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, v = rim(X(i), Z(j)); if (v < 1 && wet[k] > 0.6) { const top = mix(farY(X(i), Z(j)) , firm[k] + soft[k], v); soft[k] *= v; firm[k] = top - soft[k]; } }
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, v = rim(X(i), Z(j)); if (v < 1) { const top = mix(farY(X(i), Z(j)) , firm[k] + soft[k], v); soft[k] *= v; firm[k] = top - soft[k]; wet[k] = Math.max(wet[k], 1.5 * (1 - v * v)); } }
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * W + i, d = [wet[k], wet[k + 1], wet[k + W], wet[k + W + 1]]; if (Math.min(rim(X(i), Z(j)), rim(X(i + 1), Z(j + 1))) === 1 && Math.min(...d) < NEAR && Math.max(...d) > -1.5) split[j * NX + i] = 1; }
   const parted = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ && split[j * NX + i] === 1;
   const coarse = (list, u, v) => { const i = clamp(Math.floor(u), 0, NX - 1), j = clamp(Math.floor(v), 0, NZ - 1), k = j * W + i; return between(list[k], list[k + W], list[k + W + 1], list[k + 1], clamp(u - i), clamp(v - j)); };
   // A finer corner. On an edge towards a whole square it lies on that square's edge, so that no gap opens.

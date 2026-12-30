@@ -9,7 +9,7 @@ import { ripple } from './ripple.js';
 import { outside, FOG, haze, solid } from './outside.js';
 
 // 可以改：每一片水：[往旁邊, 寬, 往外, 有多破（0 到 1）]。LUMPS 是白色水花有幾團，PUFFS 是水霧有幾團（最吃力，弱的電腦不畫）。
-const SHEETS = [[0, 1.75, 0, 0.30], [-0.12, 1.25, 0.16, 0.50], [0.92, 0.62, -0.06, 0.58]], LUMPS = 26, PUFFS = 8;
+const SHEETS = [[0, 1.75, 0, 0.30], [-0.12, 1.25, 0.16, 0.50]], LUMPS = 26, PUFFS = 8;
 const G = 9.81, OUT = 1.15, BACK = 0.55;                                   // how fast it leaves the edge, metres a second; how far back it starts, seconds
 
 export function createFall({ scene }) {
@@ -17,7 +17,7 @@ export function createFall({ scene }) {
   for (const [k, [aside, wide, ahead, torn]] of SHEETS.entries()) {
     const first = pos.length / 3; for (let j = 0; j <= DO; j++) for (let i = 0; i <= AC; i++) {
       const u = i / AC * 2 - 1, t = -BACK + (end + BACK) * j / DO, f = Math.max(0, t), w = wide * (0.92 + 0.28 * f / end) / 2;
-      pos.push(x0 + aside + u * w + 0.05 * Math.sin(u * 7 + k), GROUND_Y + high + 0.015 - G * f * f / 2 - 0.05 * u * u, z0 + OUT * t + ahead * Math.min(1, f * 3) - 0.22 * u * u * f / end); fall.push(u * wide / 2 + k * 3.7, t, 1 - Math.abs(u), torn + 0.16 * f / end + 1.5 * Math.max(0, -t / BACK - 0.12)); }
+      pos.push(x0 + aside + u * w + 0.05 * Math.sin(u * 7 + k), GROUND_Y + high + 0.015 - G * f * f / 2 - 0.05 * u * u, z0 + OUT * t + ahead * Math.min(1, f * 3) - 0.22 * u * u * f / end); fall.push(u * wide / 2 + k * 3.7, t, (1 - Math.abs(u)) * 1.6, torn + 0.16 * f / end + 1.5 * Math.max(0, -t / BACK - 0.12)); }
     for (let j = 0; j < DO; j++) for (let i = 0; i < AC; i++) { const a = first + j * (AC + 1) + i, b = a + AC + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fall', new THREE.Float32BufferAttribute(fall, 4)); g.setIndex(idx);

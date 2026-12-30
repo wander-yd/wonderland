@@ -1,7 +1,7 @@
 // 你的身體：照輸入移動，撞牆會停，走樓梯會升高。
 // Walking: input direction in, position out. No drawing here either.
 import { outdoors, FLOOR_Y } from './layout.js';
-import { landY } from './land.js';
+import { landY, shape } from './land.js';
 import { createMoves, SPEED, JUMP } from './moves.js';
 import { clamp, turn } from './maths.js';
 
@@ -71,7 +71,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
       if (moves.lies(p.x, p.z, p.y, p.facing + by)) p.facing += by;
       const go = push * (back ? -0.7 : Math.max(0, Math.cos(d))); dx = Math.sin(p.facing) * go; dz = Math.cos(p.facing) * go;
     }
-    const top = crawl ? SPEED.prone : slow ? run ? SPEED.crouchRun : SPEED.crouch : stairs ? Math.min(pace, run ? SPEED.stairsRun : SPEED.stairs) : pace, ease = 1 - Math.exp(-dt * (moves.air ? 2.5 : 12));      // in the air you keep most of your speed
+    const top = crawl ? SPEED.prone : slow ? run ? SPEED.crouchRun : SPEED.crouch : stairs ? Math.min(pace, run ? SPEED.stairsRun : SPEED.stairs) : pace, ease = 1 - Math.exp(-dt * (moves.air ? 2.5 : shape.slip?.(p.x, p.z, p.y) ? 1.1 : 12));      // in the air you keep most of your speed, and on ice you slide
     p.wx = dx * top; p.wz = dz * top;                             // where you want to go: the feet need to know before the body gets there
     p.vx += (p.wx - p.vx) * ease;
     p.vz += (p.wz - p.vz) * ease;
