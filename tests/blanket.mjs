@@ -28,7 +28,7 @@ for (const at of ['room', 'daisy', 'meta', 'bedroom']) for (const { id } of (awa
     const go = steps => { for (let i = 0; i < steps; i++) { her.update(DT); rest.share = her.share; rest.up = her.up; if (!her.seat) rest.seat = null; covers.update(DT, player, list); } };
     her.place(s.at[0] + Math.sin(s.facing), y, s.at[1] + Math.cos(s.facing), s.facing); rest.seat = s; her.sit({ ...s, x: s.at[0], z: s.at[1], y }); go(330);
     const bed = covers.beds.at(-1), mesh = scene.getObjectByName('blanket'); assert(mesh, `${where}: no blanket`); assert.equal(bed.state, 'covering', `${where}: not covered yet`); assert.equal(bed.open, 1, `${where}: not pulled up`); assert(mesh.geometry.attributes.position.array.every(Number.isFinite), `${where}: a point of the cloth is nowhere`);
-    covered(where, bed, y, mesh, her.motion.rig.group, new Set(her.springs.all.map(q => q.bone)));
+    covered(where, bed, y, mesh, her.motion.rig.group, new Set(her.springs.all.filter(q => q.c.hair).map(q => q.bone)));
     const head = bed.foot - bed.along(...['x', 'z'].map(k => her.bones.head.getWorldPosition(v)[k])); if (head < bed.rim + 0.02) faults.push(`${where}: the blanket is over the face`);
     her.stand(); go(300); assert.equal(scene.children.length, 0, `${where}: the cloth stays behind`); for (const { mat, corners: [a, b] } of shapes.covers) { const { array } = main.children.find(m => m.name === mat).geometry.index; for (let i = a; i < b; i++) assert.equal(array[i], shapes.groups[mat].idx[i], `${where}: the old blanket is not back`); }
     assert(her.springs.all.every(q => q.bone.scale.x === 1), `${where}: hair stays put away`);

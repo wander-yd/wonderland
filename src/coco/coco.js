@@ -46,7 +46,7 @@ export async function createCoco(ground = () => 0, calm = 1, { shape = null } = 
   const front = (p, i) => { p.applyMatrix4(her.inv).add(at.chest); p.z = Math.max(p.z, (at['tie' + (i + 1)] ?? tips['tie' + i]).z); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld); };
   // An arm that swings or reaches forward pushes the bag outwards.
   const palm = at.chest.clone(), ahead = () => her.seat ? 0 : glide(clamp((palm.setFromMatrixPosition(bones.handR.matrixWorld).applyMatrix4(her.inv).z / K - 0.04) / 0.16, 0, 1));
-  // The bag hangs from the shoulder. On a seat it lies beside her, on the ground it stands.
+  // The bag hangs from the shoulder. On a seat it lies beside them, on the ground it stands.
   const beside = p => {
     p.applyMatrix4(her.inv).add(at.chest); p.x = Math.min(p.x, -(0.335 + Math.max(0.085 * (her.seat ? her.share : 0), 0.12 * ahead())) * K); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld);
     const { seat, share } = her, k = Math.max(ground(p.x, p.z, her.body.y), seat && share > 0.3 ? seat.y + seat.h * glide(clamp((share - 0.3) / 0.6, 0, 1)) : -9) + 0.012; p.y = Math.max(p.y, k);
@@ -58,7 +58,7 @@ export async function createCoco(ground = () => 0, calm = 1, { shape = null } = 
       ...['L', 'R'].map(s => ({ names: chain('wisp' + s, 3), part: 'wisp', hair: true, along: 0.65, stiff: 2.6, drag: 0.14, fall: 0.8, sway: 0.28 * calm, limit: 0.7, keep: off('wisp' + s, 3) })) ]),
     { names: ['sprout'], part: 'sprout', along: 0.3, stiff: 11, drag: 0.09, fall: 0, sway: 0.9 * calm, limit: 0.5 },
     { names: chain('tie', 2), part: 'tie', along: 0.6, stiff: 4, drag: 0.2, fall: 0.8, sway: 0.1 * calm, limit: 0.35, keep: front },
-    { names: ['bag'], part: 'bag', along: 0.6, stiff: 0.5, drag: 0.10, fall: 5, sway: 0, limit: 0.9, keep: beside },
+    { names: ['bag'], part: 'bag', along: 0.6, stiff: 0.5, drag: 0.10, fall: 5, sway: 0, limit: 0.9, keep: beside, away: true },
     { names: chain('trail', 3), part: 'creeper', along: 0.7, stiff: 1.2, drag: 0.2, fall: 4, sway: 0.1 * calm, limit: 1 },
   ]);
   springs.guard = motion.guard;
