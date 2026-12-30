@@ -14,7 +14,7 @@ const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), scene = new THREE.Sc
 const places = Object.fromEntries(PEOPLE.filter(p => p.place).map(p => [p.id, createPlace(world, p.place, p.id)])), { wander: wandersPlace, daisy: daisysPlace } = places, homes = Object.fromEntries(await Promise.all(PEOPLE.map(async p => [p.id, await p.home({ ...common, player, place: places[p.id] })])));
 homes.lotus.settle(looks[0]); homes.metachan.settle(looks[2]); homes.wander.away(false); homes.daisy.away(false);
 const cast = { who: 'wander', get now() { return { here: homes[this.who], eye: 1.5 }; } }, habits = createHabits(), far = new THREE.PerspectiveCamera(20, 1, 0.1, 5); far.position.set(300, 50, 300); far.lookAt(400, 90, 400);
-const life = createLife({ world, player, rest, cast, people: PEOPLE.map(p => ({ id: p.id, zh: p.zh, home: () => homes[p.id], place: places[p.id] })), habits, lens: far, random, screen: () => tv && on !== 'off' ? { mode: on, at: tv.at } : null });
+const life = createLife({ world, player, rest, cast, people: PEOPLE.map(p => ({ id: p.id, zh: p.zh, home: () => homes[p.id], place: places[p.id] })), habits, lens: far, random, whim: Math.random, screen: () => tv && on !== 'off' ? { mode: on, at: tv.at } : null });
 const by = id => life.all.find(r => r.id === id), others = () => life.all.filter(r => r.id !== cast.who); wandersPlace.free(); homes.wander.away(true);
 let go = { x: 0, z: 0 }, time = 0; const inSolid = b => world.solids.some(s => b.x + 0.2 > s.x0 && b.x - 0.2 < s.x1 && b.z + 0.2 > s.z0 && b.z - 0.2 < s.z1 && s.y1 > b.y + 0.36 && s.y0 < b.y + 1.6);
 function tick(dt = 1 / 30, draw = false) {
