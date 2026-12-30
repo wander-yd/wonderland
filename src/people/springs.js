@@ -79,6 +79,8 @@ export function createSprings(fig, chains) {
   }
   // guard: what keeps long hair out of arms and laps (guard.js), or null.
   return { update, reset() { fresh = true; }, all, set guard(g) { guard = g; },
+    // What lies under a blanket is put away, because it swings wherever it likes: under(point) says whether the place where a bone begins does. null brings all of it back.
+    tuck(under) { for (const b of all) { const k = under?.(v.setFromMatrixPosition(b.bone.matrixWorld)) ? 0.001 : 1; if (b.bone.scale.x !== k) { b.bone.scale.setScalar(k); b.bone.updateMatrix(); } } },
     // Which chains still move: a test on the chain, or null for all. The others go back to how they were modeled.
     only(test) { live = test ? all.filter(b => test(b.c)) : all; for (const b of all) if (!live.includes(b)) b.bone.quaternion.identity(); link(live); fresh = true; } };
 }

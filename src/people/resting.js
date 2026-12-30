@@ -54,7 +54,7 @@ export function rest(under, seat, { at, back, skull, top, seatThick, backThick, 
   }
   const about = lie ? 0.7 : 0.02, tilts = [], poses = new Map(), of = (lean, tilt) => { const k = lean * 100 + tilt; if (!poses.has(k)) poses.set(k, pose(lean, tilt)); return poses.get(k); }; for (let t = -80; t <= 24; t += 8) tilts.push(t);
   const own = lie ? 0 : seat.lean, leans = lie ? [0] : (flat ? [-4, 0, 4, 8, 12, 14] : [-16, -12, -8, -4, 0, 4, 8, 12, 16]).map(d => own + d).filter(l => l > 10 && l < 90); let best = null, least = Infinity;
-  for (let s = far.up / size; s <= far.down / size + 1e-6; s += 0.03) for (const lean of leans) {
+  for (let s = far.up / size; s <= far.down / size + 1e-6; s += 0.015) for (const lean of leans) {
     const { trunk } = of(lean, 0), hips = about + s; let y, cost = Math.abs(s) * size * (lie || flat ? 0.8 : 1.4) + Math.abs(lean - own) / (flat ? 150 : 35);
     if (lie || flat) { y = -9; for (const [u, h] of trunk) y = Math.max(y, height(hips + u) - SINK - h); let loose = 0; for (const [u, h] of trunk) loose += Math.max(0, y + h - height(hips + u) - 0.03) / trunk.length; cost += 6 * loose; }      // on top of the highest it lies on, and with as much of the back as can be
     else {
@@ -66,7 +66,7 @@ export function rest(under, seat, { at, back, skull, top, seatThick, backThick, 
     const attempt = tilt => {
       if (n + h + tilt < NECK[0] || n + h + tilt > NECK[1] && tilt > 0) return;
       const { head } = of(lean, tilt), gaps = head.map(([u, h]) => away(hips + u, y + h)), gap = Math.min(gaps[0], gaps[1], gaps[2]), now = cost + Math.abs(tilt) / (lie || flat ? 140 : 70) + (gap < -HEAD ? 12 * (-HEAD - gap) : (lie || flat ? 7 : 4) * Math.min(lie || flat ? 0.3 : 0.12, gap + HEAD)) + 12 * Math.max(0, -gaps[3] - 0.01);
-      const u = hips + head[1][0], pillow = cushion ? clamp(1 - Math.max(cushion[0] - u, u - cushion[1] + 0.03) * size / 0.1, 0, 1) : lie ? clamp((height(u) - height(hips + deep)) / 0.05, 0, 1) : 1, all = now + (cushion ? 0.6 : 0.35) * (1 - pillow);
+      const u = hips + head[1][0], pillow = cushion ? clamp(1 - Math.max(cushion[0] - u, u - cushion[1] + 0.03) * size / 0.1, 0, 1) : lie ? clamp((height(u) - height(hips + deep)) / 0.05, 0, 1) : 1, all = now + (cushion ? 0.9 : 0.35) * (1 - pillow);
       if (all < well) { well = all; first = tilt; } if (all < least) { least = all; best = { along: s, up: y - low, lean: lean - own, tilt, gap, pillow }; }
     };
     for (const tilt of tilts) attempt(tilt); if (first !== null && well < least + 0.12) { const t = first; for (const d of [-6, -4, -2, 2, 4, 6]) attempt(t + d); }      // roughly, then finely where it is good

@@ -297,8 +297,8 @@ export function furnitureShapes(s, f) {
     crates: () => { const n = Math.round(h / 0.5), m = Math.max(1, Math.round(Math.max(w, d) / 0.6)); for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { if (j === n - 1 && i === m - 1) continue; const a = i / m, b = (i + 1) / m - 0.03; w > d ? s.box(x + w * a, y + j * 0.5, z, x + w * b, y + j * 0.5 + 0.46, Z, 'oak', [0xa57c50, 0x8f6a45, 0xb48a5c][(i + j) % 3]) : s.box(x, y + j * 0.5, z + d * a, X, y + j * 0.5 + 0.46, z + d * b, 'oak', [0xa57c50, 0x8f6a45, 0xb48a5c][(i + j) % 3]); } },
     bed: () => {
       s.box(x, y + 0.08, z, X, y + 0.3, Z, 'timber', C.rail); s.box(x - 0.03, y, z - 0.02, X + 0.03, y + 1.05, z + 0.07, 'timber', C.beam);
-      s.puff(x + 0.02, y + 0.24, z + 0.07, X - 0.02, y + 0.54, Z - 0.02, 'linen', C.white, 9, 14); s.puff(x - 0.03, y + 0.3, z + 0.62, X + 0.03, y + 0.62, Z + 0.02, 'wool', C.cream, 8, 16);
-      s.puff(x - 0.04, y + 0.31, Z - 0.75, X + 0.04, y + 0.65, Z - 0.1, w > 1.6 ? 'plaid' : 'wool', w > 1.6 ? 0xffffff : 0xc9b79c, 9, 14);
+      s.puff(x + 0.02, y + 0.24, z + 0.07, X - 0.02, y + 0.54, Z - 0.02, 'linen', C.white, 9, 14); s.cover(y + 0.54, () => { s.puff(x - 0.03, y + 0.3, z + 0.62, X + 0.03, y + 0.62, Z + 0.02, 'wool', C.cream, 8, 16);
+      s.puff(x - 0.04, y + 0.31, Z - 0.75, X + 0.04, y + 0.65, Z - 0.1, w > 1.6 ? 'plaid' : 'wool', w > 1.6 ? 0xffffff : 0xc9b79c, 9, 14); });
       const n = w > 1.6 ? 2 : 1; for (let i = 0; i < n; i++) { const c = x + w * (i + 0.5) / n; s.puff(c - 0.34, y + 0.5, z + 0.1, c + 0.34, y + 0.72, z + 0.5, 'linen', C.white, 3.6, 10); }
     },
     wardrobe: () => { s.box(x, y, z, X, y + h, Z, 'timber', C.rail); const n = f.face === 'n'; for (let i = 0; i < 2; i++) { const a = (n ? x : z) + 0.05 + ((n ? w : d) - 0.1) * i / 2, b = a + ((n ? w : d) - 0.1) / 2 - 0.03; n ? s.box(a, y + 0.1, z - 0.015, b, y + h - 0.08, z, 'timber', C.oak, no) : s.box(X, y + 0.1, a, X + 0.015, y + h - 0.08, b, 'timber', C.oak, no); const k = i ? a + 0.04 : b - 0.06; n ? s.box(k, y + 0.95, z - 0.035, k + 0.02, y + 1.1, z - 0.015, 'plain', C.brass, no) : s.box(X + 0.015, y + 0.95, k, X + 0.035, y + 1.1, k + 0.02, 'plain', C.brass, no); } },

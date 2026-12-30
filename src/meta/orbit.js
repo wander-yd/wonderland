@@ -25,7 +25,7 @@ export function build(s) {
   for (const [a, b] of [[Z0 + 0.06, ZC - HW - 0.07], [ZC + HW + 0.07, Z1 - 0.06]]) for (const [u, v] of [[0.12, 0.95], [1.05, 1.95]]) box(1.4, u, a, 1.415, v, b, 'timber', 0x3a5b96, no);
   box(1.36, H + 0.02, Z0 + 0.02, 1.47, H + 0.1, Z1 - 0.02, 'timber', 0xc39a4c, no);
   for (const x of [0.13]) { lining(s, 'n', x, 1.28, 0, null, 'timber', oak); lining(s, 's', x, 1.28, 0, null, 'timber', oak); }
-  daybed(k, 0x6e4b30, 0xf6efe0, 0x2d4674, [[6.02, 0xfaf5e8, 0.3, 0.42], [6.14, 0xc79a4e, 0.2, 0.74]]);
+  daybed(s, k, 0x6e4b30, 0xf6efe0, 0x2d4674, [[6.02, 0xfaf5e8, 0.3, 0.42], [6.14, 0xc79a4e, 0.2, 0.74]]);
   // gathered curtains
   for (const [z, w] of [[ZC - HW, 0.34], [ZC + HW - 0.34, 0.34]]) for (let i = 0; i < 6; i++) { const c = z + w * (i + 0.5) / 6; puff(1.2 + (i % 2) * 0.025, -0.12, c - 0.042, 1.28 + (i % 2) * 0.025, H + 0.16, c + 0.042, 'wool', 0xe9dcc0, 5, 8); }
   round(s, 3.0, ZC, 0.95, 'wool', 0x33507f, 0.025); round(s, 3.0, ZC, 0.86, 'wool', 0xcba65a, 0.028); round(s, 3.0, ZC, 0.835, 'wool', 0x33507f, 0.031);

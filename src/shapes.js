@@ -14,6 +14,7 @@ export class Shapes {
   marks = [];                     // which vertices belong to which lamp: { s, mat, from, to }
   parts = [];                     // which vertices one simple shape is made of, for what you bump into (src/bumps.js): lists of { mat, from, to }, with the line of src/layout.js when it is not there every day
   moves = [];                     // what moves by itself: { id, hinge, parts: [{ mat, idx }] }. Its corners stay in the lists above and are lit with the rest; its triangles are drawn apart (src/moving.js)
+  covers = [];                    // the blankets of beds, which somebody can get under (src/covers.js): { mat, from, to, corners: [first, last], box, bed }. bed: how high the mattress is
   seed = 7;
   rnd() { return (this.seed = (this.seed * 1664525 + 1013904223) >>> 0) / 4294967296; }
 
@@ -25,6 +26,16 @@ export class Shapes {
   moving(id, hinge, fn) {
     const was = new Map(Object.entries(this.groups).map(([n, g]) => [n, g.idx.length])), first = this.parts.length; fn(); this.parts.length = first;      // nothing to bump into
     const parts = Object.entries(this.groups).map(([mat, g]) => ({ mat, idx: g.idx.splice(was.get(mat) ?? 0) })).filter(p => p.idx.length); this.moves.push({ id, hinge, parts });
+  }
+
+  // All the cushions fn draws are the blanket of one bed: they lie there with the rest of the room, and give way to a cloth when somebody gets in. bed: how high the mattress is.
+  cover(bed, fn) {
+    const was = this.parts.length, first = Object.fromEntries(Object.entries(this.groups).map(([m, g]) => [m, g.idx.length])); fn();
+    for (const [{ mat, from, to }] of this.parts.slice(was)) {
+      const { idx, pos } = this.groups[mat]; let a = first[mat] ?? 0; while (idx[a] < from) a += 3; let b = a; while (b < idx.length && idx[b] < to) b += 3;
+      const box = [[], []]; for (let i = 0; i < 3; i++) { let lo = Infinity, hi = -Infinity; for (let k = from; k < to; k++) { lo = Math.min(lo, pos[k * 3 + i]); hi = Math.max(hi, pos[k * 3 + i]); } box[0].push(lo); box[1].push(hi); }
+      this.covers.push({ mat, from, to, corners: [a, b], box, bed });
+    }
   }
 
   // Four corners, counter-clockwise from outside. o.uv gives the corners their

@@ -31,11 +31,11 @@ export function cross(s, x0, x1, hw, edge, mat, col, inner) {
     s.occluders.push({ lo: [x0, F + Math.max(ya, yb), a], hi: [x1, F + top0, b], col: tint });
   }
 }
-export function daybed(k, base, sheet, cover, pillows) {
+export function daybed(s, k, base, sheet, cover, pillows) {
   const { box, puff } = k;
   box(0.13, 0, 5.6, 1.2, 0.3, 8.1, 'timber', base); 
   puff(0.15, 0.27, 5.63, 1.21, 0.5, 8.07, 'linen', sheet, 9, 16);
-  puff(0.13, 0.32, 6.5, 1.24, 0.545, 8.1, 'wool', cover, 9, 18);
+  s.cover(F + 0.5, () => puff(0.13, 0.32, 6.5, 1.24, 0.545, 8.1, 'wool', cover, 9, 18));
   pillows.forEach(([z, c, w = 0.28, x = 0.45], i) => puff(x - 0.2, 0.46, z - w, x + 0.32, 0.7 - i * 0.02, z + w * 0.7, i % 2 ? 'wool' : 'linen', c, 3.6, 12));
 }
 export function pouf(k, x, z, r, h, c, s) { s.lathe(x, z, [[r * 0.93, F + 0.013], [r, F + 0.06], [r, F + h - 0.07], [r * 0.95, F + h - 0.025], [r * 0.8, F + h], [0.001, F + h + 0.008]], 'wool', c, 40); }

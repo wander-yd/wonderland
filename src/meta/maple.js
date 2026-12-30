@@ -14,7 +14,7 @@ export function build(s) {
   const k = shapeKit(s), { box, puff, legs } = k, wh = 0xf6efe0, mp = 0xc98d56;
   quad(s, [[0.12, F + 0.012, Z0], [5.03, F + 0.012, Z0], [5.03, F + 0.012, Z1], [0.12, F + 0.012, Z1]], [0, 1, 0], 'floor', 0xc99664, { cell: 0.2 });
   for (const d of ['n', 's']) { lining(s, d, 0.13, 5.03, 0, null, 'plaster', 0xf3ecd9); const z = d === 'n' ? Z0 : Z1, e = d === 'n' ? 1 : -1; for (let y = 0; y < 0.98; y += 0.16) box(1.25, y, Math.min(z, z + e * 0.025), 5.03, y + 0.148, Math.max(z, z + e * 0.025), 'timber', 0xb9c4a2, no); box(1.25, 0.96, Math.min(z, z + e * 0.09), 5.03, 0.99, Math.max(z, z + e * 0.09), 'oak', mp, no); }
-  daybed(k, mp, 0xfaf6ea, 0x93a57c, [[6.02, 0xffffff, 0.3, 0.42], [6.12, 0xd08a45, 0.2, 0.74]]);
+  daybed(s, k, mp, 0xfaf6ea, 0x93a57c, [[6.02, 0xffffff, 0.3, 0.42], [6.12, 0xd08a45, 0.2, 0.74]]);
   // sheer curtains at the window
   for (const [z, n] of [[5.68, 6], [7.62, 6]]) for (let i = 0; i < n; i++) { const c = z + i * 0.068; puff(0.15 + (i % 2) * 0.02, 0.55, c, 0.2 + (i % 2) * 0.02, 2.22, c + 0.062, 'linen', 0xfffaf0, 5, 8); } box(0.16, 2.22, 5.62, 0.18, 2.24, 8.08, 'plain', 0xc79a4e, no);
   // lawn-green rug on the open floor, tea table, two seats without backs
