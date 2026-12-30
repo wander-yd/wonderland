@@ -2,6 +2,8 @@
 // Gestures: what arms, chest and head do on top of standing, walking and sitting (src/people/motion.js, which calls apply() last).
 // Every hand is told where to go, measured on the figure itself, so one gesture fits everyone.
 //
+// Whoever has the gesture in their own moves.js does it from there while standing: with the whole body, as it was recorded from real people. What is written here is for everybody else, for seats, and for the time a hand is held.
+//
 //   const acts = actsOf(motion); acts.play('wave'); acts.play('hug', { with: () => ({ ... }) }); acts.stop();
 //
 // To add one: a line in ACTS. pose(t, o) gives, t seconds after it began, what of the body it needs; the rest goes on as it was:
@@ -18,6 +20,7 @@ import * as THREE from 'three';
 import { clamp, D, smooth } from '../maths.js';
 import { fingersOf } from '../live/fingers.js';
 import { createGrip } from './grip.js';
+import { createGesture } from '../people/moves.js';
 const SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const bump = (t, a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d)), osc = (t, hz, at = 0) => Math.sin((t * hz + at) * Math.PI * 2), mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const OUT = [0.6, -0.8, -0.25], DOWN = [0.35, -0.9, 0.1];
@@ -65,6 +68,9 @@ export const ACTS = {
   pat: { long: 3.4, ease: 6, pose: (t, o) => ({ R: { on: 'world', to: o.with().at, side: 0.045 * osc(t, 0.9), up: 0.015 * Math.abs(osc(t, 0.9)), elbow: OUT, twist: 45, wrist: [8, 0, 0] }, head: [8, 0, 4], chest: [3, 0, 0] }) },
 };
 
+// 可以改：真人動作左右對調的機會，0 是從不，1 是每次。說話時每一段中間停幾秒，最短和最長。
+const FLIP = { wave: 0.2, talk: 0.5, stretch: 0.5, think: 0.4 }, PAUSE = [0.3, 1.1];
+
 const known = new WeakMap();
 // The gestures of this figure. Null for something without arms (a model that is not a person).
 // Where the fork between thumb and index finger goes on a thing held in two hands: x outwards, on Wander's size.
@@ -88,12 +94,21 @@ function createActs(motion) {
     out.multiplyScalar(size); if (p.on === 'chest') { const [up, ahead] = offClothes({ manner, state }); const k = (state.k ?? 0) * size; out.y += up + (p.sat?.[0] ?? 0) * k; out.z += ahead + (p.sat?.[1] ?? 0) * k; return out; }
     bones.neck.updateMatrix(); bones.head.updateMatrix(); return out.applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix);
   }
-  let leaving = []; const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
+  let leaving = [], pause = 0; const upright = () => !((state.k ?? 0) > 0 || state.prone || state.flying || state.fly > 0.05 || state.crouch > 0.02), standing = () => upright() && !state.moving;
+  // The recorded one, if this body has it and can do it now: on its feet, with its hands free, and with arms that its clothes let up in a stretch.
+  function recorded(name, turn) {
+    const clip = motion.moves?.[name], l = acts.link; if (!clip || !upright() || name === 'stretch' && (manner.raise ?? 1) < 1) return null; if (!l) return createGesture(motion, clip, { flip: turn ?? Math.random() < FLIP[name], still: standing });
+    const free = l.L && l.R || clip.hands === 'both' ? null : l.L ? 'R' : 'L'; return free && createGesture(motion, clip, { flip: free !== clip.hands, still: standing });
+  }
+  const suits = p => upright() && (!acts.link || p.hands !== 'both' && !acts.link[p.hands]);
+  const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
   const acts = {
     get name() { return now?.name ?? null; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
     // Whether anything is going on, also while the arms are still on their way back.
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
-    play(name, o = {}) { letGo(); now = ACTS[name] ? { name, act: ACTS[name], t: 0, o, long: o.long ?? ACTS[name].long } : null; return !!now; },
+    // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can.
+    play(name, o = {}) { letGo(); const act = ACTS[name], move = act ? recorded(name, o.flip) : null; own = move; now = act ? { name, act, move, t: 0, o, long: o.long ?? (move && act.long < Infinity ? move.seconds : act.long) } : null; return !!now; },
+    get long() { return now?.long ?? 0; },
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
@@ -101,18 +116,20 @@ function createActs(motion) {
     link: null,
     // Who has this hand now: 'link', what it holds on to; 'motion', one made by hand; 'gesture'; or null, nobody. One at a time, in this order, so that two things never pull at one hand.
     // Whatever comes later asks this first (src/live/live.js, src/people/guard.js); only a pose set by hand (src/pose/studio.js) has them both.
-    owner: s => acts.link?.[s] ? 'link' : own && !own.done && [undefined, 'both', s].includes(own.hands) ? 'motion' : used[s] ? 'gesture' : null,
+    owner: s => acts.link?.[s] ? 'link' : own && !own.done && [undefined, 'both', s].includes(own.hands) ? now?.move ? 'gesture' : 'motion' : used[s] ? 'gesture' : null,
     // Puts what they hold back into the hands, after something else has moved these (src/people/guard.js).
     follow() { if (prop) hold(holds); own?.follow?.(); },
     // The fingers, last of all.
     fingers(dt) { close(asked ?? {}, dt); asked = null; },
     // Everything back at once.
-    drop() { now = own = null; leaving = []; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },
+    drop() { now = own = null; pause = 0; leaving = []; for (const [s] of SIDES) hand[s].w = 0; chest.fill(0); head.fill(0); },
     // tied: only what the hands hold on to, in a jump.
     apply(rig, dt, tied = false) {
-      for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) own = null; }      // first, so that a hand that is held stays where it is held
+      if (now?.move && !suits(now.move)) { letGo(); now.move = null; }      // they sat down, or somebody took the hand: on with the other kind
+      if (now?.move && !own && (pause -= dt) < 0) own = now.move = recorded(now.name, now.o.flip);
+      for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) { own = null; pause = PAUSE[0] + (PAUSE[1] - PAUSE[0]) * Math.random(); } }      // first, so that a hand that is held stays where it is held
       if (!tied && now && (now.t += dt) > now.long) now = null;
-      const own0 = now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
+      const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
       for (let i = 0; i < 3; i++) { chest[i] += ((p.chest ?? ZERO)[i] - chest[i]) * k; head[i] += ((p.head ?? ZERO)[i] - head[i]) * k; }
       const turnBy = (b, [x, y, z], share) => { b.rotation.x += x * share * D; b.rotation.y += y * share * D; b.rotation.z += z * share * D; };
       turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65);

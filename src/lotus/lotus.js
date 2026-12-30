@@ -11,6 +11,7 @@ import { createLongSkirt } from './longskirt.js';
 import { createWings } from './wings.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import measured from './measures.js';
+import recorded from './moves.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { D, clamp, glide } from '../maths.js';
@@ -34,7 +35,7 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   group.traverse(o => { const k = o.userData.look?.sink; if (!k) return; const first = o.material.onBeforeCompile; o.material.onBeforeCompile = s => { first(s); s.vertexShader = s.vertexShader.replace(/}\s*$/, `gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.toFixed(3)} / length(mvPosition.xyz)), 1.0);\n}`); }; });
   // On something low she kneels when you are her, as she does at home.
   const lap = (seat, body, share) => { if (seat.pose !== 'sit' || seat.along || seat.h >= 0.35) return seat; const low = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += seat.h * glide(share); return low; };
-  const her = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, long: 1.15, lap, step: s => s.pose === 'kneel' ? -0.17 : s.step ?? 0.36 }), T = data.trunk, step = T.y[0] - T.y[1];
+  const her = createBody(fig, { hand: measured.hand, moves: recorded, motion, knees, closet, calm, long: 1.15, lap, step: s => s.pose === 'kneel' ? -0.17 : s.step ?? 0.36 }), T = data.trunk, step = T.y[0] - T.y[1];
 
   // Hair stays outside her jacket. The jacket is the one in the drawing's measures, carried by the chest.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };
