@@ -24,6 +24,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   // Every small sound comes, and Lumo purrs asleep.
   await p.evaluate(async () => { const { RECORDED } = await import('./src/hearing/recorded.js'), { SMALL } = await import('./src/small-sounds.js'); for (const n of new Set([...Object.keys(RECORDED), ...Object.keys(SMALL)])) wonderland.sound.at(n, [wonderland.player.x, 1, wonderland.player.z]); }); await wait(1500); assert(Object.keys((await state()).small).length > 12);
   await p.evaluate(() => { const { me } = wonderland.crew.by('lumo').home.mind; wonderland.sound.purr([me.x, me.y, me.z], 0.6); wonderland.player.x = me.x + 0.7; wonderland.player.z = me.z; wonderland.sound.update(1, { ...wonderland.player, x: me.x + 0.7, z: me.z, eye: 1.5, yaw: 0, walked: 0, speed: 0 }); }); await wait(1200); assert((await state()).purr > 0.05, 'no purring');
+  // The chosen song looks chosen.
+  await p.evaluate(() => { wonderland.menu.show('sound'); wonderland.menu.open(true); }); assert(await p.evaluate(() => { const at = q => getComputedStyle(document.querySelector(`#menu .many>[aria-pressed=${q}]`)).backgroundColor; return at(true) !== at(false); }), 'the chosen button has no colour of its own');
   if (out) { await p.evaluate(() => { wonderland.menu.open(true); wonderland.menu.show('sound'); }); await run(30); await p.evaluate(() => wonderland.draw()); await wait(500); await p.screenshot({ path: path.join(out, 'menu-sound.png') }); }
   assert.deepEqual(bad, []); console.log('sound: heard in the real house'); await b.close(); s.close();
 })().catch(e => { console.error(e); process.exit(1); });

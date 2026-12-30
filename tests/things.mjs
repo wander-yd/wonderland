@@ -24,6 +24,7 @@ for (const [i, { moves }] of sets.entries()) for (const { id, parts } of moves) 
 for (const q of taps.list) { go(q.hand); assert.deepEqual(does('basin:' + q.id, '開水'), ['tap']); pass(0.5); assert(q.on && q.jet.visible && q.film.visible); assert(q.mouth[1] - q.jet.scale.y < q.drain[1] + 0.03, `${q.id}: the water stops in the air`); does('basin:' + q.id, '關水'); pass(0.5); assert(!q.on && !q.jet.visible); }
 { const [q] = taps.list; go(q.hand); does('basin:' + q.id, '開水'); go([15, 0, 8]); pass(45); assert(!q.on, 'a tap that everybody left goes on running'); }
 // The toilets: lid up, sit, flush, lid down.
+for (const forget of [false, true]) { if (forget) toilets.forget(); for (const q of toilets.list) assert(q.mesh.material.uniforms.light.value, 'the loading screen draws the water once before anybody lifts the lid'); }
 for (const q of toilets.list) {
   go(q.bowl); assert(q.seat.shut, 'one sits on the lid'); does('toilet:' + q.id, '掀起馬桶蓋'); pass(1); assert(!q.seat.shut && q.mesh.visible); assert.equal(offers('toilet:' + q.id).length, 0, 'sitting comes next'); rest.seat = q.seat; pass(0.2); rest.seat = null;
   assert.deepEqual(does('toilet:' + q.id, '沖水'), ['flush']); pass(1); assert(q.mesh.material.uniforms.whirl.value > 0.8); const high = q.mesh.position.y; pass(1.8); assert(q.mesh.position.y < high - 0.02, 'the water stays'); pass(5); assert(Math.abs(q.mesh.position.y - high) < 1e-3); does('toilet:' + q.id, '蓋上馬桶蓋'); pass(1.2); assert(log.includes('lid') && q.seat.shut);
