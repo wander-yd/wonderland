@@ -3,9 +3,10 @@
 import { t } from './words.js';
 import { BRIGHT } from './bright.js';
 import { SONGS } from './hearing/music.js';
+import { SNOWS } from './hearing/steps.js';
 
 export function addSettings({ menu, quality, sound, size, bright }) {
-  const NOTE = { auto: '跟著速度自動調整。走動時不夠順就柔一點，站定後變回最清楚。', save: '每秒 30 格，省電、少發熱。', even: '每秒最多 60 格，清楚和順暢各半。', high: '最清楚，也最耗電。', custom: '逐項調，馬上看到分別。' };
+  const NOTE = { auto: '跟著速度自動調整。走動時不夠順就柔一點，站定後變回最清楚。', save: '畫面簡單一點，比較順，也省電。', even: '每秒最多 60 格，清楚和順暢各半。', high: '最清楚，也最耗電。', custom: '逐項調，馬上看到分別。' };
   const mine = () => quality.mode === 'custom', now = k => () => quality.now[k], set = k => v => quality.set(k, v), add = item => menu.add({ tab: 'picture', ...item });
   add({ kind: 'slider', zh: '亮度', range: () => [BRIGHT.min, BRIGHT.max, BRIGHT.step], get: () => bright.now, set: bright.set, show: () => bright.now + '%' });
   add({ kind: 'button', zh: '亮度回到 100%', when: () => bright.now !== BRIGHT.plain, run: () => { bright.set(BRIGHT.plain); menu.refresh(); } });
@@ -22,6 +23,8 @@ export function addSettings({ menu, quality, sound, size, bright }) {
 
   menu.add({ tab: 'sound', kind: 'switch', zh: '開啟聲音', get: () => sound.set.on, set: v => sound.change('on', v) });
   for (const [k, zh] of [['fire', '柴火'], ['wind', '風聲'], ['steps', '腳步'], ['small', '小聲音'], ['voice', '說話'], ['music', '唱片機'], ['score', '背景音樂']]) menu.add({ tab: 'sound', kind: 'slider', zh, when: () => sound.set.on, get: () => sound.set[k] * 100, set: v => sound.change(k, v / 100) });
+  menu.add({ tab: 'sound', kind: 'buttons', zh: '踩雪的聲音', when: () => sound.set.on, options: () => SNOWS.map(({ id, zh }) => [id, zh]), get: () => sound.set.snow, run: id => { sound.change('snow', id); sound.trySnow(); menu.refresh(); } });
+  menu.add({ tab: 'sound', kind: 'slider', zh: '踩雪的高音', when: () => sound.set.on, get: () => sound.set.crisp * 100, set: v => { sound.change('crisp', v / 100); sound.trySnow(); } });
   menu.add({ tab: 'sound', kind: 'switch', zh: '放唱片', when: () => sound.set.on, get: () => sound.music.on, set: v => { v ? sound.music.play() : sound.music.stop(); } });
   menu.add({ tab: 'sound', kind: 'buttons', zh: '唱片', when: () => sound.set.on, options: () => SONGS.map(({ id, zh, own }) => [id, zh, own]), get: () => sound.music.song, run: id => { sound.music.play(id); menu.refresh(); } });
   menu.add({ tab: 'sound', kind: 'text', html: () => t('柴火錄音：{who}，{licence}，經剪輯', { who: '<a href="https://freesound.org/people/dobroide/sounds/120644/">dobroide</a>', licence: '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>' }) });

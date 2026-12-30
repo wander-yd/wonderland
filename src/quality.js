@@ -6,11 +6,11 @@ import { readData, write } from './kept.js';
 export const MODES = ['auto', 'save', 'even', 'high', 'custom'], RATES = [30, 60, 0], VIEWS = ['near', 'middle', 'far'], LEVELS = ['low', 'medium', 'high'];
 
 // What each mode asks for. `res` is pixels drawn per screen point, `rate` is frames a second (0: as many as the screen shows).
-// A sharp phone screen can go lower without looking rough, so saving means something else there.
+// A sharp phone screen can go lower without looking rough, and saving is about the battery there: 30 frames. On a laptop people choose it because the house is too heavy, so it may be as smooth as it can.
 // 可以改：各模式的設定。res 越大越清楚、越吃力；rate 是每秒最多幾格，0 是不限；view 是看多遠；people 是角色的細緻程度。
 export function preset(mode, dpr) {
   const res = v => Math.min(dpr, v);
-  if (mode === 'save') return { res: dpr >= 2 ? 1 : 0.75 * Math.min(dpr, 1.25), rate: 30, view: 'near', people: 'low' };
+  if (mode === 'save') return { res: dpr >= 2 ? 1 : 0.75 * Math.min(dpr, 1.25), rate: dpr >= 2 ? 30 : 60, view: 'near', people: 'low' };
   if (mode === 'even') return { res: res(1.25), rate: 60, view: 'middle', people: 'medium' };
   return { res: res(2), rate: 0, view: 'far', people: 'high' };
 }

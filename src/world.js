@@ -2,7 +2,7 @@
 // Turns the layout into plain blocks. No drawing here, so the tests can use it.
 import { basinOf } from './bath/tub.js';
 import * as L from './layout.js';
-import { GROUND_Y, landY, lift } from './land.js';
+import { GROUND_Y, landY, lift, shape } from './land.js';
 
 // A block: x0..x1, z0..z1, y0..top. "top" may differ between its two ends
 // (yA at the low-x or low-z end, yB at the other) so walls can meet the roof.
@@ -97,7 +97,7 @@ export function buildWorld() {
   add('hidden', sx - 0.5, sz - 0.5, sx + 0.5, sz + 0.5, -0.12, 1.9, 1.9, { cam: false });
 
   const trees = plantTrees();
-  for (const t of trees) { const r = t.h * 0.13; const y = lift(t.x, t.z); add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, landY(t.x, t.z), 4 + y, 4 + y, { cam: false }); }
+  for (const t of trees) { const r = t.h * 0.13, y = lift(t.x, t.z); add('hidden', t.x - r, t.z - r, t.x + r, t.z + r, landY(t.x, t.z), 4 + y, 4 + y, { cam: false }); blocks.at(-1).tree = true; }
 
   return { blocks, solids: blocks.filter(b => b.solid), camBlocks: blocks.filter(b => b.cam), surfaces, ramps, trees, doors, flats: [], drawn: [] };
 }
@@ -107,13 +107,17 @@ function block(kind, x0, z0, x1, z1, y0, yA, yB = yA, o = {}) {
     solid: o.solid ?? true, cam: o.cam ?? true, k: o.k, line: o.line, alongX: o.alongX ?? (x1 - x0 >= z1 - z0) };
 }
 
-// The blocks and floors that furniture adds.
+// Something round, as three boxes across each other: how much of its width and its depth each of them has. One square would stop you at its empty corners.
+const ROUND = [[1, 0.42], [0.74, 0.74], [0.42, 1]];
+
+// The blocks and floors that furniture adds. round: true for what is round seen from above. prop: true for what the look builds in props(), or a folding screen that goes to and fro in its box, which the check for walls of air (tests/bumps.mjs) cannot see.
 // line: which piece of furniture it came from.
 export function furnish(list) {
   const blocks = [], surfaces = [], add = (...a) => blocks.push(block(...a));
   for (const p of list) {
     const [x, z, w, d] = p.r, y = L.FLOOR_Y[p.f] + (p.y ?? 0), flat = p.h < 0.3;
-    add('item', x, z, x + w, z + d, y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k, line: p });
+    const sides = p.round ? ROUND : [[1, 1]];
+    for (const [u, v] of sides) add('item', x + w / 2 * (1 - u), z + d / 2 * (1 - v), x + w / 2 * (1 + u), z + d / 2 * (1 + v), y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k, line: p });
     if (p.k === 'tub') { const i = basinOf(p), e = 0.09; Object.assign(blocks.at(-1), { hollow: { x0: i.x0 + e, x1: i.x1 - e, z0: i.z0 + e, z1: i.z1 - e, y: i.y } }); }      // you can stand in it: where your middle may be, and how high the bottom is
     if (flat) surfaces.push({ x0: x, z0: z, x1: x + w, z1: z + d, y: y + p.h, line: p });
     if (p.back && !p.low) {
@@ -160,5 +164,5 @@ export function roomAt(x, y, z) {
   if (hit) return hit;
   const { r: [px, pz, pw, pd] } = L.outdoors.pets;
   if (x > px && x < px + pw && z > pz && z < pz + pd) return { id: 'petyard', f: 0, zh: '戶外寵物區', en: 'Outdoor pet area' };
-  return { id: 'forest', f: 0, zh: '雪林', en: 'Snowy forest' };
+  return { id: 'forest', f: 0, ...shape.snowy ? { zh: '雪林', en: 'Snowy forest' } : { zh: '秋天的樹林', en: 'Autumn forest' } };
 }

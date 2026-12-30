@@ -5,23 +5,28 @@ import { clamp, turn, D } from '../maths.js';
 
 // 可以改：NEAR 是走到幾公尺內會看你，SEES 是能看到多側面的人，往左右各幾度。
 export const NEAR = 3.2, SEES = 115 * D;
+// 可以改：HELPS 是頭轉到底還看不到時，上半身最多再幫忙轉幾度。
+const HELPS = 18;
 
-// The head follows within what a neck can do. most: how far round, in degrees, and low: the same in the lowest level of detail.
+// who.far: seen from further than NEAR, such as somebody who speaks. The head follows within what a neck can do. most: how far round, in degrees, and low: the same in the lowest level of detail.
 // pull, slow: the spring that turns it. neck: the neck's share of the turn, the head has the rest. chest: how much the chest helps, later than the head.
-export function createGaze({ bones }, motion, { most = 52, low = 28, pull = 22, slow = 9.4, neck = 0.32, chest = 0 } = {}) {
+export function createGaze({ bones }, motion, { most = 52, low = 28, pull = 22, slow = 9.4, neck = 0.32, chest = 0.12 } = {}) {
   // yaw, pitch: where the head is turned. on: somebody is being looked at. allow: false keeps the head still. eyes: [side, up] for eyes that move, -1 to 1 and more; they get there before the head.
-  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, eyes: null, allow: true, look }, eye = new THREE.Vector3();
+  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, eyes: null, allow: true, look }, eye = new THREE.Vector3(), front = new THREE.Vector3();
   function look(dt, who, facing, lowest = false) {
     gaze.on = false; gaze.eyes = null;
-    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); return; }      // posed by hand: the head stays as it was put
+    if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); motion.twist = 0; return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0;
     if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - facing);
-      if (flat < NEAR && Math.abs(a) < SEES) { const end = (lowest ? low : most) * D; gaze.on = true; yaw = clamp(a, -end, end); pitch = clamp(-Math.atan2(who.y - eye.y - 0.06, flat), -22 * D, 20 * D); gaze.eyes = [(a - gaze.yaw) / (30 * D), (gaze.pitch - pitch) / (18 * D)]; }
+      if (flat < (who.far ?? NEAR) && Math.abs(a) < SEES) { const end = (lowest ? low : most + HELPS) * D; gaze.on = true; 
+        // Where the head points without looking: a gesture may have bent it over a book. That is taken off, so that they really look up. (Its matrix is fresh: getWorldPosition made it.)
+        front.setFromMatrixColumn(bones.head.matrixWorld, 2); const has = clamp(turn(Math.atan2(front.x, front.z) - facing) - gaze.chest, -40 * D, 40 * D), bent = clamp(-Math.asin(clamp(front.y, -1, 1)), -40 * D, 40 * D);
+        yaw = clamp(a - has, -end, end); pitch = clamp(-Math.atan2(who.y - eye.y - 0.06, flat), -22 * D, 20 * D) - bent; gaze.eyes = [(a - has - gaze.yaw) / (30 * D), (gaze.pitch - pitch) / (18 * D)]; }
     }
     const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
-    for (let i = 0; i < n; i++) { gaze.vy += ((yaw - gaze.yaw) * pull - gaze.vy * slow) * h; gaze.vp += ((pitch - gaze.pitch) * pull - gaze.vp * slow) * h; gaze.yaw += gaze.vy * h; gaze.pitch += gaze.vp * h; if (chest) gaze.chest += (gaze.yaw * chest - gaze.chest) * 2.2 * h; }
-    const rest = gaze.yaw - gaze.chest; if (chest) bones.chest.rotation.y += gaze.chest;
+    for (let i = 0; i < n; i++) { gaze.vy += ((yaw - gaze.yaw) * pull - gaze.vy * slow) * h; gaze.vp += ((pitch - gaze.pitch) * pull - gaze.vp * slow) * h; gaze.yaw += gaze.vy * h; gaze.pitch += gaze.vp * h; if (chest) gaze.chest += (Math.sign(gaze.yaw) * Math.max(Math.abs(gaze.yaw) * chest, Math.abs(gaze.yaw) - most * D) - gaze.chest) * 3 * h; }
+    const rest = clamp(gaze.yaw - gaze.chest, -most * D, most * D); motion.twist = gaze.chest;      // motion.js turns the chest in the next picture, before the arms, so that hands stay where they lie
     bones.neck.rotation.y += rest * neck; bones.head.rotation.y += rest * (1 - neck); bones.neck.rotation.x += gaze.pitch * 0.3; bones.head.rotation.x += gaze.pitch * 0.7;
   }
   return gaze;

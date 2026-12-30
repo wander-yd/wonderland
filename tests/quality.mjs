@@ -10,6 +10,7 @@ q.set('res', 0.8); q.set('people', 'high'); assert.deepEqual(heard, ['high', 'lo
 const again = createQuality({ dpr: () => 2, store }); assert.deepEqual([again.mode, again.now], ['custom', q.now]);
 store.setItem('wonderland:quality', '{"mode":"custom","custom":{"res":99,"rate":"x","view":7}}'); assert.deepEqual(createQuality({ dpr: () => 1, store }).now, { res: 1, rate: 60, view: 'middle', people: 'medium' });
 assert.equal(createQuality({ dpr: () => 1, store: { getItem() { throw 1; }, setItem() { throw 1; } } }).mode, 'auto');
+assert.deepEqual([1, 1.5, 3].map(d => preset('save', d).rate), [60, 60, 30], 'saving is smooth on a laptop, and spares the battery of a phone');
 for (const d of [1, 1.25, 1.5, 2, 3]) { const [a, b, c] = ['save', 'even', 'high'].map(m => preset(m, d).res), l = ladder(d); assert(a < b && b <= c); assert(l.every((s, i) => !i || s.res <= l[i - 1].res)); }
 
 for (const [hz, rate, want] of [[60, 30, 30], [144, 60, 60], [60, 60, 60], [120, 30, 30], [90, 60, 60], [120, 0, 120]]) {

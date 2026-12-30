@@ -56,14 +56,14 @@ export function hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp
     daily.group.visible = plain; relight();
     daily.old ??= Object.fromEntries(LISTS.map(k => [k, world[k].filter(b => gone.has(b.line))]));
     for (const k of LISTS) swap(world[k], ...plain ? [daily.old[k], daily.put[k]] : [daily.put[k], daily.old[k]]);
-    for (const d of world.drawn) if (d.groups === house.groups) d.without = plain ? replaced : null;
+    for (const d of world.drawn) if (d.groups === house.groups) d.without = d.gone = plain ? replaced : null;
     swap(furniture, ...plain ? [daily.gone, daily.lines] : [daily.lines, daily.gone]);
     house.occluders = plain ? daily.stops : christmas; stops(tracer, house); lay();
   }
   function relight() { drawn.mix.dress(plain ? daily.rest : null, daily.lamps?.rest); if (daily.lamps) daily.mix.switch(off); }
 
   const f = {
-    now: known(wish) ? wish : chosen(), group,
+    now: known(wish) ? wish : chosen(), group, get shown() { return daily ? [group, daily.group] : [group]; },
     async open() { lay(); if (f.now === 'plain') await need().then(() => wear(true), e => { console.warn('The everyday look did not load:', e); f.now = 'christmas'; }); else wear(false); },
     // Resolves once the house has changed.
     async set(id) { if (!known(id)) return; if (id === 'plain') { const first = !daily; await need(); await needLamps(); if (first) await paintAll(breathe, 1); } f.now = id; choose(id); wear(id === 'plain'); },

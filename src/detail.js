@@ -10,21 +10,24 @@ export function createTrees(meshes, fog) {
   const all = meshes.map(mesh => {
     mesh.geometry.computeBoundingSphere(); mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const m = new THREE.Matrix4(), ball = mesh.geometry.boundingSphere;
-    return { mesh, list: Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m); return { m: m.clone(), x: m.elements[12], z: m.elements[14], ball: ball.clone().applyMatrix4(m) }; }) };
+    return { mesh, list: Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m); return { m: m.clone(), x: m.elements[12], y: m.elements[13], z: m.elements[14], ball: ball.clone().applyMatrix4(m) }; }) };
   });
-  let reach = FOG.far, near = 16, end = 62, out = 1; const haze = () => { fog.near = Math.min(reach[0], near + (1 - out) * (Math.max(near, 11) - near)); fog.far = Math.max(fog.near + 4, Math.min(reach[1], end)); };
+  let reach = FOG.far, near = 16, end = 62, out = 1, high = 0; const haze = () => { fog.near = Math.min(reach[0], near + (1 - out) * (Math.max(near, 11) - near)); fog.far = Math.max(fog.near + 4, Math.min(reach[1], end)); fog.near += high; fog.far += high; };
   const view = new THREE.Frustum(), m = new THREE.Matrix4(), was = new THREE.Matrix4(), size = new THREE.Vector3(); let far = Infinity, fresh = true;
   return {
     reach(name) { reach = FOG[name]; haze(); far = name === 'far' ? Infinity : reach[1]; fresh = true; },
     // The weather: from where to where things fade away. Inside the house the haze keeps to the other side of the windows.
     haze(a, b) { near = a; end = b; haze(); }, outside(on) { const v = on ? 1 : 0; if (v === out) return; out += Math.sign(v - out) * Math.min(Math.abs(v - out), 0.04); haze(); },
+    // Seen from high above, the haze begins that much further away, or the house would be lost in it.
+    lift(by) { if (Math.abs(by - high) > 0.05) { high = by; haze(); } },
     // glass: the mirror that is on, if any (src/mirror.js). What it shows is drawn as well.
     update(lens, glass = null) {
       lens.updateMatrixWorld(); m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse);
       if (!fresh && !glass?.on && m.equals(was)) return; was.copy(m); fresh = !!glass?.on; view.setFromProjectionMatrix(m);
       for (const { mesh, list } of all) {
-        let n = 0;
+        let n = 0; const span = mesh.userData.span;                      // span: only those from here to there, metres, where another mesh has the same trees finer or plainer. One that stands above the camera shows its underside, so it counts as nearer
         for (const t of list) {
+          if (span) { const d = Math.hypot(t.x - lens.position.x, t.z - lens.position.z) - 4 * Math.max(0, t.y - lens.position.y); if (d < span[0] || d >= span[1]) continue; }
           const k = far === Infinity ? 1 : Math.min(1, (far - Math.hypot(t.x - lens.position.x, t.z - lens.position.z)) / 6);
           if (k <= 0.02 || !view.intersectsSphere(t.ball) && !glass?.sees(t.ball)) continue;
           mesh.setMatrixAt(n++, k === 1 ? t.m : m.copy(t.m).scale(size.setScalar(k)));

@@ -25,6 +25,6 @@ const ground = groundOf(clear); close(ground(40, z, top), top, 1e-9, 'a foot'); 
 for (const t of world.trees.filter(t => t.x > 38)) { const b = world.solids.find(b => b.kind === 'hidden' && b.x0 < t.x && b.x1 > t.x && b.z0 < t.z && b.z1 > t.z); close(b.y0, top, 1e-9, 'a tree'); }
 const lens = new THREE.PerspectiveCamera(), c = createCamera(lens, clear); Object.assign(c, { yaw: 0, pitch: -1.2, zoom: 3.4, y: top }); for (let i = 0; i < 90; i++) c.update(1 / 60, { x: 40, y: top, z }); assert(lens.position.y > landY(lens.position.x, lens.position.z) + 0.05, 'the camera is in the ground');
 const l = createPlayer(clear, { x: 40, y: top, z }, 'you'); l.flight = createFlight(l, clear); l.update(1 / 60, 0, 0, false); l.flight.rise = 1; for (let i = 0; i < 600; i++) l.update(1 / 60, 0, 0, false); assert(l.flight.lift > 3, 'Lumo is held down on the hill'); 
-const tracks = createTracks(), F = { p: { x: 40, y: top, z }, yaw: 0, air: true }, motion = { feet: { L: F } }; tracks.update([{ motion }]); F.air = false; tracks.update([{ motion }]); assert.equal(tracks.many, 1, 'no footprint on the hill');
+const tracks = createTracks(), F = { p: { x: 40, y: top, z }, yaw: 0, air: true }, motion = { feet: { L: F } }; tracks.update([{ motion }]); F.air = false; F.trod = 1; F.at = { x: 40, y: top, z, yaw: 0 }; tracks.update([{ motion }]); assert.equal(tracks.many, 1, 'no footprint on the hill');
 assert(createNav(clear).way({ x: 21, y: GROUND_Y, z }, { x: 34, y: landY(34, z), z }), 'no way up the hill');
 console.log('land: everybody follows the ground');

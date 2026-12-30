@@ -1,7 +1,7 @@
 // 你的身體：照輸入移動，撞牆會停，走樓梯會升高。
 // Walking: input direction in, position out. No drawing here either.
 import { outdoors, FLOOR_Y } from './layout.js';
-import { landY } from './land.js';
+import { landY, shape } from './land.js';
 import { createMoves, SPEED, JUMP } from './moves.js';
 import { clamp, turn } from './maths.js';
 
@@ -32,7 +32,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
   const heightOf = (r, x, z) => r.yA + (r.yB - r.yA) * (r.axis === 'x' ? (x - r.x0) / (r.x1 - r.x0) : (z - r.z0) / (r.z1 - r.z0));
   p.floorAt = (x, z, feet, onto = BODY.step) => {                // onto: how far above the feet furniture may be to count as underfoot
     let y = landY(x, z);
-    for (const s of world.surfaces) if (s.y > y && s.y <= feet + BODY.step && inside(s, x, z)) y = s.y;
+    for (const s of world.surfaces) if (s.y > y && s.y <= feet + BODY.step && inside(s, x, z) && (!s.on || s.on(x, z))) y = s.y;      // on: the shape inside the box, for what lies at an angle
     for (const r of world.ramps) if (inside(r, x, z)) { const h = heightOf(r, x, z); if (h > y && h <= feet + BODY.step) y = h; }
     for (const b of world.solids) if (within(b, x, z, feet)) return b.hollow.y;                       // in a bathtub, or over it
     // On top of furniture, once a jump has brought you there. From the floor nothing changes: you walk round it.
@@ -71,7 +71,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
       if (moves.lies(p.x, p.z, p.y, p.facing + by)) p.facing += by;
       const go = push * (back ? -0.7 : Math.max(0, Math.cos(d))); dx = Math.sin(p.facing) * go; dz = Math.cos(p.facing) * go;
     }
-    const top = crawl ? SPEED.prone : slow ? run ? SPEED.crouchRun : SPEED.crouch : stairs ? Math.min(pace, run ? SPEED.stairsRun : SPEED.stairs) : pace, ease = 1 - Math.exp(-dt * (moves.air ? 2.5 : 12));      // in the air you keep most of your speed
+    const top = crawl ? SPEED.prone : slow ? run ? SPEED.crouchRun : SPEED.crouch : stairs ? Math.min(pace, run ? SPEED.stairsRun : SPEED.stairs) : pace, ease = 1 - Math.exp(-dt * (moves.air ? 2.5 : shape.slip?.(p.x, p.z, p.y) ? 1.1 : 12));      // in the air you keep most of your speed, and on ice you slide
     p.wx = dx * top; p.wz = dz * top;                             // where you want to go: the feet need to know before the body gets there
     p.vx += (p.wx - p.vx) * ease;
     p.vz += (p.wz - p.vz) * ease;

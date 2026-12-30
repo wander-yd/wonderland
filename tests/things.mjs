@@ -65,4 +65,19 @@ for (const name of Object.keys(SMALL)) { const a = render(name, 48000), most = a
   let name = null; const acts = { motion: { rig }, get name() { return name; }, play(n) { name = n; }, stop() { name = null; } }, touch = createTouch(), one = { id: 'y', body: { x: 0, y: 0, z: 0, facing: 0, blocked: () => false }, rest: {}, acts: () => acts }, run = s => { for (let t = 0; t < s; t += 1 / 60) touch.step(1 / 60); };
   touch.go(one, [[0, 1.1, 0.5], [0.2, 1.1, 0.5]], k => p.push(k)); assert.equal(name, 'reach'); run(0.2); assert.deepEqual(p, [], 'before the hand is there'); run(0.35); assert.deepEqual(p, [0]); run(1); assert.deepEqual(p, [0, 1]); assert.equal(name, null); assert(!touch.busy);
   p.length = 0; touch.go(one, [[0, 1.1, 0.5], [0.2, 1.1, 0.5]], k => p.push(k)); run(0.1); one.body.wx = 1; run(0.05); assert.deepEqual(p, [0, 1], 'walking off loses it'); }
+// Whoever points at a chain, a plug or a tap gets it, from anywhere it can be seen, standing or in the tub: the boxes of small things that lie close together must not swallow each other.
+{
+  const { aimAt } = await import('../src/point.js'), { buildWorld } = await import('../src/world.js'), { createPlayer } = await import('../src/player.js'), { seats, FLOOR_Y } = await import('../src/layout.js'), { seatBox } = await import('../src/reach.js'), { EYE } = await import('../src/camera.js'), world = buildWorld(), p = createPlayer(world), tub = things.all.find(q => q.id === 'bath');
+  const aims = (who, eye, own) => { const spots = [...tub.spots(who), ...seats.filter(q => q.tub && q !== who.rest.seat).map(q => ({ id: 'seat', box: seatBox(q) }))]; return at => { const v = at.map((q, i) => q - eye[i]), l = Math.hypot(...v); return aimAt(world, eye, v.map(q => q / l), spots)?.id; }; };
+  for (const b of baths.list) for (const full of [true, false]) {
+    b.level = full ? 1 : 0; baths.update(1e-6, { x: 0, y: 0, z: 0, speed: 0 }, { seat: null }, 800); const [x, z, w, d] = b.f.r, water = [b.drain[0], full ? b.y + b.up : b.drain[1], b.drain[2]]; let places = 0, down = 0;
+    const seat = seats.find(q => q.tub === b.id), sits = aims({ body: { x: seat.at[0], y: b.y, z: seat.at[1], vy: 0 }, rest: { seat, share: 1 } }, [seat.at[0], b.y + seat.h + 0.75, seat.at[1]]); assert.equal(sits(b.chain), 'plug:' + b.id, `${b.id}: the chain from inside`); assert.equal(sits(b.drain), 'drain:' + b.id, `${b.id}: the plug from inside`);
+    for (let X = x - 0.7; X < x + w + 0.7; X += 0.2) for (let Z = z - 0.7; Z < z + d + 0.7; Z += 0.2) {
+      if (p.blocked(X, Z, b.y)) continue; const who = { body: { x: X, y: b.y, z: Z, vy: 0 }, rest: { seat: null } }, at = aims(who, [X, b.y + EYE, Z]); if (at(b.chain) === undefined) continue; places++;      // behind a wall
+      assert.equal(at(b.chain), 'plug:' + b.id, `${b.id}: the chain from ${X.toFixed(1)}, ${Z.toFixed(1)}`); assert.equal(at([b.hand[0], b.hand[1] + 0.1, b.hand[2]]), 'tap:' + b.id); if (at(water) === 'drain:' + b.id) down++;
+    }
+    assert(places > 5 && down > places * 0.6, `${b.id}: the drain is found from ${down} of ${places} places, ${full ? 'full' : 'empty'}`);
+  }
+  baths.list.forEach(b => { b.level = 1; });
+}
 console.log(`things: ${moving.ids().length} moving pieces, ${taps.list.length} taps, ${toilets.list.length} toilets, ${baths.list.length} tubs, ${cupboards.list.length} cupboards and drawers, the stove, the fire and the candles do what they say`);

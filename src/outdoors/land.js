@@ -22,15 +22,18 @@ export function curve(points, step = 0.4, ring = false) {
   return line;
 }
 // The nearest place on a line: how far, on which side, how far along, and which way the line runs there. most: nothing further than this is looked for.
+// Asked some hundred thousand times when the house opens: no Math.hypot (slow), and only the nearest place is worked out to the end.
 export function near(line, x, z, most = 1e9) {
-  const best = { d: most, side: 0, s: 0, i: 1, t: 0, dx: 0, dz: 0 };
+  const best = { d: most, side: 0, s: 0, i: 1, t: 0, dx: 0, dz: 0 }; let least = most * most, at = 0, part = 0;
   for (const [from, to, cx, cz, r] of line.parts) {
-    if (Math.hypot(x - cx, z - cz) - r >= best.d) continue;
+    const a = x - cx, b = z - cz, reach = best.d + r; if (a * a + b * b >= reach * reach) continue;
     for (let i = from; i <= to; i++) {
-      const [ax, az, as] = line[i - 1], [bx, bz, bs] = line[i], dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1e-9, t = clamp(((x - ax) * dx + (z - az) * dz) / l), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (d < best.d) { const k = Math.sqrt(l); best.d = d; best.side = Math.sign(dx * (z - az) - dz * (x - ax)); best.s = mix(as, bs, t); best.i = i; best.t = t; best.dx = dx / k; best.dz = dz / k; }
+      const p = line[i - 1], q = line[i], dx = q[0] - p[0], dz = q[1] - p[1], u = x - p[0], v = z - p[1], t = clamp((u * dx + v * dz) / (dx * dx + dz * dz || 1e-9)), ex = u - dx * t, ez = v - dz * t, d = ex * ex + ez * ez;
+      if (d < least) { least = d; at = i; part = t; }
     }
+    best.d = Math.min(best.d, Math.sqrt(least));
   }
+  if (at) { const p = line[at - 1], q = line[at], dx = q[0] - p[0], dz = q[1] - p[1], k = Math.sqrt(dx * dx + dz * dz || 1e-9); best.side = Math.sign(dx * (z - p[1]) - dz * (x - p[0])); best.s = mix(p[2], q[2], part); best.i = at; best.t = part; best.dx = dx / k; best.dz = dz / k; }
   return best;
 }
 // A table of [where, value]: the value in between.

@@ -10,6 +10,7 @@ import { groundOf } from '../people/ground.js';
 import { createFit, resized } from '../people/resting.js';
 import { glide } from '../maths.js';
 import { materialsOf, dispose } from './load.js';
+import { createLap, createPace } from './lap.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
 const PARENT = { hips: null, spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' }, SIDES = ['L', 'R'];
@@ -119,7 +120,10 @@ function person(model, world, height, calm) {
   ground.near = (x, z, y) => real.near(x * k, z * k, y * k).map(b => k === 1 ? b : { x0: b.x0 / k, x1: b.x1 / k, y0: b.y0 / k, y1: b.y1 / k, z0: b.z0 / k, z1: b.z1 / k });
   // What is drawn under a seat, seen from their size. The same list for the same seat, so that it is worked out once.
   let seen = new Map(), seenAt = 0; ground.under = s => { if (seenAt !== k) { seen = new Map(); seenAt = k; } const there = { ...s, x: s.x * k, z: s.z * k, y: s.y * k, h: s.h * k }, all = real.under(there); if (!seen.has(all)) { if (seen.size > 40) seen.clear(); seen.set(all, resized(all, there, k)); } return seen.get(all); };
-  const motion = createMotion({ group: body, bones: rig, at }, ground, { spread: Math.min(0.2, Math.max(0.06, at.upperLegL.x + 0.01)) });
+  const lap = createLap({ scene, vrm, its, at, rig, body, owner }), pace = createPace(vrm), spread = Math.min(0.2, Math.max(0.06, at.upperLegL.x + 0.01));
+  // 可以改：穿裙子的模型坐下時，兩腳分開多少（seatOut）和膝蓋靠得多近（kneeOut，越小越近）。
+  const neat = { seatOut: Math.min(0.1, 0.75 * spread), kneeOut: -0.14, lapOut: 1.15 * spread, lapAhead: 0.2, casual: false };
+  const motion = createMotion({ group: body, bones: rig, at }, ground, { spread, ...(lap.skirt && neat) });
   motion.guard = guardOf(scene, body, rig, at, owner, pass);
   // Their head, which may be much bigger than Wander's: how high it is over its joint, and how far it reaches behind it, hair and all, but not a ponytail.
   const crown = Math.max(0.05 * tall, top - head.y), behind = near(head, 0.2).filter(p => p.y > head.y + 0.3 * crown && p.y < head.y + 0.7 * crown && Math.abs(p.x - head.x) < 0.3 * crown && p.z < head.z).map(p => head.z - p.z).sort((a, b) => a - b), skull = { top: crown * LEG / leg, back: Math.min(0.8 * crown, behind[Math.floor(behind.length * 0.9)] ?? 0.5 * crown) * LEG / leg };
@@ -133,9 +137,10 @@ function person(model, world, height, calm) {
   function update(dt, player, rest, feel) {
     const s = rest?.seat, seat = s ? { ...s, along: s.pose === 'lounge' ? !s.floor : s.along || bench(s), x: s.at[0] / k, z: s.at[1] / k, y: FLOOR_Y[s.f] / k, h: s.h < 0.35 ? s.h / k : Math.max(0.351, s.h / k), share: rest.share, up: rest.up, from: small(rest.from) } : null, on = seat && fitted(seat, dt), e = seat ? glide(rest.share) : 0, spot = small(player); if (on) { spot.x += (on.x - seat.x) * e; spot.z += (on.z - seat.z) * e; }      // where they really lie: src/people/resting.js
     const speed = n => player[n] === undefined ? undefined : player[n] / k, far = x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9; x0 = player.x; z0 = player.z;
-    motion.update(dt, { ...spot, facing: player.facing, vx: speed('vx'), vz: speed('vz'), wx: speed('wx'), wz: speed('wz') }, on, calm); pass(); group.updateMatrixWorld(true);
+    motion.update(dt, { ...spot, facing: player.facing, vx: speed('vx'), vz: speed('vz'), wx: speed('wx'), wz: speed('wz') }, on, calm); pass(); lap.before(); group.updateMatrixWorld(true);
     lying = s?.pose === 'lie' && !s.tv && rest.share === 1 ? lying + dt : 0; base.blink(dt, lying > 2.5 || !!motion.act?.shut); if (feel) base.shine(dt, feel);
-    if (vrm) { if (far) vrm.springBoneManager?.reset(); vrm.lookAt?.update(dt); vrm.expressionManager?.update(); vrm.nodeConstraintManager?.update(); if (high) vrm.springBoneManager?.update(Math.min(dt, 0.05)); for (const m of vrm.materials ?? []) m.update?.(dt); }
+    if (vrm) { if (far) pace.reset(); pace.update(dt, player); if (far) vrm.springBoneManager?.reset(); vrm.lookAt?.update(dt); vrm.expressionManager?.update(); vrm.nodeConstraintManager?.update(); if (high) vrm.springBoneManager?.update(Math.min(dt, 0.05)); for (const m of vrm.materials ?? []) m.update?.(dt); }
+    lap.after();
   }
   return Object.defineProperties({ ...base, motion, update, detail(level) { if (level === 'low' && high) vrm?.springBoneManager?.reset(); high = level !== 'low'; base.ink(high); }, bones: its, rig, at }, Object.getOwnPropertyDescriptors(live(own)));
 }

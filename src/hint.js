@@ -87,12 +87,12 @@ export function createHint({ scene, roots }) {
   function shapeOf(o, eye = [0, 0, 0]) {
     if (o.seat) { const body = bodyOf(o.seat), b = body.box; if (o.spot) for (const i of [0, 2, 3, 5]) b[i] = o.box[i]; const v = inside(roots(), b, true);      // a place anywhere on something big: all of it, once
       return { own: v.length > 0, v: v.length ? v : mat(body.box, body.y) }; }
-    const v = o.flat ? [] : inside(roots(), o.box); return { own: v.length > 0, v: v.length ? v : frame(o.box, eye) };
+    const b = o.lit ?? o.box, v = o.flat ? [] : inside(roots(), b); return { own: v.length > 0, v: v.length ? v : frame(b, eye) };
   }
   return {
     shapeOf, group,                                                    // group: only shown for the picture on the screen, not in mirrors, which have no stencil buffer
     get on() { return on; },
-    // thing: { id, zh, box, seat, flat, word }, or null. eye: where the camera is. w, h: the size of the screen.
+    // thing: { id, zh, box, lit, seat, flat, word }, or null. eye: where the camera is. w, h: the size of the screen.
     show(thing, dt, eye, w, h) {
       if (thing?.word) thing = null; size.value.set(w, h); left -= dt;
       const other = !!thing && (on?.id !== thing.id || !share), moved = !!thing?.seat && !same(seat, thing.seat);

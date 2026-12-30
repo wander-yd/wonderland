@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 
 const PETAL = 130, RING = 10;                      // lumo.json lists a gill petal by petal, each 13 rings of 10 points from its root to its tip
-// Safe to change. SPRING: how fast a tip comes back. AIR: how much the air holds it, so it trails. OWN: how soon it stops swinging. MOST: how far it can bend, in metres. SAG: how much it hangs.
-const SPRING = 62, AIR = 6.5, OWN = 3.0, MOST = 0.15, SAG = 0.016;
+// Safe to change. SPRING: how fast a tip comes back. AIR: how much the air holds it, so it trails. OWN: how soon it stops swinging. MOST: how far it can bend, in metres. SAG: how much it hangs. WET: how much more when it is soaked.
+const SPRING = 62, AIR = 6.5, OWN = 3.0, MOST = 0.15, SAG = 0.016, WET = 0.022;
 
 // Call before anything else changes the materials. Returns update(dt), to be called once Lumo's bones are in place.
 export function createGills({ group, bones, meshes }, lines) {
@@ -35,15 +35,15 @@ export function createGills({ group, bones, meshes }, lines) {
     }
   }
   function update(dt, calm = 1) {
-    if (!(dt > 0)) return; clock.value = (clock.value + dt * calm) % 1000; group.updateMatrixWorld(true); const steps = Math.min(6, Math.ceil(dt * 90)), h = Math.min(dt, 0.066) / steps; size.setFromMatrixScale(group.matrixWorld);
+    if (!(dt > 0)) return; clock.value = (clock.value + dt * calm) % 1000; group.updateMatrixWorld(true); const steps = Math.min(6, Math.ceil(dt * 90)), h = Math.min(dt, 0.066) / steps; size.setFromMatrixScale(group.matrixWorld); const sag = SAG + WET * api.heavy;
     for (const o of all) {
-      goal.copy(o.tip).applyMatrix4(o.bone.matrixWorld); goal.y -= SAG * size.y;
+      goal.copy(o.tip).applyMatrix4(o.bone.matrixWorld); goal.y -= sag * size.y;
       if (o.fresh || goal.distanceTo(o.at) > 0.6) { o.at.copy(goal); o.last = (o.last ?? new THREE.Vector3()).copy(goal); o.speed.set(0, 0, 0); o.fresh = false; }      // just arrived, or moved to another place at once
       way.copy(goal).sub(o.last).divideScalar(dt);
       for (let i = 0; i < steps; i++) { const k = (i + 1) / steps; for (const a of ['x', 'y', 'z']) { const to = o.last[a] + (goal[a] - o.last[a]) * k; o.speed[a] += ((to - o.at[a]) * SPRING - o.speed[a] * AIR - (o.speed[a] - way[a]) * OWN) * h; o.at[a] += o.speed[a] * h; } }
-      o.last.copy(goal); goal.y += SAG * size.y; const b = o.bend.value.copy(o.at).sub(goal).divideScalar(size.y); b.multiplyScalar(MOST / (MOST + b.length()));
+      o.last.copy(goal); goal.y += sag * size.y; const b = o.bend.value.copy(o.at).sub(goal).divideScalar(size.y); b.multiplyScalar(MOST / (MOST + b.length()));
       b.applyMatrix3(turn.setFromMatrix4(o.bone.matrixWorld).invert()).multiplyScalar(size.y);
     }
   }
-  return { update, bends: all.map(o => o.bend.value) };
+  const api = { update, heavy: 0, bends: all.map(o => o.bend.value) }; return api;      // heavy: how soaked, 0 to 1
 }

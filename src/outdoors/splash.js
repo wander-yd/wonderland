@@ -44,7 +44,8 @@ export function createSplash({ scene }) {
   function walk(people, water) {
     let leg = 0; for (const { motion, speed = 0 } of people) {
       const feet = motion?.feet; if (!feet) continue; let up = was.get(motion); if (!up) was.set(motion, up = {});
-      for (const s in feet) { const F = feet[s], w = water.flow(F.p.x, F.p.z), in0 = !!w && F.p.y < w.y - 0.02, landed = in0 && (up[s] === 'air' || up[s] === undefined) && !F.air; if (landed && up[s]) hit(F.p.x, F.p.z, w.y, Math.min(1, 0.18 + 0.22 * speed), w.fx, w.fz); up[s] = F.air ? 'air' : in0 ? 'in' : 'out';
+      for (const s in feet) { const F = feet[s], w = water.flow(F.p.x, F.p.z), in0 = !!w && F.p.y < w.y - 0.02, trod = F.trod ?? 0, down = up[s] !== undefined && trod !== up[s], at = F.at, v = down && at && water.flow(at.x, at.z); up[s] = trod;      // counted, as in src/tracks.js: in a run a foot is down and up again within one picture
+        if (v && at.y < v.y - 0.02) { const hard = Math.min(1, 0.18 + 0.22 * speed); hit(at.x, at.z, v.y, hard, v.fx, v.fz); }
         if (in0 && leg < LEGS) { ev.value[EVENTS + leg].set(F.p.x, w.y, F.p.z, 0); how.value[EVENTS + leg].set(1, 0, 0, 0); leg++; } }
     }
     for (; leg < LEGS; leg++) how.value[EVENTS + leg].x = 0; const on = outside.time.value - busy < 3; drops.visible = on; rings.visible = on || how.value[EVENTS].x > 0;
