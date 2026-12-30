@@ -12,7 +12,7 @@
 // Another answer: a script here that begins with leaves(r) and ends with again(r), and a line in `goes`.
 import { seats, FLOOR_Y } from '../layout.js';
 import { createTouch } from '../things/touch.js';
-import { createNotice, TAKEN } from './notice.js';
+import { createNotice, KINDS, TAKEN } from './notice.js';
 import { createLaid } from './laid.js';
 import { clamp, mix, turn, D } from '../maths.js';
 
@@ -112,12 +112,12 @@ export function createAnswers({ world, player, rest, cast, habits, random, atten
     return habits.mode(r.id) !== 'calm' && habits.get(r.id, 'greet') > 0 && cast.who !== 'lumo' && !taken() && reachable() && (name === 'read' ? !!bookBy(r) : name !== 'draw' && name !== 'play');
   }
   const notice = createNotice({ random,
-    look: (id, kind, secs, wait) => attention.notice(id, { key: 'in:you', who: 'you', why: byId(id).partner ? 'happens' : 'comes', strength: acts(byId(id)).name in TAKEN ? 0.85 : 1.3, secs, wait }),
+    look: (id, kind, secs, wait, again) => attention.notice(id, { key: 'in:you', who: 'you', why: byId(id).partner ? 'happens' : 'comes', strength: !again ? 9 : acts(byId(id)).name in TAKEN ? 0.85 : 1.3, secs, wait }),
     goes: id => { const r = byId(id); if (!here(r) || r.gone > 0.6 || !could(r)) return false; r.side = comes(r); return true; },
     sign(id) {
       const r = byId(id), a = here(r) && acts(r); if (!a || r.side || r.answer > 0 || lies(r) || r.home().motion.hold) return; const free = ['free', 'idle'].includes(r.state);
       if (Math.abs(turn(facesYou(r)() - facingOf(r))) > 1.4) { if (free && r.abroad && !r.rest.seat && !['read', 'draw'].includes(a.name)) r.side = turnsRound(r); }
-      else if (!a.busy && (free || ['walk', 'home'].includes(r.state))) a.play(free && random() * 100 < habits.get(id, 'greet') ? 'wave' : 'nod');
+      else if (free || ['walk', 'home'].includes(r.state)) { if (a.still || a.carried) a.nods(); else if (!a.busy) a.play(free && random() * 100 < habits.get(id, 'greet') ? 'wave' : 'nod'); }
     } });
   // Whether they know that you are there: they see you, or hear you behind them.
   function knows(r) {
@@ -133,7 +133,7 @@ export function createAnswers({ world, player, rest, cast, habits, random, atten
       if (!here(r) || !acts(r)) continue; const on = knows(r);
       if (on && r.gone > AWAY) {
         if ((r.slow = (r.slow ?? 0) - went) > 0) continue; const { name } = acts(r), cares = (0.6 + 0.008 * habits.get(r.id, 'greet')) * (r.partner ? 0.4 : 1);
-        if (!notice.tell('you come in', { id: r.id, act: name, far: flat(where(r), player) / SIGHT, cares, can: could(r), gone: r.gone })) { r.slow = some([1.5, 4]); continue; }      // missed it, and notices a little later
+        if (!notice.tell('you come in', { id: r.id, act: name, far: flat(where(r), player) / SIGHT, cares, can: could(r), gone: r.gone }) && r.gone > KINDS['you come in'].fresh) { r.slow = some([1.5, 4]); continue; }      // missed it, and notices a little later
       }
       r.gone = on ? 0 : r.gone + went;
     }

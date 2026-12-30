@@ -98,7 +98,7 @@ function createActs(motion) {
     out.multiplyScalar(size); if (p.on === 'chest') { const [up, ahead] = offClothes({ manner, state }); const k = (state.k ?? 0) * size; out.y += up + (p.sat?.[0] ?? 0) * k; out.z += ahead + (p.sat?.[1] ?? 0) * k; return out; }
     bones.neck.updateMatrix(); bones.head.updateMatrix(); return out.applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix);
   }
-  let leaving = [], pause = 0; const upright = () => !((state.k ?? 0) > 0 || state.prone || state.flying || state.fly > 0.05 || state.crouch > 0.02), standing = () => upright() && !state.moving;
+  let leaving = [], pause = 0, dips = 9; const upright = () => !((state.k ?? 0) > 0 || state.prone || state.flying || state.fly > 0.05 || state.crouch > 0.02), standing = () => upright() && !state.moving;
   // The recorded one, if this body has it and can do it now: on its feet, with its hands free, and with arms that its clothes let up in a stretch.
   function recorded(name, turn) {
     const clip = motion.gestures?.[name], l = acts.link; if (!clip || !upright() || name === 'stretch' && (manner.raise ?? 1) < 1) return null; if (!l) return createGesture(motion, clip, { flip: turn ?? Math.random() < FLIP[name], still: standing });
@@ -113,6 +113,8 @@ function createActs(motion) {
     // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can. from: 'L' or 'R', the hand that has just taken up the book. carried: the cup is only held, for walking about with it.
     play(name, o = {}) { letGo(); if (o.from) { ajar = 0; by = o.from; } const act = ACTS[name], move = act ? recorded(name, o.flip) : null; own = move; now = act ? { name, act, move, t: 0, o, long: o.long ?? (move && act.long < Infinity ? move.seconds : act.long) } : null; return !!now; },
     get long() { return now?.long ?? 0; }, get recorded() { return !!now?.move; },      // recorded: whether it is one from a real person
+    // A nod on top of whatever goes on, for somebody with a book or a cup in their hands.
+    nods() { dips = 0; },
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
@@ -138,7 +140,7 @@ function createActs(motion) {
       const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
       for (let i = 0; i < 3; i++) { chest[i] += ((p.chest ?? ZERO)[i] - chest[i]) * k; head[i] += ((p.head ?? ZERO)[i] - head[i]) * k; }
       const turnBy = (b, [x, y, z], share) => { b.rotation.x += x * share * D; b.rotation.y += y * share * D; b.rotation.z += z * share * D; };
-      turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65);
+      turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); const dip = (dips += dt) < ACTS.nod.long ? ACTS.nod.pose(dips).head : ZERO; turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65); turnBy(bones.neck, dip, 0.35); turnBy(bones.head, dip, 0.65);
       cq.copy(bones.hips.quaternion).multiply(bones.spine.quaternion).multiply(bones.chest.quaternion).invert();
       for (const [s, j] of SIDES) {
         const h = hand[s], a = p[s]; if (a) {
