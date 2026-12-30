@@ -21,6 +21,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import com.google.ar.core.ArCoreApk;
+import com.google.ar.core.CameraConfig;
+import com.google.ar.core.CameraConfigFilter;
 import com.google.ar.core.Config;
 import com.google.ar.core.Session;
 import com.google.ar.core.exceptions.UnavailableDeviceNotCompatibleException;
@@ -28,6 +30,7 @@ import com.google.ar.core.exceptions.UnavailableUserDeclinedInstallationExceptio
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.EnumSet;
 import org.json.JSONObject;
 
 /** The camera's picture (Eyes) at the back, and over it a page (src/ar) that sees through except where the character is. */
@@ -71,6 +74,8 @@ public class ArActivity extends Activity implements Eyes.Page {
     class Phone {
         @JavascriptInterface public void start() { runOnUiThread(new Runnable() { @Override public void run() { wanted = ask = true; begin(); } }); }
         @JavascriptInterface public void stop() { runOnUiThread(new Runnable() { @Override public void run() { end(); } }); }
+        @JavascriptInterface public boolean torch() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH); }
+        @JavascriptInterface public void shine(boolean on) { eyes.torch = on ? 1 : 0; }
         @JavascriptInterface public void put() { eyes.tapped = true; }
     }
 
@@ -85,11 +90,14 @@ public class ArActivity extends Activity implements Eyes.Page {
             if (ArCoreApk.getInstance().requestInstall(this, ask) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) { ask = false; return; }      // onResume comes back here
             if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[] {Manifest.permission.CAMERA}, 1); return; }
             Session s = new Session(this);
+            String seen = brightest(s);
             Config c = new Config(s);
             c.setPlaneFindingMode(Config.PlaneFindingMode.HORIZONTAL);
             c.setLightEstimationMode(Config.LightEstimationMode.AMBIENT_INTENSITY);
             c.setUpdateMode(Config.UpdateMode.LATEST_CAMERA_IMAGE);
-            c.setFocusMode(Config.FocusMode.AUTO);
+            c.setFocusMode(Config.FocusMode.FIXED);           // Google: better for finding the way. A focus that hunts in a dim room blurs what ARCore looks for
+            boolean deep = s.isDepthModeSupported(Config.DepthMode.AUTOMATIC);
+            if (deep) c.setDepthMode(Config.DepthMode.AUTOMATIC);      // finds a plain floor before ARCore is sure of a whole plane
             s.configure(c);
             session = s;
             eyes.clear();
@@ -97,10 +105,20 @@ public class ArActivity extends Activity implements Eyes.Page {
             eyes.session = s;
             glass.setVisibility(View.VISIBLE);
             glass.onResume();
-            say("on", "");
+            say("on", seen + (deep ? " D" : ""));
         } catch (UnavailableUserDeclinedInstallationException no) { fail("declined", "");
         } catch (UnavailableDeviceNotCompatibleException no) { fail("never", "");
         } catch (Exception e) { fail("failed", e.getClass().getSimpleName() + " " + e.getMessage()); }
+    }
+
+    // Of the camera's ways at 30 pictures a second, the one that may go slowest: in a dim room it can keep the shutter open for longer, and the picture is brighter.
+    private static String brightest(Session s) {
+        CameraConfig best = null;
+        for (CameraConfig c : s.getSupportedCameraConfigs(new CameraConfigFilter(s).setTargetFps(EnumSet.of(CameraConfig.TargetFps.TARGET_FPS_30))))
+            if (best == null || c.getFpsRange().getLower() < best.getFpsRange().getLower()) best = c;      // equal ones: Google's own order
+        if (best != null) s.setCameraConfig(best);
+        CameraConfig now = s.getCameraConfig();
+        return now.getFpsRange().getLower() + "-" + now.getFpsRange().getUpper() + " " + now.getImageSize();
     }
 
     private void end() {

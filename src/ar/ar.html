@@ -11,10 +11,10 @@
   canvas { position: fixed; inset: 0; width: 100%; height: 100% }
   #ui { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; box-sizing: border-box; padding: max(20px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); pointer-events: none }
   #say { max-width: 22em; padding: 10px 16px; border-radius: 14px; background: #1d2736e0; text-align: center; white-space: pre-line } #say:empty { visibility: hidden }
-  #row { display: flex; gap: 12px; justify-content: center } button { pointer-events: auto; min-height: 52px; padding: 0 24px; border: 0; border-radius: 26px; background: #e0a458; color: #22180d; font: 600 18px system-ui, sans-serif } button.quiet { background: #1d2736e0; color: #f4ead9 } button[hidden] { display: none }
+  #row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center } button { pointer-events: auto; min-height: 52px; padding: 0 24px; border: 0; border-radius: 26px; background: #e0a458; color: #22180d; font: 600 18px system-ui, sans-serif } button.quiet { background: #1d2736e0; color: #f4ead9 } button[hidden] { display: none }
 </style>
 <canvas id="c"></canvas>
-<div id="ui"><div id="say" role="status"></div><div id="foot"><div id="row"><button id="go" hidden></button><button id="move" class="quiet" hidden></button><button id="out" class="quiet" hidden></button></div><p id="google"></p></div></div>
+<div id="ui"><div id="say" role="status"></div><div id="foot"><div id="row"><button id="go" hidden></button><button id="move" class="quiet" hidden></button><button id="torch" class="quiet" hidden></button><button id="out" class="quiet" hidden></button></div><p id="google"></p></div></div>
 <!-- A phone's web engine from before 2021 can't start the page at all, so it says so here. Any other overwrites this. -->
 <script>if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) document.getElementById('say').textContent = document.documentElement.lang === 'en' ? 'Please update “Android System WebView” in your app store, then open this again.' : '請先在應用程式商店更新「Android System WebView」，再打開一次。';</script>
 <script type="module" src="./ar.js"></script>

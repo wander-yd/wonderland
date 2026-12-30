@@ -6,13 +6,17 @@ import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import com.google.ar.core.Anchor;
 import com.google.ar.core.Camera;
+import com.google.ar.core.Config;
 import com.google.ar.core.Coordinates2d;
+import com.google.ar.core.DepthPoint;
 import com.google.ar.core.Frame;
 import com.google.ar.core.HitResult;
 import com.google.ar.core.LightEstimate;
 import com.google.ar.core.Plane;
+import com.google.ar.core.Point;
 import com.google.ar.core.Pose;
 import com.google.ar.core.Session;
+import com.google.ar.core.Trackable;
 import com.google.ar.core.TrackingState;
 import com.google.ar.core.exceptions.CameraNotAvailableException;
 import java.nio.ByteBuffer;
@@ -33,14 +37,16 @@ import javax.microedition.khronos.opengles.GL10;
 class Eyes implements GLSurfaceView.Renderer {
     interface Page { void picture(int id, String facts); void broken(String why); }
 
-    // Change these to taste. LOW: how far under the phone a floor has to be, in metres, or it is a table or a bed. FAR: how far away it may be. WAITING: how many pictures the page may work on at once.
-    static final float LOW = 0.8f, FAR = 6f;
+    // Change these to taste. LOW: how far under the phone a floor has to be, in metres, or it is a table or a bed.
+    // PATIENCE: after so many seconds without one, NEAR is enough, for somebody who sits. STEP: this much higher than the lowest plane is not the floor. EDGE: how far a floor goes on past what ARCore has seen of it. FAR: how far away it may be. WAITING: how many pictures the page may work on at once.
+    static final float LOW = 0.8f, NEAR = 0.3f, PATIENCE = 4, STEP = 0.25f, EDGE = 1f, FAR = 6f;
     static final int WAITING = 2, KEPT = WAITING + 2;
 
     private final Activity activity;
     private final Page page;
     volatile Session session;
     volatile boolean tapped;
+    volatile int torch = -1;                   // 1: on, 0: off, -1: nothing to change
     private Session bound;
     private Anchor anchor;
     private int puts, id, eye, shown = -1, wide, high, turned = -1, fromEye, fromKept;
@@ -48,7 +54,8 @@ class Eyes implements GLSurfaceView.Renderer {
     private final int[] idOf = new int[KEPT];
     private int seen;                          // the newest picture the page has finished
     private final int[] asked = new int[WAITING];      // the pictures it is working on, 0: none
-    private long since, lastTime;
+    private int planes;
+    private long since, lastTime, looking;
     private final float[] m = new float[16], p = new float[16], light = new float[4];
     private final FloatBuffer corners = floats(-1, -1, 1, -1, -1, 1, 1, 1), plain = floats(0, 0, 1, 0, 0, 1, 1, 1), uv = floats(0, 0, 0, 0, 0, 0, 0, 0);
 
@@ -64,7 +71,7 @@ class Eyes implements GLSurfaceView.Renderer {
     synchronized void drawn(int n) { seen = Math.max(seen, n); for (int i = 0; i < WAITING; i++) if (asked[i] != 0 && asked[i] <= n) asked[i] = 0; }
 
     /** Forgets the spot and everything that is under way. Only while nothing is drawn. */
-    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = 0; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
+    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = 0; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -115,6 +122,11 @@ class Eyes implements GLSurfaceView.Renderer {
         if (s != bound) { s.setCameraTextureName(eye); bound = s; turned = -1; }
         int turn = activity.getWindowManager().getDefaultDisplay().getRotation();
         if (turn != turned) { s.setDisplayGeometry(turn, wide, high); turned = turn; }
+        int lamp = torch;
+        if (lamp >= 0) {
+            torch = -1;
+            try { Config c = s.getConfig(); c.setFlashMode(lamp == 1 ? Config.FlashMode.TORCH : Config.FlashMode.OFF); s.configure(c); } catch (RuntimeException none) { /* this camera has no lamp */ }
+        }
         Frame f = s.update();
         if (f.getTimestamp() == 0 || f.getTimestamp() == lastTime) return;
         long now = System.nanoTime();
@@ -146,9 +158,10 @@ class Eyes implements GLSurfaceView.Renderer {
             Pose me = c.getDisplayOrientedPose();
             me.toMatrix(m, 0);
             c.getProjectionMatrix(p, 0, 0.05f, 40);
-            HitResult hit = floor(f, me);
+            HitResult hit = floor(s, f, me);
             if (tapped && hit != null) { if (anchor != null) anchor.detach(); anchor = hit.createAnchor(); puts++; }
             tapped = false;
+            b.append(",\"planes\":").append(planes);
             list(b, "me", m);
             list(b, "lens", p);
             if (hit != null) list(b, "floor", hit.getHitPose().getTranslation());
@@ -159,17 +172,38 @@ class Eyes implements GLSurfaceView.Renderer {
         return b.append(",\"puts\":").append(puts).append('}').toString();
     }
 
-    // The floor in the middle of the screen: level, seen from above, and low and near enough.
-    private HitResult floor(Frame f, Pose me) {
+    // The floor in the middle of the screen: level, seen from above, and low and near enough. A whole plane if ARCore has one there, or else a single level spot.
+    private HitResult floor(Session s, Frame f, Pose me) {
+        float lowest = Float.MAX_VALUE;
+        planes = 0;
+        for (Plane p : s.getAllTrackables(Plane.class)) if (p.getTrackingState() == TrackingState.TRACKING && p.getSubsumedBy() == null && p.getType() == Plane.Type.HORIZONTAL_UPWARD_FACING) { planes++; lowest = Math.min(lowest, p.getCenterPose().ty()); }
+        long now = System.nanoTime();
+        if (looking == 0) looking = now;
+        boolean sitting = now - looking > PATIENCE * 1000000000L;
+        HitResult spot = null;
         for (HitResult h : f.hitTest(wide / 2f, high / 2f)) {
-            if (!(h.getTrackable() instanceof Plane)) continue;
-            Plane plane = (Plane) h.getTrackable();
+            Trackable what = h.getTrackable();
             Pose at = h.getHitPose();
-            if (plane.getType() != Plane.Type.HORIZONTAL_UPWARD_FACING || !plane.isPoseInPolygon(at)) continue;
-            if (at.ty() > me.ty() - LOW || Math.hypot(at.tx() - me.tx(), at.tz() - me.tz()) > FAR) continue;
-            return h;
+            float under = me.ty() - at.ty();
+            if (Math.hypot(at.tx() - me.tx(), at.tz() - me.tz()) > FAR || at.ty() > lowest + STEP) continue;      // something lower is known, so this is a table
+            if (what instanceof Plane) {
+                Plane plane = (Plane) what;
+                if (plane.getType() != Plane.Type.HORIZONTAL_UPWARD_FACING || !reaches(plane, at) || under < (sitting ? NEAR : LOW)) continue;
+                looking = now;
+                return h;
+            }
+            boolean level = what instanceof DepthPoint || what instanceof Point && ((Point) what).getOrientationMode() == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL;
+            if (spot == null && level && at.getYAxis()[1] > 0.95f && under > LOW) spot = h;
         }
-        return null;
+        if (spot != null) looking = now;
+        return spot;
+    }
+
+    // ARCore's planes grow slowly, but a floor goes on: a little past the edge still counts.
+    private static boolean reaches(Plane plane, Pose at) {
+        if (plane.isPoseInPolygon(at)) return true;
+        float[] v = plane.getCenterPose().inverse().transformPoint(at.getTranslation());
+        return Math.abs(v[0]) < plane.getExtentX() / 2 + EDGE && Math.abs(v[2]) < plane.getExtentZ() / 2 + EDGE;
     }
 
     private static void list(StringBuilder b, String name, float[] v) {

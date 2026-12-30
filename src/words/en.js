@@ -223,13 +223,14 @@ export default {
   // In your own room (src/ar)
   '換位置': 'Move', '離開': 'Leave', '在我的房間裡看 {who}': 'See {who} in my room', '真實身高 {cm} 公分': 'Real height: {cm} cm', '正在準備鏡頭……': 'Getting the camera ready…',
   '慢慢移動手機，照着地板。': 'Move the phone slowly and point it at the floor.', '圓圈放在哪裡，{who} 就站在哪裡。按一下畫面。': '{who} will stand where the ring is. Tap the screen.',
-  '{who} 來了。把手機抬高一點。': '{who} is here. Lift the phone a little.', '還找不到地板。開多一點燈，照有花紋的地方，地板太光滑會難找。': 'No floor yet. Turn on more light and point at something with a pattern; a shiny floor is hard to find.',
+  '{who} 來了。把手機抬高一點。': '{who} is here. Lift the phone a little.', '還找不到地板。慢慢左右移動，照有花紋的地方，像地毯或木紋。': 'No floor yet. Move slowly from side to side and point at something with a pattern, such as a rug or wood.',
+  '太暗了，手機看不清楚房間。開燈，或按下面的「開手電筒」。': 'It is too dark for the phone to see the room. Turn on a light, or press “Light on” below.', '開手電筒': 'Light on', '關手電筒': 'Light off',
   '太暗了，手機看不清楚房間。開多一點燈。': 'It is too dark for the phone to see the room. Turn on more light.', '手機動得太快。慢一點。': 'The phone is moving too fast. Slow down.',
   '這裡太單調，手機認不出位置。照有花紋或有東西的地方。': 'There is too little to see here. Point at something with a pattern, or at things.', '鏡頭正被別的程式使用。關掉那個程式再試。': 'Another app is using the camera. Close it and try again.', '手機認不出位置。照回剛才的地方。': 'The phone has lost its place. Point it back at where you were.',
   '這部手機可以用 AR，要先裝或更新 Google 的「Google Play Services for AR」。照着畫面按就可以。': 'This phone can do AR, but needs “Google Play Services for AR” from Google first. Just follow the screen.',
   '這個型號不能用 AR，Google 沒有支援它。{why}': 'This model can’t do AR: Google doesn’t support it. {why}', '沒有「Google Play Services for AR」就看不到房間裡的 {who}。想好了再按一次。': 'Without “Google Play Services for AR” {who} can’t be shown in your room. Tap again if you change your mind.',
   '沒有鏡頭就看不到房間。再按一次，選「允許」。': 'Without the camera there is no room to see. Tap again and choose “Allow”.', '鏡頭被關掉了。到手機的設定 > 應用程式 > Wonderland AR 試用 > 權限，打開相機，再回來。': 'The camera is switched off for this app. Turn it on in the phone’s Settings > Apps > Wonderland AR > Permissions, then come back.',
-  '打不開 AR：{why}': 'AR did not open: {why}', '打不開：{why}': 'It did not open: {why}', '剛才平均每秒 {fps} 格。': 'That ran at {fps} pictures a second.', '{who} 正在過來……': '{who} is on the way…',
+  '打不開 AR：{why}': 'AR did not open: {why}', '打不開：{why}': 'It did not open: {why}', '剛才平均每秒 {fps} 格。認得出房間 {sure}%，太暗 {dark}%，太單調 {plain}%，找到 {planes} 個平面。鏡頭 {eye}': 'That ran at {fps} pictures a second. Knew the room {sure}%, too dark {dark}%, too plain {plain}%, planes found: {planes}. Camera {eye}', '{who} 正在過來……': '{who} is on the way…',
   '這裡只能看到 {who}。要放進房間，請用手機程式。': 'Here you can only look at {who}. To put them in your room, use the phone app.',
   '找地板用的是 Google Play Services for AR（ARCore），由 Google 提供，適用 Google 隱私權政策。這個程式不會把鏡頭畫面傳出去。': 'The floor is found by Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy. This app doesn’t send what the camera sees anywhere.',
 };
