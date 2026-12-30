@@ -19,7 +19,7 @@ export const FUR = [0.76, 0.54, 0.59];
 export function createFur({ meshes, lines }, wets = null) {
   const g = meshes.body.geometry, m = lines.body.material, first = m.onBeforeCompile, key = m.customProgramCacheKey(), grown = { value: 0 }, plum = m.color.clone(); let made = false;
   m.onBeforeCompile = (s, r) => {
-    first.call(m, s, r); s.uniforms.grown = grown; s.uniforms.soaked = wets?.soaked ?? { value: new THREE.Vector4() }; s.uniforms.crown = wets?.crown ?? { value: new THREE.Vector2(1, 0) };
+    first.call(m, s, r); s.uniforms.grown = grown; s.uniforms.soaked = wets?.soaked ?? { value: new THREE.Vector4(0, 0, 0, 0) }; s.uniforms.crown = wets?.crown ?? { value: new THREE.Vector2(1, 0) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float coat; attribute vec3 color; uniform float grown; uniform vec4 soaked; uniform vec2 crown; varying vec3 vSkin, vFur, vN, vE; varying float vCoat, vDamp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSkin = position; vFur = color; vCoat = coat * grown; vDamp = max(soaked.x * (1.0 - smoothstep(soaked.y - 0.030, soaked.y + 0.030, position.y)), soaked.z * smoothstep(-0.02, 0.20, position.y)); transformed += normal * vCoat * mix(1.0, ${SLEEK.toFixed(2)}, vDamp) * ${(LONG + LINE - 0.0013).toFixed(5)}; ${HEAP}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvN = transformedNormal; vE = mvPosition.xyz;');
