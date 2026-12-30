@@ -318,7 +318,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
 - `src/pose/person.js` 規定關節能轉多少，`library.js` 把玩家做的存在瀏覽器裏。
-- `src/life/acts.js` 是揮手、伸懶腰這些小動作。
+- `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
 - 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
