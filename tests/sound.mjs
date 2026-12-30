@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import './setup/bare.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+const { underfoot } = await import('../src/sound.js');
 const { buildWorld } = await import('../src/world.js');
 const { rooms, FLOOR_Y, ceilings, seats, furniture } = await import('../src/layout.js');
 const { createWays, openings, space, ECHOES, echoOf } = await import('../src/hearing/ways.js');
@@ -11,6 +12,7 @@ const { CUES, between, createDoings } = await import('../src/hearing/doings.js')
 const { RECORD } = await import('../src/hearing/record-player.js');
 const { running } = await import('../src/hearing/water.js');
 const { ACTS } = await import('../src/life/acts.js');
+const { SNOWS, stepOn, snowOf, snowTone, nextPiece } = await import('../src/hearing/steps.js');
 const { SMALL } = await import('../src/small-sounds.js');
 const { THINGS } = await import('../src/things/all.js');
 
@@ -29,6 +31,10 @@ const has = f => existsSync(new URL('../sounds/' + f, import.meta.url)), credits
 for (const [name, { file, level }] of Object.entries(RECORDED)) { assert(has(`small/${file}.mp3`), name); assert(level > 0 && level <= 1.5, name); }
 for (const { id } of SONGS) assert(has(`music/${id}.mp3`), id); assert(has('music/score.mp3'));
 for (const f of readdirSync(new URL('../sounds/', import.meta.url), { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.mp3'))) assert(credits.includes(f.replace('.mp3', '').split('/').pop()), `where does ${f} come from? Write it in sounds/credits.txt`);
+
+// Every floor and every snow has its steps, no piece follows itself, and the parts of a step are over before the next one at a walk. An unknown snow is the usual one.
+for (const y of [[6.2, -0.12, 17], [10.7, 0, 10.2]]) for (const { id } of SNOWS) assert(stepOn(underfoot(...y), id).file); assert.equal(snowOf('gone'), SNOWS[0]); assert(snowTone(0) < 600 && snowTone(1) === 20000);
+for (const { file, parts } of [...SNOWS.map(s => stepOn('snow', s.id)), stepOn('wood'), stepOn('soft')]) { assert(has(file + '.mp3'), file); for (const { many, long, after } of parts) { assert(after + long < 0.33, file); const got = new Set(); for (let i = 0, last = -1; i < 400; i++) { const n = nextPiece(many, last, Math.random()); assert(n !== last && n >= 0 && n < many, file); got.add(last = n); } assert.equal(got.size, many, file); } }
 
 // What everyone does: each cue falls inside its gesture, and is heard once.
 for (const [name, list] of Object.entries(CUES)) { assert(ACTS[name], name); for (const c of list) { assert(RECORDED[c.name] || SMALL[c.name], c.name); assert(c.at < ACTS[name].long, `${name}: ${c.name} comes too late`); } }
