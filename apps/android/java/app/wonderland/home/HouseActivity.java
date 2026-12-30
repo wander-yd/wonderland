@@ -10,6 +10,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -66,8 +67,8 @@ public class HouseActivity extends Activity {
     }
 
     // Is there a newer version? GitHub answers the address of the newest release by sending you on to .../tag/v1.2.0.
-    // Only that is read. Nothing waits for it. A phone may still be finding its network, so it tries three times;
-    // without one there is simply no answer. src/news.js shows it.
+    // Only that is read. Nothing waits for it. A phone may still be finding its network, and GitHub
+    // may be busy, so it tries three times; without an answer there is simply no answer. src/news.js shows it.
     private void look(final String releases) {
         new Thread("releases") {
             @Override
@@ -81,10 +82,11 @@ public class HouseActivity extends Activity {
                     c.setReadTimeout(8000);
                     c.setRequestProperty("User-Agent", "Wonderland");
                     latest = version(c.getHeaderField("Location"));
-                    boolean answered = c.getResponseCode() > 0;
+                    int code = c.getResponseCode();
+                    if (latest == null) Log.w("Wonderland", "newest version: GitHub answered " + code);
                     c.disconnect();
-                    if (answered) return;
-                } catch (IOException | RuntimeException offline) { /* try again */ } catch (InterruptedException end) { return; }
+                    if (code < 400) return;
+                } catch (IOException | RuntimeException offline) { Log.w("Wonderland", "newest version: " + offline); } catch (InterruptedException end) { return; }
             }
         }.start();
     }
