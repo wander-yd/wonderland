@@ -13,8 +13,8 @@ import * as THREE from 'three';
 import { clamp, glide, D } from '../maths.js';
 import { FREE, WAYS } from './guard.js';
 
-// 可以改：TRY 是手可以往膝蓋（正）或往腰（負）移多少來找更貼的地方（大腿長度的幾分之幾），LAND 是手放下去要幾秒，ROOM 是皮膚離布多遠（公尺），ROUGH 是還沒看清楚時先猜低多少（公尺），TILT 是寬袖口把手墊高的時候，手腕最多抬幾度，SOFT 是寬袖口可以被壓扁多少（公尺），END 是袖口最多把手墊高多少（公尺），OVER 是疊在上面的左手往左幾公尺，剛好蓋着右手的手指。
-const TRY = [0, 0.05, -0.05, -0.1, 0.1, 0.15, 0.2], LAND = 0.45, ROOM = 0.004, ROUGH = 0.01, TILT = 24, SOFT = 0, END = 0.012, OVER = 0.045;
+// 可以改：TRY 是手可以往膝蓋（正）或往腰（負）移多少來找更貼的地方（大腿長度的幾分之幾），LAND 是手放下去要幾秒，ROOM 是皮膚離布多遠（公尺），ROUGH 是還沒看清楚時先猜低多少（公尺），TILT 是寬袖口把手墊高的時候，手腕最多抬幾度，SOFT 是寬袖口可以被壓扁多少（公尺），END 是袖口最多把手墊高多少（公尺），EARLY 是手快放下時提早幾公尺張開手指，OVER 是疊在上面的左手往左幾公尺，剛好蓋着右手的手指。
+const TRY = [0, 0.05, -0.05, -0.1, 0.1, 0.15, 0.2], LAND = 0.45, ROOM = 0.006, ROUGH = 0.01, TILT = 24, SOFT = 0, END = 0.012, EARLY = 0.04, OVER = 0.045;
 // How fine the map is, in metres, how far it reaches to the sides, back and ahead of the hips, and how many points are looked at in one picture.
 const CELL = 0.01, SIDE = 0.34, BACK = 0.06, AHEAD = 0.66, EACH = 1500, NONE = -9;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = [['L', 1], ['R', -1]], SKIN = /^(body|hands?|skin|gloves?)$/, ARMS = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff|chest)/, LINES = /^(ink|hem|underhem|halo|glow|wing)$/;
@@ -45,8 +45,8 @@ export function createPalms(motion, { meshes, names }) {
 
   // The skin of a palm down to the wrist, glove and all, as seen from the wrist.
   const skins = {}; function skinOf(s, back, moves, d) {
-    const key = s + moves; if (skins[key]) return skins[key]; const all = [], cuffs = [], ends = [], low = 'lowerArm' + s, name = 'hand' + s, mine = new RegExp(moves ? `^hand.*${s}$` : `^(hand|finger|thumb).*${s}$`), end = moves ? 0.09 * size : 1;      // fingers that can bend see to themselves (grip.js)
-    for (const mesh of meshes()) { const home = names(mesh), k = home.indexOf(name); if (k < 0 || !mesh.isSkinnedMesh || !mesh.visible || LINES.test(mesh.name) || mesh.material.side === THREE.BackSide) continue; const cuff = !SKIN.test(mesh.name); const { position: P, skinIndex: J, skinWeight: W } = mesh.geometry.attributes; for (let i = 0; i < P.count; i++) { let much = 0, arm = 0; for (let c = 0; c < 4; c++) if (mine.test(home[J.getComponent(i, c)] ?? '')) much += W.getComponent(i, c); else if (home[J.getComponent(i, c)] === low) arm += W.getComponent(i, c); const p = V().fromBufferAttribute(P, i).sub(at[name]); if (much > 0.5 && p.dot(back) < 0 && p.y < 0.01 * size && p.dot(d) < end) (cuff ? cuffs : all).push(p); else if (cuff && arm + much > 0.9 && p.dot(back) < 0 && p.dot(d) > -0.02 * size) ends.push(p); } }
+    const key = s + moves; if (skins[key]) return skins[key]; const all = [], cuffs = [], ends = [], low = 'lowerArm' + s, name = 'hand' + s, mine = new RegExp(moves ? `^(hand|finger).*${s}$` : `^(hand|finger|thumb).*${s}$`), end = moves ? 0.09 * size : 1;      // fingers that can bend see to themselves beyond the knuckles (grip.js), and up to there they are taken as straight
+    for (const mesh of meshes()) { const home = names(mesh), k = home.indexOf(name); if (k < 0 || !mesh.isSkinnedMesh || !mesh.visible || LINES.test(mesh.name) || mesh.material.side === THREE.BackSide) continue; const cuff = !SKIN.test(mesh.name); const { position: P, skinIndex: J, skinWeight: W } = mesh.geometry.attributes; for (let i = 0; i < P.count; i++) { let much = 0, arm = 0; for (let c = 0; c < 4; c++) if (mine.test(home[J.getComponent(i, c)] ?? '')) much += W.getComponent(i, c); else if (home[J.getComponent(i, c)] === low) arm += W.getComponent(i, c); const p = V().fromBufferAttribute(P, i).sub(at[name]); if (much > 0.5 && p.dot(back) < 0 && p.y < 0.01 * size && p.dot(d) < end) (cuff ? cuffs : all).push(moves && p.dot(d) > 0.05 * size ? p.addScaledVector(back, Math.max(0, -0.02 * size - p.dot(back))) : p); else if (cuff && arm + much > 0.9 && p.dot(back) < 0 && p.dot(d) > -0.02 * size) ends.push(p); } }
     const few = (l, n) => l.filter((_, i) => i % Math.ceil(l.length / n) === 0); if (!all.length) for (const a of [0, 0.5, 1]) all.push(V(0, -0.085 * a * size).addScaledVector(back, -0.013 * size));
     return skins[key] = [few(all, 260), few(cuffs, 120), few(ends, 80)];
   }
@@ -82,7 +82,7 @@ export function createPalms(motion, { meshes, names }) {
     h.goal.set(x, top + ROOM * size, z); h.map = map; let gap = 0; for (let i = 0; i < flat; i++) gap += Math.min(0.05 * size, top - up[i]) / flat;
     // The sleeve behind the wrist comes down at a slant. What it would go through counts, too.
     for (const back of [0.03, 0.07]) { const y = high(map, x - along.x * back * size, z - along.z * back * size); if (y > -1) gap += 0.6 * Math.max(0, y + (motion.guard?.sleeve[s] ?? 0) * 0.8 - h.goal.y - back * 0.7 * size); }
-    return gap + 0.5 * Math.max(0, h.held) + 0.06 * size * Math.max(0, Math.hypot(gx, gz) - 0.3);      // and nobody rests a hand on a steep fold
+    return gap + 0.5 * Math.max(0, h.held) + 0.08 * size * Math.max(0, Math.hypot(gx, 1.5 * gz) - 0.35);      // and nobody rests a hand on a steep fold
   }
   // The one that lies on the other has that hand under it.
   function* both(map) {
@@ -113,7 +113,7 @@ export function createPalms(motion, { meshes, names }) {
       else { const now = keyOf(seat); if (now !== key) { key = now; done = false; reading = null; const old = kept.get(key); if (old) { take(hands.L, old[1]); take(hands.R, old[2]); done = true; } }
         if (still && !done) { reading ??= look(); if (reading.next().done) { reading = null; done = true; } } }
       const e = 1 - Math.exp(-dt * 9); for (const s of 'LR') { const h = hands[s]; if (h.on === 0) { h.at.copy(h.goal); h.turned.copy(h.turn); } else if (h.to) { h.at.lerp(h.goal, e); h.turned.slerp(h.turn, e); } h.on = h.to > h.on ? Math.min(h.to, h.on + dt / LAND) : Math.max(h.to, h.on - dt / LAND); }
-      rested = done && ['L', 'R'].every(s => hands[s].on === hands[s].to && hands[s].at.distanceTo(hands[s].goal) < 0.0015 * size) ? rested + dt : 0;
+      rested = done && still && ['L', 'R'].every(s => hands[s].on === hands[s].to && hands[s].at.distanceTo(hands[s].goal) < 0.0015 * size) ? rested + dt : 0;
     },
     // The same for the figure nobody sees that tells where somebody will end up (sitting.js): lying there already, if this seat is known.
     known(seat, rig) {
@@ -122,7 +122,8 @@ export function createPalms(motion, { meshes, names }) {
       const of = s => s === 'L' ? L : R; return { update() {}, on: s => of(s).to, spot: s => of(s).goal, turned: s => of(s).turn };
     },
     on: s => glide(hands[s].on), spot: s => hands[s].at, turned: s => hands[s].turned,
-    far: s => (x, y, z) => { const { map } = hands[s]; return map ? (y - high(map, x, z)) * 0.92 - ROOM : 1; },
+    // Another function whenever the map is another one, so that the fingers look again then. coming: on its way down, a hand opens its fingers a little before it touches.
+    far(s, coming = false) { const h = hands[s], { map } = h; if (!h.far || h.of !== map) { h.of = map; const to = up => map ? (x, y, z) => (y - high(map, x, z)) * 0.92 - ROOM - up : () => 1; h.far = [to(0), to(EARLY * size)]; } return h.far[+coming]; },
     forget() { kept.clear(); for (const k in skins) delete skins[k]; key = ''; done = false; reading = null; },
     // Whether they have come to rest and the fingers have followed, for tests and pictures.
     get settled() { return rested > 0.8; },

@@ -39,7 +39,7 @@ const OPEN = [[0.72, 0.62, -0.3], [0.85, 0.5, -0.2], [0.9, 0.42, -0.15]], SHUT =
 const WRITE = [[0, 42, 48, 12], [0, 55, 62, 25], [0, 66, 76, 38], [0, 72, 82, 42]];
 
 export function createGrip(fingers, size) {
-  const now = { L: null, R: null }, want = { L: null, R: null }, wait = { L: 0, R: 3 }, last = { L: new THREE.Matrix4(), R: new THREE.Matrix4() }, rolled = { L: 0, R: 0 }, much = { L: 0, R: 0 }, p = V(), dir = V(), at = V(), end = V(), back = new THREE.Matrix4(), plain = t => ({ bend: [0, 1, 2, 3].map(f => [0, ...MOST.map(m => m * t * (1 + 0.06 * f))]), thumb: OPEN.flatMap((o, i) => o.map((v, c) => v + (SHUT[i][c] - v) * t * 0.6)) });
+  const now = { L: null, R: null }, want = { L: null, R: null }, wait = { L: 0, R: 3 }, last = { L: new THREE.Matrix4(), R: new THREE.Matrix4() }, rolled = { L: 0, R: 0 }, under = { L: null, R: null }, much = { L: 0, R: 0 }, p = V(), dir = V(), at = V(), end = V(), back = new THREE.Matrix4(), plain = t => ({ bend: [0, 1, 2, 3].map(f => [0, ...MOST.map(m => m * t * (1 + 0.06 * f))]), thumb: OPEN.flatMap((o, i) => o.map((v, c) => v + (SHUT[i][c] - v) * t * 0.6)) });
   // Where a piece of the thumb points: between open and closed, rolled round the palm by some degrees, and no further from its own rest than a joint allows (the same as bend() in fingers.js).
   const thumb = (s, i, t, roll, out) => { const { palm: [d, b, n], ways } = fingers.sides[s], [x, y, z] = OPEN[i].map((v, c) => v + (SHUT[i][c] - v) * t), c = Math.cos(roll * D), w = Math.sin(roll * D); out.set(0, 0, 0).addScaledVector(d, x).addScaledVector(b, y * c - z * w).addScaledVector(n, y * w + z * c).normalize(); const a = out.angleTo(ways[i]), most = [45, 65, 85][i] * D; return a > most ? out.lerpVectors(ways[i], out, most / a).normalize() : out; };
   const mid = V();
@@ -75,15 +75,15 @@ export function createGrip(fingers, size) {
     const pinch = index.clone().lerp(tip, thick[5] / (thick[5] + thick[2])), along = joints[1].clone().add(joints[3]).multiplyScalar(0.5).addScaledVector(n, 0.012 * size).sub(pinch).normalize();
     return writes[s] = { hand: { bend: WRITE, thumb: [0, 1, 2].flatMap(i => { thumb(s, i, best[i], best[3], dir); return fingers.sides[s].palm.map(a => a.dot(dir)); }) }, pinch, along, least };
   }
-  const moved = ({ elements: a }, { elements: b }) => { let turn = 0, way = 0; for (let i = 0; i < 12; i++) turn = Math.max(turn, Math.abs(a[i] - b[i])); for (let i = 12; i < 15; i++) way = Math.max(way, Math.abs(a[i] - b[i])); return way > 0.0015 || turn > 0.025; };
+  const moved = ({ elements: a }, { elements: b }, share = 1) => { let turn = 0, way = 0; for (let i = 0; i < 12; i++) turn = Math.max(turn, Math.abs(a[i] - b[i])); for (let i = 12; i < 15; i++) way = Math.max(way, Math.abs(a[i] - b[i])); return way > 0.0015 * share || turn > 0.025 * share; };
   function go(s, to, k, dt) {
     const e = 1 - Math.exp(-dt * 12); much[s] += (k - much[s]) * e; if (!to && much[s] < 0.01) { if (now[s]) { now[s] = null; much[s] = 0; fingers.bend(s, null); } return; }
     if (to) { if (!now[s]) now[s] = to; else { now[s].bend = now[s].bend.map((b, f) => b.map((v, i) => v + (to.bend[f][i] - v) * e)); now[s].thumb = now[s].thumb.map((v, i) => v + (to.thumb[i] - v) * e); } } if (now[s]) fingers.bend(s, now[s], much[s]);
   }
   return {
     close(s, name, inHand, k, dt) { fingers.fit(); if (!want[s] || --wait[s] < 0 && moved(last[s], inHand)) { wait[s] = 5; last[s].copy(inHand); back.copy(inHand).invert(); want[s] = found(s, FAR[name]); } go(s, want[s], k, dt); },      // looked at again only when the thing has moved in the hand
-    // On something that is seen from the figure: far(x, y, z) in metres. hand: where the hand is.
-    lay(s, far, hand, dt) { fingers.fit(); if (!want[s] || --wait[s] < 0 && moved(last[s], hand)) { wait[s] = 12; last[s].copy(hand); back.copy(hand); lying = true; want[s] = found(s, (x, y, z) => far(x, y, z) / size); lying = false; } go(s, want[s], 1, dt); },
+    // On something that is seen from the figure: far(x, y, z) in metres. hand: where the hand is. Looked at again when that is another surface, and after smaller moves than a thing in the hand: a little turn of the wrist puts the tips a long way into the cloth.
+    lay(s, far, hand, dt) { fingers.fit(); if (!want[s] || --wait[s] < 0 && (under[s] !== far || moved(last[s], hand, 0.2))) { wait[s] = 4; under[s] = far; last[s].copy(hand); back.copy(hand); lying = true; want[s] = found(s, (x, y, z) => far(x, y, z) / size); lying = false; } go(s, want[s], 1, dt); },
     write, writing(s, k, dt) { fingers.fit(); want[s] = null; go(s, write(s).hand, k, dt); },
     hold(s, k, dt) { fingers.fit(); want[s] = null; go(s, plain(HAND), k, dt); },
     // A hand that is busy with nothing but talking or waving. up: how far it is raised, 0 to 1. Every finger has its own bend; raised they open and spread a little.

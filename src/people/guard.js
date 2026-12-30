@@ -85,7 +85,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   // Once a frame, when everything else has had its say. Returns whether an arm was moved.
   // laid(s): for a hand that lies on the lap already (palms.js), how far a point is from what is under it. That hand stays there, only the elbow gives way.
   // room: how much further than touching the arms keep off, in metres.
-  // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing. on(s): whether that arm may be moved, not one whose hand somebody holds. Hair wants to know where they are in any case (hair).
+  // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing; of somebody seated only the elbow of a laid arm keeps out of them. on(s): whether that arm may be moved, not one whose hand somebody holds. Hair wants to know where they are in any case (hair).
   function apply(dt, on = () => true, seated = false, near = null, room = 0, laid = () => null) {
     thick = room > 0; if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
     if (near?.length) { const { position: g, rotation: r } = group; place.x = g.x; place.y = g.y; place.z = g.z; place.s = Math.sin(r.y); place.c = Math.cos(r.y); } else near = null;
@@ -103,7 +103,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
             p.copy(E2).lerp(H2, k).addScaledVector(one, on * size);
             for (const t of tubes) { if (under && (k >= 1 || t.lies > 0.5)) { t.hit = false; continue; } const d = push(t, p, (k < 1 ? sleeve[s] : 0.013 * size) + room, way); t.hit = d > 0; if (d > most) { most = d; u = k; best.copy(way); } }
             if (under && k < 0.9) { const d = along[s][Math.min(PARTS - 1, Math.floor(k * PARTS))] - under(p.x, p.y, p.z); if (d > most) { most = d; u = k; best.set(0, 1, 0); } }
-            if (near) for (const b of near) { const d = clear(b, p, k < 1 ? sleeve[s] : 0.03 * size, way); if (d > most) { most = d; u = k; best.copy(way); } }
+            if (near && (seated ? under && k < 0.6 : true)) for (const b of near) { const d = clear(b, p, under ? Math.max(sleeve[s], along[s][Math.floor(k * PARTS)]) : k < 1 ? sleeve[s] : 0.03 * size, way); if (d > most) { most = d; u = k; best.copy(way); } }
           } left = most; if (most <= 0.001 || r === ROUNDS) break; moved = true;
           const g = under ? most / (1 - Math.min(0.6, u)) ** 2 : most / (u * u + (1 - u) * (1 - u)); E2.addScaledVector(best, g * (1 - u)); if (!under) H2.addScaledVector(best, g * u); joint(S, E2, H2, l1, l2);
         }
