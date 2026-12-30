@@ -55,6 +55,11 @@
 - `small/` 是小聲音，名單和音量在 `src/hearing/recorded.js`。`snow` 裏面是六個踩雪聲，和 `steps-soft` 一樣從 0.03 秒開始，每隔 0.35 秒一個。`water` 和 `purr` 會循環，前後各多留 0.3 秒。
 - `music/` 是唱片機的歌，名單在 `src/hearing/music.js`。`score` 是很淡的背景音樂。歌是邊下載邊放，沒放就不下載。
 
+念出對話用的東西（`src/voice/`）：
+- 模型是 MOSS-TTS-Nano（OpenMOSS，Apache 2.0），縮小的版本由 REALBITS 和 danyalmalik 放在 Hugging Face，也是 Apache 2.0。不在這個 repository 裏，玩家打開時才下載，網址在 `files.js`。
+- `ready/` 的四個聲音是用 VoxCPM2（Apache 2.0）照文字描述做出來的，不是任何真人的聲音。
+- `simplified.json` 來自 OpenCC 1.1.9 的 TSCharacters.txt（Apache 2.0）。
+
 水龍頭、沖水、火柴這些小聲音（`src/small-sounds.js`）是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
 
 ### 角色模型
@@ -136,6 +141,7 @@
 |---|---|---|
 | three.js 0.187.0 | `vendor/three/` | MIT，全文在 `vendor/three/LICENSE` |
 | three-vrm 3.7.0，pixiv | `vendor/three-vrm/` | MIT，全文在 `vendor/three-vrm/LICENSE` |
+| onnxruntime-web 1.31.1，Microsoft | `vendor/onnxruntime/` | MIT，全文在 `vendor/onnxruntime/LICENSE` |
 | fflate 0.8.3 | `vendor/three/addons/libs/fflate.module.js` | MIT |
 | meshoptimizer 1.1 | `vendor/three/addons/libs/meshopt_decoder.module.js` | MIT |
 | Draco，Google | `vendor/three/addons/libs/draco/` | Apache 2.0 |
