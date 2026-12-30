@@ -394,7 +394,7 @@ use({ id: 'my-book', icon: 'book', zh: n => n ? '合上書' : '打開書', at, s
 | --- | --- | --- |
 | 倒茶多久、壺傾斜多少 | `src/room/pour.js` | `LONG`、`TIP`、`HIGH` |
 | 棋怎樣走 | `src/room/study.js` | `MOVES` |
-| 蛋糕切幾塊、小碟放哪裏 | `src/meta/cake.js` | `COUNT` 和 `WIDE`、`PLATE` |
+| 蛋糕切幾塊、小碟放哪裏 | `src/meta/cake.js` | `COUNT`、`PLATE` |
 | 望遠鏡看多久、看到什麼 | `src/meta/telescope.js` | `LONG`、`NIGHT`、`hills` |
 | 筆記本畫了什麼 | `src/bedroom/notebook.js` | `SKETCH`、`PAGES` |
 

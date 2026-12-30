@@ -1,9 +1,9 @@
-// 切蛋糕：拿起刀，切下一塊，放到小碟上，再吃掉。六塊都吃完就端上新的。
-// The strawberry cake of the maple room, in six pieces. One is cut and goes onto the small plate, then it is eaten, then the next; when all are gone a new cake comes.
+// 切蛋糕：拿起刀，切下一塊，放到小碟上，再吃掉。全部吃完就端上新的。
+// The strawberry cake of the maple room, in pieces. One is cut and goes onto the small plate, then it is eaten, then the next; when all are gone a new cake comes.
 import { smooth } from '../maths.js';
 
-// 可以改：COUNT 是切幾塊，WIDE 是每塊多大（弧度），六塊就是 0.9，FRONT 是切的那一塊朝哪邊（弧度，Math.PI 是向着房門那邊）。PLATE 是小碟在哪裏，KNIFE 是刀放在哪裏、朝哪邊。
-const FIRST = 2, WIDE = 0.9, COUNT = 6, FRONT = Math.PI, PLATE = [2.42, 0.72, 7.355], KNIFE = [2.21, 0.728, 7.52, -1.35], LONG = 4.2;
+// 可以改：COUNT 是切幾塊，FRONT 是切的那一塊朝哪邊（弧度，Math.PI 是向着房門那邊）。PLATE 是小碟在哪裏，KNIFE 是刀放在哪裏、朝哪邊。
+const FIRST = 2, COUNT = 7, WIDE = 2 * Math.PI / COUNT, FRONT = Math.PI, PLATE = [2.42, 0.72, 7.355], KNIFE = [2.21, 0.728, 7.52, -1.35], LONG = 4.2;
 // The stand turns after each piece, so that the next one lies in front of whoever cuts.
 // X, Z: the middle of the cake; Y: the top of its stand. sp, cr, red, wt: sponge, cream, strawberries, china.
 export function cutCake(T, { mat, add, cyl, ball, box, part, use, F }, { X, Y, Z, sp, cr, red, wt }) {
