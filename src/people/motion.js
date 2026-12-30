@@ -212,6 +212,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const feetYaw = (turn(feet.L.yaw - b.facing - M.toesOut) + turn(feet.R.yaw - b.facing + M.toesOut)) / 2; st.trail += ((seat ? 0 : clamp(feetYaw * 0.45, -0.4, 0.4)) - st.trail) * ease(14); const trail = st.trail / D;      // in a turn the hips stay between the feet and the chest
     bones.hips.rotation.set((lean * 0.35 - 6 * k * (1 - lie) + 22 * down) * D - lie * Math.PI / 2 * 0.97 - over0 * 0.92 * D, (stride * mix(5, 8, st.run) + trail) * D, (over * 3.6 - bank * 0.5) * D);
     R('spine', lean * 0.35 + 5 * k * (1 - lie) + 9 * down + low * 6 + over0 * 0.03, -late * mix(4.5, 7, st.run) - trail * 0.6, -over * 2.6 - bank * 0.2 + swayN * 0.6); R('chest', lean * 0.3 + 2.5 * k * (1 - lie) + breath * 0.55 + lie * 4 + over0 * 0.05, -late * mix(5, 10, st.run) - trail * 0.4, -over * 1.6 - bank * 0.2 - swayN * 0.5);
+    bones.chest.rotation.y += (api.twist ?? 0) * (1 - lie);      // looking to the side (look.js)
     const nod = (seat?.tilt ?? 0) * Math.max(lie, seat?.lean ? over0 / seat.lean : 0);      // how the head finds the pillow (src/people/resting.js)
     R('neck', nod * 0.45 - lean * 0.4 + lie * 7 + over0 * 0.32 - 1 * k - down * 8, late * mix(2, 4.5, st.run), over * 0.3 + bank * 0.2); R('head', nod * 0.55 - lean * 0.55 + Math.sin(st.time * 0.61) * 0.9 * calm + lie * 9 + over0 * 0.38 - down * 8 + 1.5, late * mix(2, 4.5, st.run) + Math.sin(st.time * 0.31) * 3.5 * calm * (1 - st.amp) + clamp(st.turnV * 5, -16, 16), bank * 0.3 + swayN * 0.8);
 
