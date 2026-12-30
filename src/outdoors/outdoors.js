@@ -1,5 +1,5 @@
-// 屋外試驗：網址加 ?outdoors=winter 或 ?outdoors=autumn 才會打開。
-// A trial of the new outdoors in the real house: ?outdoors=winter or =autumn. Without it nothing here is loaded. It joins the parts; each part is a file of its own and can be used without this one.
+// 屋外：山坡、小溪、瀑布、池塘、小路和樹林，把各個部分接起來。
+// The outdoors: it joins the parts; each part is a file of its own and can be used without this one. Winter is what everybody sees. Early autumn is not finished: ?outdoors=autumn shows it. ?outdoors=off is the flat ground of before, to compare with.
 import * as THREE from 'three';
 import { GROUND_Y, shape } from '../land.js';
 import { createLand, near, along } from './land.js';
@@ -17,10 +17,10 @@ import { stepOutside, outside, gust } from './outside.js';
 import { outdoors, seats, FLOOR_Y } from '../layout.js';
 import { BOUNDS, LEVELS, PLACES, POND } from './map.js';
 
-export const wanted = new URLSearchParams(location.search).get('outdoors');
+const SEASON = new URLSearchParams(location.search).get('outdoors') === 'autumn' ? 'autumn' : 'winter';
 let laid = null; const FAR = 34;                                          // metres of forest beyond the last path
 
-export const land = () => laid, yard = (canvas, pad, k) => outsidePlan(laid, canvas, pad, k, wanted !== 'autumn');
+export const land = () => laid, yard = (canvas, pad, k) => outsidePlan(laid, canvas, pad, k, SEASON !== 'autumn');
 // Before the forest is drawn: trees keep away from water, paths and cliff, and stand as high as the ground.
 export function prepare(world) {
   const land = laid = createLand(); shape.up = land.y; shape.shaded = true; const old = new Set(world.trees.map(t => `${t.x - t.h * 0.13},${t.z - t.h * 0.13}`)), stays = b => !(b.kind === 'hidden' && old.has(`${b.x0},${b.z0}`)); for (const k of ['blocks', 'solids', 'camBlocks']) world[k] = world[k].filter(stays);
@@ -46,7 +46,7 @@ export function stones(world, list, ground) {
 const STROLL = 1.4, SHARE = { low: 0.4, medium: 0.7, high: 1 };
 // told(name, at): a small sound at a place. people(): the figures in the picture, as for the prints in the snow.
 export function open({ scene, forest, drawn, world, sharp, sky, lens, people, blow, told }) {
-  const land = laid, took = {}, timed = (name, f) => { const t = performance.now(), r = f(); took[name] = Math.round(performance.now() - t); return r; }, snow = drawn.group.children.find(m => m.name === 'snow'), ground = timed('ground', () => createGround({ land, trees: [...world.trees, ...world.leafy, { x: outdoors.snowman[0], z: outdoors.snowman[1], h: 2.4 }], sharp, old: snow }));
+  const land = laid, took = {}, timed = (name, f) => { const t = performance.now(), r = f(); took[name] = Math.round(performance.now() - t); return r; }, snow = drawn.group.children.find(m => m.name === 'snow'), ground = timed('ground', () => createGround({ land, trees: [...world.trees, ...world.leafy, { x: outdoors.snowman[0], z: outdoors.snowman[1], h: 2.4 }], sharp, old: snow, season: SEASON }));
   // The old ground is the last part of the snow on the house: its triangles go.
   { const p = snow.geometry.attributes.position, idx = snow.geometry.index.array; let base = 0; while (!(p.getX(base) === -110 && p.getZ(base) === -110)) base++; snow.geometry.setIndex(Array.from(idx).filter((_, i) => idx[i - i % 3] < base)); }
   shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft; shape.wet = (x, z) => { const w = water.bears(x, z) ? null : land.water(x, z); return w ? GROUND_Y + w.level : null; };
@@ -72,5 +72,5 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
       const here = [...people()]; splash.walk(here, water); touch(here); plants.step(lens, (x, y, z) => told?.(shape.snowy ? 'shed' : 'rustle', [x, y, z])); { const near = here.reduce((a, b) => Math.min(a, b.group.position.distanceTo(lens.position)), 9); wood.step(lens, near < 0.8 ? 0 : Math.min(2.8, near * 0.8)); } leaves.step(lens, here, (x, z) => land.trail(x, z, 2).d > 0.9 && !water.flow(x, z) && land.free(x, z) > 0.1);
       const y = ground.top(lens.position.x, lens.position.z) + 0.25; if (lens.position.y < y && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)) { lens.position.y = y; lens.updateMatrixWorld(); }
     } };
-  all.dress(wanted === 'autumn' ? 'autumn' : 'winter'); return all;
+  all.dress(SEASON); return all;
 }

@@ -115,7 +115,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(DUSK, 16, 62);
-const world = buildWorld(), house = buildHouse(world), wild = new URLSearchParams(location.search).get('outdoors') ? await import('./outdoors/trial.js') : null; wild?.prepare(world); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
+const world = buildWorld(), house = buildHouse(world), wild = new URLSearchParams(location.search).get('outdoors') === 'off' ? null : await import('./outdoors/outdoors.js'); wild?.prepare(world); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
 const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy()), drawn = drawHouse(house, sharp);
 const glows = drawGlows({ glows: house.glows, strings: [] }), bulb = dimmer(drawn.group, house.groups, house.marks);
 scene.add(drawn.group, glows, flames.group, forest.group);

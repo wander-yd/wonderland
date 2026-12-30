@@ -4,7 +4,7 @@ import './setup/plain.mjs';
 import assert from 'node:assert/strict';
 globalThis.location ??= { search: '' };
 const { buildWorld } = await import('../src/world.js'), { createPlayer, BODY } = await import('../src/player.js'), { outdoors } = await import('../src/layout.js'), { shape, GROUND_Y } = await import('../src/land.js'), THREE = await import('three');
-const { prepare, land: laid, stones } = await import('../src/outdoors/trial.js'), { createGround } = await import('../src/outdoors/ground.js'), { createRocks } = await import('../src/outdoors/rocks.js'), { createCrossings } = await import('../src/outdoors/crossings.js'), { BOUNDS, LEVEL } = await import('../src/outdoors/map.js');
+const { prepare, land: laid, stones } = await import('../src/outdoors/outdoors.js'), { createGround } = await import('../src/outdoors/ground.js'), { createRocks } = await import('../src/outdoors/rocks.js'), { createCrossings } = await import('../src/outdoors/crossings.js'), { BOUNDS, LEVEL } = await import('../src/outdoors/map.js');
 
 const world = buildWorld(); prepare(world); const land = laid(), ground = createGround({ land, trees: [...world.trees, ...world.leafy], sharp: 1 }); shape.up = (x, z) => ground.firm(x, z) - GROUND_Y;
 const scene = { fog: new THREE.Fog(0, 1, 2) }, ways = createCrossings({ land, ground, scene }), rocks = createRocks({ land, scene, clear: ways.near }); stones(world, rocks.list, ground); ways.put(world); outdoors.bounds.splice(0, 4, ...BOUNDS);

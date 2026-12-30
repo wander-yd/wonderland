@@ -1,7 +1,7 @@
 // 屋外的地面有多高。大家都問這裏，所以以後要有山坡和小溪，只要改這一個地方。
 // How high the ground is outdoors, asked by everybody: feet, camera, trees, footprints, Lumo. Flat, unless the new outdoors is open (src/outdoors/land.js). No drawing here.
 //   shape.up          the hills themselves; whoever changes them does it before the house is built
-//   shape.top, shape.soft   for the trial of the new outdoors (src/outdoors/trial.js): the snow as it is drawn there, and how deep it is; null: as in house.js
+//   shape.top, shape.soft   for the outdoors (src/outdoors/outdoors.js): the snow as it is drawn there, and how deep it is; null: as in house.js
 //   shape.wet         how high the water stands at a place, or null where it is dry; null: there is no water
 //   shape.snowy       false in a season without snow: no snowballs, no prints
 //   shape.slip        (x, z, y): whether one slides there, as on a frozen pond

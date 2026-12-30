@@ -40,8 +40,8 @@ export function coverOf() {
   };
 }
 
-// old: the ground's mesh in the house, for the warm light that falls out of the windows. trees: [{ x, z, h }]
-export function createGround({ land, trees, sharp, old = null }) {
+// season: only its colours are worked out. old: the ground's mesh in the house, for the warm light that falls out of the windows. trees: [{ x, z, h }]
+export function createGround({ land, trees, sharp, old = null, season = 'winter' }) {
   const cover = coverOf(), W = NX + 1, F = FINE * NX + 1, count = W * (NZ + 1), firm = new Float32Array(count), soft = new Float32Array(count), wet = new Float32Array(count), path = new Float32Array(count), split = new Uint8Array(NX * NZ);
   const X = i => X0 + i * CELL, Z = j => Z0 + j * CELL, own = new Map();            // own: height, snow, water and path at the finer corners, by their number
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, x = X(i), z = Z(j), a = land.at(x, z); wet[k] = a.wet; path[k] = a.path; firm[k] = GROUND_Y + a.y; soft[k] = cover(x, z, a.wet, a.path); }
@@ -81,9 +81,9 @@ export function createGround({ land, trees, sharp, old = null }) {
   const lamp = oldLight(old), S = Object.values(SUNS), light = [], day = [];
 
   // Pieces, each with what it needs of the net.
-  const group = new THREE.Group(), looks = { winter: [], autumn: [] }, pieces = [];
+  const group = new THREE.Group(), looks = { [season]: [] }, pieces = [];
   for (let J = 0; J < NZ; J += PIECE) for (let I = 0; I < NX; I += PIECE) {
-    const pos = [], uv = [], idx = [], col = { winter: [], autumn: [] }, li = [], da = [], seen = new Map();
+    const pos = [], uv = [], idx = [], col = { [season]: [] }, li = [], da = [], seen = new Map();
     const add = (p, q) => {                                             // a corner by its number in the finest net
       const n = q * F + p; let at = seen.get(n); if (at !== undefined) return at; at = pos.length / 3; seen.set(n, at);
       const u = p / FINE, v = q / FINE, x = X0 + u * CELL, z = Z0 + v * CELL, small = parted(Math.floor(u), Math.floor(v)) || parted(Math.ceil(u) - 1, Math.ceil(v) - 1), e = small ? 1 : FINE, h = (a, b) => { const i = clamp(a, 0, F - 1), j = clamp(b, 0, FINE * NZ); if (small) { const c = corner(i, j); return c[0] + c[1]; } const k = Math.round(j / FINE) * W + Math.round(i / FINE); return firm[k] + soft[k]; };
@@ -101,20 +101,20 @@ export function createGround({ land, trees, sharp, old = null }) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     g.setAttribute('light', new THREE.BufferAttribute(new Uint16Array(li), 4, true)); g.setAttribute('day', new THREE.BufferAttribute(new Uint16Array(da), 4, true));
-    for (const name in col) looks[name].push(new THREE.Float32BufferAttribute(col[name], 3)); g.setAttribute('color', looks.winter.at(-1));
+    for (const name in col) looks[name].push(new THREE.Float32BufferAttribute(col[name], 3)); g.setAttribute('color', looks[season].at(-1));
     const m = new THREE.Mesh(g); m.name = 'outdoor-ground'; m.renderOrder = 0.4; pieces.push(m); group.add(m);
   }
   function paint(name, x, z, up, w, path) {
-    const L = LOOK[name], n = noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), m = noise(x / 23 + 9, z / 23 + 9, 11, 11, 5); let c;
-    if (name === 'winter') c = blend(L.path, L.top, smoothstep(0.6, 1.1, path)); else c = blend(blend(blend(L.moss, L.straw, smoothstep(0.35, 0.7, n)), L.rust, 0.85 * smoothstep(0.45, 0.72, m)), L.path, 1 - smoothstep(0.55, 1.2, path + 0.5 * (n - 0.5)));
+    const L = LOOK[name]; let c;
+    if (name === 'winter') c = blend(L.path, L.top, smoothstep(0.6, 1.1, path)); else { const n = noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), m = noise(x / 23 + 9, z / 23 + 9, 11, 11, 5); c = blend(blend(blend(L.moss, L.straw, smoothstep(0.35, 0.7, n)), L.rust, 0.85 * smoothstep(0.45, 0.72, m)), L.path, 1 - smoothstep(0.55, 1.2, path + 0.5 * (n - 0.5))); }
     c = blend(c, L.rock, 1 - smoothstep(0.62, 0.8, up)); if (w < 0.55) c = blend(c, L.shore, (name === 'winter' ? 0.55 : 0.8) * (1 - smoothstep(0.02, 0.5, w))); return w < 0 ? blend(c, L.bed, smoothstep(0, 0.25, -w)) : c;
   }
   // Beyond the net: wide squares into the haze. They begin exactly at its rim.
   {
-    const pos = [], uv = [], idx = [], c = { winter: [], autumn: [] }, li = [], da = [], [xs, zs] = far, n = xs.length;
+    const pos = [], uv = [], idx = [], c = { [season]: [] }, li = [], da = [], [xs, zs] = far, n = xs.length;
     for (let j = 0; j < zs.length; j++) for (let i = 0; i < n; i++) { const x = xs[i], z = zs[j], y = farAt(i, j); pos.push(x, y, z); uv.push(x + 0.35 * Math.max(0, y - 0.6), z - Math.max(0, y - 0.6)); for (const name in c) c[name].push(...paint(name, x, z, 1, 9, 9)); for (let k = 0; k < 4; k++) li.push(65535 * Math.sqrt(k < 3 ? DUSK_SKY[k] * 0.93 / RANGE : 0)); da.push(...[1, S[0][1] * OPEN, S[1][1] * OPEN].map(v => 65535 * Math.sqrt(v / FULL)), 0); }
     for (let j = 0; j + 1 < zs.length; j++) for (let i = 0; i + 1 < n; i++) { if (xs[i] > X0 - 0.1 && xs[i + 1] < X(NX) + 0.1 && zs[j] > Z0 - 0.1 && zs[j + 1] < Z(NZ) + 0.1) continue; const a = j * n + i, b = a + n; idx.push(a, b, b + 1, a, b + 1, a + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.setAttribute('light', new THREE.BufferAttribute(new Uint16Array(li), 4, true)); g.setAttribute('day', new THREE.BufferAttribute(new Uint16Array(da), 4, true)); for (const name in c) looks[name].push(new THREE.Float32BufferAttribute(c[name], 3)); g.setAttribute('color', looks.winter.at(-1)); const m = new THREE.Mesh(g); m.name = 'outdoor-far'; m.renderOrder = 0.45; pieces.push(m); group.add(m);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.setAttribute('light', new THREE.BufferAttribute(new Uint16Array(li), 4, true)); g.setAttribute('day', new THREE.BufferAttribute(new Uint16Array(da), 4, true)); for (const name in c) looks[name].push(new THREE.Float32BufferAttribute(c[name], 3)); g.setAttribute('color', looks[season].at(-1)); const m = new THREE.Mesh(g); m.name = 'outdoor-far'; m.renderOrder = 0.45; pieces.push(m); group.add(m);
   }
   const materials = {};
   return {
