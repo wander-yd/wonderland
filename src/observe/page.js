@@ -37,7 +37,7 @@ export function createObserve({ find, view, lens, camera, cast, player, life, wo
   function watch(id) { pick(null); follow = id; focused = null; f.begin(); camera.taken = null; camera.plain(); camera.zoom = camera.dist = 2.6; camera.pitch = 0.15; const p = there(id), b = cast.list().find(q => q.id === id)?.body; if (p) { const facing = b ? b.rotation.y : 0; camera.yaw = facing + 0.5; camera.y = p.y; } }
   // You are somebody again: by the key, by the menu, or by choosing a person.
   const step = { enter() { on = true; Object.assign(player, PARKED, { vx: 0, vz: 0, vy: 0, speed: 0 }); camera.taken = f; document.body.classList.add('observing'); button.setAttribute('aria-pressed', true); changed(true); } };
-  function end() { on = false; bar.hidden = true; follow = focused = null; pick(null); camera.taken = null; camera.plain(); camera.zoom = camera.dist = before?.zoom || 3.4; camera.y = player.y; lens.updateProjectionMatrix(); document.body.classList.remove('observing'); button.setAttribute('aria-pressed', false); changed(false); focus(); }
+  function end() { on = false; bar.hidden = true; follow = focused = null; pick(null); camera.taken = null; camera.plain(); camera.zoom = camera.dist = before?.zoom ?? 3.4; camera.y = player.y; lens.updateProjectionMatrix(); document.body.classList.remove('observing'); button.setAttribute('aria-pressed', false); changed(false); focus(); }
 
   // Whom a point of the page is on. Everybody is a box, a little larger than they are, because from above they are small.
   function under(x, y) {
@@ -60,6 +60,8 @@ export function createObserve({ find, view, lens, camera, cast, player, life, wo
   become.addEventListener('click', () => { const id = picked; pick(null); cast.play(id); focus(); }); turnInto.addEventListener('click', () => { cast.play(follow); focus(); }); stop.addEventListener('click', () => { fly(); f.overview(f.p.y > 3 ? 1 : 0, quick); focus(); });
 
   const observe = {
+    // On the way back the view you ask for (V) is the one you come back to.
+    get back() { return on && (busy || !cast.now?.bodiless) ? before : null; },
     get on() { return !!cast.now?.bodiless; }, toggle, pick, watch, under, view: f, get picked() { return picked; }, get following() { return follow; },
     // Whether the roof is off just now.
     get cut() { return on && camera.taken === f && f.cut !== null; }, get above() { return on && camera.taken === f && f.above; },

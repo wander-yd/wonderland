@@ -33,6 +33,8 @@ const SCREENS = { mouse: [1280, 800, false, 'zh-Hant'], finger: [390, 844, true,
     assert(await get(() => { const { player } = wonderland; return player.x > -1 && !document.body.classList.contains('observing') && document.getElementById('floors').hidden && wonderland.lens.fov === wonderland.camera.fov; }), name + ': not back');
     // Flying by hand, through a wall, and turning into somebody.
     await get(() => wonderland.observe.toggle()); await run(45); await get(() => { wonderland.input.held = -1; for (let i = 0; i < 210; i++) wonderland.step(1 / 30); wonderland.input.held = 0; }); assert(await get(() => wonderland.observe.view.p.y < 1)); await press('[data-floor="0"]'); await run(45); await tapOn('daisy'); await run(); await press('#someone [data-do=become]'); await until(() => wonderland.cast.who === 'daisy' && !wonderland.observe.on); await run(20); await shot('became');
+    // Back by the key and at once through your own eyes: the second key must not get lost on the way.
+    if (!touch) { await p.keyboard.press('o'); await until(() => wonderland.observe.on); await run(45); await p.keyboard.press('o'); await p.keyboard.press('v'); await until(() => !wonderland.observe.on); await run(20); assert(await get(() => wonderland.camera.zoom === 0 && wonderland.camera.dist < 0.1)); await p.keyboard.press('v'); await run(20); assert(await get(() => wonderland.camera.zoom > 1)); }
     assert.equal(await get(() => wonderland.crew.by('wander').home.figure?.visible ?? true), true); console.log(name, 'fine'); await c.close();
   }));
   assert.deepEqual(bad, []); console.log('no errors'); await b.close(); s.close();

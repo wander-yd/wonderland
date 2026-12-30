@@ -156,7 +156,7 @@ await sky.go(true);
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
 quality.watch(now => { trees.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
 
-const setZoom = () => { if (observe?.on) return; camera.plain(); camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
+const setZoom = () => { const back = observe?.back; if (back) { back.zoom = back.zoom ? 0 : 3.4; return; } if (observe?.on) return; camera.plain(); camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
 const plan = createPlan($('map'), () => menu.refresh());
 const clear = createClear({ view, player, camera, busy: () => menu.isOpen || photo.on || !!posing?.on });
 const goHome = async () => { if (observe?.on) await observe.toggle(); rest.leave(); player.moves.reset(); Object.assign(player, createPlayerStart()); camera.yaw = player.facing + Math.PI; camera.pitch = 0.18; };
