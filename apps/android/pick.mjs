@@ -22,8 +22,13 @@ if (!at) {
   console.log('on top:', top().trim(), '\nit says:', [...seen.matchAll(/ text="([^"]+)"/g)].map(m => m[1]).join(' | ') || 'nothing', '\nthe file:', listed().trim(), '\nthe page:', await run('picked'));
   throw new Error(isPicker() ? 'the picker is open but does not show mine.vrm' : 'the picker is not open');
 }
-const [x1, y1, x2, y2] = at.slice(1).map(Number); adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1));
-await wait(5000); const got = await run('picked'); console.log('picked', got); if (got !== 'mine.vrm: a model') throw new Error('the page did not get the file');
+// One of Android's own questions can lie over the file just as it is tapped, and a slow emulator needs a while to hand it over: tap again for as long as the picker still shows it.
+const tap = () => { const [x1, y1, x2, y2] = at.slice(1).map(Number); adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1)); };
+tap(); let got = null; for (let i = 0; i < 12 && !got; i++) {
+  await wait(3000); got = await run('picked'); if (got || !isPicker()) continue;
+  seen = screen(); elsewhere(); at = seen.match(/text="mine\.vrm"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (at) tap();
+}
+console.log('picked', got); if (got !== 'mine.vrm: a model') throw new Error('the page did not get the file');
 await ask(); await wait(4000); adb('shell', 'input', 'keyevent', 'BACK'); await wait(3000); await ask(); await wait(4000);
 if (!isPicker()) throw new Error('after cancelling, the picker does not open again');
 adb('shell', 'input', 'keyevent', 'BACK'); await wait(2000); console.log('cancelling is fine too'); ws.close();
