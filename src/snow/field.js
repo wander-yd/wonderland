@@ -104,7 +104,7 @@ export function createField({ ground, place = PLACE }) {
     // How high the snow under somebody's feet is, where it is no higher than a step and more than the ground. Or -9.
     floor(x, z, feet) { if (it.empty || x < X0 || z < Z0 || x > X0 + place.w || z > Z0 + place.d) return -9; const eye = feet + 0.36; if (value(x, eye, z) > 0) return -9; const h = top(x, z, eye), n = Math.round((x - X0) / CELL) + X * Math.round((z - Z0) / CELL); return h < LOWEST + 0.05 && h > base[n] - UNDER * 0.4 ? h : -9; },
     // Whether there is snow overhead.
-    roofed: (x, z, feet) => !it.empty && top(x, z) > feet + 1.2,
+    roofed: (x, z, feet) => { const h = it.empty ? -9 : top(x, z); return h > GROUND_Y + 1.2 && h > feet + 0.4; },
     // What stands in the way: columns, joined where neighbours are alike. What is lower than a step is left to floor().
     blocks() {
       const W = Math.floor((X - 1) / COL), D = Math.floor((Z - 1) / COL), runs = new Array(W * D), out = [], STEP = 0.125;

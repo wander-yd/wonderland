@@ -34,7 +34,7 @@ export function createShovel({ field, site, light, material, you, puff, heard = 
   let stuck = [...at], held = false, way = 'heap', now = null, told = {}, round = 0, lit = 0, look = null, late = 0; const once = (id, ...text) => { if (!told[id]) { told[id] = true; tip(...text); } };
 
   // ---- Where the next stroke goes.
-  const facing = a => [Math.sin(player.facing + a), Math.cos(player.facing + a)], under = () => field.roofed(player.x, player.z, player.y), rays = (far) => HIGH.flatMap(h => ASIDE.map(a => { const [x, z] = facing(a), m = field.meet([player.x, foot() + h, player.z], [x, 0, z], far); return m && { ...m, d: [x, 0, z] }; }).filter(Boolean));
+  const facing = a => [Math.sin(player.facing + a), Math.cos(player.facing + a)], under = () => field.roofed(player.x, player.z, player.y), rays = (far) => HIGH.flatMap(h => ASIDE.map(a => { const [x, z] = facing(a), m = field.meet([player.x, player.y + h, player.z], [x, 0, z], far); return m && { ...m, d: [x, 0, z] }; }).filter(Boolean));
   const deeper = (m, by = 0.14) => [m.at[0] + m.d[0] * by, m.at[1] + m.d[1] * by, m.at[2] + m.d[2] * by];
   function ahead(way) {
     if (!here()) return null; if (way === 'heap') { const [x, z] = facing(0), p = [player.x + x * AHEAD, 0, player.z + z * AHEAD]; return field.inside(p[0], p[2]) ? { at: ground(p[0], p[2]) } : null; }
@@ -109,7 +109,7 @@ export function createShovel({ field, site, light, material, you, puff, heard = 
 
   const flat = () => Math.hypot(stuck[0] - player.x, stuck[1] - player.z);
   function put(back = false) {
-    if (!held) return; held = false; now = null; shown = null; hands(null); const p = !back && here() ? out(-0.35, 0, 0.5) : null; if (p && you.above(p[0], p[2]) && !(field.value(p[0], foot() + 0.6, p[2]) > 0)) stuck = [p[0], p[2], player.facing]; site.more.shovel = stuck.map(v => +v.toFixed(2)); site.save(); plant(); heard('crunch', [stuck[0], 0, stuck[1]]);
+    if (!held) return; held = false; now = null; shown = null; hands(null); const p = !back && here() ? out(-0.5, 0, 0.12) : null; if (p && you.above(p[0], p[2]) && !(field.value(p[0], foot() + 0.6, p[2]) > 0)) stuck = [p[0], p[2], player.facing]; site.more.shovel = stuck.map(v => +v.toFixed(2)); site.save(); plant(); heard('crunch', [stuck[0], 0, stuck[1]]);
   }
   function take() { held = true; shown = null; late = 0; heard('crunch', [stuck[0], 0, stuck[1]]); once('how', '按住 F 一直堆，按 R 換動作：堆雪、拍平、挖', '按住右下角一直堆，下面可以換動作：堆雪、拍平、挖'); }
   const api = {
