@@ -3,7 +3,7 @@
 import { t } from './words.js';
 import { BRIGHT } from './bright.js';
 import { addOwnSongs } from './hearing/own-songs.js';
-import { YARDS, LIGHTS, LANTERNS } from './outdoors/choice.js';
+import { YARDS, LANTERNS } from './outdoors/choice.js';
 import { grain, GRAINS } from './outdoors/grain.js';
 import { SNOWS } from './hearing/steps.js';
 
@@ -14,7 +14,7 @@ export function addSettings({ menu, quality, yard, outdoors, sound, size, bright
   add({ is: 'quality', kind: 'list', zh: '畫質', options: [['auto', '自動'], ['save', '省電'], ['even', '平衡'], ['high', '最清楚'], ['custom', '自己調']], get: () => quality.mode, set: quality.choose });
   add({ is: 'yard', kind: 'pick', zh: '屋外', options: YARDS, get: () => yard.now, set: yard.choose });
   add({ is: 'grain', kind: 'pick', zh: '石頭和樹皮', when: () => yard.now !== 'plain', options: GRAINS, get: () => grain.now, set: grain.choose });
-  add({ is: 'lantern-light', kind: 'pick', zh: '提燈的光', when: () => !!outdoors, options: LIGHTS, get: () => outdoors.lanterns.on ? 'new' : 'plain', set: id => { LANTERNS.choose(id); outdoors.lamplight(id === 'new'); } });
+  add({ is: 'lantern-light', kind: 'switch', zh: '雪地的提燈有影子', when: () => !!outdoors, get: () => outdoors.lanterns.on, set: on => { LANTERNS.choose(on ? 'new' : 'plain'); outdoors.lamplight(on); } });
   add({ is: 'sharp', kind: 'slider', zh: '解析度', when: mine, range: () => { const { min, max } = quality.range(); return [Math.round(min * 100), Math.round(max * 100), 5]; }, get: () => Math.round(quality.now.res * 100), set: v => quality.set('res', v / 100) });
   add({ is: 'rate', kind: 'pick', quiet: true, zh: '每秒格數上限', when: mine, options: [[30, '30'], [60, '60'], [0, '不限']], get: now('rate'), set: set('rate') });
   add({ is: 'far', kind: 'pick', quiet: true, zh: '樹林看多遠', when: mine, options: [['near', '近'], ['middle', '中'], ['far', '遠']], get: now('view'), set: set('view') });

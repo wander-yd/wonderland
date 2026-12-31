@@ -14,5 +14,4 @@ export function createYard(quality, wish = null, { store, again = () => { const 
   return { now, season: now === 'autumn' ? 'autumn' : 'winter', choose(id) { if (id === now) return; write('outdoors', id, store); again(); } };
 }
 // How the lanterns in the snow give their light: 'plain' as it always was, 'new' worked out for every point, with shade (lanterns.js). ?lanterns=new or plain for one visit.
-export const LIGHTS = [['plain', '平常'], ['new', '有影子']];
-export const LANTERNS = choice('lanterns', LIGHTS.map(([id]) => id), 'plain');
+export const LANTERNS = choice('lanterns', ['plain', 'new'], 'plain');
