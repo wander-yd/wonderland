@@ -135,7 +135,7 @@ function person(model, world, height, calm) {
   ground.near = (x, z, y) => real.near(x * k, z * k, y * k).map(b => k === 1 ? b : { x0: b.x0 / k, x1: b.x1 / k, y0: b.y0 / k, y1: b.y1 / k, z0: b.z0 / k, z1: b.z1 / k });
   // What is drawn under a seat, seen from their size. The same list for the same seat, so that it is worked out once.
   let seen = new Map(), seenAt = 0; ground.under = s => { if (seenAt !== k) { seen = new Map(); seenAt = k; } const there = { ...s, x: s.x * k, z: s.z * k, y: s.y * k, h: s.h * k }, all = real.under(there); if (!seen.has(all)) { if (seen.size > 40) seen.clear(); seen.set(all, resized(all, there, k)); } return seen.get(all); };
-  const beds = new Map(); ground.bed = s => { const all = real.bed({ ...s, x: s.x * k, z: s.z * k, y: s.y * k, h: s.h * k }), had = beds.get(all); if (had?.k === k) return had; if (beds.size > 40) beds.clear(); const own = resizedBed(all, k); beds.set(all, own); return own; };
+  const beds = new Map(); ground.bed = s => { const all = real.bed({ ...s, x: s.x * k, z: s.z * k, y: s.y * k, h: s.h * k }), had = beds.get(all); if (!all) return null; if (had?.k === k) return had; if (beds.size > 40) beds.clear(); const own = resizedBed(all, k); beds.set(all, own); return own; };
   const lap = createLap({ scene, vrm, its, at, rig, body, owner }), pace = createPace(vrm), spread = Math.min(0.2, Math.max(0.06, at.upperLegL.x + 0.01));
   // 可以改：穿裙子的模型坐下時，兩腳分開多少（seatOut）和膝蓋靠得多近（kneeOut，越小越近）。
   const neat = { seatOut: Math.min(0.1, 0.75 * spread), kneeOut: -0.14, lapOut: 1.15 * spread, lapAhead: 0.2, casual: false };

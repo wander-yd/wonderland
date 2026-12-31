@@ -1,7 +1,7 @@
 // 一張床的高低起伏，一公分一格：床墊、枕頭，還有床邊的牆和床頭板。
 // A whole bed as a grid of heights, one centimetre apart, read from what is drawn. In the frame of the seat: x across, z along towards the feet, so that the head end is at -z.
 //
-//   const bed = bedOf(near, seat)      near: from src/people/under.js
+//   const bed = yield* bedOf(near, seat)      near: from src/people/under.js
 //     bed.H, bed.height(x, z)          metres over the floor; -9 where there is nothing
 //     bed.walls                        hard things that stand up beside it, [{ x or z, side, top }]: the free space is on the side `side`
 //     bed.edges                        where the mattress ends, the same way, without a top
@@ -26,19 +26,19 @@ export function paint(x, y, z, put, edge = 1e-3) {
   }
 }
 
-export function bedOf(near, seat) {
+export function* bedOf(near, seat) {
   const H = new Float32Array(N).fill(-9), high = new Float32Array(WX * WZ).fill(-9), top = seat.h + 0.75, hard = [];
-  near(seat, top, (mat, z, y, x) => {
+  yield* near(seat, top, (mat, z, y, x) => {
     const soft = SOFT.test(mat), most = seat.h + (soft ? 0.4 : 0.12); paint(x, y, z, (k, h) => { if (h < most && h > H[k]) H[k] = h; });
     if (!soft && Math.max(...y) > seat.h) hard.push([...x, ...y, ...z]);
   });
   const mids = []; for (let z = 0.4; z < 1.2; z += 0.05) for (let x = -0.4; x <= 0.4; x += 0.05) { const h = read(H, x, z); if (h > 0.05) mids.push(h); } mids.sort((a, b) => a - b); const flat = mids[mids.length >> 1] ?? seat.h;
   // Points 2 cm apart on everything hard, between 12 and 60 cm over the mattress.
-  const from = flat + 0.12, to = flat + 0.6; for (const [a0, a1, a2, h0, h1, h2, b0, b1, b2] of hard) {
-    if (Math.max(h0, h1, h2) < from || Math.min(h0, h1, h2) > to) continue; const long = Math.max(Math.hypot(a1 - a0, h1 - h0, b1 - b0), Math.hypot(a2 - a1, h2 - h1, b2 - b1), Math.hypot(a0 - a2, h0 - h2, b0 - b2)), n = Math.min(400, Math.ceil(long / (WALL * 0.8)));
+  yield; let some = 0; const from = flat + 0.12, to = flat + 0.6; for (const [a0, a1, a2, h0, h1, h2, b0, b1, b2] of hard) {
+    if (Math.max(h0, h1, h2) < from || Math.min(h0, h1, h2) > to) continue; const long = Math.max(Math.hypot(a1 - a0, h1 - h0, b1 - b0), Math.hypot(a2 - a1, h2 - h1, b2 - b1), Math.hypot(a0 - a2, h0 - h2, b0 - b2)), n = Math.min(400, Math.ceil(long / (WALL * 0.8))); if ((some += n * n) > 30000) { some = 0; yield; }
     for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { const s = i / n, t = j / n, h = h0 + (h1 - h0) * s + (h2 - h0) * t; if (h < from || h > to) continue; const a = Math.floor((a0 + (a1 - a0) * s + (a2 - a0) * t) / WALL + WX / 2), b = Math.floor((b0 + (b1 - b0) * s + (b2 - b0) * t - MID) / WALL + WZ / 2); if (a >= 0 && b >= 0 && a < WX && b < WZ && h > high[b * WX + a]) high[b * WX + a] = h; }
   }
-  const bed = { seat, H, flat, height: (x, z) => outside(x, z) ? -9 : read(H, x, z), walls: wallsOf(high), edges: edgesOf(H, flat), pillow: null }; bed.pillow = pillowIn(bed); return bed;
+  yield; const bed = { seat, H, flat, height: (x, z) => outside(x, z) ? -9 : read(H, x, z), walls: wallsOf(high), edges: edgesOf(H, flat), pillow: null }; bed.pillow = pillowIn(bed); return bed;
 }
 const MID = 0.7;                                     // the middle of the bed, seen from the seat's
 
