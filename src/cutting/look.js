@@ -142,6 +142,6 @@ export function basket() {
   weave.name = 'weave'; group.add(weave);
   // [哪一種, 放在哪裏（公尺）, 三個方向轉多少]. Worked out by a small program that let them fall into the basket, so that each lies on something and none is inside another.
   const inside = [['carrot', [0.0094,0.0139,0.0093], [0.933,0.141,-0.219]], ['carrot', [-0.0234,0.0168,-0.0220], [1.992,-0.030,2.997]], ['carrot', [0.0112,0.0079,-0.0096], [-0.033,0.195,0.009]], ['mushroom', [0.0358,0.0323,0.0296], [-1.963,0.241,-2.217]], ['mushroom', [0.0687,0.0296,-0.0377], [1.340,1.092,-1.125]], ['mushroom', [0.0105,0.0239,0.0475], [0.615,-0.431,0.218]]];
-  for (const [kind, at, turn] of inside) { const v = kind === 'carrot' ? carrot({ a: -0.076, b: 0.066, r: 0.0185 }) : mushroom({ r: 0.025, h: 0.042 }), one = new THREE.Group(), m = mesh(piece(v, v.a, v.b, { rings: 24, n: kind === 'carrot' ? 22 : 40, endA: 0, endB: 0 }), vegetable(v)); one.add(m); if (kind === 'carrot') one.add(greens(v)); one.position.set(...at); one.rotation.set(...turn); group.add(one); }
+  for (const [kind, at, turn] of inside) { const v = kind === 'carrot' ? carrot({ a: -0.076, b: 0.066, r: 0.0185 }) : mushroom({ r: 0.025, h: 0.042 }), one = new THREE.Group(); one.name = kind; const m = mesh(piece(v, v.a, v.b, { rings: 24, n: kind === 'carrot' ? 22 : 40, endA: 0, endB: 0 }), vegetable(v)); one.add(m); if (kind === 'carrot') one.add(greens(v)); one.position.set(...at); one.rotation.set(...turn); group.add(one); }
   group.userData = { rx: RX, rz: RZ, tall: TALL }; return group;
 }

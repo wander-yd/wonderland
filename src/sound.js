@@ -2,7 +2,7 @@
 // All that is heard. The parts are in src/hearing: ways.js (doors and walls), air.js (loudness, sides, echo), music.js, doings.js (what everyone does), recorded.js (the small sounds that are files), steps.js (footsteps), limit.js (nothing crackles when much is loud at once).
 // Everything follows where you are: louder by the hearth, dull behind a wall and through the doorway, windy outside.
 //
-//   sound.at(name, [x, y, z], loud)      a small sound at a place; the names are in recorded.js and src/small-sounds.js
+//   sound.at(name, [x, y, z], loud, { after, turn })      a small sound at a place, after so many seconds, played so many times faster; the names are in recorded.js and src/small-sounds.js
 //   sound.taste(kind)                    one sound of a slider, for the menu
 //   sound.water([{ at, much }])          where water runs just now        sound.purr(at, loud)      Lumo; at: null when he is quiet
 //   sound.speak(samples, hz, where, { high, bright })    somebody says it; where(): [x, y, z] of their mouth just now, or null for you. Resolves when it is over. sound.quiet() stops them all
@@ -94,7 +94,7 @@ export function createSound(world) {
   };
 
   // A small sound at a place in the house, or right here when at is null. A recording that is not loaded yet comes a moment late.
-  s.at = (name, at, loud = 1) => {
+  s.at = (name, at, loud = 1, { after = 0, turn = 1 } = {}) => {
     const file = RECORDED[name], made = SMALL[name]; if (!ready() || !file && !made) return; count[name] = (count[name] ?? 0) + 1;
     const { level, top = 20000, of = 'small' } = file ?? made, hands = HANDS[name], b0 = hands && feet('snow');
     if (b0 && !(b0 instanceof Promise)) {
@@ -103,7 +103,7 @@ export function createSound(world) {
       if (name !== 'splat') return;
     }
     const n = file?.many ? held[name] = nextPiece(file.many, held[name] ?? -1, Math.random()) : 0, piece = file?.many ? { from: 0.03 + n * file.every, long: file.long } : {};
-    const play = buffer => { if (ready()) air.shot(buffer, at, loud * level * 1.6 * set[of], { ...piece, rate: 0.96 + Math.random() * 0.08, tone: Math.min(20000, top * 2 ** ((set.crisp - 1) * 2.2)), reach: 2 }); };
+    const play = buffer => { if (ready()) air.shot(buffer, at, loud * level * 1.6 * set[of], { ...piece, after: Math.max(0, after - (after ? Math.min(0.12, ctx.outputLatency || ctx.baseLatency || 0) : 0)), rate: turn * (0.96 + Math.random() * 0.08), tone: Math.min(20000, top * 2 ** ((set.crisp - 1) * 2.2)), reach: 2 }); };
     if (!files.has(name)) file ? fetchOne(name) : files.set(name, (() => { const a = render(name, ctx.sampleRate), b = ctx.createBuffer(1, a.length, ctx.sampleRate); b.copyToChannel(a, 0); return b; })());
     const b = files.get(name); b instanceof Promise ? b.then(b => { if (b) play(b); }) : play(b);
   };
