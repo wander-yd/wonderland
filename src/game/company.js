@@ -1,6 +1,7 @@
 // 看影片時旁邊的小窗：從前面看沙發上的大家。影片放哪裏、小窗放哪裏、鏡頭站哪裏。
 // Company while you watch: a live view of whoever sits with you, beside the player or below it, never on it. Only sums; tube.js uses them and src/main.js draws.
 //   layout([W, H], { row, edges, ended })   where the player and the view of the sofa stand, [x, y, w, h] in points
+//   small([W, H], edges)                    where the player floats while you walk about
 //   points(body, seat, tall)                what of somebody has to be in the picture: all of you, at least the head and shoulders of the others
 //   stand(people, aspect, free)             where the lens stands so that they all are: { from, to, fov }, or null. With no place for all of them, those who sit furthest away are left out
 import { clamp, D } from '../maths.js';
@@ -17,6 +18,14 @@ export function layout([W, H], { row = 0, edges: [l, t, r, b] = [0, 0, 0, 0], en
   if (W / H < TALL) { const high = w / SHAPE, y = t + high + GAP; return high < LEAST || h - high - GAP < 120 ? null : { tube: [l + HAIR, t, w, high], sofa: [0, y, W, Math.min(W * DEEP, H - y - (row ? Math.max(row, b) : 0))] }; }
   const side = clamp(W * SIDE, SLIM, BROAD), high = Math.min(h, (w - side - GAP) / SHAPE), wide = high * SHAPE; if (high < LEAST) return null;
   const y = t + (h - high) / 2; return { tube: [l, y, wide, high], sofa: [l + wide + GAP, y, W - l - wide - GAP, high] };
+}
+
+// While you walk about, the player floats small where nothing else of ours stands: under the buttons on an upright phone, between the name of the room and the buttons on one lying on its side, at the left on a large page. [x, y, w, h], or null where the page is too small.
+// 可以改：FLOAT 是小浮窗最窄、最寬幾點（YouTube 規定高最少 200 點，所以最窄是 356）；BUTTONS 是右上角那一排按鈕佔幾點。
+const FLOAT = [356, 480], BUTTONS = 270, ROW = 56;
+export function small([W, H], [l, t, r, b] = [0, 0, 0, 0]) {
+  const w = Math.min(W - l - r - 2 * HAIR, clamp(W * 0.3, ...FLOAT)), h = w / SHAPE, up = W / H < TALL, x = up ? l + (W - l - r - w) / 2 : H < 560 ? Math.min(l + (W - l - r - w) / 2, W - r - BUTTONS - w) : l + 16, y = t + (up ? 112 : H < 560 ? 8 : 84);
+  return h < LEAST || x < l || y + h + ROW > H - b ? null : [x, y, w, h];
 }
 
 // body: { x, y, z }, seat: { facing, h, pose, flat }, tall: metres. In front of the hips is where the knees are; the back goes over as far as the seat leans.

@@ -12,6 +12,7 @@
 //   chat (tags, who speaks) · chat-lines (what was said) · voices (whether lines are read aloud, whose voice is whose and how it sounds)
 //   snow (balls and snowmen outside) · hills (heaped snow, a snow house, where the shovel stands) · lids (of the toilets) · hearth (whether the fire burns, how much wood) · cupboards (which ones of the kitchen stand open) · curtains (which ones are drawn) · little (small things in the rooms: how far each one is) · cutting (how the knife follows the hand) · carry (cups, books and fruit that stand somewhere else)
 //   reading (letters and paper of the open book; the books themselves are in IndexedDB)
+//   discs (the videos that were on the television, how far you saw each, which one is in)
 //   pins (your own four on the first page of the menu)
 //   keys (which set, and the player's own) · floor-sit (how you sit on the floor)
 //   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · made (new people) · saved (looks) · quilt (whether you cover yourself in bed) · snaps (small pictures of both, not worth syncing) · lotus-room, daisy-room, metachan-room, game-room, bedroom
