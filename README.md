@@ -353,6 +353,8 @@ Space jumps, higher while you hold it (0.63 m for a tap, up to 1.05 m; `JUMP` an
 
 選單 > 動作 > 自己做 > 擺姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
 
+There are two ways of posing, and the switch 新的擺法 (last row of the tool's first page) says which; it is off at first and takes effect when the page is opened again (`way.js`, kept as `pose-way`). Off is the way as it was up to v1.13.0, in `before/` (only the files that differ from the new ones), and nothing of the new way is fetched. What follows about pressing the body, the page 姿勢 and stuck hands is the new way.
+
 - `person.js` and `lumo.js` are the bodies: which parts can be pulled, how the rest follows, and how far each joint goes. Lumo, a body without human arms and clothes use the dots of `src/grips.js`.
 - People are posed by pressing the body itself: `take.js` (pointer and marks), `touch.js` (what is under the pointer), `mover.js` (pulling, near and far, laying a hand on the body), `places.js` (where real people keep hands and feet; its table is fetched when posing first opens). Small dots only hint; a tap chooses a part.
 - The page 姿勢 (`poses-page.js`) shows what belongs to the chosen part: hand shapes (`hands.js`), ready arms, feet and heads (`parts.js`), faces. `over.js` is the buttons over the picture (前後, 轉, 歪頭, 近看, 同動, 背面, 對調, 重設), `aside.js` the small view from the side, `view.js` where one looks from.
@@ -360,10 +362,10 @@ Space jumps, higher while you hold it (0.63 m for a tap, up to 1.05 m; `JUMP` an
 - `angles.js` keeps the angles the sliders were set to. Read back from a turn they can come out as others, and the body would jump.
 - `studio.js` holds who is posed, with undo, redo and reset. A pose passes on when a figure is rebuilt. `page.js` keeps who is posed, undo, saving and motions, and `drawing.js` draws the small stick figures.
 - `presets.js` has the ready poses and motions, written as directions ("the hand on the hip") and worked out on whoever takes them. The top of the file explains how to add one.
-- `library.js` saves in the browser: `wonderland:poses` and `wonderland:motions`, each `{ v: 1, list }`. A pose is the turn of each joint from rest and the height of the hips as a share, so it fits every body.
+- `library.js` saves in the browser: `wonderland:poses` and `wonderland:motions`, each `{ v: 1, list }`. A pose is the turn of each joint from rest and the height of the hips as a share, so it fits every body. What the new way keeps about a pose besides (name, hand shapes, face, stuck hands) is in `wonderland:pose-more` under the pose's id (`more.js`), so a pose saved by either way opens in the other.
 - `motion.act` and `motion.hold` (`src/people/motion.js`, `src/lumo/move.js`) take over after the usual movement: each is null or `{ apply(rig, dt), legs }`. `act` is for gestures, `hold` for a pose set by hand, which wins.
 - From other code: `wonderland.motions` has `list`, `get`, `follow` and `player(id, { loop })`, which gives something to put in `motion.act`. `wonderland.pose.release(id)` lets go of someone.
-- Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.
+- Tests: `node tests/pose.mjs` (new way) and `node tests/pose-before.mjs` (old way), and `node tools/posing.cjs [folder]` in a browser with mouse and touch, which also runs `posing-faults.cjs` (new way) and `posing-before.cjs` (old way).
 
 Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. The thread that runs the merge queue deploys each release, at most 5 versions a day (AGENTS.md).
 

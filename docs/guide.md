@@ -382,6 +382,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 - `src/pose/presets.js` 是現成的姿勢 `POSES` 和動作 `MOTIONS`。它們寫得像指示，例如「右手放到胸前」，所以高矮不同的角色都能用。檔案開頭列出所有指示。
 - `src/pose/person.js` 規定關節能轉多少，`library.js` 把玩家做的存在瀏覽器裏。
+- 擺姿勢有兩種擺法，工具第一頁最後的開關「新的擺法」決定用哪一種，平常是關的，換了要重新打開網頁。關的時候是 v1.13.0 以前的樣子，檔案在 `src/pose/before/`，那裏的東西不要改；下面幾行說的是新的擺法。兩邊存的姿勢互相開得到。
 - 加一個手勢：在 `src/pose/hands.js` 的 `SHAPES` 抄一行，換 `id` 和 `zh`，改每根手指彎幾度；小圖放到 `src/pose-pics/hand-<id>.webp`（正方形，右手；左手會自動左右翻）。
 - 加一個手臂、腳或頭的姿勢：`src/pose/parts.js` 的 `ARMS`、`FEET`、`HEADS`，檔案裏寫明每個數字是什麼。手臂和頭的小圖自動畫；腳的要放 `src/pose-pics/foot-<id>.webp`。
 - 新的中文名字都要在 `src/words/en.js` 加英文。
