@@ -8,6 +8,7 @@ export default {
   eye: 1.44,
   room: 'lotus',
   dresses: true,                        // keeps what she wears herself (home.js), so the closet does not put it on her at the start
+  skirt: true,                          // sits on her knees on the desktop (src/desk/pet.js)
   outfit: 'uniform',      // their own clothes, in the closet and in pictures (src/wardrobe/pictures)
   face: { x: 90, y: 66, r: 27, ring: '#2f4fa3' },      // where the face is in that picture, half its width, and the colour of its ring on the small map
   // 可以改：習慣，0 是從不，100 是常常。每一項是什麼，看 src/life/habits.js。

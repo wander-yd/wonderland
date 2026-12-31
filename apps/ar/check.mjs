@@ -13,6 +13,8 @@ if (what === 'ready') await until(v => v.go, 60);
 if (what === 'without') { await tap('go'); await until(v => /install|never|declined|failed/.test(v.heard), 25); }
 if (what === 'on') { await tap('go'); await until(v => v.on && v.pictures > 5, 40); }
 if (what === 'put') { for (let i = 0; i < 40; i++) { const v = await state(); if (i % 10 === 0) console.log(JSON.stringify(v)); if (v.floor) { await ask(`document.body.click()`); break; } await wait(0.3); } await until(v => v.puts > 0 && v.at && v.move, 15); }
+// Distances: asked for without anybody standing there, so that the app's side of it runs.
+if (what === 'deep') { await ask('phone.deep(true)'); for (let i = 0; i < 12; i++) { const n = await ask('heard.last.far ? heard.last.far.length + " letters, " + heard.last.wide + " wide, cut " + heard.last.cut : null'); if (n) { console.log('deep ok', n); process.exit(0); } await wait(1); } console.log('NOT TRIED: distances. The phone gave none.', JSON.stringify(await state())); process.exit((await state()).on ? 0 : 1); }
 if (what === 'back') { const { pictures } = await state(); await until(v => v.on && v.pictures > pictures + 3, 20); }
 if (what === 'left') await until(v => !v.on && v.go, 5);
 const a = await state(); await wait(3); const b = await state(); console.log(what, JSON.stringify(b), `${((b.pictures - a.pictures) / 3).toFixed(1)} pictures a second`); process.exit(0);
