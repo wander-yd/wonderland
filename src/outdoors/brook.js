@@ -34,9 +34,15 @@ const pixel = `varying vec3 at; varying vec4 f, g; varying float far; uniform fl
     vec3 sky = mix(mix(low, mid, smoothstep(0.0, 0.35, r.y)), high, smoothstep(0.25, 0.95, r.y)) + glow * pow(max(dot(w, way), 0.0), 5.0) * exp(-r.y * 7.0);
     vec3 back = mix(wood * lumThere, sky, smoothstep(tops - 0.12, tops + 0.12, r.y)) + sun * 1.6 * pow(max(dot(r, sunAt), 0.0), 220.0);
     vec3 c0 = deep * mix(lum, lumThere, 0.5) * veil * (1.0 - mirror) + back * mirror + sun * 0.10 * a.a * b.a * (1.0 - veil) * smoothstep(0.0, 0.08, f.z); float alpha = 1.0 - (1.0 - veil) * (1.0 - mirror);
-    float edge = min(g.x * (0.52 + 0.4 * smoothstep(0.06, 0.0, f.z)), 0.52), foam = smoothstep(1.0 - edge, 1.12 - edge, 0.55 * (a.z + b.z)); c0 = mix(c0, lum * 0.92, foam); alpha = mix(alpha, 1.0, foam);
-    if (ice > 0.0) { float q = f.w + 0.35 * (texture2D(ripple, at.xz * 0.23).z - 0.5) + 0.10 * (texture2D(ripple, at.xz * 0.9).z - 0.5) + g.x, on = 1.0 - smoothstep(ice - 0.012, ice + 0.012, q), rim = smoothstep(ice - 0.10, ice - 0.02, q); 
-      vec3 lid = snow * lum * (1.0 - 0.28 * rim * vec3(1.0, 0.75, 0.45));
+    float edge = min(g.x * (0.52 + 0.4 * smoothstep(0.06, 0.0, f.z)), 0.52), lace = 0.6 * texture2D(ripple, p * vec2(0.55, 0.30)).z + 0.4 * texture2D(ripple, p * vec2(1.3, 0.8) + 0.4).z, foam = 0.85 * smoothstep(1.0 - edge, 1.10 - edge, lace + 0.12 * a.w);
+    // Where the waterfall comes down: white and torn close by, then rings that run outwards and break up.
+    vec2 o = at.xz - vec2(${FOOT[0].toFixed(2)}, ${(FOOT[1] + 0.1).toFixed(2)}); o.x = max(abs(o.x) - 0.95, 0.0); float d = length(o); if (d < 4.0 && at.y > ${(GROUND_Y + LEVELS[0][1] - 0.02).toFixed(3)}) { float n1 = texture2D(ripple, at.xz * 0.33 + vec2(0.0, -0.05 * time)).z, n2 = texture2D(ripple, at.xz * 0.9 - vec2(0.03, 0.11) * time).z, r = d + 0.5 * (n1 - 0.5);
+      float churn = smoothstep(0.0, 0.16, 0.62 * n2 + 0.38 * n1 - 0.20 - 0.42 * d), wave = 0.5 + 0.5 * sin(9.5 * (r - 0.42 * time)), ring = smoothstep(0.80, 0.93, wave - 0.30 * n2 + 0.12 - 0.05 * d) * smoothstep(3.6, 0.9, d) * 0.7; foam = max(foam, max(churn, ring)); }
+    c0 = mix(c0, lum * 0.96, foam); alpha = mix(alpha, 1.0, foam);
+    // Ice along the banks: its rim runs in long soft bays; first thin and clear, blue-green, then under snow. The water right before it is darker, so that the ice lies on top.
+    if (ice > 0.0) { float bay = sin(at.x * 1.7 + 1.2 * sin(at.z * 1.1)) + sin(at.z * 2.1 + 1.4 * sin(at.x * 0.9 + 2.0)) + 0.45 * sin(at.x * 5.1 + at.z * 3.7), q = f.w + 0.055 * bay + 0.05 * (texture2D(ripple, at.xz * 0.11).z - 0.5) + 0.6 * g.x, px = fwidth(q) + 0.004, on = 1.0 - smoothstep(ice - px, ice + px, q), rim = smoothstep(ice - 0.13, ice - 0.07, q);
+      c0 *= 1.0 - 0.35 * (1.0 - smoothstep(ice, ice + 0.10, q)) * (1.0 - on);
+      vec3 lid = mix(snow * lum, mix(vec3(0.46, 0.68, 0.76), vec3(0.70, 0.86, 0.92), 1.0 - smoothstep(ice - 0.07, ice, q)) * lum, rim);
       if (g.w > 0.5) { float a1 = texture2D(ripple, at.xz * 0.045 + 0.2).z, a2 = texture2D(ripple, at.xz * 0.16).z, bare = 1.0 - smoothstep(0.44, 0.60, 0.65 * a1 + 0.35 * a2 + 0.10 * f.w), crack = (1.0 - smoothstep(0.0, 0.012, abs(texture2D(ripple, at.xz * 0.05 + 0.6).x - 0.5))) * 0.5; vec3 up = vec3(0.0, 1.0, 0.0), rr = reflect(-v, up); float m = 0.05 + 0.6 * pow(1.0 - max(v.y, 0.03), 4.0);      // the frozen pond: clear ice with cracks, snow blown over parts of it
         vec3 glass = mix(vec3(0.42, 0.58, 0.66) * lum * (0.86 + 0.28 * a2), snow * lum, crack); lid = mix(lid, mix(glass, mix(low, high, clamp(rr.y, 0.0, 1.0)), m), bare); lid = mix(lid, vec3(0.24, 0.40, 0.46) * lum, 0.75 * smoothstep(ice - 0.24, ice, q)); }      // thin and dark towards the open water
       c0 = mix(c0, lid, on); alpha = mix(alpha, 1.0, on); }
