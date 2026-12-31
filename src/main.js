@@ -251,7 +251,7 @@ addGeneral({ menu, names, clear, odd, home: goHome, busy: () => !!window.wonderl
 addKeys({ menu, tabs: location.hostname !== 'wonderland.example' });
 
 // Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
-const sitting = createSitting({ rest, player, world, sound, held: () => alive ? life.held : null, rolls: () => guide.tip('按走路的鍵滾來滾去', '左手拖曳就能滾來滾去') });
+const sitting = createSitting({ rest, player, world, sound, held: () => alive ? life.held : null, place: s => life.placeIn(s), rolls: () => guide.tip('按走路的鍵滾來滾去', '左手拖曳就能滾來滾去') });
 const moveButtons = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), soars: () => !!observe?.on, low: () => floor.press(), flew: () => { if (!still) guide.tip('按住{jump}升高，按住 {run} 下降；貼近地面時再按一次就着地', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地'); } });
 const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'use' || use.faces() });
 // Through your own eyes you face where you look.
