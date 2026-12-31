@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A snow-covered chalet with lit windows. The middle 66 of 108 always shows. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#2f4a4a" android:pathData="M24,74 L33,48 L42,74 Z M68,74 L77,44 L86,74 Z" />
+    <path android:fillColor="#dfe8f2" android:pathData="M0,73 Q30,67 54,72 T108,72 L108,108 L0,108 Z" />
+    <path android:fillColor="#7a4a2e" android:pathData="M36,50 L54,34 L72,50 L72,74 L36,74 Z" />
+    <path android:fillColor="#5c3520" android:pathData="M63,33 h5 v11 h-5 Z" />
+    <path android:fillColor="#f6f9fc" android:pathData="M54,27 L79,49 L75,54 L54,36 L33,54 L29,49 Z" />
+    <path android:fillColor="#ffc56b" android:pathData="M41,55 h8 v8 h-8 Z M59,55 h8 v8 h-8 Z M50.5,43 h7 v6 h-7 Z" />
+    <path android:fillColor="#3d2314" android:pathData="M50.5,61 h7 v13 h-7 Z" />
+</vector>

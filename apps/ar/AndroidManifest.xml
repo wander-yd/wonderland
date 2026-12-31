@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A trial beside the real app: a character in your own room. Everything is inside the APK.
+     INTERNET is only for Google's AR library, which asks once whether this model can do AR. The page itself can't reach the network. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.wonderland.ar">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <!-- The next three come from the manifest of Google's AR library, which would be merged in by itself with their own build tools. -->
+    <queries>
+        <package android:name="com.google.ar.core" />
+        <package android:name="com.android.vending" />
+        <intent><action android:name="com.google.android.play.core.install.BIND_INSTALL_SERVICE" /></intent>
+    </queries>
+    <application android:label="@string/app_name" android:icon="@mipmap/icon" android:theme="@style/House" android:allowBackup="false" android:hasCode="true" android:largeHeap="true" android:hardwareAccelerated="true" android:extractNativeLibs="true">
+        <meta-data android:name="com.google.ar.core" android:value="optional" />
+        <meta-data android:name="com.google.ar.core.min_apk_version" android:value="262630000" />
+        <activity android:name="com.google.ar.core.InstallActivity" android:configChanges="keyboardHidden|orientation|screenSize" android:excludeFromRecents="true" android:exported="false" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.Dialog.Alert" />
+        <activity android:name=".ArActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="fullUser" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|fontScale|locale|layoutDirection">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

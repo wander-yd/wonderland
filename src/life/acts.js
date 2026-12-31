@@ -111,8 +111,8 @@ function createActs(motion) {
     motion: null, get name() { return now?.name ?? null; }, get time() { return now?.t ?? 0; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
     // Whether anything is going on, also while the arms are still on their way back.
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
-    // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can.
-    play(name, o = {}) { letGo(); const act = ACTS[name], move = act ? recorded(name, o.flip) : null; own = move; now = act ? { name, act, move, t: 0, o, long: o.long ?? (move && act.long < Infinity ? move.seconds : act.long) } : null; return !!now; },
+    // long: how many seconds, instead of its own. act: one that isn't in ACTS, written the same way. flip: whether left and right change places; left out, chance decides. Only recorded ones can.
+    play(name, o = {}) { letGo(); const act = o.act ?? ACTS[name], move = act ? recorded(name, o.flip) : null; own = move; now = act ? { name, act, move, t: 0, o, long: o.long ?? (move && act.long < Infinity ? move.seconds : act.long) } : null; return !!now; },
     get long() { return now?.long ?? 0; }, get recorded() { return !!now?.move; },      // recorded: whether it is one from a real person
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
