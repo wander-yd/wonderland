@@ -31,13 +31,11 @@ export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps,
     const own = person(e.from), one = guest(e.id); let folded = 0, left = false;
     const h = await createHome({
       id: e.id, zh: e.name, make: (ground, calm, o) => own.make(ground, calm, { ...o, shape: { ...o.shape, alone: true } }), light: { own: [1, 0.97, 0.95], sit: 0.85, stand: 1.2, given: true }, ball: { r: 1.1, up: 0.8 }, lighter: ['hair'], sees: () => false,
-      own: h => { const { play, drop, add } = h; return {
+      own: h => { const { play, add } = h; return {
         // Wings, for whoever has them: half folded indoors.
         play(dt, now) { const { player: p } = now; if (h.her.keepFolded) { folded += ((['forest', 'petyard'].includes(roomAt(p.x, p.y + 0.5, p.z).id) ? 0 : 0.7) - folded) * (1 - Math.exp(-dt * 3)); h.her.keepFolded(folded); } play(dt, now); },
-        // A new figure keeps the expression.
-        drop(old, next) { if (old.face) { if (next?.face) next.face.feel = old.face.feel; old.face.dispose(); } drop(old); },
         // One that was still being made comes too late.
-        add(her) { add(her); if (left) drop(her); return her; }, gone() { left = true; h.drop(h.her); one.quiet?.(); },
+        add(her) { add(her); if (left) h.drop(her); return her; }, gone() { left = true; h.drop(h.her); one.quiet?.(); },
       }; },
     }, { ...env, calm: quick ? own.calm ?? 0.3 : 1, look: maker.look(e.id) });
     one.quiet = quality.follow(level => h.detail(level)); one.arrived(h); await one.dressed; return h;

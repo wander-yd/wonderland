@@ -8,9 +8,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import '../tests/setup/bare.mjs';
-console.warn = () => {};                                                      // no pictures here, so no moving face
+console.warn = () => {};                                                      // nobody has a moving face here: it changes no shape, but its blinks and glances would use up the chance that says with which hand somebody thinks
 const THREE = await import('three'), { OUTFITS } = await import('../src/wardrobe/wearers.js'), { ACTS, actsOf } = await import('../src/life/acts.js'), { POSES: READY, MOTIONS, solve } = await import('../src/pose/presets.js'), { createStudio } = await import('../src/pose/studio.js');
-if (!globalThis.fetch?.disk) { globalThis.fetch = Object.assign(async u => { const b = readFileSync(new URL(u)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }, { disk: true }); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture(); }
+if (!globalThis.fetch?.disk) { globalThis.fetch = Object.assign(async u => { if (/\/face\/cut\//.test(u)) throw new Error('no moving face'); const b = readFileSync(new URL(u)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }, { disk: true }); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture(); }
 const V = (...a) => new THREE.Vector3(...a);
 export const MAKE = Object.fromEntries((await import('../src/people/all.js')).PEOPLE.map(p => [p.id, outfit => p.make(() => 0, 1, { outfit })]));
 export const KINDS = ['hand', 'arm', 'hair', 'skin'], FILE = new URL('../tests/clipping.json', import.meta.url);
