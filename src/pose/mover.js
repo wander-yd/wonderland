@@ -36,14 +36,14 @@ export function createMover({ body, other, places, lens, group, guard = null, pa
   // How far a place is from the body, in metres, less than nothing inside it: the trunk and the legs with their clothes, as the guard measured them, and the head as a ball. own: the limbs that are being pulled don't count, 'armR', 'legL' or 'armLR'; a hand can also lie on the other arm.
   const skull = V(), g1 = V(), g2 = Q(), ball = 0.105 * size;
   const g3 = V(), g4 = V(), rod = (p, a, b) => { g3.subVectors(b, a); return (k => g4.copy(a).addScaledVector(g3, k))(clamp(g3.dot(g4.subVectors(p, a)) / g3.lengthSq(), 0, 1)).distanceTo(p); };
-  function gap(p, own = '') {
-    let least = p.distanceTo(skull.set(0, 0.1 * size, 0.01).applyQuaternion(W.head).add(P.head)) - ball; const arm = own.startsWith('arm'), leg = own.startsWith('leg');
-    least = Math.min(least, rod(p, P.neck, P.head) - 0.055 * size);
-    if (arm) for (const c of 'LR') { const up = P['upperArm' + c], thick = (guard?.sleeve[c] ?? 0.035 * size); least = Math.min(least, p.distanceTo(up) - thick - 0.025 * size); if (!own.includes(c, 3)) least = Math.min(least, rod(p, up, P['lowerArm' + c]) - thick - 0.015 * size, rod(p, P['lowerArm' + c], P['hand' + c]) - thick); }
+  function gap(p, own = '', hit = null) {
+    let least = p.distanceTo(skull.set(0, 0.1 * size, 0.01).applyQuaternion(W.head).add(P.head)) - ball; const see = (d, on) => { if (d < least) { least = d; if (hit) hit.on = on; } }; if (hit) hit.on = 'head'; const arm = own.startsWith('arm'), leg = own.startsWith('leg');
+    see(rod(p, P.neck, P.head) - 0.055 * size, 'neck');
+    if (arm) for (const c of 'LR') { const up = P['upperArm' + c], thick = (guard?.sleeve[c] ?? 0.035 * size); see(p.distanceTo(up) - thick - 0.025 * size, 'upperArm' + c); if (!own.includes(c, 3)) { see(rod(p, up, P['lowerArm' + c]) - thick - 0.015 * size, 'upperArm' + c); see(rod(p, P['lowerArm' + c], P['hand' + c]) - thick, 'lowerArm' + c); } }
     for (const t of guard?.tubes ?? []) {
       if (leg && own.includes(t.name.at(-1), 3)) continue; g1.subVectors(p, P[t.name]).applyQuaternion(g2.copy(W[t.name]).invert()); const k = g1.dot(t.axis), on = clamp(k, -0.2 * t.long, 1.2 * t.long), over = k - on; g1.addScaledVector(t.axis, -k);
       const lies = 1 - Math.abs(axis.copy(t.axis).applyQuaternion(W[t.name]).y) > 0.5, wide = wideAt(lies && t.bent ? t.bent : t.wide, clamp((on / t.long + 0.2) / 1.4 * ROWS, 0, ROWS - 1e-3), (Math.atan2(g1.x, g1.z) / (2 * Math.PI) + 1) * WAYS), d = g1.length() - wide;
-      least = Math.min(least, !over ? d : d > 0 ? Math.hypot(d, over) : Math.abs(over));
+      see(!over ? d : d > 0 ? Math.hypot(d, over) : Math.abs(over), t.name);
     } return least;
   }
   const mine = id => (id.startsWith('hand') ? 'arm' : 'leg') + (g?.both ? 'LR' : id.at(-1));

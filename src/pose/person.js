@@ -134,6 +134,8 @@ export function createPerson(at) {
       }
       if (both) body.twin(s, body.apart ? id : ''); lift();
     },
+    // The wrist to a place with the arm alone: the trunk stays, and the place may be right on the body (src/pose/stick.js).
+    reach(s, to) { const l = LIMB['arm' + s]; bring(l, to.clone(), swivel(l, look(l))); lift(); },
     // The other side does the same, mirrored. side: the one that was moved.
     // limb: only this one, 'handR' or 'kneeL' say which; without it the whole side.
     twin(side, limb = '') { if (!/[LR]/.test(side)) return; const which = !limb ? /./ : /^(hand|elbow)/.test(limb) ? /^(shoulder|upperArm|lowerArm|hand)/ : /^(upperLeg|lowerLeg|foot|toe)/; for (const n of JOINTS) if (n.endsWith(side) && n !== side && which.test(n)) { const r = q[n]; q[other(n)].set(r.x, -r.y, -r.z, r.w); } follow(); },

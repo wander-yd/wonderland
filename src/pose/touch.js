@@ -42,6 +42,8 @@ export function createTouch({ bones, group, lens, size, canvas, tipOf, endOf = t
     },
     dot(p, { r = 6, full = true, held = false, alpha = 1, colour = '#fff' } = {}) { pen.globalAlpha = alpha; pen.beginPath(); pen.arc(p.x, p.y, r, 0, 7); pen.shadowColor = 'rgba(0,0,0,.45)'; pen.shadowBlur = 5; if (full) { pen.fillStyle = held ? '#b5532f' : colour; pen.fill(); } pen.shadowBlur = full ? 0 : 3; pen.lineWidth = 2; pen.strokeStyle = held ? '#fff' : full ? 'rgba(90,50,34,.75)' : '#fff'; pen.stroke(); pen.shadowBlur = 0; pen.globalAlpha = 1; },
     // Round what is chosen. seen: false behind something else.
+    // Two linked rings: a hand that stays where it lies.
+    link(p) { pen.shadowColor = 'rgba(0,0,0,.5)'; pen.shadowBlur = 4; for (const [width, colour] of [[5, '#2b2723'], [2.5, '#ffd0b0']]) { pen.lineWidth = width; pen.strokeStyle = colour; for (const dx of [-4.5, 4.5]) { pen.beginPath(); pen.arc(p.x + dx, p.y - 18, 7, 0, 7); pen.stroke(); } } pen.shadowBlur = 0; },
     ring(p, seen = true) { pen.globalAlpha = seen ? 1 : 0.75; pen.beginPath(); pen.arc(p.x, p.y, 13, 0, 7); pen.shadowColor = 'rgba(0,0,0,.4)'; pen.shadowBlur = 4; pen.lineWidth = 5; pen.strokeStyle = '#fff'; if (!seen) pen.setLineDash([5, 5]); pen.stroke(); pen.shadowBlur = 0; pen.lineWidth = 2.4; pen.strokeStyle = '#b5532f'; pen.stroke(); pen.setLineDash([]); pen.globalAlpha = 1; },
     // A name over a place. Where there is no room above it goes beside it, away from the middle, so that it never covers what it names.
     tag(p, text, colour = 'rgba(36,31,27,.86)') {

@@ -4,15 +4,17 @@ import { ARMS, FEET, HEADS, WHICH, layArm, layFoot, layHead } from './parts.js';
 import { SHAPES } from './hands.js';
 import { drawArms, drawHead } from './drawing.js';
 import { FEEL } from '../face/page.js';
+import { limbOf } from './take.js';
 import { t, say, language } from '../words.js';
 
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
 // now(): the held figure (studio.js) or null. part(), both(): what is chosen. change(f): f(held) as one step that can be undone.
 // use(): { mover, fingers } of src/pose/take.js for whoever is posed. trial(f): f(body) on a copy that nobody sees. face(): their moving face, or null.
-export function addPartPages({ menu, now, part, both, pick, change, use, trial, face, human, seated }) {
-  const side = () => /^(hand|foot)/.test(part()) ? part().at(-1) : null, sides = () => both() ? 'LR' : side(), is = kind => () => human() && part().startsWith(kind);
-  menu.add({ is: 'pose-of', kind: 'words', small: true, bare: true, quiet: true, zh: '部位', when: () => human(), options: WHICH, get: () => /^(chest|hips)$/.test(part()) ? 'hips' : part(), set: pick });
+export function addPartPages({ menu, unstick, now, part, both, pick, change, use, trial, face, human, seated }) {
+  // An elbow or a knee that was pulled counts as its hand or foot.
+  const limb = () => limbOf(part() ?? ''), side = () => /^(hand|foot)/.test(limb()) ? limb().at(-1) : null, sides = () => both() ? 'LR' : side(), is = kind => () => human() && limb().startsWith(kind);
+  menu.add({ is: 'pose-of', kind: 'words', small: true, bare: true, quiet: true, zh: '部位', when: () => human(), options: WHICH, get: () => /^(chest|hips)$/.test(part()) ? 'hips' : limb(), set: pick });
 
   // A line of small pictures, or of drawn figures.
   const row = (name, zh, when, items, { picture, pressed, run, cls = 'stills' }) => menu.add({ is: name, kind: 'own', when, build(act) {
@@ -38,6 +40,7 @@ export function addPartPages({ menu, now, part, both, pick, change, use, trial, 
     run(a, h) {
       const rest = a.id === 'down' ? h.nature?.was : null; for (const c of a.both ? 'LR' : sides()) layArm(h.body, use().mover, a, c, rest);
       for (const c of a.both ? 'LR' : sides()) { if (a.shape) h.hands = { L: 'easy', R: 'easy', ...h.hands, [c]: a.shape }; else if (/^(point|open)/.test(h.hands?.[c] ?? '')) h.hands = { ...h.hands, [c]: 'easy' }; h.own.add(c); if (a.id === 'down') h.own.delete(c); }
+      unstick(h, a.both ? 'LR' : sides());
     },
   });
   row('pose-foot', '腳', is('foot'), () => FEET, { cls: 'stills shapes feet', picture: f => photo('foot-' + f.id), run(f, h) { layFoot(h.body, use().mover, f, [...sides()], !seated()); } });

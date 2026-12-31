@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createGrips } from '../grips.js';
 import { createTake, limbOf } from './take.js';
 import { createView } from './view.js';
+import { record, again, follow, mirror, spotOf } from './stick.js';
 import { createAside } from './aside.js';
 import { addOverButtons } from './over.js';
 import { addPartPages } from './poses-page.js';
@@ -52,10 +53,10 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   const figure = () => { const now = h(); if (!on || !now) return null; const use = tools(taking.canvas); return { body: now.body, group: now.rig.group, kind: kind(), size: use?.mover.size, touch: use?.touch }; };
   const sight = createView({ camera, lens, world, room, figure });
   const taking = createTake({
-    view, lens, tools, chosen: () => part, both: () => both, near: () => !!sight.closeBy, said: () => over.word,
-    start() { const now = h(); if (!now) return; studio.stop(id); before2 = { pose: now.state, back: [...now.back], ahead: [...now.ahead] }; studio.note(now); now.quick = true; menu.refresh(); },
+    view, lens, tools, chosen: () => part, both: () => both, near: () => !!sight.closeBy, said: () => over.word, stuck: () => marks(),
+    start(got) { const now = h(); if (!now) return; studio.stop(id); before2 = { pose: now.state, back: [...now.back], ahead: [...now.ahead] }; studio.note(now); if (/^(hand|elbow)/.test(got.id)) unstick(now, both ? 'LR' : got.id.at(-1)); now.quick = true; menu.refresh(); },
     picked(p) { part = p; menu.refresh(); },
-    end(p) { const now = h(); if (!now) return; now.quick = false; before2 = null; byHand(now, p); eased(now, p); edited(); const c = p.at(-1); sight.makeRoom(/^(hand|elbow)/.test(p) ? ['hand' + c, 'lowerArm' + c] : /^(foot|knee)/.test(p) ? ['foot' + c, 'lowerLeg' + c] : ['head', 'handL', 'handR']); },
+    end(p) { const now = h(); if (!now) return; now.quick = false; before2 = null; byHand(now, p); eased(now, p); if (/^hand/.test(p)) stuckNow(now, p.at(-1)); edited(); const c = p.at(-1); sight.makeRoom(/^(hand|elbow)/.test(p) ? ['hand' + c, 'lowerArm' + c] : /^(foot|knee)/.test(p) ? ['foot' + c, 'lowerLeg' + c] : ['head', 'handL', 'handR']); },
     cancel() { const now = h(); if (!now || !before2) return; now.state = before2.pose; now.back = before2.back; now.ahead = before2.ahead; now.quick = false; before2 = null; menu.refresh(); },
     tap(got) {
       const next = !got || /^(chest|hips)$/.test(got.id) ? 'hips' : limbOf(got.id), again = next === part && next !== 'hips'; part = next;
@@ -65,10 +66,27 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   });
   // An arm or the head that was set by hand is left alone by ready poses that are about the legs.
   function byHand(now, p) { if (/^(hand|elbow)/.test(p)) for (const c of both ? 'LR' : p.at(-1)) now.own.add(c); else if (p === 'head') now.own.add('head'); }
+  // --- hands that stay on the body (src/pose/stick.js) ---
+  function unstick(now, sides) { if (!now.stick) return; const next = { ...now.stick }; for (const c of sides) delete next['hand' + c]; now.stick = next.handL || next.handR ? next : null; }
+  // After a pull or 前後: a hand that was let go lying on the body is remembered. The other side gets the same place, mirrored.
+  function stuckNow(now, side) {
+    const use = tools(taking.canvas); if (!use) return; const sides = both ? 'LR' : side; unstick(now, sides); if (mode !== 'pose') return; const { body: b } = now, { mover } = use;
+    for (const c of sides) {
+      const lies = mover.lies('hand' + c); if (!lies) continue;
+      let p = lies.on.p.clone(), n = lies.on.n.clone(); if (both && Math.abs(b.P['hand' + c].x + p.x) < Math.abs(b.P['hand' + c].x - p.x)) { p.x = -p.x; n.x = -n.x; }
+      const hit = {}; mover.gap(p, both ? 'armLR' : 'arm' + c, hit); if (b.P['hand' + c].distanceTo(p) > 0.14 * mover.size) continue;
+      const stuck = record(b, c, hit.on, p, n); if (stuck) now.stick = { ...now.stick, ['hand' + c]: stuck };
+    }
+    now.stuckOn = null;
+  }
+  // A turn of the wrist or a slider of an arm: the same place, held as the arm is now.
+  function held(now, sides) { if (!now.stick) return; for (const c of sides) { const st = now.stick['hand' + c]; if (!st) continue; const next = again(now.body, c, st); if (next) now.stick = { ...now.stick, ['hand' + c]: next }; else unstick(now, c); } now.stuckOn = null; }
+  function marks() { const now = h(); if (!now?.stick || now.player) return []; const l = limbOf(part ?? ''), sides = /^hand/.test(l) ? l.at(-1) : /^(chest|hips)$/.test(l) ? 'LR' : ''; now.rig.group.updateWorldMatrix(true, false); return [...sides].filter(c => now.stick['hand' + c]).map(c => spotOf(now.body, now.stick['hand' + c]).applyMatrix4(now.rig.group.matrixWorld)); }
+  function carry() { const now = h(); if (now?.stick && !now.player) follow(now, tools(taking.canvas)?.mover); }
   // A hand that was pulled and has no shape yet hangs relaxed, not stiff as it was modelled.
   function eased(now, p) { if (!/^hand/.test(p) || !fingersOf(now.motion)) return; for (const c of both ? 'LR' : p.at(-1)) if (!now.hands?.[c]) now.hands = { L: null, R: null, ...now.hands, [c]: 'easy' }; }
   // Left and right together: the other side comes along at once.
-  function together(v) { both = v; const now = h(), l = limbOf(part ?? ''); if (v && now && human() && /^(hand|foot)/.test(l)) change(now => { studio.note(now); const s = l.at(-1); now.body.apart = true; now.body.twin(s, l); if (l.startsWith('hand') && now.hands) now.hands = { ...now.hands, [s === 'L' ? 'R' : 'L']: now.hands[s] }; if (l.startsWith('hand') && now.own.has(s)) now.own.add(s === 'L' ? 'R' : 'L'); })(); else menu.refresh(); }
+  function together(v) { both = v; const now = h(), l = limbOf(part ?? ''); if (v && now && human() && /^(hand|foot)/.test(l)) change(now => { studio.note(now); const s = l.at(-1); now.body.apart = true; now.body.twin(s, l); if (l.startsWith('hand') && now.hands) now.hands = { ...now.hands, [s === 'L' ? 'R' : 'L']: now.hands[s] }; if (l.startsWith('hand') && now.own.has(s)) now.own.add(s === 'L' ? 'R' : 'L'); const st = l.startsWith('hand') && now.stick?.['hand' + s]; if (st) { now.stick = { ...now.stick, ...mirror({ ['hand' + s]: st }) }; now.stuckOn = null; } else if (l.startsWith('hand')) unstick(now, s === 'L' ? 'R' : 'L'); })(); else menu.refresh(); }
   // The hand or foot that the small view from the side is about.
   const aside = createAside({ view, lens, camera, room, turn: yaw => { sight.turn(yaw); menu.refresh(); }, figure, limb: () => { const l = limbOf(part ?? ''); return on && human() && /^(hand|foot)/.test(l) && !sight.closeBy && mode === 'pose' && !h()?.player && menu.isOpen ? l : null; } });
   // --- who is posed, and from where you look ---
@@ -95,7 +113,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   function edited() { const m = motions.get(motionId), now = h(); if (key() && now && m.kind === kind()) motions.put({ ...m, keys: m.keys.with(keyAt, motions.key(now.body.pose, { go: key().go, stay: key().stay })) }); menu.refresh(); }
   const change = f => () => { if (taking.cancel()) return; const now = h(); if (!now) return; studio.stop(id); f(now); edited(); };
   const keyed = f => { const m = motions.get(motionId); if (m && key()) motions.put(f(m)); };
-  function pick(i) { const m = motions.get(motionId), now = h(); if (!m) return; keyAt = Math.max(0, Math.min(m.keys.length - 1, i)); if (now && key() && m.kind === kind()) { studio.stop(id); now.back.push(now.state); now.body.pose = key(); if (seated()) now.body.hip.copy(now.nature?.hipWas ?? now.body.hip); now.body.paste(now.body.copy()); } menu.refresh(); }
+  function pick(i) { const m = motions.get(motionId), now = h(); if (!m) return; keyAt = Math.max(0, Math.min(m.keys.length - 1, i)); if (now && key() && m.kind === kind()) { studio.stop(id); now.back.push(now.state); now.stick = null; now.body.pose = key(); if (seated()) now.body.hip.copy(now.nature?.hipWas ?? now.body.hip); now.body.paste(now.body.copy()); } menu.refresh(); }
   function start() { const now = h(); if (!now) return; const n = motions.all().length + 1, m = { id: newId('motion'), name: t('動作 {n}', { n }), kind: kind(), pose: seated() ? 'sit' : 'stand', loop: true, speed: 1, keys: [motions.key(now.body.pose)] }; motions.put(m); motionId = m.id; keyAt = 0; }
   function play() { const m = motions.get(motionId), now = h(); if (!m || !now) return; if (now.player) studio.stop(id); else { if (!now.back.length) now.back.push(now.state); studio.play(id, m); } }
 
@@ -111,9 +129,9 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     return [make('div', { className: 'undo' }, back, ahead), () => { const now = h(); back.setAttribute('aria-disabled', !now?.back.length); ahead.setAttribute('aria-disabled', !now?.ahead.length); }];
   } });
   const over = addOverButtons({ menu, lens, sight, now: h, part: () => part, both: () => both, together, human, studio, change, edited, mine: byHand, mode: () => mode, shown: yes,
-    use: () => tools(taking.canvas), pulling: () => taking.cancel(), stop: () => studio.stop(id) });
+    use: () => tools(taking.canvas), pulling: () => taking.cancel(), stop: () => studio.stop(id), stuckNow, unstick, held });
   row('pose-tools', act => {
-    const tools = [button('左右翻轉', () => act(change(now => { studio.note(now); now.body.flip(); }))), button('貼地', () => act(change(now => { studio.note(now); now.body.ground?.(); }))), button('重設', () => act(change(studio.reset)))];
+    const tools = [button('左右翻轉', () => act(change(now => { studio.note(now); now.body.flip(); now.stick = mirror(now.stick); now.stuckOn = null; }))), button('貼地', () => act(change(now => { studio.note(now); now.body.ground?.(); }))), button('重設', () => act(change(studio.reset)))];
     return [make('div', { className: 'row' }, ...tools), () => { const now = h(); tools[1].hidden = !now?.body.ground || seated(); }];
   }, yes);
 
@@ -128,8 +146,8 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   }
 
   function layWhole(now, p, pose) {
-    const b = now.body, leaves = human() && ABOUT_LEGS.includes(p.id), mine = leaves ? [...now.own] : [], was = b.pose;
-    if (leaves) { const names = mine.flatMap(o => o === 'head' ? ['neck', 'head'] : ['shoulder', 'upperArm', 'lowerArm', 'hand'].map(n => n + o)); const q = { ...pose.q }; for (const n of names) if (was.q[n]) q[n] = was.q[n]; else delete q[n]; studio.lay(now, { ...pose, q }, seated()); }
+    const stayed = now.stick, b = now.body, leaves = human() && ABOUT_LEGS.includes(p.id), mine = leaves ? [...now.own] : [], was = b.pose;
+    if (leaves) { const names = mine.flatMap(o => o === 'head' ? ['neck', 'head'] : ['shoulder', 'upperArm', 'lowerArm', 'hand'].map(n => n + o)); const q = { ...pose.q }; for (const n of names) if (was.q[n]) q[n] = was.q[n]; else delete q[n]; studio.lay(now, { ...pose, q }, seated()); now.stick = stayed; unstick(now, [...'LR'].filter(c => !mine.includes(c))); }
     else { studio.lay(now, pose, seated()); now.own.clear(); }
   }
   // Ready ones, worked out on whoever is posed. Seated people get those for a seat.
@@ -147,7 +165,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     const m = same ?? { id: newId('motion'), from: p.id, name: t(p.zh), kind: kind(), pose: seated() ? 'sit' : 'stand', loop: p.loop !== false, speed: 1, keys }; if (!same) motions.put(m); motionId = m.id; pick(0); play();
   }
 
-  addPartPages({ menu, now: h, part: () => part, both: () => both, pick: v => { part = v; if (sight.closeBy) sight.near(v === 'hips' ? null : v); menu.refresh(); }, change, human, seated, trial,
+  addPartPages({ menu, unstick, now: h, part: () => part, both: () => both, pick: v => { part = v; if (sight.closeBy) sight.near(v === 'hips' ? null : v); menu.refresh(); }, change, human, seated, trial,
     use() { const u = tools(taking.canvas); if (!u) return null; if (!u.twin) { const kept = new WeakMap(); u.twin = b => kept.get(b) ?? kept.set(b, createMover({ body: b, other: b, places: loadPlaces(), lens, group: u.h.rig.group, palms: flatPalms() })).get(b); } return u; },
     face: () => someone()?.face?.() ?? null });
   presets(() => yes() && (!human() || part === 'hips'));
@@ -186,14 +204,14 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     const box = make('div', { className: 'whole sliders' }); let shape = '', lines = [];
     return [box, () => {
       if (!human()) part = grips.picked ?? part; const list = body()?.sliders(part) ?? [], now = JSON.stringify([list.map(s => [s.zh, s.min, s.max]), language.now]);
-      if (now !== shape) { shape = now; lines = list.map((s, i) => { const input = make('input', { type: 'range', min: s.min, max: s.max, step: 1, oninput: () => act(() => { const now = h(); if (!now) return; studio.stop(id); studio.note(now, part + s.key); now.body.sliders(part)[i].set(+input.value, both); byHand(now, part); edited(); }) }), value = make('output'); return { input, value, line: make('label', { className: 'line' }, make('span', { textContent: t(s.zh) }), input, value) }; }); box.replaceChildren(...lines.map(l => l.line)); }
+      if (now !== shape) { shape = now; lines = list.map((s, i) => { const input = make('input', { type: 'range', min: s.min, max: s.max, step: 1, oninput: () => act(() => { const now = h(); if (!now) return; studio.stop(id); studio.note(now, part + s.key); now.body.sliders(part)[i].set(+input.value, both); byHand(now, part); if (/^(hand|elbow)/.test(part)) held(now, both ? 'LR' : part.at(-1)); edited(); }) }), value = make('output'); return { input, value, line: make('label', { className: 'line' }, make('span', { textContent: t(s.zh) }), input, value) }; }); box.replaceChildren(...lines.map(l => l.line)); }
       list.forEach((s, i) => { const v = Math.round(s.get()), { input, value } = lines[i]; if (document.activeElement !== input || !input.matches(':active')) input.value = v; value.textContent = v + '°'; input.setAttribute('aria-valuetext', value.textContent); });
     }];
   }, () => yes() && !!body());
 
   // Saved poses have names: 姿勢 1, 姿勢 2, ... by themselves. named: the one whose name the box changes, the last saved or used.
   let named = null;
-  const keep = () => { const now = h(); if (!now) return; const n = 1 + Math.max(0, ...poses.list().map(p => +(/(\d+)$/.exec(p.name ?? '')?.[1] ?? 0))); named = poses.add(now.body.pose, { kind: kind(), sit: seated(), name: t('姿勢 {n}', { n }), ...(now.hands && { hands: now.hands }), ...(now.feel && { feel: now.feel }) }).id; };
+  const keep = () => { const now = h(); if (!now) return; const n = 1 + Math.max(0, ...poses.list().map(p => +(/(\d+)$/.exec(p.name ?? '')?.[1] ?? 0))); named = poses.add(now.body.pose, { kind: kind(), sit: seated(), name: t('姿勢 {n}', { n }), ...(now.hands && { hands: now.hands }), ...(now.feel && { feel: now.feel }), ...(now.stick && { stick: structuredClone(now.stick) }) }).id; };
   row('pose-save', act => { const full = say(make('p', { className: 'sorry', hidden: true }), '瀏覽器存不下，關掉網頁後就會不見。'), b = button('儲存現在的姿勢', () => act(() => { keep(); full.hidden = !!read('poses')?.includes(named); })); return [make('div', { className: 'whole' }, make('div', { className: 'row' }, b), full), () => {}]; }, () => yes() && (!human() || part === 'hips'));
   row('pose-kept', act => {
     const grid = make('div', { className: 'stills' }), back = make('button', { type: 'button', onclick: () => act(() => { if (lost) poses.put(lost); lost = null; }) }), box = make('fieldset', { className: 'whole' }, say(make('legend'), '存好的姿勢'), grid, back); let was = '', lost = null;
@@ -237,7 +255,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     },
     step(dt) {
       const all = people(); for (const [p, [spot, you]] of spots) { const now = all.find(q => q.id === p); if (!studio.held(p)) { spots.delete(p); continue; } if (now ? now.spot !== spot || !!now.you !== you : you) { studio.release(p, !now || !!now.you !== you); spots.delete(p); } }      // who walks off, sits down or gets up is no longer held
-      taking.step(dt); over.tick(dt); studio.step(dt); if (on) sight.step(dt); if (worn && (on || !studio.held(who()) || /^move:/.test(worn) && !studio.held(who()).player)) { if (/^move:/.test(worn) && !on && studio.held(who())) studio.release(who()); worn = ''; } if (!on) return;
+      taking.step(dt); over.tick(dt); if (on) carry(); studio.step(dt); if (on) sight.step(dt); if (worn && (on || !studio.held(who()) || /^move:/.test(worn) && !studio.held(who()).player)) { if (/^move:/.test(worn) && !on && studio.held(who())) studio.release(who()); worn = ''; } if (!on) return;
       if (!all.some(p => p.id === id) || !h() && !sorry) choose(all.some(p => p.id === id) ? id : who());
       // Fingers come from a file, a moment after they are first asked for: then the hand shapes can be offered.
       const now = !!h() && !h().player && human() && !!fingersOf(h().motion); if (now !== fingered) { fingered = now; menu.refresh(); }

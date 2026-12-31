@@ -106,3 +106,30 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
     assert(studio.redo(h) && h.hands.L === 'fist' && h.feel === 'smile' && h.stick.handL.on === 'head'); studio.step();
     motion = figure(); studio.step(); const next = studio.held(n); assert(next !== h && next.hands.L === 'fist' && next.feel === 'smile' && next.stick.handL.on === 'head', 'a new figure loses them'); studio.release(n); assert.equal(face.feel, 'sad', 'letting go keeps the posed face'); }
   console.log('hands, face and stuck hands: undone, redone, passed on and given back'); }
+
+// A hand that lies on the body stays there when the rest of the body moves, or is let go.
+{ const { record, follow, spotOf, mirror, readStick } = await import('../src/pose/stick.js'), report = [];
+  for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+    const [at] = joints(file), b = createPerson(at), size = at.hips.y / 0.92, rest = b.copy(); let stayed = 0, gone = 0, worst = 0;
+    // Where the hand goes, seen from a joint, and which piece of the body it then lies on. Metres for somebody 1.7 m tall.
+    const PLACES = [['cheek', 'head', 'head', [-0.09, 0.07, 0.07]], ['chin', 'head', 'head', [-0.03, 0.0, 0.12]], ['hip', 'hips', 'hips', [-0.17, 0.03, 0.02]], ['chest', 'chest', 'chest', [-0.05, 0.02, 0.17]], ['other forearm', 'lowerArmL', 'lowerArmL', [0, -0.1, 0.1]], ['knee, sitting', 'lowerLegR', 'upperLegR', [0, 0.04, 0.09]]];
+    for (const [what, near, on, off] of PLACES) {
+      const start = () => { b.paste(rest); if (what === 'other forearm') b.drag('handL', b.copy(), V(0.05, 1.1, 0.25).multiplyScalar(size)); if (what === 'knee, sitting') b.drag('hips', b.copy(), b.hip.clone().add(V(0, -0.4, -0.15).multiplyScalar(size))); };
+      start(); const to = V(...off).multiplyScalar(size).applyQuaternion(b.W[near]).add(b.P[near]); b.drag('handR', b.copy(), to);
+      // What it touches: a point a little way from the wrist towards the joint.
+      const way = b.P.handR.clone().sub(b.P[near]).normalize(), point = b.P.handR.clone().addScaledVector(way, -0.02 * size), ready = b.copy();
+      const stick = record(b, 'R', on, point, way), grip = point.clone().sub(b.P.handR).applyQuaternion(b.W.handR.clone().invert()); assert(stick && readStick({ handR: stick }), 'nothing to hold on to');
+      const CHANGES = [['turns the head', () => b.sliders('head').find(s => s.key === 'y').set(40)], ['bends forward', () => b.sliders('chest').find(s => s.key === 'x').set(30)], ['lowers the hips', () => b.drag('hips', b.copy(), b.hip.clone().add(V(0, -0.2 * size, 0)))]];
+      for (const [how, change] of CHANGES) {
+        b.paste(ready); change(); const trunk = [b.q.spine.clone(), b.q.chest.clone()], held = { body: b, stick: { handR: stick }, stuckOn: b }; follow(held);
+        assert(b.q.spine.angleTo(trunk[0]) < 1e-4 && b.q.chest.angleTo(trunk[1]) < 1e-4, `${name}: the trunk leans after a stuck hand (${what}, ${how})`);
+        if (!held.stick) { gone++; continue; }
+        const miss = grip.clone().applyQuaternion(b.W.handR).add(b.P.handR).distanceTo(spotOf(b, stick)); worst = Math.max(worst, miss * 100); stayed++; assert(miss < 0.0101 * size, `${name}: the hand on the ${what} slides ${(miss * 100).toFixed(1)} cm when one ${how}`);
+      }
+    }
+    assert(stayed >= 12, `${name}: a stuck hand is let go too easily, ${stayed} stayed and ${gone} came off`); report.push(`${name} ${stayed} stayed (worst ${worst.toFixed(1)} cm), ${gone} let go`);
+  }
+  // Far out of reach it comes off and stays where it is; mirrored it is the other hand.
+  const [at] = joints('wander/wander.json'), b = createPerson(at); b.drag('handR', b.copy(), V(-0.1, 1.45, 0.12)); const stick = record(b, 'R', 'head', b.P.handR.clone().add(V(0.02, 0, 0)), V(-1, 0, 0)), held = { body: b, stick: { handR: { ...stick, p: [-1.5, 0, 0], at: [-1.5, 0, 0] } } }, arm = b.q.upperArmR.clone(); follow(held);
+  assert(!held.stick && b.q.upperArmR.angleTo(arm) < 1e-6, 'a hand out of reach stays stuck, or moves'); const other = mirror({ handR: stick }).handL; assert(other && other.at[0] === -stick.at[0] && mirror(mirror({ handR: stick })).handR.q.every((v, i) => v === stick.q[i]));
+  console.log('stuck hands: ' + report.join('; ')); }

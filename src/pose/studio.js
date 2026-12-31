@@ -47,7 +47,7 @@ export function createStudio({ people, changed = () => {} }) {
       // Takes the figure as it stands: what the bones say now.
       grab() { for (const n of body.joints) { body.q[n].copy(rig.bones[n].quaternion); shown[n].copy(body.q[n]); } body.hip.copy(rig.bones.hips.position); hip.copy(body.hip); body.paste(body.copy()); first = false; },
       // A new figure in the pose the last one had.
-      pass(old) { body.pose = old.body.pose; for (const n of body.joints) shown[n].copy(body.q[n]); hip.copy(body.hip); first = false; Object.assign(h, { back: old.back, ahead: old.ahead, player: old.player, hands: old.hands, feel: old.feel, stick: old.stick, own: old.own, face: old.face, faceWas: old.faceWas }); return h; },
+      pass(old) { body.pose = old.body.pose; for (const n of body.joints) shown[n].copy(body.q[n]); hip.copy(body.hip); first = false; Object.assign(h, { back: old.back, ahead: old.ahead, player: old.player, hands: old.hands, feel: old.feel, stick: old.stick, stuckOn: old.stuckOn, own: old.own, face: old.face, faceWas: old.faceWas }); return h; },
       apply(_, dt) {
         const { bones } = rig; h.k = clamp(h.k - (h.leaving ? dt / 0.35 : 0), 0, 1); const e = 1 - Math.exp(-dt * (h.quick ? 45 : 11)), k = h.k * h.k * (3 - 2 * h.k);
         for (const n of body.joints) was[n].copy(bones[n].quaternion); hipWas.copy(bones.hips.position); h.nature = { was, hipWas };
@@ -74,7 +74,7 @@ export function createStudio({ people, changed = () => {} }) {
     // Back to how they would be without your hand on them.
     reset(h) { studio.note(h); h.hands = h.feel = h.stick = null; h.own.clear(); const { was, hipWas } = h.nature ?? {}; if (!was) return; for (const n of h.body.joints) h.body.q[n].copy(was[n]); h.body.hip.copy(hipWas); h.body.paste(h.body.copy()); },
     // Lays a saved pose on them. Sitting and standing don't mix, so then only the upper body takes it.
-    lay(h, pose, seated = false) { studio.note(h); if (pose.hands !== undefined) h.hands = pose.hands && { ...pose.hands }; if (pose.feel !== undefined) h.feel = pose.feel; if (pose.stick !== undefined) h.stick = pose.stick && structuredClone(pose.stick); const was = h.body.pose, whole = h.body.joints.includes('tail1') || !!pose.sit === seated, next = whole ? { hip: seated ? was.hip : pose.hip, q: pose.q } : { hip: was.hip, q: { ...pose.q, ...Object.fromEntries(Object.entries(was.q).filter(([n]) => /^(hips|upperLeg|lowerLeg|foot|toe)/.test(n))) } }; h.body.pose = next; if (whole && !seated && h.body.ground && h.body.low() < 0) h.body.ground(); },
+    lay(h, pose, seated = false) { studio.note(h); if (pose.hands !== undefined) h.hands = pose.hands && { ...pose.hands }; if (pose.feel !== undefined) h.feel = pose.feel; h.stick = pose.stick ? structuredClone(pose.stick) : null; h.stuckOn = null; const was = h.body.pose, whole = h.body.joints.includes('tail1') || !!pose.sit === seated, next = whole ? { hip: seated ? was.hip : pose.hip, q: pose.q } : { hip: was.hip, q: { ...pose.q, ...Object.fromEntries(Object.entries(was.q).filter(([n]) => /^(hips|upperLeg|lowerLeg|foot|toe)/.test(n))) } }; h.body.pose = next; if (whole && !seated && h.body.ground && h.body.low() < 0) h.body.ground(); },
     play(id, m) { const h = studio.take(id); if (!h) return null; h.player = createPlayer(m, { ease: 0.2 }); return h.player; },
     stop(id) { const h = studio.held(id); if (h?.player) { h.player = null; changed(); } },
     step() {

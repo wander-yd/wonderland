@@ -5,13 +5,14 @@
 //   over.tick(dt)   once a frame     over.step()   once a frame, after the view has moved     over.quiet()   when posing is shut
 import { dial } from './dial.js';
 import { limbOf } from './take.js';
+import { mirror } from './stick.js';
 import { icon } from '../icons.js';
 import { t, language } from '../words.js';
 
 // 可以改：按一下「轉」和「歪頭」依次換到的角度（度）；word 是手邊那個字停留幾秒。
 const TURNS = { hand: [0, 70, -70], foot: [0, 26, -24], head: [0, 16, -16] }, SAID = 1.3;
 
-export function addOverButtons({ menu, lens, sight, now, part, both, together, human, studio, change, edited, mine, mode, shown, use, pulling, stop }) {
+export function addOverButtons({ menu, lens, sight, now, part, both, together, human, studio, change, edited, mine, mode, shown, use, pulling, stop, stuckNow, unstick, held }) {
   let said = null, behind = false, drawn = '', redraw = () => {};
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const chosen = () => limbOf(part() ?? ''), sort = () => /^(hand|foot)/.test(chosen()) ? chosen().slice(0, 4) : chosen() === 'head' ? 'head' : 'body';
@@ -32,17 +33,17 @@ export function addOverButtons({ menu, lens, sight, now, part, both, together, h
     const make = (zh, draw, run) => { const b = document.createElement('button'), word = document.createElement('span'); b.type = 'button'; b.append(icon(draw), word); if (run) b.addEventListener('click', () => act(run)); box.append(b); b.say = next => { const said = t(next); if (word.textContent !== said) { word.textContent = said; b.setAttribute('aria-label', said); b.title = said; } }; b.say(zh); return b; };
     const deep = make('前後', 'deep'), twist = make('轉', 'twist'), tilt = make('歪頭', 'twist'), near = make('近看', 'closer', () => sight.near(sight.closeBy ? null : chosen())), pair = make('同動', 'together', () => together(!both()));
     const round = make('背面', 'round', () => sight.turn((now().rig.group.rotation.y) + (sight.behind ? 0 : Math.PI)));
-    const swap = make('對調', 'swap', change(h => { studio.note(h); h.body.flip(); if (h.hands) h.hands = { L: h.hands.R, R: h.hands.L }; h.own = new Set([...h.own].map(o => o === 'L' ? 'R' : o === 'R' ? 'L' : o)); }));
+    const swap = make('對調', 'swap', change(h => { studio.note(h); h.body.flip(); h.stick = mirror(h.stick); h.stuckOn = null; if (h.hands) h.hands = { L: h.hands.R, R: h.hands.L }; h.own = new Set([...h.own].map(o => o === 'L' ? 'R' : o === 'R' ? 'L' : o)); }));
     const again = make('重設', 'again', change(studio.reset));
     const metre = id => { const h = now(), p = h.body.point(id).applyMatrix4(h.rig.group.matrixWorld); return innerHeight / 2 * lens.projectionMatrix.elements[5] / p.distanceTo(lens.position); };
     hold(deep, act, { along: 'y',
-      press(h) { const u = use(); if (!u) return; studio.note(h); const where = u.mover.swap(chosen(), both()); if (!where) { h.back.pop(); return; } said = { word: where, left: SAID }; mine(h, chosen()); },
+      press(h) { const u = use(); if (!u) return; studio.note(h); const where = u.mover.swap(chosen(), both()); if (!where) { h.back.pop(); return; } said = { word: where, left: SAID }; mine(h, chosen()); if (sort() === 'hand') stuckNow(h, chosen().at(-1)); },
       take: h => h.body.copy(),
-      move(h, was, d) { const u = use(); if (u) u.mover.push(chosen(), was, -d / metre(chosen()) * 1.2, both()); } });
+      move(h, was, d) { if (sort() === 'hand') unstick(h, both() ? 'LR' : chosen().at(-1)); const u = use(); if (u) u.mover.push(chosen(), was, -d / metre(chosen()) * 1.2, both()); } });
     hold(twist, act, { along: 'x',
-      press(h) { const s = turning(), v = s.get(), list = TURNS[sort()], i = list.reduce((best, a, k) => Math.abs(a - v) < Math.abs(list[best] - v) ? k : best, 0); studio.note(h); s.set(list[(i + 1) % list.length], both()); mine(h, chosen()); },
+      press(h) { const s = turning(), v = s.get(), list = TURNS[sort()], i = list.reduce((best, a, k) => Math.abs(a - v) < Math.abs(list[best] - v) ? k : best, 0); studio.note(h); s.set(list[(i + 1) % list.length], both()); mine(h, chosen()); if (sort() === 'hand') held(h, both() ? 'LR' : chosen().at(-1)); },
       take: () => turning().get(),
-      move(h, was, d) { const s = turning(); s.set(clamp(was + d * 0.6 * (chosen().endsWith('L') ? -1 : 1), s.min, s.max), both()); } });
+      move(h, was, d) { const s = turning(); s.set(clamp(was + d * 0.6 * (chosen().endsWith('L') ? -1 : 1), s.min, s.max), both()); if (sort() === 'hand') held(h, both() ? 'LR' : chosen().at(-1)); } });
     hold(tilt, act, { along: 'x',
       press(h) { const s = turning(), v = s.get(), list = TURNS.head, i = list.reduce((best, a, k) => Math.abs(a - v) < Math.abs(list[best] - v) ? k : best, 0); studio.note(h); s.set(list[(i + 1) % list.length]); h.own.add('head'); },
       take: () => turning().get(),

@@ -18,7 +18,7 @@ export const limbOf = id => id.replace('elbow', 'hand').replace('knee', 'foot');
 export const chosenBy = id => /^(chest|hips)$/.test(id) ? 'all' : limbOf(id);
 const side = sel => /[LR]$/.test(sel) ? sel.at(-1) : null;
 
-export function createTake({ view, lens, tools, chosen, near = () => false, both = () => false, start, picked, end, cancel, tap, said = () => null }) {
+export function createTake({ view, lens, tools, chosen, near = () => false, both = () => false, start, picked, end, cancel, tap, said = () => null, stuck = () => [] }) {
   let canvas = null, on = false, press = null, pull = null, aside = null, hover = null; const through = new Set();
   const sort = e => e.pointerType === 'mouse' ? 'mouse' : 'touch', sel = () => chosenBy(chosen()), mine = () => canvas && tools(canvas);
   // Where everything is now, before anything is looked up.
@@ -108,6 +108,8 @@ export function createTake({ view, lens, tools, chosen, near = () => false, both
       if (side(s)) { const id = (s.startsWith('hand') ? 'elbow' : 'knee') + side(s), p = touch.hintOf(id); if (!touch.hidden(p, id)) touch.dot(touch.flat(p), { r: 4.5, colour: '#ffd0b0' }); }
     }
     if (close || pull?.end) touch.dot(touch.flat(touch.at[(s.startsWith('hand') ? 'end' : 'toes') + side(s)]), { r: 7, held: !!pull?.end });
+    // A hand that stays where it lies is marked, while that hand or the whole body is chosen.
+    if (!pull) for (const p of stuck()) touch.link(touch.flat(p));
     // With a finger on it the part is hidden, so its name stands above.
     const held = pull ?? press?.got, word = said();
     if (held && press?.sort === 'touch') touch.tag(pull ?? touch.flat(touch.hintOf(HINTS.includes(held.id) ? held.id : held.id in NAMES ? held.id : 'hips')), t(NAMES[held.id]));
