@@ -26,24 +26,28 @@ const dot = (n, d) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
 // Colours, not lit yet. What each place looks like in each season is decided here, once for every corner.
 // 可以改：每個季節地面的顏色，[紅, 綠, 藍]，0 到 1。
 const LOOK = {
-  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.40, 0.42, 0.47], shore: [0.30, 0.33, 0.38], bed: [0.17, 0.20, 0.23] },
-  autumn: { picture: 'litter', moss: [0.15, 0.19, 0.05], straw: [0.46, 0.34, 0.12], rust: [0.46, 0.16, 0.035], path: [0.30, 0.21, 0.12], rock: [0.33, 0.30, 0.27], shore: [0.10, 0.075, 0.045], bed: [0.21, 0.19, 0.15] },
+  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.50, 0.53, 0.59], shore: [0.30, 0.33, 0.38], bed: [0.17, 0.20, 0.23] },
+  autumn: { picture: 'meadow', moss: [0.115, 0.165, 0.050], straw: [0.27, 0.25, 0.095], rust: [0.36, 0.25, 0.075], path: [0.30, 0.235, 0.155], rock: [0.20, 0.185, 0.16], shore: [0.10, 0.075, 0.045], bed: [0.21, 0.19, 0.15] },
 };
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
 
 // How much soft snow lies on the firm ground, metres. The same rule as snowY in house.js, for all paths and with thin snow at the water.
-export function coverOf() {
+// Without snow it is short grass: feet stand on it, not in it.
+export function coverOf(season = 'winter') {
   const out = lamps.filter(l => l.k === 'lantern' && l.out);                 // the snow is trodden round the lanterns that stand in it
   return (x, z, wet, path) => {
     if (wet < 0) return 0; const away = Math.max(-x, x - 18, -z, z - 12, 0), yard = x > -6.8 && x < 0 && z > 3.4 && z < 9.2;
     const wave = 0.5 + 0.25 * Math.sin(x * 0.9 + Math.sin(z * 0.7)) + 0.25 * Math.sin(z * 1.1 + x * 0.35);
-    return -0.03 + clamp((path - 0.8) / 0.9) * clamp((away - 0.5) / 1.2) * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1) * smoothstep(0, 0.7, wet) * out.reduce((k, l) => Math.min(k, smoothstep(0.35, 1.1, Math.hypot(l.at[0] - x, l.at[2] - z))), 1);
+    return -0.03 + clamp((path - 0.8) / 0.9) * clamp((away - 0.5) / 1.2) * (season === 'winter' ? 0.09 + 0.13 * wave : 0.02 + 0.03 * wave) * (yard ? 0.5 : 1) * smoothstep(0, 0.7, wet) * out.reduce((k, l) => Math.min(k, smoothstep(0.35, 1.1, Math.hypot(l.at[0] - x, l.at[2] - z))), 1);
   };
 }
 
 // season: only its colours are worked out. old: the ground's mesh in the house, for the warm light that falls out of the windows. trees: [{ x, z, h }]
-export function createGround({ land, trees, sharp, old = null, season = 'winter' }) {
-  const cover = coverOf(), W = NX + 1, F = FINE * NX + 1, count = W * (NZ + 1), firm = new Float32Array(count), soft = new Float32Array(count), wet = new Float32Array(count), path = new Float32Array(count), split = new Uint8Array(NX * NZ);
+export function createGround({ land, trees, leafy = [], sharp, old = null, season = 'winter' }) {
+  // The leaves that have come down lie under the trees they come from, nowhere else.
+  const under = new Map(), spot = (x, z) => Math.floor(x / 6) + ',' + Math.floor(z / 6); if (season === 'autumn') for (const t of leafy) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = spot(t.x + i * 6, t.z + j * 6); (under.get(k) ?? under.set(k, []).get(k)).push(t); }
+  const fallen = (x, z) => (under.get(spot(x, z)) ?? []).reduce((a, t) => Math.max(a, 1 - smoothstep(t.h * 0.10, t.h * 0.42, Math.hypot(t.x - x, t.z - z))), 0);
+  const cover = coverOf(season), W = NX + 1, F = FINE * NX + 1, count = W * (NZ + 1), firm = new Float32Array(count), soft = new Float32Array(count), wet = new Float32Array(count), path = new Float32Array(count), split = new Uint8Array(NX * NZ);
   const X = i => X0 + i * CELL, Z = j => Z0 + j * CELL, own = new Map();            // own: height, snow, water and path at the finer corners, by their number
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, x = X(i), z = Z(j), a = land.at(x, z); wet[k] = a.wet; path[k] = a.path; firm[k] = GROUND_Y + a.y; soft[k] = cover(x, z, a.wet, a.path); }
   // At its rim the net runs into the wide squares beyond it, without a step and without a line in the light. The bed of the brook rises there too, or one would see the sky through the gap.
@@ -75,6 +79,11 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, v = rim(X(i), Z(j)); if (v < 1) crown[k] = mix(1, crown[k], v); }
   // Whether the house stands between a place and the sun.
   const hidden = (x, y, z, d) => { for (let t = 0.4; t < 26; t += 0.6) { const a = x + d[0] * t, b = y + d[1] * t, c = z + d[2] * t; if (a > 0 && a < 18 && c > 0 && c < 12 && b < EAVE + (9 - Math.abs(a - 9)) * PITCH) return true; } return false; };
+  // A whole square beside parted ones takes their corners along the edge they share, or the two sides differ in colour there (a line) and the sky shines through between them (dots). Its shape stays the same two triangles.
+  function knit(i, j, add, idx) {
+    const [p, q] = [i * FINE, j * FINE], line = (fine, x, z, dx, dz) => Array.from({ length: fine ? FINE + 1 : 2 }, (_, k) => add(x + dx * k * (fine ? 1 : FINE), z + dz * k * (fine ? 1 : FINE))), half = (first, second, tip) => { for (let k = 0; k + 2 < first.length; k++) idx.push(first[k], first[k + 1], tip); const last = first.at(-2); for (let k = 0; k + 1 < second.length; k++) idx.push(last, second[k], second[k + 1]); };
+    const a = add(p, q), c = add(p + FINE, q + FINE); half(line(parted(i - 1, j), p, q, 0, 1), line(parted(i, j + 1), p, q + FINE, 1, 0), c); half(line(parted(i + 1, j), p + FINE, q + FINE, 0, -1), line(parted(i, j - 1), p + FINE, q, -1, 0), a);
+  }
   const lamp = oldLight(old), S = Object.values(SUNS), light = [], day = [];
 
   // How high the snow lies at a corner of the finest net, read from the finer corners (small) or from the wide ones.
@@ -95,6 +104,7 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
       for (const name in col) col[name].push(...paint(name, x, z, nor[1], w, way)); return at;
     };
     for (let j = J; j < Math.min(NZ, J + PIECE); j++) for (let i = I; i < Math.min(NX, I + PIECE); i++) {
+      if (!parted(i, j) && (parted(i - 1, j) || parted(i + 1, j) || parted(i, j - 1) || parted(i, j + 1))) { knit(i, j, add, idx); continue; }
       const cut = parted(i, j) ? 1 : FINE; for (let q = j * FINE; q < (j + 1) * FINE; q += cut) for (let p = i * FINE; p < (i + 1) * FINE; p += cut) { const a = add(p, q), b = add(p, q + cut), c = add(p + cut, q + cut), d = add(p + cut, q); idx.push(a, b, c, a, c, d); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
@@ -104,8 +114,8 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
   }
   function paint(name, x, z, up, w, path) {
     const L = LOOK[name]; let c;
-    if (name === 'winter') c = blend(L.path, L.top, smoothstep(0.6, 1.1, path)); else { const n = noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), m = noise(x / 23 + 9, z / 23 + 9, 11, 11, 5); c = blend(blend(blend(L.moss, L.straw, smoothstep(0.35, 0.7, n)), L.rust, 0.85 * smoothstep(0.45, 0.72, m)), L.path, 1 - smoothstep(0.55, 1.2, path + 0.5 * (n - 0.5))); }
-    c = blend(c, L.rock, 1 - smoothstep(0.62, 0.8, up)); if (w < 0.55) c = blend(c, L.shore, (name === 'winter' ? 0.55 : 0.8) * (1 - smoothstep(0.02, 0.5, w))); return w < 0 ? blend(c, L.bed, smoothstep(0, 0.25, -w) * (0.35 + 0.65 * smoothstep(0.5, 0.85, up))) : c;      // where the water falls the bed is rock
+    if (name === 'winter') c = blend(L.path, L.top, smoothstep(0.6, 1.1, path)); else { const n = noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), m = noise(x / 23 + 9, z / 23 + 9, 11, 11, 5); c = blend(blend(blend(L.moss, L.straw, 0.8 * smoothstep(0.42, 0.72, n)), L.rust, 0.55 * fallen(x, z) * (0.6 + 0.8 * m)), L.path, 1 - smoothstep(0.55, 1.2, path + 0.5 * (n - 0.5))); }
+    c = blend(c, L.rock, 1 - smoothstep(0.62, 0.8, up)); if (w < 0.55) c = blend(c, L.shore, (name === 'winter' ? 0.12 : 0.8) * (1 - smoothstep(0.02, 0.5, w))); return w < 0 ? blend(c, L.bed, smoothstep(0, 0.25, -w) * (0.35 + 0.65 * smoothstep(0.5, 0.85, up))) : c;      // where the water falls the bed is rock
   }
   // Beyond the net: wide squares into the haze. They begin exactly at its rim.
   {
@@ -117,6 +127,7 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
   const materials = {};
   return {
     group, firm: (x, z) => read(x, z, false), top: (x, z) => read(x, z, true), soft: (x, z) => Math.max(0, read(x, z, true) - read(x, z, false)), wet: (x, z) => coarse(wet, clamp((x - X0) / CELL, 0, NX - 1e-6), clamp((z - Z0) / CELL, 0, NZ - 1e-6)),
+    lift(v) { materials[season]?.color.setScalar(v); },                          // brighter as a whole
     dress(name) { const m = materials[name] ??= shaded(createMaterial(LOOK[name].picture, RANGE, sharp)); pieces.forEach((p, i) => { p.material = m; p.geometry.setAttribute('color', looks[name][i]); }); },
     net: { X0, Z0, NX, NZ, CELL, firm, soft, wet, path, crown },               // for plants that read it in a shader
     get triangles() { return pieces.reduce((a, p) => a + p.geometry.index.count / 3, 0); },

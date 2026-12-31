@@ -6,14 +6,14 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // The browser checks, each with the screens or people it can do one by one.
-const CHECKS = { menu: ['desk', 'phone', 'small', 'wide'], talk: ['desk', 'phone', 'small', 'wide'], people: ['desk', 'phone'], interface: ['desk', 'phone', 'small', 'wide', 'tiny', 'deske'], observe: ['mouse', 'finger', 'side'], point: ['mouse', 'finger'], tube: ['mouse', 'small', 'finger', 'side', 'wide'], inside: ['wander', 'lotus', 'daisy', 'metachan'], posing: [], wardrobe: [], odd: [], face: [], hint: [], sound: [], snow: [], stroke: [], hills: [] };
-const TIMES = { walk: 5, life: 3, contact: 4, blanket: 4 }, NOT = ['all', 'garment', 'live'];
+const CHECKS = { menu: ['desk', 'phone', 'small', 'wide'], talk: ['desk', 'phone', 'small', 'wide'], people: ['desk', 'phone'], interface: ['desk', 'phone', 'small', 'wide', 'tiny', 'deske'], observe: ['mouse', 'finger', 'side'], point: ['mouse', 'finger'], tube: ['mouse', 'small', 'finger', 'side', 'wide'], inside: ['wander', 'lotus', 'daisy', 'metachan', 'coco'], posing: [], wardrobe: [], odd: [], face: [], hint: [], sound: [], 'own-songs': [], reading: ['desk', 'phone', 'small', 'side'], snow: [], stroke: [], hills: [], flicker: [] };
+const TIMES = { walk: 5, life: 3, contact: 4, blanket: 4, together: 9, lying: 4, hands: ['wander', 'lotus', 'daisy', 'metachan', 'hugs', 'quick'].map(n => ['7', n]) }, NOT = ['all', 'garment', 'live'];
 // Seconds on GitHub's machines; only the big ones matter. LIMIT: a check that takes longer hangs, and is stopped with what it said so far.
-const SECONDS = { menu: 200, talk: 100, people: 350, interface: 160, observe: 110, point: 120, tube: 95, inside: 280, posing: 200, wardrobe: 260, face: 150, stroke: 120, hills: 90, odd: 75, snow: 95, sound: 80 }, NODE = { contact: 65, hands: 260, clipping: 100, life: 80, fly: 90, switch: 80, closet: 80, maker: 76, looking: 36, sight: 30, reach: 26 }, LIMIT = 600;
+const SECONDS = { menu: 200, talk: 100, people: 350, interface: 160, observe: 110, point: 120, tube: 95, inside: 280, posing: 200, wardrobe: 260, face: 150, stroke: 120, hills: 90, odd: 75, snow: 95, sound: 80, 'own-songs': 45, reading: 240 }, NODE = { contact: 65, hands: 60, together: 30, clipping: 100, life: 80, fly: 90, switch: 80, closet: 80, maker: 76, looking: 36, sight: 30, reach: 26 }, LIMIT = 600;
 
 const root = new URL('../', import.meta.url), [part, parts] = (process.argv[2] ?? '1/1').split('/').map(Number);
 const node = readdirSync(new URL('tests/', root)).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)).filter(n => !NOT.includes(n));
-const jobs = [...node.flatMap(n => TIMES[n] ? Array.from({ length: TIMES[n] }, (_, i) => [n, `tests/${n}.mjs`, String(i)]) : [[n, `tests/${n}.mjs`]]), ['walk', 'tests/walk.mjs', '0', 'everyday'],
+const jobs = [...node.flatMap(n => Array.isArray(TIMES[n]) ? TIMES[n].map(args => [n, `tests/${n}.mjs`, ...args]) : TIMES[n] ? Array.from({ length: TIMES[n] }, (_, i) => [n, `tests/${n}.mjs`, String(i)]) : [[n, `tests/${n}.mjs`]]), ['walk', 'tests/walk.mjs', '0', 'everyday'],
   ...Object.entries(CHECKS).flatMap(([n, screens]) => screens.length ? screens.map(s => [n, `tools/${n}.cjs`, '/tmp/pictures', s]) : [[n, `tools/${n}.cjs`]])].map(([n, ...args]) => ({ page: args[0].startsWith('tools/'), long: (args[0].startsWith('tools/') ? SECONDS : NODE)[n] ?? 10, args })).sort((a, b) => b.long - a.long);
 // A page draws without a graphics card and wants the whole machine, so pages run one after another, with one test of plain numbers beside them.
 const shares = Array.from({ length: parts }, () => ({ page: 0, node: 0, jobs: [] }));

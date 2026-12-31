@@ -20,7 +20,7 @@ export function missing(now, list) {
   }
   return out;
 }
-export const say = ([who, gate, why]) => `${who}: the owner's yes to ${GATES[gate]} is missing (${why}). ASK THE OWNER NOW, in a message of its own that says a yes is needed: show ${GATES[gate]} from the front, half turned, the side and the back beside the sheet and the last version, with every difference that is left (docs/guide.md, 加一位角色). After the yes: node tools/approve.mjs ${who} ${gate} <their message> "<what was shown>"`;
+export const say = ([who, gate, why]) => `${who}: the owner's yes to ${GATES[gate]} is missing (${why}). PUT IT ON THE LIST FOR THE OWNER'S WEEKEND, don't merge it and go on with the rest, that says a yes is needed: show ${GATES[gate]} from the front, half turned, the side and the back beside the sheet and the last version, with every difference that is left (docs/guide.md, 加一位角色). After the yes: node tools/approve.mjs ${who} ${gate} <their message> "<what was shown>"`;
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [who, gate, message, shown] = process.argv.slice(2), now = looks(), list = existsSync(FILE) ? records() : [];

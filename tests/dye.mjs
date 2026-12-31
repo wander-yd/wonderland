@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './setup/bare.mjs';
 const THREE = await import('three');
-globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(u))) });
+globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(u))), get body() { return new Response(readFileSync(new URL(u))).body; } });
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 const { slotsOf, pieces, change, tidy, recall, note } = await import('../src/wardrobe/pieces.js'), { PRINTED } = await import('../src/wardrobe/dye.js'), { PRINTS, bringPrint, dropPrint } = await import('../src/wardrobe/prints.js'), { PEOPLE } = await import('../src/people/all.js');
 // Just enough of a canvas for a pattern to be made.

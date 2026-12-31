@@ -17,6 +17,7 @@ export const WET = { fall: 1.2, drag: 0.2 };
 // Hair (hair: true) slows down softly before its limit, goes along with a steady pace, and swings when that pace changes. A strand of one bone gets more (strands.js), unless it is a curl that has to keep its shape (whole: true),
 // and it lies on the head: it swings outward and sideways, never closer to the middle of the head than it was modelled. pace: another PACE for this chain.
 // side: a strand as wide as a fringe goes only so far sideways, as a share of its distance from the middle, or its edge would go into the cheek.
+// away: put away while its wearer lies under a blanket, such as a bag.
 // along: the share of the body's own movement it simply goes along with, 0 to 1, so that long hair does not stand out behind a walker.
 export function createSprings(fig, chains) {
   const { bones, at, tips } = fig, single = chains.filter(c => c.hair && !c.whole && c.names.length === 1 && bones[c.names[0]]), parted = single.length ? divide(fig, single.map(c => c.names[0])) : {};
@@ -83,9 +84,11 @@ export function createSprings(fig, chains) {
     for (let k = 0; k < share; k++) { time += h; for (const b of live) once(b, k); last = h; }
   }
   // guard: what keeps long hair out of arms and laps (guard.js), or null.
-  return { update, reset() { fresh = true; }, all, set guard(g) { guard = g; }, set wet(k) { wet = k; },      // wet: 0 to 1, wet hair is heavy and slow
+  // They have been held still for a while: they go on from the way they hang now.
+  const wake = () => { shot++; for (const b of live) { place(b); b.now.copy(b.axis).applyQuaternion(b.turn.copy(pq).multiply(b.bone.quaternion)).multiplyScalar(b.long).add(root); b.was.copy(b.now); b.root.copy(root); b.pace.set(0, 0, 0); } last = STEP; };
+  return { update, wake, reset() { fresh = true; }, all, set guard(g) { guard = g; }, set wet(k) { wet = k; },      // wet: 0 to 1, wet hair is heavy and slow
     // What lies under a blanket is put away, because it swings wherever it likes: under(point) says whether the place where a bone begins does. null brings all of it back.
-    tuck(under) { for (const b of all) { const k = under?.(v.setFromMatrixPosition(b.bone.matrixWorld)) ? 0.001 : 1; if (b.bone.scale.x !== k) { b.bone.scale.setScalar(k); b.bone.updateMatrix(); } } },
+    tuck(under) { for (const b of all) { const k = under && b.c.away || under?.(v.setFromMatrixPosition(b.bone.matrixWorld)) ? 0.001 : 1; if (b.bone.scale.x !== k) { b.bone.scale.setScalar(k); b.bone.updateMatrix(); } } },
     // Which chains still move: a test on the chain, or null for all. The others go back to how they were modeled.
     only(test) { live = test ? all.filter(b => test(b.c)) : all; for (const b of all) if (!live.includes(b)) b.bone.quaternion.identity(); link(live); fresh = true; } };
 }

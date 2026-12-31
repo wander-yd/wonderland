@@ -32,20 +32,21 @@ function bundles(g) {
   }
   return list;
 }
-const near = new THREE.Box3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3();
+const near = new THREE.Box3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3(), one = new THREE.Matrix4();
 // Every triangle inside the box. up: only those one could lie on, and also those that reach out of it.
 export function inside(roots, box, up = false) {
   const out = [], all = new THREE.Box3(new THREE.Vector3(...box.slice(0, 3)).subScalar(GROW), new THREE.Vector3(...box.slice(3)).addScalar(GROW)); all.min.y = Math.max(all.min.y, box[1] - 0.001);
   const look = o => {
     if (!o.visible || o.userData.noHint) return; for (const k of o.children) look(k);
-    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || NOT.has(o.name) || o.material.transparent && !o.material.depthWrite || !o.geometry.attributes.position) return;      // no glow, no shadow
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh && !o.userData.each || NOT.has(o.name) || o.material.transparent && !o.material.depthWrite || !o.geometry.attributes.position) return;      // no glow, no shadow
     const p = o.geometry.attributes.position, idx = o.geometry.index?.array;
-    for (const [i, to, own] of bundles(o.geometry)) if (near.copy(own).applyMatrix4(o.matrixWorld).intersectsBox(all)) for (let j = i; j < to; j += 3) {
-      [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, idx ? idx[j + k] : j + k).applyMatrix4(o.matrixWorld));
+    for (let w = 0; w < (o.isInstancedMesh ? o.count : 1); w++) { const m = o.isInstancedMesh ? (o.getMatrixAt(w, one), one.premultiply(o.matrixWorld)) : o.matrixWorld;      // many drawn at once light up only when they say so: userData.each
+    for (const [i, to, own] of bundles(o.geometry)) if (near.copy(own).applyMatrix4(m).intersectsBox(all)) for (let j = i; j < to; j += 3) {
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, idx ? idx[j + k] : j + k).applyMatrix4(m));
       if (up) { e.copy(c).sub(b).cross(near.min.copy(a).sub(b)); if (e.y < 0.25 * e.length() || Math.min(a.y, b.y, c.y) < all.min.y || Math.max(a.y, b.y, c.y) > all.max.y || Math.min(a.x, b.x, c.x) > all.max.x || Math.max(a.x, b.x, c.x) < all.min.x || Math.min(a.z, b.z, c.z) > all.max.z || Math.max(a.z, b.z, c.z) < all.min.z) continue; }
       else if (!all.containsPoint(a) || !all.containsPoint(b) || !all.containsPoint(c)) continue;
       out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-    }
+    } }
   };
   for (const r of roots) look(r); return out;
 }

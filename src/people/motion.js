@@ -97,8 +97,8 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
 
   // Where the body will be and face after t seconds, if you keep pushing the way you push now (the same easing as in player.js).
   function later(b, t) {
-    const wx = b.wx ?? st.vx, wz = b.wz ?? st.vz, vx = b.vx ?? st.vx, vz = b.vz ?? st.vz, k = (1 - Math.exp(-12 * t)) / 12, go = Math.hypot(wx, wz) > 0.1, to = go ? Math.atan2(wx, wz) : b.facing;
-    return { x: b.x + wx * t + (vx - wx) * k, z: b.z + wz * t + (vz - wz) * k, facing: b.facing + (b.wx === undefined ? 0 : turn(to - b.facing) * (1 - Math.exp(-10 * t))), way: go ? to : Math.atan2(vx, vz) };
+    const on = b.led, wx = on?.[0] ?? b.wx ?? st.vx, wz = on?.[1] ?? b.wz ?? st.vz, vx = on ? st.vx : b.vx ?? st.vx, vz = on ? st.vz : b.vz ?? st.vz, k = (1 - Math.exp(-12 * t)) / 12, go = Math.hypot(wx, wz) > 0.1, to = go ? Math.atan2(wx, wz) : b.facing;
+    return { x: b.x + wx * t + (vx - wx) * k, z: b.z + wz * t + (vz - wz) * k, facing: b.facing + (on || b.wx === undefined ? 0 : turn(to - b.facing) * (1 - Math.exp(-10 * t))), way: go ? to : Math.atan2(vx, vz) };
   }
   function walk(dt, b) {
     const next = st.v > 0.2 ? ground(b.x + st.vx / st.v * 0.45, b.z + st.vz / st.v * 0.45, b.y + 0.1) - b.y : 0, steep = Math.min(1, Math.max(Math.abs(st.up), Math.abs(next) < 0.5 ? Math.abs(next) / 0.45 : 0) * 1.6);      // shorter steps on the stairs, from the last one before them
@@ -144,7 +144,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const toes = dir * (ball - HEEL) * 0.5, c = T.mid - toes; if (T.axis === 'x') to.x = c; else to.z = c; to.y = T.y;
   }
   // Whether they are only slowing down: nobody pushes them on, and nothing else moves them.
-  const halting = (b, dt) => b.wx !== undefined && Math.hypot(b.wx, b.wz) < 0.1 && Math.hypot(st.sx, st.sz) < (Math.hypot(b.vx, b.vz) * 1.6 + 0.12) * dt;
+  const halting = (b, dt) => !b.led && b.wx !== undefined && Math.hypot(b.wx, b.wz) < 0.1 && Math.hypot(st.sx, st.sz) < (Math.hypot(b.vx, b.vz) * 1.6 + 0.12) * dt;
   function idle(dt, b, halt) {                       // stopping, turning on the spot, standing: the feet step back under the body, one at a time
     // A foot comes down where they will stand and face by then. aim: what they turn to, if somebody says; no foot goes past that.
     const on = halt ? later(b, 9) : b, fresh = st.moving, left = b.aim == null ? 0.7 : Math.min(0.7, Math.abs(turn(b.aim - b.facing))), sn = Math.sin(b.facing), cs = Math.cos(b.facing), all = SIDES.map(([s]) => {
@@ -327,14 +327,15 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     api.palms?.update(seat, dt, !!seat && seat.share >= 1 && !api.clip?.running);
     const n = seat || st.fresh || Math.hypot(b.x - st.x, b.z - st.z) > 0.9 ? 1 : Math.min(6, Math.ceil(dt * 60 - 0.2)), from = { x: st.x, y: seen.y, z: st.z, facing: st.facing };
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
-    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; api.clip?.apply(seat, dt); if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
+    update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; api.clip?.apply(seat, dt); api.lie?.apply(seat, dt); if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
     // A recorded gesture brings the arms closer to the body than the calculated ones, so they keep off a little more.
-    if (api.guard?.apply(api.clip?.running ? dt * 0.4 : dt, s => !st.prone && !api.act?.link?.[s], !!seat && !api.clip?.busy, seat && (seat.share < 1 || seat.pose !== 'sit') || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y), api.act?.recorded ? 0.018 * size : 0, api.clip?.running ? () => null : laid, !!api.clip?.running)) { api.act?.follow?.(); api.guard.look(); }
-    api.act?.fingers?.(dt); api.hold?.fingers?.(dt);
+    const lies = api.lie?.w > 0.3 && !api.act?.name && !api.live && !api.hold;      // a body that lies has worked out by itself where its arms go (lying/settle.js)
+    if (!lies && api.guard?.apply(api.clip?.running ? dt * 0.4 : dt, s => !st.prone && !api.act?.link?.[s], !!seat && !api.clip?.busy, seat && (seat.share < 1 || seat.pose !== 'sit') || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y), api.act?.recorded ? 0.018 * size : 0, api.clip?.running ? () => null : laid, !!api.clip?.running)) { api.act?.follow?.(); api.guard.look(); }
+    api.act?.fingers?.(dt); api.hold?.fingers?.(dt); api.shoulder?.follow();
   }
   const seen = { y: 0 }, laid = s => st.k && !api.act?.owner?.(s) && !api.hold && api.palms?.on(s) > 0.5 ? api.palms.far(s, !!api.clip?.running) : null;      // if this hand lies on the lap already: how far a point is from what is under it
   // What may have the last word over the bones: act, a gesture (src/life/acts.js) or a motion, then live, someone in front of a camera (src/live/; its body() leans the trunk before arms and legs are placed), and after it hold, a pose set by hand (src/pose/). Each is null or
   // { apply(rig, dt), legs }. legs: whether it moves the legs too, so that skirts follow them (free). guard then keeps the arms out of body, clothes and the furniture beside them (guard.js), whatever put them there.
-  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, legs, solve, size, ground, clip: null, act: null, live: null, hold: null, guard: null, palms: null, laid, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
+  const api = { update: advance, stand, feet, state: st, manner: M, onStep: f => { st.onStep = f; }, rig: { group, bones, at }, arms, legs, solve, size, ground, clip: null, act: null, live: null, hold: null, guard: null, palms: null, shoulder: null, onLap: laid, get free() { return !!(api.act?.legs || api.hold?.legs || st.crouch > 0.02 || st.prone > 0 || st.fly > 0.05 || st.give > 0.02); } };
   return api;
 }

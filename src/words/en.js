@@ -8,6 +8,7 @@ export default {
   'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
   '換角色': 'Change character', '角色': 'Character', '視角': 'View', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
   '第一人稱': 'First person', '起身': 'Get up',
+  '打一球': 'Take a shot', '把球擺好': 'Rack the balls', '投飛鏢': 'Throw a dart', '拔下飛鏢': 'Pull the darts out', '玩一局': 'Play a round', '發一球': 'Shoot the ball', '夾娃娃': 'Try the claw', '拿出娃娃': 'Take the toy out', '把娃娃放回去': 'Put the toy back',
   '餵魚': 'Feed the fish', '倒茶': 'Pour tea', '下一步棋': 'Make a move', '把棋擺回去': 'Set the board up again', '切蛋糕': 'Cut the cake', '吃蛋糕': 'Eat the cake', '端上新蛋糕': 'Bring a new cake', '轉星球儀': 'Spin the globe', '看望遠鏡': 'Look through the telescope', '翻一頁': 'Turn the page', '翻回第一頁': 'Back to the first page', '看指南針': 'Look at the compass',
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
@@ -32,6 +33,7 @@ export default {
   '浴缸': 'bathtub', '放水': 'Run a bath', '拔塞子': 'Pull the plug', '塞上塞子': 'Put the plug in', '開水': 'Turn on the tap', '關水': 'Turn off the tap', '馬桶': 'toilet', '掀起馬桶蓋': 'Lift the lid', '蓋上馬桶蓋': 'Close the lid', '沖水': 'Flush', '壁爐上的蠟燭': 'candles on the mantel', '茶几上的蠟燭': 'candles on the coffee table', '餐桌上的蠟燭': 'candles on the dining table',
   '廚房的櫃子和抽屜': 'Kitchen cupboards and drawers', '焗爐也可以；想開下面的抽屜，蹲下或直接點它': 'The oven too. For a lower drawer, crouch or click it', '爐火': 'The stove', '每個爐頭都能開；水壺燒滾會響': 'Every burner works; the kettle whistles when it boils',
   '窗簾和床簾': 'Curtains and bed curtains', '走到窗邊；拉上後陽光照不進來': 'Walk up to the window; closed, they keep the sun out', '拉上窗簾': 'Close the curtains', '拉開窗簾': 'Open the curtains', '拉上床簾': 'Close the bed curtains', '拉開床簾': 'Open the bed curtains', '打開櫃子': 'Open the cupboard', '關上櫃子': 'Close the cupboard', '拉開抽屜': 'Open the drawer', '推回抽屜': 'Close the drawer', '打開焗爐': 'Open the oven', '關上焗爐': 'Close the oven', '開火': 'Turn on the stove', '關火': 'Turn off the stove',
+  '加入自己的歌': 'Add your own songs', '移除這首歌': 'Remove this song', '只留在這個瀏覽器裏，不會傳出去。': 'They stay in this browser and are not sent anywhere.', '正在加入第 {n} 首，共 {all} 首…': 'Adding song {n} of {all}…', '「{name}」打不開，這個瀏覽器播不了它': '“{name}” can’t be opened: this browser can’t play it', '有 {n} 個檔案打不開，這個瀏覽器播不了它們': '{n} files can’t be opened: this browser can’t play them', '這些歌這次存不住，關閉頁面後要再加一次': 'These songs can’t be kept this time. After closing the page you will have to add them again.', '沒加成，請再試一次': 'That didn’t work. Please try again.', '這首歌放不出來': 'This song can’t be played',
   '唱片音量': 'Record volume', '放唱片': 'Play a record', '停下唱片': 'Stop the record', '唱片': 'Record', '小聲音': 'Small sounds', '背景音量': 'Background music',
   '輕輕的鋼琴': 'Quiet piano', '大提琴和鋼琴': 'Cello and piano', '木吉他': 'Acoustic guitar', '巴哈，詠嘆調': 'Bach, Aria', '吉他一': 'Guitar one', '吉他二': 'Guitar two',
   '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
@@ -51,7 +53,7 @@ export default {
   '全部關燈': 'All lights off',
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
   '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
-  '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '霧': 'Fog',
+  '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '多雲': 'Cloudy', '風大': 'Windy', '霧': 'Fog',
   '畫風': 'Painting style', '柔光': 'Soft light', '油畫筆觸': 'Brush strokes',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
@@ -65,12 +67,13 @@ export default {
   '誰': 'Who', '看哪裏': 'Look at', '身材': 'Build', '頭髮': 'Hair', '衣服': 'Clothes', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
   '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
   '齊劉海長髮': 'Long with bangs', '雙馬尾': 'Twin tails', '貓耳雙馬尾': 'Cat-ear twin tails', '俐落短髮': 'Neat short', '雙色短髮': 'Two-tone short', '爆炸捲': 'Big curls', '飛機頭': 'Quiff', '外翻長髮': 'Flipped long', '琥珀': 'Amber', '珊瑚紅': 'Coral', '圓亮': 'Round', '下垂': 'Droopy', '銳利': 'Sharp', '愛心': 'Hearts', '豆豆': 'Dots', '張嘴': 'Open', '露齒笑': 'Grin',
-  '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
+  '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '長鬈髮': 'Long curls', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
   '誰要換衣服': 'Who gets changed',   '臉寬': 'Face width', '下顎寬': 'Jaw width', '下巴長度': 'Chin length', '下巴尖圓': 'Chin, pointed to round', '眼睛大小': 'Eye size', '眼睛高度': 'Eye height', '眼睛上下': 'Eyes up or down', '兩眼距離': 'Eye spacing', '眼尾角度': 'Eye slant', '嘴巴大小': 'Mouth size', '嘴巴上下': 'Mouth up or down',
   '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
   '臉型': 'Face shape', '眼睛': 'Eyes', '嘴巴': 'Mouth', '全部回到原本的樣子': 'Back to how they were',
 
   // Clothes
+  '藍色針織外套': 'Blue cardigan',
   '不穿': 'Nothing', '校服': 'School uniform', '燕尾蝶禮服': 'Swallowtail gown', '機能外套': 'Techwear jacket', '長版連帽外套': 'Long hoodie', '白裙與短披肩': 'White dress and capelet', '居家毛衣': 'Cosy sweater',
   '冬日大衣': 'Winter coat', '蝶紋浴衣': 'Butterfly yukata', '星月睡衣': 'Moon and star pyjamas', '開襟衫與長裙': 'Cardigan and long skirt', '廚房圍裙': 'Kitchen apron', '長外套': 'Long coat', '底層': 'Base layer',
   '顏色和花紋': 'Colours and patterns', '哪一件': 'Which piece', '原本的顏色': 'Original colour', '顏色': 'Colours', '第二個顏色': 'Second colour', '花紋': 'Pattern', '花紋顏色': 'Pattern colour', '花紋大小': 'Pattern size', '花紋方向': 'Pattern direction', '這件的顏色和花紋回到原本': 'Back to this piece’s own colours',
@@ -88,7 +91,7 @@ export default {
   '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
-  '屋外': 'Outdoors', '小溪和森林': 'Forest', '簡單平地': 'Plain',
+  '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
@@ -105,7 +108,7 @@ export default {
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
   '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
   '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
-  '活動量': 'Activity', '四處看看': 'Look around', '在屋裡走走': 'Walk about', '到窗邊看雪': 'Watch the snow', '去壁爐取暖': 'Warm up by the fire', '找其他人聊天': 'Chat with others', '跟你打招呼': 'Greet you',
+  '活動量': 'Activity', '四處看看': 'Look around', '在屋裡走走': 'Walk about', '到窗邊看風景': 'Look out of the window', '去壁爐取暖': 'Warm up by the fire', '找其他人聊天': 'Chat with others', '跟你打招呼': 'Greet you',
   '睡覺': 'Sleep', '趴著和坐著': 'Lie and sit', '飛來飛去': 'Fly around', '來找你': 'Visit you', '全部角色都用這個模式': 'Use this mode for everyone', '請大家回自己的位子': 'Ask everyone back to their places',
 
   // Walking, and your own model
@@ -231,4 +234,15 @@ export default {
   '姿勢的名字': 'Name of the pose', '腳': 'Foot', '細調': 'Fine tuning', '托下巴': 'Hand on chin', '腦後': 'Behind head', '舉高': 'Raised', '平舉': 'Out to the side', '背後': 'Behind back', '垂下': 'Down', '放平': 'Flat', '踮腳': 'On toes', '翹腳尖': 'Toes up', '內八': 'Toes in', '外八': 'Toes out', '擺正': 'Straight', '抬頭': 'Look up', '低頭': 'Look down', '向左轉': 'Turn left', '向右轉': 'Turn right', '歪頭': 'Tilted', '站': 'Stand',
   '指前方': 'Point ahead',
   '轉': 'Turn', '同動': 'Both', '對調': 'Swap', '側面': 'Side',
+  // your own books, src/reading
+  '這本書太大了': 'This book is too large', '這個檔案不是 EPUB，或沒有下載完': 'This file is no EPUB, or was not downloaded completely', '這個檔案壞了，請重新下載': 'This file is damaged, please download it again', '書裏有一個檔案打不開': 'A part of this book can’t be opened',
+  '這本書的目錄壞了': 'The contents of this book are damaged', '這一章太長，打不開': 'This chapter is too long to open', '書裏少了一個檔案': 'A part of this book is missing', '這個檔案不是 EPUB': 'This file is no EPUB',
+  '這本書有防拷，打不開': 'This book is copy-protected and can’t be opened', '這本書裏沒有可以讀的內容': 'There is nothing to read in this book', '行距': 'Lines', '窄': 'Tight',
+  '寬': 'Wide', '紙': 'Paper', '米黃': 'Cream', '白': 'White',
+  '深色': 'Dark', '書頁': 'Page', '看得見屋子': 'In the room', '佔滿畫面': 'Full screen',
+  '加入 EPUB': 'Add an EPUB', '我的書': 'My books', '目錄': 'Contents', '字和紙': 'Text',
+  '回到剛才': 'Back', '合上': 'Close', '古文小集': 'A few old texts', '張岱、陶淵明、蘇軾等': 'Zhang Dai, Tao Yuanming, Su Shi and others',
+  '這一章打不開': 'This chapter can’t be opened', '移除': 'Remove', '移除「{name}」': 'Remove “{name}”', '已移除「{name}」': '“{name}” removed',
+  '還原': 'Undo', '正在打開「{name}」': 'Opening “{name}”', '這本書打不開': 'this book can’t be opened', '「{name}」：{why}': '“{name}”: {why}',
+  '這些書這次存不住，關閉頁面後要再加一次': 'These books can’t be kept this time. Add them again after closing the page', '小': 'Smaller', '大': 'Larger', '字': 'Size',
 };

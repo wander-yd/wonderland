@@ -18,5 +18,6 @@ export const PAINTED = {
   "grin": { "w": 1024, "h": 1024, "mid": 512, "eyes": 577.8, "mouth": 843.5, "side": 176, "across": 4956, "down": 4973, "half": 0.0725 },
   "amber": { "w": 1024, "h": 1024, "mid": 512, "eyes": 577.8, "mouth": 843.5, "side": 176, "across": 4956, "down": 4973, "half": 0.0725 },
   "coral": { "w": 1024, "h": 1024, "mid": 512, "eyes": 512, "side": 247.25, "across": 5500, "down": 5500, "half": 0.0927 },
-  "blue": { "w": 1024, "h": 1024, "mid": 512, "eyes": 577.8, "mouth": 843.5, "side": 176, "across": 4956, "down": 4973, "half": 0.0725 }
+  "blue": { "w": 1024, "h": 1024, "mid": 512, "eyes": 577.8, "mouth": 843.5, "side": 176, "across": 4956, "down": 4973, "half": 0.0725 },
+  "coco": { "w": 1024, "h": 1024, "mid": 512.6, "eyes": 614.8, "mouth": 830.0, "side": 199.9, "across": 5526, "down": 5488 }
 };

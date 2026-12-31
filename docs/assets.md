@@ -12,6 +12,7 @@
 | Lotus | `src/lotus/six/*.json`，貼圖在 `src/lotus/` | `src/lotus/lotus.js` |
 | Daisy | `src/daisy-home/*.json` 和 `.webp` | `src/daisy-home/daisy.js` |
 | Metachan | `src/metachan/*.json` 和 `.webp` | `src/metachan/metachan.js` |
+| Coco | `src/coco/*.json` 和 `.webp` | `src/coco/coco.js` |
 | Lumo | `src/lumo/lumo.json`、`eye.png`、`lid.png`、`mouth.png` | `src/lumo/visit.js` |
 | 三個素體 | `src/bases/a`、`b`、`c` | `src/maker/heads.js` |
 | 捏角色用的五官 | `src/maker/faces/` | `src/maker/heads.js` |
@@ -21,12 +22,14 @@
 | 音樂 | `sounds/music/` | `src/hearing/music.js` |
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
 | 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
+| 屋外石頭和樹皮的紋路 | `src/outdoors/pictures/stone.webp`、`bark.webp` | `src/outdoors/grain.js` 的 `SIZE`、`MUCH` |
 | 地板和桌子的木紋 | `src/wood/floor.webp`、`src/wood/oak.webp` | `src/materials.js` 的 `PHOTO` |
 | 其他木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js`，油畫筆觸在 `src/brush.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
 | 按鈕上的圖示 | 沒有檔案，寫在程式裏 | `src/icons.js` |
 | 站着的揮手、說話、想事情、伸懶腰 | `src/<誰>/gestures.js`，來源見下面「動作」 | `src/people/gesture.js` |
 | 坐下、起身 | `src/people/sittings.js`，來源見下面「動作」 | `src/people/sitting.js`，誰用哪一段在 `src/<誰>/measures.js` 的 `sits` |
+| 躺著 | `src/people/lying/recordings.js`，來源見下面「動作」 | `src/people/lying/poses.js`，誰用哪一種在 `src/<誰>/measures.js` 的 `lying` |
 | 其他動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
 | 字型 | 沒有字型檔，用電腦或手機裏的 | `index.html` 的 `font` |
 
@@ -42,7 +45,8 @@
 
 - `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。眨眼只用到 `shut.webp` 眼睛那一帶，所以改完要跑 `python3 tools/lids.py`，把印出來的幾行貼進 `src/lids.js`。
 - 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
-- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow），再跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
+- `src/wander/shoulder.bin` 和 `src/lotus/shoulder.bin` 是用他們自己的模型算出來的（`node tools/shoulders.mjs`），沒有用別人的素材。
+- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow）；Lotus、Daisy 和 Metachan 還要跑 `python3 tools/face-parts.py lotus`，把會動的部分重新拆一次（需要 opencv）。然後跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
 
 木紋（`src/wood/`）只有深淺，沒有顏色，而且上下左右要接得起來。想換成別的木頭，找一張可以無縫接起來的木頭照片和它的法線貼圖（normal map），跑 `tools/wood.py`，用法和這兩張的數字寫在檔案開頭。
 
@@ -97,6 +101,7 @@
 | Wander | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型。後來改到素體二上 |
 | Lotus，包括制服和禮服 | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
 | Metachan | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
+| Coco | 專案自製，照設計圖量出尺寸。身體的起伏參考了 AI 從設計圖算出來的立體草稿。雙手由外來模型改來 | 手：**VRM1_Constraint_Twist_Sample v1.0.1**，© 2022 pixiv Inc.，見下面 |
 | Lumo | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
 | Daisy | 從 VRoid 範例模型改來。頭髮、靴子和外套是自製的，頭部後來重做 | **千駄ヶ谷 篠（Sendagaya Shino）**，pixiv 的 VRoid Project，見下面 |
 | 三個素體 | 專案自製，照設計圖量出尺寸 | 沒有外來模型 |
@@ -104,6 +109,8 @@
 捏角色裏多出來的髮型、眼睛和嘴巴，來自標明 CC0 的 VRoid 範例模型，或照 nonemo 的 Modular Characters Asset Pack（CC0）重新做的，或是我們自己畫的。VRoid 其他的部件不能放進公開的捏角色。每一個的來源和條件列在 [src/maker/CREDITS.md](../src/maker/CREDITS.md)。
 
 **千駄ヶ谷 篠。** VRoid 的[官方說明](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino)寫明是 CC0，可以自由修改和使用，也請大家在常識範圍內使用。模型檔裏的標示則是「Other」，附的條件是任何人可用、可商用、可修改、可再散布、不用署名。兩種寫法都准許這裏的用法。
+
+**Coco 的手。** 改自 [vrm-specification](https://github.com/vrm-c/vrm-specification) 的範例模型 VRM1_Constraint_Twist_Sample，照 [VRM Public License 1.0](https://vrm.dev/licenses/1.0/) 使用。檔案裏寫明任何人可用、可商用、可修改後再散布、不用署名，但不准用在反社會或仇恨的用途。
 
 **角色的設計不是開放素材。** 上表只說 3D 模型怎麼做的。設計圖主要是用 Gemini 產生的，有的造型參考了既有作品。這個專案沒有授權任何人取用這些角色設計。
 
@@ -133,10 +140,13 @@
 | `small/cloth` | [Ryding 的錄音](https://freesound.org/s/97171/)，剪短、調柔和 | CC0 1.0 |
 | `small/throw` | [deleted_user_6479820 的錄音](https://freesound.org/s/390388/)，剪短、調柔和 | CC0 1.0 |
 | `small/match` | [miekyj 的錄音](https://freesound.org/s/326463/)，剪短、調柔和 | CC0 1.0 |
-| `small/brook`、`small/fall` | VKProduktion 的錄音 [Creek 01](https://freesound.org/s/215709/) 和 [Waterfall 01](https://freesound.org/s/215712/)，經 FSD50K 取得，剪成循環，高音調柔 | CC0 1.0 |
+| `small/brook`、`small/fall` | jaava73 的[小溪](https://freesound.org/s/43152/)和 VKProduktion 的 [Waterfall 01](https://freesound.org/s/215712/)，經 FSD50K 取得，剪成循環，高音調柔 | CC0 1.0 |
 | `small/wade`、`small/leaves`、`small/rustle`、`small/shed` | macdaddyno1 的[踩水](https://freesound.org/s/321594/)、markbolden 的[走過落葉](https://freesound.org/s/421791/)、Kinoton 的[搖動的樹叢](https://freesound.org/s/347557/)、Ryding 的[深雪](https://freesound.org/s/94370/)，經 FSD50K 取得，剪成幾段、調柔和 | CC0 1.0 |
 | `small/puff` | [tlcolbe 的錄音](https://freesound.org/s/406646/)，剪短、調柔和 | CC0 1.0 |
 | `small/flush` | [klangfabrik 的錄音](https://freesound.org/s/31542/)，剪短、調柔和 | CC0 1.0 |
+| `small/pool-cue`、`pool-pocket`、`pool-ball`、`pool-break` | AmberdeMeillon 的[撞球入袋](https://freesound.org/s/443066/)、Za-Games 的[球相碰](https://freesound.org/s/539854/)、reg7783 的[開球](https://freesound.org/s/204187/)，經[這份收藏](https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k)取得，剪短、調柔和 | CC0 1.0 |
+| `small/dart`、`stick`、`plunger` | aidansamuel 的[飛鏢](https://freesound.org/s/540132/)、portwain 的[搖桿](https://freesound.org/s/261171/)、schafferdavid 的[彈珠台拉桿](https://freesound.org/s/450267/)，取得和剪法一樣 | CC0 1.0 |
+| `small/claw`、`chute` | Kyodon 和 PerMagnusLindborg 錄的販賣機（[馬達](https://freesound.org/s/153419/)、[掉出來](https://freesound.org/s/353643/)），代替夾娃娃機，取得和剪法一樣 | CC0 1.0 |
 | `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
 | `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
 | `small/snow-deep` | [Ryding 的錄音](https://freesound.org/s/94322/)，剪法一樣 | CC0 1.0 |
@@ -157,6 +167,8 @@
 | 檔案 | 來源 | 授權 |
 |---|---|---|
 | `src/wood/floor.webp` | Poly Haven 的 [Wood Floor](https://polyhaven.com/a/wood_floor)，縮小、去掉顏色，把凹凸畫成深淺 | CC0 |
+| `src/outdoors/pictures/stone.webp` | Poly Haven 的 [Rock Face 03](https://polyhaven.com/a/rock_face_03)，去掉顏色和大片明暗，把凹凸畫成深淺 | CC0 |
+| `src/outdoors/pictures/bark.webp` | Poly Haven 的 [Pine Bark](https://polyhaven.com/a/pine_bark)，處理方法相同 | CC0 |
 | `src/wood/oak.webp` | Poly Haven 的 [Black Walnut Veneer 02](https://polyhaven.com/a/black_walnut_veneer_02)，處理方法相同 | CC0 |
 
 ### 屋子、衣服、圖示、動作
@@ -182,12 +194,9 @@
 | 來源 | 用在哪裏 | 授權 |
 |---|---|---|
 | [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)：18_08、19_08、80_48、111_28、111_32、113_21、113_23、113_27、141_16 | 四位的手勢 | 可以使用和放進作品，也可以是商業作品；不可以直接轉賣這些動作資料，轉了格式也一樣 |
-<<<<<<< HEAD
-| CMU，同一個資料庫：111_11、113_15、114_05、114_06、143_18、14_30、14_31、14_32 | 四位坐下和起身 | 同上 |
-| CMU，同一個資料庫：63 段錄影、24 個人 | 擺姿勢時猜手腳在前還是在後的表（`src/pose/places-data.js`）。只有手腳常在哪裏的次數，沒有動作本身 | 同上 |
-=======
 | CMU，同一個資料庫：113_15、114_05、114_06、13_04、143_18、14_30、14_31、14_32 | 四位坐下和起身 | 同上 |
->>>>>>> origin/main
+| CMU，同一個資料庫：63 段錄影、24 個人 | 擺姿勢時猜手腳在前還是在後的表（`src/pose/places-data.js`）。只有手腳常在哪裏的次數，沒有動作本身 | 同上 |
+| CMU，同一個資料庫：111_06、111_07、111_12、114_02、114_11 | 躺著的姿勢（`src/people/lying/recordings.js`），每一種只取一個瞬間 | 同上 |
 | 用 NVIDIA [Kimodo](https://github.com/nv-tlabs/kimodo) 做的手臂動作 | 四位的想事情，Metachan 的說話和揮手 | 模型是 NVIDIA Open Model License，NVIDIA 不主張擁有做出來的動作 |
 
 CMU 要求的說明：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
@@ -195,6 +204,9 @@ CMU 要求的說明：The data used in this project was obtained from mocap.cs.c
 ### 擺姿勢的小圖
 
 `src/pose-pics/` 的手勢和腳的小圖，是用屋裏 Wander 自己的模型畫出來的，跟模型同一個授權，沒有用別人的圖。
+
+### 書
+- 茶几上的「古文小集」（`src/reading/trial.json`）是張岱、陶淵明、蘇軾、劉禹錫、周敦頤的文章和梭羅《湖濱散記》（1854）的一段，作者去世都超過一百年，沒有版權。玩家自己加的書不在這個 repository 裏。
 
 ### 測試用的圖
 

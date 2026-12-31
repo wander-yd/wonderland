@@ -4,6 +4,7 @@
 // Small things (a bow, a hood, a cap) are stiff and ride on one bone. All places are metres in the model as it stands, nose towards +z.
 import * as THREE from 'three';
 import { bathe } from '../around.js';
+import { finely } from '../slim.js';
 import { HEAP, SHARE, soakFlat } from '../finish/soaked.js';
 
 const NECK = [0, 0.142, 0.128], WAY = [0, 0.80, 0.60];         // the neckline is a slanted cut between the chest and the head
@@ -47,7 +48,7 @@ ${c.zip ? 'if (abs(vP.x) < 0.0022 && vP.z > 0.13) diffuseColor.rgb *= extra / di
 ${c.sash ? 'if (vP.z > 0.020 && vP.z < 0.046) diffuseColor.rgb *= extra / diffuse;' : ''}
 if (e < ${f(c.edge)}) diffuseColor.rgb *= trim / diffuse; if (e < 0.0012) diffuseColor.rgb *= 0.45;
 `;
-  const line = (g, bone) => { const m = new THREE.MeshBasicMaterial({ color: '#3a2630', side: THREE.BackSide }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normal * 0.0011;'); }; m.customProgramCacheKey = () => 'lumo-hem'; const o = new THREE.Mesh(g, m); o.name = 'hemLine'; bone.add(o); return o; };
+  const line = (g, bone) => { const m = new THREE.MeshBasicMaterial({ color: '#3a2630', side: THREE.BackSide }); m.customProgramCacheKey = () => 'lumo-hem'; const o = new THREE.Mesh(g, finely(m, '0.0011')); o.name = 'hemLine'; bone.add(o); return o; };
   // A stiff thing on one bone, its corners given where they are in the model.
   const stiff = (bone, g, color, inked = true) => { g.translate(-at[bone].x, -at[bone].y, -at[bone].z); if (!g.attributes.normal) g.computeVertexNormals(); const o = new THREE.Mesh(g, paint(color, null, at[bone].toArray())); bones[bone].add(o); return inked ? [o, line(g, bones[bone])] : [o]; };
   const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...WAY).normalize());
