@@ -1,5 +1,7 @@
 // Lotus 房間的佈置：蓮花水光。
 // One way the room can look: water. Loaded only while it is in use.
+import { smooth, turn } from '../maths.js';
+import { pour } from './pour.js';
 import { shapeKit, no } from './kit.js';
 
 export const id = 'water', zh = '蓮花水光';
@@ -28,7 +30,8 @@ export function build(s) {
 }
 
 // The small things, made when the page opens.
-export function props(THREE, { F, G, tex, mat, add, cyl, ball, box, pot, cup, butterfly }) {
+export function props(THREE, kit) {
+  const { F, G, tex, mat, add, cyl, ball, box, cup, butterfly, part, use } = kit;
   const x0 = 0.23, x1 = 0.67, z0 = 8.36, z1 = 9.94, y0 = 0.47, y1 = 1.04, wy = 0.98, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   // painted water: light from above, shafts, sand
   const c = document.createElement('canvas'); c.width = 1024; c.height = 370; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 370);
@@ -50,15 +53,25 @@ export function props(THREE, { F, G, tex, mat, add, cyl, ball, box, pot, cup, bu
   const pad = (x, y, z, r, a = 0) => { const p = add(new THREE.CylinderGeometry(r, r * 0.9, 0.008, 32, 1, false, a, 5.9), mat(0x3f8a55, { side: THREE.DoubleSide }), x, y, z); p.rotation.x = 0.04; const st = cyl(x, y0 + 0.05, z, 0.006, 0.006, y - y0 - 0.05, mat(0x5a8a4e)); st.name = 's'; };
   pad(0.42, wy + 0.012, 9.28, 0.13, 1); pad(0.32, wy + 0.012, 9.02, 0.1, 3); pad(0.46, wy + 0.012, 8.84, 0.08, 5); pad(0.33, wy + 0.012, 9.5, 0.09, 2); pad(0.3, wy + 0.17, 9.12, 0.12, 4);
   cyl(0.42, y0 + 0.05, 9.14, 0.008, 0.007, 0.62, mat(0x5a8a4e)); flower(0.42, 1.14, 9.14, 1.15); cyl(0.4, y0 + 0.05, 8.96, 0.007, 0.006, 0.55, mat(0x5a8a4e)); const bud = ball(0.4, 1.1, 8.96, 0.028, 0.05, 0.028, mat(0xf0a5bc)); bud.name = 'b';
+  // food for them: a pinch over the open side of the tank, which sinks slowly while they come up to it
+  const FOOD = [0.52, 9.38], flake = mat(0xc9793a, { emissive: 0xc9793a, emissiveIntensity: 0.3 }), flakes = [0, 1, 2].map(i => part(FOOD[0], wy, FOOD[1], () => { for (let n = 0; n < 7; n++) { const a = n * 2.4 + i, r = 0.012 + 0.011 * ((n * 5 + i * 3) % 7); box(Math.min(x1 - 0.02, FOOD[0] + Math.cos(a) * r), wy + 0.012 * Math.sin(n * 3 + i), FOOD[1] + Math.sin(a) * r, 0.01, 0.0025, 0.008, flake); } }));
+  const meal = use({ id: 'fish', icon: 'fish', zh: () => '餵魚', at: [0.56, 1.0, FOOD[1]], size: [0.12, 0.2, 0.5], steps: 1, long: 15, stay: 1.1, sound: () => null,
+    hand: t => [FOOD[0] + 0.02, wy + 0.17 + 0.006 * Math.sin(t * 34) * (t > 0 && t < 0.9 ? 1 : 0), FOOD[1]],
+    run(t, n) { flakes.forEach((q, i) => { const s = t - 0.1 - i * 0.22, fall = Math.min(1, Math.max(0, s / 0.22)) ** 2; q.visible = n > 0 && s > 0 && t < 6.5 + i * 2.2; q.position.y = F + wy + 0.15 * (1 - fall) + 0.004 - (s > 0.22 ? 0.022 * (s - 0.22) : 0); }); } });
   // small fish; each one swims its own stretch of the tank
   [[8.75, 0.72, 0xff8a3a], [8.95, 0.62, 0xffb03a], [9.08, 0.8, 0xe8f0f4], [9.35, 0.66, 0x3f8cff], [9.45, 0.72, 0x3f8cff], [9.41, 0.6, 0x3f8cff], [9.65, 0.8, 0xff6a4a], [8.6, 0.86, 0x3f8cff], [9.25, 0.87, 0xffb03a]].forEach(([z, y, k], i) => {
     const fish = new THREE.Group(), m = mat(k, { emissive: k, emissiveIntensity: 0.35 }), part = (g, x, y, z, a, b, c) => { const q = new THREE.Mesh(g, m); q.position.set(x, y, z); q.scale.set(a, b, c); fish.add(q); return q; };
     part(new THREE.SphereGeometry(1, 14, 10), 0, 0, 0, 0.01, 0.019, 0.038); part(new THREE.ConeGeometry(0.02, 0.034, 4), 0, 0, -0.046, 0.25, 1, 1).rotation.x = Math.PI / 2; part(new THREE.SphereGeometry(1, 8, 6), 0, 0.016, 0, 0.003, 0.014, 0.014);
     const x = 0.5 + (i % 3) * 0.035, mid = Math.min(9.68, Math.max(8.62, z)), reach = 0.1 + (i * 0.37 % 1) * 0.12, pace = 0.35 + (i * 0.23 % 1) * 0.3;
-    fish.userData.move = t => { const a = t * pace + i * 1.9, v = Math.cos(a); fish.position.set(x, F + y + 0.012 * Math.sin(t * 0.7 + i), mid + reach * Math.sin(a)); fish.rotation.y = v > 0.25 ? 0 : v < -0.25 ? Math.PI : Math.PI / 2 * (1 - v * 4); };
+    const at = new THREE.Vector3(), last = new THREE.Vector3(); let yaw = null, when = 0;
+    fish.userData.move = t => { const a = t * pace + i * 1.9, v = Math.cos(a); fish.position.set(x, F + y + 0.012 * Math.sin(t * 0.7 + i), mid + reach * Math.sin(a)); fish.rotation.y = v > 0.25 ? 0 : v < -0.25 ? Math.PI : Math.PI / 2 * (1 - v * 4);
+      // To the food: each one in its own small round under it, the way it swims in front, and back again.
+      const s = meal.t - i * 0.14, w = smooth(s, 0.7, 2.6) * (1 - smooth(s, 10.5, 13.5)); if (!meal.n || w <= 0) { yaw = null; return; }
+      const b = t * (1.3 + 0.2 * (i % 4)) * (i % 2 ? 1 : -1) + i * 0.7, p = fish.position; p.lerp(at.set(Math.min(x1 - 0.045, FOOD[0] - 0.02 + 0.05 * Math.cos(b)), F + wy - 0.05 - 0.016 * (i % 5), FOOD[1] + 0.09 * Math.sin(b) + 0.02 * (i - 4)), w);
+      const dx = p.x - last.x, dz = p.z - last.z, dt = Math.min(0.1, Math.max(0, t - when)); yaw ??= fish.rotation.y; if (Math.hypot(dx, dz) > 1e-4) yaw += turn(Math.atan2(dx, dz) - yaw) * (1 - Math.exp(-dt * 7)); fish.rotation.y += turn(yaw - fish.rotation.y) * smooth(w, 0, 0.3); last.copy(p); when = t; };
     G.add(fish);
   });
   // black tea set, butterfly inlay
-  const bk = mat(0x45454f); box(2.15, 0.47, 9.5, 0.5, 0.012, 0.32, mat(0x8a6a4c)); pot(2.12, 0.482, 9.42, bk); cup(2.27, 0.482, 9.58, bk); cup(2.02, 0.482, 9.6, bk);
+  const bk = mat(0x45454f); box(2.15, 0.47, 9.5, 0.5, 0.012, 0.32, mat(0x8a6a4c)); pour(THREE, kit, { id: 'tea-water', pot: [2.12, 0.482, 9.42, bk], cup: [2.27, 0.482, 9.58] }); cup(2.27, 0.482, 9.58, bk); cup(2.02, 0.482, 9.6, bk);
   const b = add(new THREE.PlaneGeometry(0.27, 0.27), new THREE.MeshStandardMaterial({ map: tex(butterfly(512, null, '#8ea3a8')), transparent: true, roughness: 0.3, emissive: 0x334044, polygonOffset: true, polygonOffsetFactor: -2 }), 3.6, 1.3, 11.28); b.rotation.y = Math.PI;
 }

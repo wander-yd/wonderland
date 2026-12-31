@@ -1,6 +1,6 @@
-// 小聲音的錄音：開關、水、杯子、翻書、門和抽屜、沖水、火柴、水壺、窗簾。
+// 小聲音的錄音：開關、水、杯子、翻書、門和抽屜、沖水、火柴、水壺、窗簾、踩水、踩落葉、碰到樹叢。
 // The small sounds that are files in sounds/small. A chain on a lamp clicks like the switch.
-//   RECORDED[name] = { file, level, top, of }      level: how loud, right beside it. top, of: as in src/small-sounds.js
+//   RECORDED[name] = { file, level, top, of, many, every, long }      level: how loud, right beside it. top, of: as in src/small-sounds.js. many, every, long: so many pieces in the file, the first 0.03 s after the start, one every so many seconds, each so long; none follows itself
 // tools/sound.cjs measures all of them in the browser: none may be harsh.
 // 可以改：level 是每種聲音有多大聲。top 是最高的音（Hz），越小越悶、越柔和。
 export const RECORDED = {
@@ -30,4 +30,8 @@ export const RECORDED = {
   throw: { file: 'throw', level: 0.055, of: 'ball' },
   strike: { file: 'match', level: 0.11, top: 3500, of: 'flame' },
   puff: { file: 'puff', level: 0.053, of: 'flame' },
+  wade: { file: 'wade', level: 0.063, of: 'water', many: 6, every: 0.8, long: 0.75 },
+  leaves: { file: 'leaves', level: 0.048, many: 4, every: 0.7, long: 0.62 },
+  rustle: { file: 'rustle', level: 0.038, top: 1700, many: 4, every: 1.05, long: 1 },
+  shed: { file: 'shed', level: 0.121, many: 4, every: 0.95, long: 0.93 },
 };

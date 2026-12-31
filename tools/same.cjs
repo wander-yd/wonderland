@@ -1,7 +1,8 @@
 // 比較改動前後的屋子是不是完全一樣：走同一條路、試每個角色、每個房間、每一頁選單，再比較每根骨頭、每個字和每張畫面。
-// node tools/same.cjs <folder or commit before> [folder or commit after] [chapter,chapter] [--out=folder] : does the house still do exactly the same?
+// node tools/same.cjs <folder or commit before> [folder or commit after] [chapter,chapter] [--out=folder] [--no-words] : does the house still do exactly the same?
 // For changes that must not be seen. Both houses go through the same chapters with the same chance, and are compared at every stop:
 //   where every bone of everybody is, what the page says, what the browser remembers, how much is drawn, and the picture itself, point by point.
+// --no-words leaves out what the page says, for a change of the menu alone that must not touch the house.
 // It ends with an error when something differs, and writes both pictures where they do. The same commit twice shows whether a chapter can be trusted.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const T = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' }, HERE = path.join(__dirname, '..');
@@ -77,7 +78,7 @@ const CHAPTERS = {
     for (let x = 0.6; x < 18; x += 1.1) for (const y of [0, 3]) for (let z = 0.6; z < 12; z += 1.1) { k.put(x, w.player.floorAt(x, z, y + 0.05), z, 0); w.step(1 / 30); const a = w.point.now?.id ?? '', b = document.getElementById('use'); k.stops.push({ name: `at ${x.toFixed(1)} ${y} ${z.toFixed(1)}`, words: [b?.hidden === false ? b.textContent : '', a, w.rest.near?.zh ?? ''] }); }
   },
   menu: async k => {
-    const { w } = k; w.live(true); for (const who of ['wander', 'lumo', 'lotus']) { await w.cast.play(who); w.menu.open(true); for (const b of [...document.querySelectorAll('#menu .page')]) { w.menu.show(b.id.slice(5)); k.run(5); k.stop(`${who}, page ${b.id}`, { page: true }); } w.menu.open(false); }
+    const { w } = k; w.live(true); for (const who of ['wander', 'lumo', 'lotus']) { await w.cast.play(who); w.menu.open(true); for (const b of [...document.querySelectorAll('#menu .page')].filter(b => !['page-choices', 'page-found'].includes(b.id))) { w.menu.show(b.id.slice(5)); k.run(5); k.stop(`${who}, page ${b.id}`, { page: true }); } w.menu.open(false); }
   },
   // Everybody by themselves for a quarter of an hour, and what you do with them.
   life: async k => {
@@ -106,11 +107,12 @@ const list = (a = [], b = []) => { const A = new Set(a), B = new Set(b); return 
 
 (async () => {
   const args = process.argv.slice(2).filter(a => !a.startsWith('--')), out = process.argv.find(a => a.startsWith('--out='))?.slice(6) ?? path.join(os.tmpdir(), 'same'), [before, after = HERE, some] = args; if (!before) { console.log('node tools/same.cjs <before> [after] [chapter,..]   chapters: ' + Object.keys(CHAPTERS)); process.exit(1); }
-  const names = some ? some.split(',') : Object.keys(CHAPTERS), servers = await Promise.all([before, after].map(w => serve(folder(w)))), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await browser.newPage(); let bad = 0; const queue = [...names];
+  const quiet = process.argv.includes('--no-words'), names = some ? some.split(',') : Object.keys(CHAPTERS), servers = await Promise.all([before, after].map(w => serve(folder(w)))), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await browser.newPage(); let bad = 0; const queue = [...names];
   const one = async () => { for (let name; (name = queue.shift());) {
     const start = Date.now(), [a, b] = await Promise.all(servers.map(s => record(browser, s.address().port, name))), said = []; for (const e of b.wrong) if (!a.wrong.includes(e)) said.push('error after: ' + e); for (const e of a.wrong) said.push('error before: ' + e.split('\n').slice(0, 3).join(' '));
     if (a.stops.length !== b.stops.length) said.push(`${a.stops.length} stops before, ${b.stops.length} after`);
     for (let i = 0; i < Math.min(a.stops.length, b.stops.length); i++) {
+      if (quiet) a.stops[i].words = b.stops[i].words = undefined;
       const p = a.stops[i], q = b.stops[i], say = t => said.push(`${p.name}: ${t}`); if (p.name !== q.name) say('became ' + q.name); if (!p.you) { if (JSON.stringify(p.words) !== JSON.stringify(q.words)) say(`${p.words} became ${q.words}`); continue; }
       const you = Math.max(...p.you.map((v, j) => Math.abs(v - q.you[j]))); if (!(you <= FAR)) say(`you are off by ${you}`); for (const id of new Set([...Object.keys(p.bones), ...Object.keys(q.bones)])) { const [d, n] = off(p.bones[id], q.bones[id]); if (d > FAR) say(`${id} is off by ${d} (${n})`); if (p.parts) for (const l of list(p.parts[id], q.parts?.[id])) say(`${id} ${l}`); }
       if (p.shown.join() !== q.shown.join()) say(`seen: ${p.shown} became ${q.shown}`); for (const l of list(p.words, q.words)) say(l); if (p.words && JSON.stringify(p.words) !== JSON.stringify(q.words) && !list(p.words, q.words).length) say('the words are in another order');

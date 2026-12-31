@@ -17,8 +17,8 @@ export function addDesk({ menu, crew, cast, life, app = globalThis.location?.hos
   };
   const ask = (what, who) => app.postMessage(who ? { desk: what, who } : { desk: what });
   app.addEventListener('message', ({ data }) => { if (Array.isArray(data?.desk)) place(data.desk); });
-  for (const id of ABLE) menu.add({ tab: 'home', order: -1, kind: 'switch', zh: ROWS[id], when: () => cast.who !== id, get: () => out.has(id), set: () => { ask(out.has(id) ? 'home' : 'out', id); } });
-  menu.add({ tab: 'home', order: -1, kind: 'text', when: () => out.size > 0, get: () => '木屋可以關掉。在角色上按右鍵，可以叫回家。' });
+  for (const id of ABLE) menu.add({ is: 'desk', kind: 'switch', zh: ROWS[id], when: () => cast.who !== id, get: () => out.has(id), set: () => { ask(out.has(id) ? 'home' : 'out', id); } });
+  menu.add({ is: 'desk-note', kind: 'text', when: () => out.size > 0, get: () => '木屋可以關掉。在角色上按右鍵，可以叫回家。' });
   ask('?');
   return {
     out,

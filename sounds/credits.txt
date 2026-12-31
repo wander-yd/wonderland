@@ -22,6 +22,14 @@ snow-real     "Steps on snow passing by" by Aurelon, https://freesound.org/s/422
 snow-deep     "fotsteg i djupsnö 1" by Ryding, https://freesound.org/s/94322/, CC0 1.0
               These three by way of the collection FSD50K, https://zenodo.org/records/4060432
               Changed for Wonderland: cut into heels and balls of the foot, softened
+brook         "Creek 01 (loop)" by VKProduktion, https://freesound.org/s/215709/, CC0 1.0
+fall          "Waterfall 01 (loop)" by VKProduktion, https://freesound.org/s/215712/, CC0 1.0
+              Both by way of FSD50K. Changed for Wonderland: cut into loops, high part softened
+wade          "Wading in a shallow river" by macdaddyno1, https://freesound.org/s/321594/, CC0 1.0
+leaves        "Walking through leaves" by markbolden, https://freesound.org/s/421791/, CC0 1.0
+rustle        "Rustling leaves" by Kinoton, https://freesound.org/s/347557/, CC0 1.0
+shed          "pulsa i djupsnö 1" by Ryding, https://freesound.org/s/94370/, CC0 1.0 (somebody in very deep snow, played slower)
+              These four by way of FSD50K. Changed for Wonderland: cut into pieces, softened
 tap           "tap_dribble_old_handle" by swiftoid, https://freesound.org/s/117305/, CC0 1.0
 plug          "pulling out plugs from bath" by Zabuhailo, https://freesound.org/s/143619/, CC0 1.0
 lid           "Closing closet door " by sangtao, https://freesound.org/s/189666/, CC0 1.0
