@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 globalThis.location ??= { search: '' };
 const THREE = await import('three'), { createWater } = await import('../src/outdoors/brook.js'), { createLand } = await import('../src/outdoors/land.js');
 const v = () => ({ value: new THREE.Vector3() }), land = createLand(), water = createWater({ land, scene: { fog: new THREE.Fog(0, 1, 2) }, air: { low: v(), mid: v(), high: v(), glow: v(), way: v() } });
+// water.lid does the sum of the shader once more: whoever changes one of them has to change the other, and then this line.
+const drawn = water.mesh.material.fragmentShader.replace(/\s+/g, ' '); for (const part of ['sin(at.x * 1.7 + 1.2 * sin(at.z * 1.1)) + sin(at.z * 2.1 + 1.4 * sin(at.x * 0.9 + 2.0)) + 0.45 * sin(at.x * 5.1 + at.z * 3.7)', 'f.w + 0.055 * bay + 0.05 * (texture2D(ripple, at.xz * 0.11).z - 0.5) + 0.12 * g.x']) assert(drawn.includes(part), 'the ice is drawn by another sum than iced() in src/outdoors/brook.js');
 const count = {}; water.dress('winter');
 for (let x = -5; x < 60; x += 0.15) for (let z = -45; z < 45; z += 0.15) { const w = land.water(x, z); if (!w || water.bears(x, z)) continue; const c = count[w.what] ??= { ice: 0, open: 0 }, lid = water.lid(x, z); c[lid ? 'ice' : 'open']++; assert.equal(water.flow(x, z) === null, lid); if (w.what === 'brook' || w.what === 'out') { if (w.share < 0.12 && land.speed && w.what === 'out') assert(lid, `open water right at the bank, ${x.toFixed(1)}, ${z.toFixed(1)}`); if (w.share > 0.75) assert(!lid, `ice in the middle, ${x.toFixed(1)}, ${z.toFixed(1)}`); } }
 assert(count.brook.ice > 0.2 * count.brook.open && count.brook.open > count.brook.ice * 0.5, JSON.stringify(count));
