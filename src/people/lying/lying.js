@@ -18,7 +18,7 @@ import { settle } from './settle.js';
 import { poseOf, USUAL } from './poses.js';
 import { NAMES, TREE } from './tree.js';
 import { fingersOf } from '../../live/fingers.js';
-import { createGrip } from '../../life/grip.js';
+import { createGrip } from '../../live/grip.js';
 
 // 可以改：LET 是躺下後幾秒鬆開來，SLOW 是一次呼吸幾秒，HIGH 是呼吸時胸口升多高（公尺）。
 const LET = 1.1, SLOW = 4.6, HIGH = 0.006;

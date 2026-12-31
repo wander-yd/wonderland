@@ -100,7 +100,7 @@ export function createLive() {
       function curl(s, a, dt) {
         const on = !!a?.bend; if (on && !fingers) fingers = fingersOf(motion); if (!fingers) return; if (s === 'L') fingers.fit();
         bent[s] = clamp(bent[s] + (on ? dt : -dt) / 0.35, 0, 1); if (on) { const p = pose[s] ??= { bend: a.bend.map(f => [...f]), thumb: [...a.thumb] }; a.bend.forEach((f, i) => f.forEach((v, c) => { p.bend[i][c] = near(p.bend[i][c], v, dt, 7, 24, 25); })); a.thumb.forEach((v, c) => { p.thumb[c] = near(p.thumb[c], v, dt, 7, 24, 0.4); }); }
-        if (bent[s] || pose[s]) fingers.bend(s, bent[s] ? pose[s] : null, glide(bent[s])); if (!bent[s]) pose[s] = null;      // otherwise they may be holding something (src/life/grip.js)
+        if (bent[s] || pose[s]) fingers.bend(s, bent[s] ? pose[s] : null, glide(bent[s])); if (!bent[s]) pose[s] = null;      // otherwise they may be holding something (src/live/grip.js)
       }
       return {
         legs: false, get head() { return set.head && w.head > 0.02; },

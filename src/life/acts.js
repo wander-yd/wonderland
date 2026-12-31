@@ -20,7 +20,7 @@
 import * as THREE from 'three';
 import { clamp, D, smooth } from '../maths.js';
 import { fingersOf } from '../live/fingers.js';
-import { createGrip } from './grip.js';
+import { createGrip } from '../live/grip.js';
 import { createGesture } from '../people/gesture.js';
 const SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const bump = (t, a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d)), osc = (t, hz, at = 0) => Math.sin((t * hz + at) * Math.PI * 2), mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
