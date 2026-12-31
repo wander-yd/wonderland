@@ -9,7 +9,7 @@
 import * as M from './map.js';
 import { mix, clamp, smoothstep } from '../maths.js';
 
-const MANY = 8;                                                         // pieces of a line that are looked at together
+const CELL = 3, HALF = CELL * Math.SQRT1_2 + 1e-6;                       // the squares, metres wide, in which it is known which pieces of a line can be the nearest; from the middle of one to its corner
 // A smooth line through points, one point about every `step` metres: [x, z, metres from its start].
 export function curve(points, step = 0.4, ring = false) {
   const n = points.length, at = i => ring ? points[(i + n) % n] : points[clamp(i, 0, n - 1)], out = [];
@@ -18,22 +18,29 @@ export function curve(points, step = 0.4, ring = false) {
     for (let k = 0; k < m; k++) { const t = k / m, f = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); out.push([f(0), f(1)]); }
   }
   out.push(ring ? out[0] : points[n - 1]); let s = 0; const line = out.map((p, i) => { if (i) s += Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1]); return [p[0], p[1], s]; });
-  line.long = s; line.parts = []; for (let i = 1; i < line.length; i += MANY) { const to = Math.min(line.length - 1, i + MANY - 1), p = line.slice(i - 1, to + 1), x = (Math.min(...p.map(q => q[0])) + Math.max(...p.map(q => q[0]))) / 2, z = (Math.min(...p.map(q => q[1])) + Math.max(...p.map(q => q[1]))) / 2; line.parts.push([i, to, x, z, Math.max(...p.map(q => Math.hypot(q[0] - x, q[1] - z)))]); }
+  line.long = s; line.cells = new Map(); line.flat = new Float64Array(line.length * 5);      // flat: for each piece where it starts, which way it runs, and its length squared
+  for (let i = 1; i < line.length; i++) { const p = line[i - 1], q = line[i], dx = q[0] - p[0], dz = q[1] - p[1]; line.flat.set([p[0], p[1], dx, dz, dx * dx + dz * dz || 1e-9], i * 5); }
   return line;
 }
+// Which pieces of the line can be the nearest to anywhere in a square, and how far the line is from its middle. Worked out when somebody first asks there.
+// A piece that is further from the middle than the nearest one by more than from corner to corner cannot be the nearest to any place in it.
+function cellOf(line, i, j) {
+  const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL, far = new Float64Array(line.length); let d = 1e9;
+  const f = line.flat; for (let k = 1, o = 5; k < line.length; k++, o += 5) { const dx = f[o + 2], dz = f[o + 3], u = x - f[o], v = z - f[o + 1], w = (u * dx + v * dz) / f[o + 4], t = w < 0 ? 0 : w > 1 ? 1 : w, ex = u - dx * t, ez = v - dz * t; far[k] = Math.sqrt(ex * ex + ez * ez); if (far[k] < d) d = far[k]; }
+  const list = []; for (let k = 1; k < line.length; k++) if (far[k] <= d + 2 * HALF) list.push(k); return { d, list };
+}
 // The nearest place on a line: how far, on which side, how far along, and which way the line runs there. most: nothing further than this is looked for.
-// Asked some hundred thousand times when the house opens: no Math.hypot (slow), and only the nearest place is worked out to the end.
+// Asked some hundred thousand times when the house opens: no Math.hypot (slow), only the pieces that can be the nearest are looked at, and only the nearest place is worked out to the end.
 export function near(line, x, z, most = 1e9) {
-  const best = { d: most, side: 0, s: 0, i: 1, t: 0, dx: 0, dz: 0 }; let least = most * most, at = 0, part = 0;
-  for (const [from, to, cx, cz, r] of line.parts) {
-    const a = x - cx, b = z - cz, reach = best.d + r; if (a * a + b * b >= reach * reach) continue;
-    for (let i = from; i <= to; i++) {
-      const p = line[i - 1], q = line[i], dx = q[0] - p[0], dz = q[1] - p[1], u = x - p[0], v = z - p[1], t = clamp((u * dx + v * dz) / (dx * dx + dz * dz || 1e-9)), ex = u - dx * t, ez = v - dz * t, d = ex * ex + ez * ez;
-      if (d < least) { least = d; at = i; part = t; }
-    }
-    best.d = Math.min(best.d, Math.sqrt(least));
+  const best = { d: most, side: 0, s: 0, i: 1, t: 0, dx: 0, dz: 0 }, i = Math.floor(x / CELL), j = Math.floor(z / CELL), key = (i + 32768) * 65536 + j + 32768; let cell = line.cells.get(key); if (!cell) line.cells.set(key, cell = cellOf(line, i, j));
+  if (cell.d - HALF >= most) return best;
+  let least = most * most, at = 0, part = 0;
+  const f = line.flat, list = cell.list;
+  for (let n = 0; n < list.length; n++) {
+    const k = list[n], o = k * 5, dx = f[o + 2], dz = f[o + 3], u = x - f[o], v = z - f[o + 1], w = (u * dx + v * dz) / f[o + 4], t = w < 0 ? 0 : w > 1 ? 1 : w, ex = u - dx * t, ez = v - dz * t, d = ex * ex + ez * ez;
+    if (d < least) { least = d; at = k; part = t; }
   }
-  if (at) { const p = line[at - 1], q = line[at], dx = q[0] - p[0], dz = q[1] - p[1], k = Math.sqrt(dx * dx + dz * dz || 1e-9); best.side = Math.sign(dx * (z - p[1]) - dz * (x - p[0])); best.s = mix(p[2], q[2], part); best.i = at; best.t = part; best.dx = dx / k; best.dz = dz / k; }
+  if (at) { const p = line[at - 1], q = line[at], dx = q[0] - p[0], dz = q[1] - p[1], k = Math.sqrt(dx * dx + dz * dz || 1e-9); best.d = Math.sqrt(least); best.side = Math.sign(dx * (z - p[1]) - dz * (x - p[0])); best.s = mix(p[2], q[2], part); best.i = at; best.t = part; best.dx = dx / k; best.dz = dz / k; }
   return best;
 }
 // A table of [where, value]: the value in between.

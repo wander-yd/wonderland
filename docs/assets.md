@@ -182,7 +182,7 @@
 | 來源 | 用在哪裏 | 授權 |
 |---|---|---|
 | [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)：18_08、19_08、80_48、111_28、111_32、113_21、113_23、113_27、141_16 | 四位的手勢 | 可以使用和放進作品，也可以是商業作品；不可以直接轉賣這些動作資料，轉了格式也一樣 |
-| CMU，同一個資料庫：111_11、113_15、114_05、114_06、143_18、14_30、14_31、14_32 | 四位坐下和起身 | 同上 |
+| CMU，同一個資料庫：113_15、114_05、114_06、13_04、143_18、14_30、14_31、14_32 | 四位坐下和起身 | 同上 |
 | 用 NVIDIA [Kimodo](https://github.com/nv-tlabs/kimodo) 做的手臂動作 | 四位的想事情，Metachan 的說話和揮手 | 模型是 NVIDIA Open Model License，NVIDIA 不主張擁有做出來的動作 |
 
 CMU 要求的說明：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

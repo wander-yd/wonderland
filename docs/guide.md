@@ -65,7 +65,7 @@ flowchart LR
 
 1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
 2. `main.js` 蓋好屋子，請角色進來，加上選單。
-3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。
 4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
 
 `main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
@@ -163,11 +163,12 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - 坐下和起身的動作是真人錄下來的，在 `src/people/sittings.js`，由 `src/people/sitting.js` 播放。誰用哪幾段、快或慢，改 `src/<誰>/measures.js` 的 `sits`。矮凳、床、上傳的模型和自己捏的角色照舊用算的。
+- 坐好以後，手放在腿上哪裏由 `src/people/palms.js` 決定：它先看清楚腿和衣服真正的高低，再把手掌貼上去，所以換衣服、改粗大腿都不用重調。每人喜歡放哪裏，改 `src/<誰>/` 裏 `MANNER` 的這幾個數字：`lapAlong` 是大腿上多遠（0 是臀部，1 是膝蓋），`lapIn` 是往中間靠多少（超過 0.5 會兩手交疊），`lapTurn` 是手指往內轉幾度，`lapUneven` 是兩手差多少。改完跑 `node tests/palms.mjs`。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
 - `src/observe/` 是觀察模式（O 鍵，或右上角「視角」裏的「觀察模式」）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
 - `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛比頭的關節高多少、往前多少是這裏的 `EYES`。轉多遠身體才跟着轉（`NECK`）、坐着最多轉多遠（`SEATED`）、抱抱時離別人的頭多遠（`HEAD`），都在 `src/camera.js`。測試是 `tests/eyes.mjs`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
 - `src/camera.js` 是鏡頭（`NEAR`、`FAR`、`CLOSE` 是可以多近、多遠、再放大幾倍），`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。 你擺了坐在或躺在地上的姿勢時，鏡頭會跟着頭放低，最多放低多少是 `DEEP`。
-- `src/input.js` 讀手機上的手指：左半邊的手指要滑超過 `SLACK` 才開始走，抖一下不會動；坐着時滑畫面只會轉視角，要起身按按鈕。`tests/thumb.mjs` 會檢查。
+- `src/input.js` 讀手機上的手指：左半邊的手指要滑超過 `SLACK` 才開始走，抖一下不會動；在一個地方做事時（坐、躺、摸 Lumo），滑畫面只會轉視角，要結束就按右下角的按鈕；鍵盤照樣可以走。哪些事算在內，寫在 `src/main.js` 的 `input.stays`。`tests/thumb.mjs` 會檢查。
 - `src/odd.js` 是「這裏怪怪的」按鈕（B 鍵或旗子）：存一張圖，圖底下的灰色方格記着鏡頭、衣服、外形、房間、燈和每個關節。圖可以縮小，不能裁掉底下。說過的話不會放進去。`node tools/replay.cjs 圖片` 會重現同一個畫面，新舊並排給你看。最上面的 `LONG`、`CELL` 是圖片和方格的大小。
 - `src/map.js` 是右上角的小地圖，每個角色的小圓臉和外圈顏色在各自 `person.js` 的 `face`。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
@@ -321,7 +322,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `outfits.js` 是全部服裝的清單。六套是用程式裁的，五套原本是照某一位角色做的。
 - `tailor.js` 按穿的人的身材裁布，`paint.js` 畫花紋，`refit.js` 把別人的衣服改到合身。
 - `closet.js` 負責穿上去，`pieces.js` 處理混搭，`resize.js` 處理放大縮小。
-- `reach.js` 讓手不會陷進厚衣服：每位角色 `measures.js` 的 `reach` 裏，每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。改完跑 `node tests/reach.mjs`。
+- `reach.js` 讓手不會陷進厚衣服：每位角色 `measures.js` 的 `reach` 裏，每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。坐好以後手放在腿上時不看這裏的數字，由 `src/people/palms.js` 自己量。改完跑 `node tests/reach.mjs`。
 - `under.js` 是打底的衣服，讓角色永遠不會沒穿。
 - `sway.js` 讓裙擺、外套下擺和寬袖慢一拍跟上身體，走路時布會繞在小腿外面。新衣服和匯入的衣服自動就會，褲子不會擺；坐下、蹲下時布不動。
 - `src/people/soak.js` 記住每個人濕到哪裏、身上有多少雪；`src/weathered.js` 看他們在浴缸、雪地還是火邊；`src/finish/soaked.js` 把濕和雪畫出來。新衣服和新頭髮自動就會，畫質最低時不畫。Lumo 也一樣，他的毛和鰓在 `soaked.js` 的 `fur`，邊緣的絨毛在 `src/lumo/fur.js`，毛往哪裏長在 `src/lumo/hairs.js`，滴水的尖毛在 `src/lumo/tufts.js`。
@@ -370,7 +371,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
 - 站着的揮手、說話、想事情和伸懶腰是真人錄下來的，每個人的在 `src/<誰>/gestures.js`，由 `src/people/gesture.js` 播放。坐着、手被牽着，或衣服讓手舉不高時，改用 `acts.js` 算出來的版本。左右對調的機會是 `acts.js` 的 `FLIP`，說話每一段中間停多久是 `PAUSE`。`gestures.js` 是產生出來的，不要手改：`node tools/gestures.mjs <誰> <資料夾>`。
 - `src/life/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
-- 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、走開就結束），`src/life/stroke.js` 管手怎麼貼着他走，`src/life/palm.js` 是手掌、手肘和手指怎麼貼平（抱他時也用），`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
+- 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、怎麼結束；手指不會讓你走開），`src/life/stroke.js` 管手怎麼貼着他走，`src/life/palm.js` 是手掌、手肘和手指怎麼貼平（抱他時也用），`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
 - 抱 Lumo：`src/life/hold.js`。他貼着胸口的位置、怎麼躺、兩隻手按在哪裏，都是這個檔案最上面的數字。
 - 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。

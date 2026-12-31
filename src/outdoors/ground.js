@@ -82,20 +82,21 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
   }
   const lamp = oldLight(old), S = Object.values(SUNS), light = [], day = [];
 
+  // How high the snow lies at a corner of the finest net, read from the finer corners (small) or from the wide ones.
+  const nor = [0, 1, 0], high = (small, a, b) => { const i = clamp(a, 0, F - 1), j = clamp(b, 0, FINE * NZ); if (small) { const c = corner(i, j); return c[0] + c[1]; } const k = Math.round(j / FINE) * W + Math.round(i / FINE); return firm[k] + soft[k]; };
   // Pieces, each with what it needs of the net.
   const group = new THREE.Group(), looks = { [season]: [] }, pieces = [];
   for (let J = 0; J < NZ; J += PIECE) for (let I = 0; I < NX; I += PIECE) {
     const pos = [], uv = [], idx = [], col = { [season]: [] }, li = [], da = [], seen = new Map();
     const add = (p, q) => {                                             // a corner by its number in the finest net
       const n = q * F + p; let at = seen.get(n); if (at !== undefined) return at; at = pos.length / 3; seen.set(n, at);
-      const u = p / FINE, v = q / FINE, x = X0 + u * CELL, z = Z0 + v * CELL, small = parted(Math.floor(u), Math.floor(v)) || parted(Math.ceil(u) - 1, Math.ceil(v) - 1), e = small ? 1 : FINE, h = (a, b) => { const i = clamp(a, 0, F - 1), j = clamp(b, 0, FINE * NZ); if (small) { const c = corner(i, j); return c[0] + c[1]; } const k = Math.round(j / FINE) * W + Math.round(i / FINE); return firm[k] + soft[k]; };
-      const y = h(p, q), n0 = [-(h(p + e, q) - h(p - e, q)) / (2 * e * CELL / FINE), 1, -(h(p, q + e) - h(p, q - e)) / (2 * e * CELL / FINE)], l = Math.hypot(...n0), nor = n0.map(c => c / l);
+      const u = p / FINE, v = q / FINE, x = X0 + u * CELL, z = Z0 + v * CELL, small = parted(Math.floor(u), Math.floor(v)) || parted(Math.ceil(u) - 1, Math.ceil(v) - 1), e = small ? 1 : FINE;
+      const y = high(small, p, q), sx = -(high(small, p + e, q) - high(small, p - e, q)) / (2 * e * CELL / FINE), sz = -(high(small, p, q + e) - high(small, p, q - e)) / (2 * e * CELL / FINE), l = Math.hypot(sx, 1, sz); nor[0] = sx / l; nor[1] = 1 / l; nor[2] = sz / l;
       pos.push(x, y, z); uv.push(x + 0.35 * Math.max(0, y - 0.6), z - Math.max(0, y - 0.6));      // where the hill falls towards the south the picture runs down it instead of being drawn out
      
       const mine = small && corner(p, q), w = mine ? mine[2] : coarse(wet, u, v), way = mine ? mine[3] : coarse(path, u, v), deep = w < 0 ? Math.min(1, -w / 0.8) : 0, sky = (0.65 + 0.35 * nor[1]) * coarse(crown, u, v) * (1 - 0.3 * deep), was = lamp(x, z);
       for (let c = 0; c < 4; c++) li.push(65535 * Math.sqrt(clamp((c < 3 ? was[c] * sky : was[3]) / RANGE)));
-      const sun = [0, 1].map(k => { const c = dot(nor, S[k]); return c <= 0 ? 0 : c * (x > -24 && x < 42 && z > -26 && z < 34 && hidden(x, y, z, S[k]) ? 0 : 1); });
-      da.push(...[sky, ...sun].map(v => 65535 * Math.sqrt(clamp(v / FULL))), 0);
+      da.push(65535 * Math.sqrt(clamp(sky / FULL))); for (let k = 0; k < 2; k++) { const c = dot(nor, S[k]); da.push(c <= 0 || x > -24 && x < 42 && z > -26 && z < 34 && hidden(x, y, z, S[k]) ? 0 : 65535 * Math.sqrt(clamp(c / FULL))); } da.push(0);
       for (const name in col) col[name].push(...paint(name, x, z, nor[1], w, way)); return at;
     };
     for (let j = J; j < Math.min(NZ, J + PIECE); j++) for (let i = I; i < Math.min(NX, I + PIECE); i++) {
@@ -130,9 +131,9 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
 
 // The light that lay on the old ground at any place: lamps behind windows, and the shadow of the house at dusk. Beyond it, the open sky.
 function oldLight(mesh) {
-  const open = [...DUSK_SKY.map(v => v * 0.93), 0]; if (!mesh) return () => open;
+  const open = [...DUSK_SKY.map(v => v * 0.93), 0], out = [0, 0, 0, 0]; if (!mesh) return () => open;
   const p = mesh.geometry.attributes.position, l = mesh.geometry.attributes.light, xs = [], zs = []; let base = 0; while (!(p.getX(base) === -110 && p.getZ(base) === -110)) base++;
   for (let i = base; p.getZ(i) === -110; i++) xs.push(p.getX(i)); for (let i = base; i < p.count; i += xs.length) zs.push(p.getZ(i));
   const val = (i, j, c) => { const k = base + j * xs.length + i; return (c < 3 ? l.getComponent(k, c) : l.getW(k)) ** 2 * RANGE; }, find = (list, v) => { let i = 0; while (i < list.length - 2 && list[i + 1] <= v) i++; return i; };
-  return (x, z) => { if (x < -13.9 || x > 27.9 || z < -12.9 || z > 21.9) return open; const i = find(xs, x), j = find(zs, z), s = (x - xs[i]) / (xs[i + 1] - xs[i]), t = (z - zs[j]) / (zs[j + 1] - zs[j]); return [0, 1, 2, 3].map(c => mix(mix(val(i, j, c), val(i + 1, j, c), s), mix(val(i, j + 1, c), val(i + 1, j + 1, c), s), t)); };
+  return (x, z) => { if (x < -13.9 || x > 27.9 || z < -12.9 || z > 21.9) return open; const i = find(xs, x), j = find(zs, z), s = (x - xs[i]) / (xs[i + 1] - xs[i]), t = (z - zs[j]) / (zs[j + 1] - zs[j]); for (let c = 0; c < 4; c++) out[c] = mix(mix(val(i, j, c), val(i + 1, j, c), s), mix(val(i, j + 1, c), val(i + 1, j + 1, c), s), t); return out; };
 }

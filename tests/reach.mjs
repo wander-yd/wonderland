@@ -11,7 +11,7 @@ const V = (...a) => new THREE.Vector3(...a);
 const { OUTFITS } = await import('../src/wardrobe/wearers.js'), { reach } = await import('../src/wardrobe/reach.js'), { actsOf } = await import('../src/life/acts.js');
 const { PEOPLE } = await import('../src/people/all.js');
 const WHO = Object.fromEntries(PEOPLE.map(p => [p.id, () => p.make(() => 0, 1)]));
-const FEW = 80, HAND = new Set(['body', 'hands', 'hand', 'skin']), HEAD = /^(face|hair|front|under|flow|ear|inner|scalp|glow|halo|wing|ink)/;      // FEW: of about 2000 edges, a fold that touches a fingertip
+const FEW = 80, CUFF = 25, HAND = new Set(['body', 'hands', 'hand', 'skin']), HEAD = /^(face|hair|front|under|flow|ear|inner|scalp|glow|halo|wing|ink)/;      // CUFF: 10 while the fingers in it stayed straight, now they bend on the lap, the wrist too, and brush against it (18, about one in a hundred). FEW: of about 2000 edges, a fold that touches a fingertip
 
 // Which bone moves a corner most.
 const main = (m, i) => { const { skinIndex: j, skinWeight: w } = m.geometry.attributes; let b = 0; for (let c = 1; c < 4; c++) if (w.getComponent(i, c) > w.getComponent(i, b)) b = c; return m.skeleton.bones[j.getComponent(i, b)].name; };
@@ -34,10 +34,11 @@ function cuts(her) {
 for (const who in WHO) {
   if (process.argv[2] && process.argv[2] !== who) continue; const her = await WHO[who](), own = her.closet.wears, player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, acts = actsOf(her.motion);
   const go = (pose, n = 100) => { player.moves = { crouch: pose === 'crouch' ? 1 : 0, prone: 0, air: false, wind: 0 }; her.place(0, 0, 0, 0); if (pose === 'sit') her.sit({ x: 0, y: 0, z: 0, facing: 0, h: 0.45, back: 0.4, wide: 0.62, deep: 0.5, front: 0.25, pose: 'sit' });
-    for (let i = 0; i < n || her.seat && her.share < 1; i++) her.update(1 / 60, null, pose === 'crouch' ? { player, seating: null } : undefined); };
+    for (let i = 0; i < n || her.seat && her.share < 1; i++) her.update(1 / 60, null, pose === 'crouch' ? { player, seating: null } : undefined);
+    for (let i = 0; i < 300 && her.seat && !her.motion.palms.settled; i++) her.update(1 / 60); };      // until the hands lie on the lap
   for (const id of new Set([own, ...Object.keys(OUTFITS).filter(id => !OUTFITS[id].single)])) {
     assert(await her.wear(id)); const seen = {};
-    for (const pose of ['stand', 'sit', 'crouch', 'wave']) { acts.drop(); acts.stop(); if (pose === 'wave') acts.play('wave', { long: Infinity }); go(pose === 'wave' ? 'sit' : pose); const n = cuts(her); seen[pose] = n.other; assert(n.other < FEW, `${who} in ${id}, ${pose}: ${n.other} edges of the hands go through the clothes; see src/wardrobe/reach.js`); if (who === 'daisy' && id === own) assert(n.sleeve < 10, `Daisy's cuff, ${pose}: ${n.sleeve}`); }
+    for (const pose of ['stand', 'sit', 'crouch', 'wave']) { acts.drop(); acts.stop(); if (pose === 'wave') acts.play('wave', { long: Infinity }); go(pose === 'wave' ? 'sit' : pose); const n = cuts(her); seen[pose] = n.other; assert(n.other < FEW, `${who} in ${id}, ${pose}: ${n.other} edges of the hands go through the clothes; see src/wardrobe/reach.js`); if (who === 'daisy' && id === own) assert(n.sleeve < CUFF, `Daisy's cuff, ${pose}: ${n.sleeve}`); }
     acts.stop(); console.log(who, id, JSON.stringify(seen));
   }
   assert(await her.wear(own)); const M = her.motion.manner, lap = M.lapUp; await her.wear('coat'); assert(M.lapUp > lap); await her.wear(own); assert.equal(M.lapUp, lap);
