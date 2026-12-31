@@ -16,12 +16,12 @@ const as = (slot, ...parts) => parts.flat().map(o => ({ ...o, slot }));
 // Ready parts ------------------------------------------------------------------------------------------------------------
 const top = B => B.neck + 0.012;
 function slippers(B, { color, sole = '#8b7462', fluffy = false }) {
-  const { w, f, b } = B.foot, a = B.h(0), lift = Math.max(0, a - 0.075), s = 0.016 + lift, y = v => s + v * (a - s), W = w + 0.006;
+  const { w, f, b } = B.foot, a = B.h(0), lift = B.foot.lift ?? Math.max(0, a - 0.075), s = 0.016 + lift, y = v => s + v * (a - s), W = w + 0.006;
   return [{ cut: shoes(B, { to: y(1) + 0.008, shape: [[0, W, f, b], [s, W + 0.002, f + 0.004, b + 0.004], [y(0.35), W + 0.004, f - 0.004, b + 0.004], [y(0.68), W, f * 0.62, b], [y(1) + 0.008, W * 0.86, f * 0.32, b * 0.82]], bump: fluffy ? (u, v) => 0.0012 * Math.sin(u * TAU * 9) * Math.sin(v * 25) : null }), color, line: 0.0014,
     paper: { w: 256, h: 256 }, draw: p => { p.strip(0.72 - lift * 1.5, 1, sole); p.strip(0, 0.16, light(color, 0.45)); p.line([[0.35, 0.40], [0.5, 0.34], [0.65, 0.40]], 0.002); } }];
 }
 function boots(B, { color, to = 0.62, sole = '#2a2422', trim }) {
-  const { w, f, b } = B.foot, a = B.h(0), lift = Math.max(0, a - 0.08), s = 0.024 + lift, y = v => s + v * (a - s), up = B.h(to), leg = B.legSize(to), W = w + 0.006;
+  const { w, f, b } = B.foot, a = B.h(0), lift = B.foot.lift ?? Math.max(0, a - 0.08), s = 0.024 + lift, y = v => s + v * (a - s), up = B.h(to), leg = B.legSize(to), W = w + 0.006;
   return [{ cut: shoes(B, { to: up, rows: 26, shape: [[0, W + 0.004, f + 0.008, b + 0.008], [s, W + 0.004, f + 0.008, b + 0.008], [s + 0.002, W, f + 0.002, b + 0.003], [y(0.4), W, f - 0.012, b + 0.002], [y(0.8), W * 0.93, f * 0.56, b * 0.9], [a + 0.03, W * 0.88, f * 0.38, b * 0.86], [up, Math.max(leg[0], leg[1]) + 0.012, leg[2] + 0.012, leg[3] + 0.012]] }), color, line: 0.0016,
     paper: { w: 256, h: 512 }, draw: p => { const t = up, at = q => (t - q) / t * 0.80; p.strip(at(s), 1, sole); for (let i = 0; i < 6; i++) { const q = mix(up * 0.93, a + 0.02, i / 5); p.line([[0.44, at(q)], [0.56, at(q - 0.018)]], 0.003, light(color, 0.35)); p.line([[0.56, at(q)], [0.44, at(q - 0.018)]], 0.003, light(color, 0.35)); } p.line([[0.43, 0], [0.42, at(a)]], 0.002); p.line([[0.57, 0], [0.58, at(a)]], 0.002); p.bunch(at(a + 0.03), 4, 0.05, 0.007); if (trim) p.strip(0, 0.07, trim); } }];
 }
@@ -97,7 +97,7 @@ function yukata(B) {
   const open = (u, from, to) => h => u * smoothstep(B.h(to), B.h(from), h) ** 0.75, vee = open(0.175, 6, 4.75), white = open(0.135, 6, 5.1);
   const eri = (side, lift) => sewn(B, body, { path: [[side > 0 ? 0 : 1, y - 0.001], ...[5.98, 5.8, 5.5, 5.2, 4.9, 4.75].map(t => [0.5 - side * (vee(B.h(t)) + 0.012), B.h(t)]), [0.5 + side * 0.055, B.h(3.6)]], wide: 0.040, lift, thick: 0.002, steps: 60 });
   const inner = { cut: shell(B, { top: y + 0.008, hem: B.h(4.6), rows: 16, from: v => 0.5 + white(mix(y, B.h(4.6), v)), to: v => 1.5 - white(mix(y, B.h(4.6), v)), loose: [[4, 0.007, 0.006, -0.008], [6, 0.005, 0.007, -0.008]] }), color: '#f6f2ec', inner: '#e4ddd6', line: 0.0009, under: 0.003 }, neck = { skin: true, cut: shell(B, { top: y - 0.004, hem: B.h(4.7), rows: 12, loose: [[4, 0.001, 0.001, -0.001]] }), line: 0, under: 0.008 };
-  const a = B.h(0), lift = Math.max(0, a - 0.085), sole = 0.022 + lift, { w, f, b } = B.foot;
+  const a = B.h(0), lift = B.foot.lift ?? Math.max(0, a - 0.085), sole = 0.022 + lift, { w, f, b } = B.foot;
   return [
     ...as('top', { cut: body, color: base, inner: '#20284a', paper: { w: 1024, h: 1536 }, draw: p => { flutter(p, 34, 0.12, 0.96); p.line([[0.60, v(3)], [0.585, 1]], 0.003, shade(base, 0.55)); p.fold(0.6, v(2.6), 0.5, 0.05, 0.014); p.hang(v(2.6), 6, 0.4, 0.012); p.fold(0.44, v(2.7), 0.22, -0.5, 0.012); p.line([[0, 0.99], [1, 0.99]], 0.002, light(base, 0.25)); } },
     { cut: sleeves(B, { to: 1.66, rows: 26, size: [[0, 0.018, 0.010], [0.5, 0.020, 0.030], [1, 0.022, 0.060], [1.4, 0.024, 0.100], [1.66, 0.024, 0.128]] }), color: base, inner: '#8b6f92', paper: { w: 512, h: 768 }, draw: p => { flutter(p, 9, 0.12, 0.92); p.bunch(0.35, 4, 0.10, 0.012); p.line([[0, 0.985], [1, 0.985]], 0.003, light(base, 0.3)); } },
@@ -130,7 +130,7 @@ function reading(B) {
   const wool = '#7d5a5c', blouse = '#f5f1ea', plaid = '#54525f', y = top(B), hem = B.h(0.42), H = B.wide(B.h(2)), up = B.h(3) + 0.03, U = B.wide(up), pleats = 22;
   const body = shell(B, { top: y - 0.004, hem: B.h(2.15), from: v => 0.5 + 0.035 + 0.055 * v, to: v => 1.5 - 0.035 - 0.055 * v, loose: [[2, 0.024, 0.026, -0.022], [3, 0.022, 0.020, -0.020], [4, 0.016, 0.012, -0.014], [5, 0.013, 0.012, -0.013], [6, 0.010, 0.012, -0.012]] });
   const full = shell(B, { top: y - 0.004, hem: B.h(2.15), rows: 4, loose: [[2, 0.024, 0.026, -0.022], [3, 0.022, 0.020, -0.020], [4, 0.016, 0.012, -0.014], [5, 0.013, 0.012, -0.013], [6, 0.010, 0.012, -0.012]] });
-  const edge = s => sewn(B, full, { path: range(0, 1, 6).map(t => [0.5 + s * (0.035 + 0.055 * t), mix(y - 0.004, B.h(2.15), t)]), wide: 0.024, lift: 0.001, thick: 0.002 }), a = B.h(0), lift = Math.max(0, a - 0.078), sole = 0.020 + lift, { w, f, b } = B.foot, q = t => mix(sole, a, t);
+  const edge = s => sewn(B, full, { path: range(0, 1, 6).map(t => [0.5 + s * (0.035 + 0.055 * t), mix(y - 0.004, B.h(2.15), t)]), wide: 0.024, lift: 0.001, thick: 0.002 }), a = B.h(0), lift = B.foot.lift ?? Math.max(0, a - 0.078), sole = 0.020 + lift, { w, f, b } = B.foot, q = t => mix(sole, a, t);
   return [
     ...as('top', { cut: shell(B, { top: y, hem: B.h(2.9), loose: [[2.9, 0.006, 0.006, -0.006], [4, 0.008, 0.007, -0.008], [6, 0.004, 0.006, -0.006]] }), color: blouse, shade: [0.80, 0.78, 0.84], under: 0.004, paper: { w: 512, h: 512 }, draw: p => { for (const u of [0.45, 0.47, 0.53, 0.55]) p.line([[u, 0.03], [u, 1]], 0.0014, shade(blouse, 0.25)); for (let i = 0; i < 6; i++) p.dot(0.5, 0.14 + i * 0.15, 0.0035, '#d8cfc4', '#8b7f78'); } },
     { ...lapel(B, { color: blouse, out: 0.030, drop: 0.036, gap: 0.03 }), shade: [0.80, 0.78, 0.84] }),

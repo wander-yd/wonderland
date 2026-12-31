@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { comb } from './hairs.js';
 import { growTufts, grow } from './tufts.js';
 import { bathe } from '../around.js';
+import { finely } from '../slim.js';
 import { loadPicture } from '../picture.js';
 import { turn } from '../turns.js';
 import { createGills } from './gills.js';
@@ -61,8 +62,7 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
     meshes[p.name] = attach(g, m, p.name, k.alpha ? 2 : 0); meshes[p.name].userData.look = k;
     if (k.line) {
       const o = new THREE.MeshBasicMaterial({ color: '#7a4256', side: THREE.BackSide });
-      o.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * ${(k.line / 1000).toFixed(5)};`); };
-      o.customProgramCacheKey = () => 'line' + k.line; lines[p.name] = attach(g, o, p.name + 'Line', 0);
+      o.customProgramCacheKey = () => 'line' + k.line; lines[p.name] = attach(g, finely(o, (k.line / 1000).toFixed(5)), p.name + 'Line', 0);
     }
     if (ways) {      // the tufts of wet fur, not drawn while he is dry (tufts.js)
       const t = growTufts(g, names, ways); await turn();

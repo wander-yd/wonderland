@@ -14,10 +14,10 @@ const trail = (way, f) => { const out = []; for (; f; f = way.get(f)) out.unshif
 
 // 1. Everybody says what the others need to know.
 for (const p of EVERYBODY) {
-  for (const k of ['id', 'zh', 'eye', 'outfit', 'face', 'habits', 'measures', 'home']) assert(p[k] !== undefined, `${p.id} has no ${k} in person.js`);
+  for (const k of ['id', 'zh', 'eye', 'outfit', 'face', 'habits', 'measures', ...(p.visits ? [] : ['home'])]) assert(p[k] !== undefined, `${p.id} has no ${k} in person.js`);
   assert(existsSync(`${SRC}wardrobe/pictures/${p.id}-${p.outfit}.webp`), `${p.id} has no picture in their own clothes`);
 }
-for (const p of PEOPLE) { assert(typeof p.make === 'function' && p.cm > 0 && (p.place || p.room), p.id + ' cannot be made or has no place'); for (const k of ['body', 'stands', 'keep', 'reach', 'finish', 'head', 'hair']) assert(p.measures[k], `${p.id} has no ${k} in measures.js`); }
+for (const p of PEOPLE) { assert(typeof p.make === 'function' && p.cm > 0 && (p.place || p.room || p.visits), p.id + ' cannot be made or has no place'); for (const k of ['body', 'stands', 'keep', 'reach', 'finish', 'head', 'hair']) assert(p.measures[k], `${p.id} has no ${k} in measures.js`); }
 
 // 2. A figure without a house. The house: its rooms, its walls, the player, the seats and the main page.
 const HOUSE = /^(main|world|house|layout|player|rest|cast|place|camera|menu)\.js$|\/(home|visit)\.js$|^people\/(crew|ground)\.js$|^life\/(?!habits)|^(room|daisy|meta|game|bedroom|kitchen|bath|lamps)\//;

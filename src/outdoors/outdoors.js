@@ -1,7 +1,7 @@
 // 屋外：山坡、小溪、瀑布、池塘、小路和樹林，把各個部分接起來。
 // The outdoors: it joins the parts; each part is a file of its own and can be used without this one. Winter is what everybody sees. Early autumn is not finished: ?outdoors=autumn shows it. ?outdoors=off is the flat ground of before, to compare with.
 import * as THREE from 'three';
-import { GROUND_Y, shape } from '../land.js';
+import { GROUND_Y, shape, wades } from '../land.js';
 import { createLand, near, along } from './land.js';
 import { createGround } from './ground.js';
 import { createWater, FOOT } from './brook.js';
@@ -13,6 +13,7 @@ import { createFall } from './fall.js';
 import { createPlants, createTouch, landPicture } from './plants.js';
 import { createWood } from './trees.js';
 import { createLeaves } from './leaves.js';
+import { createHear } from './hear.js';
 import { stepOutside, outside, gust, WIND } from './outside.js';
 import { SHADE, SHADE_AT, shadeParts, createShade } from './shade.js';
 import { createGlints } from './glints.js';
@@ -48,7 +49,7 @@ export function stones(world, list, ground) {
 }
 
 // 可以改：畫質調低時，草和落葉還剩多少（1 是全部）。
-const STROLL = 1.4, SHARE = { low: 0.4, medium: 0.7, high: 1 };
+const INDOORS = 0.35, STROLL = 1.4, SHARE = { low: 0.4, medium: 0.7, high: 1 };
 // What a tree keeps from the ground it keeps from people too, corner by corner, so that it slides over whoever walks. In the shade their light is weaker and bluer. Not inside the house.
 more.add = s => { Object.assign(s.uniforms, shadeParts, { time: outside.time, wind: outside.wind, sunny: outside.sunny });
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vSun; uniform float sunny; ${WIND} ${SHADE} ${SHADE_AT}`).replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 p = (modelMatrix * vec4(transformed, 1.0)).xyz; float inside = step(0.0, p.x) * step(p.x, 18.0) * step(0.0, p.z) * step(p.z, 12.0); vSun = mix(vec3(1.0), mix(vec3(1.06, 1.03, 0.98), vec3(0.60, 0.66, 0.82), keptTrees(inTrees(p, 1.2))), sunny * (1.0 - inside)); }');
@@ -61,13 +62,14 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
   const land = laid, took = {}, timed = (name, f) => { const t = performance.now(), r = f(); took[name] = Math.round(performance.now() - t); return r; }, snow = drawn.group.children.find(m => m.name === 'snow'), ground = timed('ground', () => createGround({ land, trees: [...world.trees, ...world.leafy, { x: outdoors.snowman[0], z: outdoors.snowman[1], h: 2.4 }], sharp, old: snow, season: SEASON }));
   // The old ground is the last part of the snow on the house: its triangles go.
   { const p = snow.geometry.attributes.position, idx = snow.geometry.index.array; let base = 0; while (!(p.getX(base) === -110 && p.getZ(base) === -110)) base++; snow.geometry.setIndex(Array.from(idx).filter((_, i) => idx[i - i % 3] < base)); }
-  shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft; shape.wet = (x, z) => { const w = water.bears(x, z) ? null : land.water(x, z); return w ? GROUND_Y + w.level : null; };
+  shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft; shape.wet = (x, z) => { const w = water.lid(x, z) ? null : land.water(x, z); return w ? GROUND_Y + w.level : null; };
   const water = timed('water', () => createWater({ land, scene, air: forest.air })), splash = createSplash({ scene }), ways = timed('ways', () => createCrossings({ land, ground, scene })), rocks = timed('rocks', () => createRocks({ land, scene, clear: ways.near })), fall = createFall({ scene }), picture = landPicture(ground), plants = timed('plants', () => createPlants({ scene, land, ground, picture, clear: (x, z, by) => ways.near(x, z, by) || rocks.list.some(r => Math.hypot(r.x - x, r.z - z) < r.size * 1.05 + by * 0.5) })), touch = createTouch(), wood = timed('wood', () => createWood({ scene, leafy: world.leafy, far: world.farTrees, pines: forest.group.children.filter(o => o.isInstancedMesh), cover: rocks.cover, fog: scene.fog })), leaves = createLeaves({ scene, leafy: world.leafy, water, picture });
   stones(world, rocks.list, ground); ways.put(world); { const [x, z, a, b] = POND, y = GROUND_Y + LEVELS.at(-1)[1] + 0.01; world.surfaces.push({ x0: x - a * 1.03, x1: x + a * 1.03, z0: z - b * 1.03, z1: z + b * 1.03, y, on: water.bears }); shape.slip = (px, pz, py) => Math.abs(py - y) < 0.06 && water.bears(px, pz); }      // the frozen pond
-  shape.under = (x, y, z) => shape.slip(x, z, y) ? 'stone' : ways.kind(x, y, z) ?? (shape.wet(x, z) > y + 0.02 ? 'water' : shape.snowy || y > ground.firm(x, z) + 0.07 || x > 0 && x < 18 && z > 0 && z < 12 ? null : 'leaves');
+  shape.under = (x, y, z) => shape.slip(x, z, y) ? 'stone' : ways.kind(x, y, z) ?? (wades(x, y, z) ? 'water' : shape.snowy || y > ground.firm(x, z) + 0.07 || x > 0 && x < 18 && z > 0 && z < 12 ? null : 'leaves');
   const { X0, Z0, NX, NZ, CELL } = ground.net, of = name => wood.group.children.filter(o => o.name === name && !o.userData.span?.some(v => !isFinite(v))).map(mesh => ({ mesh, loose: name === 'outdoor-leaves' })), size = new THREE.Vector2(), snowman = forest.group.children.filter(o => o.isMesh && !o.isInstancedMesh && o.material.isMeshBasicMaterial);
-  const shade = createShade({ renderer, box: [X0, Z0, X0 + NX * CELL, Z0 + NZ * CELL], trees: [...of('outdoor-near-pines'), ...of('outdoor-wood'), ...of('outdoor-leaves'), ...[...rocks.group.children, ...ways.group.children].filter(o => !/cliff|icicles|heaps/.test(o.name)).map(mesh => ({ mesh, low: true, high: mesh.name === 'outdoor-rails' })), ...snowman.map(mesh => ({ mesh, low: true, high: true, snowy: true }))], floor: (x, z) => Math.max(ground.top(x, z), shape.wet(x, z) ?? -99) }), glints = createGlints({ picture });
+  const shade = createShade({ renderer, box: [X0, Z0, X0 + NX * CELL, Z0 + NZ * CELL], trees: [...of('outdoor-near-pines'), ...of('outdoor-wood'), ...of('outdoor-leaves'), ...[...rocks.group.children, ...ways.group.children].filter(o => !/cliff|icicles|heaps|caps/.test(o.name)).map(mesh => ({ mesh, low: true, high: mesh.name === 'outdoor-rails' })), ...snowman.map(mesh => ({ mesh, low: true, high: true, snowy: true }))], floor: (x, z) => Math.max(ground.top(x, z), shape.wet(x, z) ?? -99) }), glints = createGlints({ picture });
   const parts = { ground: ground.group, water: water.mesh, splash: splash.group, rocks: rocks.group, ways: ways.group, fall: fall.group, plants: plants.group, wood: wood.group, leaves: leaves.group, glints: glints.mesh }, white = [snow, ...snowman]; scene.add(...Object.values(parts));
+  const hear = createHear({ line: land.brook, quick: s => land.speed(LEVELS, s), height: s => GROUND_Y + along(LEVELS, s), fall: [FOOT[0], 1.2, FOOT[1]] });
   const all = { shade, glints, land, ground, water, ways, splash, plants, wood, leaves, fall, parts, took, outside, season: null,
     dress(name) { all.season = name; shape.snowy = name === 'winter'; shade.dress(name); glints.dress(name); for (const o of forest.group.children) if (o.isPoints) o.visible = shape.snowy; ground.dress(name); water.dress(name); rocks.dress(name); ways.dress(name); plants.dress(name); wood.dress(name); leaves.dress(name); for (const m of white) m.visible = name === 'winter'; },
     detail(level) { const k = SHARE[level]; shade.people(level !== 'low'); inSun.value = level === 'low' ? 1 : 0.55; glints.detail(level !== 'low'); plants.detail(k); leaves.detail(k); fall.mist.visible = level === 'high'; },
@@ -76,10 +78,10 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
       if (p.x > -0.5 && p.x < 18.5 && p.z > -0.5 && p.z < 12.8) return undefined; const s = Math.sin(p.facing) * 0.4, c = Math.cos(p.facing) * 0.4, up = (ground.firm(p.x + s, p.z + c) - ground.firm(p.x - s, p.z - c)) / 0.8, w = shape.wet(p.x, p.z), deep = w === null ? 0 : Math.max(0, w - p.y);
       return (run ? 5 : STROLL) * (1 - Math.min(0.4, Math.max(0, up) * 0.8)) * (1 - 0.5 * Math.min(1, deep / 0.6));
     },
-    // What sounds out here: the brook where it is nearest, louder at a small fall, and the waterfall.
+    // What sounds out here: the whole brook and the waterfall (hear.js, with the distance in it, so that ways.js only adds walls and doors). In the house it stays as faint as it was.
     sounds(x, z) {
-      const n = near(land.brook, x, z, 40), i = Math.min(land.brook.length - 1, n.i), [bx, bz] = land.brook[i], quick = land.speed(LEVELS, n.s);
-      return [{ name: 'brook', at: [bx, GROUND_Y + along(LEVELS, n.s) + 0.1, bz], much: 0.55 + 0.3 * Math.min(1, quick - 0.35), long: 13, reach: 2.6 }, { name: 'fall', at: [FOOT[0], 1.2, FOOT[1]], much: 0.8, long: 13, reach: 4.5 }];
+      const { brook, fall } = hear(x, z), k = x > 0 && x < 18 && z > 0 && z < 12 ? INDOORS : 1;
+      return [{ name: 'brook', at: brook.at, much: brook.much * k, long: 13, reach: Infinity }, { name: 'fall', at: fall.at, much: fall.much * k, long: 13, reach: Infinity }];
     },
     // glass: the mirror that is on, if any: what it shows is drawn as well.
     step(dt, glass = null) {

@@ -11,7 +11,7 @@ export function renewer(build, put) {
 export async function dressed(next, old) { const as = () => JSON.stringify(old().closet.wears); for (let i = 0; i < 4 && JSON.stringify(next.closet.wears) !== as(); i++) await next.wear(old().closet.wears); return next; }
 export function discard(group) { group.removeFromParent(); group.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { m.map?.dispose(); m.lids?.dispose(); m.dispose(); } o.skeleton?.dispose(); }); }
 // The box round someone's hair, in the frame of their head: { matrix, min, max }.
-const boxes = new WeakMap(), HAIR = new Set(['hair', 'inner', 'slit', 'braid']);
+const boxes = new WeakMap(), HAIR = new Set(['hair', 'inner', 'slit', 'braid', 'bangs', 'sidehair', 'fronthair']);
 export function hairBox({ group, bones, at }) {
   if (!boxes.has(group)) {
     const min = at.head.clone().setScalar(9), max = min.clone().setScalar(-9), p = min.clone(); group.traverse(o => { if (!o.isSkinnedMesh || !HAIR.has(o.name)) return; const { position } = o.geometry.attributes, I = o.geometry.index; for (let i = 0; i < I.count; i += 5) { p.fromBufferAttribute(position, I.getX(i)).sub(at.head); min.min(p); max.max(p); } });
