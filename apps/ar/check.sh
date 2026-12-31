@@ -21,6 +21,7 @@ walk=$ANDROID_HOME/emulator/resources/macros/Track_horizontal_plane; ls "$walk";
 # The clock of the emulator's camera runs minutes behind that of its sensors (seen on 12 and 13), so ARCore finds no floor here. Should that be mended one day, this tries it.
 if page put; then shot put; sleep 4; shot later; else echo "NOT TRIED: finding the floor and standing on it. Only a real phone shows that."; shot room; fi; page state
 page deep || wrong
+page hand || wrong
 # Away and back: the camera is let go and taken again.
 adb shell input keyevent HOME; sleep 3; adb shell am start -W -n $app/.ArActivity; sleep 4; page back || wrong; shot back
 adb shell input keyevent BACK; sleep 2; page left || wrong

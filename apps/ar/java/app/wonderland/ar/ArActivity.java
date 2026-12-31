@@ -4,6 +4,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
@@ -80,6 +82,17 @@ public class ArActivity extends Activity implements Eyes.Page {
         @JavascriptInterface public void shine(boolean on) { eyes.torch = on ? 1 : 0; }
         @JavascriptInterface public void deep(boolean on) { deep = on; eyes.deep = on && can; }
         @JavascriptInterface public boolean measures() { return can; }
+        @JavascriptInterface public void hands(boolean on) { eyes.hands.on = on; }
+        @JavascriptInterface public String handless() { return eyes.hands.why; }
+        // Only for apps/ar/check.mjs, and only in a debug build.
+        @JavascriptInterface public String tryHand() throws Exception {
+            if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0) return "";
+            Bitmap one = BitmapFactory.decodeStream(getAssets().open("hand.jpg"));
+            int w = one.getWidth(), h = one.getHeight();
+            int[] all = new int[w * h];
+            one.getPixels(all, 0, w, 0, 0, w, h);
+            return eyes.hands.look(all, w, h);
+        }
         @JavascriptInterface public void put() { eyes.tapped = true; }
     }
 

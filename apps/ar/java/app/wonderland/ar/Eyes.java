@@ -54,6 +54,7 @@ class Eyes implements GLSurfaceView.Renderer {
     volatile Session session;
     volatile boolean tapped;
     volatile boolean deep;                     // the page wants to know how far away things are, and the phone can tell
+    final Hands hands;
     volatile int torch = -1;                   // 1: on, 0: off, -1: nothing to change
     private Session bound;
     private Anchor anchor;
@@ -76,7 +77,7 @@ class Eyes implements GLSurfaceView.Renderer {
     private final float[] m = new float[16], p = new float[16], light = new float[4];
     private final FloatBuffer corners = floats(-1, -1, 1, -1, -1, 1, 1, 1), plain = floats(0, 0, 1, 0, 0, 1, 1, 1), uv = floats(0, 0, 0, 0, 0, 0, 0, 0);
 
-    Eyes(Activity activity, Page page) { this.activity = activity; this.page = page; }
+    Eyes(Activity activity, Page page) { this.activity = activity; this.page = page; hands = new Hands(activity); }
 
     static FloatBuffer floats(float... v) {
         FloatBuffer b = ByteBuffer.allocateDirect(v.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
@@ -88,7 +89,7 @@ class Eyes implements GLSurfaceView.Renderer {
     synchronized void drawn(int n) { seen = Math.max(seen, n); for (int i = 0; i < WAITING; i++) if (asked[i] != 0 && asked[i] <= n) asked[i] = 0; }
 
     /** Forgets the spot and everything that is under way. Only while nothing is drawn. */
-    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = lastDeep = failed = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
+    synchronized void clear() { hands.stop(); anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = lastDeep = failed = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -161,6 +162,7 @@ class Eyes implements GLSurfaceView.Renderer {
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, frames[slot]);
         GLES20.glViewport(0, 0, wide, high);
         sheet(fromEye, GLES11Ext.GL_TEXTURE_EXTERNAL_OES, eye, uv);
+        hands.offer(f, (float) wide / high);
         String facts = facts(s, f);
         synchronized (this) { idOf[slot] = asked[place] = ++id; since = now; }
         page.picture(id, facts);
@@ -189,6 +191,8 @@ class Eyes implements GLSurfaceView.Renderer {
                 list(b, "at", at);
             }
             if (deep && failed < 90) deep(b, f);
+            String hand = hands.take(f.getTimestamp());
+            if (hand != null) b.append(hand);
             LightEstimate l = f.getLightEstimate();
             if (l.getState() == LightEstimate.State.VALID) { l.getColorCorrection(light, 0); list(b, "light", light); }
         }
