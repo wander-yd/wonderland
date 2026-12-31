@@ -7,6 +7,7 @@ on:
 permissions: { contents: read }
 jobs:
   windows:
+    strategy: { fail-fast: false, matrix: { part: [cost, trace, remember] } }
     runs-on: windows-2025
     timeout-minutes: 55
     steps:
@@ -16,13 +17,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - shell: bash
+        env: { PART: '${{ matrix.part }}' }
         run: |
           cd research && npm init -y >/dev/null && npm i playwright-core@1 acorn@8 >/dev/null 2>&1; cd ..
-          git worktree add -q ../live 1048350c; cd research
-          nproc
+          git fetch -q origin e9d948cfffd63263734d9fff7d5efe738cb8e1f2 2>/dev/null || git fetch -q origin claude/project-thread-2d35r8
+          git worktree add -q ../live e9d948cf; cd research
           export ARGS='--use-angle=d3d11-warp'
-          node instrument.mjs ../../live ../../marked
-          node variants.mjs ../../marked floats
-          ALL=1 node trace.cjs msedge ../../marked
-          node trace.cjs msedge ../../floats
-          node -e "const L=JSON.parse(require('fs').readFileSync('hlsl.json'));L.sort((a,b)=>b.ms-a.ms);console.log(L.length);const v=L.find(x=>/skinIndex/.test(x.h));if(v){const i=v.h.indexOf('struct VS_INPUT');console.log(v.h.slice(i,i+900))}"
+          if [ $PART = cost ]; then node dump.cjs msedge ../../live programs.json; HLSL=1 node cost.cjs msedge programs.json; fi
+          if [ $PART = trace ]; then node instrument.mjs ../../live ../../marked; node variants.mjs ../../marked floats size-read-paint-once-floats
+            RUNS=3 TOP=16 LINKS=1 node trace.cjs msedge ../../marked; RUNS=3 LINKS=1 node trace.cjs msedge ../../size-read-paint-once-floats; fi
+          if [ $PART = remember ]; then node dump.cjs msedge ../../live p.json; node -e "const fs=require('fs');fs.writeFileSync('programs.json',JSON.stringify(JSON.parse(fs.readFileSync('p.json')).map(x=>x.src)))"
+            node remember.cjs msedge sync,sync,sync parallel,sync,sync status,sync,sync relink,sync draw,sync twice,sync sync-late,sync-late parallel-late,sync-late sync,parallel sync,parallel-late; fi
