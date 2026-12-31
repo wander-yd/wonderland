@@ -229,7 +229,7 @@ const odd = createOdd({ button: $('odd'), view, house: () => window.wonderland, 
 addGeneral({ menu, names, clear, odd, home: goHome });
 
 // Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
-const sitting = createSitting({ rest, player, world, sound, rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
+const sitting = createSitting({ rest, player, world, sound, held: () => alive ? life.held : null, rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
 const moveButtons = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), soars: () => !!observe?.on, flew: () => { if (!still) guide.tip('按住空白鍵升高，按住 Shift 下降；貼近地面時再按一次就着地', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地'); } });
 const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'use' || use.faces() });
 // Through your own eyes you face where you look.
@@ -273,7 +273,7 @@ const madeReady = !still && cast.list().find(p => p.id === lastWho)?.come ? cast
 // Whoever is still out of sight has no home yet for the others.
 const residents = crew.list.filter(o => o.id !== 'lumo').map(o => ({ id: o.id, zh: o.zh, place: o.place, home: () => o.out || o.away ? null : o.home }));
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
-const life = createLife({ world, player, rest, cast, people: residents, lumo: () => crew.lumo, habits, lens, camera, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), occupied: () => snow.busy, calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was) };
+const life = createLife({ world, player, rest, cast, people: residents, lumo: () => crew.lumo, habits, lens, camera, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), occupied: () => snow.busy, calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was), get holds() { return alive && life.holds; } };
 addFaces({ menu, face: () => cast.now?.here?.her?.face ?? null, posing: () => !!posing?.on });
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
