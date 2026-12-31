@@ -157,7 +157,7 @@ function person(model, world, height, calm) {
     const speed = n => player[n] === undefined ? undefined : player[n] / k, far = x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9; x0 = player.x; z0 = player.z;
     motion.update(dt, { ...spot, facing: player.facing, vx: speed('vx'), vz: speed('vz'), wx: speed('wx'), wz: speed('wz'), led: player.led && player.led.map(v => v / k) }, on, calm); motion.lie.fingers(dt); pass(); lap.before(); group.updateMatrixWorld(true);
     const { lie } = motion; laid.update(dt, lie.now?.bed.real ?? lie.now?.bed, lie.key && `${lie.key} ${k}`, lie.w, !!rest?.up);
-    lying = s?.pose === 'lie' && !s.tv && rest.share === 1 ? lying + dt : 0; base.blink(dt, lying > 2.5 || !!motion.act?.shut); if (feel) base.shine(dt, feel);
+    lying = s?.pose === 'lie' && !s.tv && !s.sky && rest.share === 1 ? lying + dt : 0; base.blink(dt, lying > 2.5 || !!motion.act?.shut); if (feel) base.shine(dt, feel);
     if (vrm) { if (far) pace.reset(); pace.update(dt, player); if (far) vrm.springBoneManager?.reset(); vrm.lookAt?.update(dt); vrm.expressionManager?.update(); vrm.nodeConstraintManager?.update(); if (high) vrm.springBoneManager?.update(Math.min(dt, 0.05)); for (const m of vrm.materials ?? []) m.update?.(dt); }
     lap.after();
   }

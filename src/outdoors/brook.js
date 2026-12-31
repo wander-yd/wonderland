@@ -4,7 +4,8 @@
 // So it runs exactly as fast as the water, stretches by itself where the brook is quick, and never tears.
 // Reflections: the colours of the sky by the hour, below a line of tree tops. Ice grows from the banks: one number, `ice`.
 //
-//   water.lid(x, z)     whether ice or snow lies on the water there       water.flow(x, z)    { fx, fz, y } on the water, or null        water.way: the middle of the brook by seconds, for whatever swims on it
+//   water.lid(x, z)     whether ice or snow lies on the water there       water.tread(x, z)   how high it carries a foot there, or null where no lid is
+//   water.flow(x, z)    { fx, fz, y } on the water, or null        water.way: the middle of the brook by seconds, for whatever swims on it
 import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { WIDE, DEEP, POOL, POND, LEVELS, TOP } from './map.js';
@@ -92,15 +93,19 @@ export function createWater({ land, scene, air }) {
   const bears = (x, z) => u.ice.value > 0 && round(POND, x, z) < 1.02 && mouth(x, z) < 0.3;
   // Whether the picture shows ice or snow at this place instead of water. The same sum as in the shader above, so what looks like snow is snow to a foot too: no wading, no splashes, no wet clothes.
   const spots = u.ripple.value.image, blue = (a, b) => { const n = spots.width, at = v => { const p = (v - Math.floor(v)) * n - 0.5, i = Math.floor(p); return [(i + n) % n, (i + 1) % n, p - i]; }, [i, i2, s] = at(a), [j, j2, t] = at(b), get = (i, j) => spots.data[(j * n + i) * 4 + 2] / 255; return mix(mix(get(i, j), get(i2, j), s), mix(get(i, j2), get(i2, j2), s), t); };
-  const iced = (x, z) => {
-    const w = u.ice.value > 0 && land.water(x, z); if (!w) return false; const r = Math.hypot(x - FOOT[0], z - FOOT[1]), quick = w.what === 'brook' ? clamp((land.speed(LEVELS, w.s) - 0.35) / 0.55) * (1 - 0.35 * (1 - w.share)) : 0;
+  // How far inside the ice a place is, in the measure of `share`; 0 or less in open water.
+  const inIce = (x, z) => {
+    const w = u.ice.value > 0 && land.water(x, z); if (!w) return 0; const r = Math.hypot(x - FOOT[0], z - FOOT[1]), quick = w.what === 'brook' ? clamp((land.speed(LEVELS, w.s) - 0.35) / 0.55) * (1 - 0.35 * (1 - w.share)) : 0;
     const share = w.what === 'pool' ? Math.max(clamp(w.share) * 2.2, mouth(x, z)) : w.what === 'pond' ? Math.max(w.share * 0.12, mouth(x, z)) : Math.max(w.share, still(x, z)), white = w.what === 'pool' ? Math.max(0, 0.95 - r * 0.75) : quick;
     const bay = Math.sin(x * 1.7 + 1.2 * Math.sin(z * 1.1)) + Math.sin(z * 2.1 + 1.4 * Math.sin(x * 0.9 + 2)) + 0.45 * Math.sin(x * 5.1 + z * 3.7);
-    return share + 0.055 * bay + 0.05 * (blue(x * 0.11, z * 0.11) - 0.5) + 0.12 * white < u.ice.value;
+    return u.ice.value - (share + 0.055 * bay + 0.05 * (blue(x * 0.11, z * 0.11) - 0.5) + 0.12 * white);
   };
-  const lid = (x, z) => bears(x, z) || iced(x, z);
+  const lid = (x, z) => bears(x, z) || inIce(x, z) > 0;
+  // What a foot stands on there: the ice, not the bed below it. At its rim it slopes down into the water within a hand's breadth or two, so that one wades out of deep water instead of jumping up on the ice.
+  // 可以改：RIM 是冰的邊緣有多寬的斜坡，越大越緩。
+  const RIM = 0.14, tread = (x, z) => { const w = u.ice.value > 0 && land.water(x, z); if (!w) return null; if (bears(x, z)) return GROUND_Y + w.level + 0.01; const k = inIce(x, z); return k > 0 ? GROUND_Y + w.level + 0.01 - w.deep * (1 - smoothstep(0, RIM, k)) : null; };
   return {
-    mesh, way, u, bears, lid,
+    mesh, way, u, bears, lid, tread,
     dress(name) { const w = WATER[name]; u.ice.value = w.ice; for (const k of ['deep', 'wood', 'snow']) u[k].value.set(...w[k]); },
     flow(x, z) { const w = lid(x, z) ? null : land.water(x, z); return w && { fx: w.fx, fz: w.fz, y: GROUND_Y + w.level, deep: w.deep, share: w.share, what: w.what }; },
   };

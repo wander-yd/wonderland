@@ -111,11 +111,15 @@ const base = new URL('./', import.meta.url).href, STEP = { low: 0, medium: 1, hi
 export function createFinish(fig, who) {
   let step = 0; const mine = [], centre = new THREE.Vector3(), own = MADE[who] ?? {}, bends = EVERYBODY.find(p => p.id === who)?.measures.bends; if (fig.at?.head?.isVector3) centre.set(0, fig.at.head.y + 0.085, fig.at.head.z + 0.01);
   const soaked = createSoaked(...fig.crown ?? (fig.at?.head?.isVector3 ? [fig.at.head.y + 0.2, fig.at.head.z + 0.03] : [1, 0])), lit = fig.setLight; if (lit) fig.setLight = c => { soaked.lampOn.value.copy(c); lit(c); };
+  const take = ({ m, frays }, to) => { step = to; if (frays) fray(m, to > 0); m.needsUpdate = true; };
+  // Each part can ask for its program at another level while it goes on being drawn with its own: src/ready.js, prepare(). ask(): three.js asks for it.
+  const early = one => { mine.push(one); one.m.userData.early = { ready: level => STEP[level] > 2 ? folds() : null, take(level, ask) { const was = step; take(one, STEP[level] ?? 3); try { ask(); } finally { take(one, was); } } }; };
   function put(mesh, made, edge = 0, bend = false) {
     if (!LOOK[made]) return; const m = mesh.material, g = mesh.geometry, first = m.onBeforeCompile, key = m.customProgramCacheKey(), hair = made === 'hair', feather = made === 'feather', one = { m, open: false, mesh, frays: made === 'feather' };
-    const at = () => Math.min(step, one.open ? 3 : 2); mine.push(one);
+    const at = () => Math.min(step, one.open ? 3 : 2); early(one);
     m.onBeforeCompile = (s, r) => {
-      first.call(m, s, r); const k = at(); if (!k) return; const fold = bend && k > 2; if (hair) s.uniforms.centre = { value: centre }; const wets = soak(made); if (k > 1 || wets) s.uniforms.grain = { value: paintGrain() }; if (wets) Object.assign(s.uniforms, soaked);
+      // Every step hands over the same, also what it doesn't use itself: three.js keeps what it got last, and draws with that when it goes back to a program it already has.
+      first.call(m, s, r); const k = at(), wets = soak(made); if (hair) s.uniforms.centre = { value: centre }; s.uniforms.grain = { get value() { return paintGrain(); } }; if (wets) Object.assign(s.uniforms, soaked); if (!k) return; const fold = bend && k > 2;
       const share = 'varying vec3 vRest, vFlat;' + (k > 2 ? ' varying float vOpen;' : '') + (hair ? ' varying vec3 vBall; varying float vHigh;' : '') + (fold ? ' varying float vCrease;' : '') + (feather ? ' varying vec4 vPetal;' : '') + (wets && made === 'velvet' ? ' varying vec3 vHairs;' : '');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + share + (k > 2 ? ' attribute float open;' : '') + (hair ? ' uniform vec3 centre;' : '') + (fold ? ' attribute float crease;' : '') + (feather ? ' attribute vec3 breadth;' : '') + (wets && made === 'velvet' ? ' uniform vec4 soaked; uniform vec2 crown; attribute vec3 hairs;' : ''))
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vFlat = normal;' + (k > 2 ? ' vOpen = open;' : '') + (fold ? ' vCrease = crease;' : '') + (feather ? ' vPetal = petal; transformed += breadth * 0.32;' : '') + (wets && made === 'velvet' ? ' vHairs = hairs;\n' + HEAP : ''));
@@ -126,15 +130,15 @@ export function createFinish(fig, who) {
     if (bend) g.setAttribute('crease', new THREE.BufferAttribute(creases(g.attributes.position, fig.at), 1));
   }
   function ink(o, made) {
-    const m = o.material, first = m.onBeforeCompile, key = m.customProgramCacheKey(); mine.push({ m, mesh: o, open: false });
+    const m = o.material, first = m.onBeforeCompile, key = m.customProgramCacheKey(); early({ m, mesh: o, open: false });
     m.onBeforeCompile = (s, r) => { first.call(m, s, r); if (step) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb *= vec3(${INK[made]});`); };
     m.customProgramCacheKey = () => step ? `${key} ${made}` : key;
   }
   for (const n in fig.lines) if (INK[own[n]]) ink(fig.lines[n], own[n]);
   fig.group.traverse(o => { const look = o.userData.look; if (o.isSkinnedMesh && look && !look.alpha) put(o, own[o.name], look.edge ?? 0, o.name === bends); });
   // The folds arrive a little later, so nobody waits for them. A part whose points have changed since goes without.
-  let asked = false, ready = null; const folds = () => { if (asked || who === 'lumo') return; asked = true; ready = read(who).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); };
-  function set(to) { if (to === step) return; step = to; if (step > 2) folds(); for (const { m, frays } of mine) { if (frays) fray(m, step > 0); m.needsUpdate = true; } }
+  let ready = null; const folds = () => { if (who !== 'lumo') ready ??= read(who).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); return ready; };
+  function set(to) { if (to === step) return; step = to; if (step > 2) folds(); for (const one of mine) take(one, to); }
   return { soaked: soaked.soaked, wets: soaked, get step() { return step; }, get ready() { return ready; }, set, detail: level => set(STEP[level] ?? 3),
     // Clothes from the closet. part: the piece as the outfit describes it, id: the outfit.
     add(mesh, part, id) { put(mesh, part.made ?? (part.skin ? 'skin' : part.look ? part.look.alpha ? null : MADE[FROM[id]]?.[part.name] : CLOTH[id]), part.look ? part.look.edge ?? 0 : part.edge ?? -0.12); },

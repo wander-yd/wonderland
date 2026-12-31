@@ -11,7 +11,7 @@ import { Shapes } from '../shapes.js';
 import { createKit, turner, blank } from './kit.js';
 import { run, both, oven, BAKE } from './cupboards.js';
 import { WOOD, BODY, OAK, DARK, STONE, GLAZE, CREAM, WHITE, IRON, BRASS, COPPER, STEEL, BLUE, GREEN, RED, SAND, W, E, M, C, T, I } from './colours.js';
-import { saucer, bowl, mug, jar } from './crockery.js';
+import { saucer, bowl, mug, jar, tome, loose } from './crockery.js';
 
 const TAU = Math.PI * 2, SOUTH = 0, WEST = -Math.PI / 2, EAST = Math.PI / 2, NORTH = Math.PI;
 
@@ -242,8 +242,8 @@ function onShelves(k) {
   // right-hand shelves: plates, cups, a teapot; cookbooks above
   for (let i = 0; i < 7; i++) saucer(k, c + 0.15, lo + i * 0.009, z, 0.115, i % 2 ? WHITE : CREAM, i === 6 ? BLUE : undefined); for (let i = 0; i < 4; i++) saucer(k, c + 0.15, lo + 0.066 + i * 0.008, z, 0.08, 0x8fa3ad);
   { const x = c + 0.42, r = 0.075; k.turn(x, lo, z, [[r * 0.6, 0], [r * 0.7, 0.008], [r * 0.94, 0.03], [r, 0.052], [r * 0.95, 0.08], [r * 0.76, 0.102], [r * 0.5, 0.115], [r * 0.5, 0.119], [r * 0.2, 0.13], [0, 0.131]], C, BLUE, 26); k.ball(x, lo + 0.14, z, 0.012, C, BLUE); k.rod([[x + r * 0.85, lo + 0.05, z + 0.01], [x + r + 0.035, lo + 0.075, z + 0.015], [x + r + 0.055, lo + 0.115, z + 0.02]], 0.011, C, BLUE); k.rod([[x - r * 0.8, lo + 0.095, z], [x - r - 0.035, lo + 0.095, z], [x - r - 0.03, lo + 0.045, z], [x - r * 0.93, lo + 0.035, z]], 0.007, C, BLUE); }
-  mug(k, c + 0.61, lo, z - 0.02, CREAM, -0.6); mug(k, c + 0.61, lo + 0.086, z - 0.02, 0xb06a4a, -0.9); mug(k, c + 0.75, lo, z + 0.01, 0x7f8c6a, -0.5);
-  { let x = c + 0.04; const books = [[0.034, 0.23, 0x7a2e22], [0.028, 0.21, 0xc8b48c], [0.042, 0.245, 0x2e4637], [0.026, 0.2, 0x8a6a34], [0.034, 0.225, 0x2b3c55]]; for (const [w, h, col] of books) { k.box(x, hi, 0.14, x + w, hi + h, 0.31, C, col, { b: 0.004, seg: 2 }); k.box(x + 0.003, hi + 0.005, 0.138, x + w - 0.003, hi + h + 0.0008, 0.3, C, 0xe6dcc2, { b: 0.001 }); for (const q of [0.78, 0.84]) k.box(x + 0.003, hi + h * q, 0.308, x + w - 0.003, hi + h * q + 0.005, 0.3112, M, BRASS, { b: 0.0005 }); x += w + 0.002; }
+  mug(k, c + 0.61, lo, z - 0.02, CREAM, -0.6); loose(k, 'mug', 'clay', [c + 0.61, lo + 0.1285, z - 0.02], () => mug(k, c + 0.61, lo + 0.086, z - 0.02, 0xb06a4a, -0.9)); loose(k, 'mug', 'green', [c + 0.75, lo + 0.0425, z + 0.01], () => mug(k, c + 0.75, lo, z + 0.01, 0x7f8c6a, -0.5));
+  { let x = c + 0.04; const books = [[0.034, 0.23, 0x7a2e22], [0.028, 0.21, 0xc8b48c], [0.042, 0.245, 0x2e4637], [0.026, 0.2, 0x8a6a34], [0.034, 0.225, 0x2b3c55]]; for (const [i, [w, h, col]] of books.entries()) { loose(k, 'book', `cook${i + 1}`, [x + w / 2, hi + h / 2, 0.225], () => tome(k, x, hi, 0.14, w, h, 0.17, col)); x += w + 0.002; }
     k.turn(c + 0.36, hi, z, [[0.05, 0], [0.07, 0.03], [0.066, 0.08], [0.038, 0.125], [0.046, 0.16], [0.042, 0.16], [0.034, 0.125], [0, 0.1]], M, COPPER, 26); k.rod([[c + 0.4, hi + 0.14, z], [c + 0.46, hi + 0.13, z], [c + 0.46, hi + 0.06, z], [c + 0.425, hi + 0.045, z]], 0.006, M, COPPER);
     jar(k, c + 0.57, hi, z, 0.052, 0.15, 0xc8a05c, true); jar(k, c + 0.7, hi, z, 0.046, 0.12, 0x7a4a2c, true); k.turn(c + 0.8, hi, z, [[0.034, 0], [0.042, 0.075], [0.036, 0.075], [0, 0.07]], C, 0xa9623f, 18); sprig(k, c + 0.8, hi + 0.075, z, 0.055, 0x54733f, 18, 1.1); }
   for (let i = 0; i < 4; i++) { const x = c + 0.17 + i * 0.17; HOOK(k, x, ROWS[0], 0.24); k.with({ at: [x, ROWS[0] - 0.036, 0.252], rz: 1.35, ry: Math.PI / 2 }, () => mug(k, -0.065, -0.042, 0, [CREAM, 0x7f93a0, 0xb06a4a, 0x7f8c6a][i], 0, false)); }
@@ -265,16 +265,16 @@ function onRack(k) {
 function onIsland(k) {
   const y = IH, [bx, bz] = [14.78, 3.8];
   // the fruit bowl, turned from wood
-  k.contact(bx, y, bz, 0.2); bowl(k, bx, y, bz, 0.19, 0.095, 0xa8794a, W); for (const [a, b, h, c] of [[-0.075, -0.04, 0.075, 0xa93226], [0.065, -0.055, 0.075, 0xb5442c], [0.0, 0.07, 0.075, 0x9aa03c], [0.09, 0.045, 0.08, 0xa93226], [-0.09, 0.05, 0.08, 0xc0563a], [0.0, 0.0, 0.125, 0xa93226]]) { k.s.puff(bx + a - 0.04, y + h - 0.036, bz + b - 0.04, bx + a + 0.04, y + h + 0.036, bz + b + 0.04, C, c, 2.3, 12); k.rod([[bx + a, y + h + 0.03, bz + b], [bx + a + 0.006, y + h + 0.05, bz + b]], 0.002, W, DARK, { n: 5 }); }
+  k.contact(bx, y, bz, 0.2); bowl(k, bx, y, bz, 0.19, 0.095, 0xa8794a, W); for (const [i, [a, b, h, c]] of [[-0.075, -0.04, 0.075, 0xa93226], [0.065, -0.055, 0.075, 0xb5442c], [0.0, 0.07, 0.075, 0x9aa03c], [0.09, 0.045, 0.08, 0xa93226], [-0.09, 0.05, 0.08, 0xc0563a], [0.0, 0.0, 0.125, 0xa93226]].entries()) loose(k, 'fruit', `fruit${i + 1}`, [bx + a, y + h, bz + b], () => { k.s.puff(bx + a - 0.04, y + h - 0.036, bz + b - 0.04, bx + a + 0.04, y + h + 0.036, bz + b + 0.04, C, c, 2.3, 12); k.rod([[bx + a, y + h + 0.03, bz + b], [bx + a + 0.006, y + h + 0.05, bz + b]], 0.002, W, DARK, { n: 5 }); });
   // the plant keeps its place
   k.contact(16.4, y, 3.85, 0.12); k.turn(16.4, y, 3.85, [[0.06, 0], [0.066, 0.006], [0.085, 0.12], [0.092, 0.122], [0.092, 0.14], [0.082, 0.14], [0.078, 0.12], [0, 0.118]], C, SAND, 26); sprig(k, 16.4, y + 0.13, 3.85, 0.13, 0x4d6f3a, 46, 1.25);
   // waffles, jam and coffee: a small breakfast
   k.with({ at: [15.55, y, 3.9], ry: -0.25 }, () => {
     k.box(-0.21, 0, -0.13, 0.21, 0.016, 0.13, W, 0x7d583e, { b: 0.006, seg: 2, cell: 0.08 }); saucer(k, -0.07, 0.016, 0, 0.115, WHITE, BLUE, true); k.contact(0, 0, 0, 0.29, 0.19);
     for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + j * 0.3, px = -0.07 + Math.cos(a) * 0.043, pz = Math.sin(a) * 0.043; k.with({ at: [px, 0.026 + j * 0.013, pz], ry: -a }, () => { k.s.puff(-0.04, 0, -0.034, 0.04, 0.014, 0.034, C, j % 2 ? 0xc98a45 : 0xd49a55, 3, 10); if (j === 2) for (let q = -1; q < 2; q++) { k.box(-0.03, 0.0125, q * 0.018 - 0.002, 0.032, 0.0155, q * 0.018 + 0.002, C, 0xb3743a, { b: 0.0008 }); k.box(q * 0.02 - 0.002, 0.0125, -0.026, q * 0.02 + 0.002, 0.0155, 0.026, C, 0xb3743a, { b: 0.0008 }); } }); }
-    k.turn(0.12, 0.016, -0.05, [[0.032, 0], [0.035, 0.006], [0.035, 0.05], [0.03, 0.056], [0.027, 0.056], [0.027, 0.045], [0, 0.046]], E, 0x8a2436, 20); mug(k, 0.13, 0.016, 0.055, BLUE, 0.6); k.turn(0.13, 0.016, 0.055, [[0.034, 0.068], [0, 0.0681]], E, 0x2f1c12, 18);
+    k.turn(0.12, 0.016, -0.05, [[0.032, 0], [0.035, 0.006], [0.035, 0.05], [0.03, 0.056], [0.027, 0.056], [0.027, 0.045], [0, 0.046]], E, 0x8a2436, 20); loose(k, 'mug', 'blue', [0.13, 0.0585, 0.055], () => { mug(k, 0.13, 0.016, 0.055, BLUE, 0.6); k.turn(0.13, 0.016, 0.055, [[0.034, 0.068], [0, 0.0681]], E, 0x2f1c12, 18); });
   });
-  k.with({ at: [15.95, y, 3.72], ry: 0.5 }, () => mug(k, 0, 0, 0, CREAM, 0)); k.turn(15.95, y, 3.72, [[0.034, 0.066], [0, 0.0661]], E, 0x2f1c12, 18);
+  loose(k, 'mug', 'cream', [15.95, y + 0.0425, 3.72], () => { k.with({ at: [15.95, y, 3.72], ry: 0.5 }, () => mug(k, 0, 0, 0, CREAM, 0)); k.turn(15.95, y, 3.72, [[0.034, 0.066], [0, 0.0661]], E, 0x2f1c12, 18); });
   // a linen cloth, a board and a rolling pin at the west end
   k.with({ at: [13.85, y, 3.8], ry: -0.12 }, () => { k.sheet((u, v) => [-0.2 + 0.4 * u + 0.006 * Math.sin(v * 9), 0.004 + 0.003 * (1 + Math.sin(u * 14 + v * 5)), -0.15 + 0.3 * v + 0.005 * Math.sin(u * 8)], 0.4, 0.3, 26, 20, T, (u, v) => Math.min(u, 1 - u, v, 1 - v) > 0.06 && Math.min(u, 1 - u, v, 1 - v) < 0.1 ? BLUE : 0xe4dac4); k.with({ at: [0.02, 0.036, 0.0], rz: Math.PI / 2, ry: 0.35 }, () => k.turn(0, -0.2, 0, [[0, 0], [0.012, 0.004], [0.013, 0.05], [0.009, 0.062], [0.026, 0.064], [0.027, 0.2], [0.026, 0.336], [0.009, 0.338], [0.013, 0.35], [0.012, 0.396], [0, 0.4]], W, OAK, 20)); });
 }

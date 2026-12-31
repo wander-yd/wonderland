@@ -1,5 +1,5 @@
 // node tests/fly.mjs : Lumo while you are him, without drawing: flying up and down, and walking on the floor.
-// 1. Holding up rises to the ceiling and no further, letting go stays there, holding down stops just above the floor, down once more lands, and up again takes off. He starts softly and glides on.
+// 1. Holding up rises to the ceiling and no further, letting go stays there, holding down stops just above the floor, down once more lands. From there up is a hop, and he flies off when it is pressed again in the air or held. He starts softly and glides on.
 // 2. He walks up the stairs and down again with his paws on the floor, and can fly from the living room to the upper floor.
 // 3. Flying and walking about at random never ends inside anything, above the roof or outside the forest.
 import assert from 'node:assert/strict';
@@ -15,8 +15,10 @@ const go = (p, s, rise = 0, x = 0, z = 0, run = false) => { for (let i = 0; i < 
   go(p, 0.5, -1); const mid = f.alt; go(p, 2); assert(mid - f.alt > 0.1 && mid - f.alt < 0.45 && !f.walking, 'does not stay half way');
   go(p, 4, -1); assert(!f.walking && Math.abs(f.lift - SKIM) < 0.02, `down stops at ${f.lift}`); go(p, 1); assert(!f.walking); { const low = f.lift; go(p, 1, 0, 0, -1); assert(!f.walking && Math.abs(f.lift - low) < 0.02 && p.speed > PACE.fly * 0.9, 'swims on just above the floor'); }
   go(p, 0.05, -1); go(p, 0.5); assert(f.walking && f.lift === 0, 'does not land'); go(p, 1, 0, 1, 0); assert(f.walking && p.speed > 0.4 && p.speed < 0.7, `walks at ${p.speed}`);
-  go(p, 0.05, 1); go(p, 2); assert(!f.walking && Math.abs(f.lift - HOVER) < 0.05, `a tap takes off to ${f.lift}`);
-  f.lie(); go(p, 2); assert(f.lying && f.walking); go(p, 0.3, 0, 0, 1); assert(!f.lying); console.log(`rises to ${top.toFixed(2)} m under a ceiling of 2.80, lands, takes off with a tap`); }
+  { let most = 0, long = 0; go(p, 0.05, 1); while (!f.walking && long < 3) { go(p, dt); long += dt; most = Math.max(most, f.lift); } assert(most > 0.2 && most < 0.4 && long > 0.4 && long < 0.8, `a tap hops ${most.toFixed(2)} m high for ${long.toFixed(2)} s`); go(p, 1); assert(f.walking, 'a tap flies off'); }
+  go(p, 0.05, 1); go(p, 0.15); go(p, 0.05, 1); go(p, 2); assert(!f.walking && Math.abs(f.lift - HOVER) < 0.05, `twice takes off to ${f.lift}`); go(p, 4, -1); go(p, 0.1); go(p, 0.05, -1); go(p, 0.5); assert(f.walking);
+  go(p, 1.2, 1); go(p, 1); assert(!f.walking && f.lift > HOVER * 0.95, `held takes off to ${f.lift}`);
+  f.lie(); go(p, 2); assert(f.lying && f.walking); go(p, 0.3, 0, 0, 1); assert(!f.lying); console.log(`rises to ${top.toFixed(2)} m under a ceiling of 2.80, lands, hops with a tap, takes off with two`); }
 // Letting go: he glides on, further when he was fast, and stops.
 for (const [run, least, most] of [[false, 0.55, 0.85], [true, 0.8, 1.3]]) { const p = lumo({ x: 9, y: 0, z: 15 }), f = go(p, 2, 0, 1, 0, run); assert(Math.abs(p.speed - (run ? PACE.dash : PACE.fly)) < 0.1); const x = p.x; go(p, 3); const far = p.x - x; assert(far > least && far < most && p.speed < 0.02, `glides ${far.toFixed(2)} m`); const q = lumo({ x: 9, y: 0, z: 15 }); go(q, 0.1, 0, 1, 0, run); assert(q.speed < (run ? PACE.dash : PACE.fly) * 0.4, 'starts with a jerk'); assert.equal(f.land, false); }
 { const p = lumo({ x: 11.4, y: 0, z: 5 }), f = go(p, 0.2); go(p, 2, -1); go(p, 0.1); go(p, 0.5, -1); let high = 0; const to = (x, z) => { let n = 0; while (Math.hypot(x - p.x, z - p.z) > 0.12 && n++ < 1500) { const d = Math.hypot(x - p.x, z - p.z); go(p, 1 / 60, 0, (x - p.x) / d, (z - p.z) / d); assert(f.walking && f.lift < 1e-6, `off the stairs at ${p.x}, ${f.alt}, ${p.z}`); high = Math.max(high, f.alt); } assert(n < 1500, `stuck at ${[p.x, f.alt, p.z].map(v => v.toFixed(2))}`); };

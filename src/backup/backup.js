@@ -25,7 +25,7 @@ export const STORES = { 'wonderland-guests': 'models', 'wonderland-clothes': 'cl
 // Lists of things with an id (src/shelf.js).
 export const LISTS = ['poses', 'motions', 'made', 'saved'];
 // What belongs to this screen and not to you: it is not brought to another one. 可以改：不想跟着搬家的設定，名字寫在這裏。
-export const HERE = ['v1', 'quality', 'buttons', 'plan', 'hint', 'later', 'odd', 'live', 'snaps', 'sides', 'came'];
+export const HERE = ['v1', 'quality', 'pace', 'turn', 'buttons', 'plan', 'hint', 'later', 'odd', 'live', 'snaps', 'sides', 'came'];
 const NAME = /^[a-z][a-z0-9:-]{0,80}$/i, ID = /^[a-z]+-[a-z0-9-]{1,60}$/i;
 export class NotOurs extends Error {}                     // another file, or a damaged one
 export class Newer extends Error {}                       // from a newer version of the house

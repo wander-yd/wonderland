@@ -6,7 +6,7 @@ line.port1.unref?.();                                     // in a test: Node may
 // Lets the browser do something else first. A timer would add 4 ms each time.
 export const breathe = () => new Promise(k => { next.push(k); line.port1.ref?.(); line.port2.postMessage(0); });
 // After the next picture is drawn, or a little later on a page that is not in view and draws none.
-const drawn = () => new Promise(k => { let done = false; const go = () => { if (!done) { done = true; breathe().then(k); } }; requestAnimationFrame(go); setTimeout(go, 250); });
+export const drawn = () => new Promise(k => { let done = false; const go = () => { if (!done) { done = true; breathe().then(k); } }; requestAnimationFrame(go); setTimeout(go, 250); });
 
 export const turn = () => performance.now() - since < share ? undefined : gentle ? drawn() : breathe();
 // From now on the picture comes first: a few milliseconds of each frame.

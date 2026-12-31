@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PAINT, fill, noise, rnd } from './paint.js';
 import { hasBrush, fill as strokes } from './brush.js';
 import { later } from './painting.js';
-import { PAINTED, painting } from './painted.js';
+import { PAINTED, painting, UNMIXED } from './painted.js';
 import { air } from './air.js';
 import { FULL } from './sky/sun.js';
 import { DUSK_SKY } from './sky/times.js';
@@ -46,18 +46,23 @@ export const DAY = { vertex: 'attribute vec4 day; varying vec3 vDay;', read: 'vD
   uniforms(s) { s.uniforms.daySky = daylight.sky; s.uniforms.dayMorning = daylight.morning; s.uniforms.dayNoon = daylight.noon; s.uniforms.dayPane = daylight.pane; } };
 // Reads the baked light: three parts lamp and sky colour, one part fire. painted.js says how it is laid on. With the brush, BRUSH is set; HEIGHT too where the texture knows how high the paint lies.
 // centroid: a surface seen nearly edge-on would otherwise get dark dots along its rim.
-export function lit(material, range, height = false) {
-  material.defines = {}; painting.follow(brush => { material.defines = brush ? { BRUSH: 1, ...height && { HEIGHT: 1 } } : {}; material.needsUpdate = true; });
+// open: it lies under the open sky, where lamplight must not turn purple (unmixed in painted.js).
+export function lit(material, range, height = false, open = false) {
+  material.defines = {}; painting.follow(brush => { material.defines = { ...open && { OPEN: 1 }, ...brush && { BRUSH: 1, ...height && { HEIGHT: 1 } } }; material.needsUpdate = true; });
   material.onBeforeCompile = s => {
     s.uniforms.flicker = clock.flicker; DAY.uniforms(s); painting.uniforms(s); air.uniforms(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 light; centroid varying vec4 vLight;\n#ifdef BRUSH\nvarying vec3 vAt;\n#endif\n' + DAY.vertex).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight = light; ' + DAY.read + '\n#ifdef BRUSH\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;\n#endif');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec4 vLight; uniform float flicker; ' + DAY.fragment + PAINTED + '\n#ifdef BRUSH\nvarying vec3 vAt; ' + air.fragment + '\n#endif')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\ncentroid varying vec4 vLight; uniform float flicker; ' + DAY.fragment + PAINTED + UNMIXED + '\n#ifdef BRUSH\nvarying vec3 vAt; ' + air.fragment + '\n#endif')
       .replace('#include <color_fragment>', `#include <color_fragment>\nvec4 e = vLight * vLight * ${range.toFixed(1)}; ${DAY.add}\ne.rgb += e.a * flicker * vec3(1.0, 0.45, 0.17);
 #ifdef HEIGHT
-diffuseColor.rgb *= painted(e.rgb, sampledDiffuseColor.a);
+vec3 paint = painted(e.rgb, sampledDiffuseColor.a);
 #else
-diffuseColor.rgb *= painted(e.rgb, 0.5);
+vec3 paint = painted(e.rgb, 0.5);
 #endif
+#ifdef OPEN
+paint = unmixed(paint);
+#endif
+diffuseColor.rgb *= paint;
 #ifdef BRUSH
 diffuseColor.rgb += hazy(vAt);
 #endif`);
@@ -90,5 +95,5 @@ export function createMaterial(name, range, sharp) {
     const t = drawn ? new THREE.CanvasTexture(drawn()) : woven(name, p[2] ?? N, p[3] ?? N);
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.setScalar(1 / (p?.[0] ?? 1)); t.anisotropy = sharp; m.map = t;
   }
-  return lit(m, range, hasBrush(name));
+  return lit(m, range, hasBrush(name), name === 'snow' || name === 'litter');
 }

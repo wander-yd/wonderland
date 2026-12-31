@@ -9,12 +9,13 @@
 //   refused(test)       whether something is not kept as it is now, among the names that pass
 //
 // The names below are what players' browsers already hold. Never rename one: what was kept under it would be lost.
-//   v1 where you were · who · quality · outdoors (new: winter, autumn or plain) · grain (of stone and bark outside) · brightness · buttons · sound · sky · decor · lamps-off · painting · baths · tv · hint · language · later (news) · odd (the button for faults) · life (habits) · live (capture) · poses · motions
+//   v1 where you were · who · quality · pace (the step of the automatic mode that suits this device) · outdoors (new: winter, autumn or plain) · grain (of stone and bark outside) · stars (usual or real) · brightness · buttons · sound · sky · decor · lamps-off · painting · baths · tv · hint · language · later (news) · odd (the button for faults) · turn (which way up the screen stays) · life (habits) · live (capture) · poses · motions
 //   chat (tags, who speaks) · chat-lines (what was said) · voices (whether lines are read aloud, whose voice is whose and how it sounds)
-//   snow (balls and snowmen outside) · hills (heaped snow, a snow house, where the shovel stands) · lids (of the toilets) · hearth (whether the fire burns, how much wood) · cupboards (which ones of the kitchen stand open) · curtains (which ones are drawn) · little (small things in the rooms: how far each one is)
+//   snow (balls and snowmen outside) · hills (heaped snow, a snow house, where the shovel stands) · lids (of the toilets) · hearth (whether the fire burns, how much wood) · cupboards (which ones of the kitchen stand open) · curtains (which ones are drawn) · little (small things in the rooms: how far each one is) · cutting (how the knife follows the hand) · carry (cups, books and fruit that stand somewhere else)
 //   reading (letters and paper of the open book; the books themselves are in IndexedDB)
 //   sides (choices of this device and of a backup that differ, to go back and forth) · came (what a backup brought, only until the page has said so: sessionStorage)
 //   pins (your own four on the first page of the menu)
+//   keys (which set, and the player's own) · floor-sit (how you sit on the floor)
 //   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · made (new people) · saved (looks) · quilt (whether you cover yourself in bed) · snaps (small pictures of both, not worth syncing) · lotus-room, daisy-room, metachan-room, game-room, bedroom
 const FRONT = 'wonderland:', place = store => store ?? globalThis.localStorage;
 export const read = (name, store) => { try { return place(store).getItem(FRONT + name); } catch { return undefined; } };

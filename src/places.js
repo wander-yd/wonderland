@@ -27,16 +27,16 @@ export const PARTS = {
     body: ['身體', 'body-part', 'height', 'shares', 'body-reset', 'base', 'skin', 'look-reset'],
   }],
   rooms: ['房子', 'house', {
-    sky: ['光和天氣', 'time', 'clock', 'weather', 'lamps', 'snow-flat'],
+    sky: ['光和天氣', 'time', 'clock', 'weather', 'stars', 'lamps', 'snow-flat'],
     decor: ['佈置', 'room', 'room-look', '>tv', 'festive', 'again'],
     music: ['音樂', 'play', 'song', 'own-song', 'own-song-note', 'own-song-remove', 'music-loud'],
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
   }],
   settings: ['設定', 'sliders', {
-    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', '>fine'],
+    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', 'full', 'turn', '>fine'],
     sound: ['聲音', 'sound', 'loud', '>steps', '>sounds', 'sound-from'],
     chat: ['對話', 'aloud', 'aloud-ask', 'aloud-load', 'aloud-note', 'aloud-again', 'bubbles', '>signs', '>voice'],
-    general: ['一般', 'language', 'heads', 'buttons', '>guide', '>backup', '>other'],
+    general: ['一般', 'language', 'heads', 'buttons', '>guide', '>keys', '>backup', '>other'],
   }],
 };
 // Pages behind a row with ›.
@@ -56,7 +56,8 @@ export const BEHIND = {
   voice: ['每個人的聲音', 'voice-who', 'voice-which', 'voice-how', 'voice-hear', 'voice-own', 'voice-make', 'voice-drop', 'voice-model'],
   guide: ['所有按鍵', 'guide-for', 'guide'],
   backup: ['備份', 'backup-note', 'backup-side', 'backup-out', 'backup-in'],
-  other: ['其他', 'plan-people', 'odd', 'go-home'],
+  keys: ['換按鍵', 'key-set', 'key-note', 'key-change', 'key-reset'],
+  other: ['其他', 'plan-people', 'odd', 'go-home', 'speed-test'],
 };
 // Ways of working with their own pages. They all have the same frame: 完成 at the top right ends them, and so does Esc.
 export const TOOLS = {
