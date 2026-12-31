@@ -10,11 +10,11 @@ function back(her, was, where) { her.stand(); run(her, 260); assert(!her.laid.ho
 // Where every fifth point of what is drawn is, seen from the bed.
 function points(her, bed, names, each) { const f = frameOf({ ...bed.seat }); her.group.updateMatrixWorld(true); for (const o of shown(her)) if (names(o)) for (let i = 0; i < o.geometry.attributes.position.count; i += 5) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); each(f.x(v.x, v.z), v.y - bed.seat.y, f.z(v.x, v.z), o, i); } }
 
-const beds = []; for (const at of ['room', 'daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) beds.push([at, id]);
+const beds = []; for (const at of ['room', 'daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) beds.push([at, id]); beds.push(['game', 'lounge']);      // its floor sofas are flat
 const people = []; for (const [i, p] of PEOPLE.entries()) if (process.argv[2] === undefined || i === +process.argv[2]) people.push([p.id, await p.make(ground, 0, { outfit: p.outfit })]);
 for (const [at, id] of beds) {
   const look = await import(`../src/${at}/${id}.js`), put = wear(world, look);
-  for (const s of upstairs(look.seats)) if (s.pose === 'lie' && !s.pad) for (const [who, her] of people) {
+  for (const s of upstairs(look.seats)) if ((s.pose === 'lie' || s.flat) && !s.pad) for (const [who, her] of people) {
     const where = `${who} in ${at}/${id}, ${s.zh}`, was = kept(her); n++; assert(down(her, s), `${where}: does not come to rest`); const { now, body } = her.motion.lie, { bed } = now, dent = her.laid.dent, deep = {};
     for (const p of body.samples) { v.copy(p.p).applyQuaternion(now.turns[p.bone]).add(now.joints[p.bone]); deep[p.bone] = Math.max(deep[p.bone] ?? -9, bed.height(v.x, v.z) - v.y); for (const e of bed.edges) if (((e.x !== undefined ? e.x - v.x : e.z - v.z) * e.side) > 0.02 && /^(foot|head|hand)/.test(p.bone)) faults.push(`${where}: ${p.bone} hangs over the edge`); }
     for (const b of TOUCH) if (deep[b] < -0.03) faults.push(`${where}: ${b} floats ${(-deep[b] * 100).toFixed(1)} cm over the bed`); const most = Math.max(...Object.values(deep)); deepest = Math.max(deepest, most); if (most > 0.13) faults.push(`${where}: pressed ${(most * 100).toFixed(1)} cm into the bed`);
