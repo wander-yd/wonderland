@@ -21,7 +21,7 @@ export function addSettings({ menu, quality, sound, size, bright }) {
 
   add({ is: 'sound', kind: 'switch', zh: '開啟聲音', get: () => sound.set.on, set: v => sound.change('on', v) });
   const loud = (is, all) => { for (const [k, zh] of all) add({ is, kind: 'slider', zh, when: () => sound.set.on, get: () => sound.set[k] * 100, set: v => { sound.change(k, v / 100); if (['small', 'water', 'flame', 'ball'].includes(k)) sound.taste(k); } }); };
-  loud('loud', [['fire', '柴火'], ['wind', '風聲'], ['steps', '腳步'], ['small', '小聲音'], ['voice', '說話']]); loud('more-loud', [['water', '水和沖水'], ['flame', '火柴和蠟燭'], ['ball', '玩雪']]); loud('music-loud', [['music', '唱片音量'], ['score', '背景音量']]);
+  loud('loud', [['fire', '柴火'], ['wind', '風聲'], ['steps', '腳步'], ['voice', '說話']]); loud('more-loud', [['small', '小聲音'], ['water', '水和沖水'], ['flame', '火柴和蠟燭'], ['ball', '玩雪']]); loud('music-loud', [['music', '唱片音量'], ['score', '背景音量']]);
   add({ is: 'snow-steps', kind: 'list', zh: '哪一種', when: () => sound.set.on, options: () => SNOWS.map(({ id, zh }) => [id, zh]), get: () => sound.set.snow, set: id => { sound.change('snow', id); sound.trySnow(); } });
   add({ is: 'snow-steps', kind: 'slider', zh: '踩雪和小聲音的高音', when: () => sound.set.on, get: () => sound.set.crisp * 100, set: v => { sound.change('crisp', v / 100); sound.trySnow(); } });
   // Music with the sound off would be a switch that does nothing, so it brings the sound with it.
