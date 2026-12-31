@@ -369,7 +369,8 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
 - 站着的揮手、說話、想事情和伸懶腰是真人錄下來的，每個人的在 `src/<誰>/gestures.js`，由 `src/people/gesture.js` 播放。坐着、手被牽着，或衣服讓手舉不高時，改用 `acts.js` 算出來的版本。左右對調的機會是 `acts.js` 的 `FLIP`，說話每一段中間停多久是 `PAUSE`。`gestures.js` 是產生出來的，不要手改：`node tools/gestures.mjs <誰> <資料夾>`。
 - `src/life/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
-- 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、走開就結束），`src/life/stroke.js` 管手怎麼貼着他走，`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
+- 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、走開就結束），`src/life/stroke.js` 管手怎麼貼着他走，`src/life/palm.js` 是手掌、手肘和手指怎麼貼平（抱他時也用），`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
+- 抱 Lumo：`src/life/hold.js`。他貼着胸口的位置、怎麼躺、兩隻手按在哪裏，都是這個檔案最上面的數字。
 - 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
 - 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
@@ -425,6 +426,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 - 加一首歌：檔案放進 `sounds/music`，在 `src/hearing/music.js` 的 `SONGS` 加一行，名字翻成英文寫進 `src/words/en.js`，來源寫進 `sounds/credits.txt`。
 - 加一種小聲音：檔案放進 `sounds/small`，在 `src/hearing/recorded.js` 加一行，之後任何地方都可以用 `sound.at('名字', [x, y, z])`。
 - 加一種踩雪聲：檔案放進 `sounds/small`，在 `src/hearing/steps.js` 的 `SNOWS` 加一行。角色走路一秒三步，所以每一塊要短，開頭要輕，不要有尖的高音。`node tools/sound.cjs` 會量，太尖、太大聲或一開始就很響都會報錯。
+- 新聲音會不會刺耳，不用等人聽：`node tools/ear.mjs 名字` 會說它比踩一步大聲幾倍、有多尖、`level` 該寫多少。太大聲或太尖，`node tests/harsh.mjs`（算出來的）和 `node tools/sound.cjs`（錄音）會報錯。`of` 是它跟着哪一條音量：`water`、`flame`、`ball`，不寫就是小聲音。
 - 某個動作要有聲音：在 `src/hearing/doings.js` 的 `CUES` 加一行，寫開始後第幾秒。
 
 ## 想改什麼，開哪個檔
@@ -463,8 +465,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 窗簾掛在哪裏、多寬多長、拉開時剩多寬 | `src/layout.js` 的 `curtains`，或那個佈置的檔案 | `x`、`y`、`open` | 要 |
 | 窗簾的摺子多寬多深、什麼顏色 | `src/curtains/cloth.js` | `FOLD`、`DEEP`、`COLOURS` | 要 |
 | 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
-| 沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
-| 開關、倒茶、翻書這些錄音多大聲 | `src/hearing/recorded.js` | `level` | |
+| 開關、倒茶、翻書、沖水、火柴這些錄音多大聲、多悶 | `src/hearing/recorded.js` | `level`、`top` | |
+| 算出來的小聲音多大聲、多悶 | `src/small-sounds.js` | `level`、`top` | |
+| 捏雪、推雪球、砸到的聲音（用選中的踩雪聲） | `src/hearing/steps.js` | `HANDS` | |
 | 腳步聲：踩雪的種類、多大聲、多悶 | `src/hearing/steps.js` | `SNOWS`、`FLOORS`、`level`、`tone` | |
 | 聲音傳多遠、轉彎多悶、牆漏多少 | `src/hearing/ways.js` | `REACH`、`BEND`、`LEAK`、`SHUT` | |
 | 很多聲音同時很響時，從多大聲開始壓（不會破音） | `src/hearing/limit.js` | `TOP` | |
@@ -524,6 +527,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
 | Lumo 起步多慢、放手後滑多遠 | `src/lumo/fly.js` | `FEEL`，數字越小越飄 | |
 | 離 Lumo 多近能摸、摸時鏡頭多遠、按 3 後摸幾下 | `src/life/petting.js` | `NEAR`、`ZOOM`、`STROKES` | |
+| 抱 Lumo 時他在胸前哪裏、頭抬多高、手按在哪裏 | `src/life/hold.js` | `AT`、`TURN`、`SAT`、`HANDS` | 改完跑 `hands` |
 | 蹲在 Lumo 旁邊離多遠 | `src/life/petting.js` | `BESIDE`、`PAST` | 改完跑 `stroke` |
 | 多慢算慢慢摸、摸多久他才放鬆 | `src/lumo/petted.js` | `SLOW`、`QUICK`、`CALM` | |
 | Lumo 喜歡被摸哪裏 | `src/lumo/petted.js` | `LIKES` | |

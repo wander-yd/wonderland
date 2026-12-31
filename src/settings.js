@@ -22,9 +22,9 @@ export function addSettings({ menu, quality, sound, size, bright }) {
   quality.watch(() => menu.refresh());
 
   menu.add({ tab: 'sound', kind: 'switch', zh: '開啟聲音', get: () => sound.set.on, set: v => sound.change('on', v) });
-  for (const [k, zh] of [['fire', '柴火'], ['wind', '風聲'], ['steps', '腳步'], ['small', '小聲音'], ['voice', '說話'], ['music', '唱片機'], ['score', '背景音樂']]) menu.add({ tab: 'sound', kind: 'slider', zh, when: () => sound.set.on, get: () => sound.set[k] * 100, set: v => sound.change(k, v / 100) });
+  for (const [k, zh] of [['fire', '柴火'], ['wind', '風聲'], ['steps', '腳步'], ['small', '小聲音'], ['water', '水和沖水'], ['flame', '火柴和蠟燭'], ['ball', '玩雪'], ['voice', '說話'], ['music', '唱片機'], ['score', '背景音樂']]) menu.add({ tab: 'sound', kind: 'slider', zh, when: () => sound.set.on, get: () => sound.set[k] * 100, set: v => { sound.change(k, v / 100); if (['small', 'water', 'flame', 'ball'].includes(k)) sound.taste(k); } });
   menu.add({ tab: 'sound', kind: 'buttons', zh: '踩雪的聲音', when: () => sound.set.on, options: () => SNOWS.map(({ id, zh }) => [id, zh]), get: () => sound.set.snow, run: id => { sound.change('snow', id); sound.trySnow(); menu.refresh(); } });
-  menu.add({ tab: 'sound', kind: 'slider', zh: '踩雪的高音', when: () => sound.set.on, get: () => sound.set.crisp * 100, set: v => { sound.change('crisp', v / 100); sound.trySnow(); } });
+  menu.add({ tab: 'sound', kind: 'slider', zh: '踩雪和小聲音的高音', when: () => sound.set.on, get: () => sound.set.crisp * 100, set: v => { sound.change('crisp', v / 100); sound.trySnow(); } });
   menu.add({ tab: 'sound', kind: 'switch', zh: '放唱片', when: () => sound.set.on, get: () => sound.music.on, set: v => { v ? sound.music.play() : sound.music.stop(); } });
   menu.add({ tab: 'sound', kind: 'buttons', zh: '唱片', when: () => sound.set.on, options: () => SONGS.map(({ id, zh, own }) => [id, zh, own]), get: () => sound.music.song, run: id => { sound.music.play(id); menu.refresh(); } });
   menu.add({ tab: 'sound', kind: 'text', html: () => t('柴火錄音：{who}，{licence}，經剪輯', { who: '<a href="https://freesound.org/people/dobroide/sounds/120644/">dobroide</a>', licence: '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>' }) });
