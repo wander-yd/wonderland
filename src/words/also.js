@@ -29,6 +29,7 @@ export const ALSO = {
   '屋外': '季節 秋天 冬天 初秋 season autumn winter 外面 戶外 小溪 瀑布 森林 平地 很卡 卡 慢 outside brook forest lag',
   '亮度': '太亮 太暗 光 dark bright 太黑 黑 暗', '畫風': '油畫 筆觸 paint', '畫質': '很卡 卡 卡卡 很慢 慢 頓 省電 流暢 lag slow fps performance', '自己調畫質': '解析度 格數 resolution', '開啟聲音': '靜音 聲音 音量 mute volume 大聲 小聲 大聲一點 小聲一點', '柴火': '火 火聲', '腳步': '腳步聲 走路聲 走路 行路', '說話': '人聲 音量',
   '念出對話': '朗讀 念出來 讀出來 配音 聲音 speak tts', '頭上的對話泡泡': '泡泡 對話', '每個人的前綴': '換人說 prefix tag', '每個人的聲音': '配音 聲線 錄音 voices', '語言': '英文 中文 english chinese 字體 language', '頭上名字': '名字 名牌', '畫面按鈕': '按鈕 全螢幕 隱藏 藏起來 介面 ui hud hide', '所有按鍵': '按鍵 鍵盤 快捷鍵 操作 說明 教學 keys keyboard help controls 走路 跑步 行路 怎麼走 生火 洗澡 吃東西 walk run', '平面圖上的角色': '地圖 頭像', '「這裏怪怪的」按鈕': '回報 錯誤 bug report', '回客廳': '卡住 回家 stuck home',
+  '換按鍵': '自訂按鍵 改鍵 改按鍵 按鍵設定 快捷鍵 ctrl 手把 手柄 搖桿 rebind remap keybind gamepad controller', '手把': '手柄 搖桿 xbox ps5 controller',
   // on the picture
   '觀察模式': '上帝視角 俯視 從上面看 飛 observe spectator',
   '第一人稱': '視角 第一身 eyes view 鏡頭 鏡頭角度', '跟在後面': '視角 第三人稱 第三身 third person view 鏡頭 鏡頭角度', '平面圖': '地圖 小地圖 map', '拍照': '截圖 相片 攝影 screenshot picture camera 影相 影像', '對話': '聊天 打字 說話 talk',

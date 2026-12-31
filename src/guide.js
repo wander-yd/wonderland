@@ -5,18 +5,19 @@
 //   { what: '跳', keys: 'jump', touch: '@jump', note: '…' }
 //
 // keys and touch are what to press, with spaces between: a name from keys.js, or @name for a drawing from icons.js. Leave one out where that device has no such thing.
+// pad: the same for a gamepad, with # before what is printed (HELD below: a button by its number, or words); without it, keys is used where the gamepad has every one of them (PADS in keys.js), or else the row is left out.
 // note is a few words under the name; tapNote (and tapWhat for the name) is said on touch screens instead. not: 'lumo' or only: 'lumo' is for controls that differ for one character.
 import { t, language } from './words.js';
 import { icon } from './icons.js';
 import { read, write } from './kept.js';
-import { KEYS, keyOf, capOf } from './keys.js';
+import { KEYS, PADS, keyOf, capOf, chord, buttonOf, padNow, follow } from './keys.js';
 
 // What everyone needs, as cards.
 const FIRST = [
-  { what: '走動', keys: 'ahead left back right', touch: '@left', note: '或方向鍵', tapNote: '左手拖曳' },
-  { what: '轉視角', keys: '@mouse', touch: '@right', note: '按住滑鼠拖曳', tapNote: '右手拖曳' },
+  { what: '走動', keys: 'ahead left back right', touch: '@left', pad: '#L', note: '或方向鍵', padNote: '推多少走多快', tapNote: '左手拖曳' },
+  { what: '轉視角', keys: '@mouse', touch: '@right', pad: '#R', note: '按住滑鼠拖曳', padNote: '', tapNote: '右手拖曳' },
   { what: '用面前的東西', keys: 'use', touch: '@seat', note: '坐下、開燈、和人互動', tapNote: '右下角的按鈕' },
-  { what: '選單', keys: 'menu', touch: '@menu', note: '或右上角的三條線', tapNote: '右上角' },
+  { what: '選單', keys: 'menu', touch: '@menu', note: '或右上角的三條線', padNote: '', tapNote: '右上角' },
 ];
 const GROUPS = [
   ['移動', [
@@ -27,21 +28,24 @@ const GROUPS = [
     { what: '飛高', keys: 'jump', touch: '@jump', note: '按住；在地上按一下就飛起來', only: 'lumo' },
     { what: '飛低', keys: 'run crouch', touch: '@crouch', note: '按住；貼近地面時再按一次就着地', only: 'lumo' },
     { what: '蹲下', keys: 'crouch', touch: '@crouch', note: '再按一次起來', not: 'lumo' },
+    { what: '坐在地上', keys: 'floor', touch: '@crouch', note: '再按一次、或走開就起來；坐法是「坐和躺」那頁最後選的', tapNote: '按住「蹲下」久一點；坐法是「坐和躺」那頁最後選的', not: 'lumo' },
     { what: '趴下', keys: 'prone', touch: '@prone', note: '再按一次起來' },
     { what: '起身', keys: 'use', touch: '@jump', note: '或直接走開', tapNote: '右下角的按鈕' },
     { what: '在地板沙發上滾', keys: 'ahead left back right', touch: '@left', note: '先躺下' },
   ]],
   ['看', [
-    { what: '拉近、拉遠', keys: '@wheel', touch: '@pinch', note: '滾輪，朝滑鼠指的地方', tapNote: '右邊用兩指，朝手指中間' },
+    { what: '拉近、拉遠', keys: '@wheel', touch: '@pinch', pad: '#RB #LB', note: '滾輪，朝滑鼠指的地方', padNote: '按住', tapNote: '右邊用兩指，朝手指中間' },
     { what: '第一人稱', keys: 'view', touch: '@eye', note: '再按一次回到後面' },
     { what: '從上面看全屋', keys: 'observe', touch: '@eye @observe', note: '再按一次回到自己那裏；點一個人可以跟著看或變成對方', tapNote: '再點一次回到自己那裏；點一個人可以跟著看或變成對方' },
     { what: '觀察時飛高、飛低', keys: 'jump run', touch: '@jump @sink', note: '按住' },
+    { what: '在選單裏選', pad: '#cross #A #B', padNote: '前一個是按下去，後一個是回去' },
+    { what: '看書時翻頁', pad: '#LB #RB', padNote: '或十字鍵左右' },
     { what: '用鍵盤轉視角', keys: 'turnLeft turnRight' },
     { what: '平面圖', keys: 'plan', touch: '@eye @map', note: '指到小圓臉，看是誰、在做什麼', tapNote: '點小圓臉，看是誰、在做什麼' },
     { what: '頭上的名字', keys: 'names', note: '一直、走近時、不顯示' },
   ]],
   ['和別人', [
-    { what: '打開互動選單', keys: 'use @click', touch: '@tap', note: '走近後面向對方，或點對方', tapNote: '走近後點對方' },
+    { what: '打開互動選單', keys: 'use @click', touch: '@tap', pad: 'use', note: '走近後面向對方，或點對方', padNote: '走近後面向對方', tapNote: '走近後點對方' },
     { what: '揮手', keys: 'wave', touch: '@wave' },
     { what: '聊天', keys: 'talk', touch: '@chat', not: 'lumo' },
     { what: '替大家說話', keys: 'say', touch: '@chat', note: '前面加前綴換人說，例如 w: 或 l:' },
@@ -56,7 +60,7 @@ const GROUPS = [
   ['房間和家具', [
     { what: '用滑鼠點', keys: '@click', touch: '@tap', note: '燈、開關、椅子、電視、冰箱', tapWhat: '直接點東西', tapNote: '燈、開關、椅子、電視、冰箱' },
     { what: '坐下、躺下', keys: 'use', touch: '@seat', note: '走近椅子或床' },
-    { what: '蓋上、掀開被子', keys: 'quilt', touch: '@quilt', note: '躺在床上時；也可以點被子' },
+    { what: '蓋上、掀開被子', keys: 'floor', touch: '@quilt', note: '躺在床上時；也可以點被子' },
     { what: '開關燈', keys: 'use', touch: '@lamp', note: '門邊牆上的開關，或燈的拉鏈' },
     { what: '打開冰箱', keys: 'use', touch: '@fridge', note: '在廚房' },
     { what: '廚房的櫃子和抽屜', keys: 'use', touch: '@drawer', note: '焗爐也可以；想開下面的抽屜，蹲下或直接點它' },
@@ -81,34 +85,37 @@ const GROUPS = [
   ]],
 ];
 const make = (tag, className, ...kids) => { const e = document.createElement(tag); e.className = className; e.append(...kids); return e; };
-const cap = key => { if (key[0] === '@') return make('span', 'cap pic', icon(key.slice(1))); const zh = KEYS[key] ? capOf(key) : key; return make('kbd', zh.length > 1 ? 'cap wide' : 'cap', t(zh)); };
+const HELD = { '#L': '左搖桿', '#R': '右搖桿', '#cross': '十字鍵', '#A': 0, '#B': 1, '#LB': 4, '#RB': 5 };
+const cap = (key, by = null) => { if (key[0] === '@') return make('span', 'cap pic', icon(key.slice(1))); const zh = key[0] === '#' ? typeof HELD[key] === 'number' ? buttonOf(HELD[key]) : HELD[key] : KEYS[key] ? capOf(key, by) : key; return make('kbd', zh.length > 1 ? 'cap wide' : 'cap', t(zh)); };
 
 // who(): the character you are. sheet: the element for the keys over the picture. free(): false while something else has the screen.
 export function addGuide({ menu, hint, sheet, who = () => null, free = () => true }) {
-  const device = matchMedia('(pointer:coarse)').matches; let touch = device;
-  const press = row => touch ? row.touch : row.keys, fits = row => press(row) && row.not !== who() && (!row.only || row.only === who());
-  const caps = row => make('span', 'caps', ...press(row).split(' ').map(cap));
-  const name = row => { const note = touch && row.tapNote || row.note; return make('span', 'what', t(touch && row.tapWhat || row.what), ...(note ? [make('small', '', t(note))] : [])); };
+  const device = matchMedia('(pointer:coarse)').matches; let hand = device ? 'touch' : 'keys', drawnFor = 0;      // hand: whose list is shown, 'keys', 'touch' or 'pad'
+  const padded = row => row.pad ?? (row.keys?.split(' ').every(k => k in PADS) ? row.keys : null), press = row => hand === 'touch' ? row.touch : hand === 'pad' ? padded(row) : row.keys, fits = row => press(row) && row.not !== who() && (!row.only || row.only === who());
+  const caps = row => make('span', 'caps', ...press(row).split(' ').map(k => cap(k, hand === 'pad' ? padNow() ?? 'xbox' : null)));
+  const name = row => { const note = (hand === 'touch' ? row.tapNote : hand === 'pad' ? row.padNote : null) ?? row.note; return make('span', 'what', t(hand === 'touch' && row.tapWhat || row.what), ...(note ? [make('small', '', t(note))] : [])); };
   const first = () => make('div', 'first', ...FIRST.map(row => { const e = make('div', 'card', caps(row), name(row)); if (press(row) === 'ahead left back right') e.classList.add('cross'); return e; }));
   const groups = () => GROUPS.map(([zh, rows]) => make('section', 'group', make('h3', '', t(zh)), ...rows.filter(fits).map(row => make('div', 'way', name(row), caps(row)))));
 
   menu.add({ is: 'guide', kind: 'own', build() {
     const box = make('div', 'guide'); let drawn = '';
     return [box, () => {
-      const now = [touch, who(), language.now].join(); if (now === drawn) return; drawn = now;
-      box.replaceChildren(first(), ...(touch ? [] : [make('p', 'ask', cap('?'), t('走動時按一下，所有按鍵就會出現在畫面上'))]), ...groups());
+      const now = [hand, who(), language.now, drawnFor].join(); if (now === drawn) return; drawn = now;
+      box.replaceChildren(first(), ...(hand !== 'keys' ? [] : [make('p', 'ask', cap('guide'), t('走動時按一下，所有按鍵就會出現在畫面上'))]), ...groups());
     }];
   } });
   // It starts on what this device has; the other list is one tap away, for a tablet with a keyboard.
-  menu.add({ is: 'guide-for', kind: 'pick', quiet: true, zh: '你用的是', options: [[false, '鍵盤'], [true, '觸控']], get: () => touch, set: v => { touch = v; } });
+  menu.add({ is: 'guide-for', kind: 'pick', quiet: true, zh: '你用的是', options: [['keys', '鍵盤'], ['touch', '觸控'], ['pad', '手把']], get: () => hand, set: v => { hand = v; } });
+  // Another key, or a gamepad in your hands: drawn again, and the page turns to the gamepad by itself.
+  let held = null; follow(() => { drawnFor++; if (padNow() !== held) { held = padNow(); if (held) hand = 'pad'; else if (hand === 'pad') hand = device ? 'touch' : 'keys'; } menu.refresh(); });
 
   // Every key over the picture. You can go on walking; "?", Esc or a click on it puts it away.
-  sheet.hidden = true; const show = on => { if (on === !sheet.hidden) return; const was = touch; touch = false; if (on) sheet.replaceChildren(make('div', 'all', first(), ...groups())); touch = was; sheet.hidden = !on; };
+  sheet.hidden = true; const show = on => { if (on === !sheet.hidden) return; const was = hand; if (hand === 'touch') hand = 'keys'; if (on) sheet.replaceChildren(make('div', 'all', first(), ...groups())); hand = was; sheet.hidden = !on; };
   sheet.addEventListener('click', () => show(false)); language.follow(() => show(false));
   addEventListener('keydown', e => {
-    if (e.target.type === 'text' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.type === 'text' || chord(e)) return;
     if (keyOf(e) === 'menu' && !sheet.hidden) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) show(false); }
-    else if ((e.key === '?' || keyOf(e) === 'guide') && !e.repeat) { e.preventDefault(); if (!sheet.hidden) show(false); else if (free()) { show(true); done(); } }
+    else if ((keyOf(e) ?? (e.key === '?' ? 'guide' : '')) === 'guide' && !e.repeat) { e.preventDefault(); if (!sheet.hidden) show(false); else if (free()) { show(true); done(); } }
   }, true);
 
   let seen = !!read('hint'), away = 0;
@@ -117,7 +124,7 @@ export function addGuide({ menu, hint, sheet, who = () => null, free = () => tru
   function done() { if (seen) return; seen = true; hint.classList.add('gone'); write('hint', '1'); }
   return {
     done, close: () => show(false),
-    // One line in the same place, for something you would not guess.
-    tip(keys, fingers) { const e = make('span', '', t(device ? fingers : keys)); hint.replaceChildren(e); hint.hidden = false; hint.classList.remove('gone'); clearTimeout(away); away = setTimeout(() => hint.classList.add('gone'), 6000); },
+    // One line in the same place, for something you would not guess. {use} in it is the key for that, as it is now (the names of keys.js).
+    tip(keys, fingers) { const e = make('span', '', t(device ? fingers : keys, Object.fromEntries(Object.keys(KEYS).map(k => [k, t(capOf(k))])))); hint.replaceChildren(e); hint.hidden = false; hint.classList.remove('gone'); clearTimeout(away); away = setTimeout(() => hint.classList.add('gone'), 6000); },
   };
 }

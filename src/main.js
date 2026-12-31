@@ -26,7 +26,11 @@ import { createCamera, along, heading } from './camera.js';
 import { fits, heads, lookedAt, skull, withoutHead } from './inside.js';
 import { createStage } from './stage.js';
 import { createInput } from './input.js';
-import { keyOf, labelKeys } from './keys.js';
+import { keyOf, labelKeys, chord, follow as keysChange } from './keys.js';
+import { addKeys } from './keys-page.js';
+import { createGamepad } from './gamepad.js';
+import { createFloor } from './floor.js';
+import { POSES } from './pose/presets.js';
 import { createMap, AREA, FINE } from './map.js';
 import { createAbove } from './above.js';
 import { createNames } from './names.js';
@@ -124,7 +128,7 @@ import { t, say, language, roomName } from './words.js';
 const $ = id => document.getElementById(id), view = $('view');
 // Your own books. Made first, so that it hears every key before anybody else does.
 const reading = createReading({ panel: $('reading'), heard: name => heard(name, [player.x, player.y + 1, player.z]), leave: () => { view.inert = false; view.focus({ preventScroll: true }); }, opened: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); beside.open(null); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); view.inert = true; } });
-arrived('files'); say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
+arrived('files'); say.page(); icon.page(); keysChange(() => labelKeys(t)); language.follow(() => { labelKeys(t); document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' });
 view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
@@ -237,19 +241,20 @@ const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0
 const guide = addGuide({ menu, hint: $('help'), sheet: $('keys'), who: () => cast.own, free: () => !menu.isOpen && !photo.on });
 const odd = createOdd({ button: $('odd'), view, house: () => window.wonderland, tip: text => guide.tip(text, text), free: () => view.focus({ preventScroll: true }) });
 addGeneral({ menu, names, clear, odd, home: goHome });
+addKeys({ menu, tabs: location.hostname !== 'wonderland.example' });
 
 // Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
-const sitting = createSitting({ rest, player, world, sound, held: () => alive ? life.held : null, rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
-const moveButtons = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), soars: () => !!observe?.on, flew: () => { if (!still) guide.tip('按住空白鍵升高，按住 Shift 下降；貼近地面時再按一次就着地', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地'); } });
+const sitting = createSitting({ rest, player, world, sound, held: () => alive ? life.held : null, rolls: () => guide.tip('按走路的鍵滾來滾去', '左手拖曳就能滾來滾去') });
+const moveButtons = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), soars: () => !!observe?.on, low: () => floor.press(), flew: () => { if (!still) guide.tip('按住{jump}升高，按住 {run} 下降；貼近地面時再按一次就着地', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地'); } });
 const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'use' || use.faces() });
 // Through your own eyes you face where you look.
 const use = createUse({ button: $('use'), prompts, free: () => !posing?.on, done: () => view.focus(), you: () => ({ x: player.x, z: player.z, facing: camera.zoom ? player.facing : camera.yaw + Math.PI }),
   first: () => beside.who ? { id: 'shut', zh: '關上選單', icon: 'close', use: () => beside.open(null) } : work.on ? { id: 'knife', zh: '放下刀', icon: 'close', use: () => work.end() } : sitting.up() });
 use.add(sitting.near);
 // The keys, by their names in keys.js. The way you walk and look is in input.js; what a page of the menu needs for itself is with the page.
-const DOES = { view: () => setZoom(), plan: () => plan.toggle(), names: () => nextNames(), use: () => use.press(), tool: () => work.on ? work.next() : snow.shovel.held && snow.shovel.next(), observe: () => observe.toggle(), quilt: () => quilt.press() };
+const DOES = { view: () => setZoom(), plan: () => plan.toggle(), names: () => nextNames(), use: () => use.press(), tool: () => work.on ? work.next() : snow.shovel.held && snow.shovel.next(), observe: () => observe.toggle(), floor: () => !work.on && (quilt.press() || floor.press() || player.flight && !rest.seat && moveButtons.move('prone')) };
 addEventListener('keydown', e => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.target.type === 'text') return; const key = keyOf(e); if (key === 'odd') return odd.press();
+  if (e.repeat || chord(e) || e.target.type === 'text' || e.ctrlKey && menu.isOpen) return; const key = keyOf(e); if (key === 'odd') return odd.press();
   if (key === 'photo') return photo.toggle(); if (photo.on && (key === 'pose' || key === 'people')) photo.set(false);
   if (key === 'pose') pickPose(); if (key === 'people') pickWho(); if (posing.on) return;
   if (key === 'jump' && work.on) return e.target.closest?.('button,input') || photo.on || work.tap();
@@ -266,7 +271,7 @@ const bars = [[$('shovel'), snow.shovel, SHOVEL], [$('knife'), { get held() { re
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };
 const housePage = addHouse({ menu, sky, snow, lamps, festive, rooms: looks, again: () => { things.reset(); lamps.all(true, true); }, paint: id => fade(() => { style.choose(id); repaint(); menu.refresh(); }), decor: id => festive.set(id).then(() => { repaint(); if (!rest.seat) stepAside(player); crew.by('lumo').home?.mind.learn(); life.changed(); menu.refresh(); }, e => console.warn('The decorations did not change:', e)) });
 // Sitting close to the television, for YouTube.
-const watch = createWatch({ lens, camera, tv, view, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, screens: tvLook, lying: () => !!rest.seat?.above && !rest.up, lang: () => language.now, sound: () => sound.set.on, near: () => player.y < 1.9 && Math.hypot(player.x - 4.9, player.z - 1.5) < 7 && !observe?.on, wants: () => menu.isOpen || photo.on || !!posing?.on || !!observe?.on || input.stick.some(v => v), changed: () => menu.refresh(),
+const watch = createWatch({ lens, camera, tv, view, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, screens: tvLook, lying: () => !!rest.seat?.above && !rest.up, lang: () => language.now, sound: () => sound.set.on, near: () => player.y < 1.9 && Math.hypot(player.x - 4.9, player.z - 1.5) < 7 && !observe?.on, wants: () => menu.isOpen || photo.on || !!posing?.on || !!observe?.on || input.stick.some(v => v) || input.pad.some(v => v), changed: () => menu.refresh(),
   ready: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); } });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook(), watch });
 
@@ -320,6 +325,10 @@ const beside = createBeside({ box: $('beside'), row: $('meet'), lens, near: () =
 // A tap on nothing shuts the small menu, and lets go of who was picked.
 point.taps.push(it => { if (!String(it?.id).startsWith('who:')) { beside.open(null); life.pick(null); } });
 posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who });
+// Sitting on the floor with one key, and a gamepad: its buttons are keys, and where something is open they go through it.
+const floor = createFloor({ player, rest, wearer: posing.wearer, poses: POSES, free: () => !life.busy && !life.holding && !life.petting.on && !snow.shovel.held && !snow.busy && !work.on && !posing.on && !observe?.on && !capture.live.active, turns: () => !!camera.zoom, full: () => guide.tip('這裏太窄，坐不下', '這裏太窄，坐不下') });
+const gamepad = createGamepad({ input, camera, send: (name, down) => view.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code: name === 'menu' ? 'Escape' : 'pad:' + name, bubbles: true, cancelable: true })), book: () => reading.pages, back: () => reading.on ? reading.back() : $('views').hidden && beside.who ? beside.open(null) : view.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true, cancelable: true })), shut: () => { if (reading.on) return reading.close(); views.open(false); beside.open(null); guide.close(); talking.box.open(false); menu.open(false); }, small: () => $('views').hidden && !menu.isOpen && !!beside.who,
+  boxes: () => !$('keys').hidden ? [$('keys')] : talking.box.isOpen ? [$('say')] : !$('views').hidden ? [$('views')] : menu.isOpen ? [$('menu'), $('stage')] : beside.who ? [$('beside')] : null });
 // Looking on without a body: O, or the button at the top.
 observe = createObserve({ find: $, view, lens, camera, cast, player, life, world, input, quick, focus: () => view.focus({ preventScroll: true }), free: () => !menu.isOpen && !photo.on && $('keys').hidden, leave: () => { beside.open(null); guide.done(); menu.open(false); if (stage.on) stage.open(false); }, changed: () => menu.refresh() });
 const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posing.library });
@@ -331,7 +340,7 @@ const quilt = createQuilt({ button: $('quilt'), prompts, rest, covers, sound: ()
 const veiled = createVeil(thin.value);
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
-  input.flying = observe.on || !!player.flight && !player.flight.land && !rest.seat; const go = input.read(dt); observe.step(dt, go); if (observe.on) go.x = go.z = go.rise = 0;
+  gamepad.step(dt); input.flying = observe.on || !!player.flight && !player.flight.land && !rest.seat; const go = input.read(dt); observe.step(dt, go); if (observe.on) go.x = go.z = go.rise = 0; floor.step(dt, Math.hypot(go.x, go.z) > 0.2);
   input.stays = !!rest.seat && !rest.seat.pad || life.petting.stays || work.on; work.go(go); const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
   player.moves.held = go.rise > 0; if (player.flight) player.flight.rise = go.rise ?? 0;
   if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run) ?? snow.pace(go.run) ?? outdoors?.pace(player, go.run)); snow.step(dt, seated ? undefined : go); work.step(dt); chops.step(dt); cutting.step(dt);
@@ -390,7 +399,7 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { reading, outdoors, quilt, observe, snow, cutting, work, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { gamepad, floor, reading, outdoors, quilt, observe, snow, cutting, work, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
