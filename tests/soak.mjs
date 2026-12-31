@@ -25,7 +25,7 @@ for (const who in MAKE) {
   go(10, storm, 144); const fast = s.snow; go(200, inside); go(10, storm, 24); assert(Math.abs(s.snow - fast) < 0.01);
 }
 // Everything a person is made of but metal gets wet, and no snow stays on skin.
-for (const made of ['hair', 'locks', 'wool', 'cotton', 'silk', 'leather', 'plain']) assert.match(paint(made), /lies\)/); for (const made of ['skin', 'face']) { assert.match(paint(made), /wet/); assert.doesNotMatch(paint(made), /lies/); } assert.equal(paint('metal'), '');
+for (const made of ['hair', 'locks', 'wool', 'cotton', 'silk', 'leather', 'plain']) assert.match(paint(made), /lies\)/); for (const made of ['skin', 'face']) { assert.match(paint(made), /wet/); assert.doesNotMatch(paint(made), /lies/); } assert.match(paint('cotton', 'drinks'), /&& drinks > 0\.5\)/); { const { told } = await import('../src/finish/finish.js'), drinks = made => told(made, 3, true, false).drinks; for (const made of ['hair', 'locks', 'wool', 'cotton', 'silk', 'leather', 'plain', 'skin', 'face']) assert.equal(drinks(made), 1, `${made} stays dry`); assert.equal(drinks('metal'), 0, 'metal gets wet'); }
 // Lumo too: as high as the water stands above his feet, not at all while he hovers over it, white outside, dry in the end; wet gills hang lower.
 { const { readFileSync } = await import('node:fs'), THREE = await import('three'); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
   const { buildLumo } = await import('../src/lumo/lumo.js'), { createFinish } = await import('../src/finish/finish.js'), { soakOf } = await import('../src/lumo/soak.js');

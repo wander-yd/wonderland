@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { open } from '../model.js';
 import { turn } from '../turns.js';
+import { halves } from '../bytes.js';
 import { clamp, D } from '../maths.js';
 
 // 可以改：抬手時鎖骨分到幾成（SHARE），從幾度開始（FROM）。改了要重新執行 node tools/shoulders.mjs。
@@ -68,7 +69,7 @@ export function createShoulder(fig, motion, { file }) {
       if (p.name === '') continue; await turn(); const m = meshes.filter(o => o.name === p.name)[p.which], old = m?.geometry; if (old?.attributes.position.count !== p.was) throw new Error(`${file}: made for another ${p.name}, run node tools/shoulders.mjs`);
       const g = new THREE.BufferGeometry(), as = (T, k) => new T(p[k].buffer), n = p.pos.length / 6, pos = as(Uint16Array, 'pos'), nor = as(Int16Array, 'nor'), P = new Float32Array(n * 3), N = new Float32Array(n * 3), col = new Float32Array(n * 3), set = (name, a, w, unit) => g.setAttribute(name, new THREE.BufferAttribute(a, w, unit));
       for (let i = 0; i < n * 3; i++) { P[i] = p.lo[i % 3] + pos[i] / 65535 * (p.hi[i % 3] - p.lo[i % 3]); N[i] = nor[i] / 32767; col[i] = (p.col[i] / 255) ** 2; }
-      set('position', P, 3); set('normal', N, 3); set('uv', as(Uint16Array, 'uv'), 2, true); set('color', col, 3); set('skinIndex', p.joint.map(j => number[j]), 4); set('skinWeight', as(Uint16Array, 'weight'), 4, true); set('fix', as(Uint16Array, 'fix'), 2);
+      set('position', P, 3); set('normal', N, 3); set('uv', as(Uint16Array, 'uv'), 2, true); set('color', col, 3); set('skinIndex', halves(p.joint.map(j => number[j])), 4); set('skinWeight', as(Uint16Array, 'weight'), 4, true); set('fix', halves(as(Uint16Array, 'fix'), 65535), 2);
       for (const k of ['open', 'crease']) if (p[k] && (k === 'open' || old.attributes.crease)) set(k, p[k], 1, true);
       g.setIndex(new THREE.BufferAttribute(as(Uint32Array, 'idx'), 1)); swaps.set(m, [old, g]); extra.set(m, p);
     }
@@ -80,7 +81,7 @@ export function createShoulder(fig, motion, { file }) {
   // thin: how wide the line is there, of its usual width. shy: cloth that folds when the arm goes up; the line keeps further behind it.
   function outline(meshes, ink, swaps, extra) {
     const A = ink.geometry.attributes, list = []; let from = 0, n = 0; for (const m of meshes) if (m !== ink && m.userData.look?.line) { const [old, g] = swaps.get(m) ?? [m.geometry, m.geometry]; list.push({ m, g, from, o: n, p: extra.get(m) }); from += old.attributes.position.count; n += g.attributes.position.count; }
-    const F = w => new Float32Array(n * w), to = { position: [F(3), 3], normal: [F(3), 3], color: [F(3), 3], width: [F(1), 1], shy: [F(1), 1], skinIndex: [new Uint8Array(n * 4), 4], skinWeight: [new Uint16Array(n * 4), 4, true], fix: [new Uint16Array(n * 2), 2], ...(A.back && { back: [F(1), 1] }) }, idx = [];
+    const F = w => new Float32Array(n * w), to = { position: [F(3), 3], normal: [F(3), 3], color: [F(3), 3], width: [F(1), 1], shy: [F(1), 1], skinIndex: [halves(n * 4), 4], skinWeight: [new Uint16Array(n * 4), 4, true], fix: [halves(n * 2, 65535), 2], ...(A.back && { back: [F(1), 1] }) }, idx = [];
     for (const { g, from, o, p } of list) {
       const B = g.attributes, c = B.position.count, W = B.skinWeight, full = 65535 / (W.array instanceof Uint8Array ? 255 : 65535); to.position[0].set(B.position.array, o * 3); to.normal[0].set(B.normal.array, o * 3); to.skinIndex[0].set(B.skinIndex.array, o * 4); if (B.fix) to.fix[0].set(B.fix.array, o * 2); for (let i = 0; i < c * 4; i++) to.skinWeight[0][o * 4 + i] = W.array[i] * full;
       for (let v = 0; v < c; v++) { for (let i = 0; i < 3; i++) to.color[0][(o + v) * 3 + i] = A.color.array[from * 3 + i]; to.width[0][o + v] = A.width.array[from] * (p ? p.thin[v] / 255 : 1); if (A.back) to.back[0][o + v] = A.back.array[from]; if (p) to.shy[0][o + v] = p.shy[v] / 255; }

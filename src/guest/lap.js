@@ -4,6 +4,7 @@
 // Cloth with bones of its own (a VRM's swinging bones) has those bones moved; cloth without them gets two bones more, one for each thigh, that lie on the hips until then.
 import * as THREE from 'three';
 import { clamp, smoothstep } from '../maths.js';
+import { halves } from '../bytes.js';
 import { PACE } from '../people/springs.js';
 
 // 可以改：大腿抬到 FROM 度時布開始跟着，到 FULL 度就完全鋪在腿上。
@@ -38,7 +39,7 @@ export function createLap({ scene, vrm, its, at, rig, body, owner }) {
       o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).applyMatrix4(toBody); const share = own * (skirt ? depth(v.y) : depth(v.y, -0.04, 0.15) * smoothstep(0.06 * size, 0.2 * size, v.z - joint[0].z)); if (!(share > 0.02)) continue;
       const parts = []; for (let c = 0; c < 4; c++) { const b = j.getComponent(i, c), x = w.getComponent(i, c); if (b !== hips && x > 0) parts.push([b, x]); }
       const l = left(v.x); parts.push([hips, own - share], [first, share * l], [first + 1, share * (1 - l)]); parts.sort((a, b) => b[1] - a[1]); parts.length = Math.min(4, parts.length); const sum = parts.reduce((n, p) => n + p[1], 0);
-      if (!J) { J = new Uint16Array(position.count * 4); W = new Float32Array(position.count * 4); for (let a = 0; a < position.count; a++) for (let c = 0; c < 4; c++) { J[a * 4 + c] = j.getComponent(a, c); W[a * 4 + c] = w.getComponent(a, c); } }
+      if (!J) { J = halves(position.count * 4); W = new Float32Array(position.count * 4); for (let a = 0; a < position.count; a++) for (let c = 0; c < 4; c++) { J[a * 4 + c] = j.getComponent(a, c); W[a * 4 + c] = w.getComponent(a, c); } }
       for (let c = 0; c < 4; c++) { J[i * 4 + c] = parts[c]?.[0] ?? 0; W[i * 4 + c] = (parts[c]?.[1] ?? 0) / sum; } moved++;
     }
     if (!J) continue; g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));

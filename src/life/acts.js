@@ -107,7 +107,7 @@ function createActs(motion) {
   const { rig: { group, bones, at }, arms, solve, size, manner, state } = motion;
   let grip = null; const miss = { L: V(), R: V() }, push = { L: 0, R: 0 }, web = V(), inHand = new THREE.Matrix4(), hm = new THREE.Matrix4(), cq = new THREE.Quaternion(), lq = new THREE.Quaternion(), lv = V();      // miss: how much further a hand goes so that it reaches what it holds, whatever its size
   const long = arms.L.u.length() + arms.L.l.length(), away = Object.fromEntries(SIDES.map(([s]) => [s, at['upperArm' + s].clone().sub(at.chest)])), axis = Object.fromEntries(SIDES.map(([s]) => [s, arms[s].l.clone().normalize()]));
-  const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0], flat: 0, face: V(), along: V() }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
+  const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0], flat: 0, face: V(), along: V(), way: V() }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), was = [0, 1, 2].map(() => new THREE.Quaternion()), e = new THREE.Euler(), v = V(); const used = { L: false, R: false }; let now = null, own = null, shut = false, prop = null;
   const things = new Map(), thing = n => { if (!things.has(n)) { const g = PROPS[n](); g.scale.setScalar(size); g.visible = false; group.add(g); things.set(n, g); } return things.get(n); };
   const toChest = () => { group.updateWorldMatrix(true, false); bones.hips.updateMatrix(); bones.spine.updateMatrix(); bones.chest.updateMatrix(); return m.copy(group.matrixWorld).multiply(bones.hips.matrix).multiply(bones.spine.matrix).multiply(bones.chest.matrix).invert(); };
@@ -190,11 +190,12 @@ function createActs(motion) {
   };
   let holds = null, asked = null, ajar = 1, by = 'L', laid = 0;      // of the book: open, keeps and laid, as in a pose
   // How a hand has to be turned so that its palm looks at `face` and its fingers point `along`, as far as a wrist can go from a straight arm.
-  const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), ax = V(), ay = V(), az = V(), STRAIGHT = new THREE.Quaternion(), WRIST = 80 * D;
+  const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), ax = V(), ay = V(), az = V(), STRAIGHT = new THREE.Quaternion(), WRIST = 80 * D, ROUND = 165 * D;
   function lying(s, j, h, sh, up, lo) {
     const [d, , n] = motion.rig.fingers?.sides[s].palm ?? [V(0, -1, 0), null, V(j, 0, 0)]; az.copy(h.face).negate(); ax.copy(h.along).addScaledVector(az, -h.along.dot(az)).normalize(); m1.makeBasis(ax, ay.crossVectors(az, ax), az); m2.makeBasis(d, ay.crossVectors(n, d), n);
     q1.setFromRotationMatrix(m1).multiply(q2.setFromRotationMatrix(m2).invert()); q2.setFromEuler(group.rotation).multiply(q3.copy(cq).invert()).multiply(sh.quaternion).multiply(up.quaternion).multiply(lo.quaternion).invert(); q1.premultiply(q2);
-    const far = q1.angleTo(STRAIGHT); return far > WRIST ? q1.slerp(STRAIGHT, 1 - WRIST / far) : q1;
+    // As far as a wrist goes, the way round it went a picture ago: turned nearly right round, both ways are as long, and it would jump from one to the other in every picture.
+    const far = q1.angleTo(STRAIGHT); if (q1.w < 0) q1.set(-q1.x, -q1.y, -q1.z, -q1.w); if (far > WRIST) { ax.set(q1.x, q1.y, q1.z).normalize(); if (far > ROUND && ax.dot(h.way) < 0) ax.negate(); q1.setFromAxisAngle(ax, WRIST); } h.way.set(q1.x, q1.y, q1.z); return q1;
   }
   // How a cup stands in the figure's frame: it tips towards the mouth, wherever that has turned.
   const tipped = out => { const l = motion.turned, k = smooth(-head[0], 0, 7); return out.set(-0.5 * k, l ? (l.neck[1] + l.head[1]) * k : 0, 0, 'YXZ'); };

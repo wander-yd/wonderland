@@ -11,7 +11,10 @@ export function createYard(quality, wish = null, { store, again = () => { const 
   const kept = read('outdoors', store), mine = YARDS.some(([id]) => id === kept) ? kept : null;
   // Who never chose gets the simple one in power-saving mode, for that is chosen where the house is too heavy.
   const now = wish ? { off: 'plain', autumn: 'autumn' }[wish] ?? 'new' : mine ?? (quality.mode === 'save' ? 'plain' : 'new');
-  return { now, season: now === 'autumn' ? 'autumn' : 'winter', choose(id) { if (id === now) return; write('outdoors', id, store); again(); } };
+  return { now, again, season: now === 'autumn' ? 'autumn' : 'winter', choose(id) { if (id === now) return; write('outdoors', id, store); again(); } };
 }
 // How the lanterns in the snow give their light: 'plain' as it always was, 'new' worked out for every point, with shade (lanterns.js). ?lanterns=new or plain for one visit.
-export const LANTERNS = choice('lanterns', ['plain', 'new'], 'plain');
+// Their sums go into the programs of people and plants only in a house that was opened with them, so everybody else has the programs of before. Not on phones and tablets: there they are not tried yet.
+export const LANTERNS = choice('lanterns', ['plain', 'new'], 'plain'), finger = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+const wish = new URLSearchParams(globalThis.location?.search ?? '').get('lanterns');
+export const lanterns = wish ? wish === 'new' : LANTERNS.now === 'new' && !finger();

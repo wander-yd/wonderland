@@ -1,13 +1,15 @@
-// 坐在床邊：每張床旁邊可以並肩坐的兩個位子，和躺着的人旁邊的位子。
+// 坐在床邊：每張床旁邊可以並肩坐的兩個位子，躺着的人旁邊的位子，和兩個人一起躺的位子。
 // Places beside somebody for two who hold hands: two on the edge of a bed, one next to whoever lies in it, and one beside you on a soft floor.
 // They are not in the lists of the rooms. They come from the bed and from what stands round it, so that every bed has them, also in a new room. No drawing here.
 //
 //   edges(world, player, bed)       [two seats side by side on one edge of this bed], or [] where nobody can get at it
 //   beside(world, player, seat)     the seat next to whoever lies in `seat`: on the edge of the bed, or lying on the same pad; or null
+//   shared(world, player, bed, sizes, mate)   both in the bed itself, face to face (src/people/lying/pair.js): { you, them }, undefined while the bed is still being measured, null where two have no room
 //   clearEdges()                   the furniture has changed
 //   lend(s), sweep(inUse)           a place is in the list of all seats only while somebody has it
 import { FLOOR_Y, seats } from './layout.js';
 import { besideOn } from './roll.js';
+import { pairIn } from './people/lying/pair.js';
 
 // 可以改：IN 是坐的位子離床邊多少公尺，APART 是兩個人相隔多少公尺，NEXT 是坐在躺着的人旁邊時，離枕頭多遠。
 const IN = 0.16, APART = 0.6, NEXT = 0.95;
@@ -43,6 +45,15 @@ export function beside(world, player, s) {
   if (s.pad) return besideOn(s, seats); let best = null, least = Infinity;
   for (const way of [1, -1]) for (const a of [NEXT, NEXT + 0.2, NEXT - 0.2, NEXT + 0.4]) { const q = place(world, player, s, a, way); if (!free(q)) continue; const far = Math.hypot(q.at[0] - player.x, q.at[1] - player.z) + Math.abs(a - NEXT); if (far < least) { least = far; best = q; } }
   return best;
+}
+// sizes: [yours, theirs], their motion.size. mate: where they are now. They get the side they can get at, so that nobody climbs over you.
+export function shared(world, player, s, [yours, theirs], mate) {
+  if (s.pose !== 'lie' || s.pad || !world.under) return null; const y = FLOOR_Y[s.f], across = (mate.x - s.at[0]) * Math.cos(s.facing) - (mate.z - s.at[1]) * Math.sin(s.facing);
+  const [way] = [1, -1].filter(way => [0, 0.2, -0.2, 0.4].some(d => place(world, player, s, NEXT + d, way))).sort((a, b) => (b - a) * across); if (!way) return null;
+  const two = pairIn(world.under.bed({ ...s, x: s.at[0], z: s.at[1], y }), way > 0 ? [theirs, yours] : [yours, theirs]); if (!two) return two;
+  const [them, you] = way > 0 ? two.places : [...two.places].reverse(), looks = ({ at }) => [at[0], y + s.h + 0.2, at[1]];
+  Object.assign(you, { look: looks(them), pair: them }); Object.assign(them, { look: looks(you), pair: you }); for (const q of [you, them]) Object.assign(q, { bed: s, lent: true, taken: null, hands: two.hands });
+  return { you, them };
 }
 export const lend = s => { if (s.lent && !seats.includes(s)) seats.push(s); return s; };
 export function sweep(inUse) { for (let i = seats.length - 1; i >= 0; i--) if (seats[i].lent && !seats[i].taken && !inUse.includes(seats[i])) seats.splice(i, 1); }

@@ -145,7 +145,9 @@ export default {
   '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around',
   '你用的是': 'You are using', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
   '畫面按鈕': 'On-screen buttons', '頭上名字': 'Name tags', '一直顯示': 'Always', '隱藏': 'Hidden',
-  '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '看 YouTube': 'Watch YouTube', '離開': 'Leave', '換一個': 'Another', '換影片': 'Another video', '貼上連結': 'Paste a link', '貼上 YouTube 連結': 'Paste a YouTube link', '到 YouTube 看': 'Watch on YouTube', '正在打開 YouTube…': 'Opening YouTube…',
+  '片架': 'Discs', '放一片': 'Put one on', '播完放下一片': 'Go on with the next', '拿走這一片': 'Take this one away', '挑一片來看': 'Choose a disc', '排隊': 'Queue', '排好了，再貼一個': 'Queued. Paste another',
+  '電視的方向': 'Turn the TV', '朝左 {n}°': 'Left {n}°', '朝右 {n}°': 'Right {n}°', '靠牆': 'Flat',
+  '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '看電視': 'Watch TV', '看 YouTube': 'Watch YouTube', '離開': 'Leave', '換一個': 'Another', '換影片': 'Another video', '邊走邊看': 'Watch while walking', '回到電視': 'Back to the TV', '貼上連結': 'Paste a link', '貼上 YouTube 連結': 'Paste a YouTube link', '到 YouTube 看': 'Watch on YouTube', '正在打開 YouTube…': 'Opening YouTube…',
   '這不是 YouTube 的影片連結。': 'That is not a link to a YouTube video.', '先在 YouTube 複製影片連結，再貼到這裡。': 'Copy the link of a video on YouTube first, then paste it here.', '這個連結不對，請再貼一次。': 'This link is not right. Please paste it again.', 'YouTube 在這裡放不出這部影片。': 'YouTube cannot play this video here.', '找不到這部影片，可能已經刪除或設成私人。': 'This video was not found. It may be deleted or private.', '這部影片的主人只准在 YouTube 上播放。': 'Its owner only lets this video play on YouTube.', 'YouTube 認不出這個網頁，所以不播放。': 'YouTube does not recognise this page, so it does not play.', '這個瀏覽器不讓 YouTube 放進這個網頁。': 'This browser does not let YouTube into this page.', '畫面太小，YouTube 不能播放。請把手機橫過來或把視窗拉大。': 'The picture is too small for YouTube. Turn the phone on its side or make the window bigger.', 'YouTube 沒有回應，請看看有沒有上網。': 'YouTube does not answer. Please check that you are online.', '聊天': 'Chat',
 
   '觀察模式': 'Observer mode', '觀察': 'Observing', '跟著看': 'Follow', '變成 {name}': 'Become {name}', '不跟了': 'Stop following', '屋頂': 'Roof',
@@ -154,7 +156,7 @@ export default {
   '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪，朝滑鼠指的地方': 'Mouse wheel, towards the pointer', '右邊用兩指，朝手指中間': 'Two fingers on the right, towards the middle of them',
 
-  '坐下、躺下': 'Sit or lie down', '蓋上、掀開被子': 'Blanket on or off', '躺在床上時；也可以點被子': 'While you lie in bed; or click the blanket', '掀開被子': 'Fold the blanket back', '蓋上被子': 'Pull the blanket up',
+  '坐下、躺下': 'Sit or lie down', '蓋上、掀開被子': 'Blanket on or off', '躺在床上時；也可以點被子': 'While you lie in bed; or click the blanket', '躺久了會翻身': 'Turn over in bed', '掀開被子': 'Fold the blanket back', '蓋上被子': 'Pull the blanket up',
   '換衣服': 'Change clothes',
 
   // Posing by hand, and motions

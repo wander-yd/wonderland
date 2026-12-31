@@ -36,7 +36,7 @@ export function createCampfire({ field, site, light, material, world, you, heard
   // A free spot under the roof, a step ahead.
   function spot() { for (const d of [0.75, 0.6, 0.9]) for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 3.1]) { const [x, , z] = out(Math.sin(a) * d, 0, Math.cos(a) * d), y = height(x, z); if (field.inside(x, z) && y > -1 && y < player.y + 0.25 && field.roofed(x, z, player.y) && [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].every(([p, q]) => field.value(x + p, y + 0.25, z + q) < 0)) return [x, z]; } return null; }
   const flat = () => at ? Math.hypot(at[0] - player.x, at[2] - player.z) : Infinity;
-  if (good(site.more.fire) && field.roofed(site.more.fire[0], site.more.fire[1], 0)) set(site.more.fire[0], site.more.fire[1], !!site.more.fire[2]); power = on ? 1 : 0;
+  if (good(site.more.fire) && field.roofed(site.more.fire[0], site.more.fire[1], 0)) { set(site.more.fire[0], site.more.fire[1], !!site.more.fire[2]); seen = field.stamp; } power = on ? 1 : 0;
   return {
     group, get on() { return on; }, get at() { return at; }, get stamp() { return stamp; },
     // How much snow the light has to go through on its way decides how much arrives.
@@ -51,7 +51,7 @@ export function createCampfire({ field, site, light, material, world, you, heard
     },
     // flicker: how the flames waver now, about 1.
     step(dt) {
-      if (at && field.stamp !== seen) { seen = field.stamp; const [x, , z] = at, y = field.top(x, z, 0.8); if (y < -1 || field.value(x, y + 0.3, z) > 0) { at = null; on = false; lay(); keep(); } else { at[1] = y + HIGH; lay(); } }      // snow that fell on it puts it out
+      if (at && field.stamp !== seen) { seen = field.stamp; const [x, , z] = at, y = field.top(x, z, 0.8); if (y < -1 || field.value(x, y + 0.3, z) > 0) { at = null; on = false; lay(); keep(); } else { at[1] = y + HIGH; lay(); } }      // snow that fell on it puts it out. Not the snow that was kept with it: that is a little rounder than it was, and could reach the flame
       time += dt; power += ((on ? 1 : 0) - power) * (1 - Math.exp(-dt * 3)); if (!at) power = 0; const flicker = 0.90 + 0.12 * Math.sin(time * 9.7) * Math.sin(time * 5.9) + 0.07 * Math.sin(time * 16.3);
       flame.group.visible = power > 0.02; flame.time.value = time + 40; flame.power.value = power; flame.group.scale.set(TALL, TALL * (0.4 + 0.6 * power), TALL); light.fire.value = power * flicker;
       if (at) Object.assign(camp, { x: at[0], y: at[1] + 0.1, z: at[2] }); camp.p = power * SHINE; if (!at) return; const h = light.at(at[0], at[2]), now = h.key + on; if (now === key) return; key = now; light.lay(wood.geometry, wood.matrixWorld, h, () => 0.35);

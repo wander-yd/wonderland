@@ -13,7 +13,7 @@ function tools() {
   const w = window.wonderland, stops = []; let route = null;
   const r = v => Math.round(v * 1e5) / 1e5, bodies = () => w.cast.list().filter(p => p.body).map(p => [p.id, p.body]);
   const bones = body => { const all = new Set(), out = {}; body.traverse(o => { if (o.isSkinnedMesh) all.add(o.skeleton); }); for (const s of all) for (const b of s.bones) { b.updateWorldMatrix(true, false); const e = b.matrixWorld.elements; out[b.name] = [e[12], e[13], e[14], e[0], e[5], e[10]].map(r); } return out; };
-  const parts = body => { const out = []; body.traverse(o => { if (o.isMesh) out.push([o.name, o.visible, o.geometry.index?.count ?? 0, o.renderOrder, o.material.customProgramCacheKey?.().length > 200 ? '' : o.material.customProgramCacheKey?.().replace(/^ink(, \w+)?/, 'ink')].join('|')); }); return out.sort(); };
+  const parts = body => { const out = []; body.traverse(o => { if (o.isMesh) out.push([o.name, o.visible, o.geometry.index?.count ?? 0, o.renderOrder, o.material.side, o.material.transparent].join('|')); }); return out.sort(); };
   // What the page says: every word and button that shows.
   const words = () => { const out = [], see = e => { if (e.nodeType === 3) { const t = e.textContent.trim(); if (t) out.push(t); return; } if (e.nodeType !== 1 || e.hidden || ['STYLE', 'SCRIPT'].includes(e.tagName)) return; const label = [e.getAttribute('aria-label'), e.getAttribute('aria-pressed'), e.tagName === 'INPUT' ? `${e.type}:${e.type === 'radio' || e.type === 'checkbox' ? e.checked : e.value}` : '', e.tagName === 'IMG' ? e.src.replace(/^.*?\/src\//, '').slice(0, 80) : ''].filter(Boolean).join(' '); if (label) out.push(label); e.childNodes.forEach(see); }; see(document.body); return out; };
   const kept = () => Object.fromEntries(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]));
@@ -60,6 +60,11 @@ const CHAPTERS = {
     for (const id in homes) { await w.cast.play(id); k.put(8.1, 0, 9.3, Math.PI / 2); for (const what of ['yukata', 'coat', 'uniform', 'gown', 'hoodie']) { await homes[id]().wear(what); k.run(40); k.stop(`${id} in ${what}`, { picture: true, parts: true }); } }
     k.stop('kept', { page: true });
   },
+  // Wet up to the chest, and snowed on.
+  weather: async k => {
+    const { w } = k;
+    for (const id of ['wander', 'lotus', 'daisy', 'metachan', 'lumo']) { await w.cast.play(id); k.put(8.1, 0, 9.3, Math.PI / 2); k.run(60); w.camera.dist = 1.6; const s = w.crew.by(id).figure.finish.soaked.value; for (const [name, v] of [['wet', [1, 1.1, 0.4, 0]], ['snowed on', [0, 0, 0.2, 0.9]]]) { s.set(...v); k.stop(`${id} ${name}`, { picture: true }); } s.set(0, 0, 0, 0); }
+  },
   maker: async k => {
     const { w } = k, still = () => k.wait(() => !w.maker.busy);
     for (const id of ['wander', 'lotus', 'daisy', 'metachan']) {
@@ -95,7 +100,9 @@ async function record(browser, port, chapter) {
   p.on('pageerror', e => wrong.push(e.stack)); p.on('console', m => { if (m.type() === 'warning' && /late|stay|keeps|Not everything/.test(m.text())) wrong.push(m.text()); }); p.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) wrong.push(r.status() + ' ' + r.url().replace(/^.*?\d\//, '')); });
   // While the house opens, things come in any order, so chance stands still. The names three.js gives its objects have a row of their own.
   await p.addInitScript(() => { let n = 1; window.__names = () => (n = n * 16807 % 2147483647) / 2147483647; Math.random = () => 0.5; }); await p.goto(`http://localhost:${port}/index.html?still&lang=zh-Hant`); await p.waitForFunction('window.wonderland', null, { timeout: 180000 });
-  await p.evaluate(() => Promise.all(['homeReady', 'daisyReady', 'metachanReady', 'wanderReady', 'lumoReady', 'guestsReady'].map(k => window.wonderland[k]))); await p.evaluate(() => window.wonderland.wardrobe.dressed && Promise.all(window.wonderland.wardrobe.dressed)); await p.waitForTimeout(500);
+  await p.evaluate(() => Promise.all(['homeReady', 'daisyReady', 'metachanReady', 'wanderReady', 'lumoReady', 'guestsReady'].map(k => window.wonderland[k])).then(() => {})); await p.evaluate(() => Promise.all(window.wonderland.wardrobe.dressed ?? []).then(() => {}));
+  // Fingers, joined shoulders and moving faces come after that, one by one. Both houses start once nothing has been added to anybody for four seconds.
+  await p.evaluate(async () => { const count = () => JSON.stringify(window.wonderland.cast.list().map(({ id, body }) => { let bones = 0, lists = 0, corners = 0; body?.traverse(o => { bones += !!o.isBone; if (o.isMesh) { lists += Object.keys(o.geometry.attributes).length; corners += o.geometry.index?.count ?? 0; } }); return [id, bones, lists, corners]; })); let was = '', quiet = 0; while (quiet < 8) { await new Promise(k => setTimeout(k, 500)); const now = count(); quiet = now === was ? quiet + 1 : 0; was = now; } });
   try { await p.evaluate(`(async () => { (await import('/__tools/route.js')).lucky(); const k = window.__k = (${tools})(); await (${CHAPTERS[chapter]})(k); })()`); } catch (e) { wrong.push(String(e.stack ?? e)); }
   const n = await p.evaluate(() => window.__k?.stops.length ?? 0), stops = []; for (let i = 0; i < n; i += 10) stops.push(...await p.evaluate(i => window.__k.stops.slice(i, i + 10), i)); await c.close(); return { stops, wrong };
 }

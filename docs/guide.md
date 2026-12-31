@@ -65,7 +65,7 @@ flowchart LR
 
 1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
 2. `main.js` 蓋好屋子，請角色進來，加上選單。
-3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。Windows 的 Chrome 和 Edge 只記得住「網頁正在等」的繪圖程式，所以載入時 `meet` 會一支一支等，下次打開就不用再翻譯。
 4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
 
 `main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
@@ -91,6 +91,7 @@ flowchart LR
 - 每個人連衣服實際有多寬，由 `src/people/guard.js` 從模型量出來（`girth`）。比 `BODY.half` 寬的人會離牆遠一點，窄的地方就走中間；離開的速度是 `src/player.js` 的 `GIVE`，寫 0 就不讓開。
 - 躺的地方由 `src/people/resting.js` 對好：`src/people/under.js` 量出床墊和枕頭畫得多高，每個人的背和頭就貼上去，不用一個個調。新的床只要把 `pose: 'lie'` 的座位放在枕頭附近。枕頭要在座位的中線上，靠枕不要放在脖子的位置。陷進去多深、脖子最多彎幾度，在 `resting.js` 開頭改。玩家上傳的人形模型也用同一個方法：身高和頭的大小從模型量出來，不用設定。
 - 躺的姿勢從真人躺下的動作開始（`src/people/lying/recordings.js`），再讓身體的重量把它壓進床和枕頭，所以每張床、每個人都不一樣，不用一個個擺。全部在 `src/people/lying/`：
+- 躺久了會翻身：`src/<誰>/measures.js` 的 `lying.also` 寫另一種睡姿。多久翻一次是 `src/people/body.js` 的 `TURNS`，翻一次要幾秒是 `src/people/lying/lying.js` 的 `OVER`。開關在 選單 > 房子 > 大家 > 自己調日常。你自己扮演的角色不會自己翻身。
   - 誰用哪一種姿勢：`src/<誰>/measures.js` 的 `lying`，例如 `{ pose: 'b7' }`；腿和手可以借別的姿勢，像 Lotus 那樣寫。沒寫的人和上傳的模型用 `poses.js` 的 `USUAL`。
   - 床有多硬、布有多滑：`settle.js`。關節有多鬆：`tree.js` 的 `HOLD`。幾秒放鬆下來、呼吸多深：`lying.js`。
   - 頭髮（`hair.js`）、裙子和下擺（`drape.js`）落下來一次就停住，所以躺著不會拖慢畫面。衣櫃裡的裙子和大衣不用另外設定。
@@ -176,7 +177,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/moves.js` 是規則：走多快、跳多高、蹲下和趴下要多少空間。
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
-- 牽着手時，床先是用來並肩坐的：`src/bedside.js` 按每張床的大小和旁邊的空地，自己找出床邊的兩個位子，還有躺着的人旁邊的位子，所以新的床不用另外寫。坐在床邊按 F 就躺下，走開就起身。`APART` 是兩個人隔多遠。
+- 牽着手時，床先是用來並肩坐的：`src/bedside.js` 按每張床的大小和旁邊的空地，自己找出床邊的兩個位子，還有躺着的人旁邊的位子，所以新的床不用另外寫。坐在床邊按 F 就躺下，走開就起身。躺下時兩個人面對面睡同一張床：`shared()` 決定誰睡哪一邊（對方睡靠近床邊的那一邊，不用爬過你），床太窄就照舊坐在床邊；手牽在哪裏是 `src/life/hands.js` 的 `FACES`。`APART` 是兩個人隔多遠。
 - 坐下和起身的動作是真人錄下來的，在 `src/people/sittings.js`，由 `src/people/sitting.js` 播放。誰用哪幾段、快或慢，改 `src/<誰>/measures.js` 的 `sits`。矮凳、床、上傳的模型和自己捏的角色照舊用算的。
 - 軟的座位會彈：`src/people/bounce.js`。哪個座位是軟的，寫在座位那一行的 `soft`（沙發 1，懶骨頭 1.3，扶手椅 0.8；拿掉這個字就不彈）。彈多快、多久靜下來、沉多深，改檔案最上面的數字。新的沙發沒寫 `soft`，`tests/bounce.mjs` 會提醒。
 - 坐好以後，手放在腿上哪裏由 `src/people/palms.js` 決定：它先看清楚腿和衣服真正的高低，再把手掌貼上去，所以換衣服、改粗大腿都不用重調。每人喜歡放哪裏，改 `src/<誰>/` 裏 `MANNER` 的這幾個數字：`lapAlong` 是大腿上多遠（0 是臀部，1 是膝蓋），`lapIn` 是往中間靠多少（超過 0.5 會兩手交疊），`lapTurn` 是手指往內轉幾度，`lapUneven` 是兩手差多少。改完跑 `node tests/palms.mjs`。
@@ -202,7 +203,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 念得準要靠兩件事：把樣本說的話一起給模型，還有先換成簡體字。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
 - `src/game/tube.js` 是電視上的 YouTube：鏡頭坐近電視，把 YouTube 自己的播放器剛好貼在銀幕上。想改坐多近，改 `FILL`；想改靠近的速度，改 `GLIDE`。YouTube 規定播放器前面不能有東西、離開就要停，所以這兩件事不要改掉。影片一開始播，下面貼連結的那一排就會收起來，畫面跟着變大；旁邊留兩個小按鈕（離開、換影片），按播放器旁邊的空位也能叫出或收起那一排。收起來要幾秒是 `TUCK`，小按鈕佔的寬度是 `CORNER`。躺在地板沙發上時，會改用頭上的銀幕（`src/game/lounge.js` 的 `OVER`）；點哪個銀幕就在哪個上面看。
-- `src/game/company.js` 是看影片時旁邊的小窗：即時看到沙發上的你和旁邊的人。手機直放時在影片下面，其他時候在右邊。想改小窗多寬，改 `SIDE`、`SLIM`、`BROAD`；想讓鏡頭近一點或遠一點，改 `NEAR`、`FAR`；想改可以從多斜的方向看，改 `TURNS`。小窗不可以蓋住影片，這是 YouTube 的規定。平常沒有小窗，按第三個小按鈕（大家）才出現，再按一次收起；想一開始就有，把 `tube.js` 的 `company = false` 改成 `true`。出現和收起要幾秒是 `tube.js` 的 `MOVE`。小窗開着時影片播完，播放器會自己收走，不會推薦下一部。看影片時房子的音樂會停下來等（`src/sound.js` 的 `film`），耳機的播放鍵才會管到影片。
+- `src/game/company.js` 是看影片時旁邊的小窗：即時看到沙發上的你和旁邊的人。手機直放時在影片下面，其他時候在右邊。想改小窗多寬，改 `SIDE`、`SLIM`、`BROAD`；想讓鏡頭近一點或遠一點，改 `NEAR`、`FAR`；想改可以從多斜的方向看，改 `TURNS`。小窗不可以蓋住影片，這是 YouTube 的規定。平常沒有小窗，按第三個小按鈕（大家）才出現，再按一次收起；想一開始就有，把 `tube.js` 的 `company = false` 改成 `true`。出現和收起要幾秒是 `tube.js` 的 `MOVE`。小窗開着時影片播完，播放器會自己收走，不會推薦下一部。電視最多轉幾度是 `src/game/tv.js` 的 `TURN`。片架在 `src/game/discs.js`，最多放幾片是 `MOST`。影片和看到哪裏記在瀏覽器裏（`kept.js` 的 `discs`），每幾秒記一次是 `KEEP`。其他節目也可以坐近看（`watch.look`），在電視前按 F。按「邊走邊看」，影片會縮成小浮窗：它多大、放在哪裏，看 `company.js` 的 `small` 和 `FLOAT`。看影片時房子的音樂會停下來等（`src/sound.js` 的 `film`），耳機的播放鍵才會管到影片。
 - `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。各人房裏的小東西（餵魚、倒茶、下棋、切蛋糕、星球儀、望遠鏡、筆記本、指南針）寫在各自佈置的檔案裏，由 `little.js` 統一處理。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/snow/` 是玩雪。`balls.js` 是規則（多大、滾多快長大、能不能疊、丟多遠、記住什麼），`snow.js` 是你的動作和手放哪裏，`look.js` 是雪球和雪人的樣子，`trail.js` 是滾過的溝，`puff.js` 是散開的雪粉，`light.js` 讓雪球的顏色跟腳下的雪一樣。
   - 雪屋：`field.js` 是雪本身，記住空地上每 12.5 公分有沒有雪，堆、拍、挖都是改這些數字；`hills.js` 把它畫出來；`site.js` 讓它會擋路、能走進去、下次還在（存在 `hills` 這個名字下）；`shovel.js` 是鏟子和三個動作；`campfire.js` 是雪屋裏的火；`bar.js` 是下面那排按鈕。
@@ -327,7 +328,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - 透出來的部分是把臉再畫一次，稍微靠前，只畫在頭髮的位置上。手或帽子擋在前面時不會透，鏡子裏和低畫質時也沒有。
 - 改完看一眼：`node tools/face.cjs 資料夾` 會把每個表情拍成圖。
 
-`src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。上傳的裙子坐下時怎麼鋪在腿上、頭髮跑步時跟得多緊，在 `src/guest/lap.js` 開頭的數字改。
+`src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。每種布料是 `CLOTHS` 裏的一行數字：想讓羊毛更毛、織紋更明顯，改那一行；想要新的布料，加一行。所有布料共用同一支繪圖程式，只有數字不同，屋子才開得快（`src/own.js`）。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。上傳的裙子坐下時怎麼鋪在腿上、頭髮跑步時跟得多緊，在 `src/guest/lap.js` 開頭的數字改。
 
 ## 捏角色和衣服
 
@@ -531,7 +532,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 跟著時鐘時，幾點是什麼時間 | `src/sky/times.js` | `HOURS` | |
 | 太陽從哪裏照進來 | `src/sky/sun.js` | `SUNS` | 要 |
 | 小溪和瀑布多大聲、傳多遠、遠近差多少 | `src/outdoors/hear.js` | `LOUD`、`NEAR`、`STEEP` | |
-| 雪地提燈的影子多柔、燈框的影子、雪的顆粒、人身上多暖 | `src/outdoors/lanterns.js` | `FLAME`、`BARS`、`RELIEF`、`PEOPLE` | |
+| 雪地提燈的影子多柔、燈框的影子、雪的顆粒、人身上多暖 | `src/outdoors/lanterns.js` | `FLAME`、`BARS`、`RELIEF`、`PEOPLE` | 只在電腦上可以選；沒有開時不會放進任何繪圖程式（`src/outdoors/choice.js` 的 `lanterns`） |
 | 屋外影子的邊緣多柔、葉縫的光點多大 | `src/outdoors/shade.js` | `SOFT`、`SPOT`、`LET` | |
 | 浴缸放水、放掉要幾秒 | `src/bath/water.js` | `FILL` 和 `DRAIN` | |
 | 馬桶沖水幾秒 | `src/bath/toilets.js` | `FLUSH` 和 `REFILL` | |
@@ -603,6 +604,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 裙擺和寬袖擺多少 | `src/wardrobe/sway.js` | `SPRING`、`SLOW`、`AIR`、`MOST`、`TURN`、`SLEEVE` | `SPRING` 越小越慢跟上；`SLOW` 越大越快停；不必替每套衣服設定 |
 | 布離小腿多遠 | `src/wardrobe/sway.js` | `LEG` | 腿還是穿出裙子就調大一點 |
 | 多久會濕、會乾、會積雪 | `src/people/soak.js` | `DRY`、`FIRE`、`GATHER`、`MELT`、`DRIP` | 都是秒數，`FIRE` 是火邊快幾倍，`DRIP` 是化掉的雪讓人多濕 |
+| 羊毛、棉、絲、皮革、金屬各自的樣子 | `src/finish/finish.js` | `CLOTHS`，皮膚是 `SKINS`，頭髮是 `HAIRS` | 每一行開頭的說明寫了各個數字是什麼 |
 | 濕了多深多亮、雪的顏色 | `src/finish/soaked.js` | `DARK`、`HAIR`、`GLOSS`、`SNOW` | `DARK` 和 `HAIR` 越小越深 |
 | Lumo 的濕毛 | `src/finish/soaked.js`、`src/lumo/fur.js`、`src/lumo/gills.js` | `FUR`、`GAP`、`SLEEK`、`CLUMP`、`WET` | `FUR` 是濕毛的顏色，`GAP` 是毛束之間多深，`SLEEK` 是濕了剩多長，`CLUMP` 是毛束多寬，`WET` 是濕鰓垂多低 |
 | Lumo 濕了的尖毛、背上的雪多厚 | `src/lumo/tufts.js`、`src/finish/soaked.js` | `LONG`、`WIDE`、`APART`、`THICK` | 單位是公尺：尖毛多長、多寬、隔多遠，雪多厚 |
@@ -776,7 +778,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | 測試 | 檢查什麼 |
 |---|---|
 | `zoom` | 放大時指着的地方留在原處、有上下限、鏡頭不進牆 |
-| `together` | 牽着手轉身、換成觀察、躺下、並肩坐在每張床的床邊，兩個人都不會分開；走和跑時急轉、過門、上下樓梯、去戶外，手都不斷開 |
+| `together` | 牽着手轉身、換成觀察、躺下、並肩坐在每張床的床邊、面對面躺在同一張床，兩個人都不會分開；走和跑時急轉、過門、上下樓梯、去戶外，手都不斷開 |
 | `observe` | 觀察時全屋都在畫面裏、切開的高度剛好、被切掉或在屋頂下的人點不到 |
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |
@@ -808,8 +810,9 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `guest` | 上傳的模型 |
 | `backup` | 備份檔裏什麼都有、拿回來和原本一樣、不蓋掉這裏的，壞掉的檔案一樣也不寫 |
 | `plugin` `kept` `maths` | 角色不靠屋子也能載入、記住的東西各有一個主人、小計算只有一份 |
-| `quality` `ready` `words` | 畫質、載入、翻譯 |
+| `quality` `ready` `words` | 畫質、載入（包括 Windows 記不記得住繪圖程式）、翻譯 |
 | `steady` `finish` `speedtest` | 換解析度時畫布不重做、每一級細緻程度都拿到同樣的東西、測速的算法 |
+| `programs` | 每個人穿每一套衣服一共要幾支繪圖程式（太多就開得慢），交給顯示卡的有沒有整數 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
 
 測試看不到畫面，所以全部通過之後，還是要自己打開屋子走一圈。

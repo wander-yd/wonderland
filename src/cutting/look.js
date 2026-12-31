@@ -59,17 +59,17 @@ export function vegetable(veg) {
 }
 export function mesh(p, material) {
   const g = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', p.pos, 3], ['normal', p.nor, 3], ['rest', p.rest, 3], ['face', p.face, 1], ['round_', p.round, 2]]) g.setAttribute(name, new THREE.BufferAttribute(list, n));
-  g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(p.face.length * 4), 4));      // none: without it the kitchen's shader draws it in front of what touches it (src/layers.js)
+  g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(p.face.length * 4), 4, true));      // none: without it the kitchen's shader draws it in front of what touches it (src/layers.js)
   g.setIndex(p.idx); const m = new THREE.Mesh(g, material); m.frustumCulled = false; return m;
 }
 // Gives plain shapes of three.js what the kitchen's surfaces want: colour, and a place in the grain, which runs along x.
 function dressed(g, col, grain = p => [p.x, p.z], name = 'k-wood') {
   const n = g.attributes.position.count, c = rgb(col), uv = new Float32Array(n * 2), v = new THREE.Vector3(); for (let i = 0; i < n; i++) uv.set(grain(v.fromBufferAttribute(g.attributes.position, i)), i * 2);
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => c[i % 3]), 3)); g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(n * 4), 4)); return new THREE.Mesh(g, material(name));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => c[i % 3]), 3)); g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(n * 4), 4, true)); return new THREE.Mesh(g, material(name));
 }
 // What is built with the kitchen's kit becomes meshes the same way.
 export function built(fn) {
-  const s = new Shapes(), group = new THREE.Group(); fn(createKit(s)); for (const [name, q] of Object.entries(s.groups)) { const g = new THREE.BufferGeometry(); for (const [a, list, n] of [['position', q.pos, 3], ['normal', q.nor, 3], ['uv', q.uv, 2], ['color', q.col, 3]]) g.setAttribute(a, new THREE.Float32BufferAttribute(list, n)); g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(q.pos.length / 3 * 4), 4)); g.setIndex(q.idx); group.add(new THREE.Mesh(g, material(name))); } return group;
+  const s = new Shapes(), group = new THREE.Group(); fn(createKit(s)); for (const [name, q] of Object.entries(s.groups)) { const g = new THREE.BufferGeometry(); for (const [a, list, n] of [['position', q.pos, 3], ['normal', q.nor, 3], ['uv', q.uv, 2], ['color', q.col, 3]]) g.setAttribute(a, new THREE.Float32BufferAttribute(list, n)); g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(q.pos.length / 3 * 4), 4, true)); g.setIndex(q.idx); group.add(new THREE.Mesh(g, material(name))); } return group;
 }
 
 // The green end of a carrot, cut short.

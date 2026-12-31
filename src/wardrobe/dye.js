@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { clamp, mix, smoothstep } from '../maths.js';
 import { hasPrint, printOf } from './prints.js';
+import { WHITE, INSIDE } from '../people/tone.js';
 
 // 可以改：花紋最小和最大可以拉到幾倍。
 export const BIG = { min: 0.4, max: 3, step: 0.1, plain: 1 }, TURN = { min: -90, max: 90, step: 5, plain: 0 };
@@ -30,7 +31,7 @@ const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // A small copy of a picture in linear light, to read colours from.
 const small = new WeakMap();
 function reader(map) {
-  const im = map?.image; if (!im) return null; if (small.has(im)) return small.get(im);
+  const im = map === WHITE ? null : map?.image; if (!im) return null; if (small.has(im)) return small.get(im);
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data, lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const f = (u, v) => { const x = ((Math.floor(u * N) % N) + N) % N, y = clamp(Math.floor(v * N), 0, N - 1), i = (y * N + x) * 4; return d[i + 3] < 100 ? null : [lin(d[i]), lin(d[i + 1]), lin(d[i + 2])]; }; small.set(im, f); return f;
 }
@@ -100,9 +101,9 @@ export function dyeable(m, own, flat = false) {
         vec4 p = textureGrad(dye_print, M * a, M * gx, M * gy); vec3 col = dye_ink.w > 0.5 ? dye_ink.rgb : p.rgb; one = mix(one, dyed(col, dye_ink.w > 0.5 ? k : pow(k, 1.6)), p.a * (dye_ink.w > 0.5 ? mix(0.4, 1.0, smoothstep(0.35, 0.85, k)) : 1.0));` : '') + `
         diffuseColor.rgb = (one * near.x + two * near.y + (dye_rest[0].w > 0.0 ? dyed(dye_rest[0].rgb, l / dye_was[2].w) : raw) * near.z + (dye_rest[1].w > 0.0 ? dyed(dye_rest[1].rgb, l / dye_was[3].w) : raw) * near.w) * lit; }`)
       // The inside of the cloth follows its outside.
-      .replace('else diffuseColor.rgb = diffuse * inner;', 'else diffuseColor.rgb = back.r < 0.0 ? diffuse * inner : back;');
+      .replace(INSIDE, `if (back.r < 0.0) ${INSIDE} else diffuseColor.rgb = back;`);
   };
-  m.customProgramCacheKey = () => on ? `${key} dye${on}` : key;
+  m.customProgramCacheKey = () => on ? `${key}${flat ? ' flat' : ''} dye${on}` : key;
   return { set(colours, c) {
     const want = c && (c.main || c.second || c.print) ? c.print ? 2 : 1 : 0; if (want) {
       u.was.value.forEach((v, i) => { const q = colours[i]; if (q) v.set(...q.lab, Math.max(0.004, q.luma)); else v.set(9, 9, 9, 1); });
