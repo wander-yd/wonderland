@@ -17,7 +17,7 @@ import { createHear } from './hear.js';
 import { stepOutside, outside, gust, WIND } from './outside.js';
 import { SHADE, SHADE_AT, shadeParts, createShade } from './shade.js';
 import { createGlints } from './glints.js';
-import { LANTERNS } from './choice.js';
+import { lanterns as lamplight } from './choice.js';
 import { createLanterns, lanternParts, LAMPLIT } from './lanterns.js';
 import { more } from '../around.js';
 import { daylight } from '../materials.js';
@@ -55,8 +55,8 @@ export function stones(world, list, ground) {
 const INDOORS = 0.35, STROLL = 1.4, SHARE = { low: 0.4, medium: 0.7, high: 1 };
 // What a tree keeps from the ground it keeps from people too, corner by corner, so that it slides over whoever walks. In the shade their light is weaker and bluer. Not inside the house.
 more.add = s => { Object.assign(s.uniforms, shadeParts, lanternParts, { time: outside.time, wind: outside.wind, sunny: outside.sunny });
-  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vSun, vLamp; uniform float sunny; ${WIND} ${SHADE} ${SHADE_AT}`).replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 p = (modelMatrix * vec4(transformed, 1.0)).xyz; vLamp = p; float inside = step(0.0, p.x) * step(p.x, 18.0) * step(0.0, p.z) * step(p.z, 12.0); vSun = mix(vec3(1.0), mix(vec3(1.06, 1.03, 0.98), vec3(0.60, 0.66, 0.82), keptTrees(inTrees(p, 1.2))), sunny * (1.0 - inside)); }');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vSun, vLamp; ${LAMPLIT}`).replace('#include <opaque_fragment>', 'outgoingLight *= vSun * (1.0 + lamplit(vLamp, normalize(N), plainly));\n#include <opaque_fragment>'); };
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vSun${lamplight ? ', vLamp' : ''}; uniform float sunny; ${WIND} ${SHADE} ${SHADE_AT}`).replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 p = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (lamplight ? ' vLamp = p;' : '') + ' float inside = step(0.0, p.x) * step(p.x, 18.0) * step(0.0, p.z) * step(p.z, 12.0); vSun = mix(vec3(1.0), mix(vec3(1.06, 1.03, 0.98), vec3(0.60, 0.66, 0.82), keptTrees(inTrees(p, 1.2))), sunny * (1.0 - inside)); }');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vSun${lamplight ? `, vLamp; ${LAMPLIT}` : ';'}`).replace('#include <opaque_fragment>', `outgoingLight *= vSun${lamplight ? ' * (1.0 + lamplit(vLamp, normalize(N), plainly))' : ''};\n#include <opaque_fragment>`); };
 // In the sun people have a shade of their own, so the dark spot under their feet is weaker there; in the shade of a tree it stays as it was, or they would seem to float.
 const inSun = { value: 0.55 }, INSIDE = 'step(0.0, p.x) * step(p.x, 18.0) * step(0.0, p.z) * step(p.z, 12.0)';
 Object.assign(contact, { head: `uniform float inSun; ${WIND} ${SHADE} ${SHADE_AT}`, here: `mix(1.0, inSun, shadeOn * (1.0 - ${INSIDE}) * (1.0 - keptTrees(inStill(p, 1.5))))`, parts: { ...shadeParts, time: outside.time, wind: outside.wind, inSun } });
@@ -76,7 +76,7 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
   shape.under = (x, y, z) => shape.slip(x, z, y) ? 'stone' : ways.kind(x, y, z) ?? (wades(x, y, z) ? 'water' : shape.snowy || y > ground.firm(x, z) + 0.07 || x > 0 && x < 18 && z > 0 && z < 12 ? null : 'leaves');
   const { X0, Z0, NX, NZ, CELL } = ground.net, of = name => wood.group.children.filter(o => o.name === name && !o.userData.span?.some(v => !isFinite(v))).map(mesh => ({ mesh, loose: name === 'outdoor-leaves' })), size = new THREE.Vector2(), snowman = forest.group.children.filter(o => o.isMesh && !o.isInstancedMesh && o.material.isMeshBasicMaterial);
   const shade = createShade({ renderer, box: [X0, Z0, X0 + NX * CELL, Z0 + NZ * CELL], trees: [...of('outdoor-near-pines'), ...of('outdoor-wood'), ...of('outdoor-leaves'), ...[...rocks.group.children, ...ways.group.children].filter(o => !/cliff|icicles|heaps|caps/.test(o.name)).map(mesh => ({ mesh, low: true, high: mesh.name === 'outdoor-rails' })), ...snowman.map(mesh => ({ mesh, low: true, high: true, snowy: true }))], floor: (x, z) => Math.max(ground.top(x, z), shape.wet(x, z) ?? -99) }), glints = createGlints({ picture });
-  const parts = { ground: ground.group, water: water.mesh, splash: splash.group, rocks: rocks.group, ways: ways.group, fall: fall.group, plants: plants.group, wood: wood.group, leaves: leaves.group, glints: glints.mesh }, white = [snow, ...snowman]; for (const m of snowman) lanterns.thing(m.material); scene.add(...Object.values(parts));
+  const parts = { ground: ground.group, water: water.mesh, splash: splash.group, rocks: rocks.group, ways: ways.group, fall: fall.group, plants: plants.group, wood: wood.group, leaves: leaves.group, glints: glints.mesh }, white = [snow, ...snowman]; if (lamplight) for (const m of snowman) lanterns.thing(m.material); scene.add(...Object.values(parts));
   const hear = createHear({ line: land.brook, quick: s => land.speed(LEVELS, s), height: s => GROUND_Y + along(LEVELS, s), fall: [FOOT[0], 1.2, FOOT[1]] });
   const all = { shade, glints, lanterns,
     // The light of the lanterns in the snow: false as it was, true worked out for every point (lanterns.js).
@@ -104,5 +104,5 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
     const [near] = here.map(b => b.group.position).sort((a, b) => a.distanceToSquared(lens.position) - b.distanceToSquared(lens.position)), on = outside.sunny.value * (near && (near.x < 0 || near.x > 18 || near.z < 0 || near.z > 12) ? 1 : 0);
     renderer.getDrawingBufferSize(size); shade.step(on ? here : [], near ?? lens.position, daylight, snowy?.()); shade.look(lens, forest.air, size); glints.step(lens, size.y); contact.ink.value.set(0.012 + 0.06 * on, 0.006 + 0.09 * on, 0.004 + 0.18 * on);
   }
-  all.dress(season); const wish = new URLSearchParams(location.search).get('lanterns'); if (wish ? wish === 'new' : LANTERNS.now === 'new') all.lamplight(true); return all;
+  all.dress(season); if (lamplight) all.lamplight(true); return all;
 }
