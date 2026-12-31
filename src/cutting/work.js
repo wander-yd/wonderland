@@ -46,7 +46,7 @@ export function createWork({ cutting, player, rest, camera, lens, tip = () => {}
     get on() { return cutting.on; }, get way() { return kept.now; }, get hand() { return hand; }, fingers,
     may: () => !cutting.on && !rest.seat && !player.moves.air && !player.flight && may(), near: far => Math.hypot(player.x - STAND.x, player.z - STAND.z) < far && player.y < 0.5,
     begin(kind) { if (!it.may()) return false; if (player.moves.stance !== 'stand' && !player.moves.take('stand')) return false; if (!cutting.begin(kind)) return false; before = { zoom: camera.zoom, pitch: camera.pitch }; from = { yaw: camera.yaw, pitch: camera.pitch, dist: camera.dist }; over = OVER; asked = false; still = 0; handOf(); say(); return true; },
-    end(atOnce = false) { if (!cutting.on) return; fingers.clear(); hand?.lift(Infinity, false); hand = null; cutting.put(atOnce); camera.least = 0; if (before && camera.zoom < 1) { camera.zoom = before.zoom; back = before.zoom ? { pitch: before.pitch, t: OVER } : null; } before = null; over = 0; },
+    end(atOnce = false) { if (!cutting.on) return; fingers.clear(); hand?.lift(Infinity, false); hand = null; cutting.put(atOnce); camera.least = 0; if (before && (over > 0 || camera.zoom < 1)) { camera.zoom = before.zoom; back = before.zoom ? { pitch: before.pitch, t: OVER } : null; } before = null; over = 0; },
     choose(way) { if (!WAYS[way]) return; const { down, x, y } = hand ?? {}; if (down) hand.lift(Infinity, false); kept.choose(way); if (hand) { hand.way = way; if (down) hand.press(x, y, performance.now() / 1000); } if (cutting.on) say(); },
     next() { const all = Object.keys(WAYS); it.choose(all[(all.indexOf(kept.now) + 1) % all.length]); },
     // What lies there already stays until it is all cut, but for another kind.
