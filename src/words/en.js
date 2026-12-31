@@ -219,4 +219,6 @@ export default {
   '＋ 新人物': '+ New person', '回到改之前的「{name}」': 'Back to “{name}” before the change', '這個造型有些匯入的衣服或圖案不在這個瀏覽器裏，所以沒有用上。': 'Some imported clothes or patterns of this look are not in this browser, so they were left out.', '已複製「{name}」存好的樣子，後來的改動不在代碼裏。': 'Copied “{name}” as it was saved. What you changed since is not in the code.', '已複製「{name}」的代碼。匯入的衣服和自己的圖案不在代碼裏，別人收到時會少了這些。': 'Copied the code of “{name}”. Imported clothes and your own patterns are not in it, so others will get it without them.', '人物的名字': 'Name of the person', '做出來': 'Create', '從誰開始': 'Start from',
   '新人物 {n}': 'Person {n}', '有造型代碼的話，貼在這裏': 'If you have a look code, paste it here', '這位現在的樣子就是起點，原本那位不會變。': 'They start out looking just like the one you choose, who stays as they are.',
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
+  '貼著身體': 'On the body', '前面': 'In front', '中間': 'Middle', '後面': 'Behind',
+  '放鬆': 'Relaxed', '握拳': 'Fist', '指': 'Point', '比耶': 'Peace', '讚': 'Thumbs up',
 };

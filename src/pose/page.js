@@ -3,6 +3,11 @@
 // Two ways of using it: one pose at a time, or a motion made of several poses in a row.
 import * as THREE from 'three';
 import { createGrips } from '../grips.js';
+import { createTake, limbOf } from './take.js';
+import { createTouch } from './touch.js';
+import { createMover } from './mover.js';
+import { loadPlaces } from './places.js';
+import { fingersOf, palmOf } from '../live/fingers.js';
 import { clearShare } from '../camera.js';
 import { t, say, language } from '../words.js';
 import { icon } from '../icons.js';
@@ -15,15 +20,50 @@ import { POSES, MOTIONS, solve, solveMotion } from './presets.js';
 import { read } from '../kept.js';
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
-export function addPosing({ menu, view, lens, camera, input, world, people, who }) {
+// room(): the part of the picture that the menu leaves free, { x, y, w, h } in pixels.
+export function addPosing({ menu, view, lens, camera, input, world, people, who, room }) {
   const library = createLibrary(), { poses, motions } = library, grips = createGrips({ view, lens });
-  let on = false, id = null, part = 'handR', both = false, mode = 'pose', from = null, target = null, before = null, sorry = false, motionId = null, keyAt = 0, sure = null;
+  let on = false, id = null, part = null, both = false, mode = 'pose', from = null, target = null, before = null, sorry = false, motionId = null, keyAt = 0, sure = null;
   const studio = createStudio({ people, changed: () => queueMicrotask(() => menu.refresh()) }), spots = new Map(), someone = () => people().find(p => p.id === id), h = () => id && studio.held(id), body = () => h()?.body, kind = () => body()?.joints.includes('tail1') ? 'lumo' : 'person';
   const V = new THREE.Vector3(), inv = new THREE.Matrix4(), seated = () => !!someone()?.seated;
 
+  // --- posing by pressing the body: everybody with human arms ---
+  const human = () => !!body()?.joints.includes('upperArmL'), made = new WeakMap(), down = () => new THREE.Vector3(0, -1, 0);
+  // The palms of a figure without finger bones: the hand hangs along the arm, its back away from the body.
+  const flatPalms = () => Object.fromEntries([['L', 1], ['R', -1]].map(([c, j]) => [c, palmOf(new THREE.Vector3(), new THREE.Vector3(0, -0.08, 0.02), new THREE.Vector3(0, -0.08, 0), new THREE.Vector3(0, -0.08, -0.02), j)]));
+  // What pressing on somebody needs, made once for each figure (and again when their fingers have come).
+  function tools(canvas) {
+    const now = h(); if (!on || !now || now.player || !human()) return null; const { motion, body: b, rig } = now, fingers = fingersOf(motion); let use = made.get(b);
+    if (!use || use.canvas !== canvas && canvas || use.fingers !== fingers && !taking.pulling) {
+      b.apart = true; const palms = fingers ? { L: fingers.sides.L.palm, R: fingers.sides.R.palm } : flatPalms();
+      const mover = createMover({ body: b, other: createPerson(rig.at), places: loadPlaces(), lens, group: rig.group, guard: motion.guard ?? null, palms });
+      // Where the fingers end: at the tip of the middle one, or at the knuckles of a fist.
+      const endOf = c => { if (!fingers) return rig.bones['hand' + c].localToWorld(down().multiplyScalar(0.17 * mover.size)); const { list, joints, tips } = fingers.sides[c]; return list[8].localToWorld(tips[2].clone().sub(joints[8])); };
+      const tipOf = c => { if (!fingers) return endOf(c); const { palm: [d] } = fingers.sides[c], hand = rig.bones['hand' + c], at = new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld), way = d.clone().transformDirection(hand.matrixWorld); return at.addScaledVector(way, Math.max(0.1 * mover.size * rig.group.getWorldScale(new THREE.Vector3()).x, endOf(c).sub(at).dot(way))); };
+      const touch = canvas ?? use?.canvas; use = { h: now, body: b, mover, fingers, canvas: touch, touch: touch && createTouch({ bones: rig.bones, group: rig.group, lens, size: mover.size, canvas: touch, tipOf, endOf, toeWay: mover.toeWay }) }; made.set(b, use);
+    }
+    return use.touch ? use : null;
+  }
+  let before2 = null;                                                // how it was before the pull that is going on, so that it can be given up
+  const taking = createTake({
+    view, lens, tools, chosen: () => part, both: () => both,
+    start() { const now = h(); if (!now) return; studio.stop(id); before2 = { pose: now.body.pose, back: [...now.back], ahead: [...now.ahead] }; studio.note(now); now.quick = true; menu.refresh(); },
+    picked(p) { part = p; menu.refresh(); },
+    end(p) { const now = h(); if (!now) return; now.quick = false; before2 = null; edited(); makeRoomFor(p); },
+    cancel() { const now = h(); if (!now || !before2) return; now.body.pose = before2.pose; now.back = before2.back; now.ahead = before2.ahead; now.quick = false; before2 = null; menu.refresh(); },
+    tap(got) { part = !got || /^(chest|hips)$/.test(got.id) ? 'hips' : limbOf(got.id); menu.refresh(); },
+  });
+  // After a pull that ends outside the free part of the picture, the view moves back a little.
+  function makeRoomFor(p) {
+    const use = tools(); if (!use) return; const s = p.at(-1), b = use.body, g = use.h.rig.group, names = /^(hand|elbow)/.test(p) ? ['hand' + s, 'lowerArm' + s] : /^(foot|knee)/.test(p) ? ['foot' + s, 'lowerLeg' + s] : ['head', 'handL', 'handR'], r = room(); g.updateWorldMatrix(true, false); lens.updateMatrixWorld();
+    const out = Math.max(...names.map(n => { const v = b.P[n].clone().applyMatrix4(g.matrixWorld).project(lens), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; return Math.max(r.x + 14 - x, x - (r.x + r.w - 14), r.y + 14 - y, y - (r.y + r.h - 6)); }));
+    if (out > 0) camera.zoom = Math.min(8, camera.zoom * (1 + Math.min(0.5, 0.1 + out / 200)));
+  }
+
   // --- who is posed, and from where you look ---
   function handles() {
-    const b = body(); if (!on || !b || h().player) return grips.show([]); if (!b.parts.some(([p]) => p === part)) part = b.parts[0][0];
+    const b = body(); if (!on || !b || h().player) return grips.show([]); if (!b.parts.some(([p]) => p === part)) part = human() ? 'hips' : b.parts[0][0];
+    if (human()) return grips.show([]);
     grips.show(b.parts.map(([p]) => ({
       id: p, at: () => (body() ?? b).point(p).applyMatrix4(h()?.rig.group.matrixWorld ?? inv.identity()),
       start() { const now = h(); if (!now) return; studio.stop(id); studio.note(now); from = now.body.copy(); now.quick = true; menu.refresh(); },
@@ -32,7 +72,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
     }))); grips.pick(part);
   }
   function choose(next) {
-    if (id && id !== next) letGo(); id = next; const p = someone(), now = p && studio.take(id); sorry = !now; if (now) spots.set(id, [p.spot, !!p.you]);
+    taking.cancel(); if (id && id !== next) letGo(); id = next; const p = someone(), now = p && studio.take(id); sorry = !now; if (now) spots.set(id, [p.spot, !!p.you]);
     if (now) { const g = now.rig.group; g.updateWorldMatrix(true, false); const hips = now.body.point('hips').applyMatrix4(g.matrixWorld); target = { x: hips.x, y: g.position.y, z: hips.z, eye: Math.max(0.25, Math.min(0.95, hips.y - g.position.y + 0.08)), facing: g.rotation.y }; if (kind() === 'lumo') target.eye = 0.12; aim(target); }
     handles();
   }
@@ -48,7 +88,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
   const key = () => mode === 'move' ? motions.get(motionId)?.keys[keyAt] : null;
   // In a motion, whatever you change belongs to the picture that is chosen.
   function edited() { const m = motions.get(motionId), now = h(); if (key() && now && m.kind === kind()) motions.put({ ...m, keys: m.keys.with(keyAt, motions.key(now.body.pose, { go: key().go, stay: key().stay })) }); menu.refresh(); }
-  const change = f => () => { const now = h(); if (!now) return; studio.stop(id); f(now); edited(); };
+  const change = f => () => { if (taking.cancel()) return; const now = h(); if (!now) return; studio.stop(id); f(now); edited(); };
   const keyed = f => { const m = motions.get(motionId); if (m && key()) motions.put(f(m)); };
   function pick(i) { const m = motions.get(motionId), now = h(); if (!m) return; keyAt = Math.max(0, Math.min(m.keys.length - 1, i)); if (now && key() && m.kind === kind()) { studio.stop(id); now.back.push(now.body.pose); now.body.pose = key(); if (seated()) now.body.hip.copy(now.nature?.hipWas ?? now.body.hip); now.body.paste(now.body.copy()); } menu.refresh(); }
   function start() { const now = h(); if (!now) return; const n = motions.all().length + 1, m = { id: newId('motion'), name: t('動作 {n}', { n }), kind: kind(), pose: seated() ? 'sit' : 'stand', loop: true, speed: 1, keys: [motions.key(now.body.pose)] }; motions.put(m); motionId = m.id; keyAt = 0; }
@@ -128,7 +168,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
   row('posed-by', act => {
     const box = make('div', { className: 'whole sliders' }); let shape = '', lines = [];
     return [box, () => {
-      part = grips.picked ?? part; const list = body()?.sliders(part) ?? [], now = JSON.stringify([list.map(s => [s.zh, s.min, s.max]), language.now]);
+      if (!human()) part = grips.picked ?? part; const list = body()?.sliders(part) ?? [], now = JSON.stringify([list.map(s => [s.zh, s.min, s.max]), language.now]);
       if (now !== shape) { shape = now; lines = list.map((s, i) => { const input = make('input', { type: 'range', min: s.min, max: s.max, step: 1, oninput: () => act(() => { const now = h(); if (!now) return; studio.stop(id); studio.note(now, part + s.key); now.body.sliders(part)[i].set(+input.value, both); edited(); }) }), value = make('output'); return { input, value, line: make('label', { className: 'line' }, make('span', { textContent: t(s.zh) }), input, value) }; }); box.replaceChildren(...lines.map(l => l.line)); }
       list.forEach((s, i) => { const v = Math.round(s.get()), { input, value } = lines[i]; if (document.activeElement !== input || !input.matches(':active')) input.value = v; value.textContent = v + '°'; input.setAttribute('aria-valuetext', value.textContent); });
     }];
@@ -170,14 +210,14 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who 
     get part() { return part; }, work,
     open(now) {
       if (now === on) return; on = input.still = now; document.body.classList.toggle('posing', now); camera.least = now ? 0.8 : 0;
-      if (now) { before = { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom }; choose(who()); } else { grips.show([]); letGo(); id = null; target = null; Object.assign(camera, before); }
+      if (now) { before = { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom }; loadPlaces(); choose(who()); taking.open(true); } else { taking.open(false); grips.show([]); letGo(); id = null; target = null; Object.assign(camera, before); }
       menu.refresh();
     },
     step(dt) {
       const all = people(); for (const [p, [spot, you]] of spots) { const now = all.find(q => q.id === p); if (!studio.held(p)) { spots.delete(p); continue; } if (now ? now.spot !== spot || !!now.you !== you : you) { studio.release(p, !now || !!now.you !== you); spots.delete(p); } }      // who walks off, sits down or gets up is no longer held
-      studio.step(dt); if (worn && (on || !studio.held(who()) || /^move:/.test(worn) && !studio.held(who()).player)) { if (/^move:/.test(worn) && !on && studio.held(who())) studio.release(who()); worn = ''; } if (!on) return;
+      taking.step(dt); studio.step(dt); if (worn && (on || !studio.held(who()) || /^move:/.test(worn) && !studio.held(who()).player)) { if (/^move:/.test(worn) && !on && studio.held(who())) studio.release(who()); worn = ''; } if (!on) return;
       if (!all.some(p => p.id === id) || !h() && !sorry) choose(all.some(p => p.id === id) ? id : who()); if (shown !== h()?.body || playing !== !!h()?.player) { shown = h()?.body; playing = !!h()?.player; handles(); menu.refresh(); }      // no dots on someone who is moving
     },
-    draw() { if (on) { if (grips.picked !== part && grips.picked) { part = grips.picked; menu.refresh(); } grips.update(); } },
+    draw() { if (!on) return; if (!human() && grips.picked !== part && grips.picked) { part = grips.picked; menu.refresh(); } grips.update(); taking.draw(); },
   };
 }

@@ -286,7 +286,7 @@ use.add(() => life.busy || life.holding || menu.isOpen || photo.on ? [] : life.a
 const beside = createBeside({ box: $('beside'), row: $('meet'), lens, near: () => life.holding ?? life.near, head: (id, v) => life.head(id, v), opened: id => life.wait(id) });
 // A tap on nothing shuts the small menu, and lets go of who was picked.
 point.taps.push(it => { if (!String(it?.id).startsWith('who:')) { beside.open(null); life.pick(null); } });
-posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who });
+posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who, room: () => { const [w, h] = free(); return { x: innerWidth - w, y: 0, w, h }; } });
 // Looking on without a body: O, or the button at the top.
 observe = createObserve({ find: $, view, lens, camera, cast, player, life, world, input, quick, focus: () => view.focus({ preventScroll: true }), free: () => !menu.isOpen && !photo.on && $('keys').hidden, leave: () => { beside.open(null); guide.done(); menu.open(false); if (stage.on) stage.open(false); }, changed: () => menu.refresh() });
 const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posing.library });
@@ -306,7 +306,7 @@ function step(dt) {
   posing.step(dt); moving.step(dt, player); things.step(dt); tend(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? observe.focus ?? player); const spot = observe.at ?? player; veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || observe.on || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
   walked += player.speed * dt;
   figure.follow(player, camera.y, walked, seated && rest.share > 0.5 ? rest.seat : null);
-  const seen = camera.dist > (stage.focus ? 0.3 : 0.75), first = !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;
+  const seen = camera.dist > (stage.focus || posing.focus ? 0.3 : 0.75), first = !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;
   const r = roomAt(spot.x, spot.y, spot.z), from = observe.above;
   if (from) { if (place !== 'above' + language.now) { place = 'above' + language.now; $('zh').textContent = t('觀察'); $('en').textContent = $('floor').textContent = ''; } } else if (r.id + language.now !== place) {
     place = r.id + language.now; $('zh').textContent = roomName(r); $('en').textContent = roomName(r) === r.en ? '' : r.en;
