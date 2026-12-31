@@ -121,10 +121,12 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   }
   // Ready ones, worked out on whoever is posed. Seated people get those for a seat.
   const how = () => { const n = h()?.nature; return seated() ? { start: n ? { hip: n.hipWas.clone(), q: Object.fromEntries(Object.entries(n.was).map(([k, q]) => [k, q.clone()])) } : body().copy() } : {}; };
+  // 站: the way they stand of their own accord. It is not one of presets.js, because it is each figure's own.
+  const standing = () => { const n = h()?.nature; return kind() === 'lumo' || seated() || !n ? [] : [{ id: 'stand', zh: '站', pose: { hip: n.hipWas.toArray().map(v => v / body().at.hips.y), q: Object.fromEntries(Object.entries(n.was).map(([k, q]) => [k, q.toArray()])) } }]; };
   const only = p => kind() === 'lumo' ? p.in === 'lumo' : seated() ? p.in === 'sit' : p.in === 'stand' || p.in === 'floor';
   const presets = when => row('pose-ready', act => {
     const grid = make('div', { className: 'stills' }), box = make('fieldset', { className: 'whole' }, say(make('legend'), '現成的姿勢'), grid); let was = null, key = '';
-    return [box, () => { const now = JSON.stringify([id, seated(), language.now]); if (!body() || body().at === was && now === key) return; was = body().at; key = now; const start = how(); grid.replaceChildren(...POSES.filter(only).map(p => { const pose = { ...trial(b => solve(b, p, start)), sit: seated() }; return still(pose, { text: t(p.zh), run: () => act(change(now => layWhole(now, p, pose))) }); })); for (const b of grid.querySelectorAll('.still')) b.removeAttribute('aria-pressed'); }];
+    return [box, () => { const now = JSON.stringify([id, seated(), language.now]); if (!body() || body().at === was && now === key) return; was = body().at; key = now; const start = how(); grid.replaceChildren(...[...standing(), ...POSES.filter(only)].map(p => { const pose = { ...(p.pose ?? trial(b => solve(b, p, start))), sit: seated() }; return still(pose, { text: t(p.zh), run: () => act(change(now => layWhole(now, p, pose))) }); })); for (const b of grid.querySelectorAll('.still')) b.removeAttribute('aria-pressed'); }];
   }, () => when() && !!body());
   // A ready motion becomes one of your own, so it can be changed. Taking it again gives back the one you have, unless that was changed.
   function take(p) {
@@ -133,7 +135,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   }
 
   addPartPages({ menu, now: h, part: () => part, both: () => both, pick: v => { part = v; if (sight.closeBy) sight.near(v === 'hips' ? null : v); menu.refresh(); }, change, human, seated, trial,
-    use() { const u = tools(taking.canvas); if (!u) return null; u.twin ??= b => createMover({ body: b, other: b, places: loadPlaces(), lens, group: u.h.rig.group, palms: flatPalms() }); return u; },
+    use() { const u = tools(taking.canvas); if (!u) return null; if (!u.twin) { const kept = new WeakMap(); u.twin = b => kept.get(b) ?? kept.set(b, createMover({ body: b, other: b, places: loadPlaces(), lens, group: u.h.rig.group, palms: flatPalms() })).get(b); } return u; },
     face: () => someone()?.face?.() ?? null });
   presets(() => yes() && (!human() || part === 'hips'));
   row('motions-ready', act => { const list = make('div', { className: 'row' }), box = make('fieldset', { className: 'whole' }, say(make('legend'), '現成的動作'), list); let was = ''; return [box, () => { const now = JSON.stringify([kind(), seated(), language.now]); if (now === was) return; was = now; list.replaceChildren(...MOTIONS.filter(only).map(p => make('button', { type: 'button', textContent: t(p.zh), onclick: () => act(() => take(p)) }))); }]; }, () => moving() && !!body());
@@ -189,7 +191,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   menu.add({ is: 'pose-end', kind: 'button', zh: '放開，回到平常的樣子', when: () => yes() && !!h(), run() { const now = id; menu.open(false); studio.release(now); } });
 
   addEventListener('keydown', e => { if (!on || e.target.type === 'text' || !(e.ctrlKey || e.metaKey) || e.code !== 'KeyZ') return; e.preventDefault(); change(e.shiftKey ? studio.redo : studio.undo)(); });
-  let shown = null, playing = false;
+  let shown = null, playing = false, fingered = false;
 
   // --- for the pages with drawn figures (figures.js): ready poses on you, without the handles ---
   const me = () => people().find(p => p.id === who()); let mine = null, worn = '';
@@ -223,7 +225,10 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     step(dt) {
       const all = people(); for (const [p, [spot, you]] of spots) { const now = all.find(q => q.id === p); if (!studio.held(p)) { spots.delete(p); continue; } if (now ? now.spot !== spot || !!now.you !== you : you) { studio.release(p, !now || !!now.you !== you); spots.delete(p); } }      // who walks off, sits down or gets up is no longer held
       taking.step(dt); studio.step(dt); if (on) sight.step(dt); if (worn && (on || !studio.held(who()) || /^move:/.test(worn) && !studio.held(who()).player)) { if (/^move:/.test(worn) && !on && studio.held(who())) studio.release(who()); worn = ''; } if (!on) return;
-      if (!all.some(p => p.id === id) || !h() && !sorry) choose(all.some(p => p.id === id) ? id : who()); if (shown !== h()?.body || playing !== !!h()?.player) { shown = h()?.body; playing = !!h()?.player; handles(); menu.refresh(); }      // no dots on someone who is moving
+      if (!all.some(p => p.id === id) || !h() && !sorry) choose(all.some(p => p.id === id) ? id : who());
+      // Fingers come from a file, a moment after they are first asked for: then the hand shapes can be offered.
+      const now = !!h() && !h().player && human() && !!fingersOf(h().motion); if (now !== fingered) { fingered = now; menu.refresh(); }
+      if (shown !== h()?.body || playing !== !!h()?.player) { shown = h()?.body; playing = !!h()?.player; handles(); menu.refresh(); }      // no dots on someone who is moving
     },
     draw() { if (!on) return; if (!human() && grips.picked !== part && grips.picked) { part = grips.picked; menu.refresh(); } grips.update(); taking.draw(); },
   };
