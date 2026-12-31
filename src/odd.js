@@ -12,6 +12,7 @@ import { everything, choice } from './kept.js';
 import { seats } from './layout.js';
 import { roomAt } from './world.js';
 import { t, roomName } from './words.js';
+import { times } from './times.js';
 
 // 可以改：LONG 是圖片長邊幾點，CELL 是一個方格幾點，太小的話圖被壓縮後會讀不出來。NEAR 是幾公尺內的人會一起記下姿勢。
 const LONG = 1560, CELL = 4, NEAR = 9;
@@ -73,7 +74,7 @@ export function take(w) {
   const { player: p, camera: c, rest, lens, cast, menu } = w, kept = everything(PRIVATE), left = Object.keys(kept).filter(k => kept[k].length > MOST), seat = rest.seat; for (const k of left) delete kept[k];
   const close = cast.list().filter(q => q.body?.visible && q.body.parent && Math.hypot(q.body.position.x - lens.position.x, q.body.position.z - lens.position.z) < NEAR + (q.id === cast.who ? 9 : 0)), room = roomAt(p.x, p.y, p.z);
   const say = {
-    v: V, at: new Date().toISOString(), who: cast.who, room: room.id, ...(left.length && { left }), kept, size: [innerWidth, innerHeight, r(devicePixelRatio)],
+    v: V, at: new Date().toISOString(), who: cast.who, room: room.id, ...(left.length && { left }), kept, size: [innerWidth, innerHeight, r(devicePixelRatio)], opened: times(),
     you: { at: three(p), facing: r(p.facing), stance: p.moves.stance, air: !!p.moves.air, ...(seat && { seat: seats.findIndex(s => s === seat || s.pad && s.id === seat.id && s.at[0] === seat.at[0]), sat: seat.at.map(r), share: r(rest.share), from: { ...three(rest.from).reduce((o, v, i) => ({ ...o, ['xyz'[i]]: v }), {}), facing: r(rest.from.facing) } }) },
     camera: Object.fromEntries(['yaw', 'pitch', 'zoom', 'dist', 'eye', 'y'].map(k => [k, r(c[k])])), lens: { at: three(lens.position), turn: four(lens.quaternion), fov: r(lens.fov), aspect: r(lens.aspect), ...(lens.view?.enabled && { view: [lens.view.fullWidth, lens.view.fullHeight, lens.view.offsetX, lens.view.offsetY, lens.view.width, lens.view.height].map(Math.round) }) },
     menu: menu.isOpen ? menu.at : null, people: close.map(q => q.id), fingers: close.filter(q => fingerJoints(w, q).length).map(q => q.id),

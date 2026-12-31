@@ -11,7 +11,9 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 export function turner({ at = [0, 0, 0], rx = 0, ry = 0, rz = 0 }) {
   const [a, b, c, d, e, f] = [rx, rz, ry].flatMap(t => [Math.cos(t), Math.sin(t)]);
   const n = ([x, y, z]) => { [y, z] = [y * a - z * b, y * b + z * a]; [x, y] = [x * c - y * d, x * d + y * c]; return [x * e + z * f, y, -x * f + z * e]; };
-  return { n, p: v => n(v).map((q, i) => q + at[i]) };
+  // The same for a long list of numbers, three for each, from the given one on. The kitchen turns some hundred thousand while the house opens.
+  const all = (list, from, moved) => { const [X, Y, Z] = moved ? at : [0, 0, 0]; for (let i = from; i < list.length; i += 3) { const x = list[i], v = list[i + 1], w = list[i + 2], y = v * a - w * b, z = v * b + w * a, u = x * c - y * d; list[i] = u * e + z * f + X; list[i + 1] = x * d + y * c + Y; list[i + 2] = -u * f + z * e + Z; } };
+  return { n, p: v => n(v).map((q, i) => q + at[i]), all };
 }
 
 // coarse: fewer corners, for what is only seen now and then and in half light, such as the inside of a cupboard.
@@ -26,9 +28,7 @@ export function createKit(s, coarse = false) {
   k.with = (move, fn) => {
     const was = new Map(Object.entries(s.groups).map(([n, g]) => [n, g.pos.length])), boxes = s.occluders.length, moves = s.moves.length, opens = s.opens.length, m = turner(move);
     fn();
-    for (const [name, g] of Object.entries(s.groups)) for (let i = was.get(name) ?? 0; i < g.pos.length; i += 3) for (const [list, f] of [[g.pos, m.p], [g.mid, m.p], [g.nor, m.n]]) {
-      const v = f([list[i], list[i + 1], list[i + 2]]); for (let j = 0; j < 3; j++) list[i + j] = v[j];
-    }
+    for (const name in s.groups) { const g = s.groups[name], from = was.get(name) ?? 0; m.all(g.pos, from, true); m.all(g.mid, from, true); m.all(g.nor, from, false); }
     const turned = o => { const a = m.p(o.lo), b = m.p(o.hi); o.lo = a.map((v, i) => Math.min(v, b[i])); o.hi = a.map((v, i) => Math.max(v, b[i])); };
     s.occluders.slice(boxes).forEach(turned); for (const o of s.moves.slice(moves)) o.hinge = m.p(o.hinge);
     for (const o of s.opens.slice(opens)) { turned(o); turned(o.wide); for (const n of ['hand', 'held']) o[n] = m.p(o[n]); for (const n of ['turn', 'shift', 'way']) o[n] = m.n(o[n]); o.line = o.line.map(m.p); }
@@ -45,16 +45,16 @@ export function createKit(s, coarse = false) {
     const g = s.group(mat), lo = [x0, y0, z0], hi = [x1, y1, z1], size = sub(hi, lo), tint = rgb(col), sharp = coarse && b < 0.006, r = sharp ? 0 : Math.min(b, ...size.map(v => v / 2.01)), mid = lo.map((v, i) => (v + hi[i]) / 2);
     const ease = sharp ? [] : Array.from({ length: coarse ? 1 : seg }, (_, j) => r - r * Math.tan(Math.PI / 4 * (1 - j / seg)));
     const cuts = i => { const n = Math.max(1, Math.ceil((size[i] - 2 * r) / cell)); return [...ease.map(v => lo[i] + v), ...Array.from({ length: n + 1 }, (_, j) => lo[i] + r + (size[i] - 2 * r) * j / n), ...ease.map(v => hi[i] - v).reverse()]; };
-    const long = size.indexOf(Math.max(...size)), shift = grain ? [s.rnd() * 7, s.rnd() * 7] : [0, 0];
+    const long = size.indexOf(Math.max(...size)), shift = grain ? [s.rnd() * 7, s.rnd() * 7] : [0, 0], q = [0, 0, 0], c = [0, 0, 0], n = [0, 0, 0], p = [0, 0, 0];
     for (let a = 0; a < 3; a++) for (const e of [-1, 1]) {
       if (skip.includes('xyz'[a]) && e < 0 || skip.includes('XYZ'[a]) && e > 0) continue;
-      const i1 = (a + 1) % 3, i2 = (a + 2) % 3, U = cuts(i1), V = cuts(i2), base = g.pos.length / 3;
+      const i1 = (a + 1) % 3, i2 = (a + 2) % 3, U = cuts(i1), V = cuts(i2), base = g.pos.length / 3, across = [0, 1, 2].find(i => i !== long && i !== a);
       for (const v of V) for (const u of U) {
-        const q = []; q[a] = e < 0 ? lo[a] : hi[a]; q[i1] = u; q[i2] = v;
-        const c = q.map((w, i) => Math.min(hi[i] - r, Math.max(lo[i] + r, w))), n = r ? unit(sub(q, c)) : [0, 1, 2].map(i => i === a ? e : 0), p = c.map((w, i) => w + n[i] * r);
-        const across = grain ? [0, 1, 2].filter(i => i !== long && i !== a)[0] : 0;
-        g.uv.push(...(!grain ? (a === 1 ? [p[0], p[2]] : a === 0 ? [p[2], p[1]] : [p[0], p[1]]) : a === long ? [p[i1] * 0.15 + shift[0], p[i2] + shift[1]] : [p[long] + shift[0], p[across] + shift[1] + a * 0.37]));
-        g.pos.push(...p); g.nor.push(...n); g.col.push(...tint); g.mid.push(...p.map((w, i) => w + (mid[i] - w) * (i === a ? 0 : 0.5)));
+        q[a] = e < 0 ? lo[a] : hi[a]; q[i1] = u; q[i2] = v;
+        for (let i = 0; i < 3; i++) { c[i] = Math.min(hi[i] - r, Math.max(lo[i] + r, q[i])); n[i] = r ? q[i] - c[i] : i === a ? e : 0; }
+        if (r) { const l = Math.hypot(n[0], n[1], n[2]) || 1; n[0] /= l; n[1] /= l; n[2] /= l; } for (let i = 0; i < 3; i++) p[i] = c[i] + n[i] * r;
+        if (!grain) g.uv.push(a === 0 ? p[2] : p[0], a === 1 ? p[2] : p[1]); else if (a === long) g.uv.push(p[i1] * 0.15 + shift[0], p[i2] + shift[1]); else g.uv.push(p[long] + shift[0], p[across] + shift[1] + a * 0.37);
+        g.pos.push(p[0], p[1], p[2]); g.nor.push(n[0], n[1], n[2]); g.col.push(tint[0], tint[1], tint[2]); for (let i = 0; i < 3; i++) g.mid.push(p[i] + (mid[i] - p[i]) * (i === a ? 0 : 0.5));
       }
       const w = U.length; for (let j = 0; j + 1 < V.length; j++) for (let i = 0; i + 1 < w; i++) { const m = base + j * w + i, n = m + w; e > 0 ? g.idx.push(m, m + 1, n + 1, m, n + 1, n) : g.idx.push(m, n + 1, m + 1, m, n, n + 1); }
     }
