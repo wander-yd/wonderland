@@ -9,6 +9,7 @@ import { upstairs } from '../src/room/shapes-of.js';
 import * as games from '../src/game/games.js';
 import { foxes, lastTrain, FILM } from '../src/game/films.js';
 import { createTv, TURN } from '../src/game/tv.js';
+import { createDiscs, discOf, MOST } from '../src/game/discs.js';
 import * as lounge from '../src/game/lounge.js';
 
 const spot = SPOTS.find(s => s.id === 'pool'), world = buildWorld(), mind = createMind(world, { random: () => 0.5 }); let put = null;
@@ -43,8 +44,12 @@ console.log(`game room: ${styles.length} looks, Lumo and the way through are fin
   for (const shape of [0.46, 0.49, 0.7, 1, 2.2]) for (const a of seats) for (const b of [null, ...seats.filter(s => s !== a && Math.hypot(s.at[0] - a.at[0], s.at[1] - a.at[1]) < 1.2 && !s.floor && !a.floor && !s.flat && !a.flat)]) for (const tall of [1.58, 1.75]) { const who = [man(a, tall), ...b ? [man(b, 1.6)] : []], v = stand(who, shape, free), on = `${a.at} with ${b?.at} in ${shape}`; assert(v, on); assert(free(v.from), on);
     const f = v.to.map((q, i) => q - v.from[i]), len = Math.hypot(...f), n = f.map(q => q / len), flat = Math.hypot(n[0], n[2]), side = [-n[2] / flat, 0, n[0] / flat]; for (const p of who) { const q = p.head.map((c, i) => c - v.from[i]), z = q[0] * n[0] + q[1] * n[1] + q[2] * n[2]; assert(Math.abs(q[0] * side[0] + q[2] * side[2]) / z / Math.tan(v.fov * Math.PI / 360) / shape < 1, on + ': somebody is cut off'); } } }
 // Links to YouTube, as people copy them.
-{ const { readLink, lastOf } = await import('../src/game/tube.js'), id = 'M7lc1UVf-VE'; for (const s of [id, `https://youtu.be/${id}?si=x`, `youtube.com/watch?v=${id}&t=5`, `https://m.youtube.com/shorts/${id}`, `https://www.youtube.com/live/${id}`, `看這個 https://music.youtube.com/watch?v=${id}`]) assert.equal(readLink(s)?.id, id, s);
-  assert.deepEqual(lastOf({ id, list: null, from: 83.9, title: 'x' }), { id, list: null, from: 83, title: 'x' }); for (const bad of [null, {}, 'x', { id: '<b>' }, { list: 'a b' }]) assert.equal(lastOf(bad), null); assert.equal(lastOf({ id, from: 'x' }).from, 0);
+{ const { readLink } = await import('../src/game/tube.js'), id = 'M7lc1UVf-VE'; for (const s of [id, `https://youtu.be/${id}?si=x`, `youtube.com/watch?v=${id}&t=5`, `https://m.youtube.com/shorts/${id}`, `https://www.youtube.com/live/${id}`, `看這個 https://music.youtube.com/watch?v=${id}`]) assert.equal(readLink(s)?.id, id, s);
+  { const box = new Map(), store = { getItem: k => box.get(k) ?? null, setItem: (k, v) => box.set(k, v), removeItem: k => box.delete(k) }, a = createDiscs(store), id = n => 'abcdefghi' + String(n).padStart(2, '0');
+    for (const bad of [null, {}, 'x', { id: '<b>' }, { list: 'a b' }]) assert.equal(discOf(bad), null); assert.equal(discOf({ id: id(1), from: 'x' }).from, 0);
+    a.put({ id: id(1), list: null, from: 0 }); a.now.from = 83; a.line({ id: id(2), list: null, from: 0 }); a.keep(); assert(!a.going && a.next.id === id(2)); let b = createDiscs(store); assert.deepEqual([b.now.id, b.now.from, b.next.id, b.all.length], [id(1), 83, id(2), 2]);
+    b.put({ id: id(1), list: null, from: 0 }); assert.deepEqual([b.now.from, b.all.length], [83, 2], 'the same video is one disc and goes on where it was'); b.put(b.next); assert.equal(b.next, null, 'after the last one nothing comes'); b.out(); assert.equal(createDiscs(store).now, null);
+    b.put(b.all[0]); for (let n = 3; n < 60; n++) b.line({ id: id(n), list: null, from: 0 }); assert(b.all.length === MOST && b.all.includes(b.now), 'the shelf is full'); b.drop(b.now); assert(b.now === null && b.all.length === MOST - 1); }
   assert.equal(readLink(`https://youtu.be/${id}?t=1h2m3s`).from, 3723); assert.equal(readLink('https://www.youtube.com/playlist?list=PL1234567890ab').list, 'PL1234567890ab'); for (const s of ['', 'hello', 'https://example.com/watch?v=' + id, 'https://youtube.com.evil.example/watch?v=' + id, 'https://youtube.com/watch?v=short']) assert.equal(readLink(s), null, s); }
 // Both apps let the page reach the same few places, and nothing that only looks like them.
 { const { readFileSync } = await import('node:fs'), of = (f, re) => readFileSync(new URL('../apps/' + f, import.meta.url), 'utf8').match(re)[1].replaceAll('\\\\', '\\'), a = of('windows/Program.cs', /Tube = new Regex\(@"(.*?)"\)/), b = of('android/java/app/wonderland/home/HouseActivity.java', /TUBE = Pattern\.compile\("(.*?)"\)/); assert.equal(a, b); const re = new RegExp(a);

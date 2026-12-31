@@ -15,6 +15,10 @@ export function addTv({ menu, tv, modes, here, watch }) {
   menu.add({ is: 'tv', kind: 'list', zh: '電視', when: here, options: modes, get: () => tv.mode, set: m => { says = ''; if (m === 'tube') return void watch.open(); if (!tv.set(m)) input.click(); } });
   menu.add({ is: 'tv-tube', kind: 'button', zh: '看 YouTube', when: () => here() && tv.mode === 'tube', run: () => watch.open() });
   menu.add({ is: 'tv-look', kind: 'button', zh: '看電視', when: () => here() && tv.mode !== 'tube' && tv.mode !== 'off', run: () => watch.look() });
+  const { discs } = watch, any = () => here() && discs.all.length > 0;
+  menu.add({ is: 'discs', kind: 'list', zh: '放一片', when: any, quiet: true, options: () => discs.all.map((d, i) => [String(i), d.title || `youtu.be/${d.id ?? d.list}`, true]), get: () => String(discs.all.indexOf(discs.now)), set: i => watch.play(discs.all[i]) });
+  menu.add({ is: 'discs-next', kind: 'switch', zh: '播完放下一片', when: any, get: () => discs.going, set: on => { discs.going = on; } });
+  menu.add({ is: 'discs-drop', kind: 'button', zh: '拿走這一片', when: () => any() && !!discs.now && !watch.on && !watch.floats, run: () => { watch.forget(); menu.refresh(); } });
   menu.add({ is: 'tv-play', kind: 'switch', zh: '播放', when: film, get: () => !tv.paused, set: on => tv.pause(!on) });
   menu.add({ is: 'tv-loud', kind: 'slider', zh: '影片音量', when: film, get: () => Math.round(tv.loud * 100), set: v => tv.louder(v / 100) });
   menu.add({ is: 'tv-over', kind: 'switch', zh: '頭頂銀幕', when: here, get: () => tv.over, set: on => tv.above(on) });

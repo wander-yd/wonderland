@@ -7,6 +7,7 @@ import { tv, show } from './tv.js';
 export { floor } from './kit.js';
 export const id = 'lounge', zh = '影音休息室';
 export const TV = { at: [4.965, 1.42, 1.5], w: 2.24, h: 1.26, out: [-1, 0, 0] }, FLUSH = TV.at[0];              // the middle of the screen, which faces west
+export const DISCS = [4.09, 1.108, 0.31];      // the pile on the case (src/things/discs.js)
 // A second screen hangs over the floor sofa and leans towards the face of whoever lies on their back there. It shows the same.
 // out: where its picture faces. up: which way is up on it. most: how far from it the lens may go, which is almost down to the cushions. It is away while you watch YouTube on the other one, as it would hang in between.
 const lean = Math.hypot(0.95, 1.82), out = [-0.95 / lean, -1.82 / lean, 0], shown = () => tv.over && tv.tube.at !== 'TV';
@@ -96,6 +97,6 @@ add(new T.BoxGeometry(0.042, 0.016, 0.15), ink, 4.77, 0.468, 2.32).rotation.y = 
   const foxes = poster(['#1b1f55', '#7a5aa6', '#f0a27a'], 'TWO FOXES', g => { g.fillStyle = '#eef2ff'; g.beginPath(); g.ellipse(150, 380, 230, 90, 0, 0, 7); g.fill(); for (const [x, c] of [[100, '#ef7f45'], [198, '#8fa3d8']]) { g.fillStyle = c; tri(g, x, 312, 38, 90); disc(g, x, 218, 30); tri(g, x - 19, 208, 12, 34); tri(g, x + 19, 208, 12, 34); g.fillStyle = '#fff3e4'; disc(g, x, 230, 13); } g.fillStyle = '#ffd98a'; disc(g, 150, 110, 16); });
   for (const [m, x] of [[train, 0.48], [foxes, 0.98]]) { add(new T.BoxGeometry(0.43, 0.6, 0.02), ink, x, 1.72, 0.138); add(new T.PlaneGeometry(0.4, 0.57), m, x, 1.72, 0.1495); }
   // on the case: a small old television and a pile of discs
-  add(new T.BoxGeometry(0.24, 0.2, 0.18), mat(0xc9973f), 3.85, 1.2, 0.32); add(new T.PlaneGeometry(0.15, 0.13), mat(0x26353a), 3.83, 1.205, 0.411); for (const y of [1.17, 1.22]) { const q = cyl(3.94, y, 0.412, 0.012, 0.012, 0.012, ink); q.rotation.x = E; } for (const e of [-1, 1]) { const q = cyl(3.85 + e * 0.035, 1.29, 0.3, 0.003, 0.003, 0.16, brass); q.rotation.z = -e * 0.45; } for (let i = 0; i < 4; i++) add(new T.BoxGeometry(0.15, 0.016, 0.19), mat([0xb2603c, 0xe6dccb, 0x3f6f73, 0x38445f][i]), 4.09, 1.108 + i * 0.017, 0.31).rotation.y = i * 0.13;
+  add(new T.BoxGeometry(0.24, 0.2, 0.18), mat(0xc9973f), 3.85, 1.2, 0.32); add(new T.PlaneGeometry(0.15, 0.13), mat(0x26353a), 3.83, 1.205, 0.411); for (const y of [1.17, 1.22]) { const q = cyl(3.94, y, 0.412, 0.012, 0.012, 0.012, ink); q.rotation.x = E; } for (const e of [-1, 1]) { const q = cyl(3.85 + e * 0.035, 1.29, 0.3, 0.003, 0.003, 0.16, brass); q.rotation.z = -e * 0.45; } for (let i = 0; i < 4; i++) add(new T.BoxGeometry(0.15, 0.016, 0.19), mat([0xb2603c, 0xe6dccb, 0x3f6f73, 0x38445f][i]), DISCS[0], DISCS[1] + i * 0.017, DISCS[2]).rotation.y = i * 0.13;
   L.done(); return t => { hang(); for (const g of hung) g.visible = shown(); picture.tick(t); };
 }

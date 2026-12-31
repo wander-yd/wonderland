@@ -6,9 +6,10 @@
 //   watch.sofa          the little window with whoever sits with you (company.js), [x, y, w, h] in points while the lens is in there, or null; watch.paint(renderer, draw) draws only that
 //   watch.look('TV' or 'OVER')      as close to any other programme; watch.shows: whether it is that
 //   watch.shrink()      the player goes on, small, while you walk about; watch.floats: whether it does. It waits while something of ours would lie on it (busy)
+//   watch.line(text), watch.play(disc)   puts a link behind the others; plays one from the shelf (discs.js)
 //   watch.put(text)                 plays a link, or says what is wrong with it
 import { t, say } from '../words.js';
-import { readData, write } from '../kept.js';
+import { createDiscs } from './discs.js';
 import { clamp, glide } from '../maths.js';
 import { layout, small as float, stand } from './company.js';
 
@@ -27,10 +28,6 @@ export function readLink(text) {
   if (host === 'youtu.be') id = parts[0]; else if (host === 'youtube.com' || host === 'youtube-nocookie.com') id = ['shorts', 'live', 'embed', 'v'].includes(parts[0]) ? parts[1] : q.get('v'); else return null;
   if (!/^[\w-]{11}$/.test(id ?? '')) id = null; const list = /^[\w-]{2,}$/.test(q.get('list') ?? '') ? q.get('list') : null; if (!id && !list) return null;
   const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(q.get('t') ?? q.get('start') ?? ''), from = m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; return { id, list, from };
-}
-// The last video and the place in it, as kept in this browser: { id, list, from, title }, or null if there is none or it makes no sense.
-export function lastOf(k) {
-  const id = /^[\w-]{11}$/.test(k?.id ?? '') ? k.id : null, list = /^[\w-]{2,}$/.test(k?.list ?? '') ? k.list : null; return id || list ? { id, list, from: Math.max(0, Math.floor(+k.from || 0)), title: String(k.title ?? '').slice(0, 200) } : null;
 }
 export function addressOf({ id, list, from }, { origin, lang }) {
   const q = new URLSearchParams({ enablejsapi: 1, playsinline: 1, autoplay: 1, rel: 0, hl: lang }); if (/^https?:/.test(origin)) q.set('origin', origin); if (from) q.set('start', from); if (list) { q.set('list', list); q.set('listType', 'playlist'); }
@@ -54,12 +51,12 @@ export function card(g, w, h, { title, chosen }) {
 }
 
 // screens(): { TV, OVER }, each { at, w, h, out, up, most }: the middle, the size, where the picture faces and which way is up on it (west and upright if not said), and how far away the lens may go. Or nothing. lying(): whether you lie under OVER. ready(): shuts whatever else is open. near(): whether you are in the room.
-export function createWatch({ lens, camera, tv, view, screens, lying = () => false, ready, near, wants, sofa = () => null, busy = () => false, free, settle = () => {}, room = () => {}, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
+export function createWatch({ discs = createDiscs(), lens, camera, tv, view, screens, lying = () => false, ready, near, wants, sofa = () => null, busy = () => false, free, settle = () => {}, room = () => {}, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
   let on = false, k = 0, now = null, frame = null, heard = false, waited = 0, says = '', rect = '', knock = 0, was = null, small = false, before = 'film', row = true, fresh = false, tuck = 0, at = 'TV', company = false, c = 0, plan = null, eye = null, shift = null, ended = false, over = 0, nowhere = '', mini = false, waits = false, went = false, show = false; const screen = () => screens()?.[at], WEST = [-1, 0, 0], UP = [0, 1, 0]; const hidden = [];
   const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
   const input = say(say(make('input', { type: 'text', inputMode: 'url', autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' }), '貼上連結', 'placeholder'), '貼上 YouTube 連結', 'aria-label');
-  const tell = make('p'), away = say(make('a', { target: '_blank', rel: 'noopener', hidden: true }), '到 YouTube 看'), line = make('div', { hidden: true }, tell, away), play = say(make('button', { type: 'submit' }), '播放'); line.setAttribute('role', 'status');
-  const bar = make('form', { id: 'watch', hidden: true }, line, input, play, say(make('button', { type: 'button', onclick: () => watch.leave() }), '離開')); view.after(bar);
+  const tell = make('p'), away = say(make('a', { target: '_blank', rel: 'noopener', hidden: true }), '到 YouTube 看'), line = make('div', { hidden: true }, tell, away), play = say(make('button', { type: 'submit' }), '播放'), later = say(make('button', { type: 'button', onclick: () => watch.line(input.value) }), '排隊'); line.setAttribute('role', 'status');
+  const bar = make('form', { id: 'watch', hidden: true }, line, input, play, later, say(make('button', { type: 'button', onclick: () => watch.leave() }), '離開')); view.after(bar);
   // While a video plays the row is away; these two stay, beside the player and never on it. A press anywhere beside the player also brings the row or sends it away.
   const button = (text, d, onclick) => { const b = say(make('button', { type: 'button', onclick }), text, 'aria-label'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return b; };
   const corner = make('div', { id: 'corner', hidden: true }, button('離開', 'M6 6l12 12M18 6L6 18', () => watch.leave()), button('換影片', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', () => { row = true; }), button('大家', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 2-6 6-6s6 2 6 6M16 11a2.5 2.5 0 1 0-1-4.800M17.500 13.500c2.300.4 3.500 2.300 3.500 5.500', () => { company = !company; if (company) settle(); mark(); }), button('邊走邊看', 'M3 5h18v14H3zM12 12h7v5h-7z', () => watch.shrink()), button('回到電視', 'M4 5h16v11H4zM8 20h8', () => watch.open(at)), button('換節目', 'M5 5l9 7-9 7zM18 5v14', () => { do tv.next(); while (tv.mode === 'tube' || tv.mode === 'off'); changed(); })); const mark = () => corner.children[2].setAttribute('aria-pressed', company); mark(); bar.after(corner);
@@ -67,10 +64,10 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   const kept = make('div', { id: 'edges' }); corner.after(kept); const edges = () => { const q = getComputedStyle(kept); return [q.paddingLeft, q.paddingTop, q.paddingRight, q.paddingBottom].map(v => parseFloat(v) || 0); };
   const open = () => row || !!says && says !== SMALL && says !== OPENING;
   addEventListener('click', e => { if (on && !show && now && frame && !says && !e.target.closest?.('#watch,#corner,#tube')) row = !row; });
-  const speak = (text, link = null) => { says = text; tell.textContent = t(text); line.hidden = !text; input.hidden = !!text; say(play, text && text !== OPENING ? '換一個' : '播放'); away.hidden = !link; if (link) away.href = link; };
+  const speak = (text, link = null) => { says = text; tell.textContent = t(text); line.hidden = !text; input.hidden = !!text; later.hidden = !!text || !now; say(play, text && text !== OPENING ? '換一個' : '播放'); away.hidden = !link; if (link) away.href = link; };
   const order = (func, ...args) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), SITE);
   // It is over: the player goes, and with it what YouTube would like you to watch next. A list goes on by itself, so that is over only when nothing follows.
-  const finish = () => { drop(); over = 0; row = true; ended = on; if (!on) { stop(); if (tv.mode === 'tube') tv.set(before); } now = playing = null; spot = 0; write('video', null); Object.assign(tv.tube, { chosen: false, title: '' }); tv.tube.stamp++; };
+  const finish = () => { const next = discs.going && discs.next; if (now) { now.from = 0; discs.keep(); } if (next) return insert(discs.put({ ...next, from: 0 })); drop(); over = 0; row = true; ended = on; if (!on) { stop(); if (tv.mode === 'tube') tv.set(before); } now = playing = null; spot = 0; discs.out(); Object.assign(tv.tube, { chosen: false, title: '' }); tv.tube.stamp++; };
   // Small no more: gone from the page, and the house has its corner back.
   const stop = () => { mini = waits = false; rect = ''; corner.hidden = true; document.body.classList.remove('floating'); if (frame) frame.style.visibility = 'hidden'; };
   const drop = () => { frame?.remove(); frame = null; heard = false; tv.tube.playing = false; };
@@ -82,15 +79,17 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   addEventListener('message', e => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== SITE) return; let m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; } if (!m?.event) return;
     if (!heard) { heard = true; if (says) speak(''); aloud(); if (!on && !mini) order('pauseVideo'); }
-    const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; over = 0; write('video', null); if (mini && !on) stop(); row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
+    const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; over = 0; discs.drop(now); if (mini && !on) stop(); row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
     if (typeof info?.currentTime === 'number') { spot = info.currentTime; if (performance.now() - saved > KEEP * 1000) remember(); } if (/^[\w-]{11}$/.test(info?.videoData?.video_id ?? '')) playing = info.videoData.video_id;
     const title = info?.videoData?.title; if (title && title !== tv.tube.title) { tv.tube.title = title; tv.tube.stamp++; }
-    const state = m.event === 'onStateChange' ? info : info?.playerState; if (typeof state === 'number') { tv.tube.playing = state === 1; if (state === 0 && (on && company || mini)) { if (now.list) over ||= AFTER; else return finish(); } else over = 0; if (state === 1) { if (says) speak(''); if (fresh) { fresh = false; row = false; aloud(); } if (!on && !mini || waits) order('pauseVideo'); } }
+    const state = m.event === 'onStateChange' ? info : info?.playerState; if (typeof state === 'number') { tv.tube.playing = state === 1; if (state === 0) spot = 0; if (state === 0 && (on && (company || discs.going && discs.next) || mini)) { if (now.list) over ||= AFTER; else return finish(); } else over = 0; if (state === 1) { if (says) speak(''); if (fresh) { fresh = false; row = false; aloud(); } if (!on && !mini || waits) order('pauseVideo'); } }
   });
-  // Remembered in this browser only, for the next visit: which video, and where in it. Nothing plays before you go to the television.
-  let spot = 0, playing = null, saved = 0; const remember = () => { if (now) write('video', { id: playing ?? now.id, list: now.list, from: Math.floor(spot), title: tv.tube.title }); saved = performance.now(); };
+  // Remembered in this browser only (discs.js): which video, and where in it. Nothing plays before you go to the television.
+  let spot = 0, playing = null, saved = 0; const remember = () => { if (now) { if (now.list && playing) now.id = playing; Object.assign(now, { from: Math.floor(spot), title: tv.tube.title }); discs.keep(); } saved = performance.now(); };
   addEventListener('pagehide', () => { if (now && heard) remember(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && now && heard) remember(); });
-  { const last = lastOf(readData('video')); if (last) { now = last; spot = last.from; Object.assign(tv.tube, { chosen: true, title: last.title }); } }
+  // Into the player: it starts if you are there or it floats, otherwise when you come.
+  const insert = disc => { now = disc; playing = null; spot = disc.from; row = fresh = true; ended = false; over = 0; Object.assign(tv.tube, { chosen: true, title: disc.title }); tv.tube.stamp++; if (watch.arrived || mini) start(); else { drop(); stop(); } };
+  if (discs.now) { now = discs.now; spot = now.from; Object.assign(tv.tube, { chosen: true, title: now.title }); }
   const there = () => now.id ? `${SITE}/watch?v=${now.id}` : `${SITE}/playlist?list=${now.list}`;
   const volume = () => order('setVolume', Math.round(tv.loud * 100));
   // Whoever puts a video on wants to hear it, also with the house silent. Said when the player answers and again when it plays, since before it is ready it forgets. After that its own button decides.
@@ -126,11 +125,12 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
     if (shift) { shift = null; lens.clearViewOffset(); } lens.position.set(...eye.from); lens.lookAt(...eye.at); lens.fov = eye.to.fov; lens.aspect = w / h; lens.updateProjectionMatrix();
   }
   const watch = {
+    discs,
     get on() { return on; }, get playing() { return tv.tube.playing; }, get says() { return says; }, get frame() { return frame; }, get floats() { return mini; }, get shows() { return on && show; }, get film() { return !!frame && !show && (on || mini); }, get ended() { return ended; }, get company() { return company; }, get sofa() { return on && k === 1 && c === 1 && eye ? plan.sofa : null; }, get arrived() { return on && k === 1; },
     look: where => tv.mode === 'tube' ? watch.open(where) : tv.mode === 'off' && !tv.next() ? false : watch.open(where, true),
     open(where, any = false) {
       const to = (where ?? (lying() ? 'OVER' : 'TV')) === 'OVER' && tv.over && screens()?.OVER ? 'OVER' : 'TV'; if (on || !screens()?.[to]) return false; if (to !== at) { k = 0; if (mini) stop(); } at = to;
-      ready(); show = any; corner.classList.toggle('any', show); if (tv.mode !== 'tube') before = tv.mode; if (!show) tv.set('tube'); on = true; was = null; ended = false; if (company && !show) settle(); row = !now && !show; tuck = row ? 0 : 1; if (!near() || quick) k = 1; camera.plain(); document.body.classList.add('watching'); if (now && !frame) speak(''); view.focus({ preventScroll: true }); changed(); return true; },
+      ready(); show = any; corner.classList.toggle('any', show); if (tv.mode !== 'tube') before = tv.mode; if (!show) tv.set('tube'); on = true; was = null; ended = false; if (company && !show) settle(); row = !now && !show; tuck = row ? 0 : 1; if (!near() || quick) k = 1; camera.plain(); document.body.classList.add('watching'); if (now && !frame) speak(''); say(input, '貼上連結', 'placeholder'); view.focus({ preventScroll: true }); changed(); return true; },
     // The player goes on in a corner while you walk about.
     shrink() { if (!on || !watch.arrived || !frame || !heard || says || !float([innerWidth, innerHeight], edges())) return false; mini = true; waits = false; on = false; bar.hidden = true; rect = ''; document.body.classList.remove('watching'); document.body.classList.add('floating'); view.focus({ preventScroll: true }); changed(); return true; },
     leave() {
@@ -138,12 +138,17 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
       if (now && heard) remember(); if (heard) { order('pauseVideo'); frame.style.visibility = 'hidden'; } else drop();      // one that doesn't listen can't be paused: it goes
       tv.tube.playing = false; if (says && says !== OPENING) speak(''); if (!now && tv.mode === 'tube') tv.set(before); view.focus({ preventScroll: true }); changed();
     },
-    put(text) { const link = readLink(text); if (!link) { speak(String(text).trim() ? '這不是 YouTube 的影片連結。' : '先在 YouTube 複製影片連結，再貼到這裡。'); return false; } now = link; playing = null; spot = link.from; row = fresh = true; ended = false; over = 0; tv.tube.title = ''; tv.tube.chosen = true; tv.tube.stamp++; remember(); input.value = ''; input.blur(); if (watch.arrived) start(); else { drop(); stop(); } return true; },
+    put(text) { const link = readLink(text); if (!link) { speak(String(text).trim() ? '這不是 YouTube 的影片連結。' : '先在 YouTube 複製影片連結，再貼到這裡。'); return false; } input.value = ''; input.blur(); insert(discs.put(link)); return true; },
+    // The one in the player off the shelf.
+    forget() { discs.drop(now); drop(); if (tv.mode === 'tube') tv.set(before); now = playing = null; spot = 0; Object.assign(tv.tube, { chosen: false, title: '' }); tv.tube.stamp++; },
+    // One from the shelf; and one more behind the others, which also says that they are to follow each other.
+    play(disc) { insert(discs.put(disc)); if (!mini && !on) watch.open(); },
+    line(text) { const link = readLink(text); if (!link) return watch.put(text); discs.line(link); discs.going = true; input.value = ''; say(input, '排好了，再貼一個', 'placeholder'); return true; },
     step(dt) {
       if (lens.aspect !== innerWidth / innerHeight) { lens.aspect = innerWidth / innerHeight; lens.updateProjectionMatrix(); }      // the little window had its own
       if (over && (over -= dt) <= 0) finish();
       const s = screen(); if (on && (!s || at === 'OVER' && !tv.over || (show ? tv.mode === 'off' || tv.mode === 'tube' : tv.mode !== 'tube') || wants())) watch.leave(); if (!on && tv.mode !== 'tube' && frame) { drop(); stop(); } if (mini && !watch.arrived) hover();
-      k = clamp(k + (on ? dt : -dt) / GLIDE, 0, 1); tv.tube.at = k ? at : null; if (!k || !s) { unshift(); c = 0; eye = null; return; } if (on) { bar.hidden = !open() && says !== SMALL; tuck = clamp(tuck + (open() ? -dt : dt) / TUCK, 0, 1); if (!mini) corner.hidden = open() || tuck < 1 || !watch.arrived; }
+      k = clamp(k + (on ? dt : -dt) / GLIDE, 0, 1); tv.tube.at = k ? at : null; if (!k || !s) { unshift(); c = 0; eye = null; return; } if (on) { later.hidden = !!says || !now; bar.hidden = !open() && says !== SMALL; tuck = clamp(tuck + (open() ? -dt : dt) / TUCK, 0, 1); if (!mini) corner.hidden = open() || tuck < 1 || !watch.arrived; }
       const e = glide(k), m = glide(tuck), size = [innerWidth, innerHeight], half = Math.tan(lens.fov * Math.PI / 360), [a, b] = [false, true].map(v => seatFor(s, size, lens.fov, v));
       // With company the player moves over, and the rest of the picture is a view of the sofa. Before there is a video there is nothing to move.
       const people = company && (frame && !small || ended) && on ? sofa() : null; plan = (people && layout(size, { row: BAR * (1 - m), edges: edges(), ended })) ?? (c ? plan : null); if (plan && !people && !on && ended) plan = null;
