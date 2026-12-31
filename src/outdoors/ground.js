@@ -15,8 +15,8 @@ import { DUSK_SKY } from '../sky/times.js';
 import { noise } from '../paint.js';
 import { mix, clamp, smoothstep } from '../maths.js';
 import { TOP } from './map.js';
-import { NEW, SHADE, SHADE_AT, shadeParts, HAZE_AT, hazeParts } from './shade.js';
-import { outside, WIND } from './outside.js';
+import { NEW } from './shade.js';
+import { shaded } from './outside.js';
 
 // 可以改：CELL 是地面一格多寬（公尺），FINE 是水邊每格再分幾份，PIECE 是幾格畫成一塊。越細越圓滑，也越吃力。
 const CELL = 0.55, FINE = 3, PIECE = 24, NEAR = 1.7;                     // NEAR: metres from the water that get the finer squares
@@ -125,17 +125,6 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
     net: { X0, Z0, NX, NZ, CELL, firm, soft, wet, path, crown, shade },               // for plants that read it in a shader
     get triangles() { return pieces.reduce((a, p) => a + p.geometry.index.count / 3, 0); },
   };
-}
-
-// Trial: the sun on the ground less the shade of trees and people, and haze that is warm towards the sun. The corners work out where to look, a pixel reads two pictures.
-function shaded(m) {
-  if (!NEW) return m; const before = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
-  m.onBeforeCompile = s => {
-    before(s); Object.assign(s.uniforms, shadeParts, hazeParts, { time: outside.time, wind: outside.wind });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec4 vTrees, vPeople; varying vec3 vHaze; ${WIND} ${SHADE} ${SHADE_AT}\n${HAZE_AT}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; vTrees = inTrees(p, 0.3); vPeople = inPeople(p); vHaze = hazeAt(p); }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vTrees, vPeople; varying vec3 vHaze; ${SHADE}`).replace('d.y * dayMorning + d.z * dayNoon', '(d.y * dayMorning + d.z * dayNoon) * (1.0 - kept(vTrees, vPeople))').replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vHaze, smoothstep(fogNear, fogFar, vFogDepth));');
-  };
-  m.customProgramCacheKey = () => 'outdoor-shade' + (key ? key() : ''); return m;
 }
 
 // The light that lay on the old ground at any place: lamps behind windows, and the shadow of the house at dusk. Beyond it, the open sky.

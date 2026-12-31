@@ -5,7 +5,7 @@ import { daylight } from '../materials.js';
 import { DUSK_SKY } from '../sky/times.js';
 import { SUNS } from '../sky/sun.js';
 import { lay } from '../painted.js';
-import { NEW, SHADE, SHADE_AT, shadeParts, HAZY, hazeParts } from './shade.js';
+import { NEW, SHADE, SHADE_AT, shadeParts, HAZE_AT, HAZY, hazeParts } from './shade.js';
 
 export const PUSHERS = 6, PUSHED = 12;                                   // who leans on the plants now, and the last places that were let go
 const many = (n, w = 0) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(0, -99, 0, w)) });
@@ -28,6 +28,17 @@ export const gust = (x, z) => { const w = outside.wind.value, a = (x * w.x + z *
 export const FOG = 'uniform vec3 fogColor; uniform float fogNear, fogFar;' + (NEW ? HAZY + '\n#define fogColor hazy(fogColor)\n' : '');
 export const haze = scene => ({ ...NEW && hazeParts, fogColor: { value: scene.fog.color }, fogNear: { get value() { return scene.fog.near; } }, fogFar: { get value() { return scene.fog.far; } } });
 
+// Trial: for a material that has its light in its corners (src/materials.js), such as the ground: the sun less the shade of trees and people, and haze that is warm towards the sun. The corners work out where to look, a pixel reads two pictures.
+// off: for what throws shade itself, such as a snow house: how many metres higher something has to stand to count.
+export function shaded(m, off = 0) {
+  if (!NEW) return m; const before = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = s => {
+    before(s); Object.assign(s.uniforms, shadeParts, hazeParts, { time: outside.time, wind: outside.wind });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec4 vTrees, vPeople; varying vec3 vHaze; ${WIND} ${SHADE} ${SHADE_AT}\n${HAZE_AT}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n{ vec3 p = (modelMatrix * vec4(position, 1.0)).xyz; vHaze = hazeAt(p); p += ${off.toFixed(2)} * vec3(slant.x, 1.0, slant.y); vTrees = inTrees(p, 0.3); vPeople = inPeople(p); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vTrees, vPeople; varying vec3 vHaze; ${SHADE}`).replace('d.y * dayMorning + d.z * dayNoon', `(d.y * dayMorning + d.z * dayNoon) * (1.0 - ${off ? 'keptOn' : 'kept'}(vTrees, vPeople))`).replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vHaze, smoothstep(fogNear, fogFar, vFogDepth));');
+  };
+  m.customProgramCacheKey = () => 'outdoor-shade' + off + (key ? key() : ''); return m;
+}
 // The light on open snow at this hour, by the same sums as on the ground (DAY.add in src/materials.js, then src/painted.js).
 function open(sky = 1, sun = 1) {
   const d = daylight.sky.value, m = daylight.morning.value, n = daylight.noon.value;
