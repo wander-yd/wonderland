@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       commit: { description: 'Commit to check (empty: this branch)', required: false }
+      parts: { description: 'Which parts, such as [14]', required: false, default: '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]' }
 permissions:
   contents: read
 jobs:
@@ -12,7 +13,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] }
+      matrix: { part: '${{ fromJSON(inputs.parts) }}' }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.commit || github.sha }}' }
