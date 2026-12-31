@@ -176,7 +176,7 @@ const menu = createMenu({
 addEventListener('resize', () => { quality.moved(); resize(); });
 let drawnAt = 0, sound = null;
 const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches, trees: (...a) => trees.update(...a) });
-quality.follow(level => mirrors.detail(level));
+quality.follow(level => mirrors.detail(level)); let finePicture = false; quality.follow(level => { finePicture = level !== 'low'; });
 // What is heard and how light it is somewhere, for the water.
 const heard = (name, at) => sound?.at(name, at), felt = createFelt(), lit = p => measure(tracer, p, felt, { base: [0.1, 0.1, 0.12] }).sum;
 const baths = createBaths({ scene, renderer, moving, lit, heard }), taps = createTaps({ scene, moving, lit }), toilets = createToilets({ scene, moving, lit, heard }); quality.follow(level => baths.detail(level));
@@ -329,7 +329,7 @@ function step(dt) {
   const within = !observe.on && !camera.dist && !player.flight && !posing.on, walks = player.speed > 0.3 || Math.hypot(go.x, go.z) > 0.1; camera.heads = within ? heads(crew.list.filter(o => o.id !== cast.who).map(o => o.figure)) : []; player.looks = within ? camera.yaw + Math.PI : undefined; camera.neck = within && seated ? rest.seat.facing : null;
   if (within && !seated && !walks && life.busy) camera.yaw = along(camera.yaw, facing, player.facing, dt);      // whoever hugs you is turned to: you look along
   if (within && !seated) facing = player.facing = heading(walks ? facing : player.facing, camera.yaw + Math.PI, walks, dt); else facing = player.facing;
-  posing.step(dt); moving.step(dt, player); things.step(dt); tend(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? observe.focus ?? life.petting.focus ?? player); watch.step(dt); sound.film(watch.film); const spot = observe.at ?? player; veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || observe.on || life.petting.on || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
+  posing.step(dt); moving.step(dt, player); things.step(dt); tend(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? observe.focus ?? life.petting.focus ?? player); watch.step(dt); tv.close = finePicture && watch.shows; sound.film(watch.film); const spot = observe.at ?? player; veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || observe.on || life.petting.on || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
   walked += player.speed * dt;
   figure.follow(player, camera.y, walked, seated && rest.share > 0.5 ? rest.seat : null);
   const seen = !!watch.sofa || camera.dist > (stage.focus || life.petting.close ? 0.3 : 0.75), first = !watch.sofa && !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;

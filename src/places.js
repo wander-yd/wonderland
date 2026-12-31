@@ -47,7 +47,7 @@ export const BEHIND = {
   pattern: ['調整花紋', 'print-ink', 'print-big', 'print-turn', 'print-remove'],
   hairfit: ['調整頭髮', 'pull-hair', 'hair-size', 'hair-move', 'hair-place', 'hair-reset'],
   facefit: ['調整臉', 'face-part', 'face-size', 'face-reset'],
-  tv: ['電視', 'tv', 'tv-tube', 'tv-look', 'tv-play', 'tv-loud', 'tv-over', 'tv-film', 'tv-note'],
+  tv: ['電視', 'tv', 'tv-tube', 'tv-look', 'tv-play', 'tv-loud', 'tv-over', 'tv-turn', 'tv-film', 'tv-note'],
   habits: ['自己調日常', 'habit'],
   fine: ['自己調畫質', 'sharp', 'rate', 'far', 'detail', 'speed'],
   steps: ['踩雪的聲音', 'snow-steps'],

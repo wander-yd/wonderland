@@ -1,6 +1,7 @@
 // 選單裏電視的那幾行，也在這裏選自己的影片。
 // The rows for the television, and choosing a video from the player's own device.
 import { t } from '../words.js';
+import { TURN } from './tv.js';
 
 // here: whether the room has its television now.
 export function addTv({ menu, tv, modes, here, watch }) {
@@ -17,6 +18,7 @@ export function addTv({ menu, tv, modes, here, watch }) {
   menu.add({ is: 'tv-play', kind: 'switch', zh: '播放', when: film, get: () => !tv.paused, set: on => tv.pause(!on) });
   menu.add({ is: 'tv-loud', kind: 'slider', zh: '影片音量', when: film, get: () => Math.round(tv.loud * 100), set: v => tv.louder(v / 100) });
   menu.add({ is: 'tv-over', kind: 'switch', zh: '頭頂銀幕', when: here, get: () => tv.over, set: on => tv.above(on) });
+  menu.add({ is: 'tv-turn', kind: 'slider', zh: '電視的方向', when: here, range: () => [-TURN, TURN, 1], get: () => tv.turn, set: v => tv.aim(v), show: () => tv.turn < 0 ? t('朝左 {n}°', { n: -tv.turn }) : tv.turn ? t('朝右 {n}°', { n: tv.turn }) : t('靠牆') });
   menu.add({ is: 'tv-film', kind: 'button', zh: '選一個影片檔', when: here, run: () => { if (!busy) input.click(); } });
   menu.add({ is: 'tv-note', kind: 'text', when: here, get: () => says || (film() ? tv.own.name : '影片不會傳出去，所以下次來要再選一次。') });
   tv.follow(() => menu.refresh());
