@@ -4,6 +4,7 @@
 //
 //   motion.lie = createLying(motion, { lies, skins })      lies: which recording to begin from (measures.js, or USUAL in poses.js). skirt(): how far one covers the legs, contact.js. skins(): what is drawn of them, standing, as in contact.js
 //   motion.lie.apply(seat, dt)       after the pose of motion.js. seat.place is the seat before resting.js moved it
+//                                    seat.place.beside: 1 or -1 for somebody who shares the bed (pair.js)
 //   motion.lie.strike()              puts them at once into the pose they will end in, for who wants to look at it before they are there (dressed.js)
 //   motion.lie.fingers(dt)           after that: hands that hold nothing are half open, as anybody's are who lets go
 //   motion.lie.w                     how far they lie this way, 0 to 1
@@ -15,7 +16,7 @@ import { smooth, clamp } from '../../maths.js';
 import { piece } from '../../turns.js';
 import { contactOf } from './contact.js';
 import { settle } from './settle.js';
-import { poseOf, USUAL } from './poses.js';
+import { poseOf, facing, USUAL } from './poses.js';
 import { NAMES, TREE } from './tree.js';
 import { fingersOf } from '../../live/fingers.js';
 import { createGrip } from '../../live/grip.js';
@@ -28,15 +29,19 @@ const FROM = 0.45, UP = [0.62, 0.95], MANY = 12;     // from which share of lyin
 export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
   const { group, bones, at } = motion.rig, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), known = new Map(), qf = Q(), q = Q(), q2 = Q(), p = V(), here = V(), Y = new THREE.Vector3(0, 1, 0);
   let job = null, wanted = null, body = null, worn = null, t = 0, air = 0, grip = null, bent = 0;
-  const open = { L: 0, R: 0 }, up = V(), OPEN = 0.75; const own = NAMES.filter(n => bones[n]), keyOf = (seat, bed) => `${seat.x.toFixed(2)},${seat.z.toFixed(2)},${seat.facing.toFixed(2)},${seat.h.toFixed(2)},${bed.flat.toFixed(3)}`;
+  const FACE = 0.09;      // 可以改：兩張臉離正中間多少公尺
+  const open = { L: 0, R: 0 }, up = V(), OPEN = 0.75; const own = NAMES.filter(n => bones[n]), keyOf = (seat, bed) => `${seat.x.toFixed(2)},${seat.z.toFixed(2)},${seat.facing.toFixed(2)},${seat.h.toFixed(2)},${bed.flat.toFixed(3)},${seat.beside ?? 0}`;
 
   function* work(place, bed, key) {
     const list = skins(), now = list.map(s => `${s.name}${s.pos.length}`).join(); if (now !== worn) { known.clear(); body = null; }
     if (!body) { body = yield* contactOf(list, at); worn = now; }
     if (known.has(key)) return known.get(key);
-    const out = yield* settle(body, poseOf(lies, at, NARROW * smooth(skirt(), 0.6, 0.85)), bed, { over: bed.pillow ?? { x: 0, z: 0 } });
-    if (known.size >= MANY) known.delete(known.keys().next().value); known.set(key, Object.assign(out, { bed, key, breath: breathOf(out) })); return out;
+    const tight = NARROW * smooth(skirt(), 0.6, 0.85), { beside, gap } = place, out = beside ? yield* settle(body, facing(at, beside, tight), { ...bed, walls: [...bed.walls, { x: -beside * gap, side: beside, top: 9, hard: 25 }, { x: beside * (FACE - gap), side: beside, top: 9, hard: 20, only: 'head' }] }, { over: { x: 0, z: bed.pillow?.z ?? 0, head: true, firm: 4 } })
+      : yield* settle(body, poseOf(lies, at, tight), bed, { over: bed.pillow ?? { x: 0, z: 0 } });
+    if (beside) meet(out, beside); if (known.size >= MANY) known.delete(known.keys().next().value); known.set(key, Object.assign(out, { bed, key, breath: breathOf(out) })); return out;
   }
+  // Sinking into the pillow has rolled the head a little: back to the face of the other one, who lies as high.
+  function meet({ turns, own }, beside) { q.setFromUnitVectors(up.set(0, 0, 1).applyQuaternion(turns.head), p.set(-beside, 0, 0)); turns.head.premultiply(q2.identity().slerp(q, 0.9)); own.head.copy(turns.neck).invert().multiply(turns.head); }
   // The ribs move away from the bed, whichever way they lie, while the head and all that rests on the bed stay.
   function breathOf({ turns, joints }) {
     const axis = (a, b) => { const d = joints[b].clone().sub(joints[a]); return { ax: V().crossVectors(d, Y).normalize(), long: Math.max(0.05, Math.hypot(d.x, d.z)) }; };

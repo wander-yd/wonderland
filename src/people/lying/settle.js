@@ -3,8 +3,8 @@
 // something sinks in. What comes out is where these forces are even. No drawing here.
 //
 //   const out = yield* settle(body, turns, bed, { over })
-//     body    contactOf(...); turns: poseOf(...); over: { x, z } where the head's middle should come down
-//     bed     { height(x, z), walls }: metres over the floor, in the frame of the bed: x across, z along, the head end at -z. walls: [{ x or z, side, top }], hard things beside it; the free space is on the side `side`
+//     body    contactOf(...); turns: poseOf(...); over: { x, z, head } where the head's middle should come down; head: exactly there, not the middle of head and chest; firm: how many times as firmly the trunk keeps its turn
+//     bed     { height(x, z), walls }: metres over the floor, in the frame of the bed: x across, z along, the head end at -z. walls: [{ x or z, side, top }], hard things beside it; the free space is on the side `side`; hard: how many times as hard as the bed; only: the one bone it is there for
 //     out     { turns, own, joints, hips, rests }: each bone's turn and place in the frame of the bed, own: its turn seen from the bone before it. rests: whether each arm lies on something
 import * as THREE from 'three';
 import { NAMES, NEXT, TREE, HOLD, WEIGHT, plain, sideOf } from './tree.js';
@@ -23,7 +23,7 @@ export function* settle(body, turns, bed, { over = null, rounds = ROUNDS } = {})
   for (const s of samples) s.stay = false;
   const place = () => { for (let i = 0; i < N; i++) { const p = up[i]; if (p < 0) { W[i].copy(own[i]); X[i].copy(pos); } else { W[i].multiplyQuaternions(W[p], own[i]); X[i].copy(gap[i]).applyQuaternion(W[p]).add(X[p]); } } };
   // The head over the pillow, the trunk near the middle of the bed, and as low as nothing is in it yet.
-  place(); if (over) { x.copy(mid.head).applyQuaternion(W[id.head]).add(X[id.head]); pos.z += over.z - x.z; pos.x += over.x - (x.x + X[id.chest].x) / 2; place(); }
+  place(); if (over) { x.copy(mid.head).applyQuaternion(W[id.head]).add(X[id.head]); pos.z += over.z - x.z; pos.x += over.x - (over.head ? x.x : (x.x + X[id.chest].x) / 2); place(); }
   { let y = -9; samples.forEach((s, i) => { x.copy(s.p).applyQuaternion(W[where[i]]).add(X[where[i]]); y = Math.max(y, bed.height(x.x, x.z) - x.y); }); pos.y += y - 0.01; place(); }
 
   // One push at a place on a bone: its force, how it turns the joints about the origin, and how stiff it is. carry: all joints before it feel it.
@@ -42,7 +42,7 @@ export function* settle(body, turns, bed, { over = null, rounds = ROUNDS } = {})
     for (let i = 0; i < N; i++) push(i, x.copy(mid[NAMES[i]]).applyQuaternion(W[i]).add(X[i]), f.set(0, -g * WEIGHT[kind[i]], 0), 0);
     for (let n = 0; n < samples.length; n++) {
       const s = samples[n], i = where[n]; x.copy(s.p).applyQuaternion(W[i]).add(X[i]);
-      for (const o of bed.walls ?? []) { const across = o.x !== undefined, e = (across ? o.x - x.x : o.z - x.z) * o.side; if (e <= 0 || e > 0.35 || x.y > o.top) continue; const k = SOFT * 3 * s.a; push(i, x, f.set(across ? k * e * o.side : 0, 0, across ? 0 : k * e * o.side), k); carry(i, x, k); }
+      for (const o of bed.walls ?? []) { if (o.only && o.only !== NAMES[i]) continue; const across = o.x !== undefined, e = (across ? o.x - x.x : o.z - x.z) * o.side; if (e <= 0 || e > 0.35 || x.y > o.top) continue; const k = SOFT * (o.hard ?? 3) * s.a; push(i, x, f.set(across ? k * e * o.side : 0, 0, across ? 0 : k * e * o.side), k); carry(i, x, k); }
       for (const o of bed.edges ?? []) { const across = o.x !== undefined, e = (across ? o.x - x.x : o.z - x.z) * o.side + INSIDE; if (e <= 0) continue; const k = SOFT * 0.5 * s.a, h = k * Math.min(e, 0.12) * o.side; push(i, x, f.set(across ? h : 0, 0, across ? 0 : h), k); carry(i, x, k); }
       const d = s.deep = bed.height(x.x, x.z) - x.y; if (d <= 0) { s.stay = false; continue; }
       const k = SOFT * s.a * Math.max(0.15, -w.copy(s.n).applyQuaternion(W[i]).y) * (1 + (d / 0.05) ** 2); if (!s.stay) { s.stay = true; s.x = x.x; s.z = x.z; }
@@ -64,7 +64,7 @@ export function* settle(body, turns, bed, { over = null, rounds = ROUNDS } = {})
     for (let i = N - 1; i > 0; i--) { const p = up[i]; F[p].add(F[i]); M[p].add(M[i]); C[p] += C[i]; }      // from the finger tips to the hips: what each joint has to carry
     let most = 0; const step = round < 40 ? 0.12 : 0.22;
     for (let i = 0; i < N; i++) {
-      const p = up[i], k = HOLD[kind[i]] * ease[i]; w.copy(M[i]).sub(r.crossVectors(X[i], F[i]));
+      const p = up[i], k = HOLD[kind[i]] * ease[i] * (over?.firm && /^(hips|spine|chest)$/.test(kind[i]) ? over.firm : 1); w.copy(M[i]).sub(r.crossVectors(X[i], F[i]));
       if (p < 0) q.copy(wish[i]); else q.multiplyQuaternions(W[p], wish[i]); q2.multiplyQuaternions(W[i], q.invert()); if (q2.w < 0) q2.set(-q2.x, -q2.y, -q2.z, -q2.w);
       const a = 2 * Math.acos(Math.min(1, q2.w)), sn = Math.sqrt(Math.max(1e-12, 1 - q2.w * q2.w)); if (a > 1e-5) w.addScaledVector(d1.set(q2.x / sn, q2.y / sn, q2.z / sn), -k * a * (1 + (a / 0.6) ** 2));      // back to the recorded pose, the harder the further it is from it
       if (hinge[i]) { const o = own[i], bent = 2 * Math.atan2(o.x * hinge[i] * (o.w < 0 ? -1 : 1), Math.abs(o.w)); if (bent < 0.05) w.addScaledVector(d1.set(hinge[i], 0, 0).applyQuaternion(W[p]), 60 * (0.05 - bent)); }      // knees and elbows don't bend the wrong way

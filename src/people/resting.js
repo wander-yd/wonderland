@@ -9,7 +9,7 @@
 import { clamp, mix, D } from '../maths.js';
 
 // 可以改：SINK 是背陷進床墊多深，HEAD 是頭陷進枕頭多深，SOFT 是半躺時背可以陷進靠背或懶骨頭多深，公尺。FAR 是最多往床頭或床尾移多遠。
-const SINK = 0.02, HEAD = 0.02, SOFT = 0.09, FAR = { up: -0.42, down: 0.24 };
+const SINK = 0.02, HEAD = 0.02, SOFT = 0.06, FAR = { up: -0.42, down: 0.24 };
 // 可以改：脖子和頭合起來最多往後仰、往前彎幾度，從背的方向算起。改大了頭會折得不自然。
 const NECK = [-17, 42];
 export const FROM = -1.4, STEP = 0.03, LONG = 80;      // the heights: so many, so far apart, from here on, in metres along the seat. Seen from the head end

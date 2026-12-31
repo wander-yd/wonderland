@@ -5,8 +5,9 @@
 //     bed.H, bed.height(x, z)          metres over the floor; -9 where there is nothing
 //     bed.walls                        hard things that stand up beside it, [{ x or z, side, top }]: the free space is on the side `side`
 //     bed.edges                        where the mattress ends, the same way, without a top
-//     bed.pillow                       { x, z } the middle of the nearest pillow, or null;  bed.flat: how high the mattress is
+//     bed.pillow                       { x, z } the middle of the nearest pillow, or null, and mid: x between two pillows, or the middle of a single one;  bed.flat: how high the mattress is
 export const CELL = 0.01, NX = 161, NZ = 231, X0 = -0.8, Z0 = -0.45, N = NX * NZ;      // the grid: 1.6 m across, 2.3 m long, from 45 cm behind the seat's middle on
+import { clamp } from '../../maths.js';
 const SOFT = /^(wool|linen|fur|cloth|cushion|pillow|felt|plush|cotton|silk|velvet)/;
 const WALL = 0.02, WX = 95, WZ = 145;                // a coarser and larger grid for what stands beside it
 
@@ -61,16 +62,19 @@ function edgesOf(H, flat) {
   for (const side of [-1, 1]) { const n = end(rows, 0.79, (z, n) => on(side * n, z)); if (n) out.push({ x: side * n, side: -side }); }
   const n = end(cols, 1.1, (x, n) => on(x, 0.7 + n)); if (n) out.push({ z: 0.7 + n, side: -1 }); return out;
 }
+const mean = list => list.reduce((s, c) => s + c[0], 0) / list.length;
 // The middle of the pillow that is nearest to the middle of the seat, so that a head doesn't lie between two of them. Two that touch are told apart by their width: one is seldom wider than 75 cm.
 function pillowIn({ height, flat }) {
-  const cols = []; for (let x = -0.6; x <= 0.6; x += 0.02) { let n = 0, sum = 0; for (let z = Z0; z < 0.35; z += 0.02) { const h = height(x, z); if (h > flat + 0.045 && h < flat + 0.3) { n++; sum += z; } } if (n > 6) cols.push([x, sum / n]); }
+  const cols = []; for (let x = -0.6; x <= 0.6; x += 0.02) { let n = 0, sum = 0, all = 0; for (let z = Z0; z < 0.35; z += 0.02) { const h = height(x, z); all += clamp(h - flat, 0, 0.3); if (h > flat + 0.045 && h < flat + 0.3) { n++; sum += z; } } if (n > 6) cols.push([x, sum / n, all]); }
   const runs = []; for (const c of cols) { const r = runs.at(-1); if (r && c[0] - r.at(-1)[0] < 0.05) r.push(c); else runs.push([c]); }
   let best = null; for (const r of runs) { const from = r[0][0], wide = r.at(-1)[0] - from, n = Math.max(1, Math.round(wide / 0.62)); if (wide < 0.2) continue; for (let i = 0; i < n; i++) { const x = from + wide * (i + 0.5) / n, part = r.filter(c => Math.abs(c[0] - x) < wide / n / 2); if (Math.abs(x) < 0.42 && (!best || Math.abs(x) < Math.abs(best.x))) best = { x, z: part.reduce((s, c) => s + c[1], 0) / part.length }; } }
-  return best;
+  if (!best) return null; const wide = runs.filter(r => r.at(-1)[0] - r[0][0] >= 0.2), mids = [];
+  for (const [i, r] of wide.entries()) { const from = r[0][0], w = r.at(-1)[0] - from, n = Math.max(1, Math.round(w / 0.62)); for (let k = 1; k < n; k++) { const by = from + w * k / n, near = r.filter(c => Math.abs(c[0] - by) < 0.18), low = Math.min(...near.map(c => c[2])); mids.push(mean(near.filter(c => c[2] < low * 1.03))); } if (wide[i + 1]) mids.push((r.at(-1)[0] + wide[i + 1][0][0]) / 2); }
+  best.mid = mids.length ? mids.reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a) : best.x; return best;
 }
 
 // The same bed for somebody drawn k times as big, in their own metres.
 export function resizedBed(bed, k) {
   const far = w => ({ ...w, top: (w.top ?? 0) / k, ...w.x !== undefined ? { x: w.x / k } : { z: w.z / k } });
-  return { ...bed, k, real: bed, flat: bed.flat / k, height: (x, z) => bed.height(x * k, z * k) / k, walls: bed.walls.map(far), edges: bed.edges.map(far), pillow: bed.pillow && { x: bed.pillow.x / k, z: bed.pillow.z / k } };
+  return { ...bed, k, real: bed, flat: bed.flat / k, height: (x, z) => bed.height(x * k, z * k) / k, walls: bed.walls.map(far), edges: bed.edges.map(far), pillow: bed.pillow && { x: bed.pillow.x / k, z: bed.pillow.z / k, mid: bed.pillow.mid / k } };
 }
