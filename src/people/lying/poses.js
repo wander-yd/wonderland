@@ -42,7 +42,11 @@ export function facing(at, beside, narrow = 0) {
   const front = new THREE.Vector3(-beside, 0, 0), up = new THREE.Vector3(0, 0, -1), look = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(front), up, front));
   for (const [n, k] of [['chest', 0.55], ['neck', 0.85], ['head', 1]]) W[n] = W[n].clone().slerp(look, k);
   // The arms stay below the faces, or nobody sees anybody: the hand of the lower one under the chin, the other one in the middle between the two.
-  const dir = new THREE.Vector3(), to2 = new THREE.Vector3(), aim = (n, next, [x, y, z], ...more) => { const q = Q().setFromUnitVectors(dir.copy(at[next]).sub(at[n]).normalize().applyQuaternion(W[n]), to2.set(-beside * x, y, z).normalize()); for (const m of [n, ...more]) W[m] = q.clone().multiply(W[m]); };
-  for (const s of 'LR') { const [upper, lower] = dir.copy(at['upperArm' + s]).sub(at.chest).applyQuaternion(W.chest).y < 0 ? ARMS.under : ARMS.over; aim('upperArm' + s, 'lowerArm' + s, upper); aim('lowerArm' + s, 'hand' + s, lower, 'hand' + s); }
+  // The elbow says how the upper arm is turned about itself, as in a real one; only a part of what the recorded shoulder did stays.
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), frame = (d, side) => { const n = d.clone().cross(side).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, n, d.clone().cross(n))); }, along = (n, next) => at[next].clone().sub(at[n]).normalize(), way = ([x, y, z]) => V(-beside * x, y, z).normalize();
+  for (const s of 'LR') {
+    const [u, f] = (V().copy(at['upperArm' + s]).sub(at.chest).applyQuaternion(W.chest).y < 0 ? ARMS.under : ARMS.over).map(way), d = along('upperArm' + s, 'lowerArm' + s); W['shoulder' + s] = W['shoulder' + s].clone().slerp(W.chest, 0.7);
+    const arm = W['upperArm' + s] = frame(u, f).multiply(frame(d, V(0, 0, 1)).invert()); W['lowerArm' + s] = Q().setFromUnitVectors(along('lowerArm' + s, 'hand' + s).applyQuaternion(arm), f).multiply(arm); W['hand' + s] = W['lowerArm' + s].clone();
+  }
   return W;
 }
