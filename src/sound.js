@@ -69,7 +69,9 @@ export function createSound(world) {
   // The files of the small sounds, one after the other once it is quiet, so that a sound falls on its movement also the first time.
   const fetchOne = name => { files.set(name, load('small/' + RECORDED[name].file).then(b => { files.set(name, b); return b; }).catch(e => { files.delete(name); miss(e); })); return files.get(name); };
   const ahead = async () => { for (const name in RECORDED) if (!files.has(name)) await fetchOne(name); };
-  const hushed = () => music.hush(document.hidden || !set.on);
+  let film = false; const hushed = () => music.hush(document.hidden || !set.on || film);
+  // While a film is on, the record and the background music wait. Two players on one page also make the headset's button start the wrong one.
+  Object.defineProperty(s, 'waits', { get: () => film }); s.film = on => { if (film === !!on) return; film = !!on; hushed(); };
   // Browsers stay silent until the first tap or key.
   s.wake = () => { if (!set.on || document.hidden) return; try { if (!ctx) begin(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); hushed(); } catch (e) { s.failed = true; console.warn(e); } };
   s.change = (k, v) => { set[k] = v; write('sound', set); wait = 0; s.wake(); hushed(); };
