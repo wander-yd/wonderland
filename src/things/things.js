@@ -36,5 +36,7 @@ export function createThings({ env, you, key, point, busy = () => false, heard =
   const near = who => all.flatMap(thing => thing.near(who).map(({ it, at, work }) => ({ work, id: thing.id + ':' + (it?.id ?? it), at, zh: thing.text(it), icon: it?.icon ?? of(thing.icon, it), hold: !!it?.hold, use: () => use(thing, it, who) })));
   key.add(() => busy() ? [] : near(you));
   for (const thing of all) point.add(() => thing.spots(you).map(({ it, ...spot }) => ({ ...spot, zh: thing.text(it), use: () => use(thing, it, you) })));
-  return { all, near, use, touch, step(dt) { touch.step(dt); for (const thing of all) thing.step?.(dt, heard); }, reset() { for (const thing of all) thing.reset?.(); } };
+  // From a page of the menu: the thing itself, if it is within reach now. Says whether it was.
+  const start = (id, more) => { const thing = all.find(q => q.id === id), [o] = busy() ? [] : thing.near(you); if (o) use(thing, { ...o.it, ...more }, you); return !!o; };
+  return { all, near, use, start, touch, step(dt) { touch.step(dt); for (const thing of all) thing.step?.(dt, heard); }, reset() { for (const thing of all) thing.reset?.(); } };
 }

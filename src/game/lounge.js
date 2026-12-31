@@ -7,6 +7,7 @@ import { tv, show } from './tv.js';
 export { floor } from './kit.js';
 export const id = 'lounge', zh = '影音休息室';
 export const TV = { at: [4.965, 1.42, 1.5], w: 2.24, h: 1.26, out: [-1, 0, 0] }, FLUSH = TV.at[0];              // the middle of the screen, which faces west
+export const SLOT = [4.70, 0.18, 1.4];      // the front of the console under the television, where a disc goes in
 export const DISCS = [4.09, 1.108, 0.31];      // the pile on the case (src/things/discs.js)
 // A second screen hangs over the floor sofa and leans towards the face of whoever lies on their back there. It shows the same.
 // out: where its picture faces. up: which way is up on it. most: how far from it the lens may go, which is almost down to the cushions. It is away while you watch YouTube on the other one, as it would hang in between.
