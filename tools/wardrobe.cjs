@@ -10,7 +10,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   const be = async who => { const id = who.toLowerCase(); await p.evaluate(id => wonderland.cast.play(id), id); await p.waitForFunction(id => wonderland.cast.who === id, id, { timeout: 60000 }); };
   const choose = require('./choose.cjs')(p), tap = async (is, text) => { await choose(is, text); await p.waitForTimeout(30); };
   await go(); await p.evaluate(() => { Object.assign(wonderland.player, { x: 13.1, y: 3, z: 6.4, facing: -Math.PI / 2 }); wonderland.step(0.016); });
-  assert.equal(await p.evaluate(() => document.querySelector('#use').hidden ? '' : document.querySelector('#use').firstElementChild.textContent), '打開衣櫃'); await p.evaluate(() => wonderland.useThing()); assert(await p.evaluate(() => !document.querySelector('#page-clothes').hidden && wonderland.menu.isOpen));
+  assert.equal(await p.evaluate(() => document.querySelector('#use').hidden ? '' : document.querySelector('#use').firstElementChild.textContent), '打開衣櫃'); await p.evaluate(() => { wonderland.useThing(); for (let i = 0; i < 90 && !wonderland.menu.isOpen; i++) wonderland.step(1 / 30); });      // the hand, then the door
+  assert(await p.evaluate(() => !document.querySelector('#page-clothes').hidden && wonderland.menu.isOpen));
   const { OUTFITS } = { OUTFITS: await p.evaluate(async () => Object.entries((await import('./src/wardrobe/outfits.js')).OUTFITS).filter(([, o]) => !o.single).map(([id, o]) => [id, o.zh])) };
   for (const who in home) {
     await be(who);

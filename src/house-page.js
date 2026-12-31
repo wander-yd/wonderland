@@ -14,7 +14,7 @@ export function addHouse({ menu, sky, snow, lamps, festive, rooms, decor, paint,
   add({ is: 'weather', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
   let sure = 0; const asked = () => performance.now() < sure;      // everything built out there is lost, so it takes a second press
   add({ is: 'snow-flat', kind: 'button', zh: '把雪地抹平', when: () => snow.any && !asked(), run: () => { sure = performance.now() + 6000; setTimeout(() => menu.refresh(), 6100); } });
-  add({ is: 'snow-flat', kind: 'button', zh: '真的抹平？雪球和雪人都會不見', when: () => snow.any && asked(), run: () => { sure = 0; snow.clear(); } });
+  add({ is: 'snow-flat', kind: 'button', zh: '真的抹平？雪球、雪人和雪屋都會不見', when: () => snow.any && asked(), run: () => { sure = 0; snow.clear(); } });
   add({ is: 'lamps', kind: 'switch', zh: '全部的燈', short: '燈', icon: 'lamp', get: () => lamps.anyOn, set: on => lamps.all(on) });
   add({ is: 'room', kind: 'list', zh: '房間', options: () => list.map(r => [r.id, named(r)]), get: () => shown.id, set: id => { shown = list.find(r => r.id === id); } });
   for (const r of list) add({ is: 'room-look', kind: 'pictures', bare: true, zh: r.zh, when: () => shown === r, options: r.set.styles.map(s => ({ ...s, pic: r.set.picture(s.id) })), get: () => r.room.look.id, set: id => rooms.change(r, id) });

@@ -19,7 +19,7 @@ export const ALSO = {
   // house
   '把雪地抹平': '雪人 雪球 清雪 snowman',
   '時間': '早晚 time', '早上': '天亮 日出 sunrise dawn', '白天': '中午 太陽 noon sun', '黃昏': '傍晚 日落 evening sunset', '晚上': '夜晚 天黑 夜 dark', '跟著時鐘': '真實時間 real', '天氣': '下雪 雪 snow', '小雪': '下雪 雪', '大雪': '下雪 暴風雪 blizzard', '全部的燈': '燈 開燈 關燈 熄燈 太暗 lamp light 暗 太黑', '霧': 'mist',
-  '房間': '換房間 房間佈置 臥室 bedroom', '遊戲室': '遊戲間 電玩 game', '裝飾': '聖誕樹 節日 christmas tree', '聖誕': '聖誕樹 xmas', '全部放回原位': '收拾 整理 還原 tidy 重設 復原 重置', '電視': '影片 看片 銀幕 換台 video film movie', '選一個影片檔': '影片 播片 video movie',
+  '房間': '換房間 房間佈置 臥室 bedroom', '遊戲室': '遊戲間 電玩 game', '裝飾': '聖誕樹 節日 christmas tree', '聖誕': '聖誕樹 xmas', '全部放回原位': '收拾 整理 還原 tidy 重設 復原 重置', '電視': 'youtube 油管 影片 看片 銀幕 換台 video film movie', '選一個影片檔': '影片 播片 video movie',
   '放音樂': '音樂 歌 播歌 唱片 唱片機 song play 聽歌 關掉音樂 停音樂 關音樂', '唱片': '歌 換歌 音樂 music song', '唱片音量': '唱片機 音樂音量 音樂大聲 音樂小聲 大聲 小聲', '背景音量': '背景音樂 bgm',
   // settings
   '踩雪的聲音': '踩雪 腳步聲',

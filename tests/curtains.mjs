@@ -1,0 +1,53 @@
+// node tests/curtains.mjs : curtains, the wardrobe and the switches on the wall: everything can be reached and does it, nothing pokes through drawn cloth, and the sun stays out.
+import assert from 'node:assert/strict';
+import './setup/bare.mjs';
+const kept = new Map(); globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+const THREE = await import('three'), L = await import('../src/layout.js'), { buildWorld, furnish } = await import('../src/world.js'), { buildHouse } = await import('../src/house.js'), { shapesOf, upstairs } = await import('../src/room/shapes-of.js'), { createMoving } = await import('../src/moving.js'), { createPlayer } = await import('../src/player.js');
+const { createCurtains, recall } = await import('../src/curtains/curtains.js'), { createBlinds, through } = await import('../src/curtains/sun.js'), { sidesOf, floorOf, place, isX, DEEP, FLAT } = await import('../src/curtains/cloth.js'), { SUNS } = await import('../src/sky/sun.js'), { everydayShapes } = await import('../src/festive/everyday-shapes.js');
+const { createCloset } = await import('../src/closet/doors.js'), { createLevers, plates } = await import('../src/lamps/levers.js'), curtainThing = (await import('../src/things/curtain.js')).default, closetThing = (await import('../src/things/closet.js')).default;
+
+const world = buildWorld(), house = buildHouse(world), draw = groups => { const g = new THREE.Group(); new THREE.Group().add(g); for (const [name, { pos, idx }] of Object.entries(groups)) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); b.setIndex(idx); const m = new THREE.Mesh(b); m.name = name; g.add(m); } return g; };
+const drawn = draw(house.groups), moving = createMoving([{ moves: house.moves, group: drawn }]), log = [], heard = n => log.push(n), blinds = createBlinds(), curtains = createCurtains({ moving, blinds, heard }), run = (s, f) => { for (let t = 0; t < s; t += 1 / 30) { moving.step(1 / 30, { x: 9, y: 0, z: 9 }); f(1 / 30); } };
+
+// Every look with curtains, and the house itself.
+const sets = [{ name: 'the house', lines: L.curtains, all: [house.groups, everydayShapes(house).groups] }], looks = [];
+for (const at of ['room', 'daisy', 'meta', 'game', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) { const look = await import(`../src/${at}/${id}.js`); const shapes = shapesOf(look); if (at !== 'room' && at !== 'daisy' && at !== 'meta') sets[0].all.push(shapes.groups); if (!look.curtains) continue; looks.push({ look, shapes }); sets.push({ name: `${at}/${id}`, lines: look.curtains, all: [shapes.groups, house.groups], blocks: upstairs(look.blocks) }); }
+assert(sets.length >= 5); assert.equal(new Set(sets.flatMap(s => s.lines.map(c => c.id))).size, sets.flatMap(s => s.lines).length, 'two pairs with one name');
+// Does a triangle reach into a box? It is cut to the box, side by side; what is left of it lies inside.
+const meets = (t, lo, hi) => { let q = t; for (let k = 0; k < 3; k++) for (const [e, at] of [[1, lo[k]], [-1, -hi[k]]]) { const next = []; q.forEach((p, i) => { const r = q[(i + 1) % q.length], a = p[k] * e - at, b = r[k] * e - at; if (a > 0) next.push(p); if (a > 0 !== b > 0) next.push(p.map((v, m) => v + (r[m] - v) * a / (a - b))); }); q = next; if (q.length < 3) return false; } return true; };
+let places = 0; const bad = new Map();
+for (const { name, lines, all, blocks } of sets) for (const c of lines) {
+  const who = `${name}, ${c.id}`, y0 = floorOf(c) + c.y[0], y1 = floorOf(c) + c.y[1], [u, v] = isX(c) ? [0, 2] : [2, 0], [a, b] = sidesOf(c); assert(a.end < b.end && Math.abs(a.to - b.to) < 0.06, `${who}: the halves don't meet`);
+  // Nothing comes through the folds when they are drawn, nor when they are pushed aside. What stands low before the cloth, a cushion or the back of a sofa, may lean into it.
+  const soft = new Set(['wool', 'linen', 'plaid']), hard = Math.min(c.lean ?? 0, 0.4);
+  for (const groups of all) for (const [mat, g] of Object.entries(groups)) for (let i = 0; i < g.idx.length; i += 3) {
+    const p = [0, 1, 2].map(k => [0, 1, 2].map(q => g.pos[g.idx[i + k] * 3 + q]));
+    for (const [from, to, deep] of [[c.x[0], c.x[1], FLAT], [a.from, a.end, 1], [b.end, b.from, 1]]) {
+      const d = (c.deep ?? DEEP) * deep, lo = [from + 0.03, y0 + (soft.has(mat) ? c.lean ?? 0 : hard) + 0.02, -d - 0.004], hi = [to - 0.03, y1 - 0.03, d + 0.004], t = p.map(q => [q[u], q[1], (q[v] - c.at) * c.room]);
+      if (!meets(t, lo, hi)) continue; const at = [0, 1, 2].map(k => ((t[0][k] + t[1][k] + t[2][k]) / 3).toFixed(2)); if (process.env.ALL) { bad.set(`${who}, ${deep}: ${mat}`, [...(bad.get(`${who}, ${deep}: ${mat}`) ?? []), ...t]); continue; } assert.fail(`${who}: ${mat} in the folds, around ${at}`);
+    }
+  }
+  // Somewhere to stand, or to lie, from which each half is in reach.
+  const w = buildWorld(); if (blocks) { const put = furnish(blocks); for (const k in put) w[k]?.push(...put[k]); } const p = createPlayer(w), q = { ...c, floor: floorOf(c), sides: [a, b], edges: [a.end, b.end] }, near = curtainThing({ curtains: { list: [q] } }).near;
+  let found = 0; for (let e = c.x[0]; e < c.x[1]; e += 0.1) for (let d = 0.2; d < 1.7; d += 0.1) { const [x, , z] = place(c, e, 0, d); if (!p.blocked(x, z, q.floor) && near({ body: { x, y: q.floor, z, facing: 0 }, rest: {} }).length) found++; } assert(found > 3, `${who}: no place to stand at it (${found})`); places += found;
+}
+if (process.env.ALL) for (const [k, l] of bad) console.log(k, l.length / 3, [0, 1, 2].map(i => [Math.min(...l.map(q => q[i])).toFixed(3), Math.max(...l.map(q => q[i])).toFixed(3)].join(' to ')).join(' | '));
+// Drawn and pushed aside: remembered, heard, meeting in the middle, and drawn with the house again when it hangs as it was built.
+const q = curtains.list.find(o => o.id === 'living'), [one, two] = q.sides; run(0.2, curtains.step); assert(moving.home(one.id)); curtains.set(q); assert.deepEqual(log, ['curtain']); run(2, curtains.step); assert(!moving.home(one.id) && q.k === 1 && Math.abs(q.edges[0] - q.edges[1]) < 0.05); assert.deepEqual(recall(), ['living']);
+{ const box = new THREE.Box3(); drawn.parent.updateMatrixWorld(true); const pivot = drawn.parent.children.find(o => o.name === one.id); pivot.updateMatrixWorld(true); pivot.traverse(m => { if (m.isMesh) for (const i of m.geometry.index.array) box.expandByPoint(new THREE.Vector3().fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld)); }); assert(Math.abs(box.min.x - one.from) < 0.01 && Math.abs(box.max.x - one.to) < 0.01, 'the cloth does not reach the middle'); }
+// The sun: a corner on the floor that it reaches through the window is dark while the curtain hangs before it, and just as bright as before afterwards.
+{ const sun = SUNS.noon, at = [9.2 - sun[0] * 1.5, 0, q.at - sun[2] * 1.5], x = through(q, at, sun); assert(x === null || x > q.x[0]); const t = 1 / sun[1], spot = [9.2 - sun[0] * t, 0, q.at - sun[2] * t]; assert(Math.abs(through(q, spot, sun) - 9.2) < 1e-6); assert.equal(through(q, [9, 0, 13], sun), null, 'nothing outside is shaded');
+  const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BufferGeometry()); m.geometry.setAttribute('position', new THREE.Float32BufferAttribute([...spot, 2, 0, 2], 3)); m.geometry.setAttribute('day', new THREE.BufferAttribute(new Uint8Array([50, 0, 200, 0, 50, 0, 200, 0]), 4, true)); g.add(m); const day = m.geometry.attributes.day.array;
+  blinds.add(g); assert.deepEqual([...day], [50, 0, 0, 0, 50, 0, 200, 0]); curtains.set(q, false); run(2, dt => { curtains.step(dt); blinds.step(); }); assert.deepEqual([...day], [50, 0, 200, 0, 50, 0, 200, 0]); assert(moving.home(one.id)); }
+// Curtains of a look come and go with it, and stay as they were left.
+for (const { look, shapes } of looks) { const ids = look.curtains.flatMap(c => sidesOf(c).map(s => s.id)), n = moving.ids().length; curtains.hang('x', look.curtains, { moves: shapes.moves, group: draw(shapes.groups) }); assert(ids.every(moving.has)); const mine = curtains.list.find(o => o.id === look.curtains[0].id); curtains.set(mine, true); run(2, curtains.step); curtains.hang('x'); assert.equal(moving.ids().length, n); assert(!curtains.list.includes(mine)); curtains.hang('x', look.curtains, { moves: shapes.moves, group: draw(shapesOf(look).groups) }); assert.equal(curtains.list.find(o => o.id === mine.id).k, 1); curtains.hang('x'); run(0.1, curtains.step); }
+curtains.reset(); assert.deepEqual(recall(), []);
+
+// The wardrobe: the door slides with its mirror, then the clothes come up; it shuts when the menu does.
+{ let pane = 0, opened = 0; const menu = { isOpen: false }, closet = createCloset({ moving, mirrors: { slide: (id, i, by) => { pane = by; } }, heard }), thing = closetThing({ closet, menu, wardrobe: { open() { opened++; menu.isOpen = true; } } }), you = { you: true, rest: {}, body: { x: 13.2, y: 3, z: 6.2 } };
+  assert.equal(thing.near(you).length, 1); assert.equal(thing.near({ ...you, you: false }).length, 0); thing.use(); run(0.3, thing.step); assert(!opened && closet.k > 0); run(1, thing.step); assert(opened === 1 && closet.k === 1 && pane > 0.7); menu.isOpen = false; run(1.2, thing.step); assert(closet.k === 0 && Math.abs(pane) < 1e-9 && moving.home('closet')); }
+// The switches: up and lit, or down and dark, for every plate in the house.
+{ const off = new Set(), levers = createLevers({ moving, on: s => !off.has(s) }), dir = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }; levers.step(); run(0.1, () => {}); assert(plates.length >= 20 && plates.every(p => moving.home('lever:' + p.id) && moving.home('lit:' + p.id)), 'a lever is not where it was built while its lamp burns');
+  for (const p of plates) off.add(p.s); levers.step(); run(0.2, () => {}); drawn.parent.updateMatrixWorld(true);
+  for (const p of plates) { assert(!moving.home('lit:' + p.id)); const g = drawn.parent.children.find(o => o.name === 'lever:' + p.id), [x, z] = dir[p.side], mid = new THREE.Vector3(); let n = 0; g.updateMatrixWorld(true); g.traverse(m => { if (m.isMesh) for (const i of m.geometry.index.array) { mid.add(new THREE.Vector3().fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld)); n++; } }); mid.divideScalar(n); assert(mid.y < p.at[1] - 0.008, `${p.id} does not point down`); assert((mid.x - p.at[0]) * x + (mid.z - p.at[2]) * z > 0.012, `${p.id} turns into the wall`); } }
+console.log(`curtains: ${sets.flatMap(s => s.lines).length} pairs, ${places} places to draw them from, nothing pokes through; the wardrobe and ${plates.length} switches show what they do`);

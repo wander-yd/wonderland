@@ -128,7 +128,7 @@ export const furniture = [
   { f: 0, r: [8.3, 8.95, 1.8, 0.85], h: 0.42, k: 'sofa', back: 's' },
   { f: 0, r: [8.8, 7.1, 0.8, 1.2], h: 0.4, k: 'table' },
   { f: 0, r: [5.17, 10.7, 0.4, 1.18], h: 0.45, k: 'bench' },
-  { f: 0, r: [7.6, 11.2, 0.45, 0.45], h: 1.5, k: 'pine' },
+  { f: 0, r: [7.6, 11.07, 0.45, 0.45], h: 1.5, k: 'pine' },
   { f: 0, r: [5.25, 3.07, 1, 0.42], h: 0.62, k: 'record', back: 'n' },
   // pet corner and book room, and the low case between the pet corner and the game room
   // game room: see src/game, which has four looks
@@ -181,6 +181,15 @@ export const furniture = [
 // Places to sit or lie down: at = [x, z] of your hips, or of your head when lying,
 // h = height of the cushion, facing = where your body points, look = what you see first.
 const S = 0, E = Math.PI / 2, N = Math.PI, W = -E, HEARTH = [7.3, 1.05, 7.7];
+// 可以改：新的椅子、高腳凳、長凳加進上面的 furniture 就能坐，不用另外寫座位。forward 是坐得多靠前（公尺），免得背貼進椅背。
+// A chair faces its table, a stool the island in front of it, a bench away from the wall it stands at.
+function seatOn({ f, r: [x, z, w, d], h, k, face }) {
+  const mid = [x + w / 2, z + d / 2], at = (forward, facing) => [mid[0] + Math.sin(facing) * forward, mid[1] + Math.cos(facing) * forward], sit = (at, facing, high, zh) => ({ f, at, h: high, facing, look: [at[0] + Math.sin(facing) * 2, f * 3 + 1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh, on: k });
+  if (k === 'chair') { const facing = face === 's' ? S : N; return [sit(at(0.03, facing), facing, h, '餐椅')]; }
+  if (k === 'stool') return [{ ...sit([mid[0], mid[1] + 0.05], N, h + 0.01, '高腳凳'), tuck: 0.12 }];      // the front of the island is close: a little back, and the feet over the rungs
+  if (k === 'bench') return [-0.27, 0.27].map(q => sit([mid[0] + 0.04, mid[1] + q], E, h, '玄關長凳'));
+  return [];
+}
 export const seats = [
   ...[6.95, 7.7, 8.45].map(z => ({ f: 0, at: [11.02, z], h: 0.47, facing: W, look: HEARTH, pose: 'sit', zh: '沙發' })),
   ...[8.87, 9.53].map(x => ({ f: 0, at: [x, 6.14], h: 0.47, facing: S, look: HEARTH, pose: 'sit', zh: '沙發' })),
@@ -190,6 +199,8 @@ export const seats = [
   { f: 0, at: [16.05, 11.52], h: 0.48, facing: W, look: [14.6, 1.15, 13.4], pose: 'sit', zh: '窗邊' },
   { f: 1, at: [5.8, 11.55], h: 0.45, facing: N, look: [10.5, 3.9, 6.8], pose: 'sit', zh: '迴廊窗邊' },
   ...[14.45, 15.55].map(x => ({ f: 1, at: [x, 3.98], h: 0.47, facing: N, look: [15, 4.3, 0], pose: 'sit', zh: '沙發' })),
+  // on every chair, stool and bench of the list above, so that moving one there moves its seat too
+  ...furniture.flatMap(seatOn),
   // in the bathtubs, with your back against the end away from the tap; along: your legs lie along the seat. tub: the id of the bathtub
   { f: 1, at: [0.55, 4.93], h: 0.1, facing: N, look: [0, 4.4, 3.9], pose: 'sit', along: true, tub: 'bath', zh: '浴缸' },
   { f: 1, at: [16.33, 6.92], h: 0.1, facing: E, look: [18.6, 4.35, 6.6], pose: 'sit', along: true, tub: 'ensuite', zh: '浴缸' },
@@ -257,13 +268,23 @@ export const roomPlates = { lotus: [5.03, 4.15, 9.87, 'w'], daisy: [5.03, 4.15, 
 export const fire = { at: [7.55, 0.42, 7.7], p: 7, logs: [7.02, 0.35, 7.7], pile: [7.05, 0.35, 9.2] };      // at: where its light comes from. logs: where it burns. pile: the logs beside it
 
 // Mirrors that reflect: the wall side they look to ('e' or 's'), where the glass is along that way (x or z),
-// and the panes, [from, to, bottom, top], along the wall and up from that floor.
+// and the panes, [from, to, bottom, top], along the wall and up from that floor. A fifth number is how far behind the first pane this one hangs.
 // frame: the glass has no frame of its own in src/house.js yet, so src/mirror.js makes one.
 export const mirrors = [
-  { id: 'dressing', f: 1, face: 'e', at: 12.649, panes: [[5.61, 6.27, 0.18, 1.84], [6.5, 7.16, 0.18, 1.84]] },   // on the wardrobe doors
+  { id: 'dressing', f: 1, face: 'e', at: 12.6505, panes: [[5.58, 6.33, 0.18, 1.86], [6.49, 7.19, 0.18, 1.86, -0.019]] },   // on the wardrobe doors (src/closet)
   { id: 'ensuite', f: 1, face: 's', at: 5.504, panes: [[15.55, 16.45, 1.25, 1.9]] },
   { id: 'bath', f: 1, face: 's', at: 3.724, panes: [[1.85, 2.45, 1.25, 1.9]] },
   { id: 'toilet', f: 0, face: 'e', at: 5.196, panes: [[2.15, 2.6, 1.15, 1.85]], frame: true },
+];
+
+// Curtains that can be drawn, on the south wall; what the names mean is in src/curtains/cloth.js. Rooms that change their look bring their own.
+// 可以改：open 是拉開時每片剩下多寬，y 是下擺和上緣的高度，at 是布離牆多遠。改完跑 npm run bake。
+const south = { at: 11.755, room: -1, wall: 0.125, rod: 0xc79a4e };
+export const curtains = [
+  { id: 'living', f: 0, x: [7.45, 11.85], y: [0.04, 2.74], open: 0.32, ...south },
+  // close to the wall and down to the seat only, so that its cushions stand before it
+  { id: 'dining', f: 0, x: [13, 17], y: [0.5, 2.6], open: 0.36, ...south, at: 11.78, wall: 0.1, deep: 0.026, lean: 0.45 },
+  { id: 'private', f: 1, x: [12.95, 17.05], y: [0.04, 2.55], open: 0.33, ...south, at: 11.784, wall: 0.096, deep: 0.026, lit: 0.85 },
 ];
 
 export const outdoors = {
