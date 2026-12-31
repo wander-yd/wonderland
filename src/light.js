@@ -9,6 +9,8 @@ export const LAMP = [1, 0.68, 0.4], FIRE = [1, 0.45, 0.17], RANGE = 8;
 // c is the colour, when a lamp has its own.
 export const asSource = l => ({ x: l.at[0], y: l.at[1] + L.FLOOR_Y[l.f], z: l.at[2], p: l.p, c: l.c ?? LAMP, s: l.s });
 export const sources = L.lamps.map(asSource);
+// The small fire in the snow house (src/snow/campfire.js). sees(p): whether no snow is between. p is 0 while there is none.
+export const camp = { x: 0, y: 0, z: 0, p: 0, sees: () => false };
 export const flame = { x: L.fire.at[0], y: L.fire.at[1], z: L.fire.at[2], p: L.fire.p };
 
 // The dusk outside: a little brighter towards the horizon, and snow below.

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import * as L from './layout.js';
 import { snowY } from './house.js';
+import { landY } from './land.js';
 
 // Outdoors is drawn after the house, so what a wall covers costs nothing. Still before anything you can see through.
 const LATE = 0.5;
@@ -29,7 +30,7 @@ export function drawForest(world) {
   const kinds = [0, 1, 2].map(k => pine(k)), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   kinds.forEach((g, k) => {
     const list = world.trees.filter((_, i) => i % 3 === k), trees = new THREE.InstancedMesh(g, mat, list.length);
-    list.forEach((t, i) => trees.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, -0.15, t.z), q.setFromAxisAngle(up, t.turn), new THREE.Vector3(t.h * 0.95, t.h * 1.15, t.h * 0.95))));
+    list.forEach((t, i) => trees.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, landY(t.x, t.z) - 0.03, t.z), q.setFromAxisAngle(up, t.turn), new THREE.Vector3(t.h * 0.95, t.h * 1.15, t.h * 0.95))));
     trees.renderOrder = LATE; group.add(trees);
   });
 
@@ -44,13 +45,13 @@ export function drawForest(world) {
   // Falling snow follows the camera and stays out of the house.
   // 可以改：n 是雪花的數量，越多越吃力。飄落的速度是 src/sky/times.js 裏 WEATHERS 的 fall。
   const n = 13000, box = 26, p = new Float32Array(n * 3).map(() => Math.random() * box), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const u = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, px: { value: 600 }, size: { value: 1 }, fall: { value: 0 }, gust: { value: 0 }, flake: { value: new THREE.Vector3(1, 1, 1) } };
+  const u = { time: { value: 0 }, eye: { value: new THREE.Vector3() }, px: { value: 600 }, size: { value: 1 }, fall: { value: 0 }, gust: { value: 0 }, flake: { value: new THREE.Vector3(1, 1, 1) }, shelter: { value: new THREE.Vector4() } };      // shelter: a ball without snowfall, for whoever sits in a snow house: middle and radius
   const flakes = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
-    vertexShader: `uniform float time, px, fall, gust, size; uniform vec3 eye; varying float a; void main(){ vec3 p = position; float k = fract(position.x * 7.3);
+    vertexShader: `uniform float time, px, fall, gust, size; uniform vec3 eye; uniform vec4 shelter; varying float a; void main(){ vec3 p = position; float k = fract(position.x * 7.3);
       p.y -= fall * (0.55 + 0.5 * k); p.x += sin(time * 0.5 + position.z) * 0.5 + gust * 0.12 * (0.8 + 0.4 * k); p.z += cos(time * 0.4 + position.x) * 0.4;
       p = mod(p - eye + ${box / 2}.0, ${box}.0) - ${box / 2}.0 + eye;
       float in1 = step(-0.75, p.x) * step(p.x, 18.75) * step(-0.75, p.z) * step(p.z, 12.75) * step(p.y, ${(L.EAVE + 0.4).toFixed(1)} + (9.0 - abs(p.x - 9.0)) * ${L.PITCH});
-      vec4 v = viewMatrix * vec4(p, 1.0); float d = -v.z; a = (1.0 - in1) * smoothstep(13.0, 8.0, d) * smoothstep(0.4, 1.2, d) * step(-0.1, p.y);
+      vec4 v = viewMatrix * vec4(p, 1.0); float d = -v.z; a = (1.0 - in1) * step(shelter.w, distance(p, shelter.xyz)) * smoothstep(13.0, 8.0, d) * smoothstep(0.4, 1.2, d) * step(-0.1, p.y);
       gl_Position = a < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * v; gl_PointSize = max(1.5, (0.022 + 0.025 * k) * size * px / max(d, 0.3)); }`,
     fragmentShader: `varying float a; uniform vec3 flake; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(0.72, 0.8, 0.94) * flake, a * 0.85 * smoothstep(0.5, 0.15, r));
       #include <colorspace_fragment>

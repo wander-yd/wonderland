@@ -3,10 +3,14 @@
 import * as L from './layout.js';
 import { Shapes, rgb } from './shapes.js';
 import { C } from './colours.js';
-import { GROUND_Y, distToPath } from './world.js';
+import { distToPath } from './world.js';
+import { landY } from './land.js';
 import { buildKitchen } from './kitchen/kitchen.js';
 import { cords } from './veil.js';
 import { recordShapes } from './hearing/record-player.js';
+import { curtainShapes } from './curtains/cloth.js';
+import { closetShapes } from './closet/shapes.js';
+import { plateShapes } from './lamps/levers.js';
 import { chainOf } from './lamps/chain.js';
 import { tubShapes } from './bath/tub.js';
 import { toiletShapes } from './bath/toilet.js';
@@ -301,7 +305,7 @@ export function furnitureShapes(s, f) {
       s.puff(x - 0.04, y + 0.31, Z - 0.75, X + 0.04, y + 0.65, Z - 0.1, w > 1.6 ? 'plaid' : 'wool', w > 1.6 ? 0xffffff : 0xc9b79c, 9, 14); });
       const n = w > 1.6 ? 2 : 1; for (let i = 0; i < n; i++) { const c = x + w * (i + 0.5) / n; s.puff(c - 0.34, y + 0.5, z + 0.1, c + 0.34, y + 0.72, z + 0.5, 'linen', C.white, 3.6, 10); }
     },
-    wardrobe: () => { s.box(x, y, z, X, y + h, Z, 'timber', C.rail); const n = f.face === 'n'; for (let i = 0; i < 2; i++) { const a = (n ? x : z) + 0.05 + ((n ? w : d) - 0.1) * i / 2, b = a + ((n ? w : d) - 0.1) / 2 - 0.03; n ? s.box(a, y + 0.1, z - 0.015, b, y + h - 0.08, z, 'timber', C.oak, no) : s.box(X, y + 0.1, a, X + 0.015, y + h - 0.08, b, 'timber', C.oak, no); const k = i ? a + 0.04 : b - 0.06; n ? s.box(k, y + 0.95, z - 0.035, k + 0.02, y + 1.1, z - 0.015, 'plain', C.brass, no) : s.box(X + 0.015, y + 0.95, k, X + 0.035, y + 1.1, k + 0.02, 'plain', C.brass, no); } },
+    wardrobe: () => closetShapes(s, f, y, { rail: C.rail, oak: C.oak, brass: C.brass }),
     tub: () => tubShapes(s, f, y, C.white, C.brass),
     tatami: () => { s.box(x, y, z, X, y + h - 0.005, Z, 'timber', C.rail); const n = 2; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = x + w * i / n + 0.01, b = z + d * j / 2 + 0.01, c = a + w / n - 0.02, e = b + d / 2 - 0.02; s.box(a, y + 0.05, b, c, y + h, e, 'tatami', 0xc9c08a, no); for (const q of [b, e - 0.04]) s.box(a, y + h, q, c, y + h + 0.003, q + 0.04, 'plain', 0x3f4a3c, no); } },
   })[f.k]();
@@ -331,16 +335,8 @@ const spruce = (s, x, y, z, h) => { s.lathe(x, z, [[0.13, y], [0.16, y + 0.24], 
 function garland(s, strings) {
   for (let i = 0; i < 17; i++) { const z = 6.85 + i * 0.106; s.puff(7.42, 1.5, z - 0.08, 7.58, 1.63 + (i % 2) * 0.03, z + 0.08, 'leaf', C.pine, 2, 6); strings.push([7.6, 1.55 + (i % 3) * 0.03, z]); }
 }
-// Switches on the wall for lamps that hang out of reach.
-function plates(s) {
-  const no = { shade: false };
-  for (const [x, y, z, side] of [...L.switches.flatMap(q => q.plates ?? []), ...Object.values(L.roomPlates)]) {
-    const [dx, dz] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[side], X = !dx, w = 0.042;
-    for (const [half, tall, deep, hex] of [[w, 0.062, 0.02, C.brass], [0.014, 0.024, 0.032, C.cream]]) { const c = X ? z : x, d = X ? dz : dx, a = Math.min(c - d * 0.002, c + d * deep), b = Math.max(c - d * 0.002, c + d * deep); X ? s.box(x - half, y - tall, a, x + half, y + tall, b, 'plain', hex, no) : s.box(a, y - tall, z - half, b, y + tall, z + half, 'plain', hex, no); }
-  }
-}
 function decor(s) {
-  const no = { shade: false }; plates(s);
+  const no = { shade: false }; plateShapes(s);
   // candles on the mantel
   for (const z of [6.95, 7.06, 8.34, 8.45]) candle(s, 7.38, 1.56, z, 0.12 + (z * 100 % 3) * 0.03, 'mantel-candles');
   candle(s, 9.2, 0.4, 7.7, 0.1, 'tea-candles'); candle(s, 9.08, 0.4, 7.85, 0.07, 'tea-candles'); s.box(9.05, 0.4, 7.3, 9.33, 0.43, 7.5, 'plain', 0x7a4a3c, no); s.box(9.07, 0.43, 7.31, 9.31, 0.455, 7.48, 'plain', 0xd8c9a4, no);
@@ -348,9 +344,7 @@ function decor(s) {
   // logs beside the hearth
   for (let i = 0; i < 6; i++) { const y = 0.065 + (i > 2 ? 0.115 : 0) + (i > 4 ? 0.115 : 0), z = 9.06 + (i % 3) * 0.135 + (i > 2 ? 0.067 : 0) - (i > 4 ? 0.2 : 0), o = (i * 37 % 5 - 2) * 0.008; log(s, [6.71 + o, y, z], [7.15 + o, y, z + 0.006], 0.058, 0x7a563a, 0xc9a274); }
   // curtains beside the big windows
-  const cloth = (x0, x1, z, y0, y1) => { const n = Math.round((x1 - x0) / 0.09); for (let i = 0; i < n; i++) s.box(x0 + (x1 - x0) * i / n, y0, z - 0.03 - (i % 2) * 0.035, x0 + (x1 - x0) * (i + 1) / n, y1, z, 'wool', i % 2 ? 0xb7a184 : 0xa99275, { shade: false, cell: 0.6 }); };
-  for (const [a, b] of [[7.45, 7.68], [11.52, 11.85], [13.0, 13.38], [16.62, 17]]) cloth(a, b, 11.87, 0.04, 2.6);
-  for (const [a, b] of [[12.95, 13.28], [16.72, 17.05]]) cloth(a, b, 11.87, 3.04, 5.55);
+  for (const c of L.curtains) curtainShapes(s, c);
 }
 
 export function lampShapes(s, glows, list) {
@@ -395,12 +389,12 @@ export function snowY(x, z) {
   const path = distToPath(x, z), near = Math.max(-x, x - 18, -z, z - 12, 0), yard = x > -6.8 && x < 0 && z > 3.4 && z < 9.2;
   const wave = 0.5 + 0.25 * Math.sin(x * 0.9 + Math.sin(z * 0.7)) + 0.25 * Math.sin(z * 1.1 + x * 0.35);
   const off = Math.min(1, Math.max(0, (path - 0.8) / 0.9)) * Math.min(1, Math.max(0, near - 0.5) / 1.2);
-  return GROUND_Y - 0.03 + off * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1);
+  return landY(x, z) - 0.03 + off * (0.09 + 0.13 * wave) * (yard ? 0.5 : 1);
 }
 const far = (x, z) => x < -14 || x > 28 || z < -13 || z > 22, line = (a, b, f0, f1) => { const o = []; for (let v = a; v < f0; v += 6) o.push(v); for (let v = f0; v < f1; v += 0.55) o.push(v); for (let v = f1; v <= b; v += 6) o.push(v); return o; };
 const GX = line(-110, 130, -14, 28), GZ = line(-110, 130, -13, 22);
 let heights;
-const grid = () => heights ??= GZ.map(z => GX.map(x => far(x, z) ? GROUND_Y + 0.05 : snowY(x, z)));
+const grid = () => heights ??= GZ.map(z => GX.map(x => far(x, z) ? landY(x, z) + 0.05 : snowY(x, z)));
 // The three corners of the ground round a spot, counted from the first, and how much each of them counts: [[corner, share], ...]. For what lies on the snow and takes its light (src/snow/light.js).
 export function landAt(x, z) {
   const i = Math.max(0, GX.findLastIndex(v => v <= x)), j = Math.max(0, GZ.findLastIndex(v => v <= z)), s = (x - GX[i]) / (GX[i + 1] - GX[i]), t = (z - GZ[j]) / (GZ[j + 1] - GZ[j]), a = j * GX.length + i, b = a + GX.length;

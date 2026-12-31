@@ -1,5 +1,5 @@
 // 屋子裏的聲音：柴火、風、腳步、水、小聲音和音樂，隨你的位置變大變小。
-// All that is heard. The parts are in src/hearing: ways.js (doors and walls), air.js (loudness, sides, echo), music.js, doings.js (what everyone does), recorded.js (the small sounds that are files), steps.js (footsteps).
+// All that is heard. The parts are in src/hearing: ways.js (doors and walls), air.js (loudness, sides, echo), music.js, doings.js (what everyone does), recorded.js (the small sounds that are files), steps.js (footsteps), limit.js (nothing crackles when much is loud at once).
 // Everything follows where you are: louder by the hearth, dull behind a wall and through the doorway, windy outside.
 //
 //   sound.at(name, [x, y, z], loud)      a small sound at a place; the names are in recorded.js and src/small-sounds.js
@@ -7,6 +7,7 @@
 //   sound.speak(samples, hz, where, { high, bright })    somebody says it; where(): [x, y, z] of their mouth just now, or null for you. Resolves when it is over. sound.quiet() stops them all
 //   sound.trySnow()                      a few steps in the chosen snow, for the menu
 //   sound.music                          src/hearing/music.js
+import { landY, floorOf } from './land.js';
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { readData, write } from './kept.js';
 import { SMALL, render } from './small-sounds.js';
@@ -15,6 +16,7 @@ import { stepOn, snowOf, snowTone, nextPiece } from './hearing/steps.js';
 import { createWays } from './hearing/ways.js';
 import { createAir } from './hearing/air.js';
 import { createMusic } from './hearing/music.js';
+import { createLimit } from './hearing/limit.js';
 
 // 可以改：第一次來時的音量，0 到 1。small 是開關、翻書這些小聲音，voice 是念出對話，music 是唱片機，score 是很淡的背景音樂。snow 是踩雪聲的種類（src/hearing/steps.js），crisp 是踩雪的高音。已經調過音量的人，瀏覽器記住的優先。
 export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6, small: 0.6, voice: 0.8, music: 0.6, score: 0.3, song: 'ai-piano', snow: 'powder', crisp: 1 };
@@ -27,17 +29,17 @@ export function windAt([x, , z]) {
 }
 export const fireAt = (ways, ear) => ways.heard(ear, FIRE);
 export function underfoot(x, y, z) {
-  if (y < -0.05) return 'snow';
-  const f = y > 1.9 ? 1 : 0;
+  if (y < landY(x, z) + 0.07) return 'snow';
+  const f = floorOf(x, y, z);
   return furniture.some(({ k, f: g, r: [a, b, w, d] }) => (k === 'rug' || k === 'tatami' || k === 'pad') && g === f && Math.abs(y - FLOOR_Y[f]) < 0.2 && x > a && x < a + w && z > b && z < b + d) ? 'soft' : 'wood';
 }
 
 export function createSound(world) {
   const set = { ...usual };
   { const s = readData('sound'); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = typeof usual[k] === 'number' ? Math.min(1, Math.max(0, s[k])) : s[k]; set.snow = snowOf(set.snow).id; }
-  let blow = 1, burn = 1, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, trod = [], wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
-  // blow: how hard the wind blows. burn: how high the fire burns
-  const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
+  let blow = 1, burn = 1, camp = null, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, trod = [], wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
+  // blow: how hard the wind blows. burn: how high the fire burns. camp: where the one in the snow house burns, or null
+  const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, camp: at => { camp = at; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
   const music = s.music = createMusic({ song: set.song, chosen: id => { set.song = id; write('sound', set); s.told?.(); } });
   // The doorways are looked for in a quiet moment, so that the first touch does not wait for them.
   const find = () => ways ??= createWays(world); (globalThis.requestIdleCallback ?? (f => setTimeout(f, 800)))(find);
@@ -49,7 +51,7 @@ export function createSound(world) {
   function begin() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* only on iPhone */ }
     ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)();
-    main = ctx.createGain(); main.gain.value = 0; main.connect(ctx.destination); air = createAir(ctx, main, find()); air.detail(level);
+    main = ctx.createGain(); main.gain.value = 0; main.connect(createLimit(ctx, ctx.destination)); air = createAir(ctx, main, find()); air.detail(level);
     beds.fire = air.voice(); loop('fire-soft', beds.fire.in, 56);
     // The wind is all round, so it has no place and no echo.
     wind = { tone: ctx.createBiquadFilter(), gain: ctx.createGain() }; wind.tone.type = 'lowpass'; wind.tone.Q.value = 0.3; wind.gain.gain.value = 0; wind.tone.connect(wind.gain).connect(main); loop('breeze-soft', wind.tone, 22);
@@ -111,7 +113,7 @@ export function createSound(world) {
     music.step(dt, set);
     if ((wait -= dt) > 0) return; wait = 0.1;
     const ear = [x, eye, z], now = ctx.currentTime, w = windAt(ear); air.ears(ear, yaw); main.gain.setTargetAtTime(set.on ? 1 : 0, now, 0.15);
-    beds.fire.set(FIRE, set.fire * 2.2 * burn); wind.gain.gain.setTargetAtTime(Math.min(1.6, w.gain * set.wind * blow), now, 0.35); wind.tone.frequency.setTargetAtTime(w.tone, now, 0.35);
+    { const near = camp && Math.hypot(camp[0] - x, camp[2] - z) < 7; beds.fire.set(near ? camp : FIRE, set.fire * (near ? 1.5 : 2.2 * burn)); } wind.gain.gain.setTargetAtTime(Math.min(1.6, w.gain * set.wind * blow), now, 0.35); wind.tone.frequency.setTargetAtTime(w.tone, now, 0.35);
     if (flows.length || beds.water) { let most = null, top = 0; for (const f of flows) { const g = air.heard(f.at, 1.8).gain * f.much; if (g > top) { top = g; most = f; } } if (most || beds.water) later('water', 6, 1.8).set(most?.at ?? null, most ? most.much * 1.8 * set.small : 0); }
     for (const one of talkers) one.move();
     if (pet.at || beds.purr) later('purr', 7.8, 0.8).set(pet.at, pet.loud * 1.5 * set.small);
