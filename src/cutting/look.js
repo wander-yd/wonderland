@@ -59,6 +59,7 @@ export function vegetable(veg) {
 }
 export function mesh(p, material) {
   const g = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', p.pos, 3], ['normal', p.nor, 3], ['rest', p.rest, 3], ['face', p.face, 1], ['round_', p.round, 2]]) g.setAttribute(name, new THREE.BufferAttribute(list, n));
+  g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(p.face.length * 4), 4));      // none: without it the kitchen's shader draws it in front of what touches it (src/layers.js)
   g.setIndex(p.idx); const m = new THREE.Mesh(g, material); m.frustumCulled = false; return m;
 }
 // Gives plain shapes of three.js what the kitchen's surfaces want: colour, and a place in the grain, which runs along x.
@@ -77,9 +78,9 @@ export function greens(veg, long = 1) { const y = veg.middle(veg.a) + 0.001; ret
 // 可以改：w 寬、d 深、t 厚（公尺）。砧板的上面是高度 0。LIGHT、MID 是三條木頭的顏色。
 export const BOARD = { w: 0.42, d: 0.27, t: 0.022, r: 0.022 }, STAVES = [0xc79b6c, 0xb98a5b, 0xcda476];
 export function board() {
-  const { w, d, t, r } = BOARD, group = new THREE.Group(), bevel = 0.0022, x = w / 2 - bevel, edge = [-d / 2, -d / 2 + d * 0.31, d / 2 - d * 0.36, d / 2];
+  const { w, d, t, r } = BOARD, group = new THREE.Group(), bevel = 0.0022, edge = [-d / 2, -d / 2 + d * 0.31, d / 2 - d * 0.36, d / 2];
   for (let i = 0; i < 3; i++) {                                          // three staves glued side by side; the outer ones have the round corners
-    const a = edge[i] + (i ? 0.0004 : bevel), b = edge[i + 1] - (i < 2 ? 0.0004 : bevel), s = new THREE.Shape(), lo = i ? 0 : r, hi = i < 2 ? 0 : r;
+    const a = edge[i] + (i ? 0.0004 : bevel), b = edge[i + 1] - (i < 2 ? 0.0004 : bevel), s = new THREE.Shape(), lo = i ? 0 : r, hi = i < 2 ? 0 : r, x = w / 2 - (i === 1 ? 0.0010 : bevel);
     s.moveTo(-x + lo, a); s.lineTo(x - lo, a); if (lo) s.absarc(x - lo, a + lo, lo, -Math.PI / 2, 0); s.lineTo(x, b - hi); if (hi) s.absarc(x - hi, b - hi, hi, 0, Math.PI / 2); s.lineTo(-x + hi, b); if (hi) s.absarc(-x + hi, b - hi, hi, Math.PI / 2, Math.PI); s.lineTo(-x, a + lo); if (lo) s.absarc(-x + lo, a + lo, lo, Math.PI, Math.PI * 1.5);
     if (!i) { const hole = new THREE.Path(); hole.absarc(0.030 - w / 2, a + 0.028, 0.0085, 0, Math.PI * 2, true); s.holes.push(hole); }
     const g = new THREE.ExtrudeGeometry(s, { depth: t - 2 * bevel, bevelEnabled: true, bevelSize: i === 1 ? 0.0002 : bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 10 }); g.rotateX(-Math.PI / 2); g.translate(0, -t + bevel, 0); group.add(dressed(g, STAVES[i], p => [p.x * 0.9 + i * 0.43, (p.z + p.y) * 1.2 + i * 0.29]));
@@ -138,7 +139,7 @@ export function basket() {
   });
   weave.name = 'weave'; group.add(weave);
   // [哪一種, 放在哪裏（公尺）, 三個方向轉多少]. Worked out by a small program that let them fall into the basket, so that each lies on something and none is inside another.
-  const inside = [['carrot', [0.0094,0.0139,0.0093], [0.938,0.139,-0.220]], ['carrot', [-0.0234,0.0168,-0.0220], [1.997,-0.031,2.997]], ['carrot', [0.0112,0.0079,-0.0095], [-0.036,0.196,0.010]], ['mushroom', [0.0358,0.0323,0.0296], [-1.963,0.241,-2.217]], ['mushroom', [0.0706,0.0308,-0.0425], [1.892,1.236,-1.400]], ['mushroom', [0.0105,0.0239,0.0475], [0.614,-0.431,0.218]]];
+  const inside = [['carrot', [0.0094,0.0139,0.0093], [0.933,0.141,-0.219]], ['carrot', [-0.0234,0.0168,-0.0220], [1.992,-0.030,2.997]], ['carrot', [0.0112,0.0079,-0.0096], [-0.033,0.195,0.009]], ['mushroom', [0.0358,0.0323,0.0296], [-1.963,0.241,-2.217]], ['mushroom', [0.0687,0.0296,-0.0377], [1.340,1.092,-1.125]], ['mushroom', [0.0105,0.0239,0.0475], [0.615,-0.431,0.218]]];
   for (const [kind, at, turn] of inside) { const v = kind === 'carrot' ? carrot({ a: -0.076, b: 0.066, r: 0.0185 }) : mushroom({ r: 0.025, h: 0.042 }), one = new THREE.Group(), m = mesh(piece(v, v.a, v.b, { rings: 24, n: kind === 'carrot' ? 22 : 40, endA: 0, endB: 0 }), vegetable(v)); one.add(m); if (kind === 'carrot') one.add(greens(v)); one.position.set(...at); one.rotation.set(...turn); group.add(one); }
   group.userData = { rx: RX, rz: RZ, tall: TALL }; return group;
 }

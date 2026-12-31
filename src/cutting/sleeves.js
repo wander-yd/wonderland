@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { clamp } from '../maths.js';
 
 // 可以改：LONG 袖子長過手腕多少才要拉高（1 是手腕，0 是手肘）；END 拉高後到哪裏；FROM 從哪裏開始縮；SHOW 從哪裏開始露出手臂；WIDE 拉高後袖口最多多寬（公尺，數字越大越寬）。
-const LONG = 1.1, END = 0.80, FROM = 0.28, WIDE = 0.034, SHOW = 0.55, SIDES = 16;
+const LONG = 0.98, END = 0.80, FROM = 0.28, WIDE = 0.034, SHOW = 0.55, SIDES = 32;
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, key = (P, i) => [0, 1, 2].map(c => Math.round(P.getComponent(i, c) * 20000)).join();
 
 export function createSleeves({ group, bones, at, hand, scale = 1 }) {
@@ -32,18 +32,18 @@ export function createSleeves({ group, bones, at, hand, scale = 1 }) {
   function same(from) { const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(from.attributes)) g.setAttribute(n, a); g.setIndex(from.index); g.boundingBox = from.boundingBox; g.boundingSphere = from.boundingSphere; return g; }
   function pushed(mesh, ends, skip) {
     const from = mesh.geometry, g = same(from);
-    const P = from.attributes.position.clone(), J = from.attributes.skinIndex.clone(), W = from.attributes.skinWeight.clone(), list = mesh.skeleton.bones, inner = /in$|lining/.test(mesh.name); let any = false;
-    J.fitted = true; arms.forEach((arm, a) => { const { long, wide, rim, thick } = ends[a]; if (long < LONG) return; const low = list.indexOf(arm.low), less = Math.min(1, WIDE * scale / wide); any = true;
+    const P = from.attributes.position.clone(), J = from.attributes.skinIndex.clone(), W = from.attributes.skinWeight.clone(), list = mesh.skeleton.bones, inner = /in$|lining/.test(mesh.name), outer = /gold|tape|trim|button/.test(mesh.name); let any = false;
+    J.fitted = true; arms.forEach((arm, a) => { const { long, wide, rim, thick, end } = ends[a]; if (long < LONG || long < end) return; const low = list.indexOf(arm.low), less = Math.min(1, WIDE * scale / wide); any = true;
       for (const { i, t, side, r: own } of along(mesh, arm)) { if (skip?.has(key(from.attributes.position, i))) continue; const k = clamp((t - FROM) / (rim(side) - FROM));
-        if (t > FROM) { v.fromBufferAttribute(P, i).sub(arm.o); let r = 1 + (less - 1) * smooth(0, 0.75, k); if (own > 1e-4) r = Math.hypot(r, (thick + 0.002 * scale) * smooth(0.05, 0.45, k) / own); if (inner) r *= 1 - 0.12 * smooth(0, 0.2, k) * smooth(1, 0.85, k);      // over the skin on every side
-          v.addScaledVector(arm.d, -t * arm.long).multiplyScalar(r).addScaledVector(arm.d, (FROM + (END - FROM) * k) * arm.long).add(arm.o); P.setXYZ(i, v.x, v.y, v.z); }
+        if (t > FROM) { v.fromBufferAttribute(P, i).sub(arm.o); let r = 1 + (less - 1) * smooth(0, 0.75, k); if (own > 1e-4) r = Math.hypot(r, (thick + 0.002 * scale) * smooth(0.05, 0.45, k) / own); if (outer) r *= 1 + 0.06 * smooth(0, 0.3, k); if (inner) r *= 1 - 0.12 * smooth(0, 0.2, k) * smooth(1, 0.85, k);      // over the skin on every side
+          v.addScaledVector(arm.d, -t * arm.long).multiplyScalar(r).addScaledVector(arm.d, (FROM + (end - FROM) * k) * arm.long).add(arm.o); P.setXYZ(i, v.x, v.y, v.z); }
         let h = 0, to = -1; for (let c = 0; c < 4; c++) { const j = J.getComponent(i, c); if (j === low) to = c; } for (let c = 0; c < 4; c++) { const b = list[J.getComponent(i, c)]; for (let o = b; o; o = o.parent) if (o === arm.low && b !== arm.low) { h += W.getComponent(i, c); if (to < 0) { to = c; J.setComponent(i, c, low); } W.setComponent(i, c, 0); break; } } if (h) W.setComponent(i, to, Math.min(1, W.getComponent(i, to) + h)); } });
     g.setAttribute('position', P); g.setAttribute('skinIndex', J); g.setAttribute('skinWeight', W); return any ? g : null;
   }
   const it = {
     up() {
       const all = skins(), ink = all.find(m => m.name === 'ink'), worn = all.filter(m => m.visible && m !== ink && !skin.has(m.name) && !m.userData.look?.hair).map(m => m.uuid).join(); if (worn === it.worn && (!lent.size || lent.get(ink)?.from.index === it.index)) return; it.down(); it.worn = worn;
-      const cloth = all.filter(m => m.visible && m !== ink && !skin.has(m.name)), ends = arms.map(a => { const p = cloth.flatMap(m => along(m, a)), long = p.reduce((s, q) => Math.max(s, q.t), 0); return { long, rim: rim(p), thick: all.filter(m => skin.has(m.name)).flatMap(m => along(m, a)).reduce((s, q) => q.t > 0.5 && q.t < 0.9 ? Math.max(s, q.r) : s, 0.02), wide: p.reduce((s, q) => q.t > long * 0.85 ? Math.max(s, q.r) : s, 0.001) }; }); it.ends = ends; if (!ends.some(e => e.long >= LONG)) return;
+      const cloth = all.filter(m => m.visible && m !== ink && !skin.has(m.name)), ends = arms.map(a => { const p = cloth.flatMap(m => along(m, a)), long = p.reduce((s, q) => Math.max(s, q.t), 0); const from = all.filter(m => skin.has(m.name)).flatMap(m => along(m, a)).reduce((s, q) => q.t > 0 ? Math.min(s, q.t) : s, 1); return { long, end: Math.max(END, from + 0.07), rim: rim(p), thick: all.filter(m => skin.has(m.name)).flatMap(m => along(m, a)).reduce((s, q) => q.t > 0.5 && q.t < 0.9 ? Math.max(s, q.r) : s, 0.02), wide: p.reduce((s, q) => q.t > long * 0.85 ? Math.max(s, q.r) : s, 0.001) }; }); it.ends = ends; if (!ends.some(e => e.long >= Math.max(LONG, e.end))) return;
       const add = bare(ink), flesh = new Set(); for (const m of skins()) if (skin.has(m.name)) for (const a of arms) for (const { i } of along(m, a)) flesh.add(key(m.geometry.attributes.position, i));
       for (const m of [...cloth, ink]) { if (!m) continue; let g = known.get(m.geometry); if (g === undefined) known.set(m.geometry, g = pushed(m, ends, m === ink ? flesh : null)); if (!g) continue; if (m === ink) { it.index = m.geometry.index; g.setIndex(add.length ? new THREE.BufferAttribute(new Uint32Array([...it.index.array, ...add]), 1) : it.index); } lent.set(m, { from: m.geometry, to: g }); m.geometry = g; }
     },

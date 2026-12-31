@@ -58,4 +58,4 @@ export function piece(veg, xa, xb, { rings = 1, n = 40, endA = 1, endB = 1, from
 }
 
 // 可以改：一份有幾個、多大、放在哪裏。
-export const SETS = { carrot: () => [carrot()], mushroom: () => [0.004, -0.066].map((at, i) => mushroom({ at, r: [0.0262, 0.0270][i], h: [0.0440, 0.0452][i] })) };
+export const SETS = { carrot: () => [carrot()], mushroom: () => [0.004, -0.0505].map((at, i) => mushroom({ at, r: [0.0262, 0.0270][i], h: [0.0440, 0.0452][i] })) };
