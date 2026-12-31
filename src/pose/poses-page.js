@@ -26,7 +26,7 @@ export function addPartPages({ menu, now, part, both, pick, change, use, trial, 
       list.forEach((i, n) => grid.children[n].setAttribute('aria-pressed', !!pressed?.(i)));
     }];
   } });
-  const photo = name => make('img', { src: new URL(`./pics/${name}.webp`, import.meta.url).href, alt: '', loading: 'lazy' });
+  const photo = name => make('img', { src: new URL(`../pose-pics/${name}.webp`, import.meta.url).href, alt: '', loading: 'lazy' });
   // 可以改：張開和握拳再按一次只做一半。
   const HALF = ['open', 'fist'], named = () => now()?.hands?.[side()] ?? '';
   row('pose-hand', '手勢', () => is('hand')() && !!use()?.fingers, () => SHAPES, {

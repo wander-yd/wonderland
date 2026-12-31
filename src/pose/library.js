@@ -9,6 +9,7 @@
 //   motions.player(id, { loop })                             { apply(rig, dt), done, stop() }, for a figure's motion.act
 import * as THREE from 'three';
 import { shelf, newId } from '../shelf.js';
+import { shape } from './hands.js';
 import { clamp, glide } from '../maths.js';
 const r3 = v => Math.round(v * 1000) / 1000;
 const LEGS = /^(hips|(upperLeg|lowerLeg|foot|toe)[LR])$/;
@@ -18,10 +19,20 @@ const neat = p => ({ hip: p.hip.map(r3), q: Object.fromEntries(Object.entries(p.
 // What another version of the house, or another device, may have written. Anything that can't be used is left out.
 const list4 = q => Array.isArray(q) && q.length === 4 && q.every(Number.isFinite) && Math.hypot(...q) > 0.5, isPose = p => Array.isArray(p?.hip) && p.hip.length === 3 && p.hip.every(Number.isFinite) && p.q && typeof p.q === 'object' && Object.values(p.q).every(list4);
 const num = (v, [a, b], first) => Number.isFinite(v) ? clamp(v, a, b) : first;
+// What a saved pose may hold besides the turns: a name, the shapes of the hands and a face. A wrong value is left out, and the pose stays.
+const FEELINGS = ['smile', 'surprise', 'sad', 'angry', 'laugh', 'shy', 'proud'];
+const isShape = v => typeof v === 'string' && /^\w+(\/half)?$/.test(v) && !!shape(v.split('/')[0]);
+export function readPose(p) {
+  if (!p?.id || !isPose(p)) return null; const { name, hands, feel, stick, ...out } = p;
+  if (typeof name === 'string' && name.trim()) out.name = name.slice(0, 30);
+  if (hands && typeof hands === 'object') { const L = isShape(hands.L) ? hands.L : null, R = isShape(hands.R) ? hands.R : null; if (L || R) out.hands = { L, R }; }
+  if (FEELINGS.includes(feel)) out.feel = feel;
+  return out;
+}
 const readMotion = m => !m?.id || !Array.isArray(m.keys) ? null : { ...m, name: String(m.name ?? '').slice(0, 30), kind: m.kind === 'lumo' ? 'lumo' : 'person', pose: ['sit', 'any'].includes(m.pose) ? m.pose : 'stand', loop: m.loop !== false, speed: num(m.speed, LIMITS.speed, 1), keys: m.keys.filter(isPose).map(k => ({ ...k, go: num(k.go, LIMITS.go, 0.6), stay: num(k.stay, LIMITS.stay, 0) })) };
 
 export function createLibrary() {
-  const poses = shelf('poses', p => p?.id && isPose(p) ? p : null), shelved = shelf('motions', readMotion);
+  const poses = shelf('poses', readPose), shelved = shelf('motions', readMotion);
   return {
     poses: { ...poses, add: (pose, more) => { const p = { id: newId('pose'), ...more, ...neat(pose) }; poses.put(p); return p; } },
     motions: {

@@ -55,7 +55,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     view, lens, tools, chosen: () => part, both: () => both, near: () => !!sight.closeBy, said: () => over.word,
     start() { const now = h(); if (!now) return; studio.stop(id); before2 = { pose: now.state, back: [...now.back], ahead: [...now.ahead] }; studio.note(now); now.quick = true; menu.refresh(); },
     picked(p) { part = p; menu.refresh(); },
-    end(p) { const now = h(); if (!now) return; now.quick = false; before2 = null; byHand(now, p); edited(); const c = p.at(-1); sight.makeRoom(/^(hand|elbow)/.test(p) ? ['hand' + c, 'lowerArm' + c] : /^(foot|knee)/.test(p) ? ['foot' + c, 'lowerLeg' + c] : ['head', 'handL', 'handR']); },
+    end(p) { const now = h(); if (!now) return; now.quick = false; before2 = null; byHand(now, p); eased(now, p); edited(); const c = p.at(-1); sight.makeRoom(/^(hand|elbow)/.test(p) ? ['hand' + c, 'lowerArm' + c] : /^(foot|knee)/.test(p) ? ['foot' + c, 'lowerLeg' + c] : ['head', 'handL', 'handR']); },
     cancel() { const now = h(); if (!now || !before2) return; now.state = before2.pose; now.back = before2.back; now.ahead = before2.ahead; now.quick = false; before2 = null; menu.refresh(); },
     tap(got) {
       const next = !got || /^(chest|hips)$/.test(got.id) ? 'hips' : limbOf(got.id), again = next === part && next !== 'hips'; part = next;
@@ -65,6 +65,8 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   });
   // An arm or the head that was set by hand is left alone by ready poses that are about the legs.
   function byHand(now, p) { if (/^(hand|elbow)/.test(p)) for (const c of both ? 'LR' : p.at(-1)) now.own.add(c); else if (p === 'head') now.own.add('head'); }
+  // A hand that was pulled and has no shape yet hangs relaxed, not stiff as it was modelled.
+  function eased(now, p) { if (!/^hand/.test(p) || !fingersOf(now.motion)) return; for (const c of both ? 'LR' : p.at(-1)) if (!now.hands?.[c]) now.hands = { L: null, R: null, ...now.hands, [c]: 'easy' }; }
   // Left and right together: the other side comes along at once.
   function together(v) { both = v; const now = h(), l = limbOf(part ?? ''); if (v && now && human() && /^(hand|foot)/.test(l)) change(now => { studio.note(now); const s = l.at(-1); now.body.apart = true; now.body.twin(s, l); if (l.startsWith('hand') && now.hands) now.hands = { ...now.hands, [s === 'L' ? 'R' : 'L']: now.hands[s] }; if (l.startsWith('hand') && now.own.has(s)) now.own.add(s === 'L' ? 'R' : 'L'); })(); else menu.refresh(); }
   // The hand or foot that the small view from the side is about.
@@ -217,7 +219,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     // own: a preset pose, a preset motion with keys, or { pose } that was saved.
     wear(name, own) {
       const you = me(), id = you.id, now = studio.take(id); if (!now) return; studio.stop(id); const sit = !!you.seated, b = studio.bodyFor(now.rig), n = now.nature;
-      const start = sit ? { start: n ? { hip: n.hipWas.clone(), q: Object.fromEntries(Object.entries(n.was).map(([k, q]) => [k, q.clone()])) } : now.body.copy() } : {}; spots.set(id, [you.spot, true]); worn = name;
+      const start = sit ? { start: n ? { hip: n.hipWas.clone(), q: Object.fromEntries(Object.entries(n.was).map(([k, q]) => [k, q.clone()])) } : now.body.copy() } : {}; spots.set(id, [you.spot, true]); worn = name; now.hands = now.feel = now.stick = null;
       if (own.keys) studio.play(id, { id: name, loop: own.loop !== false, speed: 1, pose: sit ? 'sit' : 'stand', keys: solveMotion(b, own, start).map(({ pose, ...k }) => motions.key(pose, k)) }); else studio.lay(now, own.pose ?? { ...solve(b, own, start), sit }, sit);
     },
     drop() { worn = ''; studio.release(who()); },

@@ -89,3 +89,20 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
   // Holding somebody: they stay as they were put, a new figure takes the pose over, and letting go gives them back.
   let motion = { rig: rigOf(), hold: null }; const studio = createStudio({ people: () => [{ id: 'wander', motion }] }), tick = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { studio.step(); for (const k in motion.rig.bones) motion.rig.bones[k].quaternion.identity(); motion.rig.bones.hips.position.copy(at.hips); motion.hold?.apply(motion.rig, dt); } }, arm = () => motion.rig.bones.upperArmR.quaternion.angleTo(new THREE.Quaternion());
   const h = studio.take('wander'); studio.note(h); h.body.pose = two; tick(90); const held = arm(); assert(held > 1); motion = { rig: rigOf(), hold: null }; tick(1); assert(Math.abs(arm() - held) < 0.02, 'a new figure forgets the pose'); assert(studio.undo(studio.held('wander'))); tick(120); assert(arm() < 0.02); studio.redo(studio.held('wander')); tick(90); studio.release('wander'); tick(60); assert(arm() < 1e-6 && !motion.hold && !studio.any); console.log('motions and holding: fine'); }
+
+// Saved poses keep their name, hand shapes and face. A wrong value is left out and the pose stays; what was saved before is read as before.
+{ const { readPose } = await import('../src/pose/library.js'), old = { id: 'a', kind: 'person', sit: false, hip: [0, 1, 0], q: { head: [0, 0, 0, 1] } };
+  assert.deepEqual(readPose(old), old, 'a pose from before is changed');
+  const more = { ...old, name: 'x', hands: { L: 'fist/half', R: null }, feel: 'smile' }; assert.deepEqual(readPose(more), more, 'name, hands or face are lost');
+  assert.deepEqual(readPose({ ...old, name: 5, hands: { L: 'claw', R: 7 }, feel: 'odd', stick: 3 }), old, 'a wrong value is kept or loses the pose');
+  assert.deepEqual(readPose({ ...old, hands: { L: 'open', R: 'no' } }).hands, { L: 'open', R: null }); assert.equal(readPose({ id: 'b' }), null);
+  console.log('saved poses: name, hands and face are kept, wrong ones left out'); }
+
+// Undo and redo hold the hands and the face with the pose, and another figure under the same name takes all of it over.
+{ const { createStudio } = await import('../src/pose/studio.js'), [at] = joints('wander/wander.json'), figure = () => ({ rig: { at, bones: Object.fromEntries(createPerson(at).joints.map(n => [n, Object.assign(new THREE.Object3D(), { name: n })]).concat([['upperArmL', new THREE.Object3D()]])) } });
+  for (const n of ['one']) { let motion = figure(); const face = { feel: 'sad' }, studio = createStudio({ people: () => [{ id: n, motion, face: () => face }] }), h = studio.take(n); studio.step();
+    studio.note(h); h.hands = { L: 'fist', R: null }; h.feel = 'smile'; h.stick = { handL: { on: 'head' } }; studio.step(); assert.equal(face.feel, 'smile');
+    assert(studio.undo(h) && h.hands === null && h.feel === null && h.stick === null, 'undo leaves hands, face or stuck hand'); studio.step(); assert.equal(face.feel, 'sad', 'the face of before does not come back');
+    assert(studio.redo(h) && h.hands.L === 'fist' && h.feel === 'smile' && h.stick.handL.on === 'head'); studio.step();
+    motion = figure(); studio.step(); const next = studio.held(n); assert(next !== h && next.hands.L === 'fist' && next.feel === 'smile' && next.stick.handL.on === 'head', 'a new figure loses them'); studio.release(n); assert.equal(face.feel, 'sad', 'letting go keeps the posed face'); }
+  console.log('hands, face and stuck hands: undone, redone, passed on and given back'); }
