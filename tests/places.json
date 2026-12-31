@@ -16,7 +16,7 @@
   "decor": [ "room", "room-look", ">tv", "festive", "again" ],
   "music": [ "play", "song", "music-loud" ],
   "home": [ "whose", "seated", "wings", "desk", "desk-note", "mode", ">habits", "mode-all", "to-places" ],
-  "picture": [ "bright", "bright-plain", "painted", "quality", "yard", ">fine" ],
+  "picture": [ "bright", "bright-plain", "painted", "quality", "yard", "grain", ">fine" ],
   "sound": [ "sound", "loud", ">steps", ">sounds", "sound-from" ],
   "chat": [ "aloud", "aloud-ask", "aloud-load", "aloud-note", "aloud-again", "bubbles", ">signs", ">voice" ],
   "general": [ "language", "heads", "buttons", ">guide", ">other" ],

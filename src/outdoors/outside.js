@@ -6,6 +6,7 @@ import { DUSK_SKY } from '../sky/times.js';
 import { SUNS } from '../sky/sun.js';
 import { smoothstep } from '../maths.js';
 import { lay } from '../painted.js';
+import { grain as grains, GRAIN } from './grain.js';
 import { SHADE, SHADE_AT, shadeParts, HAZE_AT, HAZY, hazeParts } from './shade.js';
 
 // 可以改：初秋沒有雪反光，黃昏和晚上草地會太黑，看不清路。DIM 是那時地面和石頭提亮幾倍：[黃昏, 晚上]，1 是不提亮。
@@ -51,18 +52,19 @@ function open(sky = 1, sun = 1) {
 // The material of everything solid out here that is not the ground: rocks, foam, leaves. Its light comes from which way a side faces; what looks up wears the season (snow, moss).
 // soft, off: how soft the shade on it is, no shade at all if null; and how many metres higher, towards the sun, it looks itself up, so that a thing that throws shade itself does not stand in its own; it also gets the smoother edges (keptOn).
 // In the shade a side has a little more light than one that faces away from the sun (it sees the bright snow); what looks up takes the blue of the open sky, white things all of it, stone and wood half.
+// grain: ['stone' or 'bark', GLSL that says how much of it here, 0 to 1] (grain.js).
 // move: GLSL that may change vec3 p (the place), vec3 n (the way it faces) and vec3 c (the colour), all in the world. parts: more uniforms. head: more GLSL before main.
-export function solid(scene, { move = '', head = '', parts = {}, cover = null, cut = '', side = THREE.FrontSide, soft = 0.3, off = 0 } = {}) {
-  const shade = soft !== null;
-  return new THREE.ShaderMaterial({ side, vertexColors: true, uniforms: { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, shady: outside.shady, sunny: outside.sunny, sunAt: outside.sunAt, ...haze(scene), ...cover && { cover: cover.colour, from: cover.from }, ...shade && shadeParts, ...parts },
-    vertexShader: `varying vec3 vC, vN; varying float far; ${WIND} ${shade ? `varying vec4 vTrees, vPeople; ${SHADE} ${SHADE_AT}` : ''} ${head} void main(){ mat4 m = modelMatrix;
+export function solid(scene, { move = '', head = '', parts = {}, cover = null, cut = '', side = THREE.FrontSide, grain = null, soft = 0.3, off = 0 } = {}) {
+  const shade = soft !== null, [kind, where = '1.0'] = grain ?? [];
+  return new THREE.ShaderMaterial({ side, vertexColors: true, uniforms: { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, shady: outside.shady, sunny: outside.sunny, sunAt: outside.sunAt, ...haze(scene), ...cover && { cover: cover.colour, from: cover.from }, ...shade && shadeParts, ...kind && grains.uniforms(kind), ...parts },
+    vertexShader: `varying vec3 vC, vN; varying float far; ${kind ? 'varying vec4 vGrain;' : ''} ${WIND} ${shade ? `varying vec4 vTrees, vPeople; ${SHADE} ${SHADE_AT}` : ''} ${head} void main(){ mat4 m = modelMatrix;
       #ifdef USE_INSTANCING
       m = m * instanceMatrix;
       #endif
       vec3 p = (m * vec4(position, 1.0)).xyz, n = normalize(mat3(m) * normal), c = color; ${move}
-      vC = c; vN = n; ${shade ? `vTrees = inTrees(p + ${off.toFixed(2)} * vec3(slant.x, 1.0, slant.y), ${soft.toFixed(2)}); vPeople = inPeople(p);` : ''} vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }`,
-    fragmentShader: `varying vec3 vC, vN; varying float far; ${shade ? `varying vec4 vTrees, vPeople; ${SHADE}` : ''} uniform vec3 lum, dim, shady, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG}
-      ${cut} void main(){ ${cut && 'thinned();'} vec3 n = normalize(gl_FrontFacing ? vN : -vN), c = vC; ${cover ? 'c = mix(c, cover, smoothstep(from, from + 0.08, n.y));' : ''}
+      vC = c; vN = n; ${kind ? `vGrain = vec4(p, ${where});` : ''} ${shade ? `vTrees = inTrees(p + ${off.toFixed(2)} * vec3(slant.x, 1.0, slant.y), ${soft.toFixed(2)}); vPeople = inPeople(p);` : ''} vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }`,
+    fragmentShader: `varying vec3 vC, vN; varying float far; ${kind ? 'varying vec4 vGrain; ' + GRAIN(kind) : ''} ${shade ? `varying vec4 vTrees, vPeople; ${SHADE}` : ''} uniform vec3 lum, dim, shady, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG}
+      ${cut} void main(){ ${cut && 'thinned();'} vec3 n = normalize(gl_FrontFacing ? vN : -vN), c = vC; ${kind ? 'float rough = mix(1.0, grained(vGrain.xyz, n), vGrain.w); c *= rough;' : ''} ${cover ? `c = mix(c, cover${kind ? ' * mix(1.0, rough, 0.45 - 0.45 * smoothstep(0.2, 0.7, cover.r))' : ''}, smoothstep(from, from + 0.08, n.y));` : ''}
         float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0), sunny), 0.0, 1.0); c *= ${shade ? `mix(mix(dim, lum, k), mix(mix(dim, lum, 0.32), shady * (0.7 + 0.3 * n.y * n.y), smoothstep(0.2, 0.9, n.y) * (0.5 + 0.5 * smoothstep(0.4, 0.8, c.r))), sunny * ${off ? 'keptOn' : 'kept'}(vTrees, vPeople))` : 'mix(dim, lum, k)'};
         gl_FragColor = vec4(mix(c, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
         #include <tonemapping_fragment>

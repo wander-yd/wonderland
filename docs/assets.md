@@ -22,6 +22,7 @@
 | 音樂 | `sounds/music/` | `src/hearing/music.js` |
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
 | 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
+| 屋外石頭和樹皮的紋路 | `src/outdoors/pictures/stone.webp`、`bark.webp` | `src/outdoors/grain.js` 的 `SIZE`、`MUCH` |
 | 地板和桌子的木紋 | `src/wood/floor.webp`、`src/wood/oak.webp` | `src/materials.js` 的 `PHOTO` |
 | 其他木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js`，油畫筆觸在 `src/brush.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
@@ -165,6 +166,8 @@
 | 檔案 | 來源 | 授權 |
 |---|---|---|
 | `src/wood/floor.webp` | Poly Haven 的 [Wood Floor](https://polyhaven.com/a/wood_floor)，縮小、去掉顏色，把凹凸畫成深淺 | CC0 |
+| `src/outdoors/pictures/stone.webp` | Poly Haven 的 [Rock Face 03](https://polyhaven.com/a/rock_face_03)，去掉顏色和大片明暗，把凹凸畫成深淺 | CC0 |
+| `src/outdoors/pictures/bark.webp` | Poly Haven 的 [Pine Bark](https://polyhaven.com/a/pine_bark)，處理方法相同 | CC0 |
 | `src/wood/oak.webp` | Poly Haven 的 [Black Walnut Veneer 02](https://polyhaven.com/a/black_walnut_veneer_02)，處理方法相同 | CC0 |
 
 ### 屋子、衣服、圖示、動作
