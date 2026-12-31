@@ -24,8 +24,8 @@ export function boxesOf({ groups, parts }, matters = () => true) {
   // corners: numbers in threes. triangles(): the triangles of the shape, as a list of [group, first index].
   function add(corners, mat, triangles, line) {
     const b = { ...around(corners), line }, how = matters(b); if (!how) return; if (how === 'flat') return void out.push({ ...b, mat, flat: true });
-    const long = b.x1 - b.x0 >= b.z1 - b.z0 ? 'x' : 'z', k = long === 'x' ? 0 : 2, from = b[long + '0'], far = b[long + '1'] - from, on = (v, a) => Math.abs(v - b[a + '0']) < 1e-4 || Math.abs(v - b[a + '1']) < 1e-4;
-    let straight = far <= SLICE * 2; if (!straight) { straight = true; for (let i = 0; i < corners.length && straight; i += 3) straight = on(corners[i], 'x') || on(corners[i + 1], 'y') || on(corners[i + 2], 'z'); }
+    const long = b.x1 - b.x0 >= b.z1 - b.z0 ? 'x' : 'z', k = long === 'x' ? 0 : 2, from = b[long + '0'], far = b[long + '1'] - from, on = (v, lo, hi) => Math.abs(v - lo) < 1e-4 || Math.abs(v - hi) < 1e-4;
+    let straight = far <= SLICE * 2; if (!straight) { straight = true; for (let i = 0; i < corners.length && straight; i += 3) straight = on(corners[i], b.x0, b.x1) || on(corners[i + 1], b.y0, b.y1) || on(corners[i + 2], b.z0, b.z1); }
     if (straight) return void out.push({ ...b, mat });              // a box that stands straight has every corner on the outside of the box round it
     const n = Math.ceil(far / SLICE), cut = Array.from({ length: n }, () => []);
     for (const [g, t] of triangles()) for (let e = 0; e < 3; e++) {  // along the edges, close enough that no slice stays empty
