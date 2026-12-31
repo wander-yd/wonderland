@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // The browser checks, each with the screens it can do one by one.
-const CHECKS = { menu: ['desk', 'phone', 'small', 'wide'], talk: ['desk', 'phone', 'small', 'wide'], people: ['desk', 'phone'], posing: [], wardrobe: [], point: [], odd: [], face: [], hint: [], sound: [], snow: [], observe: [], stroke: [], hills: [], tube: [], interface: [], inside: [] };
+const CHECKS = { menu: ['desk', 'phone', 'small', 'wide'], talk: ['desk', 'phone', 'small', 'wide'], people: ['desk', 'phone'], posing: [], wardrobe: [], point: [], odd: [], face: [], hint: [], sound: [], snow: [], observe: [], stroke: [], hills: [], tube: [], interface: [], inside: [], flicker: [] };
 const TIMES = { walk: 5, life: 3, contact: 4, blanket: 4 }, NOT = ['all', 'garment', 'live'];
 // Seconds on a machine that does several at once; only the big ones matter.
 const SECONDS = { menu: 100, talk: 60, people: 370, posing: 200, wardrobe: 240, observe: 180, point: 165, tube: 160, inside: 260, interface: 400, stroke: 90, hills: 85, odd: 75, contact: 130, hands: 260, clipping: 120, life: 105, fly: 110, switch: 95, closet: 95, blanket: 30 };
