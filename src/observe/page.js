@@ -9,6 +9,7 @@ import { hitBox } from '../point.js';
 import { clearShare } from '../camera.js';
 import { FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
+import { floorOf } from '../land.js';
 import { t } from '../words.js';
 
 const ID = 'observer', TAP = { far: 8, long: 350 }, PARKED = { x: -29, y: 0, z: -31 };      // PARKED: where your place in the house waits, far from everybody
@@ -17,7 +18,7 @@ export const nobody = () => { const group = new THREE.Group(); return { id: ID, 
 
 // find(id): an element. life: src/life. leave(): closes what is open on the picture. changed(on): the picture belongs to the observer, or no longer.
 export function createObserve({ find, view, lens, camera, cast, player, life, world, input, free, focus, leave, changed, quick = false }) {
-  const f = createFlightView(lens, camera), button = find('observe'), bar = find('floors'), menu = find('someone'), v = new THREE.Vector3(), d = new THREE.Vector3(); cast.add(nobody());
+  const f = createFlightView(lens, camera), bar = find('floors'), menu = find('someone'), v = new THREE.Vector3(), d = new THREE.Vector3(); cast.add(nobody());
   let on = false, busy = false, follow = null, picked = null, before = null, down = null, focused = null, drawn = '';
   const place = {}, floors = [...bar.querySelectorAll('[data-floor]')], [along, become] = ['along', 'become'].map(k => menu.querySelector(`[data-do=${k}]`)), [turnInto, stop] = ['become', 'stop'].map(k => bar.querySelector(`[data-do=${k}]`));
   const name = id => t(cast.list().find(p => p.id === id)?.zh ?? ''), everyone = () => life.everyone(), there = id => everyone().find(p => p.id === id);
@@ -29,15 +30,15 @@ export function createObserve({ find, view, lens, camera, cast, player, life, wo
     if (busy) return; busy = true;
     try {
       if (cast.now?.bodiless) { await cast.play(cast.own); return; }
-      leave(); const up = player.y > 1.9 ? 1 : 0; before = { zoom: camera.zoom }; f.begin();
+      leave(); const up = floorOf(player.x, player.y, player.z); before = { zoom: camera.zoom }; f.begin();
       if (await cast.play(ID, true)) { step.enter(); f.overview(up, quick); }
     } finally { busy = false; }
   }
   function pick(id) { picked = id; menu.hidden = !id; if (id) { along.lastElementChild.textContent = t('跟著看'); become.lastElementChild.textContent = t('變成 {name}', { name: name(id) }); } }
   function watch(id) { pick(null); follow = id; focused = null; f.begin(); camera.taken = null; delete lens.userData.cut; camera.plain(); camera.zoom = camera.dist = 2.6; camera.pitch = 0.15; const p = there(id), b = cast.list().find(q => q.id === id)?.body; if (p) { const facing = b ? b.rotation.y : 0; camera.yaw = facing + 0.5; camera.y = p.y; } }
   // You are somebody again: by the key, by the menu, or by choosing a person.
-  const step = { enter() { on = true; Object.assign(player, PARKED, { vx: 0, vz: 0, vy: 0, speed: 0 }); camera.taken = f; document.body.classList.add('observing'); button.setAttribute('aria-pressed', true); changed(true); } };
-  function end() { on = false; bar.hidden = true; follow = focused = null; pick(null); camera.taken = null; camera.plain(); camera.zoom = camera.dist = before?.zoom ?? 3.4; camera.y = player.y; delete lens.userData.cut; lens.updateProjectionMatrix(); document.body.classList.remove('observing'); button.setAttribute('aria-pressed', false); changed(false); focus(); }
+  const step = { enter() { on = true; Object.assign(player, PARKED, { vx: 0, vz: 0, vy: 0, speed: 0 }); camera.taken = f; document.body.classList.add('observing'); changed(true); } };
+  function end() { on = false; bar.hidden = true; follow = focused = null; pick(null); camera.taken = null; camera.plain(); camera.zoom = camera.dist = before?.zoom ?? 3.4; camera.y = player.y; delete lens.userData.cut; lens.updateProjectionMatrix(); document.body.classList.remove('observing'); changed(false); focus(); }
 
   // Whom a point of the page is on. Everybody is a box, a little larger than they are, because from above they are small.
   function under(x, y) {
@@ -54,7 +55,6 @@ export function createObserve({ find, view, lens, camera, cast, player, life, wo
   view.addEventListener('pointercancel', () => { down = null; });
   view.addEventListener('pointermove', e => { if (on && e.pointerType === 'mouse' && !e.buttons) view.style.cursor = free() && under(e.clientX, e.clientY) ? 'pointer' : ''; });
 
-  button.addEventListener('click', () => { toggle(); focus(); });
   for (const b of floors) b.addEventListener('click', () => { const n = +b.dataset.floor; if (!f.above || f.whole || camera.taken !== f) { fly(); f.overview(n, quick); } else f.floor = n; focus(); });
   along.addEventListener('click', () => { watch(picked); focus(); });
   become.addEventListener('click', () => { const id = picked; pick(null); cast.play(id); focus(); }); turnInto.addEventListener('click', () => { cast.play(follow); focus(); }); stop.addEventListener('click', () => { fly(); f.overview(f.p.y > 3 ? 1 : 0, quick); focus(); });

@@ -10,7 +10,7 @@ const OTHER = {
   'daisy/den': [[0.42, 1.44, 'chest beside the bed']], 'game/esports': [[2.5, 0.36, 'shelf']],
   'game/lounge': [[0.36, 0.8, 'back of the sofa'], [0.36, 1.76, 'back of the sofa'], [0.36, 2.74, 'back of the sofa'], [0.4, 3.62, 'table with a lamp'], [4.8, 1.5, 'television bench']],
   'game/tabletop': [[0.46, 4.76, 'table with a lamp'], [0.48, 2.4, 'chess table']], 'room/snow': [[0.56, 10.76, 'paper lamp']], 'room/water': [[0.42, 9.14, 'stand of the fish tank']],
-  // Their own seats stay theirs, also while they walk about (src/people/home.js).
+  // Their own seats: free for anybody while they are up (createOwnSeat in src/place.js, tests/life.mjs), so not in the list of the look.
   'room/study': [[3.2, 9.12, "Lotus's armchair"]], 'meta/halo': [[0.68, 7.6, 'foot of the bed'], [1.94, 6.86, "Metachan's stool"]], 'meta/orbit': [[3.06, 6.86, "Metachan's stool"], [2.36, 7.86, 'long shelf with the globe']], 'meta/maple': [[1.78, 7.66, "Metachan's stool"]],
 };
 const C = 0.04, LOW = 0.4, HIGH = 0.79, LEAST = 0.3, MOST = 0.62, SPACE = 0.75;      // metres: a small square of the floor, how high a seat is, how wide its shorter side, and the room above it
