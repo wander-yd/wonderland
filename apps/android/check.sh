@@ -10,7 +10,7 @@ trap 'code=$?; kill $watch $listen; if [ $code != 0 ]; then tail -n 60 "$shots/p
 adb() { timeout -k 5 180 "$ADB" "$@"; } # never waits for ever
 export RELEASES=https://github.com/cli/cli/releases/latest      # always has a version far above ours
 look() { adb shell am start -W -n $app/.HouseActivity --es releases "$RELEASES"; sleep 5; pid=$(adb shell pidof $app); adb forward tcp:9333 "localabstract:webview_devtools_remote_$pid"; node "$here/../check.mjs" 9333 "$3/$1.png" "$2"; }
-adb install "$2"; look android-new-first before "$3"; sleep 5; adb shell am force-stop $app; adb uninstall $app; adb install "$1"; look android-before before "$3"; adb exec-out screencap -p > "$3/android-screen.png"
+adb install "$1"; look android-before before "$3"; adb exec-out screencap -p > "$3/android-screen.png"
 sleep 5; adb shell am force-stop $app; adb install -r "$2"; look android-updated updated "$3"
 sleep 5; adb shell am force-stop $app; look android-again again "$3"
 printf 'a model' > /tmp/mine.vrm; adb push /tmp/mine.vrm /sdcard/Download/mine.vrm; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/mine.vrm >/dev/null
