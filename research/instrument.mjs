@@ -1,0 +1,10 @@
+// instrument.mjs <from> <to>: a copy in which every top-level statement of main.js, and the steps of getReady, leave a mark
+import * as acorn from 'acorn'; import fs from 'fs'; import { execSync } from 'child_process';
+const [from, to] = process.argv.slice(2); fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(to, { recursive: true }); execSync(`cp -r ${from}/index.html ${from}/src ${from}/sounds ${from}/vendor ${to}/`);
+const f = to + '/src/main.js', s = fs.readFileSync(f, 'utf8'), a = acorn.parse(s, { ecmaVersion: 'latest', sourceType: 'module', locations: true }); let out = '', at = 0;
+for (const n of a.body) { if (n.type === 'ImportDeclaration' || n.type === 'FunctionDeclaration') continue; const parts = n.type === 'VariableDeclaration' && n.declarations.length > 1 ? n.declarations : [n]; 
+  if (parts.length > 1) { for (const d of parts) if (d.init) { out += s.slice(at, d.init.end) + ', ' + `$m${d.start} = performance.mark('L${d.loc.start.line} ${s.slice(d.start, d.start + 24).replace(/['"\\\n`]/g, '.')}')`; at = d.init.end; } }
+  else { out += s.slice(at, n.end) + `;performance.mark('L${n.loc.start.line} ${s.slice(n.start, n.start + 34).replace(/['"\\\n`]/g, '.')}');`; at = n.end; } }
+fs.writeFileSync(f, out + s.slice(at));
+const r = to + '/src/ready.js', q = fs.readFileSync(r, 'utf8'); fs.writeFileSync(r, q.replace("await Promise.all([paintAll(breathe).then(step),", "await Promise.all([paintAll(breathe).then(() => performance.mark('R painted')).then(step),").replace("  await atMost(PROGRAMS, renderer.compileAsync(scene, lens)); step();\n", "  performance.mark('R everybody and paint'); await atMost(PROGRAMS, renderer.compileAsync(scene, lens)); performance.mark('R programs'); step();\n").replace("  await upload(renderer, scene, breathe);\n  drawAll(renderer, scene, lens); step();", "  await upload(renderer, scene, breathe); performance.mark('R uploaded');\n  drawAll(renderer, scene, lens); performance.mark('R drawn'); step();"));
+if (fs.readFileSync(r, 'utf8') === q) console.log('ready.js not marked');

@@ -17,13 +17,12 @@ jobs:
         with: { node-version: 22 }
       - shell: bash
         run: |
-          cd research && npm init -y >/dev/null && npm i playwright-core@1 >/dev/null 2>&1; cd ..
-          for v in 5fbcb2b 744fae0 21b4605 fa591ce; do git worktree add -q ../$v $v; done; cd research
+          cd research && npm init -y >/dev/null && npm i playwright-core@1 acorn@8 >/dev/null 2>&1; cd ..
+          git worktree add -q ../live 1048350c; cd research
           nproc
           export ARGS='--use-angle=d3d11-warp'
-          DUMP=1 node start.cjs chrome house ../../fa591ce
-          node start.cjs msedge house ../../fa591ce ../../fa591ce:sync
-          node start.cjs msedge house ../../21b4605 ../../744fae0 ../../5fbcb2b
-          RUNS=2 node start.cjs msedge micro sync parallel parallel-relink:parallel parallel-remake:parallel
-          EXTRA='--gpu-disk-cache-size-kb=131072' node start.cjs msedge micro sync parallel-relink:parallel
-          EXTRA='--gpu-disk-cache-size-kb=131072' node start.cjs msedge house ../../fa591ce ../../fa591ce:sync
+          node instrument.mjs ../../live ../../marked
+          node variants.mjs ../../marked floats
+          ALL=1 node trace.cjs msedge ../../marked
+          node trace.cjs msedge ../../floats
+          node -e "const L=JSON.parse(require('fs').readFileSync('hlsl.json'));L.sort((a,b)=>b.ms-a.ms);console.log(L.length);const v=L.find(x=>/skinIndex/.test(x.h));if(v){const i=v.h.indexOf('struct VS_INPUT');console.log(v.h.slice(i,i+900))}"
