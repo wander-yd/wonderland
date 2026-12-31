@@ -337,9 +337,12 @@ Space jumps, higher while you hold it (0.63 m for a tap, up to 1.05 m; `JUMP` an
 
 選單 > 動作 > 自己做 > 擺姿勢 (or P) poses anyone at home by hand, like a jointed figure, and makes motions out of poses (`src/pose/`).
 
-- `person.js` and `lumo.js` are the bodies: which parts can be dragged, how the rest follows, and how far each joint goes. `src/grips.js` draws the dots you drag, for mouse and touch.
+- `person.js` and `lumo.js` are the bodies: which parts can be pulled, how the rest follows, and how far each joint goes. Lumo, a body without human arms and clothes use the dots of `src/grips.js`.
+- People are posed by pressing the body itself: `take.js` (pointer and marks), `touch.js` (what is under the pointer), `mover.js` (pulling, near and far, laying a hand on the body), `places.js` (where real people keep hands and feet; its table is fetched when posing first opens). Small dots only hint; a tap chooses a part.
+- The page 姿勢 (`poses-page.js`) shows what belongs to the chosen part: hand shapes (`hands.js`), ready arms, feet and heads (`parts.js`), faces. `over.js` is the buttons over the picture (前後, 轉, 歪頭, 近看, 同動, 背面, 對調, 重設), `aside.js` the small view from the side, `view.js` where one looks from.
+- A hand let go lying on the body stays there when the body moves, marked with two linked rings (`stick.js`). Saved poses have names and keep hand shapes, face and stuck hands.
 - `angles.js` keeps the angles the sliders were set to. Read back from a turn they can come out as others, and the body would jump.
-- `studio.js` holds who is posed, with undo, redo and reset. A pose passes on when a figure is rebuilt. `page.js` is the page in the menu and `drawing.js` the small stick figures.
+- `studio.js` holds who is posed, with undo, redo and reset. A pose passes on when a figure is rebuilt. `page.js` keeps who is posed, undo, saving and motions, and `drawing.js` draws the small stick figures.
 - `presets.js` has the ready poses and motions, written as directions ("the hand on the hip") and worked out on whoever takes them. The top of the file explains how to add one.
 - `library.js` saves in the browser: `wonderland:poses` and `wonderland:motions`, each `{ v: 1, list }`. A pose is the turn of each joint from rest and the height of the hips as a share, so it fits every body.
 - `motion.act` and `motion.hold` (`src/people/motion.js`, `src/lumo/move.js`) take over after the usual movement: each is null or `{ apply(rig, dt), legs }`. `act` is for gestures, `hold` for a pose set by hand, which wins.

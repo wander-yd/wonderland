@@ -8,7 +8,7 @@ export const ALSO = {
   '揮手': '打招呼 hello hi', '躺下': '睡覺 休息 躺 瞓覺 sleep rest lie', '坐在地上': '坐下 坐 坐地上 地板 席地 sit floor', '盤腿坐': '打坐 坐 meditate', '抱膝坐': '坐', '跪坐': '坐', '敬禮': 'hi', '歡呼': '開心 耶 yay', '搖擺舞': '跳舞 dance', '踏步舞': '跳舞 dance', '跳舞': 'dancing', '暖手': '冷 cold', '喝熱飲': '喝茶 咖啡 tea coffee', '看書': '書 book', '抱胸': '雙手交叉 arms',
   '平常': '停止 停下 停 不跳 放開 stop normal',
   '微笑': '開心 笑 happy', '難過': '哭 傷心 cry unhappy', '生氣': '嬲 mad', '大笑': '開心 哈哈', '驚訝': '嚇 wow shock',
-  '擺姿勢': '姿勢 關節 自己擺 joints posing', '調整動作': '速度 循環 motion', '我的動作': '自己的 動畫 animation', '鏡頭動捕': '動捕 鏡頭 攝影機 mocap webcam', '換常用動作': '常用 釘選 pin favourite favorite', '自己做': 'custom',
+  '擺姿勢': '姿勢 關節 自己擺 joints posing 拉手 拉腳 手勢 比耶 握拳 手指 前後 托臉 叉腰 骨架 pose fingers', '細調': '滑桿 關節角度 sliders', '調整動作': '速度 循環 motion', '我的動作': '自己的 動畫 animation', '鏡頭動捕': '動捕 鏡頭 攝影機 mocap webcam', '換常用動作': '常用 釘選 pin favourite favorite', '自己做': 'custom',
   // clothes and looks
   '整套': '換衣服 換裝 衣服 clothes outfit dress 換衫 著衫', '單件': '衣服 配搭 clothes', '部位': '衣服 配搭', '顏色': '衣服顏色 color colour dye', '花紋': '圖案 格子 條紋 圓點 print', '匯入衣服': '上傳衣服 upload clothes booth', '調整這件': '大小 太大 太小 衣服太大 衣服太小 袖長 fit size',
   '頭飾': '帽子 髮飾 hat', '頸飾': '耳機 圍巾 項鏈 scarf headphones necklace', '外套': '大衣 jacket coat', '上衣': '襯衫 毛衣 T恤 shirt sweater 換上衣 換衫', '下身': '褲子 裙子 褲 裙 trousers pants skirt 換褲', '襪子': '襪', '鞋子': '鞋 換鞋 靴子 boots', '翅膀': 'wing',
