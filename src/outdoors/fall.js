@@ -6,7 +6,8 @@ import { GROUND_Y } from '../land.js';
 import { TOP, LEVELS } from './map.js';
 import { FOOT } from './brook.js';
 import { ripple } from './ripple.js';
-import { outside, FOG, haze, solid } from './outside.js';
+import { outside, FOG, haze, solid, WIND } from './outside.js';
+import { SHADE, SHADE_AT, shadeParts } from './shade.js';
 
 // 可以改：每一片水：[往旁邊, 寬, 往外, 有多破（0 到 1）]。LUMPS 是白色水花有幾團，PUFFS 是水霧有幾團（最吃力，弱的電腦不畫）。
 const SHEETS = [[0, 1.75, 0, 0.30], [-0.12, 1.25, 0.16, 0.50]], LUMPS = 26, PUFFS = 8;
@@ -21,11 +22,11 @@ export function createFall({ scene }) {
     for (let j = 0; j < DO; j++) for (let i = 0; i < AC; i++) { const a = first + j * (AC + 1) + i, b = a + AC + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('fall', new THREE.Float32BufferAttribute(fall, 4)); g.setIndex(idx);
-  const u = { time: outside.time, lum: outside.lum, dim: outside.dim, ripple: { value: ripple() }, ...haze(scene) }, sheets = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide,
-    vertexShader: 'attribute vec4 fall; varying vec4 f; varying float far; void main(){ f = fall; vec4 e = viewMatrix * modelMatrix * vec4(position, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }',
-    fragmentShader: `varying vec4 f; varying float far; uniform float time; uniform sampler2D ripple; uniform vec3 lum, dim; ${FOG}
-      void main(){ float t = f.y - time, q = 0.62 * texture2D(ripple, vec2(f.x * 0.85, t * 0.42)).z + 0.38 * texture2D(ripple, vec2(f.x * 2.3 + 0.3, t * 0.9)).z, need = f.w * 0.5 + 0.12 + 0.34 * (1.0 - smoothstep(0.0, 0.30, f.z));
-        if (q < need) discard; float k = smoothstep(need, need + 0.05, q) * 0.5 + smoothstep(0.50, 0.53, q) * 0.5; vec3 c = mix(mix(dim, lum, 0.35) * vec3(0.50, 0.72, 0.84), lum * 1.06, k * (0.55 + 0.45 * smoothstep(0.44, 0.60, texture2D(ripple, vec2(f.x * 1.4 + 0.6, t * 0.22)).z)));
+  const u = { time: outside.time, lum: outside.lum, dim: outside.dim, ...shadeParts, wind: outside.wind, shady: outside.shady, sunny: outside.sunny, ripple: { value: ripple() }, ...haze(scene) }, sheets = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: THREE.DoubleSide,
+    vertexShader: `attribute vec4 fall; varying vec4 f; varying float far; uniform float sunny; varying float less; ${WIND} ${SHADE} ${SHADE_AT} void main(){ f = fall; vec4 p = modelMatrix * vec4(position, 1.0), e = viewMatrix * p; less = sunny * keptTrees(inTrees(p.xyz, 2.0)); far = -e.z; gl_Position = projectionMatrix * e; }`,      // less: how much of the sun the trees keep from it
+    fragmentShader: `varying vec4 f; varying float far; uniform float time; uniform sampler2D ripple; uniform vec3 lum, dim; varying float less; uniform vec3 shady; ${FOG}
+      void main(){ vec3 lit = mix(lum, shady, less); float t = f.y - time, q = 0.62 * texture2D(ripple, vec2(f.x * 0.85, t * 0.42)).z + 0.38 * texture2D(ripple, vec2(f.x * 2.3 + 0.3, t * 0.9)).z, need = f.w * 0.5 + 0.12 + 0.34 * (1.0 - smoothstep(0.0, 0.30, f.z));
+        if (q < need) discard; float k = smoothstep(need, need + 0.05, q) * 0.5 + smoothstep(0.50, 0.53, q) * 0.5; vec3 c = mix(mix(dim, lit, 0.35) * vec3(0.50, 0.72, 0.84), lit * 1.06, k * (0.55 + 0.45 * smoothstep(0.44, 0.60, texture2D(ripple, vec2(f.x * 1.4 + 0.6, t * 0.22)).z)));
         gl_FragColor = vec4(mix(c, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
