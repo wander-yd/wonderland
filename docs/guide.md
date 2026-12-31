@@ -90,6 +90,12 @@ flowchart LR
 - 右上角的地圖不用自己畫：`src/above.js` 直接從房子的形狀畫，加了傢俱、換了佈置，地圖會自己跟着變。從多高切開看是 `CUT`，深色亮多少是 `BRIGHT`。`tests/above.mjs` 會檢查每件傢俱都看得到。
 - 每個人連衣服實際有多寬，由 `src/people/guard.js` 從模型量出來（`girth`）。比 `BODY.half` 寬的人會離牆遠一點，窄的地方就走中間；離開的速度是 `src/player.js` 的 `GIVE`，寫 0 就不讓開。
 - 躺的地方由 `src/people/resting.js` 對好：`src/people/under.js` 量出床墊和枕頭畫得多高，每個人的背和頭就貼上去，不用一個個調。新的床只要把 `pose: 'lie'` 的座位放在枕頭附近。枕頭要在座位的中線上，靠枕不要放在脖子的位置。陷進去多深、脖子最多彎幾度，在 `resting.js` 開頭改。玩家上傳的人形模型也用同一個方法：身高和頭的大小從模型量出來，不用設定。
+- 躺的姿勢從真人躺下的動作開始（`src/people/lying/recordings.js`），再讓身體的重量把它壓進床和枕頭，所以每張床、每個人都不一樣，不用一個個擺。全部在 `src/people/lying/`：
+  - 誰用哪一種姿勢：`src/<誰>/measures.js` 的 `lying`，例如 `{ pose: 'b7' }`；腿和手可以借別的姿勢，像 Lotus 那樣寫。沒寫的人和上傳的模型用 `poses.js` 的 `USUAL`。
+  - 床有多硬、布有多滑：`settle.js`。關節有多鬆：`tree.js` 的 `HOLD`。幾秒放鬆下來、呼吸多深：`lying.js`。
+  - 頭髮（`hair.js`）、裙子和下擺（`drape.js`）落下來一次就停住，所以躺著不會拖慢畫面。衣櫃裡的裙子和大衣不用另外設定。
+  - 床陷下去的樣子由 `src/dents.js` 畫；旁邊的影子多深改 `press.js` 的 `DARK`。
+  - 改完跑 `node tests/lying.mjs`。
 - 躺下時會鑽進被子裡，由 `src/covers.js` 負責，布本身在 `src/cloth.js`。新的床要能蓋被子，只要在房間的樣式裡用 `cover(床面高度, () => { puff(...); })` 把被子包起來，不用替每個人調。被子有多厚、多鬆、垂多低，改 `src/cloth.js` 上面標了「可以改」的數字。被子上不要放書或杯子，因為被子會動。 要不要蓋由 `src/quilt.js` 管：按 T、右下角的按鈕，或點被子；不蓋時被子摺在腳邊。
 - `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
 - `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。

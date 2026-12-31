@@ -62,7 +62,7 @@ export function rest(under, seat, { at, back, skull, top, seatThick, backThick, 
       const on = Math.min(height(hips), height(hips + 0.06), height(hips + 0.12)); y = on + mix(seatThick, backThick, lean / 90); let least = 0.3, deep = 0; for (const [u, h] of trunk.slice(3)) { const d = away(hips + u, y + h); least = Math.min(least, d); deep = Math.max(deep, -d); }
       cost += 4 * clamp(least + SINK, 0, 0.2) + 8 * Math.max(0, deep - SOFT);
     }
-    if (Math.abs(y - seat.h - (lie ? backThick : mix(seatThick, backThick, own / 90))) > 0.2 / size || cost > least) continue;      // that is another thing than the seat
+    if (Math.abs(y - seat.h - (lie ? backThick : mix(seatThick, backThick, own / 90))) > (lie || flat ? 0.2 : 0.08) / size || cost > least) continue;      // that is another thing than the seat
     const [, , , n, h] = bends(lie, lean), low = seat.h + (lie ? backThick : mix(seatThick, backThick, lean / 90)), deep = trunk[7][0]; let first = null, well = Infinity;
     const attempt = tilt => {
       if (n + h + tilt < NECK[0] || n + h + tilt > NECK[1] && tilt > 0) return;
