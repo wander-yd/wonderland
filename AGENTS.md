@@ -64,4 +64,5 @@ The menu, the buttons on the picture and the list of 視角 are one system: a fe
 
 ## Never
 - Secrets, keys, private details or other people's game files in this public repository.
-- A deployment or a release without the owner's own go. The approval of the `release` workflow on GitHub is the owner's alone: an AI never gives it, removes it or changes the environment, even where its account could.
+- A deployment or a release that skips its checks. Since 2026-12-31 the owner lets the AI publish a version by itself, website, APK and EXE from one commit, once all tests and the `apps` workflow passed on exactly that commit. A published app can't be taken back, only replaced by a newer one.
+- The environment `release` on GitHub, with the signing key and who may use it, is the owner's alone: an AI never changes it, even where its account could, and never approves a run there if the owner turns the approval on again.

@@ -1,5 +1,5 @@
-# Signs the APK and publishes both apps on GitHub Releases, only after Andrew has approved that run on GitHub.
-# The key is a secret of the environment "release": GitHub hands it out only after that approval, and only to a run of main. Never take the approval away.
+# Signs the APK and publishes both apps on GitHub Releases, once the apps check has passed on exactly that commit.
+# The key is a secret of the environment "release": GitHub hands it out only to a run of main. If Andrew asks for approval there (Required reviewers), the run waits for it; only Andrew changes that.
 name: release
 run-name: Wonderland ${{ inputs.version }}
 on:
@@ -42,9 +42,9 @@ jobs:
           git show "$COMMIT:apps/release.sh" > "$RUNNER_TEMP/release.sh"
           bash "$RUNNER_TEMP/release.sh" "$COMMIT" out
           for f in apk exe; do echo "$f=$(sha256sum out/Wonderland-$VERSION*.$f | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; done
-          { echo "## 要公開的是 Wonderland v$VERSION"; echo; echo "按 **Review deployments**，勾 **release**，再按 **Approve and deploy**，APK 和 EXE 就會公開。"; echo
+          { echo "## 要公開的是 Wonderland v$VERSION"; echo
             git show "$COMMIT:CHANGELOG.md" | awk -v v="## v$VERSION" 'index($0, "## v") == 1 { on = index($0, v "（") == 1; next } on'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/cache/save@v4      # not an artifact: those can be downloaded by anyone before the approval
+      - uses: actions/cache/save@v4      # not an artifact: those can be downloaded by anyone before they are published
         with: { path: out, key: 'release-${{ github.run_id }}-${{ github.run_attempt }}' }
   publish:
     needs: build
@@ -72,7 +72,7 @@ jobs:
 
           **Android 9 或以上：** 下載 .apk，在手機上打開。裝過舊版的會直接更新。
           END
-          # GitHub answered HTTP 500 the first time, and a new run needs a new approval: so try again here. A draft is seen by nobody; it goes public only with both files in it.
+          # GitHub answered HTTP 500 the first time: so try again here. A draft is seen by nobody; it goes public only with both files in it.
           publish() {
             gh release view "v$VERSION" > /dev/null 2>&1 || gh release create "v$VERSION" --draft --target "$COMMIT" --title "Wonderland v$VERSION" --notes-file notes.md || return 1
             gh release upload "v$VERSION" "out/Wonderland-$VERSION.apk" "out/Wonderland-$VERSION.exe" --clobber || return 1
