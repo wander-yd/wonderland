@@ -29,6 +29,12 @@ for (const mesh of rocks.group.children) {
   if (mesh.name !== 'outdoor-icicles') assert(wrong < all * 0.01, `${mesh.name}: ${wrong} of ${all} sides look inwards`);      // icicles are drawn from both sides
 }
 
+// The ground has no seams: every edge inside the net belongs to two triangles. Where fine squares met wide ones the fine corners lay on an edge without corners: a line in the colours, and dots of sky.
+{ const sides = new Map(), { X0, Z0, NX, NZ, CELL } = ground.net, X1 = X0 + NX * CELL, Z1 = Z0 + NZ * CELL; let open = 0, first = '';
+  for (const { name, geometry: { index, attributes: { position: p } } } of ground.group.children) { if (name !== 'outdoor-ground') continue; const key = i => `${p.getX(i).toFixed(3)} ${p.getZ(i).toFixed(3)} ${p.getY(i).toFixed(4)}`; for (let i = 0; i < index.count; i += 3) for (let k = 0; k < 3; k++) { const q = [key(index.getX(i + k)), key(index.getX(i + (k + 1) % 3))].sort().join(' | '); sides.set(q, (sides.get(q) ?? 0) + 1); } }
+  for (const [q, n] of sides) if (n !== 2) { const [x, z, , , a, b] = q.split(' ').map(Number), out = (u, v, lo, hi) => Math.abs(u - v) < 1e-3 && (Math.abs(u - lo) < 0.01 || Math.abs(u - hi) < 0.01); if (!out(x, a, X0, X1) && !out(z, b, Z0, Z1)) { open++; first ||= q; } }
+  assert.equal(open, 0, `${open} edges of the ground lie open, one at ${first}`); }
+
 const faults = [], through = {};
 for (const [name, line] of Object.entries(land.ways)) {
   let steep = 0, where = ''; for (let i = 5; i < line.length; i++) { const a = line[i - 5], b = line[i], g = Math.abs(land.y(a[0], a[1]) - land.y(b[0], b[1])) / (b[2] - a[2]); if (g > steep) { steep = g; where = `${b[0].toFixed(1)}, ${b[1].toFixed(1)}`; } }

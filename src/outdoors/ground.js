@@ -75,6 +75,11 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, v = rim(X(i), Z(j)); if (v < 1) crown[k] = mix(1, crown[k], v); }
   // Whether the house stands between a place and the sun.
   const hidden = (x, y, z, d) => { for (let t = 0.4; t < 26; t += 0.6) { const a = x + d[0] * t, b = y + d[1] * t, c = z + d[2] * t; if (a > 0 && a < 18 && c > 0 && c < 12 && b < EAVE + (9 - Math.abs(a - 9)) * PITCH) return true; } return false; };
+  // A whole square beside parted ones takes their corners along the edge they share, or the two sides differ in colour there (a line) and the sky shines through between them (dots). Its shape stays the same two triangles.
+  function knit(i, j, add, idx) {
+    const [p, q] = [i * FINE, j * FINE], line = (fine, x, z, dx, dz) => Array.from({ length: fine ? FINE + 1 : 2 }, (_, k) => add(x + dx * k * (fine ? 1 : FINE), z + dz * k * (fine ? 1 : FINE))), half = (first, second, tip) => { for (let k = 0; k + 2 < first.length; k++) idx.push(first[k], first[k + 1], tip); const last = first.at(-2); for (let k = 0; k + 1 < second.length; k++) idx.push(last, second[k], second[k + 1]); };
+    const a = add(p, q), c = add(p + FINE, q + FINE); half(line(parted(i - 1, j), p, q, 0, 1), line(parted(i, j + 1), p, q + FINE, 1, 0), c); half(line(parted(i + 1, j), p + FINE, q + FINE, 0, -1), line(parted(i, j - 1), p + FINE, q, -1, 0), a);
+  }
   const lamp = oldLight(old), S = Object.values(SUNS), light = [], day = [];
 
   // Pieces, each with what it needs of the net.
@@ -94,6 +99,7 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
       for (const name in col) col[name].push(...paint(name, x, z, nor[1], w, way)); return at;
     };
     for (let j = J; j < Math.min(NZ, J + PIECE); j++) for (let i = I; i < Math.min(NX, I + PIECE); i++) {
+      if (!parted(i, j) && (parted(i - 1, j) || parted(i + 1, j) || parted(i, j - 1) || parted(i, j + 1))) { knit(i, j, add, idx); continue; }
       const cut = parted(i, j) ? 1 : FINE; for (let q = j * FINE; q < (j + 1) * FINE; q += cut) for (let p = i * FINE; p < (i + 1) * FINE; p += cut) { const a = add(p, q), b = add(p, q + cut), c = add(p + cut, q + cut), d = add(p + cut, q); idx.push(a, b, c, a, c, d); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
