@@ -60,7 +60,7 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
       if (b.soak) { b.springs.wet = b.soak.heavy; if (closet.sway) closet.sway.wet = b.soak.heavy; }      // wet hair and cloth are heavy
       b.inv.copy(bones.chest.matrixWorld).invert(); if (!laid.holds) b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null });
       settle(dt); group.updateMatrixWorld(true);
-      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.beside && share === 1 ? lying + dt : 0; const { act } = motion, closed = lying > 2.5 || !!act?.shut;
+      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.sky && !seat.beside && share === 1 ? lying + dt : 0; const { act } = motion, closed = lying > 2.5 || !!act?.shut;
       if (face) face.update(dt, { shut: closed, talk: act?.name === 'talk', look: gaze.eyes, act: act?.name, calm: !calm }); else eyes(dt, closed);
     },
     // s: { x, y, z, facing, h, back, wide, front, deep } the middle of the seat, its floor, the height of the cushion, how far behind them the chair's back stands, and its size.

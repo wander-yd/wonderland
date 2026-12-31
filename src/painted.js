@@ -8,6 +8,7 @@
 //   painting.uniforms(shader)            what PAINTED needs
 //   PAINTED                              for a shader: vec3 painted(vec3 light, float height), height: how high the paint lies, 0.5 where nothing is known
 //   shades                               for the shader of a person (around.js), the same colours
+//   unmixed(light), UNMIXED              on snow and on the ground outside: between blue sky and orange lamps lies grey, never purple
 // It knows nothing of the house, so that a figure can be drawn without one. The light in the air is in air.js.
 import * as THREE from 'three';
 import { choice } from './kept.js';
@@ -44,6 +45,12 @@ export function lay([r, g, b]) {
   const v = mix(m, 0.05 + 0.13 * step(0.08, 0.27, m) + 0.40 * step(0.32, 0.71, m) + 0.72 * step(0.7, 1.65, m) + Math.max(0, m - 1.65), bands) * Math.max(1, l / LIT);
   return [r, g, b].map((c, k) => v * mix(mix(1, dark[k], step(-0.95, -0.5, way)), mix(mix(1, turn[k], lamp), mix(1, warm[k], lamp), step(0.38, 0.88, m)), step(0.08, 0.33, m)) * (1 - hue + hue * c / l));
 }
+// Blue sky and orange lamplight added up are purple, and the violet dark above makes it stronger. On a wall that is hardly seen, on white snow it is a purple ring round every lamp at dusk and at night.
+// So green keeps up with the two: the more alike red and blue are, the closer it comes to their middle. Blue goes to orange by way of grey. Pure sky and pure lamplight stay as they are.
+// 可以改：LEAN 越大，越不容易發紫；太大時藍天的顏色也會變綠。
+const LEAN = 0.68;
+export const unmixed = ([r, g, b]) => [r, Math.max(g, (r + b) / 2 * mix(LEAN, 1, Math.min(r, b) / Math.max(r, b, 0.0001))), b];
+export const UNMIXED = `vec3 unmixed(vec3 c) { return vec3(c.r, max(c.g, 0.5 * (c.r + c.b) * mix(${LEAN.toFixed(2)}, 1.0, min(c.r, c.b) / max(max(c.r, c.b), 0.0001))), c.b); }\n`;
 painting.follow(() => { laid.value = tables[now] ??= table(LOOK[now]); });
 const across = (n, from, to) => [(n - 1) / n / (to - from), 0.5 / n - from * (n - 1) / n / (to - from)].map(v => v.toFixed(6)), [ax, bx] = across(WIDE, 0, LIT), [ay, by] = across(HIGH, COLD, WARM);
 const paint = ({ hue, rough }) => `

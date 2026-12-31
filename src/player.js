@@ -78,7 +78,7 @@ export function createPlayer(world, at = outdoors.start, me = null) {
     p.vz += (p.wz - p.vz) * ease;
     // Small moves, one axis at a time, so walls are slid along and never skipped.
     const n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / 0.08)), tall = moves.tall();
-    const cliff = (a, b) => landY(p.x + a * 0.5, p.z + b * 0.5) - p.y > BODY.step;      // ground that rises more than a step within half a metre is a wall, also in the air: from there a jump would lift you up it
+    const cliff = (a, b) => landY(p.x + a * 0.5, p.z + b * 0.5) - p.y > BODY.step && !shape.lid?.(p.x + a * 0.5, p.z + b * 0.5);      // ground that rises more than a step within half a metre is a wall, also in the air: from there a jump would lift you up it
     const [x0, z0, x1, z1] = outdoors.bounds, ox = p.x, oz = p.z, step = () => moves.air ? 0.08 : crawl ? 0.12 : BODY.step, free = (x, z) => !p.blocked(x, z, p.y, step(), tall) && (!crawl || moves.prone < 1 || moves.lies(x, z, p.y, p.facing));
     for (let i = 0; i < n; i++) {
       const bx = p.x, bz = p.z, nx = Math.min(x1, Math.max(x0, p.x + p.vx * dt / n));

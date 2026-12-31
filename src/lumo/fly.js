@@ -14,6 +14,8 @@ export const PACE = { rise: 1.3, sink: 1.5, fall: 1.9, walk: 0.55, run: 1.2, fly
 export const FEEL = { go: 3.5, stop: 2.3, upDown: 4 };
 // 可以改：往下飛會停在離地幾公尺，再按一次往下才着地。
 export const SKIM = 0.12;
+// 可以改：在地上按一下是小跳。up 是起跳的速度，pull 是往下拉多快；高度約是 up × up ÷ (2 × pull)，現在約 28 公分。
+export const HOP = { up: 2, pull: 7 };
 const HALF = 0.24, STEP = 0.35, TOP = 3.5;        // half his width, the highest step he walks up, and how high he goes outdoors
 const WIDE = 0.3;                                 // a thing at least this wide is something to stand on
 const EDGE = { step: STEP + 0.02, slab: STEP + 0.02, wall: 0.07 };       // how far the edges that belong to the stairs may stick up before him while he is close to the floor
@@ -28,8 +30,8 @@ const UP = 0.1;                                    // how far he steps up from o
 const pines = world => (world.trees ?? []).flatMap(({ x, z, h }) => { const base = landY(x, z), low = base - 0.03 + h * 0.11, box = (r, y0, y1) => ({ kind: 'pine', x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0, y1 }); return [box(h * 0.022, base, low), box(h * 0.13, low, 4 + lift(x, z))]; });
 
 export function createFlight(p, world) {
-  const f = { alt: 0, lift: HOVER, vy: 0, land: false, lying: false, rise: 0, rest: 0, slope: 0, under: 0 };
-  let sank = false;                                 // whether down was held a moment ago
+  const f = { alt: 0, lift: HOVER, vy: 0, land: false, lying: false, rise: 0, hop: false, rest: 0, slope: 0, under: 0 };
+  let sank = false, rose = false;                   // whether down, or up, was held a moment ago
   let goal = null, held = true, put = true, last = [0, 0, 0], solids = null, things = null, stamp;
   // The house can change its furniture, so the list is made again when it does.
   const all = () => { if (solids !== world.solids || things.n !== world.solids.length || stamp !== world.stamp) { solids = world.solids; stamp = world.stamp; things = [...world.solids.filter(b => !b.tree).map(b => b.kind === 'slab' ? { ...b, y0: b.y0 - BEAM } : b), ...world.blocks.filter(b => b.kind === 'step'), ...hanging, ...pines(world)]; things.n = world.solids.length; } return things; };
@@ -59,13 +61,13 @@ export function createFlight(p, world) {
   }
 
   // He starts in the air. Whoever moves the player elsewhere may do so after this, so the height is taken when he next moves.
-  f.reset = () => { Object.assign(f, { alt: p.y + HOVER, lift: HOVER, vy: 0, land: false, lying: false, slope: 0, under: p.y }); f.on = null; goal = null; held = put = true; };
+  f.reset = () => { Object.assign(f, { alt: p.y + HOVER, lift: HOVER, vy: 0, land: false, lying: false, hop: false, slope: 0, under: p.y }); f.on = null; goal = null; held = put = true; };
   // At this height from now on, where the player already stands, if there is room for him. Says whether there is.
   f.start = alt => { if (hits(p.x, p.z, alt, alt - p.y < STEP) || alt > lid(p.x, p.z) + 0.05) return false; Object.assign(f, { alt, lift: alt - p.y, vy: 0 }); put = false; last = [p.x, p.y, p.z]; return true; };
   // Down to the floor to lie there, and up on his paws again.
   f.lie = () => { f.lying = !f.lying; if (f.lying) { f.land = true; goal = null; } };
   // To a height above the floor by himself, as when somebody strokes him.
-  f.to = lift => { goal = lift; f.land = f.lying = false; };
+  f.to = lift => { goal = lift; f.land = f.lying = f.hop = false; };
   Object.defineProperties(f, { walking: { get: () => f.land && !!f.on }, over: { get: () => (f.lift - HOVER) * (1 - f.rest) } });      // over: how much higher than usual he is, for the camera
 
   // dx, dz: which way, length 0 to 1. f.rise: 1 up, -1 down, 0 stay. In the air he swims: he starts softly and glides on when you let go.
@@ -73,7 +75,10 @@ export function createFlight(p, world) {
     if (!(dt > 0)) return; p.met = null; { const list = all(), far = b => Math.hypot((b.x0 + b.x1) / 2 - p.x, (b.z0 + b.z1) / 2 - p.z) + Math.abs(b.y0 - p.y); if (next?.of !== list) { next = list.filter(b => DRAWN.test(b.kind)).sort((a, b) => far(a) - far(b)); next.of = list; } if (next.length) tight.ahead(next, AHEAD); } if (!put && (p.y !== last[1] || Math.hypot(p.x - last[0], p.z - last[2]) > 0.5)) f.reset();
     if (put) { put = false; f.alt = p.y + HOVER; } const was = f.alt; let rise = f.rise; if (held) { if (rise) rise = 0; else held = false; }     // a key still down from getting up does not count
     const push = Math.hypot(dx, dz); if (f.lying && (push > 0.1 || rise > 0)) f.lying = false;
-    if (rise > 0) { if (f.land) goal = HOVER; f.land = false; if (goal !== null && f.lift >= goal) goal = null; }
+    // From the floor up is a hop first. Up once more in the air, or still held at the top of it, and he swims off. In the air up is up.
+    const fresh = rise > 0 && !rose; rose = rise > 0;
+    if (rise > 0 && f.land && f.on && !f.hop) { if (fresh) { f.hop = true; f.vy = HOP.up; } }
+    else if (rise > 0 && !(f.hop && !fresh && f.vy > 0)) { if (f.land) goal = HOVER; f.land = f.hop = false; if (goal !== null && f.lift >= goal) goal = null; }
     if (rise < 0) goal = null; const pressed = rise < 0 && !sank; sank = f.rise < 0;
 
     // Up and down first.
@@ -81,10 +86,10 @@ export function createFlight(p, world) {
     if (pressed && s.firm && gap < 0.06) f.land = true;      // down once more, just above the floor
     // Before he lands on purpose he stops just above whatever is under him, however long down is held.
     const want = rise > 0 ? PACE.rise : f.land ? -PACE.fall : rise < 0 || goal === null && gap < 0 ? Math.max(-PACE.sink, Math.min(PACE.rise, -gap * 3)) : goal === null ? 0 : Math.max(-PACE.sink, Math.min(PACE.rise, d * 2)); if (goal !== null && Math.abs(d) < 0.02 && Math.abs(f.vy) < 0.05) goal = null;
-    f.vy += (want - f.vy) * (1 - Math.exp(-dt * (f.land ? 7 : goal !== null ? 8 : FEEL.upDown))); f.on = null;
+    if (f.hop) f.vy -= HOP.pull * dt; else f.vy += (want - f.vy) * (1 - Math.exp(-dt * (f.land ? 7 : goal !== null ? 8 : FEEL.upDown))); f.on = null;
     let y = Math.min(f.alt + f.vy * dt, lid(p.x, p.z)); if (!f.land && f.vy < 0) { const low = Math.min(f.alt, s.y + SKIM); if (y < low) { y = low; f.vy = 0; } }
     if (f.vy > 0) for (const b of here(p.x, p.z)) if (b.y0 >= f.alt + TALL - 0.01 && y > b.y0 - TALL) { y = Math.max(f.alt, b.y0 - TALL); f.vy = 0; }
-    if (y <= s.y + 0.002) { y = s.y; if (f.vy <= 0) { f.vy = 0; if (s.firm && f.land) f.on = s; } }
+    if (y <= s.y + 0.002) { y = s.y; if (f.vy <= 0) { f.vy = 0; if (s.firm && f.land) { f.on = s; f.hop = false; } } }
     f.alt = y; f.under = s.y;
 
     // Then ahead: in small moves, one axis at a time, so that he slides along things.

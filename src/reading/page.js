@@ -91,7 +91,11 @@ export function createReading({ panel, books = createBooks(), opened = () => {},
   function gesture() { if (!panel.hidden && !watch && globalThis.CloseWatcher && matchMedia('(pointer:coarse)').matches) try { watch = new CloseWatcher(); watch.onclose = () => { watch = null; step(); gesture(); }; } catch { watch = null; } else if (panel.hidden) { watch?.destroy(); watch = null; } }
   function close() { turn++; panel.hidden = true; gesture(); document.body.classList.remove('reading'); says.textContent = ''; leave(); }
   return {
-    get on() { return !panel.hidden; }, get covers() { return !panel.hidden && !open.hidden && look.page === 'whole'; }, books,
+    get on() { return !panel.hidden; }, 
+    // For a gamepad (src/gamepad.js): what its cross goes through, one page on or back, the buttons shown again, one step back, and everything shut.
+    get pages() { if (panel.hidden) return null; const wake = () => bar.classList.remove('off'); return open.hidden ? { boxes: [shelf], wake } : !toc.hidden || !more.hidden ? { boxes: [toc.hidden ? more : toc], wake } : { boxes: [bar], leaf, wake }; },
+    back: step, close() { if (!open.hidden) shut(); close(); },
+    get covers() { return !panel.hidden && !open.hidden && look.page === 'whole'; }, books,
     async open() { if (!panel.hidden) return; opened(); panel.hidden = false; document.body.classList.add('reading'); shelf.hidden = false; open.hidden = true; dress(); draw(); away.focus({ preventScroll: true }); gesture(); try { await books.fresh(); draw(); } catch (e) { console.warn('No books:', e); } },
   };
 }

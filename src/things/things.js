@@ -14,6 +14,7 @@
 //     deep           from how many arms below the shoulder on they crouch for it, 1.95 unless it says so
 //     grip           how far the fingers close on it, 0 to 1, for something small that the hand takes along
 //     palm(it)       where the palm looks, 'up', 'down', 'in' or 'mouth'; nothing leaves the hand as it reaches
+//     round(it)      what the fingers really close round on the way: see touch.js
 //     walk(it)           from how far one goes to it first, when that is more than an arm and a step
 //     two(it), side(it), stand(it)    what the other hand does, which one is the first, and where one stands: see touch.js
 //     act(it)        the gesture for it when it isn't just reaching: 'blow'. holds(it, k): what is in the hand on the way to point k: 'log'
@@ -31,7 +32,7 @@ import { createTouch } from './touch.js';
 export function createThings({ env, you, key, point, busy = () => false, heard = () => {} }) {
   const all = THINGS.map(make => make(env)), touch = createTouch();
   const of = (v, it) => typeof v === 'function' ? v(it) : v;
-  const use = (thing, it, who) => { const to = thing.hand?.(it, who), points = !to?.length ? [] : typeof to[0] === 'number' ? [to] : to; touch.go(who, points, k => { const name = thing.sound?.(it, k); if (name) heard(name, points[k] ?? [who.body.x, who.body.y + 1, who.body.z]); thing.use(it, who, k); }, { act: thing.act?.(it), holds: k => thing.holds?.(it, k), stay: of(thing.stay, it), deep: of(thing.deep, it), grip: of(thing.grip, it), palm: () => thing.palm?.(it), two: () => thing.two?.(it), side: thing.side?.(it) ?? null, stand: () => thing.stand?.(it), walk: thing.walk?.(it) }); };
+  const use = (thing, it, who) => { const to = thing.hand?.(it, who), points = !to?.length ? [] : typeof to[0] === 'number' ? [to] : to; touch.go(who, points, k => { const name = thing.sound?.(it, k); if (name) heard(name, points[k] ?? [who.body.x, who.body.y + 1, who.body.z]); thing.use(it, who, k); }, { act: thing.act?.(it), holds: k => thing.holds?.(it, k), stay: of(thing.stay, it), deep: of(thing.deep, it), grip: of(thing.grip, it), palm: () => thing.palm?.(it), round: () => thing.round?.(it), two: () => thing.two?.(it), side: thing.side?.(it) ?? null, stand: () => thing.stand?.(it), walk: thing.walk?.(it) }); };
   const near = who => all.flatMap(thing => thing.near(who).map(({ it, at }) => ({ id: thing.id + ':' + (it?.id ?? it), at, zh: thing.text(it), icon: it?.icon ?? of(thing.icon, it), hold: !!it?.hold, use: () => use(thing, it, who) })));
   key.add(() => busy() ? [] : near(you));
   for (const thing of all) point.add(() => thing.spots(you).map(({ it, ...spot }) => ({ ...spot, zh: thing.text(it), use: () => use(thing, it, you) })));

@@ -15,7 +15,9 @@ import numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = f'{ROOT}/src'; LAYERS = ['blank', 'eyes', 'shut', 'mouth']
 # Their own picture. dark: how far a colour may be from the lash and still belong to it, for lashes that are painted in more than one tone. Two more: the colours it runs from and to, for one that a fold touches.
-WHO = {'lotus': ('lotus/face.webp', 11), 'metachan': ('metachan/face.webp', 11), 'daisy': ('daisy-home/face.webp', 26), 'daisy-new': ('daisy-new/face.webp', 20, '#22191c', '#5a3336')}
+WHO = {'lotus': ('lotus/face.webp', 11), 'metachan': ('metachan/face.webp', 11), 'daisy': ('daisy-home/face.webp', 26), 'daisy-new': ('daisy-new/face.webp', 20, '#22191c', '#5a3336'), 'coco': ('coco/face.webp', 11)}
+# Whoever has the drawing itself needs no cutting: the pieces as pictures of the whole face (p-<piece>.png; lashline and shutline are the upper lash and the shut one without single hairs), nothing missing behind a lid. shape is the white as it is seen. rim: below 0, the iris has no dark edge along the lower lid.
+DRAWN = {'coco': '/mnt/project-files/coco/face-layers'}
 N = 32          # steps along a lid or a mouth, the same as in parts.js
 
 # --- small helpers for shapes
@@ -181,12 +183,22 @@ def find_shut(f):                                    # the shut eye: its lash an
   f.shut_x, f.shut_top, f.shut_low = band(S & (np.abs(c - np.median(c[S & (a > .9)], 0)).max(-1) < 60), max(2, int(round(3 * f.V)))); f.shut = np.where(grow(S, 3), clean(a), 0); f.shut_fold = as_light(np.where(grow(np.isin(l, folds), 3) & (a > .05), a, 0) * (f.shut == 0), c, f.blank); f.shut = as_light(f.shut, c, f.blank); f.moves = bool(f.folds_at and folds)
 
 def find_lips(f):                                    # the line between the lips: its middle, how thick it is, its darkest colour; and the colour of the lip as a piece of its own
-  a = f.mouth[..., 3] / 255; line = lambda t: big(cv2.dilate((a > t).astype(np.uint8), np.ones((1, 121))) > 0, 8) & (a > t); wide = lambda m: np.ptp(np.flatnonzero(m.any(0))) if m.any() else 0; soft_, hard = line(.3), line(.7); m = hard if wide(hard) > .8 * wide(soft_) else soft_
+  a = f.mouth[..., 3] / 255; line = lambda t: big(cv2.dilate((a > t).astype(np.uint8), np.ones((1, 121))) > 0, 8) & (a > t); wide = lambda m: np.ptp(np.flatnonzero(m.any(0))) if m.any() else 0; soft_, hard = line(.3), line(.7); m = line(.1) if f.who in DRAWN else hard if wide(hard) > .8 * wide(soft_) else soft_
   colour = spread(f.mouth[..., :3], a > .2); lip = np.where(grow(m, 2) | (a < .04), 0, a) if thick((a > .15) & ~grow(m, 2)).max() > 5 * f.V else np.zeros((f.H, f.W), np.float32); xs = np.flatnonzero(m.any(0)); rows = [np.flatnonzero(m[:, x]) for x in xs]
   lip = np.where(grow(m, 2) & (f.yy > np.interp(f.allx, xs, [r[-1] for r in rows])[None, :]) & (lip.max() > 0), cv2.dilate(lip.astype(np.float32), np.ones((7, 1))), lip); f.lip = as_light(lip, colour, f.blank); f.lip_colour = colour
   n = xs[-1] - xs[0] + 1; gx = np.arange(n); at = xs - xs[0]; middle = np.array([(r[0] + r[-1] + 1) / 2 for r in rows]); deep = (f.blank - f.own).sum(-1) * m; ink = np.median(f.own[deep >= np.quantile(deep[m], .97)], 0); mid = np.polyval(np.polyfit(at / n, middle, 6 if len(xs) / n > .95 else 4), gx / n)
   k = f.lip[..., None]; behind = back8(lin(f.blank) * (1 - k) + lin(colour) * k); half = (share(f.own, behind, np.broadcast_to(ink, f.own.shape).astype(np.float32)) * grow(m, 3)).sum(0)[xs[0]:xs[-1] + 1] / 2; half = soft(half, max(3, n // 24)); at = np.linspace(0, n - 1, N + 1)
   f.lips = dict(x=[int(xs[0]), int(xs[-1]) + 1], y=round(float(np.mean(mid)), 2), mid=np.interp(at, gx, mid).round(2).tolist(), half=np.interp(at, gx, half).round(2).tolist(), line=ink[::-1].round().astype(int).tolist())
+
+def drawn(f, folder):                                # the same things as the steps above, from pictures of each piece
+  P = {}
+  for n in ('fold', 'shape', 'white', 'iris', 'light', 'lash', 'low', 'shut', 'shutfold', 'lashline', 'shutline'): p = cv2.imread(f'{folder}/p-{n}.png', cv2.IMREAD_UNCHANGED).astype(np.float32); a = p[..., 3] / 255; P[n] = (spread(p[..., :3], a > .5), np.where(a < .04, 0, a))
+  skin = lambda n: as_light(P[n][1], P[n][0], f.blank); body = lambda n: P[n][1] > .5; stroke = lambda n: band(body(n), 1); f.lash_paint, f.lash_cover = P['lash'][0], skin('lash'); f.lash_colour = np.median(f.lash_paint[body('lash')], 0); f.lash_x, f.lash_top, f.lash_low = stroke('lashline')
+  m = body('shape'); xs = np.flatnonzero(m.any(0)); line = np.array([np.flatnonzero(m[:, x])[-1] + 1 for x in xs], float); f.edge = 1.5; f.lid_x, f.lid = np.r_[xs[0] - 1, xs, xs[-1] + 1], np.r_[line[0], soft(line, 4), line[-1]]; f.lid_all = np.interp(f.allx, f.lid_x, f.lid)[None, :]
+  f.white_colour = P['white'][0]; f.plain = P['white'][0][body('white')].reshape(-1, 3).max(0); f.iris_colour = P['iris'][0]; f.shape = as_light(P['iris'][1], P['iris'][0], f.white_colour); f.cx, f.cy = ((v[0] + v[-1] + 1) / 2 for v in (np.flatnonzero(body('iris').any(0)), np.flatnonzero(body('iris').any(1)))); f.ellipse = True
+  f.rim, f.rim_wide, f.thrown = np.median(f.own[body('iris') & ~shrink(body('iris'), 3) & m & ~grow(body('lash'), 3)], 0), -4, [0, 1]; f.light = P['light'][1]; f.spot, f.lights = comps(f.light > .3, 10); f.low_colour, f.low = P['low'][0], skin('low'); f.moves = False
+  f.eyes, f.fold = np.dstack([P['fold'][0], P['fold'][1] * 255]), skin('fold'); f.closed = np.dstack([np.where(P['shutfold'][1][..., None] > 0, P['shutfold'][0], P['shut'][0]), P['shut'][1] * 255]); f.shut, f.shut_fold = skin('shut'), skin('shutfold'); f.shut_x, f.shut_top, f.shut_low = stroke('shutline'); f.brow, f.brow_colour, f.slope, f.brow_at = np.zeros((f.H, f.W), np.float32), f.own, 0., None
+  k = (P['shape'][1] * (f.shape > 0) * f.shape)[..., None]; b = lin(f.blank); w = P['shape'][1][..., None]; b = b * (1 - w) + lin(f.white_colour) * w; b = b * (1 - k) + lin(f.iris_colour) * k; k = f.light[..., None]; f.behind = back8(b * (1 - k) + k)
 
 def pieces(f):                                       # each piece as a small picture with its place
   out = {}
@@ -212,7 +224,8 @@ def pack(parts, W=1024, gap=12):                     # all pieces on one picture
 
 def cut(who):
   f = read(who)
-  for do in (find_lash, find_iris, paint_iris, paint_lights, find_lid, find_lower_lash, paint_lash, paint_brow, find_shut, find_lips): do(f)
+  for do in (find_lash, find_iris, paint_iris, paint_lights, find_lid, find_lower_lash, paint_lash, paint_brow, find_shut) if who not in DRAWN else (lambda f: drawn(f, DRAWN[who]),): do(f)
+  find_lips(f)
   # Along the lid the places lie closer together at both corners, where it bends most.
   lid_x = [round(float(f.lid_x[0]), 1), round(float(f.lid_x[-1]), 1)]; lid_y = np.interp(f.lid_x[0] + (f.lid_x[-1] - f.lid_x[0]) * (1 - np.cos(np.pi * np.arange(N + 1) / N)) / 2, f.lid_x, f.lid); f.lid_max = lid_y.max(); parts = pieces(f); im, at = pack(parts)
   even_ = lambda v, n: soft(v, max(4, int(n * f.U))); open_x, (open_top, open_low) = even_x(f.lash_x, even_(f.lash_top, 16), even_(f.lash_low, 8)); shut_x, (shut_top, shut_low) = even_x(f.shut_x, even_(f.shut_top, 16), even_(f.shut_low, 8))
@@ -227,7 +240,7 @@ def cut(who):
 def look(f, im, folder):                             # the pieces, and the eye put together again: above the own one, in the middle this one, below what differs, three times as strong
   again = lin(f.behind)
   for a, c in ((f.low, f.low_colour), (f.lash_cover, f.lash_paint), (f.fold, f.eyes[..., :3]), (f.brow, f.brow_colour)): again = again * (1 - a[..., None]) + lin(c) * a[..., None]
-  again = back8(again); s = np.s_[max(f.brow_at[2] - 20, 0):int(f.lid_max + 80 * f.V), max(int(f.shut_x[0]) - 40, 0):int(f.mid)]; os.makedirs(folder, exist_ok=True); cv2.imwrite(f'{folder}/{f.who}-again.png', u8(np.vstack([f.own[s], again[s], np.repeat(np.abs(f.own - again).max(-1)[s][..., None] * 3, 3, 2)])))
+  again = back8(again); s = np.s_[max((f.brow_at[2] if f.brow_at else int(f.lash_top.min() - 60 * f.V)) - 20, 0):int(f.lid_max + 80 * f.V), max(int(f.shut_x[0]) - 40, 0):int(f.mid)]; os.makedirs(folder, exist_ok=True); cv2.imwrite(f'{folder}/{f.who}-again.png', u8(np.vstack([f.own[s], again[s], np.repeat(np.abs(f.own - again).max(-1)[s][..., None] * 3, 3, 2)])))
   a = im[..., 3:] / 255; cv2.imwrite(f'{folder}/{f.who}-pieces.png', u8(im[..., :3] * a + np.array([200, 120, 200]) * (1 - a)))
 
 if __name__ == '__main__':

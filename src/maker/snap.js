@@ -7,6 +7,7 @@
 //   snaps.put(key, picture), snaps.drop(...keys)
 import * as THREE from 'three';
 import { readData, write } from '../kept.js';
+import { spare } from '../steady.js';
 
 // 可以改：W、H 是照片的寬和高（像素），MOST 是最多留幾張，PAPER 是底色。
 const W = 180, H = 300, MOST = 80, PAPER = '#e9e1d6';
@@ -25,7 +26,7 @@ export function createSnaps({ renderer, scene, redraw = () => {} }) {
     const k = Math.min(2, Math.floor(Math.min(width / W, height / H) * 100) / 100), w = Math.round(W * k), h = Math.round(H * k), c = document.createElement('canvas'); c.width = W; c.height = H;
     try {
       studio.fog = scene.fog; studio.add(group); group.visible = true; her.setLight(white); her.sun.side?.value.set(0, 0, 0, 0, 0, 0, 0, 0, 0); her.sun.value.set(Math.sin(turn + 0.5), 0.6, Math.cos(turn + 0.5)).normalize(); renderer.setViewport(0, 0, w / share, h / share); renderer.setScissor(0, 0, w / share, h / share); renderer.setScissorTest(true); renderer.render(studio, lens);
-      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(renderer.domElement, 0, height - h, w, h, 0, 0, W, H); const small = c.toDataURL('image/webp', 0.82); return small.startsWith('data:image/webp') ? small : c.toDataURL('image/jpeg', 0.82);      // Safari writes no webp
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(renderer.domElement, 0, spare(renderer.domElement) + height - h, w, h, 0, 0, W, H); const small = c.toDataURL('image/webp', 0.82); return small.startsWith('data:image/webp') ? small : c.toDataURL('image/jpeg', 0.82);      // Safari writes no webp
     } finally { renderer.setScissorTest(false); renderer.setViewport(was.view); was.parent?.add(group); group.visible = was.visible; her.sun.value.copy(was.sun); if (was.side) her.sun.side.value.copy(was.side); if (home.shine) her.setLight(home.shine); redraw(); }
   }
   load();

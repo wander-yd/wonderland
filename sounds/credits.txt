@@ -44,6 +44,13 @@ shove         "Drawer CLOSE" by cMilan, https://freesound.org/s/426770/, CC0 1.0
 seal          "fridge, open, close" by monotraum, https://freesound.org/s/212956/, CC0 1.0
 whistle       "Tea kettle boiling whistling" by sethlind, https://freesound.org/s/265017/, CC0 1.0
 curtain       "SHOWER CURTAIN SLIDING" by metrostock99, https://freesound.org/s/345102/, CC0 1.0
+chop, slice   "corte sobre tabla" by majogomez11, https://freesound.org/s/404969/, CC0 1.0
+slice         also "Cutting-carrot_dull-knife" by nmscher, https://freesound.org/s/87984/, CC0 1.0
+blade, carrot, split
+              "snijden_winterpeen" by dutchlady, https://freesound.org/s/360794/, CC0 1.0
+mushroom      "snijden_champignons" and "snijden_champignons_1" by dutchlady,
+              https://freesound.org/s/360790/ and https://freesound.org/s/360795/, CC0 1.0
+              These six by way of FSD50K. Changed for Wonderland: cut into many short pieces, softened
 door          "Wooden Door, Open, Soft Close, Hard Close" by Kinoton, https://freesound.org/s/352439/, CC0 1.0
 cloth         "Vårjacka" by Ryding, https://freesound.org/s/97171/, CC0 1.0
 throw         "Soft Swishes" by deleted_user_6479820, https://freesound.org/s/390388/, CC0 1.0
@@ -56,6 +63,9 @@ pool-break    "pool break" by reg7783, https://freesound.org/s/204187/, CC0 1.0
 pool-ball     "billiard ball clack" by Za-Games, https://freesound.org/s/539854/, CC0 1.0
 pool-cue, pool-pocket
               "Pool Table Ball Hit Sink" by AmberdeMeillon, https://freesound.org/s/443066/, CC0 1.0
+book          "Small Hard Lay Down Book Pile" 13, 02 and 06 by Joao_Janz, https://freesound.org/s/552618/,
+              https://freesound.org/s/552653/, https://freesound.org/s/552657/, CC0 1.0
+apple         "Apples Dropping, Thud in a Forest" by kvgarlic, https://freesound.org/s/149418/, CC0 1.0
 dart          "Darts" by aidansamuel, https://freesound.org/s/540132/, CC0 1.0
 stick         "Atari Joystick" by portwain, https://freesound.org/s/261171/, CC0 1.0
 plunger       "pinball-ball being launched by plunger" by schafferdavid, https://freesound.org/s/450267/, CC0 1.0

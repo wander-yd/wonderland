@@ -24,6 +24,7 @@
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
 | 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
 | 屋外石頭和樹皮的紋路 | `src/outdoors/pictures/stone.webp`、`bark.webp` | `src/outdoors/grain.js` 的 `SIZE`、`MUCH` |
+| 滿天星的星星和銀河 | `src/sky/catalogue.js`、`src/sky/pictures/milky.webp`（都由 `tools/stars.py` 產生） | `src/sky/stars.js` 的 `BRIGHT`、`MILKY` |
 | 地板和桌子的木紋 | `src/wood/floor.webp`、`src/wood/oak.webp` | `src/materials.js` 的 `PHOTO` |
 | 其他木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js`，油畫筆觸在 `src/brush.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
@@ -47,7 +48,7 @@
 - `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。眨眼只用到 `shut.webp` 眼睛那一帶，所以改完要跑 `python3 tools/lids.py`，把印出來的幾行貼進 `src/lids.js`。
 - 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
 - `src/wander/shoulder.bin` 和 `src/lotus/shoulder.bin` 是用他們自己的模型算出來的（`node tools/shoulders.mjs`），沒有用別人的素材。
-- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow）；Lotus、Daisy 和 Metachan 還要跑 `python3 tools/face-parts.py lotus`，把會動的部分重新拆一次（需要 opencv）。然後跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
+- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow）；Lotus、Daisy、Metachan 和 Coco 還要跑 `python3 tools/face-parts.py lotus`，把會動的部分重新拆一次（需要 opencv）。然後跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
 
 木紋（`src/wood/`）只有深淺，沒有顏色，而且上下左右要接得起來。想換成別的木頭，找一張可以無縫接起來的木頭照片和它的法線貼圖（normal map），跑 `tools/wood.py`，用法和這兩張的數字寫在檔案開頭。
 
@@ -137,6 +138,9 @@
 | `small/seal` | [monotraum 的錄音](https://freesound.org/s/212956/)，剪短、調柔和 | CC0 1.0 |
 | `small/whistle` | [sethlind 的錄音](https://freesound.org/s/265017/)，剪短、調柔和 | CC0 1.0 |
 | `small/curtain` | [metrostock99 的錄音](https://freesound.org/s/345102/)，剪短、調柔和 | CC0 1.0 |
+| `small/chop`、`small/slice` | majogomez11 的[砧板](https://freesound.org/s/404969/)，切片倒下時也用了 nmscher 的[鈍刀切紅蘿蔔](https://freesound.org/s/87984/)，經 FSD50K 取得，剪成很多小段、調柔和 | CC0 1.0 |
+| `small/blade`、`small/carrot`、`small/split` | dutchlady 的[切紅蘿蔔](https://freesound.org/s/360794/)，做法一樣 | CC0 1.0 |
+| `small/mushroom` | dutchlady 的[切蘑菇](https://freesound.org/s/360790/)和[另一段](https://freesound.org/s/360795/)，做法一樣 | CC0 1.0 |
 | `small/door` | [Kinoton 的錄音](https://freesound.org/s/352439/)，剪短、調柔和 | CC0 1.0 |
 | `small/cloth` | [Ryding 的錄音](https://freesound.org/s/97171/)，剪短、調柔和 | CC0 1.0 |
 | `small/throw` | [deleted_user_6479820 的錄音](https://freesound.org/s/390388/)，剪短、調柔和 | CC0 1.0 |
@@ -147,6 +151,7 @@
 | `small/flush` | [klangfabrik 的錄音](https://freesound.org/s/31542/)，剪短、調柔和 | CC0 1.0 |
 | `small/pool-cue`、`pool-pocket`、`pool-ball`、`pool-break` | AmberdeMeillon 的[撞球入袋](https://freesound.org/s/443066/)、Za-Games 的[球相碰](https://freesound.org/s/539854/)、reg7783 的[開球](https://freesound.org/s/204187/)，經[這份收藏](https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k)取得，剪短、調柔和 | CC0 1.0 |
 | `small/dart`、`stick`、`plunger` | aidansamuel 的[飛鏢](https://freesound.org/s/540132/)、portwain 的[搖桿](https://freesound.org/s/261171/)、schafferdavid 的[彈珠台拉桿](https://freesound.org/s/450267/)，取得和剪法一樣 | CC0 1.0 |
+| `small/book`、`apple` | Joao_Janz 的放下書（[一](https://freesound.org/s/552618/)、[二](https://freesound.org/s/552653/)、[三](https://freesound.org/s/552657/)）、kvgarlic 的[蘋果落地](https://freesound.org/s/149418/)，取得和剪法一樣 | CC0 1.0 |
 | `small/claw`、`chute` | Kyodon 和 PerMagnusLindborg 錄的販賣機（[馬達](https://freesound.org/s/153419/)、[掉出來](https://freesound.org/s/353643/)），代替夾娃娃機，取得和剪法一樣 | CC0 1.0 |
 | `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
 | `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
@@ -162,6 +167,15 @@
 | `music/lofi-chill`、`lofi-moody` | [holizna](https://freesound.org/s/629170/)、[Seth_Makes_Sounds](https://freesound.org/s/659309/) | CC0 1.0 |
 
 完整紀錄在 [sounds/credits.txt](../sounds/credits.txt)。
+
+### 星空
+
+| 檔案 | 來源 | 授權 |
+|---|---|---|
+| `src/sky/catalogue.js` | [YaleBrightStarCatalog](https://github.com/brettonw/YaleBrightStarCatalog)，肉眼看得到的真實星星：位置、亮度、顏色 | MIT |
+| `src/sky/pictures/milky.webp` | [d3-celestial](https://github.com/ofrohn/d3-celestial) 的銀河輪廓，柔化後加上雲狀的深淺 | BSD-3-Clause |
+
+授權全文在 `src/sky/pictures/licences.txt`。
 
 ### 木紋
 
@@ -200,6 +214,8 @@
 | 用 NVIDIA [Kimodo](https://github.com/nv-tlabs/kimodo) 做的手臂動作 | 四位的想事情，Metachan 的說話和揮手 | 模型是 NVIDIA Open Model License，NVIDIA 不主張擁有做出來的動作 |
 
 CMU 要求的說明：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+右手怎樣拿菜刀（`src/cutting/cutting.js` 的 `HOLD`）是照 [TACO](https://github.com/leolyliu/TACO-Instructions)（Liu 等人，CVPR 2024，CC BY 4.0）裏 11 段真人切東西的記錄量出來的平均角度。只用了量出來的幾個數字，沒有放進任何錄下來的動作。
 
 ### 書
 - 茶几上的「古文小集」（`src/reading/trial.json`）是張岱、陶淵明、蘇軾、劉禹錫、周敦頤的文章和梭羅《湖濱散記》（1854）的一段，作者去世都超過一百年，沒有版權。玩家自己加的書不在這個 repository 裏。
