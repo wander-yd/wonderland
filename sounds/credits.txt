@@ -56,6 +56,9 @@ pool-break    "pool break" by reg7783, https://freesound.org/s/204187/, CC0 1.0
 pool-ball     "billiard ball clack" by Za-Games, https://freesound.org/s/539854/, CC0 1.0
 pool-cue, pool-pocket
               "Pool Table Ball Hit Sink" by AmberdeMeillon, https://freesound.org/s/443066/, CC0 1.0
+book          "Small Hard Lay Down Book Pile" 13, 02 and 06 by Joao_Janz, https://freesound.org/s/552618/,
+              https://freesound.org/s/552653/, https://freesound.org/s/552657/, CC0 1.0
+apple         "Apples Dropping, Thud in a Forest" by kvgarlic, https://freesound.org/s/149418/, CC0 1.0
 dart          "Darts" by aidansamuel, https://freesound.org/s/540132/, CC0 1.0
 stick         "Atari Joystick" by portwain, https://freesound.org/s/261171/, CC0 1.0
 plunger       "pinball-ball being launched by plunger" by schafferdavid, https://freesound.org/s/450267/, CC0 1.0

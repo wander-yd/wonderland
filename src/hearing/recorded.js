@@ -1,4 +1,4 @@
-// 小聲音的錄音：開關、水、杯子、翻書、門和抽屜、沖水、火柴、水壺、窗簾、踩水、踩落葉、碰到樹叢。
+// 小聲音的錄音：開關、水、杯子、翻書、門和抽屜、沖水、火柴、水壺、窗簾、踩水、踩落葉、碰到樹叢、放下書和水果。
 // The small sounds that are files in sounds/small. A chain on a lamp clicks like the switch.
 //   RECORDED[name] = { file, level, top, of, many, every, long }      level: how loud, right beside it. top, of: as in src/small-sounds.js. many, every, long: so many pieces in the file, the first 0.03 s after the start, one every so many seconds, each so long; none follows itself
 // tools/sound.cjs measures all of them in the browser: none may be harsh.
@@ -43,4 +43,6 @@ export const RECORDED = {
   plunger: { file: 'plunger', level: 0.17, top: 5000 },
   claw: { file: 'claw', level: 0.3 },
   chute: { file: 'chute', level: 0.182 },
+  book: { file: 'book', level: 0.46, many: 3, every: 0.6, long: 0.5 },
+  apple: { file: 'apple', level: 0.16, top: 2600, many: 2, every: 0.4, long: 0.3 },
 };
