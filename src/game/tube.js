@@ -8,13 +8,14 @@
 //   watch.shrink()      the player goes on, small, while you walk about; watch.floats: whether it does. It waits while something of ours would lie on it (busy)
 //   watch.put(text)                 plays a link, or says what is wrong with it
 import { t, say } from '../words.js';
+import { readData, write } from '../kept.js';
 import { clamp, glide } from '../maths.js';
 import { layout, small as float, stand } from './company.js';
 
 // 可以改：FILL 是電視最多佔畫面多寬、多高（1 是全滿）；GLIDE 是坐近要幾秒；BAR 是下面留給連結那一行的高度；CORNER 是播放時留給兩個小按鈕的寬度；TUCK 是那一行收起來要幾秒。
 const FILL = [0.94, 0.84], GLIDE = 0.8, BAR = 76, TOP = 14, CORNER = 56, TUCK = 0.3;
-// 可以改：MOVE 是小窗出現或收起要幾秒；AFTER 是播放清單播完一部之後，等幾秒沒有下一部才算播完。
-const MOVE = 0.45, AFTER = 4;
+// 可以改：MOVE 是小窗出現或收起要幾秒；KEEP 是每幾秒記一次看到哪裏；AFTER 是播放清單播完一部之後，等幾秒沒有下一部才算播完。
+const MOVE = 0.45, AFTER = 4, KEEP = 15;
 const OPENING = '正在打開 YouTube…', SMALL = '畫面太小，YouTube 不能播放。請把手機橫過來或把視窗拉大。';
 const SITE = 'https://www.youtube.com', LEAST = 200, WAIT = 15;       // WAIT: seconds until it says that YouTube does not answer
 
@@ -26,6 +27,10 @@ export function readLink(text) {
   if (host === 'youtu.be') id = parts[0]; else if (host === 'youtube.com' || host === 'youtube-nocookie.com') id = ['shorts', 'live', 'embed', 'v'].includes(parts[0]) ? parts[1] : q.get('v'); else return null;
   if (!/^[\w-]{11}$/.test(id ?? '')) id = null; const list = /^[\w-]{2,}$/.test(q.get('list') ?? '') ? q.get('list') : null; if (!id && !list) return null;
   const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(q.get('t') ?? q.get('start') ?? ''), from = m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; return { id, list, from };
+}
+// The last video and the place in it, as kept in this browser: { id, list, from, title }, or null if there is none or it makes no sense.
+export function lastOf(k) {
+  const id = /^[\w-]{11}$/.test(k?.id ?? '') ? k.id : null, list = /^[\w-]{2,}$/.test(k?.list ?? '') ? k.list : null; return id || list ? { id, list, from: Math.max(0, Math.floor(+k.from || 0)), title: String(k.title ?? '').slice(0, 200) } : null;
 }
 export function addressOf({ id, list, from }, { origin, lang }) {
   const q = new URLSearchParams({ enablejsapi: 1, playsinline: 1, autoplay: 1, rel: 0, hl: lang }); if (/^https?:/.test(origin)) q.set('origin', origin); if (from) q.set('start', from); if (list) { q.set('list', list); q.set('listType', 'playlist'); }
@@ -65,7 +70,7 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   const speak = (text, link = null) => { says = text; tell.textContent = t(text); line.hidden = !text; input.hidden = !!text; say(play, text && text !== OPENING ? '換一個' : '播放'); away.hidden = !link; if (link) away.href = link; };
   const order = (func, ...args) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), SITE);
   // It is over: the player goes, and with it what YouTube would like you to watch next. A list goes on by itself, so that is over only when nothing follows.
-  const finish = () => { drop(); over = 0; row = true; ended = on; if (!on) { stop(); if (tv.mode === 'tube') tv.set(before); } now = null; Object.assign(tv.tube, { chosen: false, title: '' }); tv.tube.stamp++; };
+  const finish = () => { drop(); over = 0; row = true; ended = on; if (!on) { stop(); if (tv.mode === 'tube') tv.set(before); } now = playing = null; spot = 0; write('video', null); Object.assign(tv.tube, { chosen: false, title: '' }); tv.tube.stamp++; };
   // Small no more: gone from the page, and the house has its corner back.
   const stop = () => { mini = waits = false; rect = ''; corner.hidden = true; document.body.classList.remove('floating'); if (frame) frame.style.visibility = 'hidden'; };
   const drop = () => { frame?.remove(); frame = null; heard = false; tv.tube.playing = false; };
@@ -77,10 +82,15 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   addEventListener('message', e => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== SITE) return; let m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; } if (!m?.event) return;
     if (!heard) { heard = true; if (says) speak(''); aloud(); if (!on && !mini) order('pauseVideo'); }
-    const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; over = 0; if (mini && !on) stop(); row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
+    const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; over = 0; write('video', null); if (mini && !on) stop(); row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
+    if (typeof info?.currentTime === 'number') { spot = info.currentTime; if (performance.now() - saved > KEEP * 1000) remember(); } if (/^[\w-]{11}$/.test(info?.videoData?.video_id ?? '')) playing = info.videoData.video_id;
     const title = info?.videoData?.title; if (title && title !== tv.tube.title) { tv.tube.title = title; tv.tube.stamp++; }
     const state = m.event === 'onStateChange' ? info : info?.playerState; if (typeof state === 'number') { tv.tube.playing = state === 1; if (state === 0 && (on && company || mini)) { if (now.list) over ||= AFTER; else return finish(); } else over = 0; if (state === 1) { if (says) speak(''); if (fresh) { fresh = false; row = false; aloud(); } if (!on && !mini || waits) order('pauseVideo'); } }
   });
+  // Remembered in this browser only, for the next visit: which video, and where in it. Nothing plays before you go to the television.
+  let spot = 0, playing = null, saved = 0; const remember = () => { if (now) write('video', { id: playing ?? now.id, list: now.list, from: Math.floor(spot), title: tv.tube.title }); saved = performance.now(); };
+  addEventListener('pagehide', () => { if (now && heard) remember(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && now && heard) remember(); });
+  { const last = lastOf(readData('video')); if (last) { now = last; spot = last.from; Object.assign(tv.tube, { chosen: true, title: last.title }); } }
   const there = () => now.id ? `${SITE}/watch?v=${now.id}` : `${SITE}/playlist?list=${now.list}`;
   const volume = () => order('setVolume', Math.round(tv.loud * 100));
   // Whoever puts a video on wants to hear it, also with the house silent. Said when the player answers and again when it plays, since before it is ready it forgets. After that its own button decides.
@@ -91,7 +101,7 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
     drop(); small = false; speak(OPENING); waited = knock = 0;
     const alone = globalThis.crossOriginIsolated; if (alone && !('credentialless' in HTMLIFrameElement.prototype)) { speak('這個瀏覽器不讓 YouTube 放進這個網頁。', there()); return; }
     frame = make('iframe', { id: 'tube', allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin', title: 'YouTube' }); if (alone) frame.credentialless = true;
-    frame.src = addressOf(now, { origin: location.origin, lang: lang() }); rect = ''; frame.style.visibility = 'hidden'; bar.before(frame);
+    frame.src = addressOf({ ...now, id: playing ?? now.id, from: Math.floor(spot) }, { origin: location.origin, lang: lang() }); rect = ''; frame.style.visibility = 'hidden'; bar.before(frame);
   }
   // The screen on the page, in points. You look straight at it, so it is an upright rectangle and the player keeps its own size: nothing is stretched.
   function place(s) {
@@ -125,10 +135,10 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
     shrink() { if (!on || !watch.arrived || !frame || !heard || says || !float([innerWidth, innerHeight], edges())) return false; mini = true; waits = false; on = false; bar.hidden = true; rect = ''; document.body.classList.remove('watching'); document.body.classList.add('floating'); view.focus({ preventScroll: true }); changed(); return true; },
     leave() {
       if (!on && !mini) return; stop(); on = false; over = 0; bar.hidden = corner.hidden = true; document.body.classList.remove('watching'); if (!near() || quick) k = 0;
-      if (heard) { order('pauseVideo'); frame.style.visibility = 'hidden'; } else drop();      // one that doesn't listen can't be paused: it goes
+      if (now && heard) remember(); if (heard) { order('pauseVideo'); frame.style.visibility = 'hidden'; } else drop();      // one that doesn't listen can't be paused: it goes
       tv.tube.playing = false; if (says && says !== OPENING) speak(''); if (!now && tv.mode === 'tube') tv.set(before); view.focus({ preventScroll: true }); changed();
     },
-    put(text) { const link = readLink(text); if (!link) { speak(String(text).trim() ? '這不是 YouTube 的影片連結。' : '先在 YouTube 複製影片連結，再貼到這裡。'); return false; } now = link; row = fresh = true; ended = false; over = 0; tv.tube.title = ''; tv.tube.chosen = true; tv.tube.stamp++; input.value = ''; input.blur(); if (watch.arrived) start(); else { drop(); stop(); } return true; },
+    put(text) { const link = readLink(text); if (!link) { speak(String(text).trim() ? '這不是 YouTube 的影片連結。' : '先在 YouTube 複製影片連結，再貼到這裡。'); return false; } now = link; playing = null; spot = link.from; row = fresh = true; ended = false; over = 0; tv.tube.title = ''; tv.tube.chosen = true; tv.tube.stamp++; remember(); input.value = ''; input.blur(); if (watch.arrived) start(); else { drop(); stop(); } return true; },
     step(dt) {
       if (lens.aspect !== innerWidth / innerHeight) { lens.aspect = innerWidth / innerHeight; lens.updateProjectionMatrix(); }      // the little window had its own
       if (over && (over -= dt) <= 0) finish();

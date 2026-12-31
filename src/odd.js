@@ -17,7 +17,7 @@ import { times } from './times.js';
 // 可以改：LONG 是圖片長邊幾點，CELL 是一個方格幾點，太小的話圖被壓縮後會讀不出來。NEAR 是幾公尺內的人會一起記下姿勢。
 const LONG = 1560, CELL = 4, NEAR = 9;
 // Left out: what was said, what is large, and what says nothing about the picture.
-const PRIVATE = ['chat', 'chat-lines', 'poses', 'motions', 'live', 'saved', 'snaps', 'v1', 'hint', 'later'], MOST = 4000;
+const PRIVATE = ['video', 'chat', 'chat-lines', 'poses', 'motions', 'live', 'saved', 'snaps', 'v1', 'hint', 'later'], MOST = 4000;
 const V = 1, r = v => Math.round(v * 1e4) / 1e4, three = o => [r(o.x), r(o.y), r(o.z)], four = q => [r(q.x), r(q.y), r(q.z), r(q.w)];
 
 // ---- everyone's joints
