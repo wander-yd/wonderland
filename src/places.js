@@ -33,7 +33,7 @@ export const PARTS = {
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
   }],
   settings: ['設定', 'sliders', {
-    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', 'full', 'turn', '>fine'],
+    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', '>screen', '>fine'],
     sound: ['聲音', 'sound', 'loud', '>steps', '>sounds', 'sound-from'],
     chat: ['對話', 'aloud', 'aloud-ask', 'aloud-load', 'aloud-note', 'aloud-again', 'bubbles', '>signs', '>voice'],
     general: ['一般', 'language', 'heads', 'buttons', '>guide', '>keys', '>other'],
@@ -50,6 +50,7 @@ export const BEHIND = {
   tv: ['電視', 'tv', 'tv-tube', 'tv-play', 'tv-loud', 'tv-over', 'tv-film', 'tv-note'],
   habits: ['自己調日常', 'habit'],
   fine: ['自己調畫質', 'sharp', 'rate', 'far', 'detail', 'speed'],
+  screen: ['螢幕', 'full', 'turn'],
   steps: ['踩雪的聲音', 'snow-steps'],
   sounds: ['更多聲音', 'more-loud'],
   signs: ['每個人的前綴', 'signs', 'usual', 'lines-forget'],

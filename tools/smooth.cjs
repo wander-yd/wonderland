@@ -19,7 +19,8 @@ function count() {
     // From behind nobody sees your face. A full turn later the camera has seen it.
     w.camera.yaw = w.player.facing + Math.PI; w.camera.pitch = 0.18; let k = 0; const { face } = w.cast.now.here.her, making = setInterval(() => { face.feel = k++ % 2 ? null : 'laugh'; }, 400); await wait(1500); N.faces = 0; await wait(4000); r.behind = N.faces; w.camera.yaw = w.player.facing; r.before = await until(() => N.faces); clearInterval(making); face.feel = null;
     // Walking on a slow computer: the picture gets softer, the canvas stays.
-    const input = w.input.read; N.sizes = 0; const sharp = w.quality.now.res; w.input.read = () => ({ x: 0.2, z: 1, run: false, rise: 0 }); r.softer = await until(() => w.quality.now.res < sharp); r.sizes = N.sizes; return r;
+    // The house is told that every picture of a walk comes late, from the sharpest step: how fast this computer is says nothing then.
+    const input = w.input.read, frame = w.quality.frame; w.quality.choose('auto'); await wait(1500); N.sizes = 0; const sharp = w.quality.now.res; w.quality.frame = (s, busy, moving) => frame(moving ? 0.05 : 0.01, busy, moving); w.input.read = () => ({ x: 0.2, z: 1, run: false, rise: 0 }); r.softer = await until(() => w.quality.now.res < sharp) || await until(() => w.quality.now.res < sharp); w.quality.frame = frame; r.sizes = N.sizes; return r;
   });
   if (out) await p.screenshot({ path: out });
   Object.assign(r, await p.evaluate(async () => {

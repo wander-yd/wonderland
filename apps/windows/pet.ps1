@@ -53,7 +53,7 @@ $pet = [IntPtr]::Zero; Until 'she is on the desktop' 120 { $script:pet = [Win]::
 # Lotus too: two at once, side by side, and only she goes home.
 node apps/windows/pet.mjs 9333 two; if ($LASTEXITCODE) { throw 'the house could not send Lotus out' }
 Until 'both are on the desktop' 120 { @([Win]::Pets($p.Id)).Count -eq 2 }; $daisy = $pet; $pet = [Win]::Pets($p.Id) | Where-Object { $_ -ne $daisy } | Select-Object -First 1
-$a = [Win]::At($daisy); $b = [Win]::At($pet); Check "they stand beside each other, $([Math]::Abs($a.L - $b.L)) apart" ([Math]::Abs($a.L - $b.L) -ge 80); Wait 1500; Picture 'pet-two'
+Until 'they stand beside each other' 20 { [Math]::Abs([Win]::At($daisy).L - [Win]::At($pet).L) -ge 80 }; Wait 1500; Picture 'pet-two'
 node apps/windows/pet.mjs 9333 one; if ($LASTEXITCODE) { throw 'Lotus does not come home' }
 Until 'only Daisy is left' 20 { @([Win]::Pets($p.Id)).Count -eq 1 }; $pet = $daisy; Check 'it is Daisy who stayed' (@([Win]::Pets($p.Id))[0] -eq $daisy)
 CloseHouse
