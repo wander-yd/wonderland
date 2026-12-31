@@ -22,7 +22,7 @@ const LEVEL = 0.8, LIFT = 0.13;
 const HANDS = { L: { at: [0, 0.045, 0.07], along: [-1, 0.1, 0.1] }, R: { at: [-0.055, 0.09, -0.03], along: [1, 0, 0.3] } };
 
 // 可以改：半躺在沙發上時，他比坐在椅子上低多少公尺，才不會擋住你的臉。
-const LAP = -0.17;
+const LAP = -0.18;
 
 const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), ahead = V(), front = new WeakMap();
 // How far your chest and belly stand out with what you wear.

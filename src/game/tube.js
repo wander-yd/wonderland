@@ -48,14 +48,14 @@ export function card(g, w, h, { title, chosen }) {
 
 // screens(): { TV, OVER }, each { at, w, h, out, up, most }: the middle, the size, where the picture faces and which way is up on it (west and upright if not said), and how far away the lens may go. Or nothing. lying(): whether you lie under OVER. ready(): shuts whatever else is open. near(): whether you are in the room.
 export function createWatch({ lens, camera, tv, view, screens, lying = () => false, ready, near, wants, sofa = () => null, free, settle = () => {}, room = () => {}, sound, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
-  let on = false, k = 0, now = null, frame = null, heard = false, waited = 0, says = '', rect = '', knock = 0, was = null, small = false, before = 'film', row = true, fresh = false, tuck = 0, at = 'TV', company = true, c = 0, plan = null, eye = null, shift = null, ended = false, over = 0; const screen = () => screens()?.[at], WEST = [-1, 0, 0], UP = [0, 1, 0]; const hidden = [];
+  let on = false, k = 0, now = null, frame = null, heard = false, waited = 0, says = '', rect = '', knock = 0, was = null, small = false, before = 'film', row = true, fresh = false, tuck = 0, at = 'TV', company = true, c = 0, plan = null, eye = null, shift = null, ended = false, over = 0, nowhere = ''; const screen = () => screens()?.[at], WEST = [-1, 0, 0], UP = [0, 1, 0]; const hidden = [];
   const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
   const input = say(say(make('input', { type: 'text', inputMode: 'url', autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' }), '貼上連結', 'placeholder'), '貼上 YouTube 連結', 'aria-label');
   const tell = make('p'), away = say(make('a', { target: '_blank', rel: 'noopener', hidden: true }), '到 YouTube 看'), line = make('div', { hidden: true }, tell, away), play = say(make('button', { type: 'submit' }), '播放'); line.setAttribute('role', 'status');
   const bar = make('form', { id: 'watch', hidden: true }, line, input, play, say(make('button', { type: 'button', onclick: () => watch.leave() }), '離開')); view.after(bar);
   // While a video plays the row is away; these two stay, beside the player and never on it. A press anywhere beside the player also brings the row or sends it away.
   const button = (text, d, onclick) => { const b = say(make('button', { type: 'button', onclick }), text, 'aria-label'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return b; };
-  const corner = make('div', { id: 'corner', hidden: true }, button('離開', 'M6 6l12 12M18 6L6 18', () => watch.leave()), button('換影片', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', () => { row = true; }), button('大家', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 2-6 6-6s6 2 6 6M16 11a2.5 2.5 0 1 0-1-4.800M17.500 13.500c2.300.4 3.500 2.300 3.500 5.500', () => { company = !company; })); bar.after(corner);
+  const corner = make('div', { id: 'corner', hidden: true }, button('離開', 'M6 6l12 12M18 6L6 18', () => watch.leave()), button('換影片', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', () => { row = true; }), button('大家', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 2-6 6-6s6 2 6 6M16 11a2.5 2.5 0 1 0-1-4.800M17.500 13.500c2.300.4 3.500 2.300 3.500 5.500', () => { company = !company; mark(); })); const mark = () => corner.lastChild.setAttribute('aria-pressed', company); mark(); bar.after(corner);
   // What the device keeps for itself at the edges: the camera's hole, round corners.
   const kept = make('div', { id: 'edges' }); corner.after(kept); const edges = () => { const q = getComputedStyle(kept); return [q.paddingLeft, q.paddingTop, q.paddingRight, q.paddingBottom].map(v => parseFloat(v) || 0); };
   const open = () => row || !!says && says !== SMALL && says !== OPENING;
@@ -73,7 +73,7 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   addEventListener('message', e => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== SITE) return; let m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; } if (!m?.event) return;
     if (!heard) { heard = true; if (says) speak(''); volume(); if (!on) order('pauseVideo'); }
-    const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
+    const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; over = 0; row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
     const title = info?.videoData?.title; if (title && title !== tv.tube.title) { tv.tube.title = title; tv.tube.stamp++; }
     const state = m.event === 'onStateChange' ? info : info?.playerState; if (typeof state === 'number') { tv.tube.playing = state === 1; if (state === 0 && on) { if (now.list) over ||= AFTER; else return finish(); } else over = 0; if (state === 1) { if (says) speak(''); if (fresh) { fresh = false; row = false; } if (!on) order('pauseVideo'); } }
   });
@@ -97,7 +97,7 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   const unshift = () => { if (!shift) return; shift = null; lens.clearViewOffset(); room(); };
   // The lens goes over to the sofa. It stays where it is until somebody comes or goes or the window has another shape, and then it glides.
   function look(people, dt) {
-    const [, , w, h] = plan.sofa, key = [people.map(p => p.id), people[0].facing.toFixed(1), Math.round(w), Math.round(h / 8)].join(); if (eye?.key !== key) { const to = stand(people, w / h, free); if (!to) { eye = null; return; } eye = { key, to, from: eye?.from ?? to.from, at: eye?.at ?? to.to }; }
+    const [, , w, h] = plan.sofa, key = [people.map(p => p.id), people[0].facing.toFixed(1), Math.round(w), Math.round(h / 8)].join(); if (key === nowhere) return; nowhere = ''; if (eye?.key !== key) { const to = stand(people, w / h, free); if (!to) { nowhere = key; eye = null; return; } eye = { key, to, from: eye?.from ?? to.from, at: eye?.at ?? to.to }; }
     const n = 1 - Math.exp(-dt * 3); eye.from = eye.from.map((v, i) => v + (eye.to.from[i] - v) * n); eye.at = eye.at.map((v, i) => v + (eye.to.to[i] - v) * n);
     if (shift) { shift = null; lens.clearViewOffset(); } lens.position.set(...eye.from); lens.lookAt(...eye.at); lens.fov = eye.to.fov; lens.aspect = w / h; lens.updateProjectionMatrix();
   }
@@ -107,7 +107,7 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
       const to = (where ?? (lying() ? 'OVER' : 'TV')) === 'OVER' && tv.over && screens()?.OVER ? 'OVER' : 'TV'; if (on || !screens()?.[to]) return false; if (to !== at) k = 0; at = to;
       ready(); if (tv.mode !== 'tube') before = tv.mode; tv.set('tube'); on = true; was = null; ended = false; settle(); row = !now; tuck = row ? 0 : 1; if (!near() || quick) k = 1; camera.plain(); document.body.classList.add('watching'); if (now && !frame) speak(''); view.focus({ preventScroll: true }); changed(); return true; },
     leave() {
-      if (!on) return; on = false; bar.hidden = corner.hidden = true; document.body.classList.remove('watching'); if (!near() || quick) k = 0;
+      if (!on) return; on = false; over = 0; bar.hidden = corner.hidden = true; document.body.classList.remove('watching'); if (!near() || quick) k = 0;
       if (heard) { order('pauseVideo'); frame.style.visibility = 'hidden'; } else drop();      // one that doesn't listen can't be paused: it goes
       tv.tube.playing = false; if (says && says !== OPENING) speak(''); if (!now && tv.mode === 'tube') tv.set(before); view.focus({ preventScroll: true }); changed();
     },
@@ -119,7 +119,7 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
       k = clamp(k + (on ? dt : -dt) / GLIDE, 0, 1); tv.tube.at = k ? at : null; if (!k || !s) { unshift(); c = 0; eye = null; return; } if (on) { bar.hidden = !open() && says !== SMALL; tuck = clamp(tuck + (open() ? -dt : dt) / TUCK, 0, 1); corner.hidden = open() || tuck < 1 || !watch.arrived; }
       const e = glide(k), m = glide(tuck), size = [innerWidth, innerHeight], half = Math.tan(lens.fov * Math.PI / 360), [a, b] = [false, true].map(v => seatFor(s, size, lens.fov, v));
       // With company the player moves over, and the rest of the picture is a view of the sofa. Before there is a video there is nothing to move.
-      const people = company && (now && !small || ended) && on ? sofa() : null; plan = (people && layout(size, { row: BAR * (1 - m), edges: edges(), ended })) ?? (c ? plan : null); if (plan && !people && !on && ended) plan = null;
+      const people = company && (frame && !small || ended) && on ? sofa() : null; plan = (people && layout(size, { row: BAR * (1 - m), edges: edges(), ended })) ?? (c ? plan : null); if (plan && !people && !on && ended) plan = null;
       c = plan ? clamp(c + (people && layout(size, { edges: edges(), ended }) ? dt : -dt) / (quick || ended ? 1e-6 : MOVE)) : 0; if (!c) eye = null;
       const go = plan?.tube ? glide(c) : 0, wide = 1 / (a.far + (b.far - a.far) * m), scale = wide + ((plan?.tube ? plan.tube[2] * 2 * half / s.w / innerHeight : wide) - wide) * go, far = 1 / scale, down = (a.down + (b.down - a.down) * m) * (1 - go);
       const { out = WEST, up = UP, most = Infinity } = s, d = Math.min(far, most), to = lens.position.clone().set(...s.at.map((v, i) => v + out[i] * d - up[i] * down)), q = lens.quaternion.clone(); lens.position.lerp(to, e);
