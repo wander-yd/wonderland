@@ -65,7 +65,7 @@ flowchart LR
 
 1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
 2. `main.js` 蓋好屋子，請角色進來，加上選單。
-3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。Windows 的 Chrome 和 Edge 只記得住「網頁正在等」的繪圖程式，所以載入時 `meet` 會一支一支等，下次打開就不用再翻譯。
 4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
 
 `main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
@@ -328,7 +328,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - 透出來的部分是把臉再畫一次，稍微靠前，只畫在頭髮的位置上。手或帽子擋在前面時不會透，鏡子裏和低畫質時也沒有。
 - 改完看一眼：`node tools/face.cjs 資料夾` 會把每個表情拍成圖。
 
-`src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。上傳的裙子坐下時怎麼鋪在腿上、頭髮跑步時跟得多緊，在 `src/guest/lap.js` 開頭的數字改。
+`src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。每種布料是 `CLOTHS` 裏的一行數字：想讓羊毛更毛、織紋更明顯，改那一行；想要新的布料，加一行。所有布料共用同一支繪圖程式，只有數字不同，屋子才開得快（`src/own.js`）。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。上傳的裙子坐下時怎麼鋪在腿上、頭髮跑步時跟得多緊，在 `src/guest/lap.js` 開頭的數字改。
 
 ## 捏角色和衣服
 
@@ -604,6 +604,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 裙擺和寬袖擺多少 | `src/wardrobe/sway.js` | `SPRING`、`SLOW`、`AIR`、`MOST`、`TURN`、`SLEEVE` | `SPRING` 越小越慢跟上；`SLOW` 越大越快停；不必替每套衣服設定 |
 | 布離小腿多遠 | `src/wardrobe/sway.js` | `LEG` | 腿還是穿出裙子就調大一點 |
 | 多久會濕、會乾、會積雪 | `src/people/soak.js` | `DRY`、`FIRE`、`GATHER`、`MELT`、`DRIP` | 都是秒數，`FIRE` 是火邊快幾倍，`DRIP` 是化掉的雪讓人多濕 |
+| 羊毛、棉、絲、皮革、金屬各自的樣子 | `src/finish/finish.js` | `CLOTHS`，皮膚是 `SKINS`，頭髮是 `HAIRS` | 每一行開頭的說明寫了各個數字是什麼 |
 | 濕了多深多亮、雪的顏色 | `src/finish/soaked.js` | `DARK`、`HAIR`、`GLOSS`、`SNOW` | `DARK` 和 `HAIR` 越小越深 |
 | Lumo 的濕毛 | `src/finish/soaked.js`、`src/lumo/fur.js`、`src/lumo/gills.js` | `FUR`、`GAP`、`SLEEK`、`CLUMP`、`WET` | `FUR` 是濕毛的顏色，`GAP` 是毛束之間多深，`SLEEK` 是濕了剩多長，`CLUMP` 是毛束多寬，`WET` 是濕鰓垂多低 |
 | Lumo 濕了的尖毛、背上的雪多厚 | `src/lumo/tufts.js`、`src/finish/soaked.js` | `LONG`、`WIDE`、`APART`、`THICK` | 單位是公尺：尖毛多長、多寬、隔多遠，雪多厚 |
@@ -809,8 +810,9 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `guest` | 上傳的模型 |
 | `backup` | 備份檔裏什麼都有、拿回來和原本一樣、不蓋掉這裏的，壞掉的檔案一樣也不寫 |
 | `plugin` `kept` `maths` | 角色不靠屋子也能載入、記住的東西各有一個主人、小計算只有一份 |
-| `quality` `ready` `words` | 畫質、載入、翻譯 |
+| `quality` `ready` `words` | 畫質、載入（包括 Windows 記不記得住繪圖程式）、翻譯 |
 | `steady` `finish` `speedtest` | 換解析度時畫布不重做、每一級細緻程度都拿到同樣的東西、測速的算法 |
+| `programs` | 每個人穿每一套衣服一共要幾支繪圖程式（太多就開得慢），交給顯示卡的有沒有整數 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
 
 測試看不到畫面，所以全部通過之後，還是要自己打開屋子走一圈。

@@ -31,6 +31,6 @@ function count() {
   }));
   await b.close(); server.close(); console.log(JSON.stringify(r)); assert.deepEqual(bad, []);
   assert.equal(r.shut, 0, 'a shut menu is read again with every change'); assert(r.open > 0, 'an open one is'); assert.equal(r.behind, 0, 'a face is painted that nobody sees'); assert(r.before, 'a face that is seen is not painted');
-  assert(r.softer, 'the picture never got softer, so nothing was checked'); assert.equal(r.sizes, 0, 'the canvas is made again in the middle of a walk'); assert(r.ahead > 20, 'the programs of another level are not asked for ahead'); assert.equal(r.late, 0, `${r.late} programs are made at the change itself`); assert(r.most <= 6, `${r.most} programs in one picture`);
+  assert(r.softer, 'the picture never got softer, so nothing was checked'); assert.equal(r.sizes, 0, 'the canvas is made again in the middle of a walk'); assert(r.ahead > 5, 'the programs of another level are not asked for ahead'); assert.equal(r.late, 0, `${r.late} programs are made at the change itself`); assert(r.most <= 6, `${r.most} programs in one picture`);
   console.log('smooth: nothing long happens in the middle of play');
 })().catch(e => { console.error(e.message); process.exit(1); });

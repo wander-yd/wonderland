@@ -34,8 +34,6 @@ export async function createLotus(ground = () => 0, calm = 1, { outfit = OUTFITS
   // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
   const face = made.blink ? null : await createFace(fig, 'lotus').catch(e => { console.warn('no moving face:', e); return null; });
   const closet = dressUp(fig, 'lotus', wear.id, made.fit, motion);
-  // Layers under a skirt are drawn a little further from the eye, so they never come through the cloth where it folds up.
-  group.traverse(o => { const k = o.userData.look?.sink; if (!k) return; const first = o.material.onBeforeCompile; o.material.onBeforeCompile = s => { first(s); s.vertexShader = s.vertexShader.replace(/}\s*$/, `gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + ${k.toFixed(3)} / length(mvPosition.xyz)), 1.0);\n}`); }; });
   // On something low she kneels when you are her, as she does at home.
   const lap = (seat, body, share) => { if (seat.pose !== 'sit' || seat.along || seat.h >= 0.35) return seat; const low = { ...seat, pose: 'kneel', y: seat.y + seat.h, h: 0 }; body.y += seat.h * glide(share); return low; };
   const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, motion, knees, closet, calm, face, long: 1.15, lap, step: s => s.pose === 'kneel' ? -0.17 : s.step ?? 0.36 }), T = data.trunk, step = T.y[0] - T.y[1];

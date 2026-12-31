@@ -1,6 +1,6 @@
 // 把 Lumo 畫出來，和每種姿勢的角度。
 // Draws Lumo with his own light: soft two-tone shade, pale velvet edge, thin plum outline. Loads lumo.json and its pictures.
-import { raw } from '../bytes.js';
+import { raw, halves } from '../bytes.js';
 import * as THREE from 'three';
 import { comb } from './hairs.js';
 import { growTufts, grow } from './tufts.js';
@@ -57,7 +57,7 @@ float rim = pow(1.0 - max(dot(N, normalize(vE)), 0.0), 2.5) * (0.35 + 0.65 * max
     await turn();
     const g = new THREE.BufferGeometry(), f = (k, n) => new THREE.BufferAttribute(new Float32Array(raw(p[k])), n), k = p.look;
     g.setAttribute('position', f('pos', 3)); g.setAttribute('normal', f('nor', 3)); g.setAttribute('uv', f('uv', 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(raw(p.col)), 3, true));
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(raw(p.joint)), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(halves(new Uint8Array(raw(p.joint))), 4)); g.setAttribute('skinWeight', f('weight', 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(raw(p.idx)), 1));
     const names = data.bones.map(b => b.name), ways = p.name === 'body' && comb(g, names, at), m = skin(k);
     meshes[p.name] = attach(g, m, p.name, k.alpha ? 2 : 0); meshes[p.name].userData.look = k;
     if (k.line) {

@@ -143,7 +143,7 @@ arrived('files'); say.page(); icon.page(); keysChange(() => labelKeys(t)); langu
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' }), sized = steady(view);
 view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
-const quality = createQuality();
+const quality = createQuality(); renderer.setDrawingBufferSize(innerWidth, innerHeight, quality.now.res);      // before it is given any work: a new size in the middle of it costs a stop
 
 // 可以改：toneMappingExposure 是整體曝光，越大越亮。只想自己看得亮一點，用選單的亮度就好。
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
@@ -424,9 +424,9 @@ const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready'
 window.wonderland = { gamepad, floor, reading, outdoors, stars, quilt, observe, snow, carry, cutting, work, pot, cook, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
-  crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
+  crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i].then(() => o.motion?.shoulder?.ready), () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
   arrived('made'); try {
-    await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.map((p, i) => [p, crew.list[i]]).filter(([, one]) => one?.soon).map(([p, one]) => p.then(async () => { await one.figure?.finish?.ready; return one.figure?.group; })), guestsReady, madeReady], progress: share => $('loading').style.setProperty('--done', share) });
+    await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.map((p, i) => [p, crew.list[i]]).filter(([, one]) => one?.soon).map(([p, one]) => p.then(async () => { await one.figure?.finish?.ready; await one.motion?.shoulder?.ready; return one.figure?.group; })), guestsReady, madeReady], progress: share => $('loading').style.setProperty('--done', share) });
   } catch (e) { console.warn('Not everything was ready:', e); }       // it gets ready as it comes into view
   await new Promise(k => requestAnimationFrame(t => { last = t; frame(t); k(); }));
 }
