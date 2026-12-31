@@ -10,6 +10,7 @@ import android.graphics.Color;
 import android.opengl.GLSurfaceView;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -162,6 +163,12 @@ public class ArActivity extends Activity implements Eyes.Page {
     public void broken(final String why) { runOnUiThread(new Runnable() { @Override public void run() { if (session != null) fail("failed", why); } }); }
 
     @Override
+    public void stuck() { runOnUiThread(new Runnable() { @Override public void run() { if (session != null && front) { Log.i("Wonderland", "no pictures: the camera starts again"); rest(); go(); } } }); }
+
+    private void rest() { glass.onPause(); eyes.session = null; session.pause(); }
+    private void go() { try { session.resume(); eyes.fresh = 0; eyes.session = session; glass.onResume(); } catch (Exception e) { fail("failed", e.getClass().getSimpleName() + " " + e.getMessage()); } }
+
+    @Override
     public void picture(final int id, final String facts) {
         runOnUiThread(new Runnable() {
             @Override
@@ -190,13 +197,13 @@ public class ArActivity extends Activity implements Eyes.Page {
         front = true;
         web.onResume();
         if (session == null) { begin(); return; }
-        try { session.resume(); eyes.session = session; glass.onResume(); } catch (Exception e) { fail("failed", e.getClass().getSimpleName() + " " + e.getMessage()); }
+        go();
     }
 
     @Override
     protected void onPause() {
         front = false;
-        if (session != null) { glass.onPause(); eyes.session = null; session.pause(); }
+        if (session != null) rest();
         web.onPause();
         super.onPause();
     }

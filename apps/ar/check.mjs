@@ -17,6 +17,6 @@ if (what === 'put') { for (let i = 0; i < 40; i++) { const v = await state(); if
 if (what === 'deep') { await ask('phone.deep(true)'); for (let i = 0; i < 12; i++) { const n = await ask('heard.last.far ? heard.last.far.length + " letters, " + heard.last.wide + " wide, cut " + heard.last.cut : null'); if (n) { console.log('deep ok', n); process.exit(0); } await wait(1); } console.log('NOT TRIED: distances. The phone gave none.', JSON.stringify(await state())); process.exit((await state()).on ? 0 : 1); }
 // Your own hand: the emulator's room has none, so the app looks at a photograph of one (hand.jpg, a finger that points up: its tip, point 8, is the highest).
 if (what === 'hand') { const [ms, ...rest] = (await ask('phone.tryHand()') ?? '').split(','), found = rest.length ? JSON.parse('{' + rest.join(',') + '}').hand : null, up = found?.flat?.filter((_, i) => i % 2), ok = up?.length === 21 && Math.min(...up) === up[8] && found.solid.length === 63; console.log('hand', ok ? 'ok' : 'NOT RIGHT', ms, JSON.stringify(found)); process.exit(ok ? 0 : 1); }
-if (what === 'back') { const { pictures } = await state(); await until(v => v.on && v.pictures > pictures + 3, 20); }
+if (what === 'back') { const { pictures } = await state(); await until(v => v.on && v.pictures > pictures + 3, 35); }
 if (what === 'left') await until(v => !v.on && v.go, 5);
 const a = await state(); await wait(3); const b = await state(); console.log(what, JSON.stringify(b), `${((b.pictures - a.pictures) / 3).toFixed(1)} pictures a second`); process.exit(0);

@@ -163,7 +163,7 @@ class Hands {
                 ByteBuffer all = ByteBuffer.allocateDirect(w * h * 3);
                 for (int i = 0; i < wide * h; i++) if (i % wide < w) all.put((byte) (colours[i] >> 16)).put((byte) (colours[i] >> 8)).put((byte) colours[i]);
                 all.rewind();
-                try { boolean was = on; on = true; long began = System.nanoTime(); tell(find(all, w, h), 0, 0); on = was; return (System.nanoTime() - began) / 1000000 + " ms" + take(0); } catch (RuntimeException | LinkageError e) { return "NOT RIGHT " + e; }
+                try { boolean was = on; busy = on = true; long began = System.nanoTime(); tell(find(all, w, h), 0, 0); on = was; busy = false; return (System.nanoTime() - began) / 1000000 + " ms" + take(0); } catch (RuntimeException | LinkageError e) { return "NOT RIGHT " + e; }
             }
         }).get();
     }

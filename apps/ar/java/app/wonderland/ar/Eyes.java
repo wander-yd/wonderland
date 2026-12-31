@@ -39,11 +39,12 @@ import javax.microedition.khronos.opengles.GL10;
  * character that belongs to it.
  */
 class Eyes implements GLSurfaceView.Renderer {
-    interface Page { void picture(int id, String facts); void broken(String why); }
+    interface Page { void picture(int id, String facts); void broken(String why); void stuck(); }
 
     // Change these to taste. LOW: how far under the phone a floor has to be, in metres, or it is a table or a bed.
     // PATIENCE: after so many seconds without one, NEAR is enough, for somebody who sits. STEP: this much higher than the lowest plane is not the floor. EDGE: how far a floor goes on past what ARCore has seen of it. FAR: how far away it may be. WAITING: how many pictures the page may work on at once.
     static final float LOW = 0.8f, NEAR = 0.3f, PATIENCE = 4, STEP = 0.25f, EDGE = 1f, FAR = 6f;
+    static final int STUCK = 5;                // so many seconds without a new picture, and the camera is started again: after a long hitch ARCore can run out of pictures and never recovers by itself
     static final int WAITING = 2, KEPT = WAITING + 2;
     // How far away things are goes to the page as one byte for each spot, finer close by: byte = 254 * log(metres / NIGH) / log(REACH / NIGH), 255: not known. WIDEST: no more spots than this in a row. The page has the same two numbers (src/ar/behind.js).
     static final float NIGH = 0.2f, REACH = 12;
@@ -73,6 +74,7 @@ class Eyes implements GLSurfaceView.Renderer {
     private short[] row = new short[0];
     private static final byte[] BYTES = new byte[65536];
     static { for (int mm = 0; mm < 65536; mm++) BYTES[mm] = (byte) (mm == 0 || mm >= REACH * 1000 ? 255 : Math.max(0, Math.min(254, Math.round(254 * Math.log(mm / 1000f / NIGH) / Math.log(REACH / NIGH))))); }
+    volatile long fresh;                       // when the last new picture came, 0: just started
     private long since, lastTime, looking;
     private final float[] m = new float[16], p = new float[16], light = new float[4];
     private final FloatBuffer corners = floats(-1, -1, 1, -1, -1, 1, 1, 1), plain = floats(0, 0, 1, 0, 0, 1, 1, 1), uv = floats(0, 0, 0, 0, 0, 0, 0, 0);
@@ -89,7 +91,7 @@ class Eyes implements GLSurfaceView.Renderer {
     synchronized void drawn(int n) { seen = Math.max(seen, n); for (int i = 0; i < WAITING; i++) if (asked[i] != 0 && asked[i] <= n) asked[i] = 0; }
 
     /** Forgets the spot and everything that is under way. Only while nothing is drawn. */
-    synchronized void clear() { hands.stop(); anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = lastDeep = failed = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
+    synchronized void clear() { hands.stop(); anchor = null; bound = null; shown = -1; seen = id; fresh = lastTime = looking = lastDeep = failed = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -146,8 +148,13 @@ class Eyes implements GLSurfaceView.Renderer {
             try { Config c = s.getConfig(); c.setFlashMode(lamp == 1 ? Config.FlashMode.TORCH : Config.FlashMode.OFF); s.configure(c); } catch (RuntimeException none) { /* this camera has no lamp */ }
         }
         Frame f = s.update();
-        if (f.getTimestamp() == 0 || f.getTimestamp() == lastTime) return;
         long now = System.nanoTime();
+        if (fresh == 0) fresh = now;
+        if (f.getTimestamp() == 0 || f.getTimestamp() == lastTime) {
+            if (now - fresh > STUCK * 1000000000L) { fresh = now; page.stuck(); }
+            return;
+        }
+        fresh = now;
         int slot = -1, place = -1;
         synchronized (this) {
             // The page may have been too slow or have gone away: after a second it is asked again.
