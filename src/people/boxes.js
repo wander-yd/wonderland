@@ -20,7 +20,7 @@ export function createBoxes({ group, bones, at }) {
   const all = []; for (const name of Object.keys(bones)) { const [, what, side] = NAME.exec(name); if (!(what in TO)) continue; const next = TO[what] && at[TO[what] + side], turn = new THREE.Quaternion();
     if (side && next) turn.setFromUnitVectors(V(0, -1), next.clone().sub(at[name]).normalize()); else if (what === 'hand') turn.setFromUnitVectors(V(0, -1), at[name].clone().sub(at['lowerArm' + side]).normalize());      // arms are modelled at a slant
     all.push({ name, what, side: side || null, turn, back: turn.clone().invert(), box: new THREE.Box3(), world: new THREE.Matrix4(), line: null }); }
-  const of = Object.fromEntries(all.map(b => [b.name, b])), local = new THREE.Matrix4(), inv = new THREE.Matrix4(), ray = new THREE.Ray(), p = V(), spot = V(), one = V(1, 1, 1); let worn = '', lines = null, lit = null;
+  const of = Object.fromEntries(all.map(b => [b.name, b])), local = new THREE.Matrix4(), inv = new THREE.Matrix4(), ray = new THREE.Ray(), p = V(), spot = V(), one = V(1, 1, 1); let worn = '', size = at.hips.y / 0.92, lines = null, lit = null;
   // The bone with a box that this one hangs on, or null for what flies loose.
   const owner = bone => { for (let b = bone; b?.isBone; b = b.parent) { if (SKIRT.test(b.name)) return 'skirt'; if (LOOSE.test(b.name)) return null; if (of[b.name]) return b.name; } return null; };
 
@@ -32,12 +32,12 @@ export function createBoxes({ group, bones, at }) {
       const g = mesh.geometry, { position, skinIndex: j, skinWeight: w } = g.attributes, home = mesh.skeleton.bones.map(owner), seen = new Uint8Array(position.count);
       for (const i of g.index.array) {
         if (seen[i]) continue; seen[i] = 1; let c = 0; for (let k = 1; k < 4; k++) if (w.getComponent(i, k) > w.getComponent(i, c)) c = k; let name = home[j.getComponent(i, c)]; if (!name) continue; p.fromBufferAttribute(position, i);
-        if (/^(skirt|hips)$/.test(name) && p.y < at.upperLegL.y) name = 'upperLeg' + (p.x > 0 ? 'L' : 'R'); else if (name === 'skirt') name = 'hips'; if (name.startsWith('upperLeg') && p.y < at.lowerLegL.y) name = 'lowerLeg' + name.at(-1);      // a skirt goes with the legs
+        if (name === 'skirt' && p.y < at.upperLegL.y - 0.1 * size) name = 'upperLeg' + (p.x > 0 ? 'L' : 'R'); else if (name === 'skirt') name = 'hips'; if (name.startsWith('upperLeg') && p.y < at.lowerLegL.y) name = 'lowerLeg' + name.at(-1);      // a skirt goes with the legs
         if (name === 'head' && p.y < at.neck.y) continue;      // the ends of long hair
         p.sub(at[name]).applyQuaternion(of[name].back); const m = marks[name]; m[0].push(p.x); m[1].push(p.y); m[2].push(p.z);
       }
     }
-    for (const b of all) { const m = marks[b.name]; b.box.makeEmpty(); if (m[0].length < 8) continue; const ends = m.map(l => { l.sort((x, y) => x - y); return [l[Math.floor(l.length * TRIM)], l[Math.ceil(l.length * (1 - TRIM)) - 1]]; }); b.box.min.set(...ends.map(e => e[0])).subScalar(GROW); b.box.max.set(...ends.map(e => e[1])).addScalar(GROW); }
+    for (const b of all) { const m = marks[b.name]; b.box.makeEmpty(); if (m[0].length < 8) continue; const ends = m.map(l => { l.sort((x, y) => x - y); return [l[Math.floor(l.length * TRIM)], l[Math.ceil(l.length * (1 - TRIM)) - 1]]; }); b.box.min.set(...ends.map(e => e[0])).subScalar(GROW); b.box.max.set(...ends.map(e => e[1])).addScalar(GROW); const next = b.side && TO[b.what] && at[TO[b.what] + b.side]; if (next) b.box.expandByPoint(p.set(0, 0, 0)).expandByPoint(p.set(0, -next.distanceTo(at[b.name]), 0)); }      // no gap at a knee or an elbow
   }
   const place = b => b.world.multiplyMatrices(bones[b.name].matrixWorld, local.makeRotationFromQuaternion(b.turn));
 
@@ -47,8 +47,8 @@ export function createBoxes({ group, bones, at }) {
       measure(); let best = null, least = Infinity;
       for (const b of all) {
         if (b.box.isEmpty()) continue; ray.copy(r).applyMatrix4(inv.copy(place(b)).invert()); if (!ray.intersectBox(b.box, spot)) continue; const far = p.copy(spot).applyMatrix4(b.world).distanceTo(r.origin); if (far >= least) continue; least = far;
-        // The front of the head below the brow is the face; the top of the arm and the upper corners of the chest, whose box reaches over them, are the shoulder; the trunk met from behind is the back.
-        const { min, max } = b.box, high = (spot.y - min.y) / (max.y - min.y), behind = ray.direction.z > 0, edge = b.what === 'chest' && high > 0.3 && Math.abs(spot.x) > max.x * 0.6; best = { name: b.name, side: b.side ?? (edge ? spot.x > 0 ? 'L' : 'R' : null), point: p.clone(), front: !behind, part: b.what === 'head' ? !behind && spot.z > min.z + (max.z - min.z) * 0.6 && high < 0.62 ? 'face' : 'head' : b.what === 'upperArm' && high > 0.66 || edge ? 'shoulder' : behind && /^(chest|spine|hips)$/.test(b.what) ? 'back' : PART[b.what] };
+        // The front of the head below the brow is the face; the top of the arm and the upper corners of the chest, whose box reaches over them, are the shoulder; the hinder half of the trunk is the back.
+        const { min, max } = b.box, high = (spot.y - min.y) / (max.y - min.y), behind = spot.z < (min.z + max.z) / 2, edge = b.what === 'chest' && high > 0.3 && Math.abs(spot.x) > max.x * 0.5; best = { name: b.name, side: b.side ?? (edge ? spot.x > 0 ? 'L' : 'R' : null), point: p.clone(), front: !behind, part: b.what === 'head' ? !behind && spot.z > min.z + (max.z - min.z) * 0.6 && high < 0.62 ? 'face' : 'head' : b.what === 'upperArm' && high > 0.66 || edge ? 'shoulder' : behind && /^(chest|spine|hips)$/.test(b.what) ? 'back' : PART[b.what] };
       }
       return best;
     },

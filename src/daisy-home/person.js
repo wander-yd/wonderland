@@ -18,7 +18,7 @@ export default {
   // 可以改：念出對話時的聲音（src/voice/voices.js 的名單）、高低 high 和快慢 fast，1 是原本的樣子。
   speaks: { voice: 'clear', high: 0.9, fast: 0.9 },
   // 可以改：被摸的時候，每個地方依序做什麼；最後一個會一直重複。有哪些反應，看 src/life/touched.js 的 ANSWERS。
-  touch: { head: ['settle', 'tilt', 'sigh', 'used'], face: ['back', 'sigh', 'used'], neck: ['back', 'sigh', 'used'], hand: ['give', 'flat', 'shrug', 'used'], arm: ['glance', 'dust', 'used'], shoulder: ['glance', 'dust', 'sigh', 'used'], chest: ['down', 'shrug', 'used'], belly: ['down', 'shrug', 'used'], back: ['over', 'sigh', 'used'], leg: ['down', 'shrug', 'used'], foot: ['down', 'used'] },
+  touch: { head: ['settle', 'tilt', 'sigh', 'used'], face: ['back', 'sigh', 'used'], neck: ['back', 'sigh', 'used'], hand: ['give', 'glance', 'shrug', 'used'], arm: ['glance', 'dust', 'used'], shoulder: ['glance', 'dust', 'sigh', 'used'], chest: ['down', 'shrug', 'used'], belly: ['down', 'shrug', 'used'], back: ['over', 'sigh', 'used'], leg: ['low', 'shrug', 'used'], foot: ['low', 'used'] },
   measures,
   make: (ground, calm, o) => import('./daisy.js').then(m => m.createDaisy(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),

@@ -85,7 +85,7 @@ globalThis.arFrame = f => {
 
 // First where to look, then that there is something to do.
 const TELLS = ['{who} 來了。把手機抬高一點。', '點 {who} 的頭、手或肩膀看看。'];
-function came(n = 0) { hintOnce(TELLS[n], { who }); setTimeout(() => { if (hint !== TELLS[n]) return; if (n + 1 < TELLS.length && place.standing) came(n + 1); else hintOnce(''); }, 4000); }
+let later = 0; function came(n = 0) { hintOnce(TELLS[n], { who }); clearTimeout(later); later = setTimeout(() => { if (hint !== TELLS[n]) return; if (n + 1 < TELLS.length && place.standing) came(n + 1); else hintOnce(''); }, 4000); }
 function aim() { place.aiming = true; quiet = 0; touched.stop(); $('move').hidden = $('boxes').hidden = true; }
 const boxesOn = on => { touched.boxes.show(on); say($('boxes'), on ? '收起碰撞箱' : '看碰撞箱'); };
 function start() { $('go').hidden = true; tell('正在準備鏡頭……'); phone.start(); }
@@ -107,16 +107,16 @@ globalThis.arSays = (what, why) => {
 $('go').onclick = start; $('out').onclick = () => { phone.stop(); bye(); }; $('move').onclick = aim; $('boxes').onclick = () => boxesOn(!touched.boxes.shown); $('torch').onclick = () => { lampOn(!bright); phone.shine(bright); };
 addEventListener('click', e => { if (inside && place.aiming && !e.target.closest('button')) phone.put(); });      // a tap on a button doesn't also put them down
 // A finger on her: a line from the camera through that point, and the first box it meets.
-const finger = new THREE.Raycaster(), where = new THREE.Vector2();
+const finger = new THREE.Raycaster(), where = new THREE.Vector2(); let mine = null;
 addEventListener('pointerdown', e => {
   if (!her?.group.visible || inside && (place.aiming || !place.standing) || e.target.closest('button')) return; camera.updateMatrixWorld(); finger.setFromCamera(where.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
-  const hit = touched.at(finger.ray); if (!hit) return; touched.feel(hit); if (TELLS.includes(hint)) hintOnce('');
+  const hit = touched.at(finger.ray); if (!hit) return; mine = e.pointerId; touched.feel(hit); if (TELLS.includes(hint)) hintOnce('');
 });
-for (const ends of ['pointerup', 'pointercancel']) addEventListener(ends, () => touched?.let());
+for (const ends of ['pointerup', 'pointercancel']) addEventListener(ends, e => { if (e.pointerId === mine) { mine = null; touched?.let(); } });
 
 tell('{who} 正在過來……', { who });
 try {
-  her = await one.make(() => 0, 1, {}); touched = createTouched(her, one.touch); scene.add(her.group, touched.boxes.shape()); boxesOn(false); her.group.visible = true; her.detail('medium'); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) }); her.place(0, 0, 0, 0);
+  her = await one.make(() => 0, 1, {}); touched = createTouched(her, one.touch, { turns: true }); touched.boxes.measure(); scene.add(her.group, touched.boxes.shape()); boxesOn(false); her.group.visible = true; her.detail('medium'); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) }); her.place(0, 0, 0, 0);
   renderer.setAnimationLoop(alone);
   if (phone) { $('google').append(' ' + (phone.version?.() ?? '')); tell('真實身高 {cm} 公分', { cm: one.cm }); $('go').hidden = false; } else tell('這裡只能看到 {who}。要放進房間，請用手機程式。', { who });
 } catch (e) { tell('打不開：{why}', { why: String(e?.message ?? e) }); throw e; }

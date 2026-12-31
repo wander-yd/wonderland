@@ -2,7 +2,7 @@
 // the same place touched again gets the next answer and in the end only a glance, and after a while it begins anew.
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
-const { PEOPLE } = await import('../src/people/all.js'), { createTouched, ANSWERS, USUAL } = await import('../src/life/touched.js'), V = (...a) => new THREE.Vector3(...a), DT = 1 / 60, YOU = V(0.2, 1.5, 2);
+const { PEOPLE } = await import('../src/people/all.js'), { createTouched, ANSWERS, USUAL } = await import('../src/life/touched.js'), { turn } = await import('../src/maths.js'), V = (...a) => new THREE.Vector3(...a), DT = 1 / 60, YOU = V(0.2, 1.5, 2);
 const JOLT = 95, SLIDE = 0.012, PARTS = Object.keys(USUAL); let worst = 0, tried = 0;      // metres a second squared, as in gestures.mjs; metres
 for (const who of PEOPLE) {
   const her = await who.make(() => 0, 1), { bones } = her.motion.rig, touched = createTouched(her, who.touch), now = n => V().setFromMatrixPosition(bones[n].matrixWorld), step = () => { her.update(DT, touched.step(DT, YOU)); her.group.updateMatrixWorld(true); }, wait = s => { for (let t = 0; t < s; t += DT) step(); };
@@ -26,6 +26,8 @@ for (const who of PEOPLE) {
   // Again and again, then after a while; and a finger that stays on the head.
   const row = who.touch?.head ?? USUAL.head, tap = () => { const p = mid('head'); p.y += 0.09; const h = aim(p), n = touched.feel(h); touched.let(); return n; }, got = []; assert.equal(tap(), row[0]); assert.equal(tap(), null, 'trembles'); for (let i = 1; i < row.length + 2; i++) { wait(1); got.push(tap()); }
   assert.deepEqual(got, [...row.slice(1), row.at(-1), row.at(-1)], who.id); wait(16); assert.equal(tap(), row[0], `${who.id}: doesn't begin anew`); wait(4); wait(14);
+  // Touched from behind: looks over the shoulder, then turns round, with the feet on the floor.
+  { const t = createTouched(her, who.touch, { turns: true }), you = V(-0.6, 1.5, -1.6); her.place(0, 0, 0, 0); const go = s => { for (let i = 0; i < s / DT; i++) { her.update(DT, t.step(DT, you)); her.group.updateMatrixWorld(true); } }; go(0.5); assert.equal(t.feel({ ...aim(mid('spine'), -2) }), 'over', who.id); go(6); assert(Math.abs(turn(Math.atan2(you.x, you.z) - her.body.facing)) < 0.2, `${who.id} doesn't turn round`); assert(Math.max(now('footL').y, now('footR').y) < 0.2); her.place(0, 0, 0, 0); wait(1); }
   const p = mid('head'); p.y += 0.09; touched.feel(aim(p)); wait(8); assert.equal(touched.name, row[0], 'a stroked head goes away under the hand'); touched.let(); wait(4); assert.equal(touched.name, null);
 }
 console.log(`touched: ${PEOPLE.length} people, ${tried} answers, hardest jolt ${worst.toFixed(0)} of ${JOLT} m/s²`);
