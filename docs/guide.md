@@ -407,6 +407,8 @@ use({ id: 'my-book', icon: 'book', zh: n => n ? '合上書' : '打開書', at, s
 
 `steps` 是用幾次才回到最初，做到第幾步會記在瀏覽器。手要一直跟着的話，加 `hand: (t, n) => [x, y, z]` 和 `stay`（跟幾秒）；拿在手裏的加 `grip`（手指合多少）和 `palm`（掌心向上還是向下）。所有欄位寫在 `src/things/little.js` 開頭。寫好後跑 `node tests/little.mjs --all`，它讓每個角色站在四周用一次，列出手離東西幾厘米。
 
+遊戲室的東西要用全身，所以寫在 `src/game/` 自己的檔案：撞球 `pool.js`、飛鏢 `darts.js`、機台、彈珠台和夾娃娃機 `machines.js`。每個檔案開頭的 `可以改` 是每一步在第幾秒，撞球還有球速和慢下來多快。改完跑 `node tests/arcade.mjs --all`。
+
 | 想改什麼 | 在哪裏 | 改什麼 |
 | --- | --- | --- |
 | 倒茶多久、壺傾斜多少 | `src/room/pour.js` | `LONG`、`TIP`、`HIGH` |

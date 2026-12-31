@@ -120,6 +120,9 @@
 | `small/flush` | [klangfabrik 的錄音](https://freesound.org/s/31542/)，剪短、調柔和 | CC0 1.0 |
 | `small/match` | [Henrythetrain 的錄音](https://freesound.org/s/175627/)，剪短、調柔和 | CC0 1.0 |
 | `small/puff` | [tlcolbe 的錄音](https://freesound.org/s/406646/)，剪短、調柔和 | CC0 1.0 |
+| `small/pool-cue`、`pool-pocket`、`pool-ball`、`pool-break` | AmberdeMeillon 的[撞球入袋](https://freesound.org/s/443066/)、Za-Games 的[球相碰](https://freesound.org/s/539854/)、reg7783 的[開球](https://freesound.org/s/204187/)，經[這份收藏](https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k)取得，剪短、調柔和 | CC0 1.0 |
+| `small/dart`、`stick`、`plunger` | aidansamuel 的[飛鏢](https://freesound.org/s/540132/)、portwain 的[搖桿](https://freesound.org/s/261171/)、schafferdavid 的[彈珠台拉桿](https://freesound.org/s/450267/)，取得和剪法一樣 | CC0 1.0 |
+| `small/claw`、`chute` | Kyodon 和 PerMagnusLindborg 錄的販賣機（[馬達](https://freesound.org/s/153419/)、[掉出來](https://freesound.org/s/353643/)），代替夾娃娃機，取得和剪法一樣 | CC0 1.0 |
 | `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
 | `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
 | `small/snow-deep` | [Ryding 的錄音](https://freesound.org/s/94322/)，剪法一樣 | CC0 1.0 |
