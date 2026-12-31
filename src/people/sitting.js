@@ -16,7 +16,7 @@ const RISE = { early: { L: [0, 0.17], R: [0.14, 0.32] }, late: { L: [0.56, 0.78]
 // 可以改：人自己的站姿用多久換成錄影的動作（into，0 到 1），什麼時候開始換成自己的坐姿（out）。DOWN：頭最多低幾度。LEAN_MOST：上身最多往前彎幾度。
 const FADE = { into: 0.32, out: 0.66 }, DOWN = 32 * D, LEAN_MOST = 38 * D;
 // 可以改：手什麼時候開始離開錄影、往自己腿上去（HANDS，0 到 1），途中手腕離大腿和椅面至少幾公尺（CLEAR）。
-const HANDS = [0.42, 0.9], CLEAR = 0.045;
+const HANDS = [0.42, 0.9], CLEAR = 0.05;
 // 可以改：腳跟離椅子前緣至少幾公尺。
 const HEEL = 0.07;
 const Q = () => new THREE.Quaternion(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), SIDES = ['L', 'R'];
@@ -87,7 +87,7 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
   // by, o: from the frame of the seat into that of the figure. share: how much of it counts.
   const where = n => n === 'hips' ? hips.clone() : bones[n].position.clone().applyQuaternion(W[bones[n].parent.name]).add(where(bones[n].parent.name)), thick = s => { const t = motion.guard?.tubes.find(t => t.name === 'upperLeg' + s)?.bent, l = t ? [...t].filter(Boolean).sort((a, b) => a - b) : []; return Math.min(l.length ? l[l.length >> 2] : 0.08 * motion.size, 0.1 * motion.size); };
   function over(seat, dt, by, o, share) {
-    const back = by.clone().invert(), across = V(1).applyQuaternion(W.hips), size = motion.size; run.thick ??= { L: thick('L'), R: thick('R') }; run.lift ??= { L: V(), R: V() };
+    const back = by.clone().invert(), across = V(1).applyQuaternion(W.hips), size = motion.size; run.thick ??= { L: thick('L'), R: thick('R') }; run.lift ??= { L: V(), R: V() }; run.aim ??= { L: V(), R: V() };
     for (const s of SIDES) {
       const [up, lo, hand] = ['upperArm', 'lowerArm', 'hand'].map(n => bones[n + s]), wrist = where('hand' + s), palm = V(0, -0.08 * size, 0).applyQuaternion(W['hand' + s]), away = V();
       if (share > 0) for (const at of [0, 1]) {
@@ -95,15 +95,16 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
         for (const l of SIDES) {
           const leg = bones['upperLeg' + l], a = leg.position.clone().applyQuaternion(W.hips).add(hips), b = bones['lowerLeg' + l].position.clone().applyQuaternion(leg.quaternion).applyQuaternion(W.hips), long = b.lengthSq(), k = x.clone().sub(a).dot(b) / long, lies = smooth(Math.hypot(b.x, b.z) / Math.sqrt(long), 0.45, 0.85) * smooth(k, -0.1, 0.1) * (1 - smooth(k, 0.95, 1.15)), d = x.clone().sub(a).addScaledVector(b, -k), R = run.thick[l] + CLEAR * size, r = d.length(), beside = d.dot(across) * (l === 'L' ? 1 : -1);
           if (r >= R || !lies) continue;
-          // Beside its own thigh it goes out, above or between the two it goes up.
-          if (l === s && beside > 0 && d.y < beside) { d.y += 0.03 * size; x.addScaledVector(d.normalize(), (R - r) * lies); } else up = Math.max(up, (Math.sqrt(Math.max(0, R * R - d.x * d.x - d.z * d.z)) - d.y) * lies);
+          // Beside its own thigh it goes out, above or between the two it goes up, and in between a share of both.
+          const out = l === s ? smooth(beside, 0, 0.03 * size) * (1 - smooth(d.y - beside, -0.03 * size, 0.03 * size)) : 0; up = Math.max(up, (Math.sqrt(Math.max(0, R * R - d.x * d.x - d.z * d.z)) - d.y) * lies * (1 - out)); d.y += 0.03 * size; x.addScaledVector(d.normalize(), (R - r) * lies * out);
         }
-        x.y += Math.min(up, Math.max(0, 0.12 * size - away.y));
+        x.y += Math.min(up, Math.max(0, 0.18 * size - away.y));
         const p = x.clone().sub(o).applyQuaternion(back), side = Math.abs(p.x) - (seat.wide ?? 0.5) / 2, front = p.z - (seat.front ?? 0.2), low = seat.h + CLEAR * size - p.y, near = 1 - smooth(Math.max(side, front), 0, 0.1); if (low > 0 && low < 0.5) x.y += low * near;
         away.add(x.sub(was));
       }
-      const lift = run.lift[s].lerp(away.multiplyScalar(share), 1 - Math.exp(-dt * 18)); if (lift.lengthSq() < 1e-6) continue;
-      const root = where('upperArm' + s), elbow = where('lowerArm' + s), Sh = W['shoulder' + s], inSh = Sh.clone().invert(), line = wrist.clone().sub(root).normalize(), bend = elbow.sub(root); bend.addScaledVector(line, -bend.dot(line)).add(V(s === 'L' ? 0.02 : -0.02, 0, -0.03).applyQuaternion(W.chest));
+      const e = 1 - Math.exp(-dt * 24), lift = run.lift[s].lerp(run.aim[s].lerp(away.multiplyScalar(share), e), e);      // twice, so that it neither starts nor stops with a jolt
+      if (lift.lengthSq() < 1e-6) continue;
+      const root = where('upperArm' + s), elbow = where('lowerArm' + s), Sh = W['shoulder' + s], inSh = Sh.clone().invert(), line = wrist.clone().sub(root).normalize(), bend = elbow.sub(root); bend.addScaledVector(line, -bend.dot(line)).add(V(s === 'L' ? 0.02 : -0.02, 0, -0.03).applyQuaternion(W.chest)); bend.normalize().lerp(pole.set(s === 'L' ? 0.5 : -0.5, 0, -0.5).applyQuaternion(W.hips).setY(-0.9).normalize(), smooth(lift.length(), 0, 0.05 * size));      // a hand that is lifted lets its elbow hang
       solve(up, lo, motion.arms[s], wrist.add(lift).sub(where('shoulder' + s)).applyQuaternion(inSh), V(0, 0, -1), bend.normalize().applyQuaternion(inSh)); hand.quaternion.copy(Sh.clone().multiply(up.quaternion).multiply(lo.quaternion).invert()).multiply(W['hand' + s]);
     }
   }

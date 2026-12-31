@@ -84,9 +84,10 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const turn = (bone, above, from, to) => { above.decompose(s3, q, w); q2.setFromUnitVectors(from.normalize(), to.normalize()).multiply(q).premultiply(q.invert()); bone.quaternion.premultiply(q2); bone.updateMatrix(); };
   // Once a frame, when everything else has had its say. Returns whether an arm was moved.
   // laid(s): for a hand that lies on the lap already (palms.js), how far a point is from what is under it. That hand stays there, only the elbow gives way.
+  // going: somebody sits down or gets up. sitting.js takes the hands over the thighs then, and a skirt spreads too wide to push elbows by it.
   // room: how much further than touching the arms keep off, in metres.
   // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing; of somebody seated only the elbow of a laid arm keeps out of them. on(s): whether that arm may be moved, not one whose hand somebody holds. Hair wants to know where they are in any case (hair).
-  function apply(dt, on = () => true, seated = false, near = null, room = 0, laid = () => null) {
+  function apply(dt, on = () => true, seated = false, near = null, room = 0, laid = () => null, going = false) {
     thick = room > 0; if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
     if (near?.length) { const { position: g, rotation: r } = group; place.x = g.x; place.y = g.y; place.z = g.z; place.s = Math.sin(r.y); place.c = Math.cos(r.y); } else near = null;
     const ease = 1 - Math.exp(-dt * 16); let any = false;
@@ -101,7 +102,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
         for (let r = 0; r <= ROUNDS; r++) {
           let most = 0.001, u = 0; for (const [k, on] of POINTS) {
             p.copy(E2).lerp(H2, k).addScaledVector(one, on * size);
-            for (const t of tubes) { if (under && (k >= 1 || t.lies > 0.5)) { t.hit = false; continue; } const d = push(t, p, (k < 1 ? sleeve[s] : 0.013 * size) + room, way); t.hit = d > 0; if (d > most) { most = d; u = k; best.copy(way); } }
+            for (const t of tubes) { if (under && (k >= 1 || t.lies > 0.5) || going && (t.lies > 0.2 || t.name === 'hips' && of.upperLegL?.lies > 0.2)) { t.hit = false; continue; } const d = push(t, p, (k < 1 ? sleeve[s] : 0.013 * size) + room, way); t.hit = d > 0; if (d > most) { most = d; u = k; best.copy(way); } }
             if (under && k < 0.9) { const d = along[s][Math.min(PARTS - 1, Math.floor(k * PARTS))] - under(p.x, p.y, p.z); if (d > most) { most = d; u = k; best.set(0, 1, 0); } }
             if (near && (seated ? under && k < 0.6 : true)) for (const b of near) { const d = clear(b, p, under ? Math.max(sleeve[s], along[s][Math.floor(k * PARTS)]) : k < 1 ? sleeve[s] : 0.03 * size, way); if (d > most) { most = d; u = k; best.copy(way); } }
           } left = most; if (most <= 0.001 || r === ROUNDS) break; moved = true;

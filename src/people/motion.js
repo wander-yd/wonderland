@@ -293,7 +293,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     for (let i = 1; i < n; i++) { const k = i / n; update(dt / n, { ...b, x: mix(from.x, b.x, k), y: mix(from.y, b.y, k), z: mix(from.z, b.z, k), facing: from.facing + turn(b.facing - from.facing) * k }, null, calm); }
     update(n > 1 ? dt / n : dt, b, seat, calm); seen.y = b.y; api.clip?.apply(seat, dt); if (st.prone) { if (api.act?.stop) api.act.stop(); else api.act = null; } if (!st.flying) api.act?.apply(api.rig, dt); else if (api.act?.link) api.act.apply(api.rig, dt, true); api.live?.apply(api.rig, dt); api.hold?.apply(api.rig, dt);
     // A recorded gesture brings the arms closer to the body than the calculated ones, so they keep off a little more.
-    if (api.guard?.apply(api.clip?.running ? dt * 0.4 : dt, s => !st.prone && !api.act?.link?.[s], !!seat && !api.clip?.busy, seat && (seat.share < 1 || seat.pose !== 'sit') || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y), api.act?.recorded ? 0.018 * size : 0, laid)) { api.act?.follow?.(); api.guard.look(); }
+    if (api.guard?.apply(api.clip?.running ? dt * 0.4 : dt, s => !st.prone && !api.act?.link?.[s], !!seat && !api.clip?.busy, seat && (seat.share < 1 || seat.pose !== 'sit') || st.prone || st.flying ? null : ground.near?.(st.x, st.z, st.y), api.act?.recorded ? 0.018 * size : 0, api.clip?.running ? () => null : laid, !!api.clip?.running)) { api.act?.follow?.(); api.guard.look(); }
     api.act?.fingers?.(dt);
   }
   const seen = { y: 0 }, laid = s => st.k && !api.act?.owner?.(s) && !api.hold && api.palms?.on(s) > 0.5 ? api.palms.far(s, !!api.clip?.running) : null;      // if this hand lies on the lap already: how far a point is from what is under it
