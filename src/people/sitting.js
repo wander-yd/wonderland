@@ -90,16 +90,16 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
     const back = by.clone().invert(), across = V(1).applyQuaternion(W.hips), size = motion.size; run.thick ??= { L: thick('L'), R: thick('R') }; run.lift ??= { L: V(), R: V() }; run.aim ??= { L: V(), R: V() };
     for (const s of SIDES) {
       const [up, lo, hand] = ['upperArm', 'lowerArm', 'hand'].map(n => bones[n + s]), wrist = where('hand' + s), palm = V(0, -0.08 * size, 0).applyQuaternion(W['hand' + s]), away = V();
-      if (share > 0) for (const at of [0, 1]) {
+      if (share > 0) for (const at of [0, 1, 2]) {      // wrist, knuckles, fingertips; the tips only keep off the seat
         const x = wrist.clone().add(away).addScaledVector(palm, at), was = x.clone(); let up = 0;
-        for (const l of SIDES) {
+        if (at < 2) for (const l of SIDES) {
           const leg = bones['upperLeg' + l], a = leg.position.clone().applyQuaternion(W.hips).add(hips), b = bones['lowerLeg' + l].position.clone().applyQuaternion(leg.quaternion).applyQuaternion(W.hips), long = b.lengthSq(), k = x.clone().sub(a).dot(b) / long, lies = smooth(Math.hypot(b.x, b.z) / Math.sqrt(long), 0.45, 0.85) * smooth(k, -0.1, 0.1) * (1 - smooth(k, 0.95, 1.15)), d = x.clone().sub(a).addScaledVector(b, -k), R = run.thick[l] + CLEAR * size, r = d.length(), beside = d.dot(across) * (l === 'L' ? 1 : -1);
           if (r >= R || !lies) continue;
           // Beside its own thigh it goes out, above or between the two it goes up, and in between a share of both.
           const out = l === s ? smooth(beside, 0, 0.03 * size) * (1 - smooth(d.y - beside, -0.03 * size, 0.03 * size)) : 0; up = Math.max(up, (Math.sqrt(Math.max(0, R * R - d.x * d.x - d.z * d.z)) - d.y) * lies * (1 - out)); d.y += 0.03 * size; x.addScaledVector(d.normalize(), (R - r) * lies * out);
         }
         x.y += Math.min(up, Math.max(0, 0.18 * size - away.y));
-        const p = x.clone().sub(o).applyQuaternion(back), side = Math.abs(p.x) - (seat.wide ?? 0.5) / 2, front = p.z - (seat.front ?? 0.2), low = seat.h + CLEAR * size - p.y, near = 1 - smooth(Math.max(side, front), 0, 0.1); if (low > 0 && low < 0.5) x.y += low * near;
+        const p = x.clone().sub(o).applyQuaternion(back), side = Math.abs(p.x) - (seat.wide ?? 0.5) / 2, front = p.z - (seat.front ?? 0.2), low = seat.h + (at < 2 ? CLEAR : 0.01) * size - p.y, near = 1 - smooth(Math.max(side, front), 0, 0.1); if (low > 0 && low < 0.5) x.y += low * near;
         away.add(x.sub(was));
       }
       const e = 1 - Math.exp(-dt * 24), lift = run.lift[s].lerp(run.aim[s].lerp(away.multiplyScalar(share), e), e);      // twice, so that it neither starts nor stops with a jolt
