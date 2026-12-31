@@ -13,7 +13,7 @@ import { ABOUT_LEGS } from './parts.js';
 import { createTouch } from './touch.js';
 import { createMover } from './mover.js';
 import { loadPlaces } from './places.js';
-import { fingersOf, palmOf } from '../live/fingers.js';
+import { fingersOf, palmOf, spareCuffs } from '../live/fingers.js';
 import { t, say, language } from '../words.js';
 import { icon } from '../icons.js';
 import { createStudio } from './studio.js';
@@ -28,6 +28,7 @@ import { read } from '../kept.js';
 const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
 
 // room(): the part of the picture that the menu leaves free, { x, y, w, h } in pixels.
+spareCuffs();
 export function addPosing({ menu, view, lens, camera, input, world, people, who, room, level = () => 'high' }) {
   const library = withMore(createLibrary()), { poses, motions } = library, grips = createGrips({ view, lens });
   for (const [zh, words] of ALSO_NEW) ALSO[zh] = [ALSO[zh], words].filter(Boolean).join(' ');      // more words to find it by, for what only this way has

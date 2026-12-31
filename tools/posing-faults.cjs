@@ -77,6 +77,10 @@ module.exports = async function faults(b, port, out, bad) {
   // A change made to a picture can still be undone, in that picture alone.
   await picture(3); const was = JSON.parse(await keys()); await tap('轉').catch(() => {}); await choose('posed-part', '右手'); await run(); await motion(); await picture(3); await tap('轉'); const turned = JSON.parse(await keys()); check(turned[2] !== was[2] && turned.every((k, i) => i === 2 || k === was[i]), '15: a change does not go into the chosen picture'); await undo(); const undone = JSON.parse(await keys()); check(undone.every((k, i) => i === 2 || k === was[i]), '15: 復原 of a change writes into another picture');
   await close(); await open(); await choose('posed-part', '全身'); await tap('重設'); await run(40); await pose(); await tile('敬禮'); const stands = await state(); await motion(); check(await state() === stands, '15: opening 動作 replaces the pose'); await pose(); check(await state() === stands, '15: going to 動作 and back replaces the pose');
+  // A sleeve stays with the arm when the fingers under it move.
+  const cuff = await p.evaluate(async () => { const { fingersOf } = await import('/src/live/fingers.js'), one = wonderland.crew.by('daisy'); let f; for (let i = 0; i < 100 && !(f = fingersOf(one.motion)); i++) await new Promise(k => setTimeout(k, 100)); f.fit();
+    let n = 0; for (const m of one.motion.rig.group.children) if (m.isSkinnedMesh && /^(sleeve|rib)/.test(m.name)) { const first = m.skeleton.bones.indexOf(f.sides.L.list[0]), j = m.geometry.attributes.skinIndex, w = m.geometry.attributes.skinWeight; for (let i = 0; i < j.count; i++) for (let k = 0; k < 4; k++) if (j.getComponent(i, k) >= first && w.getComponent(i, k) > 0) { n++; break; } } return n; });
+  check(cuff === 0, `11: ${cuff} corners of Daisy's cuffs move with her fingers`);
   await c.close(); assert(!found.length, '\n' + found.join('\n'));
 };
 

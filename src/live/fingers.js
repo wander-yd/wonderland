@@ -23,6 +23,11 @@ export function fingersOf({ rig }) {
   return rig.fingers = createFingers(rig, rig.hand);
 }
 
+// A sleeve that reaches over the hand stays with the arm: its cuff followed the fingers and opened a notch. Only the new way of posing
+// asks for this (src/pose/page.js), so that with it off every picture is as it was.
+let cuffs = false;
+export const spareCuffs = () => { cuffs = true; };
+const CUFF = /^(sleeve|rib)/;
 export function createFingers({ group, bones, at }, shape) {
   const skins = () => group.children.filter(o => o.isSkinnedMesh), skin = skins().find(m => (shape.parts ?? ['skin']).includes(m.name)); if (!skin) return null;
   const { skeleton } = skin, wrists = { L: skeleton.bones.indexOf(bones.handL), R: skeleton.bones.indexOf(bones.handR) }, box = {}, sides = {}, p = V(), q = V();
@@ -66,8 +71,11 @@ export function createFingers({ group, bones, at }, shape) {
   // New clothes and gloves come later, so this is looked at again.
   const done = new WeakSet();
   function fit() {
+    // Where the corners of a sleeve are, the outline drawn round them included.
+    const at3 = (a, i) => a.getX(i).toFixed(4) + a.getY(i).toFixed(4) + a.getZ(i).toFixed(4), sleeve = new Set();
+    if (cuffs) for (const m of skins()) if (CUFF.test(m.name)) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) sleeve.add(at3(a, i)); }
     for (const m of skins()) { const { position: pos, skinIndex: j, skinWeight: w } = m.geometry.attributes; if (m.skeleton !== skeleton || done.has(j)) continue; done.add(j); let any = false;
-      for (let i = 0; i < pos.count; i++) { const s = pos.getX(i) > 0 ? 'L' : 'R', k = s === 'L' ? 1 : -1, much = held(j, w, i, wrists[s]); if (much < 0.02) continue; const f = follow(s, k, p.fromBufferAttribute(pos, i)); if (!f) continue;
+      for (let i = 0; i < pos.count; i++) { if (sleeve.size && sleeve.has(at3(pos, i))) continue; const s = pos.getX(i) > 0 ? 'L' : 'R', k = s === 'L' ? 1 : -1, much = held(j, w, i, wrists[s]); if (much < 0.02) continue; const f = follow(s, k, p.fromBufferAttribute(pos, i)); if (!f) continue;
         const sum = []; for (let c = 0; c < 4; c++) { if (j.getComponent(i, c) !== wrists[s] && w.getComponent(i, c) > 0) sum.push([j.getComponent(i, c), w.getComponent(i, c)]); const v = (f[c]?.[1] ?? 0) * much; if (v) sum.push([f[c][0] ? first[s] + f[c][0] - 1 : wrists[s], v]); }
         sum.sort((a, b) => b[1] - a[1]); const all = sum.slice(0, 4).reduce((t, a) => t + a[1], 0); for (let c = 0; c < 4; c++) { j.setComponent(i, c, sum[c]?.[0] ?? 0); w.setComponent(i, c, (sum[c]?.[1] ?? 0) / all); } any = true; }
       if (any) j.needsUpdate = w.needsUpdate = true; }
