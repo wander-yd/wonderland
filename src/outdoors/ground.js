@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { createMaterial } from '../materials.js';
 import { EAVE, PITCH, lamps } from '../layout.js';
-import { RANGE } from '../light.js';
+import { RANGE, LAMP } from '../light.js';
 import { SUNS, FULL } from '../sky/sun.js';
 import { DUSK_SKY } from '../sky/times.js';
 import { noise } from '../paint.js';
@@ -42,7 +42,7 @@ export function coverOf() {
 }
 
 // season: only its colours are worked out. old: the ground's mesh in the house, for the warm light that falls out of the windows. trees: [{ x, z, h }]
-export function createGround({ land, trees, sharp, old = null, season = 'winter' }) {
+export function createGround({ land, trees, sharp, old = null, season = 'winter', lanterns = null }) {
   const cover = coverOf(), W = NX + 1, F = FINE * NX + 1, count = W * (NZ + 1), firm = new Float32Array(count), soft = new Float32Array(count), wet = new Float32Array(count), path = new Float32Array(count), split = new Uint8Array(NX * NZ);
   const X = i => X0 + i * CELL, Z = j => Z0 + j * CELL, own = new Map();            // own: height, snow, water and path at the finer corners, by their number
   for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * W + i, x = X(i), z = Z(j), a = land.at(x, z); wet[k] = a.wet; path[k] = a.path; firm[k] = GROUND_Y + a.y; soft[k] = cover(x, z, a.wet, a.path); }
@@ -80,14 +80,14 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
     const [p, q] = [i * FINE, j * FINE], line = (fine, x, z, dx, dz) => Array.from({ length: fine ? FINE + 1 : 2 }, (_, k) => add(x + dx * k * (fine ? 1 : FINE), z + dz * k * (fine ? 1 : FINE))), half = (first, second, tip) => { for (let k = 0; k + 2 < first.length; k++) idx.push(first[k], first[k + 1], tip); const last = first.at(-2); for (let k = 0; k + 1 < second.length; k++) idx.push(last, second[k], second[k + 1]); };
     const a = add(p, q), c = add(p + FINE, q + FINE); half(line(parted(i - 1, j), p, q, 0, 1), line(parted(i, j + 1), p, q + FINE, 1, 0), c); half(line(parted(i + 1, j), p + FINE, q + FINE, 0, -1), line(parted(i, j - 1), p + FINE, q, -1, 0), a);
   }
-  const lamp = oldLight(old), S = Object.values(SUNS), light = [], day = [];
+  const lamp = oldLight(old, lanterns), S = Object.values(SUNS), light = [], day = [];
 
   // How high the snow lies at a corner of the finest net, read from the finer corners (small) or from the wide ones.
   const nor = [0, 1, 0], high = (small, a, b) => { const i = clamp(a, 0, F - 1), j = clamp(b, 0, FINE * NZ); if (small) { const c = corner(i, j); return c[0] + c[1]; } const k = Math.round(j / FINE) * W + Math.round(i / FINE); return firm[k] + soft[k]; };
   // Pieces, each with what it needs of the net.
   const group = new THREE.Group(), looks = { [season]: [] }, pieces = [];
   for (let J = 0; J < NZ; J += PIECE) for (let I = 0; I < NX; I += PIECE) {
-    const pos = [], uv = [], idx = [], col = { [season]: [] }, li = [], da = [], seen = new Map();
+    const pos = [], uv = [], idx = [], col = { [season]: [] }, li = [], less = [], da = [], seen = new Map();
     const add = (p, q) => {                                             // a corner by its number in the finest net
       const n = q * F + p; let at = seen.get(n); if (at !== undefined) return at; at = pos.length / 3; seen.set(n, at);
       const u = p / FINE, v = q / FINE, x = X0 + u * CELL, z = Z0 + v * CELL, small = parted(Math.floor(u), Math.floor(v)) || parted(Math.ceil(u) - 1, Math.ceil(v) - 1), e = small ? 1 : FINE;
@@ -96,6 +96,7 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
      
       const mine = small && corner(p, q), w = mine ? mine[2] : coarse(wet, u, v), way = mine ? mine[3] : coarse(path, u, v), deep = w < 0 ? Math.min(1, -w / 0.8) : 0, sky = (0.65 + 0.35 * nor[1]) * coarse(crown, u, v) * (1 - 0.3 * deep), was = lamp(x, z);
       for (let c = 0; c < 4; c++) li.push(65535 * Math.sqrt(clamp((c < 3 ? was[c] * sky : was[3]) / RANGE)));
+      if (lanterns) for (let c = 0; c < 4; c++) less.push(65535 * Math.sqrt(clamp((c < 3 ? Math.max(0, was[c] - was[4] * LAMP[c]) * sky : was[3]) / RANGE)));
       da.push(65535 * Math.sqrt(clamp(sky / FULL))); for (let k = 0; k < 2; k++) { const c = dot(nor, S[k]); da.push(c <= 0 || x > -24 && x < 42 && z > -26 && z < 34 && hidden(x, y, z, S[k]) ? 0 : 65535 * Math.sqrt(clamp(c / FULL))); } da.push(0);
       for (const name in col) col[name].push(...paint(name, x, z, nor[1], w, way)); return at;
     };
@@ -106,7 +107,7 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
     g.setAttribute('light', new THREE.BufferAttribute(new Uint16Array(li), 4, true)); g.setAttribute('day', new THREE.BufferAttribute(new Uint16Array(da), 4, true));
     for (const name in col) looks[name].push(new THREE.Float32BufferAttribute(col[name], 3)); g.setAttribute('color', looks[season].at(-1));
-    const m = new THREE.Mesh(g); m.name = 'outdoor-ground'; m.renderOrder = 0.4; pieces.push(m); group.add(m);
+    const m = new THREE.Mesh(g); m.name = 'outdoor-ground'; m.renderOrder = 0.4; if (lanterns && pos.some((x, i) => i % 3 === 0 && lanterns.near(x, pos[i + 2]))) { m.userData.light = [g.attributes.light, new THREE.BufferAttribute(new Uint16Array(less), 4, true)]; } pieces.push(m); group.add(m);
   }
   function paint(name, x, z, up, w, path) {
     const L = LOOK[name]; let c;
@@ -120,20 +121,23 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
     for (let j = 0; j + 1 < zs.length; j++) for (let i = 0; i + 1 < n; i++) { if (xs[i] > X0 - 0.1 && xs[i + 1] < X(NX) + 0.1 && zs[j] > Z0 - 0.1 && zs[j + 1] < Z(NZ) + 0.1) continue; const a = j * n + i, b = a + n; idx.push(a, b, b + 1, a, b + 1, a + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.setAttribute('light', new THREE.BufferAttribute(new Uint16Array(li), 4, true)); g.setAttribute('day', new THREE.BufferAttribute(new Uint16Array(da), 4, true)); for (const name in c) looks[name].push(new THREE.Float32BufferAttribute(c[name], 3)); g.setAttribute('color', looks[season].at(-1)); const m = new THREE.Mesh(g); m.name = 'outdoor-far'; m.renderOrder = 0.45; pieces.push(m); group.add(m);
   }
-  const materials = {};
+  const materials = {}; let worn = season;
   return {
+    // The pieces round the lanterns: with their light in the corners, or without it and worked out for every point (lanterns.js).
+    lanterns(on) { const name = worn + (on ? '-lanterns' : ''); for (const p of pieces) if (p.userData.light) { p.geometry.setAttribute('light', p.userData.light[on ? 1 : 0]); p.material = materials[name] ??= lanterns.ground(shaded(createMaterial(LOOK[worn].picture, RANGE, sharp))); } },
     group, firm: (x, z) => read(x, z, false), top: (x, z) => read(x, z, true), soft: (x, z) => Math.max(0, read(x, z, true) - read(x, z, false)), wet: (x, z) => coarse(wet, clamp((x - X0) / CELL, 0, NX - 1e-6), clamp((z - Z0) / CELL, 0, NZ - 1e-6)),
-    dress(name) { const m = materials[name] ??= shaded(createMaterial(LOOK[name].picture, RANGE, sharp)); pieces.forEach((p, i) => { p.material = m; p.geometry.setAttribute('color', looks[name][i]); }); },
+    dress(name) { worn = name; const m = materials[name] ??= shaded(createMaterial(LOOK[name].picture, RANGE, sharp)); pieces.forEach((p, i) => { p.material = m; p.geometry.setAttribute('color', looks[name][i]); }); },
     net: { X0, Z0, NX, NZ, CELL, firm, soft, wet, path, crown },               // for plants that read it in a shader
     get triangles() { return pieces.reduce((a, p) => a + p.geometry.index.count / 3, 0); },
   };
 }
 
 // The light that lay on the old ground at any place: lamps behind windows, and the shadow of the house at dusk. Beyond it, the open sky.
-function oldLight(mesh) {
-  const open = [...DUSK_SKY.map(v => v * 0.93), 0], out = [0, 0, 0, 0]; if (!mesh) return () => open;
+// The fifth number: how much of it the lanterns in the snow give (lanterns.js).
+function oldLight(mesh, lanterns) {
+  const open = [...DUSK_SKY.map(v => v * 0.93), 0, 0], out = [0, 0, 0, 0, 0]; if (!mesh) return () => open;
   const p = mesh.geometry.attributes.position, l = mesh.geometry.attributes.light, xs = [], zs = []; let base = 0; while (!(p.getX(base) === -110 && p.getZ(base) === -110)) base++;
   for (let i = base; p.getZ(i) === -110; i++) xs.push(p.getX(i)); for (let i = base; i < p.count; i += xs.length) zs.push(p.getZ(i));
-  const val = (i, j, c) => { const k = base + j * xs.length + i; return (c < 3 ? l.getComponent(k, c) : l.getW(k)) ** 2 * RANGE; }, find = (list, v) => { let i = 0; while (i < list.length - 2 && list[i + 1] <= v) i++; return i; };
-  return (x, z) => { if (x < -13.9 || x > 27.9 || z < -12.9 || z > 21.9) return open; const i = find(xs, x), j = find(zs, z), s = (x - xs[i]) / (xs[i + 1] - xs[i]), t = (z - zs[j]) / (zs[j + 1] - zs[j]); for (let c = 0; c < 4; c++) out[c] = mix(mix(val(i, j, c), val(i + 1, j, c), s), mix(val(i, j + 1, c), val(i + 1, j + 1, c), s), t); return out; };
+  const val = (i, j, c) => { const k = base + j * xs.length + i; if (c === 4) return lanterns?.taken(xs[i], p.getY(k), zs[j]) ?? 0; return (c < 3 ? l.getComponent(k, c) : l.getW(k)) ** 2 * RANGE; }, find = (list, v) => { let i = 0; while (i < list.length - 2 && list[i + 1] <= v) i++; return i; };
+  return (x, z) => { if (x < -13.9 || x > 27.9 || z < -12.9 || z > 21.9) return open; const i = find(xs, x), j = find(zs, z), s = (x - xs[i]) / (xs[i + 1] - xs[i]), t = (z - zs[j]) / (zs[j + 1] - zs[j]); for (let c = 0; c < 5; c++) out[c] = mix(mix(val(i, j, c), val(i + 1, j, c), s), mix(val(i, j + 1, c), val(i + 1, j + 1, c), s), t); return out; };
 }
