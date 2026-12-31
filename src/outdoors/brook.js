@@ -95,7 +95,8 @@ export function createWater({ land, scene, air }) {
   const iced = (x, z) => {
     const w = u.ice.value > 0 && land.water(x, z); if (!w) return false; const r = Math.hypot(x - FOOT[0], z - FOOT[1]), quick = w.what === 'brook' ? clamp((land.speed(LEVELS, w.s) - 0.35) / 0.55) * (1 - 0.35 * (1 - w.share)) : 0;
     const share = w.what === 'pool' ? Math.max(clamp(w.share) * 2.2, mouth(x, z)) : w.what === 'pond' ? Math.max(w.share * 0.12, mouth(x, z)) : Math.max(w.share, still(x, z)), white = w.what === 'pool' ? Math.max(0, 0.95 - r * 0.75) : quick;
-    return share + 0.35 * (blue(x * 0.23, z * 0.23) - 0.5) + 0.10 * (blue(x * 0.9, z * 0.9) - 0.5) + white < u.ice.value;
+    const bay = Math.sin(x * 1.7 + 1.2 * Math.sin(z * 1.1)) + Math.sin(z * 2.1 + 1.4 * Math.sin(x * 0.9 + 2)) + 0.45 * Math.sin(x * 5.1 + z * 3.7);
+    return share + 0.055 * bay + 0.05 * (blue(x * 0.11, z * 0.11) - 0.5) + 0.12 * white < u.ice.value;
   };
   const lid = (x, z) => bears(x, z) || iced(x, z);
   return {
