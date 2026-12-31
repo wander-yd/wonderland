@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { PEOPLE } from '../tools/contact.mjs';
 const THREE = await import('three'), { wholeWorld, wear, takeOff } = await import('../tools/world.mjs'), { upstairs } = await import('../src/room/shapes-of.js'), { groundOf } = await import('../src/people/ground.js'), { FLOOR_Y } = await import('../src/layout.js'), { frameOf } = await import('../src/people/lying/press.js'), { read, outside } = await import('../src/people/lying/bed.js');
+for (const f of ['./all.mjs', '../tools/whole.mjs']) assert((await import('node:fs')).readFileSync(new URL(f, import.meta.url), 'utf8').includes(`lying: ${PEOPLE.length}`), `${f} runs this test for fewer people than there are, or more: lying: ${PEOPLE.length}`);      // or whoever is new is never laid down
 const DT = 1 / 60, TOUCH = ['head', 'chest', 'hips', 'footL', 'footR'], v = new THREE.Vector3(), q = new THREE.Quaternion(), faults = []; let turns = 0, most = 0, n = 0, deepest = 0, times = 0, bare = -9;
 const world = wholeWorld(), ground = groundOf(world), run = (her, i) => { while (i--) her.update(DT); }, shown = her => { const l = []; her.group.traverse(o => { if (o.isSkinnedMesh && o.visible) l.push(o); }); return l; };
 const down = (her, s) => { const y = FLOOR_Y[s.f]; her.place(s.at[0], y, s.at[1], s.facing); her.sit({ ...s, x: s.at[0], z: s.at[1], y }); let i = 0; while (her.laid.k < 1 && i++ < 2500) her.update(DT); times = Math.max(times, i); return i < 2500; };
