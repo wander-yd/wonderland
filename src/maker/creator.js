@@ -21,7 +21,7 @@ export function createCreator({ menu, cast, people, stage, frame, env, renderer,
   const maker = addMaker({ menu, cast, people, stage, frame, note: step, done: settled });
   const wardrobe = addCloset({ menu, who: () => cast.who, chosen: wearing, people, frame, changing: step, done: settled });
   saves = addSaves({ menu, maker, wardrobe, snaps, step, settled });
-  menu.add({ place: 'status', on: (page, part) => ['people', 'look', 'wear'].includes(part), kind: 'text', when: () => refused(/^(look:|wears:|lotus-wears$|made$|saved$)/), get: () => '瀏覽器存不下，關掉網頁後就會不見。' });
+  menu.add({ place: 'status', on: (page, part) => ['look', 'wear'].includes(part) || page === 'people', kind: 'text', when: () => refused(/^(look:|wears:|lotus-wears$|made$|saved$)/), get: () => '瀏覽器存不下，關掉網頁後就會不見。' });
   addHistory({ menu, history, who: wearing, icon, say });
   const newcomers = addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps, people, quick, forget: id => history.forget(id), welcome(id) { settled(id); menu.show('body'); } });
   return { maker, wardrobe, history, saves, newcomers, snaps };
