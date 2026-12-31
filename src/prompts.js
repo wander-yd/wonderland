@@ -13,6 +13,8 @@ export function createPrompts({ box, player, ways, faces = () => true }) {
   function draw(p, pic) { if (pic === p.pic) return; p.pic = pic; p.b.querySelector('.icon')?.remove(); p.b.append(icon(pic)); }
   return {
     pic(id, name) { draw(all.find(p => p.b.id === id), name); },
+    // The names once more: somebody looks for the way out.
+    again() { for (const p of all) p.left = NAMED; },
     step(dt) {
       for (const p of all) {
         const text = p.b.hidden ? '' : p.b.firstElementChild.textContent; if (text !== p.text) { p.text = text; p.left = NAMED; }
