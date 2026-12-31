@@ -65,7 +65,7 @@ export function createTouch() {
         let onWay = false, stuck = !!rest.seat;                                       // sitting, or something stands between: what is too far away for the arm is reached by bending over to it
         if (!rest.seat && d > 0.05) {
           body.facing += turn(Math.atan2(dx, dz) - body.facing) * (1 - Math.exp(-dt * 12));
-          const [px, pz] = s?.on ? [s.on[0] - body.x, s.on[1] - body.z] : [dx, dz], e = Math.hypot(px, pz) || 1; onWay = !!s?.on && e > 0.12; const v = Math.min(CLOSER * dt, s?.on ? e : d - want); if (v > 0.001 && !body.flight) for (const [a, b] of [[px / e * v, 0], [0, pz / e * v]]) if (!body.blocked(body.x + a, body.z + b, body.y)) { body.x += a; body.z += b; } else if (Math.hypot(a, b) > v * 0.3) stuck = true;
+          const [px, pz] = s?.on ? [s.on[0] - body.x, s.on[1] - body.z] : [dx, dz], e = Math.hypot(px, pz) || 1; onWay = !!s?.on && Math.hypot(px, pz) > 0.12; const v = Math.min(CLOSER * dt, s?.on ? e : d - want); if (v > 0.001 && !body.flight) for (const [a, b] of [[px / e * v, 0], [0, pz / e * v]]) if (!body.blocked(body.x + a, body.z + b, body.y)) { body.x += a; body.z += b; } else if (Math.hypot(a, b) > v * 0.3) stuck = true;
         }
         const pair = s && !g.acts.link && g.two(), far = Math.max(gap(g), pair ? from(g, other(g), pair.at) : 0); if (s) stuck = !onWay;      // two hands on it: bend as far as the further one needs
         const long1 = pair ? 1.12 : 1.22; if (stuck && far > g.arm * long1) g.lean = Math.min((s ? LOWER : MOST) - g.bend, g.lean + LEAN * dt); else if (g.lean > 0 && far < g.arm * (pair ? 1.02 : 1.05)) g.lean = Math.max(0, g.lean - LEAN * 0.5 * dt);
