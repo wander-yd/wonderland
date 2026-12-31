@@ -21,7 +21,7 @@ P
 at_() { adb shell cat /sdcard/ui.xml | tr -d '\r' | grep -o "$1[^>]*bounds=\"[^\"]*\"" | grep -o '\[[0-9,]*\]\[[0-9,]*\]' | head -1 | tr '][,' '   '; }
 # On a slow start the launcher itself hangs, and "isn't responding" lies over the button: that is told to wait first. A tap can get lost just after it, so the words on the button must change, or it is pressed again.
 press() {
-  local at i a c d e words now
+  local at i a c d e words='' now=''
   for i in 1 2 3 4 5 6 7 8 9 10; do
     if adb shell uiautomator dump /sdcard/ui.xml 2>&1 | grep -q dumped; then
       at=$(at_ 'resource-id="android:id/aerr_wait"'); if [ -n "$at" ]; then echo 'something is not responding: wait'; read -r a c d e <<< "$at"; adb shell input tap $(((a + d) / 2)) $(((c + e) / 2)); sleep 3; continue; fi
