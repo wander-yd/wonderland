@@ -15,12 +15,15 @@ const OVER = 75;
 // pull, slow: the spring that turns it. neck: the neck's share of the turn, the head has the rest. chest: how much the chest helps, later than the head.
 export function createGaze({ bones }, motion, { most = 52, low = 28, pull = 22, slow = 9.4, neck = 0.32, chest = 0.12 } = {}) {
   // yaw, pitch: where the head is turned. on: somebody is being looked at. allow: false keeps the head still. from: which way the body faced then. eyes: [side, up] for eyes that move, -1 to 1 and more; they get there before the head.
-  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, from: null, eyes: null, allow: true, look }, eye = new THREE.Vector3(), front = new THREE.Vector3();
+  // still: the head lies on a pillow, so only the eyes move.
+  const gaze = { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0, on: false, from: null, eyes: null, allow: true, still: false, look }, back = new THREE.Matrix4(), eye = new THREE.Vector3(), front = new THREE.Vector3();
   function look(dt, who, facing, lowest = false) {
     gaze.on = false; gaze.eyes = null;
     if (motion.hold || motion.live?.head) { Object.assign(gaze, { yaw: 0, pitch: 0, vy: 0, vp: 0, chest: 0 }); motion.twist = 0; Object.assign(turned, { on: false, neck: [0, 0], head: [0, 0] }); return; }      // posed by hand: the head stays as it was put
     let yaw = 0, pitch = 0;
-    if (who && gaze.allow) {
+    if (who && gaze.allow && gaze.still) {
+      eye.set(who.x, who.y, who.z).applyMatrix4(back.copy(bones.head.matrixWorld).invert()); const a = Math.atan2(eye.x, eye.z), b = Math.atan2(eye.y - 0.06, Math.hypot(eye.x, eye.z)); if (eye.length() < (who.far ?? NEAR) && Math.abs(a) < 50 * D && Math.abs(b) < 40 * D) { gaze.on = true; gaze.eyes = [a / (30 * D), b / (18 * D)]; }
+    } else if (who && gaze.allow) {
       bones.head.getWorldPosition(eye); const dx = who.x - eye.x, dz = who.z - eye.z, flat = Math.hypot(dx, dz), a = turn(Math.atan2(dx, dz) - facing);
       if (flat < (who.far ?? NEAR) && Math.abs(a) < SEES) { const end = (lowest ? low : most + HELPS) * D; gaze.on = true; 
         // Where the head points without looking: a gesture may have bent it over a book. That is taken off, so that they really look up, but not a nod. (Its matrix is fresh: getWorldPosition made it.)

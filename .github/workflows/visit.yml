@@ -1,0 +1,22 @@
+# Opens the published house once, like somebody who was there before, right after a release. Red means: the version before goes back online (tools/visit.cjs).
+name: visit
+on:
+  workflow_dispatch:
+    inputs:
+      commit: { description: 'The commit that was published', required: true }
+      address: { description: 'Where it is online', required: false, default: 'https://wonderland-flax.vercel.app/' }
+permissions:
+  contents: read
+jobs:
+  visit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.commit }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The browser
+        run: npm install --prefix "$HOME/pw" playwright@1.63.0 && "$HOME/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - run: node tools/visit.cjs "$ADDRESS"
+        env: { NODE_PATH: '/home/runner/pw/node_modules', ADDRESS: '${{ inputs.address }}' }

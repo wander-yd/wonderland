@@ -27,7 +27,7 @@ export async function createDaisy(ground = () => 0, calm = 1, { shape = null } =
   // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
   const face = made.blink ? null : await createFace(fig, 'daisy').catch(e => { console.warn('no moving face:', e); return null; });
   fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie', made.fit, motion); let outfit = 'hoodie';
-  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, motion, knees, closet, calm, face, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
+  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, motion, knees, closet, calm, face, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
 
   // Ribbons stay off the floor and lie on the seat; the braid stays in the hood; the ends of her hair stay outside her neck.
   const onto = (p, i) => {
