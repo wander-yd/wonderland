@@ -95,8 +95,8 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
 
   // Where the body will be and face after t seconds, if you keep pushing the way you push now (the same easing as in player.js).
   function later(b, t) {
-    const wx = b.wx ?? st.vx, wz = b.wz ?? st.vz, vx = b.vx ?? st.vx, vz = b.vz ?? st.vz, k = (1 - Math.exp(-12 * t)) / 12, go = Math.hypot(wx, wz) > 0.1, to = go ? Math.atan2(wx, wz) : b.facing;
-    return { x: b.x + wx * t + (vx - wx) * k, z: b.z + wz * t + (vz - wz) * k, facing: b.facing + (b.wx === undefined ? 0 : turn(to - b.facing) * (1 - Math.exp(-10 * t))), way: go ? to : Math.atan2(vx, vz) };
+    const on = b.led, wx = on?.[0] ?? b.wx ?? st.vx, wz = on?.[1] ?? b.wz ?? st.vz, vx = on ? st.vx : b.vx ?? st.vx, vz = on ? st.vz : b.vz ?? st.vz, k = (1 - Math.exp(-12 * t)) / 12, go = Math.hypot(wx, wz) > 0.1, to = go ? Math.atan2(wx, wz) : b.facing;
+    return { x: b.x + wx * t + (vx - wx) * k, z: b.z + wz * t + (vz - wz) * k, facing: b.facing + (on || b.wx === undefined ? 0 : turn(to - b.facing) * (1 - Math.exp(-10 * t))), way: go ? to : Math.atan2(vx, vz) };
   }
   function walk(dt, b) {
     const next = st.v > 0.2 ? ground(b.x + st.vx / st.v * 0.45, b.z + st.vz / st.v * 0.45, b.y + 0.1) - b.y : 0, steep = Math.min(1, Math.max(Math.abs(st.up), Math.abs(next) < 0.5 ? Math.abs(next) / 0.45 : 0) * 1.6);      // shorter steps on the stairs, from the last one before them
@@ -142,7 +142,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const toes = dir * (ball - HEEL) * 0.5, c = T.mid - toes; if (T.axis === 'x') to.x = c; else to.z = c; to.y = T.y;
   }
   // Whether they are only slowing down: nobody pushes them on, and nothing else moves them.
-  const halting = (b, dt) => b.wx !== undefined && Math.hypot(b.wx, b.wz) < 0.1 && Math.hypot(st.sx, st.sz) < (Math.hypot(b.vx, b.vz) * 1.6 + 0.12) * dt;
+  const halting = (b, dt) => !b.led && b.wx !== undefined && Math.hypot(b.wx, b.wz) < 0.1 && Math.hypot(st.sx, st.sz) < (Math.hypot(b.vx, b.vz) * 1.6 + 0.12) * dt;
   function idle(dt, b, halt) {                       // stopping, turning on the spot, standing: the feet step back under the body, one at a time
     // A foot comes down where they will stand and face by then. aim: what they turn to, if somebody says; no foot goes past that.
     const on = halt ? later(b, 9) : b, fresh = st.moving, left = b.aim == null ? 0.7 : Math.min(0.7, Math.abs(turn(b.aim - b.facing))), sn = Math.sin(b.facing), cs = Math.cos(b.facing), all = SIDES.map(([s]) => {

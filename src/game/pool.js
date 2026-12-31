@@ -38,8 +38,8 @@ export function shoot(field, balls, way, speed = SPEED) {
 // The white ball that fell in comes back to its place, or beside it when something lies there.
 const back = (field, balls) => { if (balls[0]) return balls; const [x, z] = rackOf(field)[0]; for (let i = 0; i < 12; i++) { const p = [x + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.09, z]; if (balls.every(q => !q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 2.2 * R)) { balls[0] = p; break; } } return balls; };
 
-// 可以改：每一步在第幾秒。LINE 球桿擺好，AIM 開始前後試兩下，PULL 往後拉，SHOT 打到球，LAY 把球桿放回去，DONE 放好。
-const LINE = 1.05, AIM = 1.25, PULL = 2.15, SHOT = 2.55, LAY = 3.2, DONE = 4.15;
+// 可以改：每一步在第幾秒。TAKES 手握好、開始拿起來，LINE 球桿擺好，AIM 開始前後試兩下，PULL 往後拉，SHOT 打到球，LAY 把球桿放回去，DONE 放好。
+const TAKES = 0.25, LINE = 1.15, AIM = 1.3, PULL = 2.15, SHOT = 2.55, LAY = 3.2, DONE = 4.15;
 const CUE = 1.42, TIP = 0.05, BRIDGE = 0.24, ARM = 0.41, RIGHT = 0.17;              // metres: how long a cue is, from its tip to the ball, from the ball to the front hand, or more where that would be further from the body than ARM, and how far beside the middle of the body it goes
 // table: { r: [x, z, w, d], h } as in the look's blocks, rail: how wide its wooden edge is, felt: how high the cloth lies.
 export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, felt = 0.785 }) {
@@ -56,9 +56,9 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
   round.setAttribute('color', new THREE.BufferAttribute(shade, 3)); const all = new THREE.InstancedMesh(round, new THREE.MeshBasicMaterial({ vertexColors: true }), COLOURS.length), under = new THREE.InstancedMesh(new THREE.CircleGeometry(R * 1.25, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0c1f16, transparent: true, opacity: 0.45, depthWrite: false }), COLOURS.length);
   COLOURS.forEach((c, i) => all.setColorAt(i, new THREE.Color(c))); for (const q of [all, under]) { q.userData.live = true; q.frustumCulled = false; G.add(q); } under.renderOrder = 1; all.userData.each = true;
   const m = new THREE.Matrix4(), draw = (list, sink = () => 0) => { for (let i = 0; i < COLOURS.length; i++) { const p = list[i], s = sink(i); m.makeScale(p ? 1 : 0, p ? 1 : 0, p ? 1 : 0); if (p) m.setPosition(p[0], F + felt + R - s, p[1]); all.setMatrixAt(i, m); if (p) m.setPosition(p[0], F + felt + 0.0022, p[1]); if (s) m.makeScale(0, 0, 0); under.setMatrixAt(i, m); } all.instanceMatrix.needsUpdate = under.instanceMatrix.needsUpdate = true; };
-  // Two cues, lying on the long edges. Each is made along y with its tip at the top, and turned from there.
+  // Two cues, lying on the long edges with their thick ends to the south, where the first shot is played from. Each is made along y with its tip at the top, and turned from there.
   const wood = mat(0xd0a56a), dark = mat(0x3b2118), white = mat(0xf2ede0), blue = mat(0x4a7fa8), stick = (r0, r1, a, b, q) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, b - a, 12), q); s.position.y = (a + b) / 2; return s; };
-  const cues = [X + 0.04, X + W - 0.04].map((x, i) => { const p = part(0, 0, 0, g => g.add(stick(0.0145, 0.0115, 0, 0.5, dark), stick(0.0115, 0.0065, 0.5, CUE - 0.03, wood), stick(0.0065, 0.0062, CUE - 0.03, CUE - 0.008, white), stick(0.0062, 0.0058, CUE - 0.008, CUE, blue))); for (const q of p.children) q.position.y += F; return { p, butt: V(x, h + 0.015, Z + D / 2 + (i ? -1 : 1) * CUE / 2), way: V(0, 0, i ? 1 : -1) }; });      // part() counts from the floor, and this one is moved as a whole
+  const cues = [X + 0.04, X + W - 0.04].map(x => { const p = part(0, 0, 0, g => g.add(stick(0.0145, 0.0115, 0, 0.5, dark), stick(0.0115, 0.0065, 0.5, CUE - 0.03, wood), stick(0.0065, 0.0062, CUE - 0.03, CUE - 0.008, white), stick(0.0062, 0.0058, CUE - 0.008, CUE, blue))); for (const q of p.children) q.position.y += F; return { p, butt: V(x, h + 0.015, Z + D - 0.18), way: V(0, 0, -1) }; });      // part() counts from the floor, and this one is moved as a whole
   const lay = ({ p }, butt, way) => { p.position.set(butt.x, F + butt.y, butt.z); p.quaternion.setFromUnitVectors(UP, way); }; for (const c of cues) lay(c, c.butt, c.way);
 
   // The shot as it stands now: the line through the white ball, from where the player is.
@@ -70,7 +70,7 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
   const way = V(), point = V(), from = V(), to = V(), draws = t => { const saw = 0.05 * Math.sin((t - AIM) * 7) * smooth(t, AIM, AIM + 0.15) * (1 - smooth(t, PULL - 0.15, PULL)); return TIP + 0.02 + saw + 0.13 * smooth(t, PULL, SHOT - 0.12) - (0.21 + 0.03) * clamp((t - SHOT + 0.12) / 0.13, 0, 1) ** 2 + 0.04 * smooth(t, SHOT + 0.3, LAY); };
   // Where the cue is t seconds after the hand took it: its butt in point, its way in way.
   function cueAt(t) {
-    const { cue, l } = shot, c = Math.cos(l.rise), gap = R + draws(t), k = smooth(t, 0.1, LINE) * (1 - smooth(t, LAY, DONE)); way.set(l.x * c, -Math.sin(l.rise), l.z * c);
+    const { cue, l } = shot, c = Math.cos(l.rise), gap = R + draws(t), k = smooth(t, TAKES, LINE) * (1 - smooth(t, LAY, DONE)); way.set(l.x * c, -Math.sin(l.rise), l.z * c);
     to.set(shot.ball[0], felt + R, shot.ball[1]).addScaledVector(way, -gap - CUE); from.copy(cue.butt); const flip = Math.sin(k * Math.PI);
     // by the place where the hand holds it, so that it turns in the hand
     const h0 = from.clone().addScaledVector(cue.way, shot.grip), h1 = to.clone().addScaledVector(way, shot.hold()); h0.lerp(h1, k); h0.y += flip * 0.1; const g = shot.grip + (shot.hold() - shot.grip) * k;
@@ -82,9 +82,10 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
     where: () => [balls[0][0], felt + R, balls[0][1]], busy: () => !!racking,
     aim(who) { const near = cues.map(c => { const s = clamp((who.body.z - c.butt.z) * c.way.z, 0.12, 1.0); return { c, s, far: Math.hypot(who.body.x - c.butt.x, who.body.z - c.butt.z - c.way.z * s) }; }).sort((a, b) => a.far - b.far)[0]; shot = { who, cue: near.c, grip: near.s, ball: [...balls[0]], played: null, hold: () => clamp(CUE + TIP - shot.l.away + 0.02, 0.1, 0.72) }; shot.l = line(who); },
     start() { shot.on = true; },
-    hand(t) { if (!shot) return [first[0][0], h, first[0][1]]; cueAt(t); const k = smooth(t, 0.1, LINE) * (1 - smooth(t, LAY, DONE)); return spot(shot.grip + (shot.hold() - shot.grip) * k); },
+    hand(t) { if (!shot) return [first[0][0], h, first[0][1]]; cueAt(t); const k = smooth(t, TAKES, LINE) * (1 - smooth(t, LAY, DONE)); return spot(shot.grip + (shot.hold() - shot.grip) * k); },
     palm: t => t > 0.35 && t < DONE - 0.35 ? 'in' : 'down',
     two(t) { if (t < 0.45 || t > LAY + 0.1) return null; cueAt(Math.max(t, LINE)); const d = Math.max(BRIDGE, shot.l.away - ARM * (shot.who.acts?.()?.motion?.size ?? 1)), p = [shot.ball[0] - shot.l.x * d, 0, shot.ball[1] - shot.l.z * d], over = p[0] < field[0] || p[0] > field[2] || p[2] < field[1] || p[2] > field[3]; p[1] = (over ? h : felt) + 0.012; return { at: p, grip: 0.3, palm: 'down' }; },
+    first: () => shot && { at: [shot.cue.butt.x, h, shot.cue.butt.z + shot.cue.way.z * shot.grip], far: 0.4 },
     stand: t => t < LAY ? { at: shot.l.at, far: 0.72, eyes: [shot.ball[0] + shot.l.x * 0.5, felt, shot.ball[1] + shot.l.z * 0.5] } : { at: [shot.cue.butt.x, h, shot.cue.butt.z + shot.cue.way.z * shot.grip], far: 0.45 },
     run(t, n) {
       if (!shot || !n) { draw(balls); for (const c of cues) lay(c, c.butt, c.way); return; }
@@ -99,20 +100,23 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
   });
   const nearest = p => pocketsOf(field).sort((a, b) => Math.hypot(a[0] - p[0], a[1] - p[1]) - Math.hypot(b[0] - p[0], b[1] - p[1]))[0];
   // The loudest of what is to be heard, not closer together than the ear can tell apart.
-  function heard(hits) { const out = [[SHOT, 'cue']]; for (const [t, v, what] of hits) { const name = what === 'pocket' ? 'pocket' : what === 'side' ? null : v > 1.1 ? 'balls' : v > 0.22 ? 'ball' : null; if (name && t + SHOT - (out.findLast(o => what === 'pocket' ? o[1] === name : true)?.[0] ?? 0) > 0.07) out.push([SHOT + t, name]); } return out; }
+  function heard(hits) { const out = [[SHOT + 0.02, 'cue']]; for (const [t, v, what] of hits) { const name = what === 'pocket' ? 'pocket' : what === 'side' ? null : v > 1.1 ? 'balls' : v > 0.22 ? 'ball' : null; if (name && t + SHOT - (out.findLast(o => what === 'pocket' ? o[1] === name : true)?.[0] ?? 0) > 0.07) out.push([SHOT + t, name]); } return out; }
 
   // The triangle hangs at the north end, under the edge. It gathers the balls and goes back.
   const a = 0.155, corner = [0, 1, 2].map(i => [Math.sin(i * 2.0944 + Math.PI) * -a * 1.02, Math.cos(i * 2.0944) * a * 1.02]), frame = part(0, 0, 0, g => { for (let i = 0; i < 3; i++) { const [p, q] = [corner[i], corner[(i + 1) % 3]], s = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, Math.hypot(q[0] - p[0], q[1] - p[1]), 4, 8), dark); s.position.set((p[0] + q[0]) / 2, F, (p[1] + q[1]) / 2); s.quaternion.setFromUnitVectors(UP, V(q[0] - p[0], 0, q[1] - p[1]).normalize()); g.add(s); } });
-  const hung = [X + W / 2, 0.6, Z - 0.014], mid = first.slice(1).reduce((s, p) => [s[0] + p[0] / 10, s[1] + p[1] / 10], [0, 0]), over = [mid[0], felt + 0.014, mid[1]], TAKE = 1.1, GATHER = 2.3, LIFT = 2.6, HOME = 3.7; let were = null;
-  const goes = t => { const k = smooth(t, 0, TAKE) * (1 - smooth(t, LIFT, HOME)), up = Math.sin(clamp(k, 0, 1) * Math.PI) * 0.16 + (t > TAKE && t < LIFT ? 0 : 0); return { k, p: hung.map((v, i) => v + (over[i] - v) * k + (i === 1 ? up : 0)) }; };
+  const hung = [X + W / 2, 0.6, Z - 0.014], mid = first.slice(1).reduce((s, p) => [s[0] + p[0] / 10, s[1] + p[1] / 10], [0, 0]), over = [mid[0], felt + 0.014, mid[1]], OVER = 1.4, DOWN = 1.8, SNUG = 2.6, LIFT = 2.95, HOME = 4.2, HIGH = 0.13, BAR = 0.079; let were = null;
+  // It comes over them from above, is let down round them, goes to and fro once so that they lie close, and is lifted straight up again: slides is that to and fro, for the balls too.
+  const slides = t => 0.035 * Math.sin((t - DOWN) / (SNUG - DOWN) * Math.PI * 2) * (t > DOWN && t < SNUG ? 1 : 0) * 0.8;
+  const goes = t => { const k = smooth(t, 0.1, OVER) * (1 - smooth(t, LIFT, HOME)), up = HIGH * (1 - smooth(t, OVER, DOWN) * (1 - smooth(t, SNUG, LIFT))) * smooth(k, 0, 0.6), turn = (1 - smooth(k, 0.1, 0.85)) * Math.PI / 2, p = hung.map((v, i) => v + (over[i] - v) * (i === 1 ? smooth(k, 0, 0.6) : smooth(k, 0.25, 1)) + (i === 1 ? up : 0)); p[2] += slides(t); return { k, turn, p }; };
+  const bar = (t, side) => { const { p, turn } = goes(t); return [p[0] + side * 0.055, p[1] + BAR * Math.sin(turn) + 0.006, p[2] - BAR * Math.cos(turn)]; };
   use({
-    id: 'rack', icon: 'cue', zh: () => '把球擺好', at: [hung[0], hung[1], hung[2]], size: [0.17, 0.16, 0.05], steps: 1, near: 0.95, long: HOME, stay: HOME - 0.05, grip: 0.7, deep: 1.95, sound: () => 'latch', later: [[1.9, 'ball'], [2.15, 'balls'], [HOME - 0.05, 'latch']],
+    id: 'rack', icon: 'cue', zh: () => '把球擺好', at: [hung[0], hung[1], hung[2]], size: [0.17, 0.16, 0.05], steps: 1, near: 0.95, long: HOME, stay: HOME - 0.05, grip: 0.7, deep: 1.95, sound: () => 'latch', later: [[1.1, 'ball'], [DOWN - 0.05, 'latch'], [DOWN + 0.2, 'ball'], [HOME - 0.05, 'latch']],
     keeps: game, busy: () => !!shot?.on, start() { were = balls.map(p => p && [...p]); racking = true; },
-    hand(t) { const { p, k } = goes(t); return [p[0] + 0.07 * 1, p[1] + 0.135 * (1 - k), p[2] - 0.08 * k]; }, palm: t => t > 0.5 && t < 3.2 ? 'down' : null,
+    hand: t => bar(t, -1), palm: () => 'down', two: t => t > 0.1 ? { at: bar(t, 1), grip: 0.7, palm: 'down' } : null,
     stand: () => ({ at: [hung[0], h, hung[2]], far: 0.2 }),
     run(t, n) {
-      const { p, k } = n ? goes(t) : { p: hung, k: 0 }; frame.position.set(p[0], F + p[1], p[2]); frame.rotation.set((1 - smooth(k, 0, 0.8)) * Math.PI / 2, 0, 0);
-      if (!n || !were) return; const g = smooth(t, 0.7, GATHER); draw(first.map((q, i) => { const w = were[i] ?? nearest(q); return [w[0] + (q[0] - w[0]) * g, w[1] + (q[1] - w[1]) * g]; }), i => were[i] ? 0 : 0.07 * (1 - smooth(t, 0.7, 1)));
+      const { p, turn } = n ? goes(t) : { p: hung, turn: Math.PI / 2 }; frame.position.set(p[0], F + p[1], p[2]); frame.rotation.set(turn, 0, 0);
+      if (!n || !were) return; const g = smooth(t, 0.25, OVER), s = slides(t); draw(first.map((q, i) => { const w = were[i] ?? nearest(q); return [w[0] + (q[0] - w[0]) * g, w[1] + (q[1] - w[1]) * g + (i ? s : 0)]; }), i => were[i] ? 0 : 0.07 * (1 - smooth(t, 0.25, 0.5)));
       if (t >= HOME) { balls = first.map(p => [...p]); were = racking = null; draw(balls); }
     },
   });
