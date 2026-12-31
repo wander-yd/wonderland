@@ -141,7 +141,8 @@ async function hold(P) {
   const her = await make(P, () => 0), acts = actsOf(her.motion); if (her.motion.rig.hand) while (!fingersOf(her.motion)) await new Promise(r => setTimeout(r, 5)); const out = {}, worst = [], v = new THREE.Vector3();
   for (const [act, hands] of [['play', 'LR'], ['read', 'LR'], ['drink', 'R']]) {
     acts.drop(); acts.stop(); her.place(0, 0, 0, 0); for (let i = 0; i < 60; i++) her.update(1 / 60); const before = new Set(); her.group.traverse(o => { if (o.isMesh && o.visible) before.add(o); });
-    acts.play(act, { long: Infinity }); for (let i = 0; i < 240; i++) her.update(1 / 60); her.group.updateMatrixWorld(true);
+    acts.play(act, { long: Infinity, ...(act === 'drink' && { sips: [2] }) }); for (let i = 0; i < 240; i++) her.update(1 / 60);      // four seconds on the cup is at the mouth
+    her.group.updateMatrixWorld(true);
     const at = []; her.group.traverse(o => { let seen = o.isMesh && !o.isSkinnedMesh && !!o.geometry.index; for (let p = o; p && seen; p = p.parent) seen = p.visible; if (!seen || before.has(o) && !/^(pad|book|cup)$/.test(o.parent?.name)) return; const g = o.geometry; for (const i of g.index.array) at.push(...v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(o.matrixWorld).toArray()); });
     if (!at.length) throw Error(`${P.id} holds nothing when they ${act}`); const thing = grid({ count: at.length / 9, at: Float32Array.from(at) }), body = points(her, 1e9).filter(p => /^(hand|finger|thumb)/.test(p.bone));
     for (const s of hands) {
