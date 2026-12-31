@@ -3,7 +3,7 @@
 //   const pot = createPot({ scene, light, lit })      light: src/cutting/light.js. lit(p): how bright it is at a place
 //   pot.lift(k)                  how far the lid is off, 0 to 1: only then is there an inside to be seen
 //   pot.add(pieces)              slices fall in: [{ mesh, veg }], each where it is now
-//   pot.stir(x, z, on)           where the ladle is, metres from the middle, and whether it is in the soup
+//   pot.stir(x, z, on, dt, handle)      where the ladle is, metres from the middle, whether it is in the soup, and where its handle comes out of it
 //   pot.step(dt, { heat, near })      pot.empty()      pot.spin: how fast the soup turns, radians a second
 import * as THREE from 'three';
 import { clamp } from '../maths.js';
@@ -42,7 +42,7 @@ const WALL = `varying vec3 p; uniform vec3 light; uniform float deep, high; ${NO
 
 // Its own numbers: 0 is the bottom of the bowl, the handle goes up along y beside it, at x = SIDE.
 export const LADLE = { side: 0.034, long: 0.285 };
-function ladle() { return built(k => { k.turn(0, 0, 0, [[0, 0], [0.017, 0.003], [0.029, 0.013], [0.034, 0.027], [0.0305, 0.027], [0.026, 0.016], [0.015, 0.007], [0, 0.005]], 'k-wood', 0xa87b4e, 22); k.rod([[0.030, 0.018, 0], [0.0335, 0.045, 0], [LADLE.side, 0.09, 0], [LADLE.side, 0.20, 0], [LADLE.side, LADLE.long, 0]], 0.0068, 'k-wood', 0xa87b4e, { n: 10, smooth: 4 }); k.ball(LADLE.side, LADLE.long, 0, 0.0086, 'k-wood', 0xa87b4e, 0.9); }); }
+function ladle() { return built(k => { k.turn(0, 0, 0, [[0, 0], [0.017, 0.003], [0.029, 0.013], [0.034, 0.027], [0.0305, 0.027], [0.026, 0.016], [0.015, 0.007], [0, 0.005]], 'k-wood', 0xa87b4e, 22); k.rod([[0.030, 0.018, 0], [0.0335, 0.045, 0], [LADLE.side, 0.09, 0], [LADLE.side, 0.20, 0], [LADLE.side, LADLE.long, 0]], 0.0085, 'k-wood', 0xa87b4e, { n: 10, smooth: 4 }); k.ball(LADLE.side, LADLE.long, 0, 0.0105, 'k-wood', 0xa87b4e, 0.9); }); }
 
 export function createPot({ scene, light, lit = () => null }) {
   const group = new THREE.Group(), seen = { value: new THREE.Color(0.8, 0.8, 0.8) }, u = { light: seen, colour: { value: new THREE.Vector3(...BROTH) }, turned: { value: 0 }, spin: { value: 0 }, time: { value: 0 }, heat: { value: 0 }, wide: { value: POT.wide }, ladle: { value: new THREE.Vector3() } };
@@ -50,9 +50,9 @@ export function createPot({ scene, light, lit = () => null }) {
   const wall = new THREE.Mesh(new THREE.LatheGeometry([[0.104, 0.010], [0.115, 0.022], [POT.wide, POT.high - 0.004], [0.1225, POT.high + 0.0008], [0.130, POT.high]].map(p => new THREE.Vector2(...p)), 40), new THREE.ShaderMaterial({ uniforms: { light: seen, deep: { value: DEEP }, high: { value: POT.high } }, vertexShader: VERTEX, fragmentShader: WALL, side: THREE.DoubleSide }));
   const soup = new THREE.Mesh(new THREE.CircleGeometry(POT.wide, 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERTEX, fragmentShader: SOUP })); soup.position.y = DEEP; group.add(wall, soup); wall.visible = soup.visible = false;
   const tool = ladle(), inside = new THREE.Group(); group.add(inside); scene.add(tool); tool.name = 'ladle'; for (const m of tool.children) light.ready(m.geometry);
-  const pieces = [], colour = new THREE.Vector3(...BROTH), to = new THREE.Vector3(), v = new THREE.Vector3(), flat = new THREE.Quaternion(), q = new THREE.Quaternion(), e = new THREE.Euler(), before = new THREE.Vector2(); let wait = 0, was = '', many = 0, dipped = false, spin = 0, turned = 0, open = 0;
+  const pieces = [], colour = new THREE.Vector3(...BROTH), to = new THREE.Vector3(), v = new THREE.Vector3(), flat = new THREE.Quaternion(), q = new THREE.Quaternion(), e = new THREE.Euler(), before = new THREE.Vector2(); let wait = 0, was = '', many = 0, dipped = false, spin = 0, turned = 0, open = 0, hand = null;
   const drop = p => { p.m.removeFromParent(); p.m.geometry.dispose(); if (!pieces.some(o => o !== p && o.m.material === p.m.material)) { p.m.material.userData.off?.(); p.m.material.dispose(); } };
-  function shine() { tool.updateWorldMatrix(true, true); for (const m of tool.children) light.lay(m.geometry, m.matrixWorld, () => 0.95); for (const p of pieces) if (p.t >= 1) { p.m.updateWorldMatrix(true, false); light.lay(p.m.geometry, p.m.matrixWorld, () => 0.62); } }
+  function shine() { tool.updateWorldMatrix(true, true); for (const m of tool.children) light.lay(m.geometry, m.matrixWorld, () => 0.95); for (const p of pieces) { p.m.updateWorldMatrix(true, false); light.lay(p.m.geometry, p.m.matrixWorld, () => 0.62); } }
   const pot = {
     group, tool, pieces, get spin() { return spin; }, get turned() { return turned; }, shine,
     show(yes) { group.visible = tool.visible = yes; },
@@ -60,13 +60,13 @@ export function createPot({ scene, light, lit = () => null }) {
     add(list) {
       const mats = new Map(); for (const { mesh: m, veg } of list) {
         if (!mats.has(veg)) mats.set(veg, vegetable(veg)); m.geometry.computeBoundingSphere(); const c = m.geometry.boundingSphere.center.clone(); m.geometry.translate(-c.x, -c.y, -c.z); m.geometry.computeBoundingSphere(); m.material = mats.get(veg); m.updateWorldMatrix(true, false); c.applyMatrix4(m.matrixWorld);
-        inside.updateWorldMatrix(true, false); inside.attach(m); m.position.copy(inside.worldToLocal(c)); const i = many++; pieces.push({ m, i, kind: veg.kind, t: 0, from: m.position.clone(), way: m.quaternion.clone(), r: 0.088 * Math.sqrt((i % MOST + 0.5) / MOST), a: i * 2.39996 - turned, push: new THREE.Vector2(), sunk: 0, wait: i % 9 * 0.045, tilt: [(i * 7 % 5 - 2) * 0.05, (i * 3 % 7 - 3) * 0.04] });
+        inside.updateWorldMatrix(true, false); inside.attach(m); m.position.copy(inside.worldToLocal(c)); const i = many++; pieces.push({ m, i, kind: veg.kind, t: 0, from: m.position.clone(), way: m.quaternion.clone(), r: 0.088 * Math.sqrt((i % MOST + 0.5) / MOST), a: i * 2.39996 - turned, push: new THREE.Vector2(), sunk: 0, wait: i % 9 * 0.045, size: m.geometry.boundingSphere.radius, tilt: [(i * 7 % 5 - 2) * 0.05, (i * 3 % 7 - 3) * 0.04] });
       }
       const kinds = pieces.map(p => COLOURS[p.kind]), k = Math.min(0.75, kinds.length / 24); colour.set(...BROTH); if (kinds.length) { to.set(0, 0, 0); for (const c of kinds) to.add(v.set(...c)); colour.lerp(to.divideScalar(kinds.length), k); }
-      pieces.slice(0, Math.max(0, pieces.length - MOST)).forEach(p => { p.sunk ||= 1e-6; });
+      pieces.slice(0, Math.max(0, pieces.length - MOST)).forEach(p => { p.sunk ||= 1e-6; }); shine();
     },
     // The ladle draws the soup round with it.
-    stir(x, z, on, dt) { if (on && dipped && dt > 0) { const r2 = x * x + z * z, w = (before.x * z - before.y * x) / dt; spin += (clamp(w / Math.max(r2, 0.0016), -7, 7) - spin) * (1 - Math.exp(-dt * DRAG * clamp(r2 / 0.0020))); } before.set(x, z); dipped = on; u.ladle.value.set(x, z, on ? 1 : 0); },
+    stir(x, z, on, dt, handle) { hand = on ? handle : null; if (on && dipped && dt > 0) { const r2 = x * x + z * z, w = (before.x * z - before.y * x) / dt; spin += (clamp(w / Math.max(r2, 0.0016), -7, 7) - spin) * (1 - Math.exp(-dt * DRAG * clamp(r2 / 0.0020))); spin *= Math.exp(-dt / CALM * (1 - clamp(r2 / 0.0020))); } before.set(x, z); dipped = on; u.ladle.value.set(x, z, on ? 1 : 0); },
     empty() { pieces.splice(0).forEach(drop); many = 0; spin = 0; colour.set(...BROTH); u.colour.value.copy(colour); },
     step(dt, { heat = 0, near = true } = {}) {
       if ((wait -= dt) <= 0 && near) { wait = 0.5; const c = lit([POT.x, POT.y + 0.15, POT.z]); if (c) seen.value.copy(c); const now = light.key(); if (now !== was) { was = now; shine(); } }
@@ -75,8 +75,8 @@ export function createPot({ scene, light, lit = () => null }) {
       for (const p of [...pieces]) {
         if (p.wait > 0) { p.wait -= dt; p.m.position.copy(p.from); continue; } if (p.t < 1) { p.t = Math.min(1, p.t + dt / FALL); landed ||= p.t === 1; if (p.t === 1) pot.plop?.(p); }
         if (p.sunk && p.t === 1) { p.sunk += dt / 1.5; if (p.sunk >= 1) { pieces.splice(pieces.indexOf(p), 1); drop(p); continue; } }
-        const a = p.a + turned, px = Math.cos(a) * p.r, pz = Math.sin(a) * p.r, dx = px - x, dz = pz - z, d = Math.hypot(dx, dz) || 1e-3, shove = on && p.t === 1 ? Math.max(0, 0.050 - d) : 0; p.push.x += (dx / d * shove - p.push.x) * (1 - Math.exp(-dt * 9)); p.push.y += (dz / d * shove - p.push.y) * (1 - Math.exp(-dt * 9));
-        v.set(px + p.push.x, DEEP + 0.0015 + p.i % 3 * 0.0022 + 0.0012 * heat * Math.sin(u.time.value * 3 + p.i) - 0.03 * p.sunk, pz + p.push.y); const r = Math.hypot(v.x, v.z), most = POT.wide - 0.018; if (r > most) { v.x *= most / r; v.z *= most / r; }
+        const a = p.a + turned, px = Math.cos(a) * p.r, pz = Math.sin(a) * p.r, dx = px - x, dz = pz - z, d = Math.hypot(dx, dz) || 1e-3, shove = on && p.t === 1 ? Math.max(0, 0.050 - d) : 0, hx = hand ? px - hand.x : 1, hz = hand ? pz - hand.z : 0, h = Math.hypot(hx, hz) || 1e-3, away = hand && p.t === 1 ? Math.max(0, p.size + 0.011 - h) : 0; p.push.x += (dx / d * shove + hx / h * away - p.push.x) * (1 - Math.exp(-dt * 9)); p.push.y += (dz / d * shove + hz / h * away - p.push.y) * (1 - Math.exp(-dt * 9));
+        v.set(px + p.push.x, DEEP + 0.0015 + p.i % 3 * 0.0022 + 0.0012 * heat * Math.sin(u.time.value * 3 + p.i) - 0.03 * p.sunk, pz + p.push.y); const r = Math.hypot(v.x, v.z), most = 0.113 - p.size; if (r > most) { v.x *= most / r; v.z *= most / r; }
         q.setFromEuler(e.set(p.tilt[0], -a, Math.PI / 2 + p.tilt[1], 'YXZ')); const k = p.t; if (k < 1) { p.m.position.set(p.from.x + (v.x - p.from.x) * k, p.from.y + (v.y - p.from.y) * k * k, p.from.z + (v.z - p.from.z) * k); p.m.quaternion.copy(p.way).slerp(q, k); } else { p.m.position.copy(v); p.m.quaternion.copy(q); }
       }
       if (landed) shine();

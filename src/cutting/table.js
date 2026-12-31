@@ -30,8 +30,9 @@ export function createTable({ laid = () => {}, fresh = m => m } = {}) {
   return {
     group, work, tool, held: false, quick: false, get all() { return all; }, get down() { return down; }, upright: up,
     pieces: () => pieces, wood,
-    // Somebody takes the slices away, for the pot. The green end of a carrot stays.
-    give() { const out = pieces.filter(({ b }) => !(b.last && cut.vegs[b.veg].kind === 'carrot')); pieces = pieces.filter(p => !out.includes(p)); return out.map(({ b, m }) => ({ mesh: m, veg: cut.vegs[b.veg] })); },
+    // Somebody takes the slices away, for the pot, so many of them, or lets go of them again. The green end of a carrot stays.
+    give(n = Infinity) { const out = pieces.filter(({ b }) => !(b.last && cut.vegs[b.veg].kind === 'carrot')); pieces = pieces.filter(p => !out.includes(p)); if (n < out.length) pieces.push(...out.splice(n)); return out.map(({ b, m }) => ({ b, mesh: m, veg: cut.vegs[b.veg] })); },
+    back(list) { pieces.push(...list.map(({ b, mesh: m }) => ({ b, m, home: 0, was: m.position.clone() }))); },
     // Nothing but the knife, lying behind on the board.
     clear() { spot(); if (all) { forget(ready); away(all, mats); } cut = all = open = ready = null; mats = []; pieces = []; down = 1; tool.quaternion.copy(lying); tool.position.copy(place); },
     come(at) { if (!all) return; all.visible = !!at?.seen || !at; all.position.set(...at?.by ?? [0, 0, 0]); all.scale.setScalar(at?.size ?? 1); },
@@ -52,7 +53,7 @@ export function createTable({ laid = () => {}, fresh = m => m } = {}) {
       const inside = cut.at === 'inside' || cut.at === 'giving', gap = !open ? 0 : inside ? Math.max(LEFT * smooth(1 - cut.deepest / cut.meet), smooth(1 - cut.q / cut.meet)) : LEFT * smooth(1 - cut.deepest / cut.meet);
       wide = open ? wide + (gap - wide) * (1 - Math.exp(-dt / 0.03)) : 0; if (Math.abs(gap - wide) < 1e-3) wide = gap; else moves = true;
       if (open) { open.right.position.set(open.x1 + 0.0011 * wide, 0, 0); open.right.rotation.z = -0.045 * wide; mats[open.i].userData.soft.value.set(open.x0, cut.dent(), 0.012); }
-      for (const { b, m } of pieces) { const w = cut.where(b); m.position.set(b.x1 + 0.0011 + w.push, w.y + 0.0003, b.aside * w.k); m.rotation.set(0, b.twist * w.k, -Math.max(0.045 * (1 - w.k), w.turn), 'YXZ'); if (cut.time - b.born < b.falls + 0.5) moves = true; }
+      for (const p of pieces) { const { b, m } = p, w = cut.where(b); m.position.set(b.x1 + 0.0011 + w.push, w.y + 0.0003, b.aside * w.k); m.rotation.set(0, b.twist * w.k, -Math.max(0.045 * (1 - w.k), w.turn), 'YXZ'); if (p.home < 1) { p.home = Math.min(1, p.home + dt / 0.25); m.position.lerp(p.was, 1 - smooth(p.home)); moves = true; } if (cut.time - b.born < b.falls + 0.5) moves = true; }
       if (cut.shove !== cut.pushed) moves = true;
       // the knife: in use, or lying behind once everything is cut
       const lies = !this.held || cut.at === 'done' && cut.time - (cut.slices.at(-1)?.born ?? 0) > 0.6; if (lies ? down < 1 : down > 0) { down = clamp(down + (lies ? dt : -dt) / (lies && this.quick ? QUICK : PICK)); moves = true; if (down === 1) laid(); }

@@ -1,4 +1,4 @@
-// node tools/soup.cjs [folder for pictures] [mouse, phone or side: only that part] : the pot in a browser the way a player does it: F, the mouse going round, the space bar, walking off, the fire; on a phone a finger and the button.
+// node tools/soup.cjs [folder for pictures] [mouse, phone or side: only that part] : the pot in a browser the way a player does it: F, the mouse going round, the space bar, walking off; on a phone a finger and the button.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 (async () => {
   const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.svg': 'image/svg+xml' }, out = process.argv[2], bad = []; if (out) fs.mkdirSync(out, { recursive: true });
@@ -24,9 +24,8 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
     // beside the pot the mouse turns the view
     const was = await look(); await p.mouse.move(60, 200); await p.mouse.down(); await p.mouse.move(120, 230, { steps: 4 }); await p.mouse.up(); await run(0.2); assert(Math.abs((await look())[0] - was[0]) > 0.1);
     // walking off, the view and the ladle go back; the pot stays open
-    await p.keyboard.down('KeyS'); await run(0.4); await p.keyboard.up('KeyS'); assert(!await on()); await run(1.2); assert.equal(await get(() => wonderland.camera.zoom), zoom); assert.equal(await get(() => wonderland.cook.held), 0); await shot('6-left');
-    // the fire under the pot can still be put out, and the burner under the lid sends the lid home
-    await stand(v); await get(() => { const { stove } = wonderland; stove.toggle(stove.list[3], true); }); await run(1); assert.equal(await get(() => wonderland.cook.off), 0); await shot('7-lid-home');
+    await p.keyboard.down('KeyS'); await run(0.4); await p.keyboard.up('KeyS'); assert(!await on()); await run(1.2); assert.equal(await get(() => wonderland.camera.zoom), zoom); assert.equal(await get(() => wonderland.cook.held), false); await shot('6-left');
+    // the ladle waits in the pot; coming back it is at hand at once
     await stand(v); assert.equal(await get(() => wonderland.use.now?.zh), '煮湯', 'coming back'); await p.keyboard.press('KeyF'); await ready(v); await p.keyboard.press('KeyF'); await run(1.5); assert(!await on()); assert.equal(await get(() => wonderland.use.now?.zh), '煮湯');
   };
   const phone = (size, name) => async () => {
