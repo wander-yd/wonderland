@@ -34,12 +34,12 @@ export function* painting(pieces, floor, [x0, z0, x1, z1], K) {
   return { w, h, data };
 }
 
-// The middle colour of a texture, once for each picture.
+// The middle colour of a texture, once for each picture. willReadFrequently keeps the small copy out of the graphics card: reading it back from there waits until the card has done all it was asked for, and right after the start that is seconds.
 const tones = new WeakMap();
 function toneOf(m) {
   const c = m.color ? [m.color.r, m.color.g, m.color.b] : [1, 1, 1], im = m.map?.image; if (!im) return c; let t = tones.get(im);
   if (!t) {
-    let d = im.data; if (!d) { if (!im.width) return c; const s = document.createElement('canvas'), g = s.getContext('2d'); s.width = s.height = 16; g.drawImage(im, 0, 0, 16, 16); d = g.getImageData(0, 0, 16, 16).data; }
+    let d = im.data; if (!d) { if (!im.width) return c; const s = document.createElement('canvas'), g = s.getContext('2d', { willReadFrequently: true }); s.width = s.height = 16; g.drawImage(im, 0, 0, 16, 16); d = g.getImageData(0, 0, 16, 16).data; }
     t = [0, 0, 0]; let n = 0; const jump = Math.max(1, Math.floor(d.length / 4 / 1024)) * 4; for (let i = 0; i < d.length; i += jump, n++) for (let k = 0; k < 3; k++) t[k] += (d[i + k] / 255) ** 2.2; t = t.map(v => v / n); tones.set(im, t);
   }
   return c.map((v, i) => v * t[i]);

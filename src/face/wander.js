@@ -2,7 +2,7 @@
 // Wander's face as shapes that move: lids, irises, brows and mouth, traced from his own pictures (src/wander/face.webp and shut.webp), in points of that picture.
 // At rest it looks like face.webp. Only the skin comes from a picture: src/maker/faces/wander/blank.webp, his face without eyes and mouth.
 //
-//   paint(g, skin, s)       draws the whole face on a canvas of SIZE. s: see REST in face.js
+//   paint(g, skin, s)       draws the whole face on a canvas of SIZE, or on a smaller one whose context is scaled to it. s: see REST in face.js. skin may be smaller too
 //
 //   paintOver(g, s)         only brows and eyes, without a face behind them, for the layer above the hair: the rows BAND of the picture, at the scale OVER
 //   eyesMoved(a, b, least)   whether brows, eyes or cheeks differ between two faces by more than that
@@ -84,10 +84,10 @@ function brow(g, { up, tilt, inn, arch }) { const bent = l => arch ? l.map(([x, 
 
 // open, wide, round (0 a slit, 1 an oval), lift (corners up, or down below 0), teeth. side: one corner higher, above 0 the one at his left. wave: a line that can't decide.
 function mouth(g, skin, { open, wide, round, lift, teeth, side, wave }) {
-  const x = 513 + side * 11, y = 948, tall = 104 * open, plain = 1 - Math.min(1, open * 4), power = mix(0.85, 0.5, round), bend = s => -(lift + (s < 0 ? -side : side)) * (24 * Math.abs(s) ** 1.7 - 7) + wave * 6 * Math.sin(s * 9.4);
+  const q = skin.width / SIZE[0], x = 513 + side * 11, y = 948, tall = 104 * open, plain = 1 - Math.min(1, open * 4), power = mix(0.85, 0.5, round), bend = s => -(lift + (s < 0 ? -side : side)) * (24 * Math.abs(s) ** 1.7 - 7) + wave * 6 * Math.sin(s * 9.4);
   const line = LIPS.top.map(([, a], i) => { const s = i / N * 2 - 1, b = LIPS.low[i][1], full = Math.max(0, 1 - s * s) ** power; return { x: x + 73 * wide * s, y: y + ((a + b) / 2 - y) * plain * (1 - Math.min(0.7, Math.abs(lift) * 0.7)) + bend(s) - tall * mix(0.2, 0.42, round) * full, w: mix((b - a) / 2, 2.6, (1 - plain) * 0.8), deep: tall * full }; });
   const low = line[N / 2].deep * mix(0.8, 0.58, round);
-  g.fillStyle = '#f1dccf'; g.fillRect(430, 957, 166, 70); g.drawImage(skin, 430, 957, 166, 66, 430 + 83 * (1 - Math.min(1, wide)), 957 + low + bend(0), 166 * Math.min(1, wide), 66);
+  g.fillStyle = '#f1dccf'; g.fillRect(430, 957, 166, 70); g.drawImage(skin, 430 * q, 957 * q, 166 * q, 66 * q, 430 + 83 * (1 - Math.min(1, wide)), 957 + low + bend(0), 166 * Math.min(1, wide), 66);
   const upper = line.map(p => [p.x, p.y]), under = line.map(p => [p.x, p.y + p.deep]);
   if (open > 0.02) {
     g.save(); area(g, upper, under, '#6d3a3b'); g.clip();
@@ -119,8 +119,8 @@ function eyes(g, s, over) {
 const TOP = [270, 782], BOTTOM = [782, 1130], MOUTH = ['open', 'wide', 'round', 'lift', 'teeth', 'side', 'wave'], painted = new WeakMap(), moved = (a, b, keys, least = 0.004) => keys.some(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) > least);
 export const eyesMoved = (a, b, least) => moved(a, b, Object.keys(b).filter(k => k !== 'over' && !MOUTH.includes(k)), least);
 export function paint(g, skin, s) {
-  const last = painted.get(g) ?? {}, clean = ([y, to]) => g.drawImage(skin, 0, y, SIZE[0], to - y, 0, y, SIZE[0], to - y);
-  if (!last.eyes) g.drawImage(skin, 0, 0);
+  const last = painted.get(g) ?? {}, q = skin.width / SIZE[0], clean = ([y, to]) => g.drawImage(skin, 0, y * q, SIZE[0] * q, (to - y) * q, 0, y, SIZE[0], to - y);
+  if (!last.eyes) g.drawImage(skin, 0, 0, ...SIZE);
   if (!last.eyes || eyesMoved(last.eyes, s)) { clean(TOP); if (s.blush > 0.01) cheeks(g, s.blush); eyes(g, s); last.eyes = { ...s }; }
   if (!last.mouth || moved(last.mouth, s, MOUTH)) { clean(BOTTOM); mouth(g, skin, s); last.mouth = { ...s }; }
   painted.set(g, last);

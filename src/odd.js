@@ -13,11 +13,12 @@ import { seats } from './layout.js';
 import { roomAt } from './world.js';
 import { t, roomName } from './words.js';
 import { times } from './times.js';
+import { spare } from './steady.js';
 
 // 可以改：LONG 是圖片長邊幾點，CELL 是一個方格幾點，太小的話圖被壓縮後會讀不出來。NEAR 是幾公尺內的人會一起記下姿勢。
 const LONG = 1560, CELL = 4, NEAR = 9;
 // Left out: what was said, what is large, and what says nothing about the picture.
-const PRIVATE = ['chat', 'chat-lines', 'poses', 'motions', 'live', 'saved', 'snaps', 'v1', 'hint', 'later'], MOST = 4000;
+const PRIVATE = ['discs', 'chat', 'chat-lines', 'poses', 'motions', 'live', 'saved', 'snaps', 'v1', 'hint', 'later'], MOST = 4000;
 const V = 1, r = v => Math.round(v * 1e4) / 1e4, three = o => [r(o.x), r(o.y), r(o.z)], four = q => [r(q.x), r(q.y), r(q.z), r(q.w)];
 
 // ---- everyone's joints
@@ -135,7 +136,7 @@ export function createOdd({ button, view, house, tip, free = () => {} }) {
   const can = !/; wv\)/.test(navigator.userAgent) && 'CompressionStream' in globalThis, look = () => { button.hidden = !can || shown.now !== 'on'; }; look();      // the Android app can't hand out a file yet
   // Everything that has to belong together is read at once, before anybody moves on.
   async function make() {
-    const w = house(), now = take(w); w.draw(); const still = document.createElement('canvas'); still.width = view.width; still.height = view.height; still.getContext('2d').drawImage(view, 0, 0);
+    const w = house(), now = take(w); w.draw(); const still = document.createElement('canvas'); still.width = view.width; still.height = view.height; still.getContext('2d').drawImage(view, 0, -spare(view));
     const { say } = now, name = w.cast.now.zh, at = new Date(say.at), text = `Wonderland · ${roomName(roomAt(w.player.x, w.player.y, w.player.z))} · ${t(name)} · ${at.toLocaleString()}`;
     const two = v => String(v).padStart(2, '0'); return new File([await paint(still, await seal(now), text)], `wonderland-${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}.jpg`, { type: 'image/jpeg' });
   }

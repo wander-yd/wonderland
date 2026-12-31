@@ -65,7 +65,7 @@ flowchart LR
 
 1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
 2. `main.js` 蓋好屋子，請角色進來，加上選單。
-3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。Windows 的 Chrome 和 Edge 只記得住「網頁正在等」的繪圖程式，所以載入時 `meet` 會一支一支等，下次打開就不用再翻譯。
 4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
 
 `main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
@@ -91,12 +91,13 @@ flowchart LR
 - 每個人連衣服實際有多寬，由 `src/people/guard.js` 從模型量出來（`girth`）。比 `BODY.half` 寬的人會離牆遠一點，窄的地方就走中間；離開的速度是 `src/player.js` 的 `GIVE`，寫 0 就不讓開。
 - 躺的地方由 `src/people/resting.js` 對好：`src/people/under.js` 量出床墊和枕頭畫得多高，每個人的背和頭就貼上去，不用一個個調。新的床只要把 `pose: 'lie'` 的座位放在枕頭附近。枕頭要在座位的中線上，靠枕不要放在脖子的位置。陷進去多深、脖子最多彎幾度，在 `resting.js` 開頭改。玩家上傳的人形模型也用同一個方法：身高和頭的大小從模型量出來，不用設定。
 - 躺的姿勢從真人躺下的動作開始（`src/people/lying/recordings.js`），再讓身體的重量把它壓進床和枕頭，所以每張床、每個人都不一樣，不用一個個擺。全部在 `src/people/lying/`：
+- 躺久了會翻身：`src/<誰>/measures.js` 的 `lying.also` 寫另一種睡姿。多久翻一次是 `src/people/body.js` 的 `TURNS`，翻一次要幾秒是 `src/people/lying/lying.js` 的 `OVER`。開關在 選單 > 房子 > 大家 > 自己調日常。你自己扮演的角色不會自己翻身。
   - 誰用哪一種姿勢：`src/<誰>/measures.js` 的 `lying`，例如 `{ pose: 'b7' }`；腿和手可以借別的姿勢，像 Lotus 那樣寫。沒寫的人和上傳的模型用 `poses.js` 的 `USUAL`。
   - 床有多硬、布有多滑：`settle.js`。關節有多鬆：`tree.js` 的 `HOLD`。幾秒放鬆下來、呼吸多深：`lying.js`。
   - 頭髮（`hair.js`）、裙子和下擺（`drape.js`）落下來一次就停住，所以躺著不會拖慢畫面。衣櫃裡的裙子和大衣不用另外設定。
   - 床陷下去的樣子由 `src/dents.js` 畫；旁邊的影子多深改 `press.js` 的 `DARK`。
   - 兩個人面對面躺在同一張床上：`pair.js` 決定各躺在哪裡（`NEAR` 是兩個人離多近），`poses.js` 的 `ARMS` 是手臂往哪裡放，`lying.js` 的 `FACE` 是臉離正中間多遠。改完跑 `node tests/onebed.mjs`。
-  - 改完跑 `node tests/lying.mjs`。
+  - 改完跑 `node tests/lying.mjs`。頭只算臉、耳、頸和頭皮是硬的（`contact.js` 的 `HEAD`），新的頭髮部件不用登記；要落到枕頭上的頭髮部件，名字寫在 `dressed.js` 和 `hair.js` 的 `HAIR`。
 - 躺下時會鑽進被子裡，由 `src/covers.js` 負責，布本身在 `src/cloth.js`。新的床要能蓋被子，只要在房間的樣式裡用 `cover(床面高度, () => { puff(...); })` 把被子包起來，不用替每個人調。被子有多厚、多鬆、垂多低，改 `src/cloth.js` 上面標了「可以改」的數字。被子上不要放書或杯子，因為被子會動。 要不要蓋由 `src/quilt.js` 管：按 T、右下角的按鈕，或點被子；不蓋時被子摺在腳邊。
 - `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
 - `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。
@@ -127,6 +128,8 @@ flowchart LR
 
 `src/lamps/` 讓你在屋子裏開關燈：天花板的燈用門邊牆上的開關（`switches` 的 `plates`，寫着牆上的位置），立燈和桌燈拉鏈子（位置在 `chain.js`）。蠟燭也是 `switches` 裏的一行，用 `candles` 寫位置，走過去點或吹。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 和 `LEAST` 決定，改了也要烘焙。
 
+`src/sky/stars.js` 是另一種夜空「滿天星」：選單 > 房子 > 光和天氣 > 星空，或網址加 `?stars=real`。星星是真實的位置和亮度，冬天和初秋看到的是不同的星空；偶爾有一顆慢慢的流星。瀑布上面的高地有一張木台，躺上去會自動換成用自己的眼睛看天空，起身就換回來。改完執行 `node tests/stars.mjs`。
+
 `src/sky/` 是時間和天氣。所有數字都在 `times.js`：天空、太陽、霧、樹和雪花的顏色，雪有多大，風有多響。改完重新整理就看得到，不用烘焙。黃昏加小雪是原本的樣子；換成別的時間時，才會載入「每個角落照得到多少天光」的檔案（`light/`，由 `tools/day.mjs` 產生，`npm run bake` 會一起做）。
 
 `src/bath/` 是浴缸。`tub.js` 做挖空的缸和水龍頭，`water.js` 畫水面、水底的光紋和蒸氣。水沒有真的流動，波紋都是用算式畫的，所以不用怎麼花力氣。浴缸的塞子掛在水龍頭旁的鏈子上：拔掉才流走，塞上才裝得滿。`toilet.js`、`basin.js` 是馬桶和洗手盆的形狀，`toilets.js`、`taps.js` 是它們會做的事；`loft.js` 把一圈圈輪廓連成光滑的瓷器。改水的顏色和快慢不用烘焙，改缸、馬桶、洗手盆的形狀或位置要。跳進浴缸就會站在缸底：`src/world.js` 給浴缸一個 `hollow`，說人可以站在哪裏、缸底多高。
@@ -148,7 +151,7 @@ flowchart LR
 | `src/room/` | Lotus 的房間 | `study`、`water`、`snow` |
 | `src/daisy/` | Daisy 的房間 | `den`、`boxbed`、`window` |
 | `src/meta/` | Metachan 的房間 | `halo`、`orbit`、`maple` |
-| `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`lounge`（電視和貼地沙發）、`tabletop` |
+| `src/game/` | 遊戲室 | `lounge`（電視和貼地沙發）、`billiards`、`arcade`、`esports`、`tabletop`；`styles.js` 裏排第一的，是沒選過的人看到的 |
 | `src/bedroom/` | Wander 的臥室 | `maps`、`cabin` |
 
 每個資料夾都是同一個結構：`styles.js` 是清單，第一個就是預設；每種佈置一個檔案；`…-light.js` 是它的燈光；`pictures/` 是選單上的預覽圖。
@@ -161,16 +164,22 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 注意 `src/daisy/` 是 Daisy 的**房間**，Daisy 本人在 `src/daisy-home/`。
 
+**試用中的新頭**（`src/people/newer.js`）：Daisy 有一個照大頭像重做的新頭，放在 `src/daisy-new/`，只有頭的部分（`head.json` 和貼圖），身體和衣服仍用原本的。換成 Daisy 之後，在 選單 > 外形 > 我的造型 > 模型 選「新的（試用）」才會看到，網址加 `?new=daisy` 可以只看這一次；標準一直是「原本的」。捏過臉、頭髮或膚色的 Daisy 用捏出來的頭，這一行也不會出現。想給別人試一個新頭：做一個沒有 `person.js` 的資料夾，在 `NEWER` 加一行，在那位角色的 `person.js` 寫 `versions`，再跑 `tools/face-layers.py`、`tools/face-parts.py`、`tools/lids.py`、`tools/folds.sh` 和 `npm run pack`；`node tests/newer.mjs` 會檢查。
+
 ## 你：走路、跳、坐下、鏡頭
 
-- `src/keys.js` 是全部按鍵的清單。想換按鍵，改這裏一行就好，按鍵說明和畫面上的小標籤會跟着變。
+- `src/keys.js` 是全部按鍵的清單。想換原本的按鍵，改這裏一行就好，按鍵說明和畫面上的小標籤會跟着變。只想自己用別的鍵，不用改檔案：選單 > 設定 > 一般 > 換按鍵。
+- `src/keys-page.js` 是「換按鍵」那一頁：「原本」、「Ctrl 蹲」（Ctrl 蹲下、X 坐在地上、Z 趴下），和兩組自訂。現成的組寫在 `keys.js` 的 `SETS`，只寫和原本不同的鍵。
+- `src/gamepad.js` 是手把。哪個按鈕做什麼，改 `keys.js` 的 `PADS`；搖桿多靈敏、轉視角多快，改 `gamepad.js` 最上面的 `DEAD` 和 `LOOK`。看書時搖桿不動人，LB、RB 或十字鍵左右翻頁，B 退一步，Start 全部關掉（`src/reading/page.js` 的 `pages`）。
+- `src/floor.js` 是一個鍵坐在地上（原本是 T，手機按住「蹲下」）。坐法用「坐和躺」那頁最後選的，想多加一種，改 `SITS`。
 - `src/input.js` 讀鍵盤、滑鼠和觸控。
 - `src/use.js` 是 F 鍵：從附近的椅子、燈、冰箱和人裏面，選你面向的那一樣。最上面的數字決定多看重方向、多看重遠近。
 - `src/moves.js` 是規則：走多快、跳多高、蹲下和趴下要多少空間。
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
-- 牽着手時，床先是用來並肩坐的：`src/bedside.js` 按每張床的大小和旁邊的空地，自己找出床邊的兩個位子，還有躺着的人旁邊的位子，所以新的床不用另外寫。坐在床邊按 F 就躺下，走開就起身。`APART` 是兩個人隔多遠。
+- 牽着手時，床先是用來並肩坐的：`src/bedside.js` 按每張床的大小和旁邊的空地，自己找出床邊的兩個位子，還有躺着的人旁邊的位子，所以新的床不用另外寫。坐在床邊按 F 就躺下，走開就起身。躺下時兩個人面對面睡同一張床：`shared()` 決定誰睡哪一邊（對方睡靠近床邊的那一邊，不用爬過你），床太窄就照舊坐在床邊；手牽在哪裏是 `src/life/hands.js` 的 `FACES`。`APART` 是兩個人隔多遠。
 - 坐下和起身的動作是真人錄下來的，在 `src/people/sittings.js`，由 `src/people/sitting.js` 播放。誰用哪幾段、快或慢，改 `src/<誰>/measures.js` 的 `sits`。矮凳、床、上傳的模型和自己捏的角色照舊用算的。
+- 軟的座位會彈：`src/people/bounce.js`。哪個座位是軟的，寫在座位那一行的 `soft`（沙發 1，懶骨頭 1.3，扶手椅 0.8；拿掉這個字就不彈）。彈多快、多久靜下來、沉多深，改檔案最上面的數字。新的沙發沒寫 `soft`，`tests/bounce.mjs` 會提醒。
 - 坐好以後，手放在腿上哪裏由 `src/people/palms.js` 決定：它先看清楚腿和衣服真正的高低，再把手掌貼上去，所以換衣服、改粗大腿都不用重調。每人喜歡放哪裏，改 `src/<誰>/` 裏 `MANNER` 的這幾個數字：`lapAlong` 是大腿上多遠（0 是臀部，1 是膝蓋），`lapIn` 是往中間靠多少（超過 0.5 會兩手交疊），`lapTurn` 是手指往內轉幾度，`lapUneven` 是兩手差多少。改完跑 `node tests/palms.mjs`。
 - 舉起手臂時，袖子和身體連成一塊、鎖骨也跟着抬，由 `src/people/shoulder.js` 負責，現在只有 Wander 和 Lotus 穿自己的衣服時有。要動多少是先算好的，存在 `src/<誰>/shoulder.bin`。**改了他們的模型以後，跑一次 `node tools/shoulders.mjs wander`（或 `lotus`），約半分鐘**，再跑 `node tests/shoulder.mjs`。鎖骨分到幾成、從幾度開始，是 `shoulder.js` 的 `SHARE` 和 `FROM`，改了也要重跑。裏面的衣服從外套背後穿出來，就在 `measures.js` 的 `joined` 加 `under: { shirt: 'jacket' }` 這樣的一行。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
@@ -194,11 +203,16 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 念得準要靠兩件事：把樣本說的話一起給模型，還有先換成簡體字。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
 - `src/game/tube.js` 是電視上的 YouTube：鏡頭坐近電視，把 YouTube 自己的播放器剛好貼在銀幕上。想改坐多近，改 `FILL`；想改靠近的速度，改 `GLIDE`。YouTube 規定播放器前面不能有東西、離開就要停，所以這兩件事不要改掉。影片一開始播，下面貼連結的那一排就會收起來，畫面跟着變大；旁邊留兩個小按鈕（離開、換影片），按播放器旁邊的空位也能叫出或收起那一排。收起來要幾秒是 `TUCK`，小按鈕佔的寬度是 `CORNER`。躺在地板沙發上時，會改用頭上的銀幕（`src/game/lounge.js` 的 `OVER`）；點哪個銀幕就在哪個上面看。
+- `src/game/company.js` 是看影片時旁邊的小窗：即時看到沙發上的你和旁邊的人。手機直放時在影片下面，其他時候在右邊。想改小窗多寬，改 `SIDE`、`SLIM`、`BROAD`；想讓鏡頭近一點或遠一點，改 `NEAR`、`FAR`；想改可以從多斜的方向看，改 `TURNS`。小窗不可以蓋住影片，這是 YouTube 的規定。平常沒有小窗，按第三個小按鈕（大家）才出現，再按一次收起；想一開始就有，把 `tube.js` 的 `company = false` 改成 `true`。出現和收起要幾秒是 `tube.js` 的 `MOVE`。小窗開着時影片播完，播放器會自己收走，不會推薦下一部。電視最多轉幾度是 `src/game/tv.js` 的 `TURN`。片架在 `src/game/discs.js`，最多放幾片是 `MOST`。影片和看到哪裏記在瀏覽器裏（`kept.js` 的 `discs`），每幾秒記一次是 `KEEP`。其他節目也可以坐近看（`watch.look`），在電視前按 F。按「邊走邊看」，影片會縮成小浮窗：它多大、放在哪裏，看 `company.js` 的 `small` 和 `FLOAT`。看影片時房子的音樂會停下來等（`src/sound.js` 的 `film`），耳機的播放鍵才會管到影片。
 - `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。各人房裏的小東西（餵魚、倒茶、下棋、切蛋糕、星球儀、望遠鏡、筆記本、指南針）寫在各自佈置的檔案裏，由 `little.js` 統一處理。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/snow/` 是玩雪。`balls.js` 是規則（多大、滾多快長大、能不能疊、丟多遠、記住什麼），`snow.js` 是你的動作和手放哪裏，`look.js` 是雪球和雪人的樣子，`trail.js` 是滾過的溝，`puff.js` 是散開的雪粉，`light.js` 讓雪球的顏色跟腳下的雪一樣。
   - 雪屋：`field.js` 是雪本身，記住空地上每 12.5 公分有沒有雪，堆、拍、挖都是改這些數字；`hills.js` 把它畫出來；`site.js` 讓它會擋路、能走進去、下次還在（存在 `hills` 這個名字下）；`shovel.js` 是鏟子和三個動作；`campfire.js` 是雪屋裏的火；`bar.js` 是下面那排按鈕。
   - 從裏面挖時頭上和旁邊一定留一層雪，所以屋頂不會破；要開窗就點牆。角色怎樣拿鏟子不用一位一位調：鏟子先走，兩隻手跟着握上去，手不夠長時整把鏟子靠近一點。
   - 改完用 `node tests/hills.mjs` 檢查規則，用 `node tools/hills.cjs 資料夾 角色` 真的蓋一間並拍照。
+- `src/cutting/` 是在廚房切菜。`cut.js` 是刀的規則（碰到皮、切進去、切片倒下），`shapes.js` 是紅蘿蔔和蘑菇的形狀，`hand.js` 是兩種切法，`fingers.js` 決定哪根手指拿刀，`cutting.js` 把刀、菜和角色的兩隻手接起來，`work.js` 是你怎樣開始、看着哪裏、怎樣離開，`heard.js` 是聲音。刀先走，手跟着刀，所以不用一位一位調姿勢。這裏故意沒有分數、次數和速度，也不會叫你回來，請保持這樣。
+  - 改完用 `node tests/cutting.mjs` 檢查規則，用 `node tools/cutting.cjs 角色` 量手離刀多遠，用 `node tools/knife.cjs 資料夾` 真的切一次並拍照。
+- `src/cooking/` 是在爐子上煮湯。`pot.js` 是鍋子裏面、湯、浮着的菜和湯勺，`cook.js` 是你怎樣掀鍋蓋、放菜、攪湯、離開。想改湯的顏色，改 `pot.js` 的 `BROTH` 和 `COLOURS`；想讓湯轉久一點，改 `CALM`；想改沒人在多久後收拾好，改 `cook.js` 的 `AWAY`。這裏也故意沒有煮好、煮焦和計時，請保留。
+  - 改完用 `node tests/cooking.mjs` 檢查規則，用 `node tools/soup.cjs 資料夾` 真的煮一次並拍照。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -223,6 +237,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 | `all.js` | 屋裏住了誰的名單 |
 | `figure.js` | 把模型檔變成畫面上的人 |
 | `body.js` | 站、坐下、起身、跟着你走 |
+| `bounce.js` | 坐到軟的座位上，沉下去再彈回來 |
 | `look.js` | 頭轉向走近的人、眨眼 |
 | `home.js` | 你不是這位角色時，在家裏怎麼過 |
 | `crew.js` | 把每個人請進屋子，先來近的 |
@@ -302,17 +317,18 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 `src/slim.js` 讓描邊在解析度低的時候（例如手機省電）不會閃。比一個像素還細的線，跑動時會斷成一段一段地跳，所以改成畫一個像素寬，再按比例變淡。想改就改 `LEAST`：越大越穩，但線會變糊。新的描邊都要經過 `finely()`；`node tools/flicker.cjs` 會量每個角色的描邊有多不穩。
 
-`src/face/` 是會動的臉，Wander、Lotus、Daisy 和 Metachan 都有。`face.js` 決定眉毛、眼皮、眼珠和嘴現在在哪裏。畫的方法有兩種：`parts.js` 把 Lotus、Daisy、Metachan 自己的臉圖拆成一塊塊，由顯示卡邊移動邊拼回去；`wander.js` 是較早的做法，把 Wander 的臉一筆一筆畫在畫布上。`through.js` 讓被瀏海擋住的眉眼在做表情時淡淡透出來。`fringe.js` 是頭髮落在臉上的影子，每位角色都有：把臉前面的頭髮再畫一次，往下、往背光的一邊移一點，只畫在看得見臉的地方。
+`src/face/` 是會動的臉，Wander、Lotus、Daisy、Metachan 和 Coco 都有。`face.js` 決定眉毛、眼皮、眼珠和嘴現在在哪裏。畫的方法有兩種：`parts.js` 把 Lotus、Daisy、Metachan、Coco 自己的臉圖拆成一塊塊，由顯示卡邊移動邊拼回去；`wander.js` 是較早的做法，把 Wander 的臉一筆一筆畫在畫布上。`through.js` 讓被瀏海擋住的眉眼在做表情時淡淡透出來。`fringe.js` 是頭髮落在臉上的影子，每位角色都有：把臉前面的頭髮再畫一次，往下、往背光的一邊移一點，只畫在看得見臉的地方。
 
 - 平時用的是原本那張臉的圖，甚麼都不畫，所以不花電腦的力氣。有表情、眨眼或說話時才動，而且只動有變化的那一半（眉眼，或嘴）。
 - 每個人動得多大，在 `parts.js` 的 `MUCH`：1 和 Wander 一樣，Daisy 的嘴是 0.7，所以張得小一點。臉上的線條和顏色不在這裏，那是從各人自己的 `face.webp` 拆出來的。
+- Coco 的眉毛不在臉圖裏，是畫在瀏海上的兩筆，所以由 `src/coco/brows.js` 移動；動得多大是那裏的 `MUCH`。
 - 改了 `face.webp`，或改了 `src/maker/faces/` 裏的五官，要再跑 `python3 tools/face-parts.py lotus`（換成那個人的名字），不然動起來的還是舊的臉。忘了跑，`node tests/face.mjs` 會提醒。
 - 一個表情是 `FEELINGS` 裏的一行數字，例如 `lift` 是嘴角、`browL` 是左眉、`blush` 是臉紅。想要更誇張就把數字加大，想要新表情就加一行，再到 `HEADS` 加一行頭的動作、到 `page.js` 的 `FEEL` 加一個按鈕、到 `src/words/en.js` 加英文。
 - 每一部分像裝了彈簧：`HOW` 的三個數字是多快、晃不晃、晚多久開始。眉毛先動、嘴跟上、臉紅最慢，所以看起來不會像換圖片。
 - 透出來的部分是把臉再畫一次，稍微靠前，只畫在頭髮的位置上。手或帽子擋在前面時不會透，鏡子裏和低畫質時也沒有。
 - 改完看一眼：`node tools/face.cjs 資料夾` 會把每個表情拍成圖。
 
-`src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。上傳的裙子坐下時怎麼鋪在腿上、頭髮跑步時跟得多緊，在 `src/guest/lap.js` 開頭的數字改。
+`src/finish/finish.js` 加上頭髮的光澤、皮膚和布料的質感。每種布料是 `CLOTHS` 裏的一行數字：想讓羊毛更毛、織紋更明顯，改那一行；想要新的布料，加一行。所有布料共用同一支繪圖程式，只有數字不同，屋子才開得快（`src/own.js`）。`src/guest/` 讓玩家上傳 `.vrm` 或 `.glb`，檔案只留在自己的瀏覽器裏。上傳的裙子坐下時怎麼鋪在腿上、頭髮跑步時跟得多緊，在 `src/guest/lap.js` 開頭的數字改。
 
 ## 捏角色和衣服
 
@@ -329,6 +345,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - 新人物用的是原本某一位的檔案，只在你扮演的時候出現，不住在屋裏。`newcomers.js` 是「更多人物」頁裏新增、改名和刪掉的部分。
 - 有些東西只屬於原本那位，例如 Wander 的長髮片。寫在那位的 `measures.js` 的 `mark`，從那位開始捏的新人物就不會有。
 - `saves.js` 是「我的造型」頁，`history.js` 是復原和重做，`snap.js` 替每個造型拍小照片，`creator.js` 把它們接起來。
+- `version.js` 是同一位角色的新舊模型：在那位角色的 `person.js` 寫 `versions`，第一個是所有人看到的標準，其他的只給在 外形 > 我的造型 > 模型 選了它的人看。現在 Daisy 有新的頭（見上面「試用中的新頭」），Wander 有整個新模型，檔案在 `src/wander-new/`，骨架和原本的一樣，所以動作、表情和衣櫃都能用。
 - 造型代碼（`WL1.` 開頭的一串字）就是一個造型，可以貼給別人。自己匯入的衣服不在裏面。
 
 衣服（`src/wardrobe/`）是另一條：
@@ -426,6 +443,8 @@ use({ id: 'my-book', icon: 'book', zh: n => n ? '合上書' : '打開書', at, s
 
 `steps` 是用幾次才回到最初，做到第幾步會記在瀏覽器。手要一直跟着的話，加 `hand: (t, n) => [x, y, z]` 和 `stay`（跟幾秒）；拿在手裏的加 `grip`（手指合多少）和 `palm`（掌心向上還是向下）。所有欄位寫在 `src/things/little.js` 開頭。寫好後跑 `node tests/little.mjs --all`，它讓每個角色站在四周用一次，列出手離東西幾厘米。
 
+**可以拿走的東西**在 `src/carry/`。想多一本書：在 `carry.js` 的 `BOOKS` 加一行，寫放在哪裏、多大、什麼顏色。廚房裏的杯子或水果想拿得走，在 `src/kitchen/kitchen.js` 用 `loose(…)` 包住它。兩樣都不用重算燈光。每一種怎樣拿在手上在 `KINDS`；可以放多高、多遠在 `tops.js` 開頭的 `可以改`。改完跑 `node tests/carry.mjs --all`。
+
 遊戲室的東西要用全身，所以寫在 `src/game/` 自己的檔案：撞球 `pool.js`、飛鏢 `darts.js`、機台、彈珠台和夾娃娃機 `machines.js`。每個檔案開頭的 `可以改` 是每一步在第幾秒，撞球還有球速和慢下來多快。改完跑 `node tests/arcade.mjs --all`。
 
 | 想改什麼 | 在哪裏 | 改什麼 |
@@ -467,6 +486,12 @@ picture: ['畫面', 'bright', 'my-switch', …],
 ## 畫質和聲音
 
 - `src/quality.js` 的 `preset` 是省電、平衡、高這幾種模式各用什麼設定（省電在手機上每秒 30 格，在電腦上最多 60 格）。「自動」時，走動或轉視角跟不上就先降一點清晰度，站定後變回最清楚：`createEase` 上面的 `LATE` 是多慢才算慢，`REST` 是站定幾秒才變清楚，`WALK` 是看幾格才決定。`src/detail.js` 決定遠處省掉什麼。
+- 玩到一半不會突然卡一下，靠這幾樣，`node tools/smooth.cjs` 會檢查：
+  - 換細緻程度要做幾十個新的顯示程式，手機上一個就要零點幾秒。`src/ready.js` 的 `prepare()` 先在背後一個一個準備，全部好了角色才換。
+  - 「自動」會記住這部裝置跑得順的那一級，記 `DAYS` 天，下次打開就從那裏開始。想重新試，先選別的模式，再選回「自動」。手機和平板最多每秒 `FINGER` 格。兩個數字都在 `src/quality.js` 最上面。
+  - `src/steady.js` 走動時變柔、站定變清楚，都不重做畫布，只用其中一角，再放大到整個畫面。
+  - `src/face/seen.js`：Wander 的臉沒有人看見就不畫，遠的時候畫小張。`SHARES` 是可以畫成哪幾種大小。
+- 測速：選單 > 設定 > 一般 > 其他 > 測速。它自己走一圈，再在同一個地方輪流少畫一樣，最後給一頁數字，看得出是人、屋子、解析度還是網頁本身最花時間。走哪裏、量多久，在 `src/speedtest.js` 最上面改。
 - `src/unseen.js` 不畫看不到的角色（在畫面外，或整個人被一面牆擋住），他們照樣在過日子。覺得有人不該消失，就把 `ROUND`（骨頭外多留幾公尺）加大。每個角色要不要畫，都問同一個檔案裏的 `inSight()`，只看鏡頭看不看得到，不看你在哪個房間。
 - 先畫牆、最後畫戶外，被牆擋住的樹就不花時間：`src/draw.js` 的 `BIG` 和 `src/forest.js` 的 `LATE`。
 - `src/sound.js` 管所有的聲音，零件在 `src/hearing/`。`usual` 是第一次來的音量。
@@ -501,10 +526,13 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 亮部、暗部的顏色，分層多明顯 | `src/painted.js` | `LOOK`（`soft` 柔光，`brush` 油畫筆觸） | |
 | 油畫的筆觸多長、多寬、多亂 | `src/brush.js` | `BRUSH` | |
 | 早上、白天、黃昏、晚上的顏色 | `src/sky/times.js` | `TIMES` | |
+| 滿天星多亮、銀河多亮、隔多久一顆流星、哪個季節看到哪一片星空 | `src/sky/stars.js` | `BRIGHT`、`MILKY`、`EVERY`、`HOUR` | |
+| 看星星的木台在哪裏、多高 | `src/outdoors/map.js` | `PLACES.sky`、`SKYBED` | |
 | 雪有多大、霧有多濃、風有多響 | `src/sky/times.js` | `WEATHERS` | |
 | 跟著時鐘時，幾點是什麼時間 | `src/sky/times.js` | `HOURS` | |
 | 太陽從哪裏照進來 | `src/sky/sun.js` | `SUNS` | 要 |
 | 小溪和瀑布多大聲、傳多遠、遠近差多少 | `src/outdoors/hear.js` | `LOUD`、`NEAR`、`STEEP` | |
+| 雪地提燈的影子多柔、燈框的影子、雪的顆粒、人身上多暖 | `src/outdoors/lanterns.js` | `FLAME`、`BARS`、`RELIEF`、`PEOPLE` | |
 | 屋外影子的邊緣多柔、葉縫的光點多大 | `src/outdoors/shade.js` | `SOFT`、`SPOT`、`LET` | |
 | 浴缸放水、放掉要幾秒 | `src/bath/water.js` | `FILL` 和 `DRAIN` | |
 | 馬桶沖水幾秒 | `src/bath/toilets.js` | `FLUSH` 和 `REFILL` | |
@@ -551,6 +579,13 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 堆起來的雪多亮、雪屋裏多暗 | `src/snow/hills.js` | `BRIGHT`、`INSIDE` | |
 | 雪屋裏的火多亮、光穿過多厚的雪 | `src/snow/campfire.js` | `GLOW`、`THROUGH`、`SHINE`、`TALL` | |
 | 雪地上的腳印 | `src/tracks.js` | `DEEP` 是深淺，`FILL` 是要下多久的雪才蓋住，`MOST` 是最多留幾個 | |
+| 切片多厚、刀多重 | `src/cutting/cut.js` | `FEEL` | |
+| 手指要拉多長才切一刀，來回推最多多快 | `src/cutting/hand.js` | `WAY`、`SIDE`、`MOST`、`BACK` | |
+| 切菜時往下看多少、鏡頭移過去多久、多轉向砧板或籃子 | `src/cutting/work.js` 和 `view.js` | `DOWN`、`WIDE`、`NARROW`；`view.js` 的 `OVER` | `NARROW` 只管直拿的手機 |
+| 煮湯時站在哪裏、往下看多少、掀鍋蓋和放菜要幾秒 | `src/cooking/cook.js` | `STAND`、`DOWN`、`GRAB`、`CARRY` | |
+| 菜籃放在哪裏 | `src/cutting/cutting.js` | `BASKET` | 移了要用 `tools/cutting.cjs` 再量一次，左手要伸得進籃子 |
+| 拿菜、拿刀要幾秒，站在哪裏 | `src/cutting/cutting.js` | `GRAB`、`CARRY`、`PICK`、`COME`、`STAND` | 改了站的位置，要用 `tools/cutting.cjs` 再量一次手 |
+| 一直切時聲音變小多少 | `src/cutting/heard.js` | `QUIETER`、`LESS`、`REST` | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |
 | 房間名稱 | `src/layout.js` | `rooms` 的 `zh`、`en` | |
@@ -569,6 +604,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 裙擺和寬袖擺多少 | `src/wardrobe/sway.js` | `SPRING`、`SLOW`、`AIR`、`MOST`、`TURN`、`SLEEVE` | `SPRING` 越小越慢跟上；`SLOW` 越大越快停；不必替每套衣服設定 |
 | 布離小腿多遠 | `src/wardrobe/sway.js` | `LEG` | 腿還是穿出裙子就調大一點 |
 | 多久會濕、會乾、會積雪 | `src/people/soak.js` | `DRY`、`FIRE`、`GATHER`、`MELT`、`DRIP` | 都是秒數，`FIRE` 是火邊快幾倍，`DRIP` 是化掉的雪讓人多濕 |
+| 羊毛、棉、絲、皮革、金屬各自的樣子 | `src/finish/finish.js` | `CLOTHS`，皮膚是 `SKINS`，頭髮是 `HAIRS` | 每一行開頭的說明寫了各個數字是什麼 |
 | 濕了多深多亮、雪的顏色 | `src/finish/soaked.js` | `DARK`、`HAIR`、`GLOSS`、`SNOW` | `DARK` 和 `HAIR` 越小越深 |
 | Lumo 的濕毛 | `src/finish/soaked.js`、`src/lumo/fur.js`、`src/lumo/gills.js` | `FUR`、`GAP`、`SLEEK`、`CLUMP`、`WET` | `FUR` 是濕毛的顏色，`GAP` 是毛束之間多深，`SLEEK` 是濕了剩多長，`CLUMP` 是毛束多寬，`WET` 是濕鰓垂多低 |
 | Lumo 濕了的尖毛、背上的雪多厚 | `src/lumo/tufts.js`、`src/finish/soaked.js` | `LONG`、`WIDE`、`APART`、`THICK` | 單位是公尺：尖毛多長、多寬、隔多遠，雪多厚 |
@@ -579,13 +615,18 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | Lumo 的毛多長、多粗，描邊多寬 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LINE` | |
 | Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
+| 當 Lumo 時在地上按一下跳多高、多快落地 | `src/lumo/fly.js` | `HOP` | 改完跑 `fly` |
+| 水深過多少就不濺水花、身邊的水紋多大多密 | `src/outdoors/splash.js` | `KNEE`、`WAIST`、`EVERY` | 改完跑 `splash` |
+| 雪和地面在藍天和燈光之間多不容易發紫 | `src/painted.js` | `LEAN` | 改完跑 `lamplight` |
 | Lumo 起步多慢、放手後滑多遠 | `src/lumo/fly.js` | `FEEL`，數字越小越飄 | |
 | 離 Lumo 多近能摸、摸時鏡頭多遠、按 3 後摸幾下 | `src/life/petting.js` | `NEAR`、`ZOOM`、`STROKES` | |
-| 抱 Lumo 時他在胸前哪裏、頭抬多高、手按在哪裏 | `src/life/hold.js` | `AT`、`TURN`、`SAT`、`HANDS` | 改完跑 `hands` |
+| 抱 Lumo 時他在胸前哪裏、頭抬多高、手按在哪裏 | `src/life/hold.js` | `AT`、`TURN`、`SAT`、`LAP`、`HANDS` | 改完跑 `hands` |
 | 蹲在 Lumo 旁邊離多遠 | `src/life/petting.js` | `BESIDE`、`PAST` | 改完跑 `stroke` |
 | 多慢算慢慢摸、摸多久他才放鬆 | `src/lumo/petted.js` | `SLOW`、`QUICK`、`CALM` | |
 | Lumo 喜歡被摸哪裏 | `src/lumo/petted.js` | `LIKES` | |
-| 按鍵 | `src/keys.js` | 每個動作一行，每個鍵只能出現一次 | |
+| 原本的按鍵 | `src/keys.js` | `USUAL`，每個動作一行，每個鍵只能出現一次 | |
+| 手把的按鈕 | `src/keys.js` | `PADS` | 改完跑 `gamepad` |
+| 手把搖桿多靈敏、轉多快 | `src/gamepad.js` | `DEAD`、`LOOK`、`ZOOM` | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
 | 手陷進衣服，或浮在衣服上面 | 角色資料夾的 `measures.js` | `reach` 裏那套衣服的一行數字 | |
@@ -628,6 +669,16 @@ picture: ['畫面', 'bright', 'my-switch', …],
 有些設定會被瀏覽器記住，例如房間佈置和音量。改了**預設值**卻沒有變化，多半是因為記住的那份優先。用無痕視窗打開，就是第一次來的樣子。
 
 衣服或房間改了樣子，選單上的小圖不會自己更新。衣服用 `tools/closet-cards.sh` 重畫，頭髮和五官用 `node tools/maker-cards.cjs`；這兩個工具另外需要 Playwright，前者還需要 Python 的 Pillow。
+
+## 備份和搬到另一台裝置
+
+選單 > 設定 > 一般 > 備份 的「存成一個檔案」，把這個瀏覽器記住的東西全部放進一個 `.wonderland` 檔案：造型、人物、姿勢、動作、衣服、模型、歌、書、聲音、設定和對話。在另一台裝置（網站、APK 或 EXE 都可以）按「從檔案拿回來」。
+
+- 拿回來**只會加，不會蓋掉**。兩邊都改過的造型和設定，先用這台裝置的，那一頁會多一行「造型和設定用」，可以換成備份裏的，也可以換回來。對話也跟着這一行換。書看到哪裏、模型的身高這些，兩邊不同時留着這裏的，會說有幾樣。
+- 拿回來之前，先關掉木屋的其他分頁。
+- 檔案其實是 zip，把名字改成 `.zip` 就能打開，歌和書都在裏面。
+- 程式在 `src/backup/`。做了一種新的清單或新的檔案庫，要在 `backup.js` 的 `LISTS` 或 `STORES` 加一個名字，忘了的話 `node tests/backup.mjs` 會說。不想跟着搬家的設定寫進 `HERE`。
+- 裝置之間不會自動同步，要自己存、自己拿。
 
 ## 改壞了怎麼還原
 
@@ -727,12 +778,16 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | 測試 | 檢查什麼 |
 |---|---|
 | `zoom` | 放大時指着的地方留在原處、有上下限、鏡頭不進牆 |
-| `together` | 牽着手轉身、換成觀察、躺下、並肩坐在每張床的床邊，兩個人都不會分開；走和跑時急轉、過門、上下樓梯、去戶外，手都不斷開 |
+| `together` | 牽着手轉身、換成觀察、躺下、並肩坐在每張床的床邊、面對面躺在同一張床，兩個人都不會分開；走和跑時急轉、過門、上下樓梯、去戶外，手都不斷開 |
 | `observe` | 觀察時全屋都在畫面裏、切開的高度剛好、被切掉或在屋頂下的人點不到 |
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |
-| `fly` | 當 Lumo 時的飛和走 |
-| `keys` | 按鍵沒有重複，F 選得到每張椅子、每盞燈和每樣東西 |
+| `fly` | 當 Lumo 時的飛、跳和走 |
+| `splash` `iced` `tracks` `lamplight` | 踩水的水花、溪邊的冰踩得住、雪上的腳印、雪在燈光和藍天下不發紫 |
+| `screen` | 全螢幕和螢幕方向只在做得到的裝置上出現 |
+| `keys` | 按鍵沒有重複，自訂的也不會，F 選得到每張椅子、每盞燈和每樣東西 |
+| `gamepad` | 手把的搖桿和按鈕，用十字鍵走過選單 |
+| `floor` | 一個鍵坐在地上，屋子裏哪裏有位置放腳 |
 | `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |
@@ -753,8 +808,11 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `things` | 水龍頭、馬桶、浴缸、壁爐、蠟燭照順序用一遍，手碰到才發生，每個聲音都有 |
 | `curtains` | 每對窗簾和床簾都拉得到、拉上後沒有東西穿過、太陽照不進來；衣櫃門帶着鏡子滑開；燈掣跟着燈 |
 | `guest` | 上傳的模型 |
+| `backup` | 備份檔裏什麼都有、拿回來和原本一樣、不蓋掉這裏的，壞掉的檔案一樣也不寫 |
 | `plugin` `kept` `maths` | 角色不靠屋子也能載入、記住的東西各有一個主人、小計算只有一份 |
-| `quality` `ready` `words` | 畫質、載入、翻譯 |
+| `quality` `ready` `words` | 畫質、載入（包括 Windows 記不記得住繪圖程式）、翻譯 |
+| `steady` `finish` `speedtest` | 換解析度時畫布不重做、每一級細緻程度都拿到同樣的東西、測速的算法 |
+| `programs` | 每個人穿每一套衣服一共要幾支繪圖程式（太多就開得慢），交給顯示卡的有沒有整數 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
 
 測試看不到畫面，所以全部通過之後，還是要自己打開屋子走一圈。

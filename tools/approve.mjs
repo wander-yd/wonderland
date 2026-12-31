@@ -1,5 +1,6 @@
 // node tools/approve.mjs <who> <gate> <message> "<what was shown>" : writes down that the owner said yes to a character's look. Without arguments: who still needs one.
 // Gates: body, head, hair, finished. message: the id or link of the owner's own message. No names, quotes or anything else private: this file is public.
+// A head on trial (src/people/newer.js) has a folder without a person.js and is not counted here: nobody sees it who didn't choose it. When it becomes the standard its files move to the character's folder, and then it needs its yes.
 // tests/approved.mjs fails while a character's model differs from the one the owner said yes to, so a changed look can't slip in unseen.
 import { readFileSync, writeFileSync, existsSync, globSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -20,7 +21,7 @@ export function missing(now, list) {
   }
   return out;
 }
-export const say = ([who, gate, why]) => `${who}: the owner's yes to ${GATES[gate]} is missing (${why}). PUT IT ON THE LIST FOR THE OWNER'S WEEKEND, don't merge it and go on with the rest, that says a yes is needed: show ${GATES[gate]} from the front, half turned, the side and the back beside the sheet and the last version, with every difference that is left (docs/guide.md, 加一位角色). After the yes: node tools/approve.mjs ${who} ${gate} <their message> "<what was shown>"`;
+export const say = ([who, gate, why]) => `${who}: the owner's yes to ${GATES[gate]} is missing (${why}). PUT IT ON THE LIST FOR THE OWNER'S WEEKEND, don't merge it, go on with the rest. Show there ${GATES[gate]} from the front, half turned, the side and the back beside the sheet and the last version, with every difference that is left (docs/guide.md, 加一位角色). After the yes: node tools/approve.mjs ${who} ${gate} <their message> "<what was shown>"`;
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [who, gate, message, shown] = process.argv.slice(2), now = looks(), list = existsSync(FILE) ? records() : [];

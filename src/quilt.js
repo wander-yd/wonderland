@@ -1,4 +1,4 @@
-// 躺在床上時，選要不要蓋被子：按 T、按右下角的按鈕，或點被子。
+// 躺在床上時，選要不要蓋被子：按 T（也是坐在地上的鍵）、按右下角的按鈕，或點被子。
 // Whether you lie under the blanket or with it folded back at your feet. The choice is remembered. Those who live here cover themselves; who shares a bed with you shares the blanket, too.
 import { t } from './words.js';
 import { choice } from './kept.js';

@@ -12,6 +12,8 @@ import recorded from './gestures.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { createFace } from '../face/face.js';
+import { versionOf } from '../maker/version.js';
+import person from './person.js';
 
 // 身高的比例，1 是模型原本的大小。
 export const TALL = 1;                                         // he is modeled at his real size: 167 cm and the soles of his shoes
@@ -22,10 +24,10 @@ const EASY = new Set(['jacket', 'coat', 'knit', 'pyjamas', 'apron']), easy = w =
 
 // world: what stands in the house, or nothing: the extension lies on furniture and hangs over the backs of chairs.
 export async function createWander(ground = () => 0, calm = 1, { shape = null, world = { blocks: [] } } = {}) {
-  const base = new URL('./', import.meta.url).href;
-  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5, seatOut: 0.165, kneeOut: 0.25, lapAlong: 0.66, lapIn: 0, lapTurn: 22 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit, motion);
+  const tried = versionOf(person) === 'new', base = new URL(tried ? '../wander-new/' : './', import.meta.url).href;
+  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5, seatOut: 0.165, kneeOut: 0.25, lapAlong: 0.66, lapIn: 0, lapTurn: 22 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit, motion, { joins: !tried });      // joins: the shoulders in shoulder.bin fit the first model only
   // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
-  const face = made.blink ? null : await createFace(fig, 'wander').catch(e => { console.warn('no moving face:', e); return null; });
+  const face = made.blink ? null : await (tried ? import('../wander-new/face.js') : Promise.resolve('wander')).then(art => createFace(fig, art)).catch(e => { console.warn('no moving face:', e); return null; });
   let on = null;
   const him = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, motion, knees, closet, calm, face, long: 1.1, step: () => 0.55, sleeps: true, gaze: { low: 52 }, blink: { first: 2.5, least: 2.2, more: 3.6 },
     takes(seat) { if (on !== (seat.at ?? seat)) { on = seat.at ?? seat; motion.manner.casual = easy(closet.wears); } seat.drape = drape(seat); } }), me = him.body;

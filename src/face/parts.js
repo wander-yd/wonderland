@@ -13,7 +13,7 @@ import { clamp, mix, smooth } from '../maths.js';
 
 const N = 32, KINDS = ['lash', 'shut', 'fold', 'shutfold', 'low', 'brow', 'iris', 'light', 'white', 'lip'], NONE = [0, 0, 1, 1];
 // 可以改：每個人動得多大，1 和 Wander 一樣。lid 上眼皮，squint 下眼皮，look 眼珠，brow 眉毛，mouth 嘴巴，hatch 臉很紅時頰上的斜線（0 是不畫，自己的臉圖已經有了）。
-export const MUCH = { lotus: { squint: 0.25, look: 1.4 }, metachan: { squint: 0.25, look: 1.4, hatch: 0 }, daisy: { look: 1.4, brow: 0.8, mouth: 0.7 } };
+export const MUCH = { lotus: { squint: 0.25, look: 1.4 }, metachan: { squint: 0.25, look: 1.4, hatch: 0 }, daisy: { look: 1.4, brow: 0.8, mouth: 0.7 }, 'daisy-new': { look: 1.4, brow: 0.8, mouth: 0.7 }, coco: { lid: 0.75, squint: 0.4, look: 1.2, mouth: 0.8, hatch: 0 } };
 
 // How much somebody moves, with the ones above for everything their line leaves out.
 export const muchOf = who => ({ lid: 1, squint: 1, look: 1, brow: 1, mouth: 1, hatch: 1, ...MUCH[who] });
@@ -98,12 +98,12 @@ function lipsOf(face, art) {
 
 export function createParts(fig, art) {
   const [W, H] = art.size, [U, V] = art.unit, much = art.much, v4 = (...a) => ({ value: new THREE.Vector4(...a) }), rows = () => ({ value: Array.from({ length: N + 1 }, () => new THREE.Vector4()) }), two = () => ({ value: [new THREE.Vector4(), new THREE.Vector4()] });
-  const { open, shut } = art.lash, lid = art.lid, m = art.mouth, box = k => art.pieces[k]?.box ?? NONE, light = art.light ?? [art.iris[0], art.iris[1], 10], lowest = Math.max(...lid.y), middle = m.mid[N / 2], split = Math.min(lowest + 175 * V, m.y - 62 * V);
+  const { open, shut } = art.lash, brow = art.pieces.brow?.box ?? art.pieces.fold.box, lid = art.lid, m = art.mouth, box = k => art.pieces[k]?.box ?? NONE, light = art.light ?? [art.iris[0], art.iris[1], 10], lowest = Math.max(...lid.y), middle = m.mid[N / 2], split = Math.min(lowest + 175 * V, m.y - 62 * V);
   const light_ = ([r, g, b]) => new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).toArray(), weight = [...m.half].sort((p, q) => p - q)[Math.round(N * 0.8)];      // weight: how thick the own line of the lips is
   const u = {
     faceSkin: { value: art.skin }, faceParts: { value: art.parts }, faceSize: v4(W, H, art.mid, split), faceOn: v4(0, 0, 0, 0), faceUnit: v4(U, V, light[2], 1), faceMid: v4(art.iris[0] - 42 * U, lowest + 76 * V, ...art.fold),
     faceBox: { value: KINDS.map(k => new THREE.Vector4(...box(k))) }, faceAt: { value: KINDS.map(k => { const p = art.pieces[k]; return p ? new THREE.Vector4(p.at[0] / art.atlas[0], p.at[1] / art.atlas[1], p.at[2] / art.atlas[0], p.at[3] / art.atlas[1]) : new THREE.Vector4(0, 0, 0, 0); }) },
-    lashNow: rows(), lashOwn: rows(), lidNow: rows(), lipsNow: rows(), lashSpan: two(), ownSpan: v4(...open.x, ...shut.x), lidSpan: v4(...lid.x, lid.soft, 0), irisMove: two(), glintMove: two(), foldMove: two(), browMove: two(), faceEye: v4(...art.iris, light[0], light[1]), faceSquint: { value: 0 }, faceThrown: { value: new THREE.Vector3(...(art.under ?? [0, 1]), much.hatch) }, faceOther: { value: art.other ?? 0 }, faceLaugh: { value: 0 }, faceWhite: { value: new THREE.Vector3(...light_(art.white)) }, faceRim: v4(...light_(art.rim), art.rim[3]), lipOwn: { value: (m.x[0] + m.x[1]) / 2 }, faceNear: v4(Math.min(open.x[0], shut.x[0], box('brow')[0], box('lash')[0], box('shut')[0]) - 40 * U, box('brow')[1] - 75 * V, Math.max(open.x[1], shut.x[1], box('brow')[0] + box('brow')[2], box('lash')[0] + box('lash')[2]) + 45 * U, Math.max(lowest, box('low')[1] + box('low')[3], box('shut')[1] + box('shut')[3]) + 30 * V), lipsNear: v4(m.x[0] - 130 * U, split, m.x[1] + 130 * U, m.y + 290 * V), lipSpan: v4(0, 1, 0, 0), lipMore: v4(0, 1, 0, 0), lipLine: { value: new THREE.Color().setRGB(...m.line.map(v => v / 255), THREE.SRGBColorSpace) },
+    lashNow: rows(), lashOwn: rows(), lidNow: rows(), lipsNow: rows(), lashSpan: two(), ownSpan: v4(...open.x, ...shut.x), lidSpan: v4(...lid.x, lid.soft, 0), irisMove: two(), glintMove: two(), foldMove: two(), browMove: two(), faceEye: v4(...art.iris, light[0], light[1]), faceSquint: { value: 0 }, faceThrown: { value: new THREE.Vector3(...(art.under ?? [0, 1]), much.hatch) }, faceOther: { value: art.other ?? 0 }, faceLaugh: { value: 0 }, faceWhite: { value: new THREE.Vector3(...light_(art.white)) }, faceRim: v4(...light_(art.rim), art.rim[3]), lipOwn: { value: (m.x[0] + m.x[1]) / 2 }, faceNear: v4(Math.min(open.x[0], shut.x[0], brow[0], box('lash')[0], box('shut')[0]) - 40 * U, brow[1] - 75 * V, Math.max(open.x[1], shut.x[1], brow[0] + brow[2], box('lash')[0] + box('lash')[2]) + 45 * U, Math.max(lowest, box('low')[1] + box('low')[3], box('shut')[1] + box('shut')[3]) + 30 * V), lipsNear: v4(m.x[0] - 130 * U, split, m.x[1] + 130 * U, m.y + 290 * V), lipSpan: v4(0, 1, 0, 0), lipMore: v4(0, 1, 0, 0), lipLine: { value: new THREE.Color().setRGB(...m.line.map(v => v / 255), THREE.SRGBColorSpace) },
   };
   for (let i = 0; i <= N; i++) u.lashOwn.value[i].set(open.top[i], open.low[i], shut.top[i], shut.low[i]);
   // Eyes shut by laughing: the same lash as an arch instead of a bow.
@@ -136,7 +136,7 @@ export function createParts(fig, art) {
     mat.onBeforeCompile = (s, r) => { first.call(mat, s, r); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + HEAD).replace('#include <map_fragment>', '#include <map_fragment>' + FACE); }; mat.customProgramCacheKey = () => key() + ' moving'; mat.needsUpdate = true;
   }
   return {
-    uniforms: u, SIZE: art.size, BAND: [box('brow')[1] - 60 * V, lowest + 70 * V], over(s) { s.fragmentShader = s.fragmentShader.replace(FACE, OVER); },
+    uniforms: u, SIZE: art.size, BAND: [brow[1] - 60 * V, lowest + 70 * V], over(s) { s.fragmentShader = s.fragmentShader.replace(FACE, OVER); },
     // eyes, lips: whether that half of the face differs from the own picture
     show(s, eyes, lips) { u.faceOn.value.set(eyes ? 1 : 0, lips ? 1 : 0, s.blush, s.teeth * much.mouth); join(lips); if (eyes) { eye(0, s); eye(1, s); } if (lips) mouth(s); },
   };

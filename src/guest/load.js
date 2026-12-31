@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/three/addons/loaders/GLTFLoader.js';
 import { findBones, settle } from './bones.js';
+import { halves } from '../bytes.js';
 
 export const LARGEST = 200e6, WIDEST = 2048;                          // bytes in a file, pixels across a picture
 // says: the sentence and its values, for t() in words.js.
@@ -19,6 +20,11 @@ export function check(name, size, head) {
 }
 
 const VRM_NAMES = { hips: 'hips', spine: 'spine', chest: 'chest', neck: 'neck', head: 'head', shoulder: 'Shoulder', upperArm: 'UpperArm', lowerArm: 'LowerArm', hand: 'Hand', upperLeg: 'UpperLeg', lowerLeg: 'LowerLeg', foot: 'Foot', toe: 'Toes' };
+
+// Which bones a point follows stands in a file as whole numbers, and Windows is slow with those (src/bytes.js, halves). Shapes that share a list go on sharing it.
+function fractions(scene) {
+  const known = new Map(); scene.traverse(o => { const j = o.geometry?.attributes.skinIndex; if (!j || j.array instanceof Float32Array) return; if (!known.has(j)) { const all = new Float32Array(j.count * 4); for (let i = 0; i < all.length; i++) all[i] = j.getComponent(i >> 2, i & 3); known.set(j, new THREE.BufferAttribute(halves(all), 4)); } o.geometry.setAttribute('skinIndex', known.get(j)); });
+}
 
 export async function openModel(bytes) {
   const manager = new THREE.LoadingManager(); manager.setURLModifier(u => /^(blob|data):/.test(u) ? u : 'data:,');
@@ -39,7 +45,7 @@ export async function openModel(bytes) {
     for (const [mine, its] of Object.entries(VRM_NAMES)) if (/^[A-Z]/.test(its)) { found[mine + 'L'] = node('left' + its); found[mine + 'R'] = node('right' + its); } else found[mine] = node(its);
     bones = settle(found);
   } else bones = findBones(scene);
-  await shrink(scene);
+  fractions(scene); await shrink(scene);
   return { scene, vrm, bones, clips: gltf.animations ?? [] };
 }
 

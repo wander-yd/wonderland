@@ -26,12 +26,12 @@ float clumps(vec2 p) {
 }`;
 
 const v = n => n.toFixed(3), rgb = c => `vec3(${c.map(v).join(', ')})`;
-const KIND = made => /^(hair|locks)$/.test(made) ? 'hair' : /^(skin|face)$/.test(made) ? 'skin' : /^(velvet|feather)$/.test(made) ? made : made === 'pad' ? 'skin' : made === 'metal' ? null : 'cloth';
-// Goes after what the finish does, where c is the colour so far, d how far the surface faces the light, pale how light the material is, E the way to the eye.
-export function soak(made) {
-  const kind = KIND(made); if (!kind) return ''; if (kind === 'velvet' || kind === 'feather') return fur(kind);
+const KIND = made => /^(hair|locks)$/.test(made) ? 'hair' : /^(skin|face)$/.test(made) ? 'skin' : /^(velvet|feather)$/.test(made) ? made : made === 'pad' ? 'skin' : 'cloth';
+// Goes after what the finish does, where c is the colour so far, d how far the surface faces the light, pale how light the material is, E the way to the eye. drinks: the name of a number that is 0 for what takes no water, such as metal.
+export function soak(made, drinks = null) {
+  const kind = KIND(made); if (kind === 'velvet' || kind === 'feather') return fur(kind);
   return `
-  if (soaked.x + soaked.z + soaked.w > 0.004) {
+  if (soaked.x + soaked.z + soaked.w > 0.004${drinks ? ` && ${drinks} > 0.5` : ''}) {
     vec2 sw = vec2(0.8 * vRest.x + 0.6 * vRest.z, vRest.y + 0.5 * vRest.z - 0.35 * vRest.x);      // one flat picture right through the body: no seams where a strand or a fold turns
     float bit = texture2D(grain, mat2(0.8, 0.6, -0.6, 0.8) * sw / 0.13).a, blot = 0.55 * texture2D(grain, mat2(0.6, 0.8, -0.8, 0.6) * sw / 0.9).a + 0.45 * texture2D(grain, mat2(0.92, -0.39, 0.39, 0.92) * sw / 0.41).a;
     float low = soaked.x * (1.0 - smoothstep(soaked.y - 0.03, soaked.y + 0.05, vRest.y + 0.10 * (blot - 0.5))), high = soaked.z * (1.0 - smoothstep(0.10, 0.55, crown.x - vRest.y + 0.3 * (blot - 0.5)));

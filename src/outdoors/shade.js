@@ -12,6 +12,7 @@
 //   createShade(...)      { dress(season), step(people, at, daylight), look(lens, air, size), people(on) }
 import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
+import { halves } from '../bytes.js';
 import { SUNS } from '../sky/sun.js';
 
 // 可以改：SIZE 是樹影圖有多細；SOFT 是影子邊緣多柔（0 每處一樣清楚，1 像真的太陽）；SHIVER 是葉影在風裏抖多遠（公尺）。SPOT 是葉縫漏下來的光點多大（公尺），LET 是光點多亮（0 沒有，1 和太陽下一樣），GROUPS 是光點聚成多大的一群（公尺）。
@@ -71,7 +72,7 @@ export function few(list) {
     const at = i => { const v = g.index ? g.index.getX(i) : i; if (to[v] >= 0) return to[v]; const x = p.getX(v), y = p.getY(v), z = p.getZ(v), k = ((part(x) * 1024 + part(y)) * 1024 + part(z)) * 512 + held(j, w, v); let o = seen.get(k); if (o === undefined) { seen.set(k, o = P.length / 3); P.push(x, y, z); for (let c = 0; c < 4; c++) { J.push(j.getComponent(v, c)); W.push(w.getComponent(v, c)); } } return to[v] = o; };
     for (let i = 0; i < n; i += 3) { const [a, b, c] = [at(i), at(i + 1), at(i + 2)].sort((x, y) => x - y), k = (a * 65536 + b) * 65536 + c; if (a === b || b === c || had.has(k)) continue; had.add(k); I.push(a, b, c); }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(halves(J), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return g;
 }
 
 // Low things, such as stones and bridges, as one shape in the world. What of them lies in the ground or under water is lifted to where the ground is seen: otherwise the ground before them would count as covered as well, and the soft edge of a tree's shade would turn hard there.

@@ -17,6 +17,8 @@ export function spread(runs, normals, hung = []) {
 }
 export const veil = { value: new Float32Array(MOST * 3) };                  // x, z and how thin, for each lamp in the way
 
+// The layer comes to the card as a share of 127: whole numbers as they are make Windows translate the program twice (src/bytes.js, halves). A shape without layers has 1 there.
+const ON = 'float on = layer.w > 0.999 ? 1.0 : floor(layer.w * 127.0 + 0.5);';
 // Teaches a material to draw layers. Moving a whole plane towards the eye by d, seen from h away, brings its depth nearer by d / (h - d);
 // the little bit extra is for things far away, where the chip's depth is coarse.
 export function layered(material) {
@@ -24,7 +26,7 @@ export function layered(material) {
   material.onBeforeCompile = function (s, r) {
     first?.call(this, s, r);
     s.uniforms.veil = veil;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 layer; uniform vec3 veil[${MOST}];`).replace('#include <project_vertex>', `float on = layer.w;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 layer; uniform vec3 veil[${MOST}];`).replace('#include <project_vertex>', `${ON}
       if (on > ${HUNG / 2}.0) { on -= ${HUNG}.0; for (int i = 0; i < ${MOST}; i++) if (distance(position.xz, veil[i].xy) < 0.3) transformed.xz = mix(transformed.xz, veil[i].xy, veil[i].z); }
       #include <project_vertex>
       if (on != 0.0) { float h = -dot(normalize(mat3(modelViewMatrix) * layer.xyz), mvPosition.xyz), d = on * ${STEP}, side = h < 0.0 ? -1.0 : 1.0; h = side * max(abs(h), 0.02);

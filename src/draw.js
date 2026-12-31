@@ -12,7 +12,7 @@ import { layered, spread, veil } from './layers.js';
 import LAYERS from './layers-data.js';
 
 const DARK = new Set(['glass', 'glow', 'contact']), made = new Map();
-const material = (name, sharp) => made.get(name) ?? made.set(name, layered(isSkin(name) ? skin(name, sharp) : createMaterial(name, RANGE, sharp))).get(name);   // one of each, shared
+export const material = (name, sharp) => made.get(name) ?? made.set(name, layered(isSkin(name) ? skin(name, sharp) : createMaterial(name, RANGE, sharp))).get(name);   // one of each, shared
 
 // light: { data, count }, four bytes for each vertex. layers: a name in src/layers-data.js, for which surface lies on which.
 export function drawShapes({ groups, hung = [] }, sharp, { data, count }, layers) {
@@ -30,7 +30,7 @@ export function drawShapes({ groups, hung = [] }, sharp, { data, count }, layers
       const a = new THREE.BufferAttribute(fits ? bytes.slice(at * 4, (at + n) * 4) : new Uint8Array(n * 4).fill(90), 4, true);
       b.setAttribute('light', a); lights.push({ a, from: at, to: at + n }); at += n;
     }
-    b.setAttribute('layer', new THREE.BufferAttribute(spread(LAYERS[layers]?.[name] ?? [], g.nor, hung.filter(h => h.mat === name)), 4));
+    b.setAttribute('layer', new THREE.BufferAttribute(spread(LAYERS[layers]?.[name] ?? [], g.nor, hung.filter(h => h.mat === name)), 4, true));
     b.setIndex(g.idx);
     const m = new THREE.Mesh(b, material(name, sharp)); m.name = name; m.userData.shared = true;
     if (name === 'glass') m.renderOrder = 2;

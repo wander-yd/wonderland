@@ -2,13 +2,14 @@
 // Photo mode: one press hides everything but the picture. Walking, looking round and zooming go on, and so does a pose or the creator's camera.
 // H, Esc or a click or tap on the picture brings everything back. A tap that drags is a look round, not a way out.
 import { t } from './words.js';
+import { capOf } from './keys.js';
 
 // changed(): the menu no longer takes, or takes again, its part of the screen.
 export function createPhoto({ view, tip, changed = () => {} }) {
   let on = false, down = null, late = 0, back = null; const touch = matchMedia('(pointer:coarse)').matches, fingers = new Set();
   function set(now) {
     if (now === on) return; on = now; document.body.classList.toggle('photo', on); clearTimeout(late); tip.classList.toggle('gone', !on); down = null;
-    if (on) { tip.textContent = t(touch ? '點一下畫面，按鈕就回來' : '按 H 或點一下畫面，按鈕就回來'); late = setTimeout(() => tip.classList.add('gone'), 1800); view.focus({ preventScroll: true }); }
+    if (on) { tip.textContent = touch ? t('點一下畫面，按鈕就回來') : t('按 {photo} 或點一下畫面，按鈕就回來', { photo: t(capOf('photo')) }); late = setTimeout(() => tip.classList.add('gone'), 1800); view.focus({ preventScroll: true }); }
     if (on && touch && globalThis.CloseWatcher) try { back = new CloseWatcher(); back.onclose = () => { back = null; set(false); }; } catch { back = null; } else if (!on) { back?.destroy(); back = null; }
     changed();
   }

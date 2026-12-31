@@ -1,6 +1,12 @@
 // English. Left: the sentence as it stands in the code. Right: what people read. {names} are filled in and must stay.
 // Words in quotes are names of buttons and pages, so keep them the same as those.
 export default {
+  // The backup
+  '備份': 'Backup', '存成一個檔案': 'Save it all as one file', '從檔案拿回來': 'Bring back from a file', '造型和設定用': 'Looks and settings', '這裏原本的': 'As they were here', '{time} 的備份': 'Backup of {time}', '{name}（備份）': '{name} (backup)',
+  '造型、人物、動作、歌、書、設定和對話都在檔案裏，別隨便給人。拿回來只會加，不會蓋掉這裏的。': 'Looks, people, motions, songs, books, settings and conversations are all in the file, so mind who gets it. Bringing it back only adds, never replaces.',
+  '正在整理，東西多的話要等一下…': 'Putting it together, a lot of things take a moment…', '沒有存': 'Not saved', '存好了，但有 {n} 樣不在裏面：這個瀏覽器放不下，或已經讀不到': 'Saved, but {n} things are not in it: this browser had no room for them or can no longer read them', '這個瀏覽器滿了，有 {n} 樣還沒存住，重新打開就沒了。先刪掉一些東西再試': 'This browser is full. {n} things are not kept and would be lost on opening it anew. Delete something first, then try again', '檔案裏的東西這裏都有了。有 {n} 樣內容不同，留着這裏的': 'Everything in the file is here already. {n} things differ and stayed as they are here', '有 {n} 樣這裏已經有但內容不同，留着這裏的。': '{n} things were here already but differ, and stayed as they are here.', '存好了：{name}': 'Saved: {name}', '存在「下載」裏了：{name}': 'Saved in your downloads: {name}', '東西太多，一個檔案放不下': 'Too much for one file',
+  '正在看這個檔案…': 'Looking at the file…', '這裏放不下了，有 {n} 樣沒拿回來': 'No room left here, {n} things did not come back', '檔案裏的東西這裏都有了': 'Everything in the file is here already', '這個備份是新版木屋存的，請先更新這裏': 'This backup is from a newer version of the house. Please update this one first', '這不是木屋的備份，或檔案壞了。這裏的東西沒有動': 'This is no backup of the house, or it is damaged. Nothing here was changed', '沒拿回來，請再試一次': 'Not brought back, please try again', '這裏放不下了，沒有換': 'No room left here, nothing was changed',
+  '拿回來 {n} 樣。': '{n} things came back.', '有些造型或設定兩邊不同，現在用的是這裏的，可以在下面換。': 'Some looks or settings differ. Those of this device are in use; you can change that below.', '有 {n} 樣放不下。': '{n} found no room.',
   // The menu
   'VRM 或 GLB。只留在這個瀏覽器裏，不會傳出去。': 'VRM or GLB. It stays in this browser and is not sent anywhere.', 'VRM、GLB、FBX、ZIP 或 UnityPackage。只留在這個瀏覽器裏，不會傳出去。': 'VRM, GLB, FBX, ZIP or UnityPackage. It stays in this browser and is not sent anywhere.', '影片不會傳出去，所以下次來要再選一次。': 'The film is not sent anywhere, so you choose it again next time.',
   '全部的燈': 'All lamps', '燈': 'Lamps', '拍照': 'Photo', '更多': 'More', '近看': 'Near', '找……': 'Find…', '找東西': 'Find something', '這一頁現在用不了。': 'This page has nothing for you right now.', '完成': 'Done', '找不到。換個說法試試。': 'Nothing found. Try another word.', '手勢': 'Gestures', '自己做': 'Create', '我的造型': 'Saved', '房子': 'House', '光和天氣': 'Light', '音樂': 'Music', '大家': 'People', '更多人物': 'More people', '換常用動作': 'Change your moves', '調整這件': 'Adjust this piece', '調整花紋': 'Adjust the pattern', '調整頭髮': 'Adjust hair', '調整臉': 'Adjust face', '自己調畫質': 'Set the quality yourself', '自己調日常': 'Set their days yourself', '每個人的聲音': 'Voices', '其他': 'Other', '調整動作': 'Adjust the motion', '畫質': 'Quality', '最清楚': 'Sharpest', '放音樂': 'Play music', '{name} 還不能做表情。': '{name} cannot make faces yet.', '{name} 只能換整套衣服。': '{name} can only change whole outfits.', '換': 'Change', '先選一格，再選動作': 'Pick a slot, then a move',
@@ -22,7 +28,7 @@ export default {
   '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 
   // The menu
-  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 H 或點一下畫面，按鈕就回來': 'Press H or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%',
+  '攝影': 'Photo', '攝影模式': 'Photo mode', '點一下畫面，按鈕就回來': 'Tap the picture to bring the buttons back', '按 {photo} 或點一下畫面，按鈕就回來': 'Press {photo} or click the picture to bring the buttons back', '亮度': 'Brightness', '亮度回到 100%': 'Brightness back to 100%',
   '設定': 'Settings', '一般': 'General', '整套': 'Outfits', '單件': 'Pieces',
   '佈置': 'Rooms', '畫面': 'Picture', '聲音': 'Sound', '走動': 'Walk', '操作': 'Guide', '關閉': 'Close', '去看看': 'Go and see', '語言': 'Language',
 
@@ -36,16 +42,19 @@ export default {
   '加入自己的歌': 'Add your own songs', '移除這首歌': 'Remove this song', '只留在這個瀏覽器裏，不會傳出去。': 'They stay in this browser and are not sent anywhere.', '正在加入第 {n} 首，共 {all} 首…': 'Adding song {n} of {all}…', '「{name}」打不開，這個瀏覽器播不了它': '“{name}” can’t be opened: this browser can’t play it', '有 {n} 個檔案打不開，這個瀏覽器播不了它們': '{n} files can’t be opened: this browser can’t play them', '這些歌這次存不住，關閉頁面後要再加一次': 'These songs can’t be kept this time. After closing the page you will have to add them again.', '沒加成，請再試一次': 'That didn’t work. Please try again.', '這首歌放不出來': 'This song can’t be played',
   '唱片音量': 'Record volume', '放唱片': 'Play a record', '停下唱片': 'Stop the record', '唱片': 'Record', '小聲音': 'Small sounds', '背景音量': 'Background music',
   '輕輕的鋼琴': 'Quiet piano', '大提琴和鋼琴': 'Cello and piano', '木吉他': 'Acoustic guitar', '巴哈，詠嘆調': 'Bach, Aria', '吉他一': 'Guitar one', '吉他二': 'Guitar two',
+  '拿起杯子': 'Take the cup', '放下杯子': 'Put the cup down', '拿起水果': 'Take a fruit', '放下水果': 'Put the fruit down', '拿起書': 'Take the book', '放下書': 'Put the book down', '放回原位': 'Put it back', '手上的東西放回去了': 'What you held is back in its place',
   '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
   '木頭': 'log', '秋天的樹林': 'Autumn forest', '捏雪球': 'Make a snowball', '放在雪地上': 'Put it on the snow', '抱起雪球': 'Pick up the snowball', '丟掉雪球': 'Drop the snowball', '疊上去': 'Stack it', '拆掉雪人': 'Take the snowman apart', '再按一次，拆掉雪人': 'Press again to take it apart',
   '裝上眼睛和嘴巴': 'Give it eyes and a mouth', '插上胡蘿蔔鼻子': 'Give it a carrot nose', '按上鈕扣': 'Press in the buttons', '插上樹枝手': 'Give it arms of twigs', '圍上圍巾': 'Put on the scarf',
-  '點畫面丟出去，按 F 放在雪地上': 'Click to throw it, or press F to put it on the snow', '點畫面丟出去，按右下角放在雪地上': 'Tap to throw it, or put it on the snow with the button at the bottom right', '走向雪球就能推着它滾，越滾越大': 'Walk against the ball to roll it. It grows as it rolls',
-  '抱起另一個雪球，就能疊上去做雪人': 'Pick up another ball and stack it on top to make a snowman', '這個雪球抱不動了，當雪人的身體剛剛好': 'This one is too heavy to lift. It is just right for the bottom of a snowman', '按 F 幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Press F to give the snowman eyes, a nose, arms and a scarf', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Use the button at the bottom right to give the snowman eyes, a nose, arms and a scarf',
+  '點畫面丟出去，按 {use} 放在雪地上': 'Click to throw it, or press {use} to put it on the snow', '點畫面丟出去，按右下角放在雪地上': 'Tap to throw it, or put it on the snow with the button at the bottom right', '走向雪球就能推着它滾，越滾越大': 'Walk against the ball to roll it. It grows as it rolls',
+  '抱起另一個雪球，就能疊上去做雪人': 'Pick up another ball and stack it on top to make a snowman', '這個雪球抱不動了，當雪人的身體剛剛好': 'This one is too heavy to lift. It is just right for the bottom of a snowman', '按 {use} 幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Press {use} to give the snowman eyes, a nose, arms and a scarf', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Use the button at the bottom right to give the snowman eyes, a nose, arms and a scarf',
   '上面的雪球要比下面的小': 'The ball on top has to be smaller than the one below', '這個太小了，放在地上滾大一點再疊': 'This one is too small. Roll it bigger on the ground first', '太大了，帶不進屋裏': 'Too big to take inside', '這裏放不下，換個空一點的地方': 'No room to put it down here. Find an emptier spot',
+  '按住滑鼠在湯上繞圈；空白鍵攪一圈': 'Hold the mouse and go round on the soup; space stirs once round', '手指按住湯，慢慢繞圈': 'Hold a finger on the soup and go slowly round', '切菜、煮湯': 'Cutting, soup', '在砧板或紅鍋前面；切好的會放進鍋裏': 'At the board or the red pot; what you cut goes into it', '切菜': 'Cut vegetables', '放下刀': 'Put the knife down', '煮湯': 'Make soup', '放下湯勺': 'Put the ladle down', '一刀一刀': 'Slice', '來回推': 'Back, forth', '點籃子裏的菜，再拿一份': 'Tap what is in the basket for another one',
+  '按住滑鼠往下拉，一下一片；空白鍵也可以': 'Hold the mouse and pull down: one slice each time. The space bar works too', '手指按住砧板往下拉，一下一片': 'Pull down on the board with a finger: one slice each time', '按住滑鼠左右推': 'Hold the mouse and push left and right', '手指按住砧板左右推': 'Push left and right on the board with a finger',
   '堆雪': 'Heap', '拍平': 'Pat', '挖': 'Dig', '拿起鏟子': 'Take the shovel', '生火': 'Light a fire', '把火熄掉': 'Put the fire out', '把火點起來': 'Light the fire',
   '走到屋子前面的空地上堆雪': 'Heap snow on the open ground in front of the house', '先堆一堆雪，再走近一點': 'Heap up some snow first, then step closer', '這裏只剩一層牆了，點牆上任何一點就能開窗': 'Only a thin wall is left here. Click or tap the wall to open a window',
   '太遠了，走近一點': 'Too far away, step closer', '有人站在那裏': 'Somebody is standing there', '那裏有雪球，換個地方堆': 'There is a snowball there, heap somewhere else', '已經堆到最高了，換旁邊一點': 'It cannot get any higher here, try a little to the side',
-  '按住 F 一直堆，按 R 換動作：堆雪、拍平、挖': 'Hold F to keep going, press R to change between heaping, patting and digging', '按住右下角一直堆，下面可以換動作：堆雪、拍平、挖': 'Hold the button at the bottom right to keep going. Below you can change between heaping, patting and digging', '先挖一個門走進去，在裏面挖不會挖破屋頂': 'Dig a door and walk in. Digging from the inside never breaks the roof',
+  '按住 {use} 一直堆，按 {tool} 換動作：堆雪、拍平、挖': 'Hold {use} to keep going, press {tool} to change between heaping, patting and digging', '按住右下角一直堆，下面可以換動作：堆雪、拍平、挖': 'Hold the button at the bottom right to keep going. Below you can change between heaping, patting and digging', '先挖一個門走進去，在裏面挖不會挖破屋頂': 'Dig a door and walk in. Digging from the inside never breaks the roof',
   '用鏟子蓋雪屋': 'Build a snow house', '鏟子插在屋子前面的雪地；按住一直堆，點畫面就鏟那一點': 'The shovel stands in the snow in front of the house. Hold to keep going, click to work on that spot', '鏟子插在屋子前面的雪地；按住右下角一直堆，點畫面就鏟那一點': 'The shovel stands in the snow in front of the house. Hold the button to keep going, tap to work on that spot', '換鏟子的動作': 'Change what the shovel does', '堆雪、拍平、挖': 'Heap, pat, dig', '在雪屋裏生火': 'Light a fire in the snow house', '頭上有雪的地方': 'Where there is snow overhead',
   '把雪地抹平': 'Smooth the snow', '真的抹平？雪球、雪人和雪屋都會不見': 'Really? All snowballs, snowmen and the snow house will be gone', '捏雪球、堆雪人': 'Make snowballs and a snowman', '在外面的雪地；走向雪球就能推大，點畫面就丟出去': 'On the snow outside. Walk against a ball to roll it, click to throw it', '在外面的雪地；走向雪球就能推大，點畫面丟出去': 'On the snow outside. Walk against a ball to roll it, tap to throw it',
   '開關燈': 'Lights on and off',
@@ -58,7 +67,7 @@ export default {
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
   '影音休息室': 'TV lounge', '去遊戲室玩': 'Play in the game room', '回自己的房間': 'Spend time in their own room',
-  '頭頂銀幕': 'Screen overhead', '地板沙發': 'floor sofa', '按 WASD 或方向鍵滾來滾去': 'WASD or the arrow keys roll you about', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
+  '頭頂銀幕': 'Screen overhead', '地板沙發': 'floor sofa', '左手拖曳就能滾來滾去': 'Drag with your left hand to roll about',
   '電視': 'Television', '關': 'Off', '遊戲': 'Game', '電影': 'Film', '我的影片': 'My video', '選一個影片檔': 'Choose a video file', '播放': 'Play', '影片音量': 'Video volume',
   '正在打開影片…': 'Opening the video…', '這個影片在這裡放不出來。MP4 或 WebM 通常可以。': 'This video can’t be played here. MP4 or WebM usually works.',
   '坐著': 'Sitting', '站著': 'Standing', '收起': 'Folded', '張開': 'Open',
@@ -91,7 +100,9 @@ export default {
   '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
-  '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
+  '螢幕': 'Screen', '全螢幕': 'Full screen', '螢幕方向': 'Screen way', '橫': 'Wide', '直': 'Tall',
+  '星空': 'Night sky', '滿天星': 'Full of stars', '看星星的木台': 'Bed under the stars',
+  '屋外': 'Outdoors', '雪地的提燈有影子': 'Lanterns cast shadows', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '新的': 'New', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
@@ -134,7 +145,9 @@ export default {
   '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around',
   '你用的是': 'You are using', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
   '畫面按鈕': 'On-screen buttons', '頭上名字': 'Name tags', '一直顯示': 'Always', '隱藏': 'Hidden',
-  '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '看 YouTube': 'Watch YouTube', '離開': 'Leave', '換一個': 'Another', '換影片': 'Another video', '貼上連結': 'Paste a link', '貼上 YouTube 連結': 'Paste a YouTube link', '到 YouTube 看': 'Watch on YouTube', '正在打開 YouTube…': 'Opening YouTube…',
+  '片架': 'Discs', '放一片': 'Put one on', '播完放下一片': 'Go on with the next', '拿走這一片': 'Take this one away', '挑一片來看': 'Choose a disc', '排隊': 'Queue', '排好了，再貼一個': 'Queued. Paste another',
+  '電視的方向': 'Turn the TV', '朝左 {n}°': 'Left {n}°', '朝右 {n}°': 'Right {n}°', '靠牆': 'Flat',
+  '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '看電視': 'Watch TV', '看 YouTube': 'Watch YouTube', '離開': 'Leave', '換一個': 'Another', '換影片': 'Another video', '邊走邊看': 'Watch while walking', '回到電視': 'Back to the TV', '貼上連結': 'Paste a link', '貼上 YouTube 連結': 'Paste a YouTube link', '到 YouTube 看': 'Watch on YouTube', '正在打開 YouTube…': 'Opening YouTube…',
   '這不是 YouTube 的影片連結。': 'That is not a link to a YouTube video.', '先在 YouTube 複製影片連結，再貼到這裡。': 'Copy the link of a video on YouTube first, then paste it here.', '這個連結不對，請再貼一次。': 'This link is not right. Please paste it again.', 'YouTube 在這裡放不出這部影片。': 'YouTube cannot play this video here.', '找不到這部影片，可能已經刪除或設成私人。': 'This video was not found. It may be deleted or private.', '這部影片的主人只准在 YouTube 上播放。': 'Its owner only lets this video play on YouTube.', 'YouTube 認不出這個網頁，所以不播放。': 'YouTube does not recognise this page, so it does not play.', '這個瀏覽器不讓 YouTube 放進這個網頁。': 'This browser does not let YouTube into this page.', '畫面太小，YouTube 不能播放。請把手機橫過來或把視窗拉大。': 'The picture is too small for YouTube. Turn the phone on its side or make the window bigger.', 'YouTube 沒有回應，請看看有沒有上網。': 'YouTube does not answer. Please check that you are online.', '聊天': 'Chat',
 
   '觀察模式': 'Observer mode', '觀察': 'Observing', '跟著看': 'Follow', '變成 {name}': 'Become {name}', '不跟了': 'Stop following', '屋頂': 'Roof',
@@ -143,7 +156,7 @@ export default {
   '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪，朝滑鼠指的地方': 'Mouse wheel, towards the pointer', '右邊用兩指，朝手指中間': 'Two fingers on the right, towards the middle of them',
 
-  '坐下、躺下': 'Sit or lie down', '蓋上、掀開被子': 'Blanket on or off', '躺在床上時；也可以點被子': 'While you lie in bed; or click the blanket', '掀開被子': 'Fold the blanket back', '蓋上被子': 'Pull the blanket up',
+  '坐下、躺下': 'Sit or lie down', '蓋上、掀開被子': 'Blanket on or off', '躺在床上時；也可以點被子': 'While you lie in bed; or click the blanket', '躺久了會翻身': 'Turn over in bed', '掀開被子': 'Fold the blanket back', '蓋上被子': 'Pull the blanket up',
   '換衣服': 'Change clothes',
 
   // Posing by hand, and motions
@@ -161,7 +174,7 @@ export default {
   '跳': 'Jump', '趴下': 'Lie face down', '空白鍵': 'Space',
   // The strip at the bottom
   '動作和姿勢': 'Moves and poses', '燈和裝飾': 'Lights and decorations', '現在': 'Right now', '你是誰': 'Who you are', '常用': 'Main', '打招呼': 'Greetings', '日常': 'Everyday', '跳舞和運動': 'Dance and sport', '坐和躺': 'Sit, lie', '我的': 'Mine', '自己擺': 'Pose by hand', '外形': 'Looks', '房間': 'Room', '自己上傳的模型不能在這裏換衣服和外形。': 'An uploaded model can\'t change its clothes or looks here.', '{name} 只能換衣服。': '{name} can only change clothes.', '第二個髮色': 'Second hair colour', '大小和位置回到原本': 'Size and place as they were', '平常': 'Normal', '姿勢 {n}': 'Pose {n}',
-  '升高': 'Go up', '下降': 'Go down', '按住空白鍵升高，按住 Shift 下降；貼近地面時再按一次就着地': 'Hold Space to go up and Shift to go down; just above the floor, press once more to land', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地': 'Hold the up and down buttons at the right; just above the floor, press once more to land', '飛高': 'Fly higher', '按住；在地上按一下就飛起來': 'Hold; on the ground, a press takes off', '飛低': 'Fly lower', '按住；貼近地面時再按一次就着地': 'Hold; just above the floor, press again to land', '飛快一點': 'Fly faster', '連按兩下，第二下按住': 'Press twice and hold', '在地上，按住再走': 'On the floor: hold it and walk', '微笑、驚訝、難過、生氣、自然': 'Smile, surprised, sad, angry, natural',
+  '升高': 'Go up', '下降': 'Go down', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地': 'Hold the up and down buttons at the right; just above the floor, press once more to land', '飛高': 'Fly higher', '按住；在地上按一下是跳，連按兩下或按住就飛起來': 'Hold; on the ground a tap hops, two taps or holding take off', '飛低': 'Fly lower', '按住；貼近地面時再按一次就着地': 'Hold; just above the floor, press again to land', '飛快一點': 'Fly faster', '連按兩下，第二下按住': 'Press twice and hold', '在地上，按住再走': 'On the floor: hold it and walk', '微笑、驚訝、難過、生氣、自然': 'Smile, surprised, sad, angry, natural',
   '時間和天氣': 'Time and weather',
   // The apps: a newer version
   '有新版本': 'New version', '下載': 'Download', '以後再說': 'Later',
@@ -220,6 +233,7 @@ export default {
   '刪除下載的聲音模型': 'Delete the downloaded voice model',
 
   // New people and saved looks
+  '模型': 'Model', '新的（試用）': 'New (trial)',
   '造型': 'Saved', '存下的造型': 'Saved looks', '＋ 存起來': '+ Save',
   '造型 {n}': 'Look {n}', '造型的名字': 'Name of the look', '把改動存進「{name}」': 'Save changes to “{name}”',
   '複製代碼': 'Copy code', '刪掉': 'Delete', '用代碼加入': 'Add from a code',
@@ -229,6 +243,9 @@ export default {
   '＋ 新人物': '+ New person', '回到改之前的「{name}」': 'Back to “{name}” before the change', '這個造型有些匯入的衣服或圖案不在這個瀏覽器裏，所以沒有用上。': 'Some imported clothes or patterns of this look are not in this browser, so they were left out.', '已複製「{name}」存好的樣子，後來的改動不在代碼裏。': 'Copied “{name}” as it was saved. What you changed since is not in the code.', '已複製「{name}」的代碼。匯入的衣服和自己的圖案不在代碼裏，別人收到時會少了這些。': 'Copied the code of “{name}”. Imported clothes and your own patterns are not in it, so others will get it without them.', '人物的名字': 'Name of the person', '做出來': 'Create', '從誰開始': 'Start from',
   '新人物 {n}': 'Person {n}', '有造型代碼的話，貼在這裏': 'If you have a look code, paste it here', '這位現在的樣子就是起點，原本那位不會變。': 'They start out looking just like the one you choose, who stays as they are.',
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
+  // keys and gamepad
+  '按走路的鍵滾來滾去': 'The keys you walk with roll you about', '按住{jump}升高，按住 {run} 下降；貼近地面時再按一次就着地': 'Hold {jump} to go up and {run} to go down; just above the floor, press once more to land', '這裏太窄，坐不下': 'No room to sit down here', '換按鍵': 'Change keys', '哪一組': 'Which set', '原本': 'Usual', 'Ctrl 蹲': 'Ctrl duck', '自訂 1': 'Mine 1', '自訂 2': 'Mine 2', '在瀏覽器裏，Ctrl+W 會關掉分頁。關之前會先問你。': 'In a browser Ctrl+W closes the tab. It asks you first.', '這一組變回原本': 'Put this set back to the usual keys', '按一個鍵': 'Press a key', '這個鍵不能用，換一個': 'That key can\'t be used, try another', '「{a}」和「{b}」交換了按鍵': '“{a}” and “{b}” changed places', '往前走': 'Walk ahead', '往左走': 'Walk left', '往後走': 'Walk back', '往右走': 'Walk right', '坐在地上、蓋被子': 'Sit on the floor, blanket', '往左轉視角': 'Turn left', '往右轉視角': 'Turn right', '和東西、和別人': 'Things and people', '手把': 'Gamepad', '左搖桿': 'Left stick', '右搖桿': 'Right stick', '十字鍵': 'Cross', '推多少走多快': 'the further, the faster', '在選單裏選': 'Choose in the menu', '前一個是按下去，後一個是回去': 'one presses, the other goes back', '看書時翻頁': 'Turn pages in a book', '或十字鍵左右': 'or the cross, left and right', '再按一次、或走開就起來；坐法是「坐和躺」那頁最後選的': 'again, or walk, to get up; sits the way you last chose on the page Sit, lie', '按住「蹲下」久一點；坐法是「坐和躺」那頁最後選的': 'hold Crouch a little longer; sits the way you last chose on the page Sit, lie', '走近後面向對方': 'come close and face them',
+  '測速': 'Speed test', '測速中，自己走一圈，約一分鐘。碰一下畫面就停。': 'Measuring. It walks by itself for about a minute; a touch stops it.', '每秒幾張': 'pictures a second', '卡了幾次': 'hitches', '最久一次': 'longest', '{n} 毫秒': '{n} ms', '每張圖：一般 {a} 毫秒，慢的 {b}，網頁自己佔 {c}': 'Each picture: usually {a} ms, slow ones {b}, the page itself {c}', '第 {s} 秒停了 {n} 毫秒：{why}': 'At {s} s it stood still for {n} ms: {why}', '同一個地方，少畫一樣要多久': 'One place, with one thing left out', '全部都畫': 'Everything', '解析度減半': 'Half the resolution', '不畫人': 'Without people', '不畫屋子和樹': 'Without house and trees', '什麼都不畫': 'Nothing drawn', '做顯示程式': 'making programs', '換細緻程度': 'another level of detail', '換解析度': 'another resolution', '新的圖': 'a new picture arriving', '網頁在忙': 'the page was busy', '顯示晶片或手機在忙': 'the graphics chip or the phone was busy', '複製數字': 'Copy the numbers', '已複製': 'Copied',
   // your own books, src/reading
   '這本書太大了': 'This book is too large', '這個檔案不是 EPUB，或沒有下載完': 'This file is no EPUB, or was not downloaded completely', '這個檔案壞了，請重新下載': 'This file is damaged, please download it again', '書裏有一個檔案打不開': 'A part of this book can’t be opened',
   '這本書的目錄壞了': 'The contents of this book are damaged', '這一章太長，打不開': 'This chapter is too long to open', '書裏少了一個檔案': 'A part of this book is missing', '這個檔案不是 EPUB': 'This file is no EPUB',

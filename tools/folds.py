@@ -3,10 +3,13 @@
 import base64, json, subprocess, sys, numpy as np, trimesh
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 REACH, RAYS, SKIP = 0.07, 192, {'flat', 'stroke', 'badge', 'button', 'net', 'fold', 'glow'}
-who, home = sys.argv[1], {'daisy': 'daisy-home'}
+who, home = sys.argv[1], {'daisy': 'daisy-home', 'daisy-new': 'daisy-home'}
 WANT = set(json.loads(subprocess.check_output(['node', '-e', f"import('./src/{home.get(who, who)}/measures.js').then(m => console.log(JSON.stringify(Object.keys(m.default.finish))))"])))      # the parts that have a finish
 get = lambda p, k, t: np.frombuffer(base64.b64decode(p[k]), t)
 parts = [p for f in sys.argv[2:] for p in json.load(open(f))['parts']]
+# A head that is being tried (src/people/newer.js) comes first and takes the place of the old one; only its own parts are written.
+head = {p['name'] for p in json.load(open(sys.argv[2]))['parts']} if sys.argv[2].endswith('head.json') else None; first = len(json.load(open(sys.argv[2]))['parts'])
+if head: parts = parts[:first] + [p for p in parts[first:] if p['name'] not in head]
 mesh, at = [], 0
 for p in parts:
     v = np.array(p['lo']) + get(p, 'pos', np.uint16).reshape(-1, 3) / 65535 * (np.array(p['hi']) - np.array(p['lo']))
@@ -18,7 +21,7 @@ ray = RayMeshIntersector(trimesh.Trimesh(np.vstack(V), np.vstack(F), process=Fal
 k = np.arange(RAYS) + 0.5; r, a = np.sqrt(k / RAYS), k * np.pi * (3 - 5 ** 0.5); ball = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - k / RAYS)]
 out = []
 for name, v, i, n in solid:
-    if name not in WANT: continue
+    if name not in WANT or head and name not in head: continue
     s = np.where(n[:, 2:] >= 0, 1.0, -1.0); q = -1 / (s + n[:, 2:]); b = n[:, :1] * n[:, 1:2] * q
     t1 = np.c_[1 + s * n[:, :1] ** 2 * q, s * b, -s * n[:, :1]]; t2 = np.c_[b, s + n[:, 1:2] ** 2 * q, -n[:, 1:2]]
     dirs = (ball[None, :, :1] * t1[:, None] + ball[None, :, 1:2] * t2[:, None] + ball[None, :, 2:] * n[:, None]).reshape(-1, 3)

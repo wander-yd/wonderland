@@ -1,4 +1,4 @@
-// 小聲音的錄音：開關、水、杯子、翻書、門和抽屜、沖水、火柴、水壺、窗簾、踩水、踩落葉、碰到樹叢。
+// 小聲音的錄音：開關、水、杯子、翻書、門和抽屜、沖水、火柴、水壺、窗簾、踩水、踩落葉、碰到樹叢、放下書和水果。
 // The small sounds that are files in sounds/small. A chain on a lamp clicks like the switch.
 //   RECORDED[name] = { file, level, top, of, many, every, long }      level: how loud, right beside it. top, of: as in src/small-sounds.js. many, every, long: so many pieces in the file, the first 0.03 s after the start, one every so many seconds, each so long; none follows itself
 // tools/sound.cjs measures all of them in the browser: none may be harsh.
@@ -34,6 +34,16 @@ export const RECORDED = {
   leaves: { file: 'leaves', level: 0.048, many: 4, every: 0.7, long: 0.62 },
   rustle: { file: 'rustle', level: 0.038, top: 1700, many: 4, every: 1.05, long: 1 },
   shed: { file: 'shed', level: 0.121, many: 4, every: 0.95, long: 0.93 },
+  // cutting (src/cutting/heard.js): the knife on the board, a slice that falls, the blade on a carrot, through it, the last part that splits, and through a mushroom
+  chop: { file: 'chop', level: 0.129, top: 3200, many: 14, every: 0.21, long: 0.19 },
+  slice: { file: 'slice', level: 0.042, top: 3200, many: 8, every: 0.10, long: 0.07 },
+  blade: { file: 'blade', level: 0.042, top: 3200, many: 8, every: 0.05, long: 0.022 },
+  carrot: { file: 'carrot', level: 0.050, top: 3200, many: 13, every: 0.07, long: 0.042 },
+  split: { file: 'split', level: 0.088, top: 3200, many: 8, every: 0.08, long: 0.05 },
+  mushroom: { file: 'mushroom', level: 0.048, top: 3200, many: 24, every: 0.08, long: 0.06 },
+  // soup (src/cooking/cook.js): a slice that falls in, and the ladle that goes round
+  plop: { file: 'plop', level: 0.08, top: 3200, of: 'water', many: 8, every: 0.28, long: 0.24 },
+  stir: { file: 'wade', level: 0.022, top: 1500, of: 'water', many: 6, every: 0.8, long: 0.75 },
   cue: { file: 'pool-cue', level: 0.229 },
   ball: { file: 'pool-ball', level: 0.14, top: 3000 },
   balls: { file: 'pool-break', level: 0.13, top: 2600 },
@@ -43,4 +53,6 @@ export const RECORDED = {
   plunger: { file: 'plunger', level: 0.17, top: 5000 },
   claw: { file: 'claw', level: 0.3 },
   chute: { file: 'chute', level: 0.182 },
+  book: { file: 'book', level: 0.46, many: 3, every: 0.6, long: 0.5 },
+  apple: { file: 'apple', level: 0.16, top: 2600, many: 2, every: 0.4, long: 0.3 },
 };

@@ -11,7 +11,7 @@ import { smoothstep } from '../../maths.js';
 import { turnsOf, go, back } from './still.js';
 import { solidOf } from './solid.js';
 
-const HAIR = /^(hair|inner|braid)$/, LINES = /^flat$/, ONHEAD = /^(back|lock|wisp|bob|braid|hair[FBLR]?$|side|bang)/, NOBODY = /^(ink|hem|underhem|hair|inner|slit|braid|halo|glow|wing|flow|flat|ribbon|toy|strap8|pink8)/;
+const HAIR = /^(hair|inner|braid|sidehair|fronthair|bangs)$/, LINES = /^flat$/, ONHEAD = /^(back|lock|wisp|bob|braid|hair[FBLR]?$|side|bang)/, NOBODY = /^(ink|hem|underhem|hair|sidehair|fronthair|bangs|fringe|inner|slit|braid|halo|glow|wing|flow|flat|ribbon|toy|strap8|pink8)/;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), FIX = 0.9;      // a small bone that is held at least so much does not move
 // 可以改：ROUNDS 是頭髮落下算幾次，FALL 是多快往下掉。
 const ROUNDS = 240, INNER = 14, FALL = 0.0016;

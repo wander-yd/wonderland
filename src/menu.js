@@ -111,7 +111,9 @@ export function createMenu({ panel, button, changed = () => {}, moved = () => {}
       const spots = Object.entries(PAGES).flatMap(([id, p]) => p.rows.flatMap((r, i) => r === item.is ? [[id, i]] : [])); if (!spots.length) throw new Error(`"${item.is ?? item.zh}" has no place in src/places.js`);
       const mine = spots.map(([id, i]) => { const row = make(id); put(row, id, i); show(row); return row; }); return () => mine.forEach(r => r.page === at && r.read());
     },
+    // Nobody sees the rows of a shut menu, and reading them all again takes longer than a whole picture of the house. Opening it reads them anyway.
     refresh() {
+      if (!menu.isOpen) { for (const r of rows) if (r.over) show(r); return; }
       const held = panel.contains(document.activeElement) ? document.activeElement : null, { part, up } = PAGES[at], empty = !seen(at);
       if (empty && up) return menu.show(up); if (empty && tool()) return menu.back();
       for (const r of rows) show(r); for (const id in chips) { chips[id].hidden = PAGES[id].part !== part; chips[id].classList.toggle('off', !chips[id].hidden && !seen(id)); }

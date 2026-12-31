@@ -6,7 +6,8 @@ import { gameKit, lights, down, no } from './kit.js';
 import { tv, show } from './tv.js';
 export { floor } from './kit.js';
 export const id = 'lounge', zh = '影音休息室';
-export const TV = { at: [4.965, 1.42, 1.5], w: 2.24, h: 1.26 };              // the middle of the screen, which faces west
+export const TV = { at: [4.965, 1.42, 1.5], w: 2.24, h: 1.26, out: [-1, 0, 0] }, FLUSH = TV.at[0];              // the middle of the screen, which faces west
+export const DISCS = [4.09, 1.108, 0.31];      // the pile on the case (src/things/discs.js)
 // A second screen hangs over the floor sofa and leans towards the face of whoever lies on their back there. It shows the same.
 // out: where its picture faces. up: which way is up on it. most: how far from it the lens may go, which is almost down to the cushions. It is away while you watch YouTube on the other one, as it would hang in between.
 const lean = Math.hypot(0.95, 1.82), out = [-0.95 / lean, -1.82 / lean, 0], shown = () => tv.over && tv.tube.at !== 'TV';
@@ -23,7 +24,7 @@ export const blocks = down([
 // tv: from here you see the television, and can switch it. pad: where one can roll about (src/roll.js).
 const seat = (at, o) => ({ at, look: TV.at, pose: 'lounge', tv: true, facing: E, ...o });
 export const seats = down([
-  ...SOFA.map((z, i) => seat([0.98, z], { h: PAD.h, lean: 46, mirror: i === 1, zh: '地板沙發' })), ...FLAT.map(z => seat([2.2, z], { h: PAD.h, lean: 74, flat: true, above, zh: '地板沙發' })), ...BAGS.map(at => seat([at[0] + Math.sin(to(at)) * 0.05, at[1] + Math.cos(to(at)) * 0.05], { h: 0.3, lean: 36, floor: true, facing: to(at), zh: '懶骨頭' })),
+  ...SOFA.map((z, i) => seat([0.98, z], { h: PAD.h, lean: 46, mirror: i === 1, zh: '地板沙發' })), ...FLAT.map(z => seat([2.2, z], { h: PAD.h, lean: 74, flat: true, above, zh: '地板沙發' })), ...BAGS.map(at => seat([at[0] + Math.sin(to(at)) * 0.05, at[1] + Math.cos(to(at)) * 0.05], { h: 0.3, lean: 36, floor: true, facing: to(at), soft: 1.3, zh: '懶骨頭' })),
   seat([1.6, 1.77], { h: PAD.h, pose: 'lie', above, pad: [0.95, PAD.z0, PAD.x1, PAD.z1], zh: '地板沙發' }),
 ]);
 const WARM = [1, 0.66, 0.36], PALE = [0.62, 0.74, 1], bow = (a, b, n, sag) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [a[0] + (b[0] - a[0]) * t, a[1] - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; });
@@ -41,7 +42,7 @@ export function build(s) {
   const k = gameKit(s), { box, puff, paint, ceiling, ground, panel, stand } = k, oat = 0xcdbfa8, oat2 = 0xdccfb9, walnut = 0x5a3d2b, dark = 0x2a211e, rust = 0xb2603c, teal = 0x3f6f73, ochre = 0xc9973f;
   paint(0x47566a); ceiling(0x6b5140, 0x4a382c); ground(0x9a7658, 'floor', 0x4a382c); panel(walnut, 'timber'); for (let x = 0.6; x < 3.9; x += 0.48) box(x, 0.03, 5.108, x + 0.012, 1.08, 5.116, 'plain', dark, no);
   // upright slats behind the television
-  { const c = stand(5.024, 1.56, -1); c.box(-1.43, 0, 0, 1.43, 2.66, 0.012, 'plain', dark, no); for (let u = -1.42; u < 1.4; u += 0.062) c.box(u, 0.02, 0.01, u + 0.036, 2.65, 0.034, 'timber', 0x8a5f40, no); }
+  { const c = stand(5.024, 1.56, -1); c.box(-1.43, 0, 0, 1.43, 2.66, 0.012, 'plain', dark, no); for (let u = -1.42; u < 1.4; u += 0.062) for (const [low, high] of u > -1.21 && u < 1.06 ? [[0.02, 0.78], [2.06, 2.65]] : [[0.02, 2.65]]) c.box(u, low, 0.01, u + 0.036, high, 0.034, 'timber', 0x8a5f40, no); }      // none behind the television: seen from the front their sides are thinner than a hair, and can come through its picture as fine lines (tests/game.mjs)
   // the low cabinet, with an open middle for the console
   { const c = stand(5.0, 1.5, -1); c.box(-1.3, 0.08, 0.02, 1.3, 0.12, 0.34, 'timber', walnut); c.box(-1.3, 0.42, 0.02, 1.3, 0.46, 0.35, 'oak', 0x7a5238); for (const u of [-1.3, -0.46, 0.43, 1.27]) c.box(u, 0.1, 0.02, u + 0.03, 0.43, 0.34, 'timber', walnut, no); c.box(-1.28, 0.1, 0.02, 1.28, 0.43, 0.04, 'plain', dark, no); for (const e of [-1, 1]) for (let i = 0; i < 13; i++) { const u = e * 0.86 - 0.39 + i * 0.0605; c.box(u, 0.13, 0.322, u + 0.04, 0.41, 0.34, 'timber', 0x8a5f40, no); } for (const u of [-1.24, 1.2]) c.box(u, 0, 0.05, u + 0.04, 0.09, 0.3, 'timber', dark, no); }
   // the big rug, showing all round
@@ -64,12 +65,18 @@ export function build(s) {
   for (const c of curtains) curtainShapes(s, c);
 }
 
+// The television hangs on an arm: turned, it comes off the wall as far as its corner needs. TV.at and TV.out follow, so whoever looks at it looks the right way.
+export function aim(degrees) { const a = degrees * Math.PI / 180, off = Math.abs(Math.sin(a)) * (TV.w + 0.05) / 2; TV.at[0] = FLUSH - off; TV.out = [-Math.cos(a), 0, Math.sin(a)]; return { a, off }; }
+
 export function props(T, k) {
-  const { G, mat, tex, add, cyl, ball, cup } = k, L = lights(T, k), ink = mat(0x17161a), grey = mat(0x3b3a40), white = mat(0xe9e6df), brass = mat(0xb08a4c), [X, Y, Z] = TV.at;
+  const { G, mat, tex, add, cyl, ball, cup } = k, L = lights(T, k), ink = mat(0x17161a), grey = mat(0x3b3a40), white = mat(0xe9e6df), brass = mat(0xb08a4c), [, Y, Z] = TV.at;
   const put = (g, geo, m, x, y, z, r = [0, 0, 0]) => { const q = new T.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(...r); g.add(q); return q; };
   const pad = (x, y, z, m, turn, tip = 0) => { const p = new T.Group(); p.position.set(x, y, z); p.rotation.set(tip, turn, 0, 'YXZ'); G.add(p); put(p, new T.CapsuleGeometry(0.024, 0.075, 6, 12), m, 0, 0.026, 0, [0, 0, E]); for (const e of [-1, 1]) { put(p, new T.CapsuleGeometry(0.017, 0.045, 6, 10), m, e * 0.055, 0.02, 0.028, [E - 0.2, 0, -e * 0.25]); put(p, new T.CylinderGeometry(0.009, 0.009, 0.012, 10), ink, e * 0.026, 0.053, 0.008); } };
   // the television: a thin dark frame, and the picture with its light
-  const frame = add(new T.BoxGeometry(0.035, TV.h + 0.05, TV.w + 0.05), ink, X + 0.0195, Y, Z); frame.name = 'tv'; const picture = show(T, k, tv, TV.w, TV.h); picture.group.position.set(X, Y, Z); picture.group.rotation.y = -E; picture.wall.position.z = -0.026; picture.floor.rotation.x = -E; picture.floor.position.set(0, 0.026 - Y, 1.95); G.add(picture.group);
+  const set = new T.Group(), arm = new T.Group(), picture = show(T, k, tv, TV.w, TV.h), wall = new T.Group(); for (const g of [set, arm, wall]) { g.userData.live = true; G.add(g); } wall.position.set(FLUSH, Y, Z); wall.rotation.y = -E; wall.add(picture.wall, picture.floor);
+  put(set, new T.BoxGeometry(TV.w + 0.05, TV.h + 0.05, 0.035), ink, 0, 0, -0.0195).name = 'tv'; set.add(picture.group); arm.position.set(FLUSH + 0.035, Y, Z); put(arm, new T.BoxGeometry(0.02, 0.3, 0.3), ink, 0, 0, 0); const bar = put(arm, new T.BoxGeometry(1, 0.07, 0.09), ink, 0, 0, 0); let turned = null;
+  const hang = () => { if (turned === tv.turn) return; turned = tv.turn; const { a, off } = aim(turned); set.position.set(TV.at[0], Y, Z); set.rotation.y = a - E; arm.visible = off > 0; bar.scale.x = off || 1; bar.position.x = -off / 2; }; hang();
+  picture.wall.position.z = -0.026; picture.floor.rotation.x = -E; picture.floor.position.set(0, 0.026 - Y, 1.95);
   // the screen overhead, on four thin cables from the ceiling
   const hung = [];
   { const g = new T.Group(), n = new T.Vector3(...OVER.out), up = new T.Vector3(...OVER.up); g.matrix.makeBasis(new T.Vector3(0, 0, 1), up, n).setPosition(...OVER.at); g.matrix.decompose(g.position, g.quaternion, g.scale);
@@ -90,6 +97,6 @@ add(new T.BoxGeometry(0.042, 0.016, 0.15), ink, 4.77, 0.468, 2.32).rotation.y = 
   const foxes = poster(['#1b1f55', '#7a5aa6', '#f0a27a'], 'TWO FOXES', g => { g.fillStyle = '#eef2ff'; g.beginPath(); g.ellipse(150, 380, 230, 90, 0, 0, 7); g.fill(); for (const [x, c] of [[100, '#ef7f45'], [198, '#8fa3d8']]) { g.fillStyle = c; tri(g, x, 312, 38, 90); disc(g, x, 218, 30); tri(g, x - 19, 208, 12, 34); tri(g, x + 19, 208, 12, 34); g.fillStyle = '#fff3e4'; disc(g, x, 230, 13); } g.fillStyle = '#ffd98a'; disc(g, 150, 110, 16); });
   for (const [m, x] of [[train, 0.48], [foxes, 0.98]]) { add(new T.BoxGeometry(0.43, 0.6, 0.02), ink, x, 1.72, 0.138); add(new T.PlaneGeometry(0.4, 0.57), m, x, 1.72, 0.1495); }
   // on the case: a small old television and a pile of discs
-  add(new T.BoxGeometry(0.24, 0.2, 0.18), mat(0xc9973f), 3.85, 1.2, 0.32); add(new T.PlaneGeometry(0.15, 0.13), mat(0x26353a), 3.83, 1.205, 0.411); for (const y of [1.17, 1.22]) { const q = cyl(3.94, y, 0.412, 0.012, 0.012, 0.012, ink); q.rotation.x = E; } for (const e of [-1, 1]) { const q = cyl(3.85 + e * 0.035, 1.29, 0.3, 0.003, 0.003, 0.16, brass); q.rotation.z = -e * 0.45; } for (let i = 0; i < 4; i++) add(new T.BoxGeometry(0.15, 0.016, 0.19), mat([0xb2603c, 0xe6dccb, 0x3f6f73, 0x38445f][i]), 4.09, 1.108 + i * 0.017, 0.31).rotation.y = i * 0.13;
-  L.done(); return t => { for (const g of hung) g.visible = shown(); picture.tick(t); };
+  add(new T.BoxGeometry(0.24, 0.2, 0.18), mat(0xc9973f), 3.85, 1.2, 0.32); add(new T.PlaneGeometry(0.15, 0.13), mat(0x26353a), 3.83, 1.205, 0.411); for (const y of [1.17, 1.22]) { const q = cyl(3.94, y, 0.412, 0.012, 0.012, 0.012, ink); q.rotation.x = E; } for (const e of [-1, 1]) { const q = cyl(3.85 + e * 0.035, 1.29, 0.3, 0.003, 0.003, 0.16, brass); q.rotation.z = -e * 0.45; } for (let i = 0; i < 4; i++) add(new T.BoxGeometry(0.15, 0.016, 0.19), mat([0xb2603c, 0xe6dccb, 0x3f6f73, 0x38445f][i]), DISCS[0], DISCS[1] + i * 0.017, DISCS[2]).rotation.y = i * 0.13;
+  L.done(); return t => { hang(); for (const g of hung) g.visible = shown(); picture.tick(t); };
 }

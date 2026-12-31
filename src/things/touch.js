@@ -5,6 +5,7 @@
 //   const touch = createTouch();
 //   touch.go(who, [[x, y, z], ...], k => { ... }, { act, holds, stay, deep, grip, palm, two, side, stand, walk })    one point after the other; the function is called at each touch. act: another gesture than `reach`. holds(k): what is in the hand on the way there. stay: how many seconds it stays at the last point, which may move meanwhile. deep: how many arms below the shoulder one goes down on one's heels. grip: how far the fingers close on it, 0 to 1, for something small that is taken along. palm(): 'up' or 'down', where the palm looks meanwhile; 'mouth': the hand comes from in front, its fingers towards the face; 'in': the thumb up, as round a stick held low; 'pinch': the fingertips up and forward, as with a dart
 //       walk: from how far one goes there first, in metres, when that is more than FAR.
+//       round(): what the fingers close round meanwhile, { shape, at } as `holds` in src/life/acts.js, for something that is really in the hand
 //       two(): what the other hand does meanwhile, { at, grip, palm }, or nothing. side: which hand is the first, 'L' or 'R'. stand(): where one turns to and how far from it one stands, { at, far, on, eyes }, when that is not the first hand's own point. on: [x, z], the very place to stand on, also backwards. eyes: what one looks at
 //   touch.step(dt)
 //
@@ -16,8 +17,8 @@ import { turn, clamp } from '../maths.js';
 const TOUCH = 0.42, NEXT = 0.34, STAY = 0.16;
 // 可以改：離東西多遠（公尺）以內才伸手，更遠的直接發生。CLOSER 是靠近時每秒走幾公尺。
 const FAR = 1.4, CLOSER = 1.3;
-// 可以改：LEAN 是東西在桌子中間、走不近時，每秒彎低多少度去夠它，MOST 是最多彎多少度，LOWER 是站定了做事（例如撞球）時最多彎多少度。
-const LEAN = 75, MOST = 48, LOWER = 62;
+// 可以改：LEAN 是東西在桌子中間、走不近時，每秒彎低多少度去夠它，MOST 是最多彎多少度，LOWER 是站定了做事（例如撞球）、或拿着東西放到遠處時最多彎多少度，UPPER 是東西比肩膀高時最多彎多少度（再彎頭就鑽到手臂下面了）。
+const LEAN = 75, MOST = 48, LOWER = 62, UPPER = 34;
 // 可以改：要先走過去的，走到還差 GO 公尺時手才抬起來。
 const GO = 0.4, SETS = 3.2;                                                     // SETS: how much faster one gets each second, setting off
 const LATE = 1.2, PALM = 0.34, HELD = 0.2;                                       // LATE: seconds after which it happens even when the hand is not quite there. PALM: from the wrist to the fingertips, in arms.
@@ -29,8 +30,8 @@ export function createTouch() {
   function aim(g) {
     const [x, y, z] = g.points[g.k], { body, rest } = g.who, across = (x - body.x) * Math.cos(body.facing) - (z - body.z) * Math.sin(body.facing);
     const held = g.acts.link; if (held?.R || held?.L) g.side = held.R ? 'L' : 'R'; else if (!g.side) g.side = rest.seat && across > 0.05 ? 'L' : 'R'; const arm = measure(g.motion, g.side), low = shoulder.y - y;
-    g.arm = arm; g.want = Math.sqrt(Math.max(0.09, (arm * 1.22) ** 2 - Math.min(Math.abs(low), arm) ** 2)); g.t = 0;      // want: how far away one may stand
-    g.bend = clamp((low - arm * 0.75) * 62, 0, 40); g.look = clamp((body.y + 1.35 - y) * 24, -14, 26);
+    g.arm = arm; g.low = low; g.want = Math.sqrt(Math.max(0.09, (arm * 1.22) ** 2 - Math.min(Math.abs(low), arm) ** 2)); g.t = 0;      // want: how far away one may stand
+    g.bend = clamp((low - arm * 0.75) * 62, 0, 40); g.look = clamp((body.y + 1.35 - y) * 24, low < 0 ? -34 : -14, 26);
     if (low > arm * g.deep && !rest.seat && body.moves?.stance === 'stand' && !g.down) { g.down = body.moves.take('crouch'); if (low < arm * 1.95) g.bend = 8; }      // on one's heels the hand is there already, and the head stays clear of what is above
   }
   function place(g, p = g.points[g.k], side = g.side, grip = g.grip, f = grip && facing(g)) {
@@ -50,16 +51,17 @@ export function createTouch() {
     along.set(p[0] - g.who.body.x, 0, p[2] - g.who.body.z).normalize(); return { face: f, along: along.clone() };
   }
   const from = (g, side, p) => { measure(g.motion, side); return Math.hypot(shoulder.x - p[0], shoulder.y - p[1], shoulder.z - p[2]); }, gap = g => from(g, g.side, g.points[g.k]);
+  const wrist = new THREE.Vector3(), reached = g => { const p = g.points[g.k], hand = g.motion.rig.bones['hand' + g.side]; if (!hand) return 0; hand.getWorldPosition(wrist); return Math.hypot(wrist.x - p[0], wrist.y - p[1], wrist.z - p[2]); };
   function end(g) { going.delete(g.who.id); g.who.body.led = null; if (g.acts.name === g.act) g.acts.stop(); if (g.down && g.who.body.moves.stance === 'crouch') g.who.body.moves.take('stand'); }
   function finish(g) { end(g); for (; g.k < g.points.length; g.k++) if (!g.did) g.at(g.k); else g.did = false; }
   return {
     get busy() { return going.size > 0; }, of: id => going.has(id),
-    go(who, points, at, { act = 'reach', holds = () => null, stay = STAY, deep = 1.95, grip = 0, palm = () => null, two = () => null, side = null, stand = () => null, walk = 0 } = {}) {
+    go(who, points, at, { act = 'reach', holds = () => null, stay = STAY, deep = 1.95, grip = 0, palm = () => null, round = () => null, two = () => null, side = null, stand = () => null, walk = 0 } = {}) {
       const was = going.get(who.id); if (was) finish(was);
       const acts = who.acts?.(), { body } = who, reach = points.length && points.every(([x, , z]) => Math.hypot(x - body.x, z - body.z) < Math.max(FAR, walk)) && points.every(p => p[1] - body.y < 2.1);
       if (!acts?.motion || !reach || acts.link?.R && acts.link?.L) { for (let k = 0; k < Math.max(1, points.length); k++) at(k); return; }
-      const g = { who, points, at, acts, motion: acts.motion, k: 0, t: 0, lean: 0, did: false, side: holds(points.length - 1) ? 'R' : side, down: false, act, stay, deep, grip, palm, two, stand }; aim(g); going.set(who.id, g);
-      const play = () => acts.play(act, { with: () => ({ side: g.side, to: place(g), bend: Math.min(LOWER, g.bend + g.lean), look: g.look, grip: g.did ? g.grip : 0, ...facing(g), two: second(g), holds: holds(g.k + (g.did ? 1 : 0)) && (!g.did || g.k + 1 < points.length) ? holds(points.length - 1) : null }) });
+      const g = { who, points, at, acts, motion: acts.motion, k: 0, t: 0, lean: 0, did: false, side: holds(points.length - 1) ? 'R' : side, down: false, act, stay, deep, grip, palm, round, two, stand }; aim(g); going.set(who.id, g);
+      const play = () => acts.play(act, { with: () => ({ side: g.side, to: place(g), bend: Math.min(LOWER, g.bend + g.lean), look: g.look, grip: g.did ? g.grip : 0, round: g.round(), ...facing(g), two: second(g), holds: holds(g.k + (g.did ? 1 : 0)) && (!g.did || g.k + 1 < points.length) ? holds(points.length - 1) : null }) });
       const s = stand(); if (Math.hypot((s?.on?.[0] ?? points[0][0]) - body.x, (s?.on?.[1] ?? points[0][2]) - body.z) - (s?.on ? 0 : s?.far ?? g.want) > GO && (s?.on || walk > FAR)) g.wait = play; else play();
     },
     step(dt) {
@@ -74,12 +76,13 @@ export function createTouch() {
         }
         if (g.wait) { g.wait(); g.wait = null; g.t = 0; }
         const pair = s && !g.acts.link && g.two(), far = Math.max(gap(g), pair ? from(g, other(g), pair.at) : 0); if (s) stuck = !onWay;      // two hands on it: bend as far as the further one needs
-        const long1 = pair ? 1.12 : 1.22; if (stuck && far > g.arm * long1) g.lean = Math.min((s ? LOWER : MOST) - g.bend, g.lean + LEAN * dt); else if (g.lean > 0 && far < g.arm * (pair ? 1.02 : 1.05)) g.lean = Math.max(0, g.lean - LEAN * 0.5 * dt);
+        const long1 = pair ? 1.12 : 1.22; if (stuck && far > g.arm * long1) g.lean = Math.min((s ? LOWER : g.low < 0 ? UPPER : g.grip ? LOWER : MOST) - g.bend, g.lean + LEAN * dt); else if (g.lean > 0 && far < g.arm * (pair ? 1.02 : 1.05)) g.lean = Math.max(0, g.lean - LEAN * 0.5 * dt);
         // what the hand follows goes up from the floor, or down to it: they get up, or go down on their heels
         if (s && !rest.seat && body.moves) { const high = g.points[g.k][1] - body.y, rises = (high - (g.high ?? high)) / (dt || 1) > 0.15; g.high = high; if (g.down && g.did && (high > 0.8 || rises && high > 0.36)) { body.moves.take('stand'); g.down = false; } else if (!g.down && high < 0.7 && !rises && body.moves.stance === 'stand') { g.down = body.moves.take('crouch'); g.lean = 0; g.bend = 8; } }
         if (s?.eyes) { const [ex, ey, ez] = s.eyes, down = Math.atan2(body.y + 1.42 * (g.motion.size ?? 1) - ey, Math.hypot(ex - body.x, ez - body.z)) * 57.3 - (g.bend + g.lean) * 0.9; g.look += (clamp(down, -38, 26) - g.look) * (1 - Math.exp(-dt * 6)); }
         const long = g.k ? NEXT : TOUCH;
-        if (!g.did && g.t >= long && (rest.seat || d < g.want + 0.04 && !stuck || far < g.arm * (s && !onWay ? 1.24 : g.grip ? 1.14 : 1.26) || g.t > (onWay ? 2.4 : LATE))) { g.did = true; g.done = g.t; g.at(g.k); }
+        const near = s ? 0 : reached(g); g.still = near && g.t > 0.1 && (g.near ?? 9) - near < 0.15 * dt ? (g.still ?? 0) + dt : 0; g.near = near;      // the hand has come as close as it gets
+        if (!g.did && g.t >= long && (g.still > 0.08 || rest.seat || d < g.want + 0.04 && !stuck || far < g.arm * (s && !onWay ? 1.24 : g.grip ? 1.14 : 1.26) || g.t > (onWay ? 2.4 : LATE))) { g.did = true; g.done = g.t; g.at(g.k); }
         if (g.did && g.t > g.done + (g.k + 1 < g.points.length ? STAY : g.stay)) { if (g.k + 1 < g.points.length) { g.k++; g.did = false; aim(g); } else end(g); }
       }
     },

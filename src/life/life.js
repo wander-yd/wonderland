@@ -21,7 +21,7 @@ import { createPlayer, BODY } from '../player.js';
 import { ACTS, actsOf } from './acts.js';
 import { createNav } from './nav.js';
 import { createHands } from './hands.js';
-import { beside as besideIn, clearEdges, lend, sweep } from '../bedside.js';
+import { beside as besideIn, clearEdges, lend, shared, sweep } from '../bedside.js';
 import { createPetting } from './petting.js';
 import { doing, lumoDoing } from './doing.js';
 import { SMALL, ROOM } from './habits.js';
@@ -159,7 +159,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       mine = yield* goHome(r);
     }
   }
-  const ownOf = r => r.place?.seat ?? r.home()?.chair ?? null, sitter = r => { const s = ownOf(r); return !!s && (rest.seat === s || !!s.taken && s.taken !== r.id); };
+  const ownOf = r => r.place?.seat ?? r.home()?.chair ?? null, sitter = r => { const s = ownOf(r); return !!s && (rest.seat === s || rest.seat?.pose === 'lie' && rest.seat.bed === s || !!s.taken && s.taken !== r.id); };
   function* goHome(r) {
     r.state = 'home'; r.look = undefined; const door = () => r.home().door; let ok = false;
     for (let i = 0; i < 4 && !ok; i++) { const d = door(); if (!d) return true; if (sitter(r)) return false; ok = (yield* walk(r, d, { near: 0.3, exact: true, until: () => sitter(r) })) && !sitter(r); if (!ok && !sitter(r)) yield* wait(r, 3); }
@@ -320,6 +320,11 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     } finally { if (mine()?.name === 'hug') mine().stop(); apart = false; r.body.through = false; if (hugging === mineNow) hugging = null; }
     yield* wait(r, 1.2);
   }
+  // While you sit on the edge of a bed hand in hand: where each of you will lie in it, worked out before you do. The bed is measured a piece at a time.
+  function plan(t) {
+    const { rest, body } = hands.first, s = rest.seat, bed = s?.pose === 'sit' && s.bed; if (!bed) return; const me = t.me, their = t.r.home()?.motion;
+    if (t.two?.bed !== bed || t.two.places === undefined) t.two = { bed, places: me?.lie && their?.lie ? shared(world, body, bed, [me.size, their.size], t.r.body) : null };
+  }
   // The place next to a seat you have taken: on the same edge of the bed, in the other half of a wide bed, beside you on a soft floor, on the edge when you lie, or the nearest chair or sofa.
   function nextTo(mine, p) {
     const by = s => Math.hypot(s.at[0] - mine.at[0], s.at[1] - mine.at[1]), level = s => s.f === mine.f && !s.taken && s !== mine;
@@ -346,6 +351,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     } finally { if (held()) hands.end(); r.held = null; r.look = undefined; }
     r.state = 'idle'; if (acts(r)) acts(r).play('nod'); yield* wait(r, 1.6); if (habits.get(r.id, 'follow') >= 95) yield* follow(r);
   }
+  let astray = 0;                                  // seconds Lumo has been outside his rooms with nobody to lead him
   // Let go where he never flies by himself, such as upstairs, he is shown the way down along the floor.
   function guide(l) {
     const { mind } = l, { me } = mind; if (mind.air.free(me.x, me.y, me.z)) { mind.led = null; mind.start('hover'); return; }
@@ -504,6 +510,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       if (l) { const { me } = l.mind; out.push({ id: 'lumo', zh: 'Lumo', x: me.x, y: me.y - 0.6, z: me.z, doing: lumoDoing(me, t && !t.r && t.on ? t.kind : null) }); } return out;
     },
     // Where the person is whose hand you hold, for finding two places side by side (src/sitting.js); null when you hold nobody's.
+    // Where in this bed you lie down: your half of it, if somebody's hand is in yours and there is room for two.
+    placeIn(bed) { const t = hands.tie; return t?.r && t.two?.bed === bed && t.two.places?.you || bed; },
     get held() { return !gone() && hands.tie?.r?.body || null; },
     get holding() { const t = hands.tie; return t && !gone() ? { kind: t.kind, id: t.r?.id ?? 'lumo', on: t.on } : null; }, pace: run => hands.pace(run), after: dt => hands.after(dt),
     // Takes a hand, or Lumo's paw, and lets go again.
@@ -557,6 +565,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     update(dt, now = {}) {
       if (!(dt > 0)) return; dt = Math.min(dt, 0.1); eyes = now.eyes ?? eyes; if (lens) { lens.updateMatrixWorld(); view.setFromProjectionMatrix(m4.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse)); }
       const t = hands.tie, { first } = hands; if (t && (gone() && first.you || first.body.moves.stance === 'prone' || !t.r && rest.seat?.pose === 'lie' || t.me !== (first.you ? mine() ? cast.now.here.motion : null : all.find(r => r.body === first.body)?.home()?.motion) || t.me?.hold || t.r?.home()?.motion.hold || !t.r && !lumo()?.mind.led || t.r && !here(t.r))) letGo();
+      // However he came to be where he never flies by himself (whoever carried him was changed, say): he is shown the way, and doesn't hang there for good.
+      { const l = lumo(), m = l?.mind, at = m?.me; astray = at && !m.led && !m.petted && !at.down && m.air?.astray(at.x, at.y, at.z) > 0 ? astray + dt : 0; if (astray > 2.5) { astray = 0; guide(l); } }
       for (const r of all) {
         if (!r.home()) { if (r.left) answers.forget(r); continue; } if (cast.who === r.id) { if (r.run || r.side || r.abroad) { if (chat === r) endChat(); if (hugging?.r === r) hugging = null; drop(r); settle(r); r.sat = 0; } continue; }
         if (r.answer && (r.answer -= dt) <= 0) { r.answer = 0; const a = acts(r); if (!a?.carried) a?.play('wave'); }
@@ -571,7 +581,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       if (hugging?.turn && !(player.speed > 0.3)) player.facing += turn(hugging.turn() - player.facing) * (1 - Math.exp(-dt * 6));
       const l = lumo();
       if (l) { const s = habits.now('lumo'), m = l.mind.moods; for (const k of ['sleep', 'lie', 'hover', 'visit']) m[k] = s[k] / 50; m.follow = s.follow >= 50 ? 1 : 0; }
-      if ((asked -= dt) < 0) { asked = 0.15; look(); sweep([rest.seat, ...all.map(r => r.rest.seat)]); }
+      if (hands.tie?.r) plan(hands.tie); if ((asked -= dt) < 0) { asked = 0.15; look(); sweep([rest.seat, ...all.map(r => r.rest.seat)]); }
     },
   };
   return life;

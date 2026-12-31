@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { raw } from '../bytes.js';
 import { clamp, D } from '../maths.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = [['L', 1], ['R', -1]], NAMES = ['thumb', 'fingerIndex', 'fingerMiddle', 'fingerRing', 'fingerLittle'];
+const PIECE = 0.3, SCRAP = 20;      // a piece of clothes of which fewer points than this are near a finger is no glove and no ring, nor is one of so few points
 const LIMIT = [[-22, 22], [-20, 95], [0, 108], [0, 80]], CLOSE = 0.005, SOFT = 0.005;      // SOFT: how far from a joint both sides still have a share, metres
 
 // The palm as three ways: towards the fingers, towards the index finger, towards the back of the hand.
@@ -63,11 +64,20 @@ export function createFingers({ group, bones, at }, shape) {
   }
   skeleton.dispose(); skeleton.init(); group.updateMatrixWorld(true);
 
-  // New clothes and gloves come later, so this is looked at again.
+  // New clothes and gloves come later, so this is looked at again. fitted: a copy of something that was (src/cutting/sleeves.js).
   const done = new WeakSet();
+  // The points of cuffs and the like: a piece that goes with the hand and of which only a few points are near a finger. They stay with the hand, or a single point of a cuff would follow a finger and stand out like a thorn.
+  function cuffs(m) {
+    if ((shape.parts ?? ['skin']).includes(m.name)) return null; const { position: P, skinIndex: j, skinWeight: w } = m.geometry.attributes, near = [], own = []; let some = false;
+    for (let i = 0; i < P.count; i++) { const s = P.getX(i) > 0 ? 'L' : 'R'; if (held(j, w, i, wrists[s]) < 0.02) continue; own.push(i); if (follow(s, s === 'L' ? 1 : -1, p.fromBufferAttribute(P, i))) { near[i] = some = true; } } if (!some) return null;
+    const up = Int32Array.from({ length: P.count }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, at = new Map(), ix = m.geometry.index.array;
+    for (let t = 0; t < ix.length; t += 3) { const a = root(ix[t]); up[root(ix[t + 1])] = a; up[root(ix[t + 2])] = a; }
+    for (const i of own) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(x => Math.round(x * 2e4)).join(), o = at.get(k); if (o === undefined) at.set(k, i); else up[root(i)] = root(o); }
+    const count = new Map(); for (const i of own) { const c = count.get(root(i)) ?? [0, 0]; c[0]++; if (near[i]) c[1]++; count.set(root(i), c); } return new Set(own.filter(i => { const [all, few] = count.get(root(i)); return few < all * PIECE || all < SCRAP; }));
+  }
   function fit() {
-    for (const m of skins()) { const { position: pos, skinIndex: j, skinWeight: w } = m.geometry.attributes; if (m.skeleton !== skeleton || done.has(j)) continue; done.add(j); let any = false;
-      for (let i = 0; i < pos.count; i++) { const s = pos.getX(i) > 0 ? 'L' : 'R', k = s === 'L' ? 1 : -1, much = held(j, w, i, wrists[s]); if (much < 0.02) continue; const f = follow(s, k, p.fromBufferAttribute(pos, i)); if (!f) continue;
+    for (const m of skins()) { const { position: pos, skinIndex: j, skinWeight: w } = m.geometry.attributes; if (m.skeleton !== skeleton || done.has(j) || j.fitted) continue; done.add(j); let any = false; const stays = cuffs(m);
+      for (let i = 0; i < pos.count; i++) { if (stays?.has(i)) continue; const s = pos.getX(i) > 0 ? 'L' : 'R', k = s === 'L' ? 1 : -1, much = held(j, w, i, wrists[s]); if (much < 0.02) continue; const f = follow(s, k, p.fromBufferAttribute(pos, i)); if (!f) continue;
         const sum = []; for (let c = 0; c < 4; c++) { if (j.getComponent(i, c) !== wrists[s] && w.getComponent(i, c) > 0) sum.push([j.getComponent(i, c), w.getComponent(i, c)]); const v = (f[c]?.[1] ?? 0) * much; if (v) sum.push([f[c][0] ? first[s] + f[c][0] - 1 : wrists[s], v]); }
         sum.sort((a, b) => b[1] - a[1]); const all = sum.slice(0, 4).reduce((t, a) => t + a[1], 0); for (let c = 0; c < 4; c++) { j.setComponent(i, c, sum[c]?.[0] ?? 0); w.setComponent(i, c, (sum[c]?.[1] ?? 0) / all); } any = true; }
       if (any) j.needsUpdate = w.needsUpdate = true; }

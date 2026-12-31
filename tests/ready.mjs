@@ -7,7 +7,7 @@ const THREE = await import('three'), { getReady, bringIn } = await import('../sr
 const scene = new THREE.Scene(), eyes = new THREE.Texture({ width: 1 }), lids = new THREE.Texture({ width: 1 }), face = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: eyes })), wall = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
 face.visible = false; face.material.lids = lids; scene.add(face, wall); let left = 1, drawn = 0, cut = false; const sent = new Set(), shares = [], calls = [];
 const renderer = {
-  debug: {}, properties: { get: () => ({}) }, compile: what => { calls.push(what); }, compileAsync: async () => { calls.push('compile'); }, initTexture: t => sent.add(t), setScissor() {}, setScissorTest: on => { cut = on; },
+  debug: {}, properties: { get: m => ({ programs: m.programs }) }, extensions: { has: () => true, get: n => n }, getContext: () => ({ getProgramParameter: p => p.looks-- < 1 }), compile: what => { calls.push(what); }, compileAsync: async () => { calls.push('compile'); }, initTexture: t => sent.add(t), setScissor() {}, setScissorTest: on => { cut = on; },
   render() { drawn++; assert(cut); scene.traverse(o => assert(o.visible && !o.frustumCulled)); assert.equal(left, 0, 'painted first'); throw new Error('lost'); },
 };
 later({ from: 'house', name: 'felt', w: 8, h: 8, put: d => { assert.equal(d.length, 256); left--; } });
@@ -22,5 +22,13 @@ const her = { group: new THREE.Group(), shut() {} }; her.group.add(new THREE.Mes
 renderer.compileAsync = async () => { seen = her.group.parent.visible; }; await bringIn({ renderer, scene, lens: null }, Promise.resolve(), Promise.resolve(), () => her);
 assert(!seen && her.group.parent === scene && scene.children.length === 3);
 renderer.compileAsync = async () => { throw new Error('lost'); }; await assert.rejects(bringIn({ renderer, scene, lens: null }, Promise.resolve(), Promise.resolve(), () => her)); assert(her.group.parent === scene, 'she shows all the same');
-console.log('ready: everything is drawn once, and put back');
+// Windows forgets what is finished while the page only looks in. So there the page waits for each program behind the loading screen, and looks in again once it is open: src/ready.js, LOOK_IN.
+const LOOK_IN = 'KHR_parallel_shader_compile', asked = [], program = (name, looks = 0) => { const p = { program: { looks }, getUniforms: () => { asked.push([name, renderer.extensions.has(LOOK_IN), p.program.looks < 1]); }, getAttributes() {} }; return p; }, on = userAgent => Object.defineProperty(globalThis, 'navigator', { value: { userAgent }, configurable: true });
+const both = async () => {
+  const { material } = her.group.children[0]; material.programs = null; wall.material.programs = new Map([['a', program('wall', 3)], ['b', program('its other side')]]); asked.length = 0; renderer.compileAsync = async () => {};
+  await getReady({ renderer, scene, lens: null }); material.programs = new Map([['c', program('hers', 3)]]); await bringIn({ renderer, scene, lens: null }, Promise.resolve(), Promise.resolve(), () => her); return asked.map(a => a.join(' '));
+};
+on('Mozilla/5.0 (Linux; Android 14) Chrome/140.0.0.0'); assert.deepEqual(await both(), ['wall true true', 'its other side true true', 'hers true true'], 'elsewhere it looks in first, and never waits');
+on('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0'); assert.deepEqual(await both(), ['wall false false', 'its other side false true', 'hers true true'], 'on Windows it waits, until the house is open');
+console.log('ready: everything is drawn once, and put back; Windows remembers its programs');
 process.exit();

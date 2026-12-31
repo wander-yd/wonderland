@@ -24,6 +24,8 @@ const LOOSE = 0.16;
 const SWING = 1.8;
 // 可以改：兩個人的身體最多離多少公尺還牽得到，再遠手才放開。
 const REACH = 1.02;
+// 可以改：面對面躺着時，牽着的手比胸前再靠近臉多少公尺。
+const FACES = 0.12;
 const LEAST = 0.55;      // an arm does not fold up further than this part of its length: on the stairs the one below would have the hand at the shoulder
 const PALM = 0.075, WIDE = 0.32, CLOSE = 0.52, RUN = 3.4, PAW = [0, -0.078, 0.006];      // metres: from the wrist to the middle of the palm; room between two shoulders; the closest two go; how fast a run is hand in hand; the paw from its joint
 // 可以改：Lumo 還有幾公尺到你懷裏時，手就開始伸出去（SOON）；放手時他幾秒轉出去（FREE）。
@@ -116,10 +118,13 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
       const [x, z] = into(player, r.body.x - player.x, r.body.z - player.z), [ix, iz] = into(r.body, player.x - r.body.x, player.z - r.body.z), sits = !!rest.seat, lies = sits && (rest.seat.pose === 'lie' || r.rest.seat?.pose === 'lie' || r.rest.seat?.flat);
       // Which hands: the ones that are nearer. While you turn about, a hand is kept until the other one is clearly nearer.
       if (sits || t.stands && Math.abs(x) > 0.15) t.side = x >= 0 ? 1 : -1; const mirror = t.side > 0 ? 'R' : 'L'; t.its = sits || t.stands && Math.abs(ix) > 0.15 ? ix >= 0 ? 'L' : 'R' : t.stands ? t.its ?? mirror : mirror;
+      if (rest.seat?.beside && r.rest.seat === rest.seat.pair) { t.side = -rest.seat.beside; t.its = t.side > 0 ? 'R' : 'L'; }
       const mySide = t.side > 0 ? 'L' : 'R', itsSide = t.its, B = place(figure.rig, 'upperArm' + itsSide, r.body, V()), b = armOf(figure);
       if (!me) { const p = paw(lumo, t.side, player), d = p.distanceTo(B); lumo.move.paw = { side: mySide, to: B }; if (d > b * 1.05) { unlink(); return; } link(figure, { [itsSide]: spec(p, itsSide, r.body, figure, true) }); return; }
       const A = place(me.rig, 'upperArm' + mySide, player, V()), a = armOf(me), p = A.clone().add(B).multiplyScalar(0.5); if (A.distanceTo(B) > (a + b) * (t.at ? 1.25 : 0.93)) { unlink(); return; }      // once held, two straight arms still point to each other while they come nearer
       const [fx, fz] = out(player, 0, lies ? 0.38 : sits ? 0.2 : 0.05 + 0.1 * Math.sin(t.swing) * clamp(player.speed / 1.5, 0, 1)); p.x += fx; p.z += fz; if (lies) p.y = rest.seat.h + player.y + 0.1; else p.y = Math.max(A.y - 0.93 * a, B.y - 0.93 * b);
+      // Face to face in one bed: the lower hands, which lie before the faces already, palm to palm halfway between the two.
+      const two = lies && rest.seat.beside && r.rest.seat === rest.seat.pair ? rest.seat : null; if (two) { const [hx, hz] = out(player, 0, -FACES); p.set(two.hands.x + hx, two.hands.y, two.hands.z + hz); }
       if (lies && r.rest.seat?.pose === 'sit') { const [ox, oz] = out(r.body, (itsSide === 'L' ? 1 : -1) * 0.27, -0.04); p.x = r.body.x + ox; p.z = r.body.z + oz; }      // whoever sits on your bed puts a hand down beside them, and yours comes to it
       // Back to back, or with your back to them, the hands meet beside the hip and not in it.
       if (t.stands) for (const [body, side, ahead] of [[player, t.side, z], [r.body, itsSide === 'L' ? 1 : -1, iz]]) { const [ox, oz] = out(body, side * 0.06 * smooth(-ahead / (Math.hypot(x, z) || 1), 0.3, 0.9), 0); p.x += ox; p.z += oz; }
@@ -136,6 +141,8 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
       const first = me.size >= figure.size === !sits, mineNow = spec(p, mySide, player, me, first), itsNow = spec(p, itsSide, r.body, figure, !first);
       // Side by side the arms hang and the palms look back and forward. In any other way they stand, the palms are turned to each other by where the two are.
       if (lies || !sits && (t.show > 0.25 || t.stands && Math.cos(player.facing - r.body.facing) < 0.8)) { const c = clasp(A, B, p, mySide === itsSide, mySide === 'L', player.facing, r.body.facing, smooth(t.show, 0.3, 0.8)); Object.assign(mineNow, c[0]); Object.assign(itsNow, c[1]); }
+      // Lying, an arm has its elbow on the bed: your hand lies there open, and theirs in it, both slanting towards the faces.
+      if (two) { const [ux, uz] = out(player, t.side, 0), [hx, hz] = out(player, 0, -1); [mineNow, itsNow].forEach((h, i) => { const s = i ? -1 : 1; h.face = [ux * 0.5 * s, 0.8 * s, uz * 0.5 * s]; h.along = V(hx * 0.7 + ux * s, 0.25, hz * 0.7 + uz * s).normalize().toArray(); h.grip = 1.5; }); }
       const ease = t.stands || sits ? 0 : 20; link(me, { [mySide]: mineNow, ease }); link(figure, { [itsSide]: itsNow, ease }); t.at = p;      // on the way the other hand takes over quickly
     },
 

@@ -17,6 +17,8 @@ export default {
   says: ['d:', 'daisy:'],
   // 可以改：念出對話時的聲音（src/voice/voices.js 的名單）、高低 high 和快慢 fast，1 是原本的樣子。
   speaks: { voice: 'clear', high: 0.9, fast: 0.9 },
+  // The usual head and hair, and the ones that are being tried: src/daisy-new, see src/people/newer.js and src/maker/version.js.
+  versions: [['old', '原本的'], ['new', '新的（試用）']],
   measures,
   make: (ground, calm, o) => import('./daisy.js').then(m => m.createDaisy(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),
