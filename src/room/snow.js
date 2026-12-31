@@ -1,5 +1,6 @@
 // Lotus 房間的佈置：初雪。
 // One way the room can look: snow. Loaded only while it is in use.
+import { pour } from './pour.js';
 import { shapeKit } from './kit.js';
 
 export const id = 'snow', zh = '初雪';
@@ -33,8 +34,9 @@ export function build(s) {
 }
 
 // The small things, made when the page opens.
-export function props(THREE, { F, G, mat, add, ball, pot, cup }) {
-  const bk = mat(0x1b1b20, { roughness: 0.3 }), wt = mat(0xf2efe8); cup(2.15, 0.46, 11.12, wt); cup(2.62, 0.46, 11.05, wt); pot(2.62, 0.46, 11.3, bk, 0.9);
+export function props(THREE, kit) {
+  const { F, G, mat, add, ball, cup } = kit;
+  const bk = mat(0x1b1b20, { roughness: 0.3 }), wt = mat(0xf2efe8); cup(2.15, 0.46, 11.12, wt); cup(2.62, 0.46, 11.05, wt); pour(THREE, kit, { id: 'tea-snow', pot: [2.62, 0.46, 11.3, bk, 0.9], cup: [2.62, 0.46, 11.05] });
   add(new THREE.LatheGeometry([[0.035, 0], [0.055, 0.05], [0.05, 0.11], [0.02, 0.17], [0.024, 0.2]].map(p => new THREE.Vector2(...p)), 28), mat(0x17171a, { roughness: 0.3, side: THREE.DoubleSide }), 1.93, 0.46, 11.2);
   const st = mat(0x7f9a55), X = 1.93, Z = 11.2; const stem = (dx, dz, y) => { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(X, F + 0.62, Z), new THREE.Vector3(X, F + 0.62 + (y - 0.62) * 0.7, Z), new THREE.Vector3(X + dx, F + y, Z + dz)); G.add(new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.005, 6), st)); };
   const lily = (dx, dz, y, k) => { stem(dx, dz, y); const o = new THREE.Group(); o.position.set(X + dx, F + y, Z + dz); o.rotation.set(dz * 3, 0, -dx * 4); for (let i = 0; i < 6; i++) { const a = new THREE.Group(), t = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat(0xf7f3e0, { emissive: 0xf7f3e0, emissiveIntensity: 0.12 })); m.scale.set((i % 2 ? 0.026 : 0.02) * k, 0.055 * k, 0.005); m.position.y = 0.055 * k; t.rotation.x = 0.8; t.add(m); a.rotation.y = i * Math.PI / 3; a.add(t); o.add(a); } const th = new THREE.Mesh(new THREE.SphereGeometry(0.014 * k, 12, 8), mat(0xc9d06a)); th.position.y = 0.012; o.add(th); G.add(o); };

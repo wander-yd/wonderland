@@ -26,8 +26,10 @@ export function createStride({ bones }, now, radii, { down = 0.88, beside = 0.6 
       for (let c = 0; c < N; c++) { const p = now[c][i], side = p.z < 0 ? -1 : 1, over = Math.max(0, side * p.z - high[side < 0 ? 1 : 0]); p.z -= side * over * lay; p.x += Math.sign(p.x) * over * 0.3 * lay; }
     }
   }
-  // amount: 0 standing still, 1 in full stride. behind: the same for the back of the skirt, where something else holds up the front.
+  // amount: 0 standing still, 1 in full stride. The legs themselves say how far they reach, so a slow step pushes the cloth in full too; only the first moment of it is eased. behind: the same for the back of the skirt, where something else holds up the front.
+  const full = v => Math.min(1, v * 4);
   return (amount, behind = amount) => {
+    amount = full(amount); behind = full(behind);
     if (Math.max(amount, behind) < 0.02) return sink();
     place();
     for (const { side, by, next } of out) {
