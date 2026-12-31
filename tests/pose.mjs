@@ -182,6 +182,23 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
   }
   console.log(`ready arm, foot and head poses: ${count} tried, over the floor and within limits`); }
 
+// Pulled onto the other forearm as it hangs, or laid across the front, a hand lies down on it: an arm is thinner than a body.
+{ const { createMover } = await import('../src/pose/mover.js'), { loadPlaces } = await import('../src/pose/places.js'), places = loadPlaces(), wrong = []; await places.ready; let tried = 0; const was = [globalThis.innerWidth, globalThis.innerHeight]; globalThis.innerWidth = 390; globalThis.innerHeight = 780;
+  for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+    const [at] = joints(file), b = createPerson(at), rest = b.copy(), size = at.hips.y / 0.92, group = new THREE.Group(), lens = new THREE.PerspectiveCamera(50, 0.5, 0.05, 50);
+    const palms = Object.fromEntries([['L', 1], ['R', -1]].map(([s, j]) => [s, [V(0, -1, 0), V(0, 0, 1), V(j, 0, 0)]])), mover = createMover({ body: b, other: createPerson(at), places, lens, group, palms });
+    for (const [s, o, j] of [['R', 'L', -1], ['L', 'R', 1]]) for (const yaw of [0, 0.3 * j]) for (const k of [0.1, 0.35]) {
+      b.paste(rest); lens.position.set(Math.sin(yaw) * 2.6, 1.2, Math.cos(yaw) * 2.6); lens.lookAt(0, 1.0, 0); lens.updateMatrixWorld();
+      // Only where the arm is long enough to get there.
+      if (b.P['lowerArm' + o].clone().lerp(b.P['hand' + o], k).distanceTo(b.P['upperArm' + s]) > at['lowerArm' + s].distanceTo(at['upperArm' + s]) + at['hand' + s].distanceTo(at['lowerArm' + s])) continue;
+      const to = mover.screen(b.P['lowerArm' + o].clone().lerp(b.P['hand' + o], k)), from = mover.screen(b.P['hand' + s].clone().lerp(mover.tipOf('hand' + s), 0.5)); mover.grab('hand' + s, from.x, from.y, 'hand' + s);
+      for (let i = 1; i <= 30; i++) mover.pull(from.x + (to.x - from.x) * Math.min(1, i / 20), from.y + (to.y - from.y) * Math.min(1, i / 20), 1 / 30); mover.drop(); tried++;
+      const lies = mover.lies('hand' + s), hit = {}; if (lies) mover.gap(lies.on.p, 'arm' + s, hit);
+      if (!lies || !hit.on.endsWith(o)) wrong.push(`${name} ${s} on ${o} at ${k} from ${yaw.toFixed(1)}: ${lies ? 'lies on ' + hit.on : 'in the air'}`);
+    }
+  }
+  [globalThis.innerWidth, globalThis.innerHeight] = was; assert(!wrong.length, `${wrong.length} of ${tried} hands do not lie on the other forearm:\n${wrong.slice(0, 30).join('\n')}`); assert(tried >= 20); console.log(`the other forearm: ${tried} hands laid on it`); }
+
 // An arm tile does what it is called, on each of the four, by their own measures: the hand at the waist, the arms folded close before
 // the chest, the fingers under the chin and not over the mouth, at the brow and not over the eyes, the arm straight ahead.
 { const { ARMS, layArm } = await import('../src/pose/parts.js'), { createMover } = await import('../src/pose/mover.js'), wrong = [];

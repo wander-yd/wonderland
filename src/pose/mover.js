@@ -54,6 +54,9 @@ export function createMover({ body, other, places, lens, group, guard = null, pa
     for (let i = 0; i <= N; i++) { const t = from + i * one, d = at(t); if (d < off) { off = d; near = t; } if (d <= 0 && was > 0) front ??= i ? edge(t - one, t, true) : t; if (d > 0 && was <= 0) rear = edge(t - one, t, false); was = d; }
     if (was <= 0) rear = from + N * one; return { hit: front !== null, front, rear, near, off };
   }
+  // A hand lies fully down where this much of the body is under it (metres): towards an edge less, so that it comes up gently.
+  // An arm is thinner than the trunk, and would never count. 可以改
+  const THICK = 0.09, thickAt = (p, id) => { const hit = {}; gap(p, mine(id), hit); return /Arm/.test(hit.on) ? 0.045 : THICK; };
   // How far behind the edge of the body a limb may go beside it, for every metre away from it. On its own side it can swing back; what has been pulled across stays in front, because the arm would have to go through the body.
   const swing = (id, { eye, way }, m) => { const x = V().subVectors(eye.clone().addScaledVector(way, m.near), P.spine).applyQuaternion(W.hips.clone().invert()).x * (id.endsWith('L') ? 1 : -1), k = smooth(x, -0.06 * size, 0.08 * size); return 2.5 * k * m.off - 1.2 * (1 - k) * Math.min(m.off, 0.12 * size); };
   // The place on the body that is seen under a line of sight: { t, p, n }, n away from the body. Null beside it.
@@ -152,12 +155,13 @@ export function createMover({ body, other, places, lens, group, guard = null, pa
       // The hand turns with the forearm, so the pressed spot has slipped: twice put right, never further than the spot is from the joint.
       for (let i = 0; i < 2 && g.bone; i++) { const n = screen(V().copy(g.spot).applyQuaternion(W[g.bone]).add(P[g.bone])), c = screen(P[g.id]), far = Math.hypot(n.x - c.x, n.y - c.y) * 1.2 + 8; g.gx += (x + g.ex - n.x) * 0.8; g.gy += (y + g.ey - n.y) * 0.8; const d = Math.hypot(g.gx, g.gy); if (d > far) { g.gx *= far / d; g.gy *= far / d; } to = put(g.t + g.off); }
       // Close to the body the hand lies down on it, the more the further it is over it, as long as the arm gets there.
-      let much = 0; if (hand && m.hit && !g.rear && !under) { const seen = meet(g.id, spot), on = skin(g.id, spot, seen); if (on) { g.last = on; much = k * smooth(seen.rear - seen.front, 0, 0.09 * size) * (1 - smooth(limit - g.t, 0.03 * size, 0.13 * size)) * (1 - smooth(g.t - limit, 0.01 * size, 0.08 * size)) * (1 - smooth(limb(g.id).root.distanceTo(to) - long, 0, 0.08 * size)); } }
+      let much = 0; g.onArm = false; if (hand && m.hit && !g.rear && !under) { const seen = meet(g.id, spot), on = skin(g.id, spot, seen); if (on) { g.last = on; const thick = thickAt(on.p, g.id); g.onArm = thick < THICK && k === 1 && seen.rear - seen.front > thick * size && g.t - limit < 0.02 * size && limit - g.t < 0.2 * size && limb(g.id).root.distanceTo(on.p) < long; much = k * smooth(seen.rear - seen.front, 0, thick * size) * (1 - smooth(limit - g.t, 0.03 * size, 0.13 * size)) * (1 - smooth(g.t - limit, 0.01 * size, 0.08 * size)) * (1 - smooth(limb(g.id).root.distanceTo(to) - long, 0, 0.08 * size)); } }
       { const was = g.much ?? much, soft = dt * 5; much = clamp(much, was - soft, was + soft); g.much = much; if (much > 0.01 && !g.last) much = 0; }      // it lies down and gets up little by little
       if (much > 0.01) g.lies = touchBody(g.id, g.from, g.last, g.spot, much, both, g.lies, true); else g.lies = null; g.sure = much > 0.9;
     },
     drop() { if (g?.id === 'hips') { const l = body.low(); if (l > 0.001 && l < 0.09 * size) body.ground(); }      // a jump is a jump, but nobody stands a few centimetres over the floor
-      if (g?.sure && g.lies) { for (let i = 0; i < 24; i++) touchBody(g.id, g.from, g.last, g.spot, 1, g.both, g.lies, true);      // let go in the middle of it: the elbow still gets where it was going
+      // Let go over the other arm, the hand goes onto it, though a resting finger never moved it that deep: it is too thin to come near to by chance.
+      if (g && (g.sure && g.lies || g.onArm)) { for (let i = 0; i < 24; i++) g.lies = touchBody(g.id, g.from, g.last, g.spot, 1, g.both, g.lies, true);      // let go in the middle of it: the elbow still gets where it was going
         for (const s of g.both ? 'LR' : g.id.at(-1)) remember('hand' + s, g.last, g.lies, g.from.q['hand' + s]); } g = null; },
     // Lets go without keeping anything.
     quit() { g = null; },
