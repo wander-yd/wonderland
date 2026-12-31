@@ -2,7 +2,7 @@
 // The page 姿勢: which part, and below it only what belongs to that part. src/pose/page.js keeps who is posed, undo, saving and motions.
 import { ARMS, FEET, HEADS, WHICH, layArm, layFoot, layHead } from './parts.js';
 import { SHAPES } from './hands.js';
-import { drawArms, drawPose } from './drawing.js';
+import { drawArms, drawHead } from './drawing.js';
 import { FEEL } from '../face/page.js';
 import { t, say, language } from '../words.js';
 
@@ -40,7 +40,7 @@ export function addPartPages({ menu, now, part, both, pick, change, use, trial, 
       for (const c of a.both ? 'LR' : sides()) { if (a.shape) h.hands = { L: 'easy', R: 'easy', ...h.hands, [c]: a.shape }; else if (/^(point|open)/.test(h.hands?.[c] ?? '')) h.hands = { ...h.hands, [c]: 'easy' }; h.own.add(c); if (a.id === 'down') h.own.delete(c); }
     },
   });
-  row('pose-foot', '腳', is('foot'), () => FEET, { cls: 'stills shapes', picture: f => photo('foot-' + f.id), run(f, h) { layFoot(h.body, use().mover, f, [...sides()], !seated()); } });
-  row('pose-head', '頭', is('head'), () => HEADS, { picture: a => trial(b => { b.pose = { hip: b.at.hips.toArray().map(v => v / b.at.hips.y), q: {} }; layHead(b, a); return drawPose(b); }), run(a, h) { layHead(h.body, a); h.own.add('head'); } });
+  row('pose-foot', '腳', is('foot'), () => FEET, { cls: 'stills shapes feet', picture: f => photo('foot-' + f.id), run(f, h) { layFoot(h.body, use().mover, f, [...sides()], !seated()); } });
+  row('pose-head', '頭', is('head'), () => HEADS, { picture: a => trial(b => { b.pose = { hip: b.at.hips.toArray().map(v => v / b.at.hips.y), q: {} }; layHead(b, a); return drawHead(b); }), run(a, h) { layHead(h.body, a); h.own.add('head'); } });
   menu.add({ is: 'pose-feel', kind: 'words', quiet: true, zh: '表情', when: () => is('head')() && !!face(), options: () => [['plain', '自然'], ...FEEL], get: () => now()?.feel ?? 'plain', set: v => change(h => { h.feel = v === 'plain' ? null : v; })() });
 }

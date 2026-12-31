@@ -12,7 +12,7 @@ import { clearShare } from '../camera.js';
 import { clamp } from '../maths.js';
 
 // 可以改：MARGIN 是整個人離畫面邊緣最少幾點（上面要讓開圓按鈕）；CLOSE_BY 是近看時鏡頭離手腳幾公尺。
-const MARGIN = { top: 48, side: 20, bottom: 10 }, CLOSE_BY = 0.9, PITCH = 0.1;
+const MARGIN = { top: 68, side: 20, bottom: 10 }, CLOSE_BY = 0.9, PITCH = 0.1;
 // 可以改：前面有沙發之類擋着腳時，先試從高一點看過去，再考慮繞到旁邊。WIDE 是牆太近時鏡頭最多廣角到多少，1 是不廣角。
 const HIGHER = [PITCH, 0.3, 0.45], WIDE = 0.8;
 // 可以改：打開時先試稍微偏一邊的正面，單位是弧度。
