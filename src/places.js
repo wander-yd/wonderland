@@ -30,7 +30,7 @@ export const PARTS = {
     sky: ['光和天氣', 'time', 'clock', 'weather', 'lamps', 'snow-flat'],
     decor: ['佈置', 'room', 'room-look', '>tv', 'festive', 'again'],
     music: ['音樂', 'play', 'song', 'own-song', 'own-song-note', 'own-song-remove', 'music-loud'],
-    home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'turns-over', 'to-places'],
+    home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
   }],
   settings: ['設定', 'sliders', {
     picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', '>fine'],
@@ -48,7 +48,7 @@ export const BEHIND = {
   hairfit: ['調整頭髮', 'pull-hair', 'hair-size', 'hair-move', 'hair-place', 'hair-reset'],
   facefit: ['調整臉', 'face-part', 'face-size', 'face-reset'],
   tv: ['電視', 'tv', 'tv-tube', 'tv-play', 'tv-loud', 'tv-over', 'tv-film', 'tv-note'],
-  habits: ['自己調日常', 'habit'],
+  habits: ['自己調日常', 'turns-over', 'habit'],
   fine: ['自己調畫質', 'sharp', 'rate', 'far', 'detail', 'speed'],
   steps: ['踩雪的聲音', 'snow-steps'],
   sounds: ['更多聲音', 'more-loud'],
