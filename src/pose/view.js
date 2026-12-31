@@ -11,8 +11,8 @@ import * as THREE from 'three';
 import { clearShare } from '../camera.js';
 import { clamp } from '../maths.js';
 
-// 可以改：MARGIN 是整個人離畫面邊緣最少幾點（上面要讓開圓按鈕）；CLOSE_BY 是近看時鏡頭離手腳幾公尺。
-const MARGIN = { top: 68, side: 20, bottom: 10 }, CLOSE_BY = 0.9, PITCH = 0.1;
+// 可以改：MARGIN 是整個人離畫面邊緣最少幾點（上面要讓開圓按鈕，窄畫面的按鈕在人頭上，NARROW 是那時上面留幾點）；CLOSE_BY 是近看時鏡頭離手腳幾公尺。
+const MARGIN = { top: 48, side: 20, bottom: 10 }, CLOSE_BY = 0.9, PITCH = 0.1, NARROW = 68;
 // 可以改：前面有沙發之類擋着腳時，先試從高一點看過去，再考慮繞到旁邊。WIDE 是牆太近時鏡頭最多廣角到多少，1 是不廣角。
 const HIGHER = [PITCH, 0.3, 0.45], WIDE = 0.8;
 // 可以改：打開時先試稍微偏一邊的正面，單位是弧度。
@@ -21,6 +21,8 @@ const FRONT = [0.2, -0.2, 0], ROUND = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.
 export function createView({ camera, lens, world, room, figure }) {
   let target = null, want = null, last = null, pending = false, close = null, wholeYaw = 0;
   const V = () => new THREE.Vector3();
+  // In a narrow picture the round buttons at the top stand over the head.
+  const usual = () => innerWidth < 600 ? { ...MARGIN, top: NARROW } : MARGIN;
   // The places that have to be in the picture: every joint, the top of the head, finger tips, and the floor under the figure.
   function points({ body, group }) {
     group.updateWorldMatrix(true, false); const at = n => body.P[n].clone().applyMatrix4(group.matrixWorld), list = body.joints.filter(n => body.P[n]).map(at);
@@ -30,7 +32,7 @@ export function createView({ camera, lens, world, room, figure }) {
     return list;
   }
   // How far away, and what to look at, so that the points fill the free part when looked at from yaw.
-  function fit(list, yaw, margin = MARGIN, least = 0.5, pitch = PITCH) {
+  function fit(list, yaw, margin = usual(), least = 0.5, pitch = PITCH) {
     const look = new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)), right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), up = V().crossVectors(right, look);
     const r = room(), f = innerHeight / 2 / Math.tan(camera.fov * Math.PI / 360), w = Math.max(40, r.w / 2 - margin.side), h = Math.max(40, (r.h - margin.top - margin.bottom) / 2);
     const all = list.map(p => [p.dot(right), p.dot(up), p.dot(look)]), mid = i => (Math.min(...all.map(a => a[i])) + Math.max(...all.map(a => a[i]))) / 2, c = [mid(0), mid(1), mid(2)]; let far = least;
@@ -53,9 +55,9 @@ export function createView({ camera, lens, world, room, figure }) {
     const who = figure(); if (!who) return; const list = points(who), floor = who.group.position.y, facing = who.group.rotation.y;
     const least = who.kind === 'lumo' ? 1.3 : 1.2;
     let best = null;
-    for (const pitch of HIGHER) for (const d of FRONT) { if (best) break; const yaw = facing + d, got = fit(list, yaw, MARGIN, least, pitch), c = clear(got.spot, yaw, got.far, floor, pitch); if (c.share > 0.98 && c.feet > 0.9) best = { yaw, pitch, ...got }; }
+    for (const pitch of HIGHER) for (const d of FRONT) { if (best) break; const yaw = facing + d, got = fit(list, yaw, usual(), least, pitch), c = clear(got.spot, yaw, got.far, floor, pitch); if (c.share > 0.98 && c.feet > 0.9) best = { yaw, pitch, ...got }; }
     // With something in the way: from as near the front as can be. Where a wall holds the camera a little too near, the lens takes in more.
-    if (!best) for (const d of [0, ...ROUND]) { const yaw = facing + d, got = fit(list, yaw, MARGIN, least), c = clear(got.spot, yaw, got.far, floor), good = (c.share >= WIDE ? 1 : c.share) + 0.6 * c.feet - Math.abs(d) * 0.25; if (!best || good > best.good) best = { yaw, good, wide: clamp(c.share, WIDE, 1), ...got }; }
+    if (!best) for (const d of [0, ...ROUND]) { const yaw = facing + d, got = fit(list, yaw, usual(), least), c = clear(got.spot, yaw, got.far, floor), good = (c.share >= WIDE ? 1 : c.share) + 0.6 * c.feet - Math.abs(d) * 0.25; if (!best || good > best.good) best = { yaw, good, wide: clamp(c.share, WIDE, 1), ...got }; }
     camera.yaw = best.yaw; camera.pitch = best.pitch ?? PITCH; camera.zoom = best.far; set(best.spot, floor, facing); want = null;
     // The lens is widened in the next frames: src/camera.js sets it straight when it begins to look at something else.
     if (best.wide < 1) glide({ close: best.wide });
@@ -94,8 +96,13 @@ export function createView({ camera, lens, world, room, figure }) {
     const out = names.some(n => { if (!who.body.P[n]) return false; const v = who.body.P[n].clone().applyMatrix4(g.matrixWorld).project(lens), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; return x < r.x + 14 || x > r.x + r.w - 14 || y < r.y + 14 || y > r.y + r.h - 6; });
     if (!out) return; const got = all(camera.yaw); glide({ ...got, zoom: Math.min(8, Math.max(camera.zoom * 1.05, got.zoom)) });
   }
+  // Looks from another side, the whole figure still in the free part, or the same hand or foot close by.
+  function turn(yaw) { const who = figure(); if (!who) return; glide(close ? { yaw } : { yaw, pitch: PITCH, ...all(yaw) }); wholeYaw = close ? wholeYaw : yaw; }
+  // Whether one looks at them from behind.
+  const behind = () => { const who = figure(); return !!who && Math.cos((want?.yaw ?? camera.yaw) - who.group.rotation.y) < 0; };
   return {
-    step, near, makeRoom,
+    step, near, makeRoom, turn,
+    get behind() { return behind(); },
     open() { pending = true; close = null; want = null; },
     shut() { target = want = null; pending = false; close = null; camera.close = 1; },
     get focus() { return target; }, get closeBy() { return close; },

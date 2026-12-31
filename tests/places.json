@@ -47,6 +47,7 @@
   "maker/history.js stage",
   "maker/newcomers.js status",
   "maker/page.js status",
+  "pose/over.js stage",
   "pose/page.js stage"
  ],
  "text": [

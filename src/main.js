@@ -305,7 +305,7 @@ use.add(() => life.busy || life.holding || menu.isOpen || photo.on ? [] : life.a
 const beside = createBeside({ box: $('beside'), row: $('meet'), lens, near: () => life.holding ?? life.near, head: (id, v) => life.head(id, v), opened: id => life.wait(id) });
 // A tap on nothing shuts the small menu, and lets go of who was picked.
 point.taps.push(it => { if (!String(it?.id).startsWith('who:')) { beside.open(null); life.pick(null); } });
-posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who, room: () => { const [w, h] = free(); return { x: innerWidth - w, y: 0, w, h }; } });
+posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who, room: () => { const [w, h] = free(); return { x: innerWidth - w, y: 0, w, h: innerHeight <= 480 ? h - 112 : h }; }, level: () => quality.now.people });
 // Looking on without a body: O, or the button at the top.
 observe = createObserve({ find: $, view, lens, camera, cast, player, life, world, input, quick, focus: () => view.focus({ preventScroll: true }), free: () => !menu.isOpen && !photo.on && $('keys').hidden, leave: () => { beside.open(null); guide.done(); menu.open(false); if (stage.on) stage.open(false); }, changed: () => menu.refresh() });
 const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posing.library });
@@ -362,6 +362,7 @@ function draw() {
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
   if (glass.on) { if (self && !own) self.visible = true; picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own && !headless) self.visible = false; }
   if (headless) withoutHead(headless);
+  posing.sideView(renderer);
   hint.group.visible = !watch.on; watch.aside([figure, grounded.mesh, ...cast.list().map(p => p.body)]); picture(lens, () => renderer.render(scene, lens)); watch.back(); hint.group.visible = false; scene.matrixWorldAutoUpdate = true;
 }
 function frame(now) {
