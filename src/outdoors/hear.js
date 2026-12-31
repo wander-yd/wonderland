@@ -6,8 +6,8 @@
 //   hear(x, z)     { brook, fall }, each { at, much }. at: where it seems to come from, much: how loud, the distance already in it
 import { clamp } from '../maths.js';
 
-// 可以改：NEAR 是離多遠開始變小聲（公尺），越大傳得越遠。LOUD 是站在旁邊時多大聲。SLOW 是平緩的水比小落差小聲多少。
-const NEAR = { brook: 1.6, fall: 6 }, LOUD = { brook: 0.8, fall: 0.9 }, SLOW = 0.1, HAZE = 45;
+// 可以改：NEAR 是離多遠開始變小聲（公尺），越大傳得越遠。LOUD 是站在旁邊時多大聲。SLOW 是平緩的水比小落差小聲多少。STEEP 是遠近的差別有多大，1 最自然，越大走開時小聲得越快。
+const NEAR = { brook: 1.6, fall: 6 }, LOUD = { brook: 0.8, fall: 0.9 }, SLOW = 0.1, HAZE = 45, STEEP = 1.45;
 // Loses half with each doubling of the distance, and a little more far away, where trees and snow swallow it.
 export const fades = (d, near) => Math.exp(-d / HAZE) / Math.hypot(1, d / near);
 
@@ -18,6 +18,6 @@ export function createHear({ line, quick, height, fall }) {
   const most = Math.max(...parts.map(p => sum(p.at[0], p.at[2], v => v)));
   return (x, z) => {
     at.fill(0); const all = sum(x, z, (v, p) => { const w = v * v; for (let i = 0; i < 3; i++) at[i] += p.at[i] * w; return v; }), heavy = sum(x, z, v => v * v);
-    return { brook: { at: at.map(v => v / heavy), much: LOUD.brook * Math.sqrt(all / most) }, fall: { at: fall, much: LOUD.fall * fades(Math.hypot(fall[0] - x, fall[2] - z), NEAR.fall) } };
+    return { brook: { at: at.map(v => v / heavy), much: LOUD.brook * Math.sqrt(all / most) ** STEEP }, fall: { at: fall, much: LOUD.fall * fades(Math.hypot(fall[0] - x, fall[2] - z), NEAR.fall) ** STEEP } };
   };
 }

@@ -13,6 +13,7 @@ import { createFall } from './fall.js';
 import { createPlants, createTouch, landPicture } from './plants.js';
 import { createWood } from './trees.js';
 import { createLeaves } from './leaves.js';
+import { createHear } from './hear.js';
 import { stepOutside, outside, gust, WIND } from './outside.js';
 import { SHADE, SHADE_AT, shadeParts, createShade } from './shade.js';
 import { createGlints } from './glints.js';
@@ -48,7 +49,7 @@ export function stones(world, list, ground) {
 }
 
 // 可以改：畫質調低時，草和落葉還剩多少（1 是全部）。
-const STROLL = 1.4, SHARE = { low: 0.4, medium: 0.7, high: 1 };
+const INDOORS = 0.35, STROLL = 1.4, SHARE = { low: 0.4, medium: 0.7, high: 1 };
 // What a tree keeps from the ground it keeps from people too, corner by corner, so that it slides over whoever walks. In the shade their light is weaker and bluer. Not inside the house.
 more.add = s => { Object.assign(s.uniforms, shadeParts, { time: outside.time, wind: outside.wind, sunny: outside.sunny });
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vSun; uniform float sunny; ${WIND} ${SHADE} ${SHADE_AT}`).replace('#include <project_vertex>', '#include <project_vertex>\n{ vec3 p = (modelMatrix * vec4(transformed, 1.0)).xyz; float inside = step(0.0, p.x) * step(p.x, 18.0) * step(0.0, p.z) * step(p.z, 12.0); vSun = mix(vec3(1.0), mix(vec3(1.06, 1.03, 0.98), vec3(0.60, 0.66, 0.82), keptTrees(inTrees(p, 1.2))), sunny * (1.0 - inside)); }');
@@ -76,10 +77,10 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
       if (p.x > -0.5 && p.x < 18.5 && p.z > -0.5 && p.z < 12.8) return undefined; const s = Math.sin(p.facing) * 0.4, c = Math.cos(p.facing) * 0.4, up = (ground.firm(p.x + s, p.z + c) - ground.firm(p.x - s, p.z - c)) / 0.8, w = shape.wet(p.x, p.z), deep = w === null ? 0 : Math.max(0, w - p.y);
       return (run ? 5 : STROLL) * (1 - Math.min(0.4, Math.max(0, up) * 0.8)) * (1 - 0.5 * Math.min(1, deep / 0.6));
     },
-    // What sounds out here: the brook where it is nearest, louder at a small fall, and the waterfall.
+    // What sounds out here: the whole brook and the waterfall (hear.js, with the distance in it, so that ways.js only adds walls and doors). In the house it stays as faint as it was.
     sounds(x, z) {
-      const n = near(land.brook, x, z, 40), i = Math.min(land.brook.length - 1, n.i), [bx, bz] = land.brook[i], quick = land.speed(LEVELS, n.s);
-      return [{ name: 'brook', at: [bx, GROUND_Y + along(LEVELS, n.s) + 0.1, bz], much: 0.55 + 0.3 * Math.min(1, quick - 0.35), long: 13, reach: 2.6 }, { name: 'fall', at: [FOOT[0], 1.2, FOOT[1]], much: 0.8, long: 13, reach: 4.5 }];
+      const { brook, fall } = hear(x, z), k = x > 0 && x < 18 && z > 0 && z < 12 ? INDOORS : 1;
+      return [{ name: 'brook', at: brook.at, much: brook.much * k, long: 13, reach: Infinity }, { name: 'fall', at: fall.at, much: fall.much * k, long: 13, reach: Infinity }];
     },
     // glass: the mirror that is on, if any: what it shows is drawn as well.
     step(dt, glass = null) {
