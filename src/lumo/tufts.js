@@ -2,6 +2,7 @@
 // Pointed tufts that only a wet Lumo has. A wet animal is recognised by its outline, and paint can't change that, so these few are real: small bent cones where water runs together.
 // They grow out of the skin with how wet he is there, take its colour and light, and are neither there nor drawn while he is dry.
 import * as THREE from 'three';
+import { halves } from '../bytes.js';
 
 // 可以改：LONG 是一撮毛最長多少（公尺），WIDE 是根部多寬，APART 是兩撮至少隔多遠。
 const LONG = 0.026, WIDE = 0.0098, APART = 0.013, RINGS = 4, SIDES = 5;
@@ -37,7 +38,7 @@ export function growTufts(g, bones, ways) {
         }
       }
     }
-    const made = new THREE.BufferGeometry(); for (const k in out) made.setAttribute(k, k === 'color' ? new THREE.BufferAttribute(new Uint8Array(out[k]), 3, true) : k === 'skinIndex' ? new THREE.BufferAttribute(new Uint8Array(out[k]), 4) : new THREE.Float32BufferAttribute(out[k], k === 'skinWeight' ? 4 : 3));
+    const made = new THREE.BufferGeometry(); for (const k in out) made.setAttribute(k, k === 'color' ? new THREE.BufferAttribute(new Uint8Array(out[k]), 3, true) : k === 'skinIndex' ? new THREE.BufferAttribute(halves(out[k]), 4) : new THREE.Float32BufferAttribute(out[k], k === 'skinWeight' ? 4 : 3));
     made.setAttribute('uv', new THREE.Float32BufferAttribute(out.position.length / 3 * 2, 2)); made.setIndex(idx); return made;
   };
   return { tufts: make(0), line: make(0.0007), count: at.length, bare: open * RINGS * SIDES * 6 };

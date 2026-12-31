@@ -30,7 +30,7 @@ export function drawShapes({ groups, hung = [] }, sharp, { data, count }, layers
       const a = new THREE.BufferAttribute(fits ? bytes.slice(at * 4, (at + n) * 4) : new Uint8Array(n * 4).fill(90), 4, true);
       b.setAttribute('light', a); lights.push({ a, from: at, to: at + n }); at += n;
     }
-    b.setAttribute('layer', new THREE.BufferAttribute(spread(LAYERS[layers]?.[name] ?? [], g.nor, hung.filter(h => h.mat === name)), 4));
+    b.setAttribute('layer', new THREE.BufferAttribute(spread(LAYERS[layers]?.[name] ?? [], g.nor, hung.filter(h => h.mat === name)), 4, true));
     b.setIndex(g.idx);
     const m = new THREE.Mesh(b, material(name, sharp)); m.name = name; m.userData.shared = true;
     if (name === 'glass') m.renderOrder = 2;

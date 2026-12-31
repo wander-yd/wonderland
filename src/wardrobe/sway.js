@@ -73,17 +73,17 @@ export function createSway({ group, bones, at }) {
   // Adds the bend to a material. The mesh needs the attribute `loose` (looseness above).
   // under: how far it lies below other layers (the lining of a skirt), so that it stays below.
   function add(m, under = 0) {
-    const first = m.onBeforeCompile, key = m.customProgramCacheKey();
+    const first = m.onBeforeCompile, key = m.customProgramCacheKey(), below = { value: new THREE.Vector2(under, under > 0.02 && m.side === THREE.DoubleSide ? 0.05 : 0) };
     m.onBeforeCompile = (s, r) => {
-      first.call(m, s, r); if (under > 0.02 && m.side === THREE.DoubleSide) s.vertexShader = s.vertexShader.replace('+ deep)', '+ deep + 0.05 * min(1.0, loose.x * 4.0))');      // a lining has fewer points than the skirt over it and bends in other places
+      first.call(m, s, r); s.uniforms.swayUnder = below; s.vertexShader = s.vertexShader.replace('+ deep;', '+ deep + swayUnder.y * min(1.0, loose.x * 4.0);');      // a lining has fewer points than the skirt over it and bends in other places
       s.uniforms.swayHem = hem; s.uniforms.swayMid = mid; Object.assign(s.uniforms, legs); s.uniforms.swayAround = around; s.uniforms.swayRest = rest; s.uniforms.swayL = sleeve.L; s.uniforms.swayR = sleeve.R;
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 loose; uniform vec4 swayHem; uniform vec3 swayMid, swayL, swayR; uniform vec4 legTop, legThigh, legShin, legHigh, legLong; uniform vec2 swayRest; uniform float swayAround;\n${AROUND}`)
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 loose; uniform vec4 swayHem; uniform vec3 swayMid, swayL, swayR; uniform vec4 legTop, legThigh, legShin, legHigh, legLong; uniform vec2 swayRest, swayUnder; uniform float swayAround;\n${AROUND}`)
         .replace('#include <skinning_vertex>', `#include <skinning_vertex>\nif (loose.x > 0.0) { vec2 out2 = transformed.xz - swayMid.xz; out2 *= inversesqrt(max(dot(out2, out2), 0.0004)); float low = loose.x * (0.8 + 0.5 * loose.x); vec2 go = swayHem.xz * low;
   go += out2 * (swayHem.y * low - min(dot(go, out2), 0.0) * 0.92); transformed.xz += go + vec2(out2.y, -out2.x) * (swayHem.w * low * 0.35);
-  if (swayAround > 0.0) transformed.x += aroundLegs(transformed, position.xz - swayRest, ${under.toFixed(4)}) * smoothstep(0.03, 0.25, loose.x) * swayAround;
+  if (swayAround > 0.0) transformed.x += aroundLegs(transformed, position.xz - swayRest, swayUnder.x) * smoothstep(0.03, 0.25, loose.x) * swayAround;
 } else transformed += swayL * loose.y + swayR * loose.z;`);
     };
-    m.customProgramCacheKey = () => key + ' sway' + under;
+    m.customProgramCacheKey = () => key + ' sway';
   }
   return { update, add, set wet(k) { wet = k; }, hem: hem.value, sleeve, still() { fresh = true; around.value = 0; hem.value.set(0, 0, 0, 0); for (const s of 'LR') sleeve[s].value.set(0, 0, 0); } };
 }
