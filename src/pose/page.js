@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createGrips } from '../grips.js';
 import { createTake, limbOf } from './take.js';
 import { createView } from './view.js';
-import { record, again, follow, mirror, spotOf } from './stick.js';
+import { record, again, arrived, follow, mirror, spotOf } from './stick.js';
 import { createAside } from './aside.js';
 import { addOverButtons } from './over.js';
 import { addPartPages } from './poses-page.js';
@@ -44,7 +44,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     const now = h(); if (!on || !now || now.player || !human()) return null; const { motion, body: b, rig } = now, fingers = fingersOf(motion); let use = made.get(b);
     if (!use || use.canvas !== canvas && canvas || use.fingers !== fingers && !taking.pulling) {
       b.apart = true; const palms = fingers ? { L: fingers.sides.L.palm, R: fingers.sides.R.palm } : flatPalms();
-      const mover = createMover({ body: b, other: createPerson(rig.at), places: loadPlaces(), lens, group: rig.group, guard: motion.guard ?? null, palms });
+      const mover = createMover({ body: b, other: createPerson(rig.at), places: loadPlaces(), lens, group: rig.group, guard: motion.guard ?? null, palms, fingers: fingers && Object.fromEntries(['L', 'R'].map(s => [s, fingers.sides[s].tips[2].length()])) });
       // Where the fingers end: at the tip of the middle one, or at the knuckles of a fist.
       const endOf = c => { if (!fingers) return rig.bones['hand' + c].localToWorld(down().multiplyScalar(0.17 * mover.size)); const { list, joints, tips } = fingers.sides[c]; return list[8].localToWorld(tips[2].clone().sub(joints[8])); };
       const tipOf = c => { if (!fingers) return endOf(c); const { palm: [d] } = fingers.sides[c], hand = rig.bones['hand' + c], at = new THREE.Vector3().setFromMatrixPosition(hand.matrixWorld), way = d.clone().transformDirection(hand.matrixWorld); return at.addScaledVector(way, Math.max(0.1 * mover.size * rig.group.getWorldScale(new THREE.Vector3()).x, endOf(c).sub(at).dot(way))); };
@@ -77,7 +77,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     for (const c of sides) {
       const lies = mover.lies('hand' + c); if (!lies) continue;
       let p = lies.on.p.clone(), n = lies.on.n.clone(); if (both && Math.abs(b.P['hand' + c].x + p.x) < Math.abs(b.P['hand' + c].x - p.x)) { p.x = -p.x; n.x = -n.x; }
-      const hit = {}; mover.gap(p, both ? 'armLR' : 'arm' + c, hit); if (b.P['hand' + c].distanceTo(p) > 0.14 * mover.size) continue;
+      const hit = {}; mover.gap(p, both ? 'armLR' : 'arm' + c, hit); if (!arrived(b, c, p, lies.lies.off)) continue;
       const stuck = record(b, c, hit.on, p, n); if (stuck) now.stick = { ...now.stick, ['hand' + c]: stuck };
     }
     now.stuckOn = null;

@@ -6,6 +6,7 @@
 // Lengths are shares of the person's size. A figure holds them as { handL, handR }, either of which may be missing.
 //
 //   record(body, side, on, point, normal)   what to hold on to, from the pose as it is; point and normal in the figure's frame
+//   arrived(body, side, point, lifted)      whether a hand laid there got there
 //   again(body, side, stick)                the same place, the hand as it is now (after a turn or a slider)
 //   solve(body, side, stick)                puts the hand back; false when the arm can't get there, and then nothing is changed
 //   follow(held, mover)                     once a frame while posing: keeps the stuck hands on a body that has moved
@@ -31,8 +32,12 @@ export function record(body, side, on, point, normal) {
   if (!body.P[on]) return null; const back = body.W[on].clone().invert(), size = sizeOf(body);
   return hold(body, side, { on, at: point.clone().sub(body.P[on]).applyQuaternion(back).divideScalar(size).toArray(), n: normal.clone().applyQuaternion(back).normalize().toArray() });
 }
-// Null when the hand is no longer near the place.
-export const again = (body, side, stick) => body.P['hand' + side].distanceTo(spotOf(body, stick)) < 0.14 * sizeOf(body) ? hold(body, side, stick) : null;
+// 可以改：HAND 是手腕到指尖大約多長（公尺），貼住的那一點離手腕最多這麼遠；SLACK 是轉過手腕後可以再差多少還算貼着。
+const HAND = 0.18, SLACK = 0.05;
+// Whether a hand that was laid on `point` got there: no further from it than a hand is long, and what a thick sleeve lifted it (lifted, metres).
+export const arrived = (body, side, point, lifted = 0) => body.P['hand' + side].distanceTo(point) <= HAND * sizeOf(body) + lifted;
+// Null when the hand is no longer about as near the place as when it was held: what a thick sleeve lifts it counts.
+export const again = (body, side, stick) => body.P['hand' + side].distanceTo(spotOf(body, stick)) < (V(...stick.at).distanceTo(V(...stick.p)) + SLACK) * sizeOf(body) ? hold(body, side, stick) : null;
 
 // The wrist, within what a wrist can do.
 function turnWrist(body, side, world) {

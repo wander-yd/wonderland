@@ -16,9 +16,9 @@ const NEARER = 1.6;
 // What is seen in front of a hand can be a long way nearer than the hand is, a shoulder from above for instance: further than this, in metres, it is not simply passed in front of. And how fast a hand comes round to the front, in metres a second.
 const FAR = 0.3, ROUND = 1.1;
 
-// body: createPerson(), other: a second one to work things out on, places: loadPlaces(), lens: the camera, group: the figure in the world, guard: what keeps their arms out of their clothes (src/people/guard.js),
+// body: createPerson(), other: a second one to work things out on, places: loadPlaces(), lens: the camera, group: the figure in the world, guard: what keeps their arms out of their clothes (src/people/guard.js), fingers: how far each hand reaches from the wrist, { L, R },
 // palms: { L, R }, each palm as three ways: towards the fingers, towards the index finger, towards the back of the hand (src/live/fingers.js).
-export function createMover({ body, other, places, lens, group, guard = null, palms }) {
+export function createMover({ body, other, places, lens, group, guard = null, palms, fingers = null }) {
   const { P, W, at, q } = body, size = at.hips.y / 0.92, inv = new THREE.Matrix4(), chosen = new Set(), lying = {}; let g = null;
   const long = { arm: at.lowerArmL.distanceTo(at.upperArmL) + at.handL.distanceTo(at.lowerArmL), leg: at.lowerLegL.distanceTo(at.upperLegL) + at.footL.distanceTo(at.lowerLegL) };
   // The line of sight through a point of the screen, seen from the figure.
@@ -122,7 +122,7 @@ export function createMover({ body, other, places, lens, group, guard = null, pa
   const heart = id => mover.tipOf(id).lerp(P[id], 0.5).sub(P[id]).applyQuaternion(W[id].clone().invert()), round = {};
 
   const mover = {
-    inClothes, sunk, skin, gap, meet, layOn, wrist, touch: touchBody, seek: spots, size, chosen, sight, screen, get held() { return g?.id ?? null; },
+    inClothes, sunk, skin, gap, meet, layOn, wrist, palms: !!palms, long: s => fingers?.[s] ?? 0.17 * size, touch: touchBody, seek: spots, size, chosen, sight, screen, get held() { return g?.id ?? null; },
     // Takes hold of a part. x, y: the pointer. bone: the piece that was pressed (hand or lowerArm, foot or lowerLeg); the pressed spot of it stays under the pointer while the limb turns.
     grab(id, x, y, bone = id) {
       const laid = mover.lies(id), p = body.point(id), s = screen(p), line = sight(s.x, s.y), t = V().subVectors(p, line.eye).dot(line.way); g = { id, from: body.copy(), gx: s.x - x, gy: s.y - y, x1: x, y1: y, lx: x, ly: y, start: p, t, off: 0, over: null, far: 0, last: null, lies: null, rear: false, bone: deep(id) ? bone : null };

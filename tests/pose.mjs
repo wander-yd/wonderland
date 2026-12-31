@@ -122,7 +122,7 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
   console.log('hands, face and stuck hands: undone, redone, passed on and given back'); }
 
 // A hand that lies on the body stays there when the rest of the body moves, or is let go.
-{ const { record, follow, spotOf, mirror, readStick } = await import('../src/pose/stick.js'), report = [];
+{ const { record, again, arrived, follow, spotOf, mirror, readStick } = await import('../src/pose/stick.js'), report = [];
   for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
     const [at] = joints(file), b = createPerson(at), size = at.hips.y / 0.92, rest = b.copy(); let stayed = 0, gone = 0, worst = 0;
     // Where the hand goes, seen from a joint, and which piece of the body it then lies on. Metres for somebody 1.7 m tall.
@@ -143,6 +143,23 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
     }
     assert(stayed >= 12, `${name}: a stuck hand is let go too easily, ${stayed} stayed and ${gone} came off`); report.push(`${name} ${stayed} stayed (worst ${worst.toFixed(1)} cm), ${gone} let go`);
   }
+  // Laid on the chest as a pull lays it, seen from the front or a little to a side, by the middle of the hand or by its fingers: the hand
+  // has arrived, sleeves or not, and a turn of the wrist afterwards keeps it there.
+  { const { createMover } = await import('../src/pose/mover.js'), lost = []; let laid = 0;
+    for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+      const [at] = joints(file), b = createPerson(at), rest = b.copy(), size = at.hips.y / 0.92, up = b.P.head.clone().sub(b.P.hips);
+      // A jacket as the guard would measure it: a thick trunk and sleeves.
+      const guard = { sleeve: { L: 0.06 * size, R: 0.06 * size }, tubes: [{ name: 'spine', axis: up.normalize(), long: 0.4 * size, wide: new Array(160).fill(0.12 * size) }] };
+      const palms = Object.fromEntries([['L', 1], ['R', -1]].map(([s, j]) => [s, [V(0, -1, 0), V(0, 0, 1), V(j, 0, 0)]])), mover = createMover({ body: b, other: createPerson(at), places: {}, lens: null, group: null, guard, palms });
+      for (const yaw of [-0.4, -0.2, 0, 0.4]) for (const along of [0.5, 0.95]) {
+        b.paste(rest); b.drag('handR', b.copy(), V(-0.05, 0.07, 0.17).multiplyScalar(size).add(b.P.chest));
+        const way = V(-Math.sin(yaw), 0, -Math.cos(yaw)), aim = V(-0.02, 0.02, 0.06).multiplyScalar(size).add(b.P.chest), on = mover.skin('handR', { eye: aim.clone().addScaledVector(way, -3), way }); if (!on) continue;
+        const spot = mover.tipOf('handR').sub(b.P.handR).multiplyScalar(along).applyQuaternion(b.W.handR.clone().invert()), lies = mover.touch('handR', b.copy(), on, spot); laid++;
+        const what = `${name} ${along} from ${yaw}: wrist ${(b.P.handR.distanceTo(on.p) * 100).toFixed(1)} cm off, ${(lies.off * 100).toFixed(1)} lifted`;
+        if (!arrived(b, 'R', on.p, lies.off)) lost.push(what); const stick = record(b, 'R', 'chest', on.p, on.n); if (!again(b, 'R', stick)) lost.push(what + ', gone after a turn');
+      }
+    }
+    assert(laid >= 20 && !lost.length, `${lost.length} of ${laid} hands laid on the chest are not held:\n${lost.slice(0, 20).join('\n')}`); report.push(`${laid} laid on the chest, all held`); }
   // Far out of reach it comes off and stays where it is; mirrored it is the other hand.
   const [at] = joints('wander/wander.json'), b = createPerson(at); b.drag('handR', b.copy(), V(-0.1, 1.45, 0.12)); const stick = record(b, 'R', 'head', b.P.handR.clone().add(V(0.02, 0, 0)), V(-1, 0, 0)), held = { body: b, stick: { handR: { ...stick, p: [-1.5, 0, 0], at: [-1.5, 0, 0] } } }, arm = b.q.upperArmR.clone(); follow(held);
   assert(!held.stick && b.q.upperArmR.angleTo(arm) < 1e-6, 'a hand out of reach stays stuck, or moves'); const other = mirror({ handR: stick }).handL; assert(other && other.at[0] === -stick.at[0] && mirror(mirror({ handR: stick })).handR.q.every((v, i) => v === stick.q[i]));
@@ -164,6 +181,27 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
     }
   }
   console.log(`ready arm, foot and head poses: ${count} tried, over the floor and within limits`); }
+
+// An arm tile does what it is called, on each of the four, by their own measures: the hand at the waist, the arms folded close before
+// the chest, the fingers under the chin and not over the mouth, at the brow and not over the eyes, the arm straight ahead.
+{ const { ARMS, layArm } = await import('../src/pose/parts.js'), { createMover } = await import('../src/pose/mover.js'), wrong = [];
+  for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+    const [at] = joints(file), b = createPerson(at), rest = b.copy(), size = at.hips.y / 0.92;
+    const guard = { sleeve: { L: 0.035 * size, R: 0.035 * size }, tubes: [{ name: 'spine', axis: V(0, 1, 0), long: 0.4 * size, wide: new Array(160).fill(0.11 * size) }] };
+    const palms = Object.fromEntries([['L', 1], ['R', -1]].map(([s, j]) => [s, [V(0, -1, 0), V(0, 0, 1), V(j, 0, 0)]])), mover = createMover({ body: b, other: createPerson(at), places: {}, lens: null, group: null, guard, palms });
+    // A point of the hand, 0 the wrist and 1 the finger tips, and a place as a joint sees it, in metres for somebody 1.7 m tall.
+    const hand = (s, k) => b.P['hand' + s].clone().lerp(mover.tipOf('hand' + s), k), from = (p, n) => p.clone().sub(b.P[n]).applyQuaternion(b.W[n].clone().invert()).divideScalar(size), cm = v => (v * 100 * size).toFixed(1);
+    for (const tile of ARMS) for (const [s, j] of [['L', 1], ['R', -1]]) {
+      const no = what => wrong.push(`${name} ${tile.id} ${s}: ${what}`); b.paste(rest); layArm(b, mover, tile, s, rest.q);
+      const tip = from(hand(s, 1), 'head'), over = [0.5, 0.75, 1].map(k => from(hand(s, k), 'head'));
+      if (tile.id === 'chin') { if (over.some(p => p.y > 0.008)) no(`over the mouth, ${cm(Math.max(...over.map(p => p.y)))} cm above the chin`); if (tip.distanceTo(V(j * 0.012, -0.022, 0.085)) > 0.035) no(`${cm(tip.distanceTo(V(j * 0.012, -0.022, 0.085)))} cm from the chin`); }
+      if (tile.id === 'salute') { if (tip.distanceTo(V(j * 0.068, 0.09, 0.078)) > 0.03) no(`${cm(tip.distanceTo(V(j * 0.068, 0.09, 0.078)))} cm from the brow`); if (over.some(p => p.x * j < 0.03)) no('over the eyes'); }
+      if (tile.id === 'ahead') { const v = b.P['hand' + s].clone().sub(b.P['upperArm' + s]).normalize(); if (Math.abs(Math.asin(v.y)) > 8 * D || v.z < 0.9) no(`points ${(Math.asin(v.y) / D).toFixed(0)}° up, ${(Math.atan2(v.x * j, v.z) / D).toFixed(0)}° out`); }
+      if (tile.id === 'folded') { const v = b.P['hand' + s].clone().sub(b.P['lowerArm' + s]), w = from(b.P['hand' + s], 'chest'); if (Math.abs(v.x) < 2 * Math.abs(v.z)) no(`the forearm sticks out forwards, ${cm(v.z / size)} cm, ${cm(v.x / size)} across`); if (from(hand(s, 0.6), 'chest').x * j > 0) no('the hand does not cross'); if (w.z > 0.21) no(`the hand is in the air, ${cm(w.z)} cm before the chest`); }
+      if (tile.id === 'akimbo') { const p = hand(s, 0.55), d = mover.gap(p, 'arm' + s); if (d < -0.02 * size || d > 0.03 * size) no(`${cm(d / size)} cm off the side`); if (p.y < b.P.spine.y - 0.05 * size) no(`by the thigh, ${cm((b.P.spine.y - p.y) / size)} cm under the waist`); if (p.x * j < 0.06 * size) no('not at the side'); }
+    }
+  }
+  assert(!wrong.length, `${wrong.length} arm tiles miss:\n${wrong.slice(0, 40).join('\n')}`); console.log('arm tiles: each hand where its card says, on all four'); }
 
 // A foot tile turns the foot. It moves the hips only of somebody who stands on straight legs: on a seat, kneeling or on the floor they stay, and nothing is pushed into the floor.
 { const { FEET, layFoot } = await import('../src/pose/parts.js'), { createMover } = await import('../src/pose/mover.js'), { POSES, solve } = await import('../src/pose/presets.js'), wrong = [];
@@ -195,4 +233,23 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
       if (Array.from({ length: 36 }, (_, i) => i * Math.PI / 18).some(yaw => good(yaw, 0.1, camera.zoom, spot))) wrong.push(`at ${x.toFixed(1)}, ${z.toFixed(1)} from ${what}`);
     }
   }
-  assert(!wrong.length, `${wrong.length} of ${asked} views have something in the way:\n${wrong.slice(0, 20).join('\n')}`); console.log(`views: ${asked} asked for, each with a free look where there is one`); }
+  assert(!wrong.length, `${wrong.length} of ${asked} views have something in the way:\n${wrong.slice(0, 20).join('\n')}`); console.log(`views: ${asked} asked for, each with a free look where there is one`);
+  // It opens from the front, at most 0.2 rad to a side, wherever every joint can truly be seen from there, on a phone, a narrow phone and a computer.
+  // Truly: furniture and posts as large as they are, rugs and other flat things hiding nothing, and no wall holding the camera nearer.
+  const tall = world.blocks.filter(o => o.kind !== 'hidden' && o.kind !== 'someone' && o.y1 - o.y0 > 0.1), side = [], holds = (o, p) => p[0] > o.x0 && p[0] < o.x1 && p[1] > o.y0 && p[1] < o.y1 && p[2] > o.z0 && p[2] < o.z1; let opened = 0;
+  const free = (yaw, pitch, far, spot) => { const to = [spot.x + Math.sin(yaw) * Math.cos(pitch) * far, spot.y + Math.sin(pitch) * far, spot.z + Math.cos(yaw) * Math.cos(pitch) * far];
+    return clearShare(world, spot.toArray(), to) >= 0.98 && b.joints.filter(n => b.P[n]).every(n => { const p = b.P[n].clone().applyMatrix4(group.matrixWorld).toArray(); return clearShare(world, p, to, tall.filter(o => !holds(o, p)), 0.01) > 0.98; }); };
+  const places = [[10.7, 10.2, -2.3], ...Array.from({ length: 120 }, () => [some(1, 17), some(1, 11), some(-Math.PI, Math.PI)])];
+  let screen = { x: 0, y: 0, w: 390, h: 420 };
+  const eye = createView({ camera, lens, world, room: () => screen, figure: () => ({ body: b, group, kind: 'person', size: 1 }) });
+  for (const [w, h, under] of [[390, 780, 420], [360, 640, 320], [1280, 800, 560]]) {
+    globalThis.innerWidth = w; globalThis.innerHeight = h; screen = { x: 0, y: 0, w, h: under }; camera.fov = lens.fov = w < h ? 76 : 62;
+    for (const [x, z, f] of places) {
+      if (!stands(x, 0, z)) continue; group.position.set(x, 0, z); group.rotation.y = f; group.updateMatrixWorld(true);
+      camera.yaw = 0; camera.pitch = 0.1; camera.close = 1; eye.open(); eye.step(1); for (let i = 0; i < 200; i++) eye.step(1 / 30); opened++;
+      if (Math.abs(Math.atan2(Math.sin(camera.yaw - f), Math.cos(camera.yaw - f))) <= 0.21) continue;
+      const t = eye.focus, spot = V(t.x, t.y + t.eye, t.z); if ([0, 0.1, -0.1, 0.2, -0.2].some(d => [0.1, 0.3, 0.45].some(pitch => free(f + d, pitch, camera.zoom, spot)))) side.push(`${w}x${h} at ${x.toFixed(1)}, ${z.toFixed(1)} facing ${f.toFixed(2)}`);
+    }
+  }
+  camera.fov = lens.fov = 76; globalThis.innerWidth = 390; globalThis.innerHeight = 780;
+  assert(!side.length, `${side.length} of ${opened} openings are from a side although the front is free:\n${side.slice(0, 20).join('\n')}`); console.log(`views: ${opened} openings, from the front wherever that is free`); }

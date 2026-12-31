@@ -17,6 +17,8 @@ import { clamp } from '../maths.js';
 const MARGIN = { top: 48, side: 20, bottom: 10 }, CLOSE_BY = 0.9, PITCH = 0.1, NARROW = 68;
 // 可以改：前面有沙發之類擋着腳時，先試從高一點看過去，再考慮繞到旁邊。WIDE 是牆太近時鏡頭最多廣角到多少，1 是不廣角。
 const HIGHER = [PITCH, 0.3, 0.45], WIDE = 0.8;
+// 可以改：FLAT 是多矮的東西（公尺）不算擋着，例如地毯；THIN 是看過去的線離家具多近算擋住手腳。
+const FLAT = 0.1, THIN = 0.02;
 // 可以改：別人離看過去的直線多近（公尺）算是擋着。
 const BESIDE = 0.7;
 // 可以改：打開時先試稍微偏一邊的正面，單位是弧度。
@@ -29,8 +31,8 @@ export function createView({ camera, lens, world, room, figure, others = () => [
   const usual = () => innerWidth < 600 ? { ...MARGIN, top: NARROW } : MARGIN;
   // The places that have to be in the picture: every joint, the top of the head, finger tips, and the floor under the figure.
   function points({ body, group }) {
-    group.updateWorldMatrix(true, false); const at = n => body.P[n].clone().applyMatrix4(group.matrixWorld), list = body.joints.filter(n => body.P[n]).map(at);
-    if (body.P.head) list.push(at('head').add(new THREE.Vector3(0, 0.24, 0)));
+    group.updateWorldMatrix(true, false); const at = n => Object.assign(body.P[n].clone().applyMatrix4(group.matrixWorld), { thick: n === 'head' || n === 'hips' }), list = body.joints.filter(n => body.P[n]).map(at);
+    if (body.P.head) list.push(Object.assign(at('head').add(new THREE.Vector3(0, 0.24, 0)), { thick: true }));
     for (const s of 'LR') if (body.P['hand' + s] && body.P['lowerArm' + s]) { const hand = at('hand' + s); list.push(hand.clone().addScaledVector(hand.clone().sub(at('lowerArm' + s)), 0.75)); }
     const mid = body.P.hips ? at('hips') : list[0].clone(); list.push(new THREE.Vector3(mid.x, group.position.y, mid.z));
     return list;
@@ -47,14 +49,17 @@ export function createView({ camera, lens, world, room, figure, others = () => [
     // The margin above is wider than the one below, so the look goes that much higher and the figure stands lower.
     return { far, spot: V().addScaledVector(right, c[0]).addScaledVector(up, c[1] + (margin.top - margin.bottom) / 2 * far / f).addScaledVector(look, c[2]) };
   }
-  // What can be seen from a place: share, how much of the way from what is looked at to the camera is clear (less and the camera is
-  // held nearer), and seen, how many of the places of the figure nothing stands in front of: walls, posts, furniture.
-  // A box that a place is in, as the seat under somebody, does not count for it.
+  // What can be seen from a place: share, how much of the way from what is looked at to the camera the walls leave clear (less and
+  // the camera is held nearer, as in src/camera.js), and seen, how many of the places of the figure nothing stands in front of: walls,
+  // posts, furniture. Head and hips are thick, and count as hidden where something comes near the line to them; the thin limbs only
+  // where it crosses it, so that something which hides nothing does not push the look to a side. Rugs and other flat things hide
+  // nothing. A box that a place is in, as the seat under somebody, does not count for it.
   function clear(spot, yaw, far, list, pitch = PITCH) {
     const a = spot.toArray(), to = [a[0] + Math.sin(yaw) * Math.cos(pitch) * far, a[1] + Math.sin(pitch) * far, a[2] + Math.cos(yaw) * Math.cos(pitch) * far];
-    const blocks = world.blocks.filter(b => b.kind !== 'hidden' && b.kind !== 'someone' && !(a[0] > b.x0 - 0.2 && a[0] < b.x1 + 0.2 && a[2] > b.z0 - 0.2 && a[2] < b.z1 + 0.2));
-    const open = p => clearShare(world, [p.x, p.y, p.z], to, blocks.filter(b => !(p.x > b.x0 - 0.2 && p.x < b.x1 + 0.2 && p.z > b.z0 - 0.2 && p.z < b.z1 + 0.2 && p.y > b.y0 - 0.2 && p.y < b.y1 + 0.2))) > 0.98;
-    return { share: Math.min(clearShare(world, a, to), clearShare(world, a, to, blocks)), seen: list.filter(open).length / list.length };
+    const blocks = world.blocks.filter(b => b.kind !== 'hidden' && b.kind !== 'someone' && b.y1 - b.y0 > FLAT);
+    const open = p => clearShare(world, [p.x, p.y, p.z], to, blocks.filter(b => !(p.x > b.x0 - 0.2 && p.x < b.x1 + 0.2 && p.z > b.z0 - 0.2 && p.z < b.z1 + 0.2 && p.y > b.y0 - 0.2 && p.y < b.y1 + 0.2)), p.thick ? undefined : THIN) > 0.98;
+    const hidden = list.filter(p => !open(p));
+    return { share: clearShare(world, a, to), seen: 1 - hidden.length / list.length, trunk: hidden.every(p => !p.thick) };
   }
   // Whether somebody else stands in the way, the player most often: they are not among the house's blocks.
   const covered = (spot, yaw, far) => others().some(o => { const x = o.x - spot.x, z = o.z - spot.z, along = x * Math.sin(yaw) + z * Math.cos(yaw), aside = x * Math.cos(yaw) - z * Math.sin(yaw); return along > 0.3 && along < far + 0.4 && Math.abs(aside) < BESIDE; });
@@ -70,7 +75,7 @@ export function createView({ camera, lens, world, room, figure, others = () => [
     for (const pitch of HIGHER) for (const d of tries) { const yaw = facing + d, got = fit(list, yaw, usual(), least, pitch), c = clear(got.spot, yaw, got.far, list, pitch); if (c.share > 0.98 && c.seen === 1 && end(yaw) < 0.6 && !covered(got.spot, yaw, got.far)) return { yaw, pitch, wide: 1, ...got }; }
     let best = null;
     for (const pitch of HIGHER) for (const d of [0, ...ROUND]) {
-      const yaw = facing + d, got = fit(list, yaw, usual(), least, pitch), c = clear(got.spot, yaw, got.far, list, pitch), good = (c.share >= WIDE ? 1 : c.share) + 3 * c.seen - Math.abs(d) * 0.25 - (pitch - PITCH) - (covered(got.spot, yaw, got.far) ? 1 : 0) - end(yaw);
+      const yaw = facing + d, got = fit(list, yaw, usual(), least, pitch), c = clear(got.spot, yaw, got.far, list, pitch), good = (c.share >= WIDE ? 1 : c.share) + 3 * c.seen + (c.trunk ? 1 : 0) - Math.abs(d) * 0.25 - (pitch - PITCH) - (covered(got.spot, yaw, got.far) ? 1 : 0) - end(yaw);
       if (!best || good > best.good) best = { yaw, pitch, good, wide: clamp(c.share, WIDE, 1), ...got };
     }
     return best;
