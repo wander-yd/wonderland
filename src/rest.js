@@ -57,7 +57,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
   r.lasts = null;
   // Up from a chair the way you sat: to the place in front of it if that is free, else back to where you came from.
   const ahead = s => { for (const far of [0.42, 0.5, 0.6, 0.7, 0.8]) for (const side of [0, 0.35, -0.35]) { const a = s.facing + side, x = s.at[0] + Math.sin(a) * far, z = s.at[1] + Math.cos(a) * far, y = player.floorAt(x, z, FLOOR_Y[s.f] + 0.05); if (Math.abs(y - FLOOR_Y[s.f]) < 0.1 && !player.blocked(x, z, y)) return { x, y, z, facing: s.facing }; } return null; };
-  let turnBy = [0, 0], turned = 1, out = true, up = false, free = false;
+  let turnBy = [0, 0], turned = 1, out = true, up = false, free = false, next = null;
   // Turn the view: to all of you from outside, or to what the seat looks at through your own eyes.
   const aim = () => {
     const s = r.seat, eye = eyeOf(s), [dx, dy, dz] = (s.above?.() ?? s.look).map((v, i) => v - eye[i]); out = camera.zoom > 0; turned = 0;
@@ -78,13 +78,15 @@ export function createRest(world, player, camera, seconds = 0.9) {
     up = true; camera.steep = 0; if (r.share === 1 && seconds > 0.1 && r.lasts?.(r)) Object.assign(r.from, ahead(r.seat) ?? { facing: r.seat.facing });
     return true;
   };
+  // Out of this seat and into another one in one go: from the edge of a bed into it.
+  r.then = s => { if (r.stand()) next = s; return !!next; };
   // You become somebody who sits or lies here already: s and from as in sit(), share how far down they are, rising whether they are getting up.
   r.take = (s, from, share = 1, rising = false) => {
-    player.moves?.reset(); r.from = { ...from }; r.seat = s; r.share = share; up = rising; free = false; camera.steep = s.above && !rising ? 1.3 : 0; aim(); camera.yaw += turnBy[0]; camera.pitch += turnBy[1]; turned = 1;
+    player.moves?.reset(); r.from = { ...from }; r.seat = s; r.share = share; up = rising; free = false; next = null; camera.steep = s.above && !rising ? 1.3 : 0; aim(); camera.yaw += turnBy[0]; camera.pitch += turnBy[1]; turned = 1;
     player.y = from.y; player.vx = player.vz = player.vy = player.speed = 0; r.update(0, false);
   };
   // At once, for when you are put somewhere else.
-  r.leave = () => { camera.steep = 0; if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; if (player.flight) player.flight.rest = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
+  r.leave = () => { camera.steep = 0; next = null; if (r.seat) Object.assign(player, r.from); r.seat = null; r.share = 0; if (player.flight) player.flight.rest = 0; camera.eye = camera.tall; camera.aside = [0, 0]; };
   // The spot to remember: where you stood, not the seat itself.
   r.spot = () => r.seat ? { ...r.from, zoom: camera.zoom } : { x: player.x, y: player.y, z: player.z, facing: player.facing, zoom: camera.zoom };
 
@@ -107,7 +109,7 @@ export function createRest(world, player, camera, seconds = 0.9) {
     const was = glide(turned), m = middleOf(s), away = camera.zoom ? k : 0; turned = Math.min(1, turned + dt / seconds);
     if (!up) { camera.yaw += turnBy[0] * (glide(turned) - was); camera.pitch += turnBy[1] * (glide(turned) - was); }
     camera.eye = mix(camera.tall, s.h + (camera.zoom ? m.up : upOf(s)) * camera.up); camera.aside = m.aside.map(v => v * away);
-    if (up && r.share === 0) { r.seat = null; camera.eye = camera.tall; camera.aside = [0, 0]; return false; }
+    if (up && r.share === 0) { r.seat = null; camera.eye = camera.tall; camera.aside = [0, 0]; const s = next; next = null; return !!s && !s.taken && r.sit(s); }
     return true;
   };
   return r;

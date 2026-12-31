@@ -286,7 +286,6 @@ export function furnitureShapes(s, f) {
       legs(s, x + 0.08, y, z + 0.08, w - 0.16, d - 0.16, 0.6, 0.15); s.box(x + 0.05, y + 0.55, z + 0.05, X - 0.05, y + 0.76, Z - 0.05, 'timber', C.dark);
       s.box(x + 0.1, y + 0.74, z + 0.1, X - 0.1, y + 0.785, Z - 0.1, 'felt', 0x2f7a55, no);
       for (const [a, b, c, e] of [[x, z, X, z + 0.13], [x, Z - 0.13, X, Z], [x, z, x + 0.13, Z], [X - 0.13, z, X, Z]]) s.box(a, y + 0.72, b, c, y + h, e, 'timber', 0x6e4427, no);
-      [[0, 0, 0xf4efe2], [0.1, -0.7, 0xc9382c], [-0.12, -0.74, 0xd9a52e], [0, -0.82, 0x2f4f8f], [0.24, -0.3, 0x1f1f1f], [-0.3, 0.35, 0xc96a2c]].forEach(([a, b, c]) => { const px = x + w / 2 + a, pz = z + d / 2 + b; s.puff(px - 0.03, y + 0.785, pz - 0.03, px + 0.03, y + 0.845, pz + 0.03, 'plain', c, 2, 10); });
     },
     shelf: () => shelf(s, f, x, y, z, X, Z, h),
     petbed: () => { s.puff(x, y, z, X, y + 0.24, Z, 'wool', 0x9a7a5c, 5, 12); s.puff(x + 0.15, y + 0.08, z + 0.13, X - 0.15, y + 0.27, Z - 0.13, 'wool', C.cream, 5, 12); s.lathe(x - 0.35, z + 0.4, [[0.11, y], [0.13, y + 0.07], [0.1, y + 0.07], [0.09, y + 0.03]], 'plain', 0x8f5a44); },

@@ -16,6 +16,8 @@ export default {
   hair: { zh: '黑長直', tint: { main: '#30303c', ends: true }, chains: { back: [5, 3], lock: 2, wisp: 3 } },
   // 可以改：用哪幾段真人錄影坐下（sit）和起身（rise），名字在 src/people/sittings.js；數字是錄影裡的人一開始離椅子的方向轉了幾度。pace 是快慢，1 是原本的速度，0.8 就慢一點。
   sits: { sit: ['sit0-143a', 'sit80-113'], rise: 'rise-143a', pace: { rise: 0.85 } },
+  // The outfit whose shoulders are one skin with the body, the file that holds them and what it was made of: tools/shoulders.mjs.
+  joined: { outfit: 'uniform', file: new URL('./shoulder.bin', import.meta.url).href, from: ['./six/her.json', './six/uniform.json'].map(f => new URL(f, import.meta.url).href) },
   hand: { parts: ['skin'], long: 0.1206,
     joints: [[0.003, -0.016, 0.019], [0.003, -0.039, 0.039], [-0.0015, -0.057, 0.048], [0.0195, -0.05, 0.029], [0.023, -0.074, 0.036], [0.0204, -0.089, 0.039], [0.0202, -0.053, 0.017], [0.0282, -0.087, 0.021], [0.0246, -0.102, 0.023], [0.0213, -0.053, 0.003], [0.0304, -0.085, 0.0035], [0.03, -0.101, 0.0045], [0.0222, -0.053, -0.01], [0.0337, -0.079, -0.0115], [0.0357, -0.092, -0.0115]],
     tips: [[-0.0065, -0.077, 0.052], [0.017, -0.104, 0.041], [0.0238, -0.119, 0.0245], [0.0295, -0.116, 0.005], [0.0362, -0.105, -0.0115]] },

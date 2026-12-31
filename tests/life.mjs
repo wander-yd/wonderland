@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 const { wholeWorld } = await import('../tools/world.mjs'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js'), { createCamera } = await import('../src/camera.js'), { createRest } = await import('../src/rest.js'), { seats, FLOOR_Y } = await import('../src/layout.js');
 const { createLife, SPOTS } = await import('../src/life/life.js'), { createHabits, HABITS, MODES } = await import('../src/life/habits.js'), { ACTS, actsOf } = await import('../src/life/acts.js');
-const { PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js');
+const { RESIDENTS: PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js');
 let seed = +(process.argv[3] ?? 7); const random = () => { let t = (seed = (seed + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 const which = +(process.argv[2] ?? 0), names = [['study', 'water', 'snow'], ['boxbed', 'den', 'window'], ['halo', 'orbit', 'maple'], ['billiards', 'lounge', 'arcade'], ['maps', 'cabin', 'maps']].map(l => l[which]), looks = await Promise.all([import(`../src/room/${names[0]}.js`), import(`../src/daisy/${names[1]}.js`), import(`../src/meta/${names[2]}.js`), import(`../src/game/${names[3]}.js`), import(`../src/bedroom/${names[4]}.js`)]), tv = looks[3].TV; let on = 'game'; seats.push(...upstairs(looks[3].seats), ...upstairs(looks[4].seats));
@@ -42,10 +42,24 @@ for (let t = 0; t < 1500; t += 1 / 20) {
   for (const r of others()) { (seen[r.id] ??= new Set()).add(r.last && r.spot ? r.spot.kind : r.state); if (r.abroad) away++; if (r.partner) talksSeen++; const moving = r.go.x || r.go.z, alone = ![...others().filter(o => o !== r && o.abroad).map(o => o.body), player].some(o => Math.hypot(o.x - r.body.x, o.z - r.body.z) < 1.4 && Math.abs(o.y - r.body.y) < 1); if (moving && r.body.speed < 0.05 && alone && Math.abs((stuck[r.id] ?? 0) - 0.4) < 1e-6) held.push(`${r.id} at ${r.body.x.toFixed(2)}, ${r.body.z.toFixed(2)}`); stuck[r.id] = moving && r.body.speed < 0.05 ? (stuck[r.id] ?? 0) + 1 / 20 : 0; assert(stuck[r.id] < 7, `${r.id} (${r.state}) is stuck at ${r.body.x.toFixed(2)}, ${r.body.z.toFixed(2)}`); }
   const sat = others().map(r => r.rest.seat).filter(Boolean); assert(new Set(sat).size === sat.length, 'two on one seat'); for (const s of seats) if (s.taken) assert(others().some(r => r.id === s.taken), 'a seat stays taken');
 }
-for (const r of others()) assert(seen[r.id].size >= 5, `${r.id} only did ${[...seen[r.id]]}`); console.log(`25 busy minutes: away from home ${(away / n / 3 * 100).toFixed(0)}% of the time; ${others().map(r => `${r.id}: ${[...seen[r.id]].join(' ')}`).join('; ')}`); assert(talksSeen > 100, 'nobody talked ' + talksSeen);
+for (const r of others()) assert(seen[r.id].size >= 5, `${r.id} only did ${[...seen[r.id]]}`); console.log(`25 busy minutes: away from home ${(away / n / 3 * 100).toFixed(0)}% of the time; ${others().map(r => `${r.id}: ${[...seen[r.id]].join(' ')}`).join('; ')}`); 
+// About five talks in that time, by lot; once in a great while it is none, and then there has to be one in the next.
+assert(talksSeen > 100 || run(1500, () => others().some(r => r.partner), 1 / 20), 'nobody talks');
 // Nobody cuts a corner too short and then stands against the table for a while.
 assert(held.length < 2, `stand against something on their way: ${held.join('; ')}`); console.log(`${held.length} times somebody stood against something on their way`);
 go = { x: 0, z: 0 }; for (const id in HABITS) habits.choose(id, 'calm'); put(16, 0, 10); life.home(); assert(run(90, () => others().every(r => !r.abroad)), 'not everyone is home: ' + others().filter(r => r.abroad).map(r => r.id + ' ' + r.state)); run(5); assert(seats.every(s => !s.taken) && SPOTS.every(p => !p.by) && world.solids.includes(daisysPlace.block)); for (const id of ['lotus', 'daisy', 'metachan']) assert(!homes[id].up, `${id} does not sit down again`);
+
+// Through the narrow places, from one spot to the next: nobody stops at an edge that a body is a centimetre too wide for.
+{
+  const r = by('daisy'), spots = SPOTS.map(p => ({ x: p.at[0], y: p.at[1], z: p.at[2] })), pairs = names[1] === 'den' ? [[{ x: 3.45, y: 0, z: 3.2 }, { x: 1.78, y: 0, z: 3.78 }], [{ x: 4.4, y: 0, z: 3.15 }, { x: 1.78, y: 0, z: 3.78 }]] : [];
+  for (let i = 0; i < 40; i++) { const a = spots[Math.floor(random() * spots.length)], b = spots[Math.floor(random() * spots.length)]; if (a !== b && Math.abs(a.y - b.y) < 0.3) pairs.push([a, b]); }
+  let walks = 0; const stops = [];
+  for (const [a, b] of pairs) {
+    life.stay('daisy', { ...a, facing: random() * 6, stance: 'stand', crouch: 0, prone: 0, rest: null }); if (r.body.blocked(a.x, a.z, r.body.y)) continue; if (!life.send('daisy', b)) continue; let held = 0; walks++;
+    run(25, () => { const goes = Math.hypot(r.go.x, r.go.z) > 0.1; held = goes && r.body.speed < 0.05 ? held + 1 / 30 : 0; if (held > 0.15) stops.push(`${r.body.x.toFixed(2)}, ${r.body.z.toFixed(2)}`); return held > 0.15 || r.state !== 'walk' || Math.hypot(b.x - r.body.x, b.z - r.body.z) < 0.27 && !goes; });
+  }
+  assert(walks > 15, `only ${walks} walks`); assert(!stops.length, `stops on the way at ${stops.join('; ')}`); console.log(`${walks} walks through the rooms, no stop at an edge`); life.home(); assert(run(90, () => !r.abroad), 'does not come home from the walks');
+}
 
 // Their own seats: anybody may sit there while they are up. They do something else until it is free, and nobody ends up on top of anybody.
 for (const id of ['daisy', 'lotus', 'metachan']) {

@@ -41,4 +41,13 @@ export const RECORDED = {
   carrot: { file: 'carrot', level: 0.050, top: 3200, many: 13, every: 0.07, long: 0.042 },
   split: { file: 'split', level: 0.088, top: 3200, many: 8, every: 0.08, long: 0.05 },
   mushroom: { file: 'mushroom', level: 0.048, top: 3200, many: 24, every: 0.08, long: 0.06 },
+  cue: { file: 'pool-cue', level: 0.229 },
+  ball: { file: 'pool-ball', level: 0.14, top: 3000 },
+  balls: { file: 'pool-break', level: 0.13, top: 2600 },
+  pocket: { file: 'pool-pocket', level: 0.218 },
+  dart: { file: 'dart', level: 0.169 },
+  stick: { file: 'stick', level: 0.45, top: 1900 },
+  plunger: { file: 'plunger', level: 0.17, top: 5000 },
+  claw: { file: 'claw', level: 0.3 },
+  chute: { file: 'chute', level: 0.182 },
 };

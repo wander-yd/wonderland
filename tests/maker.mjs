@@ -41,7 +41,8 @@ for (const who of process.argv[2] ? [process.argv[2]] : Object.keys(WHO)) {
   const { slotsOf, pieces, sizes, tidy: sound } = await import('../src/wardrobe/pieces.js'), { dressed } = await import('../src/maker/renew.js'), other = await WHO[who](tidy(who, { base: 'c', cm: 150, build: 1.2 }, known));
   for (const e of ['min', 'max']) {
     const mix = {}, size = {}; slotsOf(who).forEach(({ id }, i) => { const all = pieces(id); if (all.length) mix[id] = all[(i + (e === 'min' ? 0 : 3)) % all.length].id; }); for (const s in mix) for (const k of sizes(s, mix[s])) size[k.key] = k[e];
-    const choice = sound({ ...mix, size }); assert(await other.wear(choice), who); step(other); whole(other, `pieces at ${e}`, 1); assert.deepEqual(other.closet.wears, choice);
+    const choice = sound({ ...mix, size }); assert(await other.wear(choice), who); step(other); whole(other, `pieces at ${e}`, 1.06);      // the swallowtail wings at their largest reach 1.79 m on Lotus and 1.83 on Coco
+    assert.deepEqual(other.closet.wears, choice);
     for (const s of Object.keys(choice)) if (s !== 'size' && !/^hand/.test(s)) assert(other.closet.meshesOf(s).length, `${who}: nothing to pull at in ${s}`);
     const next = await dressed(await WHO[who](tidy(who, { base: 'a' }, known)), () => other); assert.deepEqual(next.closet.wears, choice);
   }
