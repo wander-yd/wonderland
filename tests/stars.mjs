@@ -23,4 +23,12 @@ await stars.choose('real'); assert(group.visible); assert.equal(air.stars.value,
 stars.level(0); for (let i = 0; i < 9000; i++) { stars.step(1 / 30, lens); assert(!trail.visible, 'a shooting star by day'); }
 stars.level(1); for (let i = 0; i < 54000; i++) { stars.step(1 / 30, lens); shown += trail.visible; falls += trail.visible && !was; was = trail.visible; } assert(falls >= 11 && falls <= 36, `${falls} shooting stars in half an hour`); assert(trail.geometry.attributes.position.array.every(Number.isFinite));
 await stars.choose('usual'); assert(!group.visible); assert.equal(air.stars.value, 1);
+
+// On the bed of planks you look up through your own eyes; standing, you have the view back that you had, unless you changed it while you lay there.
+const { createRest } = await import('../src/rest.js'), { FLOOR_Y } = await import('../src/layout.js'), y = FLOOR_Y[0], bed = { f: 0, at: [30, 30], h: 0.36, facing: 0, look: [30, 9, 36], above: () => [30, 9, 34], pose: 'lie', sky: true };
+const player = { x: 30, y, z: 32, facing: 3, speed: 0, floorAt: () => y, blocked: () => false }, camera = { yaw: 0, pitch: 0.18, zoom: 3.4, eye: 1.5, tall: 1.5, up: 1, aside: [0, 0], steep: 0 }, rest = createRest({ blocks: [], camBlocks: [], solids: [], trees: [] }, player, camera), run = n => { for (let i = 0; i < n; i++) rest.update(1 / 30, false); };
+for (const [own, zoom, after] of [[3.4, null, 3.4], [0, null, 0], [3.4, [2, 0], 0], [3.4, [2], 2]]) {
+  Object.assign(camera, { zoom: own, pitch: 0.18 }); assert(rest.sit(bed)); run(60); assert.equal(camera.zoom, 0); assert(camera.pitch < -0.8, 'you do not look up'); assert.equal(rest.spot().zoom, own);
+  for (const z of zoom ?? []) { camera.zoom = z; run(60); } rest.stand(); run(60); assert(!rest.seat); assert.equal(camera.zoom, after); assert(Math.abs(camera.pitch - 0.18) < 0.02, `standing, you still look at ${camera.pitch}`);
+}
 console.log(`stars: ${n} real ones, the known ones in their places; the usual sky stays until the other one is chosen; ${falls} shooting stars in half an hour`);

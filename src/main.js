@@ -191,14 +191,14 @@ const closet = createCloset({ moving, mirrors, heard }), levers = createLevers({
 const cupboards = createOpening({ list: house.kitchen.fixed.opens, moving, prepare: nooks.prepare, heard }), stove = createStove({ scene, moving, lit, heard, stands: () => kitchen.meshes.small.visible });
 const hearth = createHearth({ scene, flames, heard, changed: repaint });
 const weathered = createWeathered(baths, { get shown() { return sky.shown; } }, hearth);
-const stars = createStars({ dome: forest.sky, air: forest.air, px: forest.snow.px, season: yard.season, still }), sky = createSky({ night: stars, scene, blinds, forest, trees, wish: { time: wish.get('time'), weather: wish.get('weather') }, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, changed: repaint, loud: v => sound?.blow(v),
+const stars = createStars({ dome: forest.sky, air: forest.air, px: forest.snow.px, season: yard.season, still: still || matchMedia('(prefers-reduced-motion:reduce)').matches }), sky = createSky({ night: stars, scene, blinds, forest, trees, wish: { time: wish.get('time'), weather: wish.get('weather') }, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, changed: repaint, loud: v => sound?.blow(v),
   dim: k => { for (const r of rooms) r.room.daylight(k); const g = drawn.group.children.find(m => m.name === 'glass'); g.material.userData.full ??= g.material.color.clone(); g.material.color.copy(g.material.userData.full).multiplyScalar(k < 0.2 ? 0.3 : 1); } });
 sky.dress(drawn.group, 'house', 'house'); festive.daylit(sky.dress); for (const [part, group] of Object.entries(kitchen.daylit)) sky.dress(group, 'kitchen', part);
 const dressRoom = r => { if (r.dressed) sky.undress(r.dressed); r.dressed = r.room.main; curtains.hang(r.id, r.room.look.curtains, { moves: r.room.moves, group: r.dressed }); return sky.dress(r.dressed, `${r.at}-${r.room.look.id}`, 'own'); };
 for (const r of rooms) dressRoom(r);
 await sky.go(true); stars.start(wish.get('stars')); const outdoors = wild?.open({ scene, forest, drawn, world, sharp, sky, lens, people: () => [...shadowed()].filter(o => o.group), blow: v => sound?.blow(v), told: (name, at) => sound?.at(name, at), renderer, snowy: () => ({ balls: snow.look.group, hills: snow.hills.group }) });
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
-if (outdoors) quality.follow(level => outdoors.detail(level)); ahead(renderer, scene, lens);
+quality.follow(level => stars.detail(level !== 'low')); if (outdoors) quality.follow(level => outdoors.detail(level)); ahead(renderer, scene, lens);
 quality.watch(now => { trees.reach(now.view); outdoors?.wood.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
 
 const setZoom = () => { const back = observe?.back; if (back) { back.zoom = back.zoom ? 0 : 3.4; return; } if (observe?.on) return; camera.plain(); camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };

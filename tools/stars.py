@@ -26,8 +26,8 @@ open('src/sky/catalogue.js', 'w').write(
     '// The stars one can see with bare eyes, brightest first. Six bytes each: right ascension, declination, how faint, how warm. Made by tools/stars.py.\n'
     f'export const COUNT = {len(out)};\nexport const STARS = \'{base64.b64encode(data).decode()}\';\n')
 
-# The milky way, laid out along itself: left to right all the way round (the middle of it in the middle), top to bottom 32 degrees to each side.
-W, H, WIDE = 1024, 192, 32
+# The milky way, laid out along itself: left to right all the way round (it begins and ends at 270 degrees, which never rises here, so that nobody sees the ends meet), top to bottom 32 degrees to each side.
+W, H, WIDE = 2048, 384, 32
 W0, H0 = 4096, 2048
 steps = np.zeros((H0, W0), np.float32)
 for f, much in zip(json.load(open(sys.argv[2]))['features'], [0.16, 0.18, 0.2, 0.22, 0.24]):
@@ -41,7 +41,7 @@ for f, much in zip(json.load(open(sys.argv[2]))['features'], [0.16, 0.18, 0.2, 0
                 im = Image.new('1', (W0, H0)); ImageDraw.Draw(im).polygon([((x + 180 + off) / 360 * W0, (90 - y) / 180 * H0) for x, y in zip(xs, ys)], fill=1); layer ^= np.array(im)
     if layer[int(62.9 / 180 * H0), int((192.9 - 180) / 360 * W0)]: layer = ~layer      # the pole of the milky way is dark, so the outline was filled inside out
     steps += layer * much
-l, b = np.meshgrid((np.arange(W) + 0.5) / W * 2 * np.pi - np.pi, np.radians(WIDE) * (1 - 2 * (np.arange(H) + 0.5) / H))
+l, b = np.meshgrid((np.arange(W) + 0.5) / W * 2 * np.pi - np.pi / 2, np.radians(WIDE) * (1 - 2 * (np.arange(H) + 0.5) / H))
 g = np.stack([np.cos(b) * np.cos(l), np.cos(b) * np.sin(l), np.sin(b)], -1)
 TO = np.array([[-0.0548755604, -0.8734370902, -0.4838350155], [0.4941094279, -0.4448296300, 0.7469822445], [-0.8676661490, -0.1980763734, 0.4559837762]])      # J2000 to galactic
 e = g @ TO; ra, dec = np.degrees(np.arctan2(e[..., 1], e[..., 0])), np.degrees(np.arcsin(e[..., 2]))
@@ -51,8 +51,8 @@ def soft(a, r, long=1):                 # blurred; what leaves on the right come
     return np.real(np.fft.ifft2(np.fft.fft2(up) * f(2 * H)[:, None] * (np.exp(-2 * (np.pi * r * long * np.fft.fftfreq(W)) ** 2))[None, :]))[:H]
 rnd = np.random.default_rng(7)
 def noise(r): n = soft(rnd.standard_normal((H, W)), r, 1.8); return n / n.std()
-a = 0.5 * soft(band, 3.5) + 0.5 * soft(band, 10)
-a *= np.clip(1 + 0.05 * noise(1.3) + 0.08 * noise(3) + 0.13 * noise(7) + 0.15 * noise(15), 0.3, 1.8) * (0.8 + 0.35 * np.cos(l / 2) ** 2)      # clouds of stars, and brighter towards the middle
+a = 0.5 * soft(band, 8) + 0.5 * soft(band, 18)
+a *= np.clip(1 + 0.12 * noise(0.8) + 0.05 * noise(2) + 0.08 * noise(6) + 0.13 * noise(14) + 0.15 * noise(30), 0.3, 1.8) * (0.8 + 0.35 * np.cos(l / 2) ** 2)      # clouds of stars, and brighter towards the middle
 a *= np.clip((np.radians(WIDE) - np.abs(b)) / 0.12, 0, 1); a = np.clip(a / np.percentile(a, 99.7), 0, 1)
-Image.fromarray((a * 255).astype(np.uint8)).save('src/sky/pictures/milky.webp', quality=70, method=6)
+Image.fromarray((a * 255).astype(np.uint8)).save('src/sky/pictures/milky.webp', quality=78, method=6)
 print(len(out), 'stars')
