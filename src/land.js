@@ -14,6 +14,8 @@ import { SIZE } from './layout.js';
 
 export const GROUND_Y = -0.12;                                       // round the house, a little under the floor
 export const shape = { up: () => 0, top: null, soft: null, wet: null, snowy: true, under: null, shaded: false, slip: null };                                // the hills: metres above the ground round the house at x, z
+// Whether a foot at this height stands in water. Dry is null, and null counts as 0 in a comparison: that once made every place lower than the house sound like wading.
+export const wades = (x, y, z) => { const top = shape.wet?.(x, z) ?? null; return top !== null && top > y + 0.02; };
 export const lift = (x, z) => shape.up(x, z);
 export const landY = (x, z) => GROUND_Y + shape.up(x, z);
 export const inHouse = (x, z) => x > 0 && x < SIZE.w && z > 0 && z < SIZE.d;
