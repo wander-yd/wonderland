@@ -198,6 +198,9 @@
 
 CMU 要求的說明：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
+### 書
+- 茶几上的「古文小集」（`src/reading/trial.json`）是張岱、陶淵明、蘇軾、劉禹錫、周敦頤的文章和梭羅《湖濱散記》（1854）的一段，作者去世都超過一百年，沒有版權。玩家自己加的書不在這個 repository 裏。
+
 ### 測試用的圖
 
 | 檔案 | 來源 | 授權 |
