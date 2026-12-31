@@ -8,7 +8,7 @@
   "clothes": [ "suits" ],
   "pieces": [ "slot", "pieces", "bring", "bring-note", ">fit" ],
   "paint": [ "paint-slot", "cloth", "second-cloth", "print", "print-own", "print-note", ">pattern", "paint-reset" ],
-  "saved": [ "looks", "look", "look-code", "newer" ],
+  "saved": [ "version", "looks", "look", "look-code" ],
   "hair": [ "hair", "dye", "second-dye", ">hairfit" ],
   "face": [ "face-part", "eyes", "mouth", "face", ">facefit" ],
   "body": [ "body-part", "height", "shares", "body-reset", "base", "skin", "look-reset" ],

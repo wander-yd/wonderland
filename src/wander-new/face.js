@@ -1,0 +1,130 @@
+// Wander 的臉拆成可以動的形狀：眼皮、眼珠、眉毛、嘴巴。
+// Wander's face as shapes that move: lids, irises, brows and mouth, traced from his own pictures (src/wander-new/face.webp and shut.webp), in points of that picture.
+// At rest it looks like face.webp. Only the skin comes from a picture: src/wander-new/blank.webp, his face without eyes and mouth.
+//
+//   paint(g, skin, s)       draws the whole face on a canvas of SIZE. s: see REST in face.js
+//
+//   paintOver(g, s)         only brows and eyes, without a face behind them, for the layer above the hair: the rows BAND of the picture, at the scale OVER
+//   eyesMoved(a, b, least)   whether brows, eyes or cheeks differ between two faces by more than that
+//
+// The eye and the brow are written down once, for the left of the picture (his right), and mirrored.
+import { clamp, mix } from '../maths.js';
+
+export const SIZE = [1024, 1223], SKIN = 'wander-new/blank.webp', BAND = [270, 660], OVER = 0.5;
+const MID = 512, N = 88;
+
+// Curves as [x, y, ...]; at(curve, share) reads them evenly along x, smoothly between the points.
+function curve(flat) {
+  const P = []; for (let i = 0; i < flat.length; i += 2) P.push([flat[i], flat[i + 1]]); const n = P.length, k = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; return (b[1] - a[1]) / (b[0] - a[0]); });
+  const y = x => { let i = 0; while (i < n - 2 && x > P[i + 1][0]) i++; const [x0, y0] = P[i], [x1, y1] = P[i + 1], h = x1 - x0, t = Math.min(1, Math.max(0, (x - x0) / h)), u = 1 - t; return y0 * u * u * (1 + 2 * t) + k[i] * h * t * u * u + y1 * t * t * (3 - 2 * t) - k[i + 1] * h * t * t * u; };
+  return Array.from({ length: N + 1 }, (_, i) => { const x = P[0][0] + (P[n - 1][0] - P[0][0]) * i / N; return [x, y(x)]; });
+}
+const OPEN = {
+  top: curve([126, 545, 139.2, 540.3, 152.3, 534, 165.5, 527.9, 178.6, 517.1, 191.8, 510.1, 206, 504.2, 222, 499.1, 238, 495.3, 254, 492.1, 270, 489.8, 286, 488.8, 302, 488.5, 318, 489.3, 334, 490.7, 350, 493.1, 366, 497, 382, 502.6, 398, 510, 414, 520.9, 429, 534.5]),
+  low: curve([126, 545, 132.6, 546.2, 139.2, 548.8, 145.7, 552.8, 152.3, 556.8, 158.9, 560.1, 165.5, 563.5, 172, 563, 178.6, 550, 185.2, 537.8, 191.8, 531.9, 206, 526.4, 222, 523.8, 238, 521.5, 254, 519.4, 270, 517.9, 286, 516.3, 302, 515.2, 318, 514.5, 334, 514.3, 350, 515.2, 366, 518.1, 382, 521.6, 398, 526.2, 414, 530.8, 429, 534.5]),
+}, SHUT = {
+  top: curve([114, 550, 128, 555.6, 144, 562.4, 160, 569, 176, 575.9, 192, 582.1, 208, 587.4, 224, 591.6, 240, 594.2, 256, 595.7, 272, 596, 288, 595.9, 304, 594.8, 320, 592.7, 336, 589.9, 352, 586, 368, 581.5, 384, 575.8, 400, 569, 416, 561.3, 424.5, 557]),
+  low: curve([114, 552.5, 128, 561.3, 144, 572.1, 160, 582.2, 176, 590.2, 192, 597.1, 208, 602.6, 224, 606.5, 240, 608.7, 256, 610.1, 272, 610.2, 288, 609.6, 304, 608.1, 320, 605.8, 336, 602.5, 352, 598, 368, 592.6, 384, 585.8, 400, 577.2, 416, 567.1, 424.5, 560.5]),
+};
+const FOLD = curve([161, 500.5, 170, 493.4, 184, 484.9, 198, 478.2, 212, 472.9, 226, 468.4, 240, 464.8, 254, 461.8, 268, 459, 282, 456.8, 296, 454.9, 310, 453.5, 324, 452.9, 338, 453.2, 352, 454.5, 366, 457.2, 380, 461.9, 394, 469.6, 408, 482.8, 417, 497]);
+const FOLDED = curve([115, 519.5, 128, 525.3, 142, 532, 156, 538.3, 170, 544.3, 184, 549.6, 198, 554, 212, 557.1, 226, 559.3, 240, 560.4, 268, 560.7, 310, 560.1, 324, 559.3, 338, 557.7, 352, 555.2, 366, 551.7, 380, 547.4, 394, 542.1, 408, 535.7, 425, 526.5]);
+const UNDER = curve([170, 566, 176, 578, 184, 589.5, 196, 598.5, 208, 604, 220, 608, 232, 611, 244, 613, 256, 614, 268, 614, 280, 613, 292, 610.8, 304, 607.5, 316, 603.5, 328, 599.5, 340, 595.3, 352, 591, 364, 586.7, 376, 582, 386, 578]);
+const BROW = {
+  top: curve([82, 383, 112, 374.5, 150, 367.5, 200, 362.5, 250, 360.6, 300, 360.4, 350, 361.8, 390, 364, 416, 366.5, 426, 371]),
+  low: curve([82, 384, 112, 382.6, 150, 380.3, 200, 378.6, 250, 378.2, 300, 378.8, 350, 380.2, 390, 381.8, 416, 380.6, 426, 374]),
+};
+const LIPS = {
+  top: curve([440, 946.3, 444, 944, 450, 942, 456, 940.9, 462, 940.6, 468, 941.6, 480, 942.3, 492, 943.5, 510, 944.6, 528, 944.9, 546, 945.3, 558, 946.5, 570, 946.9, 582, 948.3, 586, 949]),
+  low: curve([440, 949.3, 444, 950.5, 450, 949.2, 462, 949.4, 474, 948.7, 486, 947.6, 498, 947.9, 510, 948.5, 528, 949.5, 546, 951.3, 558, 954.2, 570, 953, 582, 952.5, 586, 951.4]),
+};
+const LASHES = [[157, 575, 143, 591.5], [202, 592, 192.5, 611], [254, 601, 251, 621.5], [311, 601, 316, 620], [363, 590, 372.5, 605]], SMALL = [[186, 591.5, 177, 598], [203, 602, 196, 609.5]];
+const RAYS = [[237.5, 566, 225, 590], [247.5, 566, 237.5, 595], [256.5, 568.5, 252.5, 597.5], [267, 572.5, 267, 596], [278.5, 568.5, 281.5, 597.5], [287.5, 566, 296, 595], [297.5, 566, 309, 590]];
+
+const soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const between = (a, b, k) => a.map((p, i) => [mix(p[0], b[i][0], k), mix(p[1], b[i][1], k)]);
+const along = (g, list, first = true) => { for (const [x, y] of list) { if (first) g.moveTo(x, y); else g.lineTo(x, y); first = false; } };
+const area = (g, top, low, color) => { g.beginPath(); along(g, top); along(g, [...low].reverse(), false); g.closePath(); if (color) { g.fillStyle = color; g.fill(); } };
+// A line that is thin at its ends.
+function stroke(g, list, wide, color, ends = 0.25) { const w = i => wide / 2 * (ends + (1 - ends) * Math.sin(Math.PI * i / (list.length - 1)) ** 0.7); area(g, list.map(([x, y], i) => [x, y - w(i)]), list.map(([x, y], i) => [x, y + w(i)]), color); }
+const spike = (g, [x, y, a, b], wide, color) => { const d = Math.hypot(a - x, b - y), u = (b - y) / d * wide / 2, v = -(a - x) / d * wide / 2; g.beginPath(); g.moveTo(x - u, y - v); g.lineTo(x + u, y + v); g.lineTo(a, b); g.closePath(); g.fillStyle = color; g.fill(); };
+const shares = (g, kind, at, stops) => { const f = kind === 'line' ? g.createLinearGradient(...at) : g.createRadialGradient(...at); for (const [k, c] of stops) f.addColorStop(k, c); return f; };
+
+// Eyes shut by laughing: an arch instead of a bow.
+const LAUGH = { top: SHUT.top.map(([x], i) => [x, 584 - 44 * Math.sin(Math.PI * i / N) ** 0.85]), low: SHUT.top.map(([x], i) => [x, 586 - 44 * Math.sin(Math.PI * i / N) ** 0.85 + 15 * Math.sin(Math.PI * i / N) ** 0.6]) };
+// shut: 0 open, 1 closed, below 0 wider than usual. happy: how much shut eyes laugh. squint: the lower lid comes up. slant: the inner end of the upper lid goes down, or up below 0. iris: its size.
+// x, y: where the iris goes, in points of this eye. glint: where the light sits. gx, gy: how far it sways from there. shine: a larger light and a second one.
+// over: without the white and the shadow on it.
+function eye(g, { shut, squint, x, y, glint, happy, iris, slant, gx, gy, shine }, over) {
+  const k = clamp(shut, 0, 1), wide = Math.min(0, shut) * 46, lift = i => wide * Math.sin(Math.PI * i / N) ** 1.4, up = l => l.map(([a, b], i) => [a, b + lift(i) + slant * (1 - k) * 34 * (i / N - 0.42)]), closed = happy > 0 ? { top: between(SHUT.top, LAUGH.top, happy), low: between(SHUT.low, LAUGH.low, happy) } : SHUT;
+  const top = up(between(OPEN.top, closed.top, k)), low = up(between(OPEN.low, closed.low, k)), under = UNDER.map(([a, b], i) => [a, b - squint * 15 * Math.sin(Math.PI * i / N)]), middle = top.map(([a, b], i) => [a, (b + low[i][1]) / 2]);
+  if (k < 0.985) {
+    g.save(); g.beginPath(); along(g, under); g.bezierCurveTo(400, 566, 406, 548, 400, 524); g.lineTo(400, 430); g.lineTo(170, 430); g.closePath(); g.clip();
+    g.beginPath(); along(g, middle); g.lineTo(440, 700); g.lineTo(100, 700); g.closePath(); g.clip();
+    if (!over) { g.fillStyle = '#f2ece7'; g.fillRect(100, 430, 340, 220); }
+    g.save(); g.translate(x + 11, y); g.translate(267.3, 549); g.scale(iris, iris); g.translate(-267.3, -549);
+    g.beginPath(); g.arc(267.3, 549, 68, 0, 7); g.fillStyle = shares(g, 'line', [0, 481, 0, 617], [[0, '#3a3132'], [0.3, '#3f3637'], [0.42, '#594e4d'], [0.55, '#776964'], [0.7, '#8f807a'], [0.85, '#a5958d'], [1, '#b3a299']]); g.fill();
+    for (const r of RAYS) spike(g, r, 3.6, 'rgba(98,83,79,.45)');
+    g.save(); g.translate(267, 548); g.scale(0.67, 1); g.beginPath(); g.arc(0, 0, 27, 0, 7); g.fillStyle = shares(g, 'round', [0, 0, 0, 0, 0, 27], [[0, 'rgba(56,46,48,.85)'], [0.55, 'rgba(56,46,48,.7)'], [1, 'rgba(56,46,48,0)']]); g.fill(); g.restore();
+    g.beginPath(); g.arc(267.3, 549, 65.6, 0, 7); g.lineWidth = 4.8; g.strokeStyle = 'rgba(70,58,57,.6)'; g.stroke(); g.restore();
+    // The lid's shadow, on the white and on the iris: full close to it, then fading.
+    if (!over) for (let i = 0; i < 12; i++) { g.beginPath(); along(g, low.map(([a, b]) => [a, b + 17 + i * 1.7])); g.lineTo(440, 430); g.lineTo(100, 430); g.closePath(); g.fillStyle = 'rgba(77,34,35,.017)'; g.fill(); }
+    g.beginPath(); g.ellipse(267.5 + glint + x * 0.7 + gx, 535 + y * 0.7 + gy, 8.5 + shine * 5.5, 9.4 + shine * 6.8, 0, 0, 7); g.fillStyle = `rgba(255,255,255,${0.8 + 0.2 * Math.min(1, shine)})`; g.fill();
+    if (shine > 0.02) { g.globalAlpha = Math.min(1, shine); g.beginPath(); g.ellipse(267.5 - glint * 4 + x * 0.8 - gx * 0.8, 578 + y * 0.8 - gy, 6 * shine, 6 * shine, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+    g.restore();
+    const seen = 1 - soft(k, 0.55, 0.97); g.globalAlpha = seen; stroke(g, under.slice(3), 3, '#a88a7d'); g.globalAlpha = seen; for (const l of SMALL) spike(g, l, 5, '#5f5048'); g.globalAlpha = 1;
+  }
+  g.globalAlpha = mix(1, 0.55, k); stroke(g, between(FOLD, FOLDED, soft(k, 0, 1)).map(([a, b], i) => [a, b + lift(i) * 0.6]), 4.6, '#95726a', 0.35); g.globalAlpha = 1;
+  if (k > 0.5 && happy < 0.9) { g.globalAlpha = soft(k, 0.6, 1) * (1 - happy); for (const l of LASHES) spike(g, l, 7, '#30262a'); g.globalAlpha = 1; }
+  area(g, top, low, '#251b1c');
+  if (k < 0.6) { g.save(); area(g, top, low); g.clip(); g.globalAlpha = 1 - k / 0.6; g.fillStyle = shares(g, 'line', [0, 538, 0, 556], [[0, 'rgba(60,40,36,0)'], [1, 'rgba(60,40,36,1)']]); g.fillRect(100, 520, 76, 60); g.restore(); }
+}
+
+// up: how far the brow goes up. tilt: its inner end goes up, or down below 0. inn: towards the nose. arch: how much it bends.
+function brow(g, { up, tilt, inn, arch }) { const bent = l => arch ? l.map(([x, y], i) => [x, y - arch * 16 * Math.sin(Math.PI * i / N)]) : l; g.save(); g.translate(255 + inn * 22, 377 - up * 26); g.rotate(-tilt * 0.17); g.translate(-255, -377); area(g, bent(BROW.top), bent(BROW.low), '#4d4142'); g.restore(); }
+
+// open, wide, round (0 a slit, 1 an oval), lift (corners up, or down below 0), teeth. side: one corner higher, above 0 the one at his left. wave: a line that can't decide.
+function mouth(g, skin, { open, wide, round, lift, teeth, side, wave }) {
+  const x = 513 + side * 11, y = 948, tall = 104 * open, plain = 1 - Math.min(1, open * 4), power = mix(0.85, 0.5, round), bend = s => -(lift + (s < 0 ? -side : side)) * (24 * Math.abs(s) ** 1.7 - 7) + wave * 6 * Math.sin(s * 9.4);
+  const line = LIPS.top.map(([, a], i) => { const s = i / N * 2 - 1, b = LIPS.low[i][1], full = Math.max(0, 1 - s * s) ** power; return { x: x + 73 * wide * s, y: y + ((a + b) / 2 - y) * plain * (1 - Math.min(0.7, Math.abs(lift) * 0.7)) + bend(s) - tall * mix(0.2, 0.42, round) * full, w: mix((b - a) / 2, 2.6, (1 - plain) * 0.8), deep: tall * full }; });
+  const low = line[N / 2].deep * mix(0.8, 0.58, round);
+  g.fillStyle = '#f1dccf'; g.fillRect(430, 957, 166, 70); g.drawImage(skin, 430, 957, 166, 66, 430 + 83 * (1 - Math.min(1, wide)), 957 + low + bend(0), 166 * Math.min(1, wide), 66);
+  const upper = line.map(p => [p.x, p.y]), under = line.map(p => [p.x, p.y + p.deep]);
+  if (open > 0.02) {
+    g.save(); area(g, upper, under, '#6d3a3b'); g.clip();
+    g.beginPath(); g.ellipse(x, y + tall * 0.95, 46 * wide, tall * 0.42, 0, 0, 7); g.fillStyle = '#b97571'; g.fill();
+    if (teeth > 0.02) { g.globalAlpha = Math.min(1, teeth * 1.5); area(g, upper.map(([a, b]) => [a, b - 6]), upper.map(([a, b], i) => [a, b + Math.min(15, tall * 0.55) * teeth * Math.sin(Math.PI * i / N) ** 0.35]), '#f1e7e1'); }
+    g.restore(); g.beginPath(); along(g, under); g.lineWidth = 3 * Math.min(1, open * 8); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#7d574d'; g.stroke();
+  }
+  area(g, line.map(p => [p.x, p.y - p.w]), line.map(p => [p.x, p.y + p.w]), '#7d5a50');
+}
+
+// Warm cheeks, and small strokes on them when he is really shy.
+function cheeks(g, much) {
+  for (const x of [225, 799]) {
+    g.save(); g.translate(x, 690); g.scale(1.45, 1); g.fillStyle = shares(g, 'round', [0, 0, 0, 0, 0, 92], [[0, `rgba(232,104,96,${0.4 * much})`], [0.5, `rgba(232,104,96,${0.22 * much})`], [1, 'rgba(232,104,96,0)']]); g.fillRect(-100, -100, 200, 200); g.restore();
+    if (much > 0.7) { g.lineWidth = 4.5; g.lineCap = 'round'; g.strokeStyle = `rgba(190,80,76,${Math.min(1, (much - 0.7) * 2)})`; for (const d of [-44, -16, 12, 40]) { g.beginPath(); g.moveTo(x + d + 12, 668); g.lineTo(x + d - 6, 704); g.stroke(); } }
+  }
+}
+
+// uneven: the brow at his left arches, the other one dips.
+function eyes(g, s, over) {
+  const gx = (s.glintX ?? 0) * 10, gy = (s.glintY ?? 0) * 10;
+  for (const [side, dir] of [['R', 1], ['L', -1]]) {
+    g.save(); if (dir < 0) { g.translate(2 * MID, 0); g.scale(-1, 1); }
+    eye(g, { shut: s['shut' + side], squint: s.squint, x: dir * s.lookX * 26, y: -s.lookY * 15, glint: dir * 5.5, happy: s.happy, iris: s.iris, slant: s.slant, gx: dir * gx, gy, shine: s.shine }, over);
+    brow(g, { up: s['brow' + side], tilt: s.tilt - (dir > 0 ? 0.6 * s.uneven : 0), inn: s.inn, arch: s.arch + (dir < 0 ? s.uneven : 0) }); g.restore();
+  }
+}
+// Eyes with brows and cheeks, and the mouth, are painted apart, and each only when it has moved: a blink leaves the mouth alone, and talking leaves the eyes alone.
+const TOP = [270, 782], BOTTOM = [782, 1130], MOUTH = ['open', 'wide', 'round', 'lift', 'teeth', 'side', 'wave'], painted = new WeakMap(), moved = (a, b, keys, least = 0.004) => keys.some(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) > least);
+export const eyesMoved = (a, b, least) => moved(a, b, Object.keys(b).filter(k => k !== 'over' && !MOUTH.includes(k)), least);
+export function paint(g, skin, s) {
+  const last = painted.get(g) ?? {}, clean = ([y, to]) => g.drawImage(skin, 0, y, SIZE[0], to - y, 0, y, SIZE[0], to - y);
+  if (!last.eyes) g.drawImage(skin, 0, 0);
+  if (!last.eyes || eyesMoved(last.eyes, s)) { clean(TOP); if (s.blush > 0.01) cheeks(g, s.blush); eyes(g, s); last.eyes = { ...s }; }
+  if (!last.mouth || moved(last.mouth, s, MOUTH)) { clean(BOTTOM); mouth(g, skin, s); last.mouth = { ...s }; }
+  painted.set(g, last);
+}
+export function paintOver(g, s) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, SIZE[0] * OVER, (BAND[1] - BAND[0]) * OVER); g.setTransform(OVER, 0, 0, OVER, 0, -BAND[0] * OVER); eyes(g, s, true);
+  // Towards the temples it fades: the face bends away there, and from the side the ends would look long.
+  const x = shares(g, 'line', [0, 0, SIZE[0], 0], [[0.1, 'rgba(0,0,0,0)'], [0.2, '#000'], [0.8, '#000'], [0.9, 'rgba(0,0,0,0)']]); g.globalCompositeOperation = 'destination-in'; g.fillStyle = x; g.fillRect(0, BAND[0], SIZE[0], BAND[1] - BAND[0]); g.globalCompositeOperation = 'source-over'; }

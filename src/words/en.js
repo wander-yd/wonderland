@@ -96,7 +96,7 @@ export default {
   // Picture and sound
   '螢幕': 'Screen', '全螢幕': 'Full screen', '螢幕方向': 'Screen way', '橫': 'Wide', '直': 'Tall',
   '星空': 'Night sky', '滿天星': 'Full of stars', '看星星的木台': 'Bed under the stars',
-  '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', 'Daisy 的臉和頭髮': 'Daisy’s face and hair', '新的': 'New', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
+  '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '新的': 'New', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
@@ -225,6 +225,7 @@ export default {
   '刪除下載的聲音模型': 'Delete the downloaded voice model',
 
   // New people and saved looks
+  '模型': 'Model', '新的（試用）': 'New (trial)',
   '造型': 'Saved', '存下的造型': 'Saved looks', '＋ 存起來': '+ Save',
   '造型 {n}': 'Look {n}', '造型的名字': 'Name of the look', '把改動存進「{name}」': 'Save changes to “{name}”',
   '複製代碼': 'Copy code', '刪掉': 'Delete', '用代碼加入': 'Add from a code',

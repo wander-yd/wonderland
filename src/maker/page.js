@@ -1,10 +1,11 @@
 // 選單「外形」裏的頁：頭髮、臉、身體。
 // The pages where you change how you look: which body they stand on, how tall and how broad, whose hair, face, eyes and mouth, and what they wear.
 // Every choice shows at once, is kept for each of them, and there is one button back to how they were made.
-import { NEWER, LOOKS, newer } from '../people/newer.js';
+import { noChoice } from '../people/newer.js';
 import { t } from '../words.js';
 import { CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, same, kept, keep } from './look.js';
 import { origin } from './made.js';
+import { versionOf, chooseVersion } from './version.js';
 import { PEOPLE, person } from '../people/all.js';
 import { BASES } from './bases.js';
 import { HAIR, FACES, EYES, MOUTHS } from './heads.js';
@@ -32,10 +33,6 @@ export function addMaker({ menu, cast, people, stage, frame, note = () => {}, do
 
   // The new figure is made a moment after the last touch, so that a slider can be dragged.
   async function show(id) { const ready = people.find(p => p[0] === id)[2]; waiting++; menu.refresh(); try { const h = await ready; await h.remake(looks.get(id)); cast.size(id, tallOf(id, looks.get(id))); if (id === now()) stage?.fit(); } catch (e) { console.warn(`${id} stays as they were:`, e); failed = true; } finally { waiting--; menu.refresh(); frame?.fit(); done(id); } }
-  // Another head that is being tried (src/people/newer.js) stands below the looks you saved, for whoever you are. Where the player made a head of their own there is nothing to choose.
-  for (const [id, { zh }] of Object.entries(NEWER)) {
-    menu.add({ is: 'newer', kind: 'pick', zh, when: () => !newer.hidden(looks.get(id)), options: LOOKS, get: () => newer.now(id), set: to => { if (to === newer.now(id)) return; newer.choose(id, to); return show(id); } });
-  }
   let failed = false; const due = new Set();
   function change(patch, id = now()) {
     const next = sound(id, { ...looks.get(id), ...patch }); if (same(next, looks.get(id))) return;
@@ -54,6 +51,9 @@ export function addMaker({ menu, cast, people, stage, frame, note = () => {}, do
 
   const cards = (key, zh, ids, names, own = () => origin(now()), when = null) => row({ is: key, kind: 'pictures', when, small: true, bare: true, zh, options: ids.map(id => ({ id, zh: names[id], pic: picture(key, id) })), get: () => look()[key] ?? own(), set: id => change({ [key]: id }) });
   const slider = (is, key, { zh, min, max, step, plain }, show, more = {}) => row({ is, kind: 'slider', zh, range: () => [min, max, step], get: () => look()[key] ?? plain, set: v => change({ [key]: v }), show: () => show(look()[key] ?? plain), ...more });
+
+  // Somebody whose new model is being tried: the old one stays until you choose the other, and one tap brings it back. A new head can't be seen where the player made a head of their own: then there is nothing to choose.
+  row({ is: 'version', kind: 'list', zh: '模型', when: () => !!facts(now()).versions && !noChoice(now(), look()), options: () => facts(now()).versions, get: () => versionOf(facts(now())), set: id => { chooseVersion(facts(now()), id); failed = false; show(now()); } });
 
   // Two halves of one page: how tall and broad, and what they stand on.
   let half = 'build'; row({ is: 'body-part', kind: 'pick', bare: true, zh: '身體', options: [['build', '身材'], ['skin', '膚色']], get: () => half, set: v => { half = v; } }); const build = () => half === 'build', bare = () => half === 'skin';

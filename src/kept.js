@@ -14,7 +14,7 @@
 //   reading (letters and paper of the open book; the books themselves are in IndexedDB)
 //   pins (your own four on the first page of the menu)
 //   keys (which set, and the player's own) · floor-sit (how you sit on the floor)
-//   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · newer:<who> (old or new head) · made (new people) · saved (looks) · quilt (whether you cover yourself in bed) · snaps (small pictures of both, not worth syncing) · lotus-room, daisy-room, metachan-room, game-room, bedroom
+//   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · version:<who> (the old or the new model, while a new one is being tried) · made (new people) · saved (looks) · quilt (whether you cover yourself in bed) · snaps (small pictures of both, not worth syncing) · lotus-room, daisy-room, metachan-room, game-room, bedroom
 const FRONT = 'wonderland:', place = store => store ?? globalThis.localStorage;
 export const read = (name, store) => { try { return place(store).getItem(FRONT + name); } catch { return undefined; } };
 export const readData = (name, store) => { try { return JSON.parse(read(name, store) ?? null); } catch { return null; } };
