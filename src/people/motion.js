@@ -23,8 +23,8 @@ export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick
 
 // 可以改：在平地起步後幾秒內，腳落後了就早一點跨下一步，身體才不會往下沉。0 就是不管。
 const SETS = 1.5;
-// 可以改：躺着時腳跟陷進床墊多深（公尺）。
-const HEELS = 0.02;
+// 可以改：躺着時腳跟陷進床墊多深（HEELS），腳放在長椅上時鞋子陷進坐墊多深（SUNK，公尺）。
+const HEELS = 0.02, SUNK = 0.005;
 // 可以改：停多久才算真的停下（PAUSE，秒；被牽着走的人會一停一走，太短會亂踏步），站着挪一步要幾秒（PLACE，走得遠會再久一點），兩步之間停幾秒（REST），腳抬多高（RISE，公尺），一隻腳繞過另一隻腳時離開多遠（PASS，公尺）。
 const PAUSE = 0.1, PLACE = 0.34, REST = 0.06, RISE = 0.04, PASS = 0.115;
 export function createMotion({ group, bones, at }, ground, manner = {}) {
@@ -177,12 +177,12 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
       }
       // Shins longer than the seat is high go forward, so the knees stay level with the lap.
       const room = seat.h + M.seatThick + (M.level ?? 0.05) - ankleH, shin = legs.L.l.length(), ahead = shin > room ? Math.min(0.3, Math.sqrt(shin * shin - room * room)) : 0;
-      const F = feet[s], lie = seat.pose === 'lie', long = seat.mirror ? -F.k : F.k, neat = (seat.pose === 'lounge' || seat.pose === 'sit' && seat.along) && !M.casual, out = F.k * (low ? -0.1 : lie || seat.flat ? 0.1 : neat ? Math.min(0.05, M.seatOut) : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.flat ? 0.76 * size : neat && seat.along ? (long > 0 ? 0.70 : 0.62) * size : seat.along ? (long > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead - (seat.tuck ?? 0), P = api.posture?.sits ? api.posture : null, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
-      to.y = low ? seat.y + (F.k > 0 ? 0.11 : 0.06) : lie && seat.bed > 0 ? seat.y + seat.bed + roll(-1.25).h - 0.08 - HEELS : lie || seat.along ? seat.y + seat.h + 0.03 : Math.max(seat.y, seat.y + seat.h + 0.06 - legs.L.l.length() - ankleH - 0.02); let toes = F.k * (low ? -0.9 : M.toesOut);
+      const F = feet[s], lie = seat.pose === 'lie', long = seat.mirror ? -F.k : F.k, neat = (seat.pose === 'lounge' || seat.pose === 'sit' && seat.along) && !M.casual, out = F.k * (low ? -0.1 : lie || seat.flat ? 0.1 : neat ? Math.min(0.05, M.seatOut) : M.seatOut), front = low ? 0.27 : lie ? 1.46 : seat.flat ? 0.76 * size : neat && seat.along ? (long > 0 ? 0.70 : 0.62) * size : seat.along ? (long > 0 ? 0.8 : 0.42) : legs.L.u.length() + M.reachOut + ahead - (seat.tuck ?? 0), tip = lie || seat.flat ? -1.25 : seat.along ? neat ? -0.35 : long > 0 ? -1.2 : 0 : 0, P = api.posture?.sits ? api.posture : null, to = V(seat.x + c * out + s0 * front, 0, seat.z - s0 * out + c * front);
+      to.y = low ? seat.y + (F.k > 0 ? 0.11 : 0.06) : lie && seat.bed > 0 ? seat.y + seat.bed + roll(-1.25).h - 0.08 - HEELS : lie ? seat.y + seat.h + 0.03 : seat.along ? seat.y + seat.h + (M.below?.(tip) ?? roll(tip).h) - (tip ? 0.08 : ankleH) - SUNK : Math.max(seat.y, seat.y + seat.h + 0.06 - legs.L.l.length() - ankleH - 0.02); let toes = F.k * (low ? -0.9 : M.toesOut);
       if (P) { const g = P.foot(s, to.y - seat.y), z = Math.min(g.p.z, front + (seat.tuck ? -0.06 : 0.24)); to.x = seat.x + c * g.p.x + s0 * z; to.z = seat.z - s0 * g.p.x + c * z; toes = g.yaw; }      // as in the recording (seated/posture.js)
       else if (seat.floor && api.posture?.part) { const g = api.posture.apart(s); to.x += c * g.x + s0 * g.z; to.z += -s0 * g.x + c * g.z; toes = g.yaw; }      // half lying with the feet on the floor: one foot further ahead than the other
       const t = clamp((k - (F.k > 0 ? 0.05 : 0.35)) / 0.6, 0, 1), e = smooth(t); F.p.lerpVectors(st.rising ? F.keep : F.start, to, e); F.p.y += M.step * Math.sin(Math.PI * t) + (lie ? 0.35 * Math.sin(Math.PI * t) : 0);
-      F.yaw = (st.rising ? seat.from.facing : F.startYaw) + turn(seat.facing + toes - (st.rising ? seat.from.facing : F.startYaw)) * e; F.pitch = lie || seat.flat ? mix(0, -1.25, smooth(k, 0.4, 1)) : neat && seat.along ? -0.35 * smooth(k, 0.4, 1) : seat.along && long > 0 ? -1.2 * smooth(k, 0.4, 1) : 0;
+      F.yaw = (st.rising ? seat.from.facing : F.startYaw) + turn(seat.facing + toes - (st.rising ? seat.from.facing : F.startYaw)) * e; F.pitch = tip * smooth(k, 0.4, 1);      // legs up along a seat: each shoe lies on it by its own heel (guard.js)
     }
   }
 
@@ -238,7 +238,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     for (const [s, j] of SIDES) if (!feet[s].air && !seat) high = Math.min(high, feet[s].cap = cap(ankles[s].p, j));      // cap: how high the hips may be before this foot has to let go
     for (const [s, j] of SIDES) { const F = feet[s]; if (F.air && F.sure && !seat && F.to.y < st.y - 0.05) { const at = local(F.to); at.y += ankleH; high = Math.min(high, mix(high, cap(at, j), smooth(F.s, 0.3, 0.92))); } }      // he sinks towards the next stair before he reaches it
     const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); { const free = seat || cr || st.flying || st.fly > 0.05 || st.give > 0.02 ? 1 : clamp(st.amp * 3), up = clamp(hip - st.hip, -3 * dt, (cr || st.flying ? 3.2 : mix(0.5, 2.2, free)) * dt); st.hipV = dt && free < 1 ? Math.min(up / dt, Math.max(0, st.hipV) + mix(3, 60, free) * dt) : dt ? up / dt : 0; st.hip += st.hipV * dt; } st.hip = Math.max(st.hip, -0.4 - 0.35 * Math.max(cr, st.give > 0.02 ? 1 : 0));      // standing, they come up softly once the foot that held them down lets go
-    const pel = bones.hips.position, sit = seat ? { y: seat.y - st.y + seat.h + (seat.pose === 'kneel' ? M.kneel : mix(M.seatThick, M.backThick, Math.max(lie, over0 / 90))) + 0.03 * low, x: S ? S.drift[0] : 0, z: seat.pose === 'lie' ? 0.7 * k : S ? S.now.z + S.drift[1] : 0.02 } : null;
+    const pel = bones.hips.position, sit = seat ? { y: seat.y - st.y + seat.h + (seat.pose === 'kneel' ? M.kneel : mix(M.seatThick, M.backThick, Math.max(lie, over0 / 90)) + (api.posture?.rise ?? 0)) + 0.03 * low, x: S ? S.drift[0] : 0, z: seat.pose === 'lie' ? 0.7 * k : S ? S.now.z + S.drift[1] : 0.02 } : null;
     pel.set(Math.sin(w - 0.3) * mix(0.024, 0.01, st.run) * st.amp, hipH + st.hip, at.hips.z + 0.02 * st.run);
     if (!seat || k < 1) pel.x += Math.sin(st.time * 0.47) * 0.006 * calm * (1 - st.amp);
     if (seat) pel.set(mix(pel.x, sit.x, k), mix(pel.y, sit.y, smooth(seat.share, 0.1, 0.95)), mix(pel.z, sit.z, k));

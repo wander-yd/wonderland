@@ -207,7 +207,7 @@ export const seats = [
   // on the toilets, once the lid is up. wc: the id of the toilet
   { f: 0, at: [6.225, 0.545], h: 0.45, facing: S, look: [6.2, 1.2, 3], pose: 'sit', wc: 'toilet', zh: '馬桶' },
   { f: 1, at: [3.425, 4.125], h: 0.45, facing: S, look: [3.4, 4.2, 5.5], pose: 'sit', wc: 'bath', zh: '馬桶' },
-  { f: 1, at: [17.425, 5.905], h: 0.45, facing: S, look: [17.3, 4.2, 7.4], pose: 'sit', wc: 'ensuite', zh: '馬桶' },
+  { f: 1, at: [17.425, 5.905], h: 0.45, facing: S, look: [17.3, 4.2, 7.4], pose: 'sit', tuck: 0.05, wc: 'ensuite', zh: '馬桶' },
 ];
 
 // Timber posts under the balcony edges: [x, z].

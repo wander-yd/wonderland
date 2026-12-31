@@ -13,6 +13,7 @@ const SINK = 0.02, HEAD = 0.02, SOFT = 0.09, BAG = 0.06, FAR = { up: -0.42, down
 // 可以改：脖子和頭合起來最多往後仰、往前彎幾度，從背的方向算起。改大了頭會折得不自然。
 const NECK = [-17, 42];
 export const FROM = -1.4, STEP = 0.03, LONG = 80;      // the heights: so many, so far apart, from here on, in metres along the seat. Seen from the head end
+export const WALL = [0.05, 0.12, 0.2, 0.3, 0.4, 0.5, 0.6];      // at which heights over the seat it is looked how far ahead something upright behind it stands (under.js), metres
 
 // How the upper body bends at rest, in degrees from upright, as src/people/motion.js does it: hips, spine, chest, neck, head, each over the one before.
 const bends = (lie, lean) => lie ? [-87.3, 0, 4, 7, 10.5] : [-6 - 0.92 * lean, 5 + 0.03 * lean, 2.5 + 0.05 * lean, 0.32 * lean - 1, 0.38 * lean + 1.5];

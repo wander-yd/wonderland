@@ -38,6 +38,8 @@ export function createSkirt({ bones, at }, waist, ROWS, size = 1) {
         if (seat) { const over = p.y - seat.y, ahead = p.z - seat.z; if (over < 0 && ahead < 0 && Math.abs(p.x) < seat.wide) { if (-over < -ahead || s < thigh * 0.75) p.y = seat.y; else p.z = seat.z; } }
       }
     }
+    // Between a knot on the seat and one that hangs in front of it the cloth goes round the edge, not through it.
+    if (seat) for (const col of now) for (let i = ROWS - 1; i; i--) { const p = col[i], next = col[i + 1]; if (Math.abs(p.y - seat.y) < 1e-6 && next.y < seat.y - 0.01 && next.z >= seat.z - 1e-6 && Math.abs(p.x) < seat.wide) p.z = Math.max(p.z, seat.z); }
     stride(walk);
     for (let c = 0; c < C; c++) for (let i = 1; i <= ROWS; i++) { const b = bones[`skirt${c}_${i}`]; b.position.copy(now[c][i]); b.quaternion.copy(basis(now, c, i)).multiply(flat[c][i]); }
   }

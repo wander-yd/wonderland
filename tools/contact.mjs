@@ -117,19 +117,20 @@ async function stand(P, { step = 0.24 } = {}) {
 }
 
 async function sitting(P) {
-  let real = groundOf(world); const her = await make(P, Object.assign((...a) => real(...a), Object.fromEntries(['wall', 'near', 'soft', 'tread', 'under'].map(k => [k, (...a) => real[k](...a)])))), out = {}, worst = [], turned = new THREE.Quaternion();
+  let real = groundOf(world); const her = await make(P, Object.assign((...a) => real(...a), Object.fromEntries(['wall', 'near', 'soft', 'tread', 'under', 'lap'].map(k => [k, (...a) => real[k](...a)])))), out = {}, worst = [], turned = new THREE.Quaternion(); if (her.motion.rig.hand) while (!fingersOf(her.motion)) await new Promise(r => setTimeout(r, 5));      // the hands come to rest with their fingers
   for await (const place of places(true)) {
     real = groundOf(place.world);
     const T = triangles(place.sets), seating = createSeating(place.world), count = {};
     for (const s of place.seats) {
       if (s.pad) continue;                                                  // anywhere on it; the seats on it are looked at one by one
       const y = FLOOR_Y[s.f], from = { x: s.at[0] + Math.sin(s.facing) * 0.5, y, z: s.at[1] + Math.cos(s.facing) * 0.5, facing: s.facing }, player = { ...from, vx: 0, vz: 0, speed: 0 }, rest = { seat: s, share: 0, up: false, from }; her.place(from.x, y, from.z, s.facing);
-      for (let i = 0; i < 130; i++) { rest.share = Math.min(1, i / 50); player.x = from.x + (s.at[0] - from.x) * rest.share; player.z = from.z + (s.at[1] - from.z) * rest.share; her.update(1 / 60, null, { player, seating: seating(rest) }); }
+      for (let i = 0; i < 130 || i < 900 && her.motion.palms?.open; i++) { rest.share = Math.min(1, i / 50); player.x = from.x + (s.at[0] - from.x) * rest.share; player.z = from.z + (s.at[1] - from.z) * rest.share; her.update(1 / 60, null, { player, seating: seating(rest) }); }      // until the hands lie still, too (src/people/seated/)
       const N = around(T, [s.at[0], y + s.h, s.at[1]]), body = points(her, 300), deep = {}; for (const p of body) { const r = N.near(p.x - N.c[0], p.y - N.c[1], p.z - N.c[2], 0.12, () => true); if (r?.d < -0.03) (deep[p.part] ??= []).push(-r.d); }
       const e = { in: 0 }; for (const k in deep) if (deep[k].length >= 3) e.in = Math.max(e.in, +(Math.max(...deep[k]) * 100).toFixed(1));
       if (s.pose !== 'sit' && s.pose !== 'kneel') {
         const h = her.bones.head; h.getWorldQuaternion(turned); const c = h.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.09, 0).applyQuaternion(turned)), back = new THREE.Vector3(0, 0, -1).applyQuaternion(turned), own = Math.max(...body.filter(p => /^head/.test(p.bone)).map(p => { const v = new THREE.Vector3(p.x, p.y, p.z).sub(c), far = v.dot(back); return v.addScaledVector(back, -far).length() < 0.08 && far < 0.16 ? far : 0; }));
-        e.head = +Math.min(100, (look(N, c, back) - own) * 100).toFixed(1);
+        // The nearest of a few ways back, a little to each side, up and down: whoever turns the upper body a little must not count as lying on air.
+        e.head = +Math.min(100, (Math.min(...[[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].map(([x, y]) => look(N, c, new THREE.Vector3(x, y, -1).normalize().applyQuaternion(turned)))) - own) * 100).toFixed(1);
       }
       const id = `${place.label} ${s.zh}`, key = `${id} ${count[id] = (count[id] ?? 0) + 1}`; out[key] = e; worst.push([Math.max(e.in, e.head ?? 0), `${key}: ${e.head === undefined ? '' : `head ${e.head} cm off what is behind it, `}deepest ${e.in} cm${Object.keys(deep).length ? ` (${Object.keys(deep)})` : ''}`]);
     }

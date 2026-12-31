@@ -20,6 +20,7 @@ export function dressUp(fig, who, own, fit = null, motion = null) {
   if (fringe) closet.detail = l => { detail(l); fringe.detail(l); }; if (!motion) return closet;
   const { joined } = person(who).measures; if (joined?.outfit === own && !fit) { const s = motion.shoulder = createShoulder(fig, motion, joined), { detail: levelled } = closet; s.wear(true); closet.detail = l => { levelled(l); s.detail(l); }; }
   const { wear } = closet, joins = on => motion.shoulder?.wear(on && closet.own), guard = motion.guard = createGuard(fig, motion.size), look = () => { joins(false); const worn = []; fig.group.traverse(o => { if (o.isSkinnedMesh && o.visible) worn.push(o); }); guard.measure(worn); motion.palms?.forget(); joins(true); };
+  motion.manner.below = guard.below;      // where the feet go when they lie on a seat, for the hidden figures too that try a seat out
   closet.wear = async what => { const before = JSON.stringify(closet.wears), on = await wear(what); if (on && JSON.stringify(closet.wears) !== before) look(); return on; }; look();
   return restHands(closet, motion, who, OUTFITS);
 }

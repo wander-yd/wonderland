@@ -140,7 +140,7 @@ function person(model, world, height, calm) {
   // 可以改：穿裙子的模型坐下時，兩腳分開多少（seatOut）和膝蓋靠得多近（kneeOut，越小越近）。
   const neat = { seatOut: Math.min(0.1, 0.75 * spread), kneeOut: -0.14, lapOut: 1.15 * spread, lapAhead: 0.2, casual: false };
   const motion = createMotion({ group: body, bones: rig, at }, ground, { spread, ...(lap.skirt && neat) });
-  motion.guard = guardOf(scene, body, rig, at, owner, pass);
+  motion.guard = guardOf(scene, body, rig, at, owner, pass); motion.manner.below = motion.guard.below;
   // Lying: a real person's pose, let down by weight, and the bed gives way (src/people/lying/). Read once, now that they stand as the skeleton rests.
   const skins = skinsOfGuest(scene, body, owner), laid = createDressed({ group, bones: rig, at, tips: {} }, { moment: () => momentOf(group, () => { motion.lie.strike(); pass(); }), swings: () => [], hair: false }); motion.lie = createLying(motion, { skins: () => skins }); motion.laid = laid;
   // Their head, which may be much bigger than Wander's: how high it is over its joint, and how far it reaches behind it, hair and all, but not a ponytail.

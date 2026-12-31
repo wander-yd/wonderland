@@ -1,9 +1,9 @@
 // 量出床、沙發和枕頭實際有多高，讓躺下的人知道身體下面是什麼。
 // How high everything drawn is along the middle of a seat: mattress, blanket, pillow, backrest. src/people/resting.js lays people on it.
 //
-//   const under = createUnder(world)          under(seat) => LONG heights over the floor of the seat's storey, STEP apart; under.bed(seat) => the whole bed, or null while it is being measured
+//   const under = createUnder(world)          under(seat) => LONG heights over the floor of the seat's storey, STEP apart, and .wall: how far ahead of the middle something upright behind it comes, at each of WALL heights over the seat, -9 for nothing; under.bed(seat) => the whole bed, or null while it is being measured
 import { FLOOR_Y } from '../layout.js';
-import { FROM, STEP, LONG } from './resting.js';
+import { FROM, STEP, LONG, WALL } from './resting.js';
 import { bedOf } from './lying/bed.js';
 import { lapOf } from './seated/heights.js';
 import { piece } from '../turns.js';
@@ -35,8 +35,14 @@ export function createUnder(world) {
     }
   }
   function look(seat) {
-    const n = WAYS.length, high = new Float32Array(LONG * n).fill(-9), top = seat.h + 0.75;
-    for (const _ of near(seat, top, (mat, [u0, u1, u2], y, [v0, v1, v2]) => {
+    const n = WAYS.length, high = new Float32Array(LONG * n).fill(-9), top = seat.h + 0.75, walls = new Float32Array(WALL.length * n).fill(-9);
+    // Where a triangle behind the seat crosses each of the three lines, seen from the side: how far ahead that comes at each height.
+    const upright = (u, y, v) => {
+      for (let j = 0; j < n; j++) { const p = []; for (let k = 0; k < 3; k++) { const a = v[k] - WAYS[j], b = v[(k + 1) % 3] - WAYS[j]; if (a > 0 === b > 0) continue; const f = a / (a - b), o = (k + 1) % 3; p.push([u[k] + (u[o] - u[k]) * f, y[k] + (y[o] - y[k]) * f]); }
+        if (p.length < 2) continue; const [[u0, y0], [u1, y1]] = p[0][1] < p[1][1] ? p : [p[1], p[0]]; WALL.forEach((h, i) => { const f = (seat.h + h - y0) / (y1 - y0); if (f >= 0 && f <= 1) walls[i * n + j] = Math.max(walls[i * n + j], u0 + (u1 - u0) * f); }); }
+    };
+    for (const _ of near(seat, top, (mat, u, y, v) => {
+      const [u0, u1, u2] = u, [v0, v1, v2] = v; if (Math.max(u0, u1, u2) < -0.12) upright(u, y, v);
       const all = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0); if (Math.abs(all) < 1e-9) return;      // upright ones have nothing on top
       const i0 = Math.max(0, Math.ceil((Math.min(u0, u1, u2) - FROM) / STEP)), i1 = Math.min(LONG - 1, Math.floor((Math.max(u0, u1, u2) - FROM) / STEP)); if (i0 > i1) return;
       for (let j = 0; j < n; j++) for (let i = i0; i <= i1; i++) {
@@ -44,7 +50,8 @@ export function createUnder(world) {
         const h = y[0] + k * (y[1] - y[0]) + m * (y[2] - y[0]); if (h < top && h > high[i * n + j]) high[i * n + j] = h;
       }
     }));
-    return Float32Array.from({ length: LONG }, (_, i) => { const a = high[i * n], b = high[i * n + 1], c = high[i * n + 2]; return Math.max(Math.min(a, b), Math.min(Math.max(a, b), c)); });      // the middle one of the three, so that a seam or a fold says nothing
+    const middle = (a, b, c) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), c)), wall = WALL.map((_, i) => middle(...walls.subarray(i * n, i * n + 3)));      // the middle one of the three, so that a seam or a fold says nothing
+    return Object.assign(Float32Array.from({ length: LONG }, (_, i) => middle(high[i * n], high[i * n + 1], high[i * n + 2])), { wall });
   }
   // Kept until the furniture changes.
   const fresh = () => { const now = (world.drawn ?? []).flatMap(d => [d.groups, d.without]); if (now.length !== had.length || now.some((d, i) => d !== had[i])) { known.clear(); works.clear(); had = now; } }, keyOf = (seat, kind = '') => kind + [seat.x ?? seat.at[0], seat.z ?? seat.at[1], seat.y ?? FLOOR_Y[seat.f], seat.h, seat.facing].map(v => v.toFixed(2)).join();
