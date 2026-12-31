@@ -28,12 +28,12 @@ const BRIGHT = 0.9, SUN = [-0.25, 0.3, 0.5];
 // 可以改：被拎起來時腿垂下多少，0 是縮起膝蓋，4 是完全伸直。
 const HANG = 3.2;
 
-// wide, tall: the size of the picture in metres, where another one fits better (a phone, src/desk/phone.js).
-export async function createPet({ canvas, scale, mind = createMind(), wide = WIDE, tall = TALL }) {
+// wide, tall: the size of the picture in metres, where another one fits better (a phone, src/desk/phone.js). base: its lower edge above the soles. pivot: the height that mind.tilt leans them about.
+export async function createPet({ canvas, scale, mind = createMind(), wide = WIDE, tall = TALL, base = -LOW, pivot = 0 }) {
   const w = Math.round(wide * scale / 4) * 4, h = Math.round(tall * scale / 4) * 4;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power', preserveDrawingBuffer: true }), gl = renderer.getContext();
   renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.setClearColor(0, 0);
-  const cam = new THREE.OrthographicCamera(-w / scale / 2, w / scale / 2, h / scale - LOW, -LOW, 1, 14), scene = new THREE.Scene();
+  const cam = new THREE.OrthographicCamera(-w / scale / 2, w / scale / 2, base - pivot + h / scale, base - pivot, 1, 14), scene = new THREE.Scene();
   const her = await one.make(() => 0, 1, { shape: lookOf(who) }); scene.add(her.group); her.group.visible = true; her.detail('medium'); her.setLight?.(new THREE.Color(BRIGHT, BRIGHT, BRIGHT)); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) });
   const worn = await wornBy(who); if (worn) await her.wear(worn);
   const { motion } = her, acts = actsOf(motion), studio = createStudio({ people: () => [{ id: who, zh: one.zh, motion }] }), player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0, moves: null }, eye = new THREE.Vector3();
@@ -53,10 +53,10 @@ export async function createPet({ canvas, scale, mind = createMind(), wide = WID
       }
     },
     // The feet are lifted while they hang in the air, so the picture comes down by as much.
-    draw() { cam.position.set(player.x, player.y, 7); cam.updateMatrixWorld(); renderer.render(scene, cam); },
+    draw() { cam.position.set(player.x, player.y + pivot, 7); cam.rotation.z = -(mind.tilt ?? 0) * Math.PI / 180; cam.updateMatrixWorld(); renderer.render(scene, cam); },
     // Gets the graphics card ready before the first picture, without holding up the app meanwhile.
-    warm: () => { cam.position.set(player.x, player.y, 7); return renderer.compileAsync(scene, cam); },
-    corner: () => [Math.round(mind.x - w / 2), Math.round(mind.y + LOW * scale - h)],
+    warm: () => { cam.position.set(player.x, player.y + pivot, 7); return renderer.compileAsync(scene, cam); },
+    corner: () => mind.corner?.(w, h) ?? [Math.round(mind.x - w / 2), Math.round(mind.y + LOW * scale - h)],
     renderer, gl,
   };
   pet.step(0.5); return pet;

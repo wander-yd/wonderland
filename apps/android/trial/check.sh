@@ -9,8 +9,9 @@ until_() { local what=$1 n=$2; shift 2; for ((i = 0; i < n; i++)); do if "$@" >/
 # Seen: her window is there and takes touches. Hidden, it is see-through and lets them pass.
 flags() { adb shell dumpsys window windows | tr -d '\r' | grep -A8 "Window #.*Wonderland $1}" | grep ' fl='; }
 big() { flags "$1" | grep -vq NOT_TOUCHABLE || return 1; read -r l t r b <<< "$(frame "$1")"; [ $((${r:-0} - ${l:-0})) -gt 50 ]; }; small() { flags "$1" | grep -q NOT_TOUCHABLE; }
-# Where she is while she isn't walking: a tap has to meet her.
-still() { local i; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do [ "$(ask "$1" 'desk.mind.doing')" = walk ] || break; sleep 1; done; read -r l t r b <<< "$(frame "$1")"; }
+# Where she is, and a point of her that is on the screen, for a finger: x, y.
+still() { read -r l t r b <<< "$(frame "$1")"; x=$(((l + r) / 2)); [ $x -gt 1020 ] && x=1020; [ $x -lt 60 ] && x=60; y=$(((t + b) / 2)); }
+is() { [ "$(ask "$1" 'desk.mind.state')" = "$2" ]; }
 picture() { adb exec-out screencap -p > "$2/$1.png"; python3 - "$2/$1.png" "$1" <<'P'
 import sys, io, base64
 from PIL import Image
@@ -33,9 +34,8 @@ adb install "$1"; adb shell appops set $app SYSTEM_ALERT_WINDOW allow; adb shell
 press daisy; until_ 'Daisy is out' 90 big daisy; adb forward tcp:9444 "localabstract:webview_devtools_remote_$(adb shell pidof $app | tr -d '\r')"
 # The emulator has no graphics card: one picture takes it about as long as ten take a phone, and with ten a second nothing else gets on. So here she draws one a second.
 slow() { ask "$1" 'Object.defineProperty(desk.mind, "wait", { value: 1000, configurable: true }); "one picture a second"'; }
-slow daisy; ask daisy '(() => { const c = desk.click; desk.click = () => { desk.waved = 1; c(); }; return "listening"; })()'; sleep 5; ask daisy '(() => { const c = document.querySelector("canvas"), g = c.getContext("webgl2"), p = new Uint8Array(4); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); const t = performance.now(); g.clear(g.DEPTH_BUFFER_BIT); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return [c.width, c.height, "an empty round trip", Math.round(performance.now() - t), "ms"].join(" "); })()'
+slow daisy; sleep 5; ask daisy '(() => { const c = document.querySelector("canvas"), g = c.getContext("webgl2"), p = new Uint8Array(4); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); const t = performance.now(); g.clear(g.DEPTH_BUFFER_BIT); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); return [c.width, c.height, "an empty round trip", Math.round(performance.now() - t), "ms"].join(" "); })()'
 adb shell input keyevent HOME; sleep 4; read -r l t r b <<< "$(frame daisy)"; echo "Daisy at $l,$t to $r,$b; $(adb shell wm size)"; picture phone "$2"
-still daisy; adb shell input tap $(((l + r) / 2)) $(((t + b) / 2 + 40)); waves() { [ "$(ask daisy 'desk.waved')" = 1 ]; }; until_ 'a tap reaches her' 10 waves; sleep 1; picture phone-wave "$2"
 # What Android and the page know about her, for when a picture shows nothing.
 why() {
   adb shell dumpsys window windows | tr -d '\r' | grep -A40 "Window #.*Wonderland $1}" | grep -vE "^ *(m?Insets|mConfig|mFull|mLast)" | head -40 | cut -c1-300
@@ -50,9 +50,13 @@ i = Image.open(sys.argv[1]).convert('RGB').crop(tuple(map(int, sys.argv[2:6])));
 P
 }
 shown "$@" && ok 'she is to be seen on the screen' || { fault 'nothing to be seen'; why daisy; }
-# Dragged up, then let go.
-sleep 4; still daisy; x=$(((l + r) / 2)); y=$(((t + b) / 2)); adb shell input motionevent DOWN $x $y; for i in 1 2 3 4 5 6; do adb shell input motionevent MOVE $((x - 30 * i)) $((y - 100 * i)); done; up() { read -r _ _ _ b2 <<< "$(frame daisy)"; [ $((b - b2)) -gt 560 ] && [ $((b - b2)) -lt 640 ]; }; until_ 'she follows the finger' 15 up; picture phone-held "$2"; adb shell input motionevent UP $((x - 180)) $((y - 600))
-back() { read -r _ _ _ b3 <<< "$(frame daisy)"; [ $((b3 - b)) -ge -3 ] && [ $((b3 - b)) -le 3 ]; }; until_ 'she falls back' 15 back
+# Touched, she comes up from the bottom and waves; touched again she goes back.
+still daisy; adb shell input tap $x $y; until_ 'a tap brings her out' 15 is daisy out; sleep 2; picture phone-wave "$2"
+still daisy; echo "out at $l,$t to $r,$b"; [ "$b" -ge 2400 ] && [ "$t" -gt 1200 ] && ok 'she stands at the bottom' || fault 'she does not stand at the bottom'
+adb shell input tap $x $((t + 200)); until_ 'a tap sends her back' 15 is daisy peek; sleep 2
+# Dragged up along the edge, then over to the other one.
+still daisy; adb shell input motionevent DOWN $x $y; for i in 1 2 3 4; do adb shell input motionevent MOVE $x $((y - 100 * i)); done; up() { read -r _ _ _ b2 <<< "$(frame daisy)"; [ $((b - b2)) -gt 360 ] && [ $((b - b2)) -lt 440 ]; }; until_ 'she follows the finger' 15 up
+for i in 800 600 400 200; do adb shell input motionevent MOVE $i $((y - 400)); done; adb shell input motionevent UP 200 $((y - 400)); over() { read -r l2 _ r2 _ <<< "$(frame daisy)"; [ "$l2" -lt 0 ] && [ "$r2" -gt 60 ]; }; until_ 'she changes over to the other edge' 15 over; sleep 2; picture phone-held "$2"
 # Beside her the launcher gets the touch: a long press on the empty wallpaper opens its menu, so only the focus is looked at here.
 adb shell am start -W -n $app/.TrialActivity; sleep 2; press lotus; until_ 'Lotus is out too' 90 big lotus; slow lotus; adb shell input keyevent HOME; sleep 5; picture phone-two "$2"
 read -r l t r b <<< "$(frame daisy)"; read -r m _ _ _ <<< "$(frame lotus)"; echo "Daisy $l, Lotus $m"; [ $((l > m ? l - m : m - l)) -gt 100 ] && ok 'side by side' || fault 'one inside the other'
@@ -64,8 +68,8 @@ adb shell input keyevent SLEEP; sleep 3; until_ 'she hides while the screen is o
 adb shell settings put global policy_control 'immersive.full=*'; adb shell cmd window user-rotation lock 1 >/dev/null; adb shell am start -W -n com.android.settings/.Settings >/dev/null; until_ 'she hides when the phone lies on its side' 10 small daisy; picture phone-side "$2"
 adb shell cmd window user-rotation lock 0 >/dev/null; adb shell input keyevent HOME; until_ 'and is back upright' 15 big daisy
 # Held long: the button to go home.
-sleep 3; still daisy; adb shell input swipe $(((l + r) / 2)) $(((t + b) / 2 + 40)) $(((l + r) / 2)) $(((t + b) / 2 + 40)) 1200; read -r l t r b <<< "$(frame home)"; echo "the button: $l,$t to $r,$b"; adb shell input tap $(((l + r) / 2)) $(((t + b) / 2)); gone() { [ -z "$(frame daisy)" ]; }; until_ 'she went home' 8 gone; [ -n "$(frame lotus)" ] && ok 'Lotus stays' || fault 'Lotus went too'
-still lotus; adb shell input swipe $(((l + r) / 2)) $(((t + b) / 2 + 40)) $(((l + r) / 2)) $(((t + b) / 2 + 40)) 1200; picture phone-home "$2"; sleep 5
+sleep 3; still daisy; adb shell input swipe $x $y $x $y 1200; read -r l t r b <<< "$(frame home)"; echo "the button: $l,$t to $r,$b"; adb shell input tap $(((l + r) / 2)) $(((t + b) / 2)); gone() { [ -z "$(frame daisy)" ]; }; until_ 'she went home' 8 gone; [ -n "$(frame lotus)" ] && ok 'Lotus stays' || fault 'Lotus went too'
+still lotus; adb shell input swipe $x $y $x $y 1200; picture phone-home "$2"; sleep 5
 adb shell am start -W -n $app/.TrialActivity >/dev/null; sleep 2; picture trial-page-later "$2"; press lotus; none() { ! adb shell dumpsys activity services $app | grep -q DeskService; }; until_ 'nothing goes on running' 10 none
 adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | grep -A12 "$app" && fault 'a crash'
 exit $bad
