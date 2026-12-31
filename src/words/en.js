@@ -230,7 +230,7 @@ export default {
   '換位置': 'Move', '在我的房間裡看 {who}': 'See {who} in my room', '真實身高 {cm} 公分': 'Real height: {cm} cm', '正在準備鏡頭……': 'Getting the camera ready…',
   '慢慢移動手機，照着地板。': 'Move the phone slowly and point it at the floor.', '圓圈放在哪裡，{who} 就站在哪裡。按一下畫面。': '{who} will stand where the ring is. Tap the screen.',
   '{who} 來了。把手機抬高一點。': '{who} is here. Lift the phone a little.', '還找不到地板。慢慢左右移動，照有花紋的地方，像地毯或木紋。': 'No floor yet. Move slowly from side to side and point at something with a pattern, such as a rug or wood.',
-  '太暗了，手機看不清楚房間。開燈，或按下面的「開手電筒」。': 'It is too dark for the phone to see the room. Turn on a light, or press “Light on” below.', '開手電筒': 'Light on', '關手電筒': 'Light off',
+  '太暗了，手機看不清楚房間。開燈，或按下面的「開手電筒」。': 'It is too dark for the phone to see the room. Turn on a light, or press “Light on” below.', '開手電筒': 'Light on', '關手電筒': 'Light off', '看碰撞箱': 'Show boxes', '收起碰撞箱': 'Hide boxes', '點 {who} 的頭、手或肩膀看看。': 'Tap {who} on the head, a hand or a shoulder.',
   '太暗了，手機看不清楚房間。開多一點燈。': 'It is too dark for the phone to see the room. Turn on more light.', '手機動得太快。慢一點。': 'The phone is moving too fast. Slow down.',
   '這裡太單調，手機認不出位置。照有花紋或有東西的地方。': 'There is too little to see here. Point at something with a pattern, or at things.', '鏡頭正被別的程式使用。關掉那個程式再試。': 'Another app is using the camera. Close it and try again.', '手機認不出位置。照回剛才的地方。': 'The phone has lost its place. Point it back at where you were.',
   '這部手機可以用 AR，要先裝或更新 Google 的「Google Play Services for AR」。照着畫面按就可以。': 'This phone can do AR, but needs “Google Play Services for AR” from Google first. Just follow the screen.',

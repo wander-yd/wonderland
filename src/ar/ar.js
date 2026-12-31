@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { person } from '../people/all.js';
 import { lean } from '../around.js';
 import { createGrounded } from '../grounded.js';
+import { createTouched } from '../life/touched.js';
 import { clamp } from '../maths.js';
 import { t, say } from '../words.js';
 
@@ -38,7 +39,7 @@ const ring = new THREE.Mesh(new THREE.RingGeometry(0.19, 0.225, 48).rotateX(-Mat
 // One flat floor at height 0 is all the ground there is.
 const floor = { blocks: [], solids: [], surfaces: [{ x0: -99, x1: 99, z0: -99, z1: 99, y: 0 }] }, shade = createGrounded(floor); shade.mesh.position.y = -0.028; scene.add(shade.mesh);      // it lies 3 cm up in the house, because of rugs
 
-let her = null, inside = false, last = 0, spent = 0, frames = 0, quiet = 0, lost = 0, bright = false, hint = '', count = {}, seen = '';      // inside: the camera is on
+let her = null, touched = null, inside = false, last = 0, spent = 0, frames = 0, quiet = 0, lost = 0, bright = false, hint = '', count = {}, seen = '';      // inside: the camera is on
 const eye = new THREE.Vector3(), place = { aiming: false, standing: false, puts: 0, yaw: 0, at: new THREE.Vector3() }, hang = new THREE.Matrix4(), me = new THREE.Matrix4(), one3 = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), lamp = new THREE.Color(1, 1, 1), shine = new THREE.Color();
 
 // A tight dark patch under each sole as well, reaching past the toes: on a real floor the soft shadow of the house alone leaves them pasted on.
@@ -55,8 +56,8 @@ function draw(time) {
   const dt = clamp((time - last) / 1000 || 0, 0, 0.1); if (inside && last) { spent += time - last; frames++; } last = time;
   if (her?.group.visible) {
     camera.getWorldPosition(eye); her.setLight?.(shine.copy(lamp).multiplyScalar(BRIGHT));
-    const n = Math.max(1, Math.ceil(dt * 30)); for (let i = 0; i < n; i++) her.update(dt / n, eye);      // long steps are made of short ones, or hair and ribbons would leap
-    shade.update([her, ...soles()]);
+    const n = Math.max(1, Math.ceil(dt * 30)); for (let i = 0; i < n; i++) her.update(dt / n, touched.step(dt / n, eye));      // long steps are made of short ones, or hair and ribbons would leap
+    shade.update([her, ...soles()]); touched.boxes.update();
   } else shade.mesh.visible = false;
   renderer.render(scene, camera); return dt;
 }
@@ -68,7 +69,7 @@ const DIM = '太暗了，手機看不清楚房間。開燈，或按下面的「�
 globalThis.arFrame = f => {
   if (!inside || !her) return; const { aiming } = place; let found = false; const how = f.sure ? 'sure' : f.why; count[how] = (count[how] ?? 0) + 1; count.planes = Math.max(count.planes ?? 0, f.planes ?? 0);
   if (f.sure) {
-    if (f.puts > place.puts && f.at) { place.puts = f.puts; place.aiming = false; place.standing = true; place.yaw = Math.atan2(f.me[12] - f.at[0], f.me[14] - f.at[2]); her.place(0, 0, 0, 0); $('move').hidden = false; hintOnce('{who} 來了。把手機抬高一點。', { who }); setTimeout(() => { if (hint === '{who} 來了。把手機抬高一點。') hintOnce(''); }, 4000); }
+    if (f.puts > place.puts && f.at) { place.puts = f.puts; place.aiming = false; place.standing = true; place.yaw = Math.atan2(f.me[12] - f.at[0], f.me[14] - f.at[2]); her.place(0, 0, 0, 0); $('move').hidden = $('boxes').hidden = false; came(); }
     if (f.at && place.standing) place.at.fromArray(f.at);
     hang.compose(place.at, q.setFromAxisAngle(up, place.yaw), one3).invert(); me.fromArray(f.me).premultiply(hang).decompose(camera.position, camera.quaternion, camera.scale);
     camera.projectionMatrix.fromArray(f.lens); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -82,30 +83,41 @@ globalThis.arFrame = f => {
   if (found) { quiet = 0; hintOnce('圓圈放在哪裡，{who} 就站在哪裡。按一下畫面。', { who }); } else { quiet += dt; hintOnce(quiet > SLOW ? '還找不到地板。慢慢左右移動，照有花紋的地方，像地毯或木紋。' : '慢慢移動手機，照着地板。'); }
 };
 
-function aim() { place.aiming = true; quiet = 0; $('move').hidden = true; }
+// First where to look, then that there is something to do.
+const TELLS = ['{who} 來了。把手機抬高一點。', '點 {who} 的頭、手或肩膀看看。'];
+function came(n = 0) { hintOnce(TELLS[n], { who }); setTimeout(() => { if (hint !== TELLS[n]) return; if (n + 1 < TELLS.length && place.standing) came(n + 1); else hintOnce(''); }, 4000); }
+function aim() { place.aiming = true; quiet = 0; touched.stop(); $('move').hidden = $('boxes').hidden = true; }
+const boxesOn = on => { touched.boxes.show(on); say($('boxes'), on ? '收起碰撞箱' : '看碰撞箱'); };
 function start() { $('go').hidden = true; tell('正在準備鏡頭……'); phone.start(); }
 function leave(zh, values) {
-  inside = false; last = 0; place.aiming = place.standing = false; ring.visible = false; lamp.setRGB(1, 1, 1); camera.scale.set(1, 1, 1); her.place(0, 0, 0, 0); her.group.visible = true;
-  document.body.classList.remove('ar'); $('move').hidden = $('out').hidden = $('torch').hidden = true; $('go').hidden = false; size(); hint = ''; tell(zh, values);
+  inside = false; last = 0; touched.stop(); place.aiming = place.standing = false; ring.visible = false; lamp.setRGB(1, 1, 1); camera.scale.set(1, 1, 1); her.place(0, 0, 0, 0); her.group.visible = true;
+  document.body.classList.remove('ar'); $('move').hidden = $('boxes').hidden = $('out').hidden = $('torch').hidden = true; boxesOn(false); $('go').hidden = false; size(); hint = ''; tell(zh, values);
 }
 // How it went, in numbers: one picture of this page says why a floor wasn't found.
 const share = what => { const { planes, ...all } = count, n = Object.values(all).reduce((a, b) => a + b, 0); return n ? Math.round((all[what] ?? 0) / n * 100) : 0; };
 const bye = () => leave('剛才平均每秒 {fps} 格。認得出房間 {sure}%，太暗 {dark}%，太單調 {plain}%，找到 {planes} 個平面。鏡頭 {eye}', { fps: spent ? Math.round(frames / spent * 1000) : 0, sure: share('sure'), dark: share('INSUFFICIENT_LIGHT'), plain: share('INSUFFICIENT_FEATURES'), planes: count.planes ?? 0, eye: seen });
 const lampOn = on => { bright = on; say($('torch'), on ? '關手電筒' : '開手電筒'); };
 globalThis.arSays = (what, why) => {
-  if (what === 'on') { inside = true; last = spent = frames = lost = place.puts = 0; count = {}; seen = why; lampOn(false); $('torch').hidden = !phone.torch?.(); place.standing = false; place.at.set(0, 0, 0); place.yaw = 0; her.group.visible = false; hint = ''; document.body.classList.add('ar'); $('out').hidden = false; aim(); size(); return; }
+  if (what === 'on') { inside = true; last = spent = frames = lost = place.puts = 0; count = {}; seen = why; lampOn(false); boxesOn(false); $('torch').hidden = !phone.torch?.(); place.standing = false; place.at.set(0, 0, 0); place.yaw = 0; her.group.visible = false; hint = ''; document.body.classList.add('ar'); $('out').hidden = false; aim(); size(); return; }
   if (what === 'install') return tell('這部手機可以用 AR，要先裝或更新 Google 的「Google Play Services for AR」。照着畫面按就可以。');
   if (what === 'off') return bye();
   const zh = { never: '這個型號不能用 AR，Google 沒有支援它。{why}', declined: '沒有「Google Play Services for AR」就看不到房間裡的 {who}。想好了再按一次。', camera: '沒有鏡頭就看不到房間。再按一次，選「允許」。', blocked: '鏡頭被關掉了。到手機的設定 > 應用程式 > Wonderland AR 試用 > 權限，打開相機，再回來。' }[what] ?? '打不開 AR：{why}';
   leave(zh, { who, why });
 };
-$('go').onclick = start; $('out').onclick = () => { phone.stop(); bye(); }; $('move').onclick = aim; $('torch').onclick = () => { lampOn(!bright); phone.shine(bright); };
+$('go').onclick = start; $('out').onclick = () => { phone.stop(); bye(); }; $('move').onclick = aim; $('boxes').onclick = () => boxesOn(!touched.boxes.shown); $('torch').onclick = () => { lampOn(!bright); phone.shine(bright); };
 addEventListener('click', e => { if (inside && place.aiming && !e.target.closest('button')) phone.put(); });      // a tap on a button doesn't also put them down
+// A finger on her: a line from the camera through that point, and the first box it meets.
+const finger = new THREE.Raycaster(), where = new THREE.Vector2();
+addEventListener('pointerdown', e => {
+  if (!her?.group.visible || inside && (place.aiming || !place.standing) || e.target.closest('button')) return; camera.updateMatrixWorld(); finger.setFromCamera(where.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
+  const hit = touched.at(finger.ray); if (!hit) return; touched.feel(hit); if (TELLS.includes(hint)) hintOnce('');
+});
+for (const ends of ['pointerup', 'pointercancel']) addEventListener(ends, () => touched?.let());
 
 tell('{who} 正在過來……', { who });
 try {
-  her = await one.make(() => 0, 1, {}); scene.add(her.group); her.group.visible = true; her.detail('medium'); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) }); her.place(0, 0, 0, 0);
+  her = await one.make(() => 0, 1, {}); touched = createTouched(her, one.touch); scene.add(her.group, touched.boxes.shape()); boxesOn(false); her.group.visible = true; her.detail('medium'); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) }); her.place(0, 0, 0, 0);
   renderer.setAnimationLoop(alone);
   if (phone) { $('google').append(' ' + (phone.version?.() ?? '')); tell('真實身高 {cm} 公分', { cm: one.cm }); $('go').hidden = false; } else tell('這裡只能看到 {who}。要放進房間，請用手機程式。', { who });
 } catch (e) { tell('打不開：{why}', { why: String(e?.message ?? e) }); throw e; }
-if (new URLSearchParams(location.search).has('test')) globalThis.trial = { place, scene, renderer, camera, ring, get her() { return her; } };
+if (new URLSearchParams(location.search).has('test')) globalThis.trial = { place, scene, renderer, camera, ring, get touched() { return touched; }, get her() { return her; } };
