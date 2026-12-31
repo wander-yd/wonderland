@@ -50,6 +50,8 @@ module.exports = async function faults(b, port, out, bad) {
   await fresh(); await part('右手'); await run(40);
   const spot = id => p.evaluate(id => { const w = wonderland, h = w.posing.studio.held(w.cast.who), v = h.body.point(id).applyMatrix4(h.rig.group.matrixWorld).project(w.lens); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }, id);
   const cdp = await c.newCDPSession(p), finger = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  // Seen from the front: from the other side the right hand is behind the body, and a pull leaves it there (only 前後 brings it round).
+  await p.evaluate(() => { const w = wonderland; w.camera.yaw = w.posing.studio.held(w.cast.who).rig.group.rotation.y; }); await run(40);
   const from = await spot('handR'), to = await spot('chest'); await finger('touchStart', from.x, from.y); for (let i = 1; i <= 8; i++) await finger('touchMove', from.x + (to.x - from.x) * i / 8, from.y + (to.y - from.y) * i / 8); await finger('touchEnd'); await run(60);
   const laid = await info(); check(laid.stick && laid.own === 'R', 'the hand was not laid on the chest: ' + JSON.stringify([laid.stick, laid.own]));
   await part('全身'); await press('儲存現在的姿勢'); await tile('歡呼'); await saved(); await tile('盤腿坐'); await run(40); now = await info(); check(now.stick === laid.stick && now.own === 'R', '14: after a saved pose, a pose about the legs takes the hand: ' + JSON.stringify([now.stick, now.own]));

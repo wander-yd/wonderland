@@ -98,5 +98,6 @@ async function more({ p, run, shot, spot, pull, press, choose, finger, cdp, touc
     await more({ p, run, shot, spot, pull, press, choose, finger, cdp, touch, name, k });
     console.log(name, 'fine'); await c.close();
   }));
+  await require('./posing-faults.cjs')(b, s.address().port, out, bad); console.log('faults: none');
   assert.deepEqual(bad, []); console.log('no errors'); await b.close(); s.close();
 })().catch(e => { console.error(e); process.exit(1); });
