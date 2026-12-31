@@ -8,14 +8,14 @@
 //   lanterns.near(x, z)        whether a place is close enough to get any light       lanterns.taken(x, y, z)    what the baked light holds of them there, before the colour
 //   lanterns.ground(material)  makes a material of the ground use them                lanterns.thing(material)   the same for the snowman
 //   lanterns.set(on), lanterns.step(dt, people, balls)
-//   LAMPLIT                    GLSL for a figure: vec3 lamplit(vec3 p, vec3 n, float calm)
+//   LAMPLIT, LAMPED            GLSL for a figure: vec3 lamplit(vec3 p, vec3 n, float calm); for the corners of plants: vec3 lamped(vec3 p). Both need lanternParts
 import * as THREE from 'three';
 import { lamps, outdoors, FLOOR_Y } from '../layout.js';
 import { sources } from '../light.js';
 import { outside } from './outside.js';
 
 // 可以改：FLAME 是火苗看起來多大（公尺），越大影子邊緣越柔；BARS 是燈框的影子多明顯（0 沒有）；RELIEF 是雪的顆粒在斜光下多明顯；WRAP 是光繞到背面多少，雪是透光的；PEOPLE 是人身上變暖多少，SNOW 是雪地上多亮。
-const FLAME = 0.05, BARS = 0.3, RELIEF = 1.6, WRAP = 0.035, PEOPLE = 3.2, SNOW = 1.35;
+const FLAME = 0.05, BARS = 0.3, RELIEF = 1.0, WRAP = 0.10, PEOPLE = 3.2, SNOW = 1.35;
 // 可以改：燈光的顏色。FAINT 是照得很弱的地方，要淡一點，不然藍色的雪會發紫。
 const FAINT = [1, 0.80, 0.54], STRONG = [1, 0.64, 0.33];
 const REACH = 5.5, FINE = 0.04, MOST = 16, v3 = a => `vec3(${a.map(v => v.toFixed(3)).join()})`, f = v => v.toFixed(4);
@@ -31,6 +31,8 @@ const HEAD = `uniform vec3 lanternAt[2]; uniform vec2 lanternOn; ${FALL} vec3 la
 export const LAMPLIT = `${HEAD} vec3 lamplit(vec3 p, vec3 n, float calm){ if (lanternOn.x + lanternOn.y < 0.002) return vec3(0.0); float sum = 0.0;
   for (int i = 0; i < 2; i++) { vec3 d = lanternAt[i] - p; float r2 = dot(d, d), c = dot(n, d) * inversesqrt(r2 + 0.0001); sum += (i == 0 ? lanternOn.x : lanternOn.y) * fall(r2) * mix(smoothstep(0.02, 0.12, c) * (0.65 + 0.35 * smoothstep(0.5, 0.6, c)), 0.4 + 0.4 * c, calm); }
   return lampColour(sum) * sum * ${f(PEOPLE)}; }`;
+// For the corners of something small and thin, such as grass, that is lit through and through.
+export const LAMPED = `${HEAD} vec3 lamped(vec3 p){ if (lanternOn.x + lanternOn.y < 0.002) return vec3(0.0); vec3 d = lanternAt[0] - p, q = lanternAt[1] - p; float sum = 0.7 * (lanternOn.x * fall(dot(d, d)) + lanternOn.y * fall(dot(q, q))); return lampColour(sum) * sum; }`;
 
 export function createLanterns({ renderer, top, snowman = outdoors.snowman }) {
   const P = lanternParts, level = [0, 0], W = Math.round((X1 - X0) / FINE), H = Math.round((Z1 - Z0) / FINE), seen = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false }); P.lanternSeen.value = seen.texture;
