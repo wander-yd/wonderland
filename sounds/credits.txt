@@ -22,7 +22,7 @@ snow-real     "Steps on snow passing by" by Aurelon, https://freesound.org/s/422
 snow-deep     "fotsteg i djupsnö 1" by Ryding, https://freesound.org/s/94322/, CC0 1.0
               These three by way of the collection FSD50K, https://zenodo.org/records/4060432
               Changed for Wonderland: cut into heels and balls of the foot, softened
-tap           "kitchensinkmug_1-2" by wogelife, https://freesound.org/s/52158/, CC0 1.0
+tap           "tap_dribble_old_handle" by swiftoid, https://freesound.org/s/117305/, CC0 1.0
 plug          "pulling out plugs from bath" by Zabuhailo, https://freesound.org/s/143619/, CC0 1.0
 lid           "Closing closet door " by sangtao, https://freesound.org/s/189666/, CC0 1.0
 wood          "hit - wooden 08" by Anthousai, https://freesound.org/s/406274/, CC0 1.0
@@ -43,7 +43,7 @@ match         "Lighting A Match OWI" by miekyj, https://freesound.org/s/326463/,
 puff          "Blowing Out Candle_softer" by tlcolbe, https://freesound.org/s/406646/, CC0 1.0
 flush         "toiletflush01mono" by klangfabrik, https://freesound.org/s/31542/, CC0 1.0
               All of these also by way of FSD50K. Changed for Wonderland: cut, some played
-              slower (tap, gas, whistle, curtain, cloth), softened while playing
+              slower (gas, whistle, curtain, cloth), softened while playing
 snow-made     worked out for Wonderland by program, without anyone's recordings
 
 IN music/ (whole songs, made equally loud and smaller)

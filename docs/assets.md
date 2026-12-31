@@ -115,7 +115,7 @@
 | `breeze-soft.mp3` | [florianreichelt 的錄音](https://freesound.org/s/459977/)，剪成循環 | CC0 1.0 |
 | `steps-soft.mp3`、`sit-chair.mp3`、`music/lofi.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
 | `small/` 的 `switch`、`water`、`drain`、`cup` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
-| `small/tap` | [wogelife 的錄音](https://freesound.org/s/52158/)，剪短、調柔和 | CC0 1.0 |
+| `small/tap` | [swiftoid 的錄音](https://freesound.org/s/117305/)，剪短、調柔和 | CC0 1.0 |
 | `small/plug` | [Zabuhailo 的錄音](https://freesound.org/s/143619/)，剪短、調柔和 | CC0 1.0 |
 | `small/lid` | [sangtao 的錄音](https://freesound.org/s/189666/)，剪短、調柔和 | CC0 1.0 |
 | `small/wood` | [Anthousai 的錄音](https://freesound.org/s/406274/)，剪短、調柔和 | CC0 1.0 |
