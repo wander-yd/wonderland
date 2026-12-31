@@ -184,7 +184,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 念得準要靠兩件事：把樣本說的話一起給模型，還有先換成簡體字。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
 - `src/game/tube.js` 是電視上的 YouTube：鏡頭坐近電視，把 YouTube 自己的播放器剛好貼在銀幕上。想改坐多近，改 `FILL`；想改靠近的速度，改 `GLIDE`。YouTube 規定播放器前面不能有東西、離開就要停，所以這兩件事不要改掉。
-- `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
+- `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。各人房裏的小東西（餵魚、倒茶、下棋、切蛋糕、星球儀、望遠鏡、筆記本、指南針）寫在各自佈置的檔案裏，由 `little.js` 統一處理。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/snow/` 是玩雪。`balls.js` 是規則（多大、滾多快長大、能不能疊、丟多遠、記住什麼），`snow.js` 是你的動作和手放哪裏，`look.js` 是雪球和雪人的樣子，`trail.js` 是滾過的溝，`puff.js` 是散開的雪粉，`light.js` 讓雪球的顏色跟腳下的雪一樣。
   - 雪屋：`field.js` 是雪本身，記住空地上每 12.5 公分有沒有雪，堆、拍、挖都是改這些數字；`hills.js` 把它畫出來；`site.js` 讓它會擋路、能走進去、下次還在（存在 `hills` 這個名字下）；`shovel.js` 是鏟子和三個動作；`campfire.js` 是雪屋裏的火；`bar.js` 是下面那排按鈕。
   - 從裏面挖時頭上和旁邊一定留一層雪，所以屋頂不會破；要開窗就點牆。角色怎樣拿鏟子不用一位一位調：鏟子先走，兩隻手跟着握上去，手不夠長時整把鏟子靠近一點。
@@ -396,6 +396,25 @@ export default ({ fridge }) => {
 
 想要手先伸過去，再加兩行：`hand` 是手碰哪一點（世界座標，也可以給幾點，一點接一點），`sound` 是碰到時的聲音，名字在 `src/small-sounds.js` 和 `src/hearing/recorded.js`。`use` 會等手碰到才跑。走開或馬上用別的東西，會立刻做完。伸手的動作本身是 `src/life/acts.js` 的 `reach`，換成別的動作不用改任何一樣東西。`reset` 是「全部放回原位」時要做的事。
 
+**只屬於一個佈置的小東西**不用新檔案，直接寫在那個佈置的 `props()` 裏，畫完就說它能做什麼。例如一本可以翻開的書：
+
+```js
+const { box, mat, part, use } = kit, at = [2.4, 0.76, 9.5];
+const cover = part(...at, () => box(...at, 0.2, 0.01, 0.28, mat(0x6b3a3a)));          // part：會動的一塊，at 是它轉動的中心
+use({ id: 'my-book', icon: 'book', zh: n => n ? '合上書' : '打開書', at, steps: 2, long: 0.8, sound: () => 'page',
+  run: (t, n) => { const k = Math.min(1, t / 0.8); cover.rotation.z = 2.8 * (n === 1 ? k : 1 - k); } });          // t：碰到之後幾秒，n：第幾次
+```
+
+`steps` 是用幾次才回到最初，做到第幾步會記在瀏覽器。手要一直跟着的話，加 `hand: (t, n) => [x, y, z]` 和 `stay`（跟幾秒）；拿在手裏的加 `grip`（手指合多少）和 `palm`（掌心向上還是向下）。所有欄位寫在 `src/things/little.js` 開頭。寫好後跑 `node tests/little.mjs --all`，它讓每個角色站在四周用一次，列出手離東西幾厘米。
+
+| 想改什麼 | 在哪裏 | 改什麼 |
+| --- | --- | --- |
+| 倒茶多久、壺傾斜多少 | `src/room/pour.js` | `LONG`、`TIP`、`HIGH` |
+| 棋怎樣走 | `src/room/study.js` | `MOVES` |
+| 蛋糕切幾塊、小碟放哪裏 | `src/meta/cake.js` | `COUNT`、`PLATE` |
+| 望遠鏡看多久、看到什麼 | `src/meta/telescope.js` | `LONG`、`NIGHT`、`hills` |
+| 筆記本畫了什麼 | `src/bedroom/notebook.js` | `SKETCH`、`PAGES` |
+
 ## 選單和文字
 
 `src/menu.js` 是唯一的選單。最下面是六個部分（常用、動作、衣服、外形、房子、設定），上面是這個部分的頁。
@@ -473,7 +492,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 水壺幾秒燒滾、多久響一次 | `src/kitchen/stove.js` | `BOIL`、`WHISTLE` | |
 | 窗簾掛在哪裏、多寬多長、拉開時剩多寬 | `src/layout.js` 的 `curtains`，或那個佈置的檔案 | `x`、`y`、`open` | 要 |
 | 窗簾的摺子多寬多深、什麼顏色 | `src/curtains/cloth.js` | `FOLD`、`DEEP`、`COLOURS` | 要 |
-| 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
+| 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY`、`LEAN`、`MOST` | |
 | 開關、倒茶、翻書、沖水、火柴這些錄音多大聲、多悶 | `src/hearing/recorded.js` | `level`、`top` | |
 | 算出來的小聲音多大聲、多悶 | `src/small-sounds.js` | `level`、`top` | |
 | 捏雪、推雪球、砸到的聲音（用選中的踩雪聲） | `src/hearing/steps.js` | `HANDS` | |
