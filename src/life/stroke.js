@@ -8,6 +8,7 @@
 //   stroke.over(x, y, finger), stroke.press(x, y, finger) -> whether that is on him, stroke.drag(x, y), stroke.release()      in pixels of the page
 //   stroke.lead([x, y, z], pace)      the hand goes to that spot by itself, on him as he was modelled
 //   Beginning, waiting for him and the view: petting.js
+// The same hand pats people on the head: pet() is then somebody made by pat.js, who has the parts of Lumo that are asked for here.
 //   stroke.step(dt)          once a picture, after Lumo has moved and before you do
 import * as THREE from 'three';
 import { actsOf } from './acts.js';
@@ -34,26 +35,26 @@ export function createStroke({ player, lens, mine, pet, random = Math.random }) 
   const aim = (x, y) => { from.setFromMatrixPosition(lens.matrixWorld); ray.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, 0.5).unproject(lens).sub(from).normalize(); };
   // A fingertip covers more of the screen than a pointer, however far away he is.
   const near = (h, finger) => h.off <= (finger ? Math.max(ON, TIP * from.distanceTo(lumo0().hide.at(h, goal, n)) * 2 * Math.tan(lens.fov * D / 2) / innerHeight) : ON), lumo0 = () => on ? lumo : pet();
-  const on3 = { at, out, way, get arc() { return arc; }, get lies() { return lies; }, get lumo() { return lumo; } };      // what palm.js follows
+  const on3 = { at, out, way, get arc() { return arc; }, get lies() { return lies; }, get lumo() { return lumo; }, get up() { return !!lumo?.how; } };      // what palm.js follows
   // How high your shoulder is over the floor now, standing, sitting or on your heels.
   let seek = 0, moved = false, laid = 0, found = null, tall = 1.33, owner = null, led = null, pace = SPEED, long0 = LONG; const shoulder = () => tall, measure = () => { const m = mine(); if (m) { m.rig.group.updateMatrixWorld(true); tall = goal.setFromMatrixPosition(m.rig.bones.upperArmL.matrixWorld).y - player.y; full = m.rig.at.upperArmL.y / 1.33; } }; let full = 1;
 
   const s = {
-    get on() { return on; }, get pressed() { return !!held; }, get spot() { return spot && { p: at, n: out }; }, get answers() { return answers; }, get hand() { return hand; }, get side() { return side; }, get tall() { return tall; }, get full() { return full; }, measure,
+    get on() { return on; }, get pressed() { return !!held; }, get spot() { return spot && { p: at, n: out }; }, get at() { return at; }, get answers() { return answers; }, get hand() { return hand; }, get side() { return side; }, get tall() { return tall; }, get full() { return full; }, measure,
     over(x, y, finger) { const l = pet(); if (!l) return false; l.hide.move(); aim(x, y); return near(l.hide.hit(from, ray), finger); },
     // Whether he floats within reach of an arm from where you stand.
     reaches() { const l = pet(); if (!l) return false; const { me } = l.mind, up = me.y - player.y; if (me.down > 0) return false; return Math.hypot(me.x - player.x, me.z - player.z) < 0.95 && up > 0.1 && up < shoulder() + 0.45; },
     // hand0: 'L' or 'R', for one who lies beside you.
     begin(hand0 = null) {
-      if (on) return true; lumo = pet(); const m = mine(); if (!lumo || !m) return false; on = true; owner = m; led = found = null; long0 = LONG; measure(); idle = since = hop = arc = 0; spot = to = held = null; answers = createAnswers(random); lies = lumo.mind.me.down > 0; lumo.hide.move();
+      if (on) return true; lumo = pet(); const m = mine(); if (!lumo || !m) return false; on = true; owner = m; led = found = null; long0 = LONG; measure(); idle = since = hop = arc = 0; spot = to = held = null; answers = lumo.answers?.(random) ?? createAnswers(random); lies = lumo.mind.me.down > 0; lumo.hide.move();
       // He floats across in front of you, turned to whichever side is closer. The hand on the side of his tail strokes him, so that your arm doesn't lie over his face.
       const { me } = lumo.mind; facing = [1.4, -1.4].map(a => turn(player.facing + a)).sort((a, b) => Math.abs(turn(a - me.facing)) - Math.abs(turn(b - me.facing)))[0]; side = hand0 ?? (turn(facing - player.facing) > 0 ? 'R' : 'L'); where(); lumo.mind.petted = state; return true;
     },
-    end() { if (!on) return; on = false; held = null; if (lumo?.mind.petted === state) lumo.mind.petted = null; if (!lies) lumo?.mind.start('hover'); hand?.stop(); hand = null; },
+    end() { if (!on) return; on = false; held = null; lumo?.hide.free?.(); if (lumo?.mind.petted === state) lumo.mind.petted = null; if (!lies) lumo?.mind.start('hover'); hand?.stop(); hand = null; },
     // from here on x and y are where the pointer is.
-    press(x, y, finger) { if (!on) return false; aim(x, y); const h = lumo.hide.hit(from, ray); if (!near(h, finger)) return false; held = [x, y]; led = null; pace = SPEED; long0 = LONG; fresh = true; if (!spot) spot = lumo.hide.copy(lumo.hide.spot(), h); to = h; reachable(mine()); lumo.hide.near(to, can); if (hand && spot.p.distanceTo(to.p) > 0.09) { hop = at.distanceTo(lumo.hide.at(to, goal, n)) + 0.001; lumo.hide.copy(spot, to); } else if (idle > REST) lumo.hide.copy(spot, to); idle = 0; raw.set(0, 0, 0); return true; },
+    press(x, y, finger) { if (!on) return false; aim(x, y); lumo.hide.free?.(); const h = lumo.hide.hit(from, ray); if (!near(h, finger)) return false; lumo.hide.take?.(h, from, ray); held = [x, y]; led = null; pace = SPEED; long0 = LONG; fresh = true; if (!spot) spot = lumo.hide.copy(lumo.hide.spot(), h); to = h; reachable(mine()); lumo.hide.near(to, can); if (hand && spot.p.distanceTo(to.p) > 0.09) { hop = at.distanceTo(lumo.hide.at(to, goal, n)) + 0.001; lumo.hide.copy(spot, to); } else if (idle > REST) lumo.hide.copy(spot, to); idle = 0; raw.set(0, 0, 0); return true; },
     drag(x, y) { if (held && !led) held = [x, y]; },
-    release() { held = led = null; },
+    release() { held = led = null; lumo?.hide.free?.(); },
     lead(p, by) { if (!on) return; if (!held) { fresh = true; reachable(mine()); lumo.hide.move(); to = lumo.hide.find(goal.set(...p)); lumo.hide.near(to, can); if (!spot || idle > REST) spot = lumo.hide.copy(lumo.hide.spot(), to); else if (hand && spot.p.distanceTo(to.p) > 0.09) { hop = at.distanceTo(lumo.hide.at(to, goal, n)) + 0.001; lumo.hide.copy(spot, to); } idle = 0; } held = led = p; pace = by; },
     // How many seconds without a hand on him until it is over.
     rest(s) { long0 = s; },
@@ -81,7 +82,7 @@ export function createStroke({ player, lens, mine, pet, random = Math.random }) 
   };
   const into = p => { const x = p.x - player.x, z = p.z - player.z, sn = Math.sin(player.facing), c = Math.cos(player.facing); return [x * c - z * sn, x * sn + z * c]; };      // to your left, ahead of you
   // What this arm can stroke: the side of him that is turned to you or up, and his chin; around the far side of him no wrist bends. On the floor also no further than the arm is long: he doesn't come under the hand there.
-  let far = FAR; const S = V(), reachable = m => { S.setFromMatrixPosition(m.rig.bones['upperArm' + side].matrixWorld); const l = m.arms[side]; far = lies ? l.u.length() + l.l.length() + 0.065 * full : FAR * full; }, can = (p, n) => { const x = p.x - S.x, y = p.y - S.y, z = p.z - S.z, l = Math.hypot(x, y, z); return (x * n.x + y * n.y + z * n.z) / l < AROUND && l < far && n.y > -0.75; };
+  let far = FAR; const S = V(), reachable = m => { S.setFromMatrixPosition(m.rig.bones['upperArm' + side].matrixWorld); const l = m.arms[side]; far = lies || lumo.how ? l.u.length() + l.l.length() + (lies ? 0.065 : 0.1) * full : FAR * full; }, can = (p, n) => { const x = p.x - S.x, y = p.y - S.y, z = p.z - S.z, l = Math.hypot(x, y, z); return (x * n.x + y * n.y + z * n.z) / l < AROUND && l < far && n.y > -0.75; };
   // Where he floats: across in front of you, and a little to the side, so that whatever you stroke comes under your hand, higher when your wrist would have to bend far, and closer when your arm is too short. When the hand has gone he comes after it.
   let shift = 0, close = 0, rise = 0, nearer = 0;
   function where(dt = 0) {

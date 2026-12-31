@@ -9,6 +9,8 @@ const STEP = 1 / 60;
 // 可以改：PACE 是走路跑步速度穩定時，頭髮跟著身體走多少（0 到 1）；越小越往後飄。GIVE 是擺到限度的幾成就開始變慢，1 是硬硬地停住。
 // AFTER 是起跑和停下以後，頭髮還跟著原來的速度多久（秒）；太久頭髮會停在前面不回來。NEAR 是短髮可以比原本的位置貼近頭多少，1 是一點也不行。
 export const PACE = 0.85, GIVE = 0.45, AFTER = 0.18, NEAR = 1;
+// 可以改：有人拈起一束頭髮時，旁邊多遠以內的頭髮會一起過來一點（公尺），幾秒完全到手裏。
+const BESIDE = 0.05, TAKES = 0.35;
 // 可以改：濕頭髮多重（fall）、擺動多快停下來（drag）。
 export const WET = { fall: 1.2, drag: 0.2 };
 
@@ -19,6 +21,7 @@ export const WET = { fall: 1.2, drag: 0.2 };
 // side: a strand as wide as a fringe goes only so far sideways, as a share of its distance from the middle, or its edge would go into the cheek.
 // away: put away while its wearer lies under a blanket, such as a bag.
 // along: the share of the body's own movement it simply goes along with, 0 to 1, so that long hair does not stand out behind a walker.
+// take(name, far, at): somebody has the lock this bone belongs to between their fingers, `far` metres down from where it begins, and holds it at that point of the room. What is above goes there, what is below hangs, and locks right beside it come along a little. Gives false when that hair doesn't move. take(null) lets go.
 export function createSprings(fig, chains) {
   const { bones, at, tips } = fig, single = chains.filter(c => c.hair && !c.whole && c.names.length === 1 && bones[c.names[0]]), parted = single.length ? divide(fig, single.map(c => c.names[0])) : {};
   for (const c of single) { c.names = parted[c.names[0]]; c.skull = bones[c.names[0]].parent; }
@@ -33,7 +36,8 @@ export function createSprings(fig, chains) {
   const own = new Map(all.map(b => [b.bone, b])), still = new Map(); let shot = 0; for (const b of all) b.turn = new THREE.Quaternion();
   const parent = p => { if (!still.has(p)) still.set(p, { q: new THREE.Quaternion(), back: new THREE.Matrix4(), shot: -1, backShot: -1 }); return still.get(p); };
   const link = live => { for (const b of all) { const p = b.bone.parent, o = own.get(p); b.above = o && live.includes(o) ? o : null; b.held = b.above ? null : parent(p); if (b.c.skull) b.skull = parent(b.c.skull); } }; link(all);
-  let wet = 0, time = 0, fresh = true, h = STEP, last = STEP, share = 1, much = 1, part = 1, live = all, basin = null, guard = null, rug = null;
+  for (const c of chains) { let far = 0; for (const b of all) if (b.c === c) { b.from = far; far += b.long; } }
+  let grip = null, wet = 0, time = 0, fresh = true, h = STEP, last = STEP, share = 1, much = 1, part = 1, live = all, basin = null, guard = null, rug = null;
   for (const c of chains) c.long = c.hair || /^(back|lock|wisp|braid|ext)/.test(c.names[0]);
   function place(b) {
     if (b.above) pq.copy(b.above.turn); else { if (b.held.shot !== shot) { b.held.shot = shot; b.bone.parent.matrixWorld.decompose(v, b.held.q, s); } pq.copy(b.held.q); }
@@ -72,6 +76,7 @@ export function createSprings(fig, chains) {
     if (c.keep || basin || by || rug) for (let r = 0; r < 3 && !free; r++) { was.copy(next); by?.hair(next); c.keep?.(next, i); if (rug && c.long) onto(); if (basin && next.y < basin.top) { next.x = Math.min(basin.x1, Math.max(basin.x0, next.x)); next.z = Math.min(basin.z1, Math.max(basin.z0, next.z)); next.y = Math.max(next.y, basin.y); } free = was.distanceToSquared(next) < 1e-12; if (!free) hold(); }
     if (by && c.hair && !free) { by.hair(next); if (rug) onto(); hold(); }                               // last of all out of the body: what kept it off the clothes may have pushed it into a thigh
     const wide = most * (c.hair ? 1.8 : 1); if (most) turnBack(b, rest, wide, wide);      // hair that lies against a body or a lap may lean further than it swings
+    if (grip && b.from < grip.far) { const near = grip.near.get(c) * grip.k; if (near > 0.01) { v.copy(next).sub(root).normalize().lerp(w.copy(grip.at).sub(root).normalize(), near); if (v.lengthSq() > 1e-4) next.copy(root).addScaledVector(v.normalize(), b.long); } }
     b.was.copy(b.now); b.now.copy(next); aim(b);
   }
   // Call after the pose is set and the group's matrices are up to date.
@@ -81,10 +86,16 @@ export function createSprings(fig, chains) {
     if (fresh) { time = 0; for (const b of live) { const d = place(b); b.now.copy(root).addScaledVector(d, b.long); b.was.copy(b.now); b.root.copy(root); b.pace.set(0, 0, 0); aim(b); } fresh = false; last = STEP; }
     if (dt < 1e-4) { for (const b of live) { place(b); aim(b); } return; }
     const long = Math.min(dt, STEP * 4); part = long / dt; share = Math.max(1, Math.ceil(long / STEP - 0.6)); h = share === 1 && Math.abs(long - STEP) < 1e-6 ? STEP : long / share; much = h * h / STEP;
+    if (grip) grip.k = Math.min(1, grip.k + long / TAKES);
     for (let k = 0; k < share; k++) { time += h; for (const b of live) once(b, k); last = h; }
   }
+  function take(name, far = 0, at = null) {
+    if (!name) { grip = null; return true; } const b = live.find(b => b.bone.name === name); if (!b) return false; if (grip?.c !== b.c) { const o = at0(b.c), near = new Map(chains.map(c => [c, c === b.c ? 1 : c.long && bones[c.names[0]] ? Math.exp(-((at0(c).distanceTo(o) / BESIDE) ** 2)) : 0])); grip = { c: b.c, near, k: 0, at: new THREE.Vector3() }; }
+    grip.far = far; grip.at.copy(at); return true;
+  }
+  const at0 = c => at[c.names[0]];
   // guard: what keeps long hair out of arms and laps (guard.js), or null.
-  return { update, reset() { fresh = true; }, all, set guard(g) { guard = g; }, set wet(k) { wet = k; },      // wet: 0 to 1, wet hair is heavy and slow
+  return { update, reset() { fresh = true; }, all, take, set guard(g) { guard = g; }, set wet(k) { wet = k; },      // wet: 0 to 1, wet hair is heavy and slow
     // What lies under a blanket is put away, because it swings wherever it likes: under(point) says whether the place where a bone begins does. null brings all of it back.
     tuck(under) { for (const b of all) { const k = under && b.c.away || under?.(v.setFromMatrixPosition(b.bone.matrixWorld)) ? 0.001 : 1; if (b.bone.scale.x !== k) { b.bone.scale.setScalar(k); b.bone.updateMatrix(); } } },
     // Which chains still move: a test on the chain, or null for all. The others go back to how they were modeled.

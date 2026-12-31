@@ -4,6 +4,7 @@
 //
 //   const hand = createPalm(motion, 'L' or 'R', on); actsOf(motion).play2(hand);
 //   on: { at, out, way, arc, lies, lumo, firm }      where the middle of the palm goes, the way out of his skin there, which way the fingers point, a bow through the air, whether you two are down on the floor, and Lumo at home
+//       up: a head is patted: you stay upright
 //       firm: he is held: your back stays as it is, and the fingers point where way says, not back along it
 import * as THREE from 'three';
 import { fingersOf } from '../live/fingers.js';
@@ -11,6 +12,7 @@ import { clamp, smooth, turn, D } from '../maths.js';
 
 // 可以改：手腕最多往上彎幾度（BEND）、往旁邊幾度（SIDE）。
 const BEND = 52, SIDE = 22;
+const UPRIGHT = 0.16;                             // radians: how far you lean at most to reach a head; further only takes the shoulder down
 const HIGH = 0.07;                                // metres: how high the hand comes and goes
 const THUMB = [0.8, 0.56, 0.02, 0.93, 0.36, 0.05, 0.96, 0.24, 0.05];         // along the edge of the hand, not into him
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SIDES = { L: 1, R: -1 };
@@ -40,7 +42,7 @@ export function createPalm(motion, s0, on) {
       R.makeBasis(b, dh, x.copy(nh).multiplyScalar(j)); R0.makeBasis(palm[1], palm[0], x.copy(palm[2]).multiplyScalar(j)).transpose(); R.multiply(R0); qh.setFromRotationMatrix(R);
       H.copy(mid).addScaledVector(palm[2], -thick).applyQuaternion(qh).negate().add(C);
       const far = H.distanceTo(S), most = (long1 + long2) * 0.94; me.short = Math.max(0, far - (long1 + long2) * 0.999);
-      bow = clamp(bow + clamp((far - most) * 14, -0.12, on.lies ? 1.9 : 1.1) * share * dt - (far < most ? dt * 0.12 : 0), 0, on.firm ? 0 : on.lies ? 1.25 : 0.62); tip += ((on.lies ? clamp(Math.atan2(C.x, Math.max(0.05, C.z)), -0.9, 0.9) : 0) - tip) * ease(4); yaw += (clamp(Math.atan2(C.x - j * -0.02, Math.max(0.2, C.z)) * 0.55, -0.5, 0.5) * +!on.firm - yaw) * ease(4);
+      bow = clamp(bow + clamp((far - most) * 14, -0.12, on.lies ? 1.9 : 1.1) * share * dt - (far < most ? dt * 0.12 : 0), 0, on.firm ? 0 : on.up ? UPRIGHT : on.lies ? 1.25 : 0.62); tip += ((on.lies ? clamp(Math.atan2(C.x, Math.max(0.05, C.z)), -0.9, 0.9) : 0) - tip) * ease(4); yaw += (clamp(Math.atan2(C.x - j * -0.02, Math.max(0.2, C.z)) * 0.55, -0.5, 0.5) * +!on.firm - yaw) * ease(4);
       // The elbow goes round on its circle to where the wrist bends least, out of him and out of yourself.
       line.copy(H).sub(S); const reach = clamp(line.length(), Math.abs(long1 - long2) + 0.02, (long1 + long2) * 0.9995); line.normalize(); const k = (long1 * long1 + reach * reach - long2 * long2) / (2 * long1 * reach), wide = long1 * Math.sqrt(Math.max(0, 1 - k * k));
       pole.set(j * (on.firm ? 0.25 : 0.55), -0.85, -0.3); pole.addScaledVector(line, -pole.dot(line)).normalize(); side3.crossVectors(line, pole);

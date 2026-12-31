@@ -3,7 +3,7 @@
 // The way is worked out on him as he was modelled, where nothing moves, so it is the same in every pose; only at the end a spot is carried to where he is now.
 // Nothing here costs anything while nobody strokes him.
 //
-//   const hide = createHide({ meshes });
+//   const hide = createHide({ meshes });               the head of a person has one too, with rules of its own (src/life/crown.js)
 //   hide.move()              once a picture, when his bones are in place
 //   hide.hit(from, way)      the spot under a ray, or the one closest to it: { p, n } as modelled, off: how far the ray passed him, metres
 //   hide.slide(spot, to, far)      takes spot that far over the skin towards to
@@ -16,7 +16,13 @@ const V = () => new THREE.Vector3();
 const CELL = 0.019, BELOW = 3;
 const NEAR = 0.05;                                 // how far round itself a spot looks for the next one, metres as modelled
 
-export function createHide({ meshes }) {
+// Where a palm doesn't belong on him: no(p), and how much longer the way counts elsewhere: far(bone, up).
+function own(meshes) {
+  const middle = name => new THREE.Box3().setFromBufferAttribute(meshes[name].geometry.attributes.position).getCenter(V()), spots = [[middle('eyeL'), 0.034], [middle('eyeR'), 0.034], [middle('mouth'), 0.024]];
+  return { no: p => spots.some(([m, r]) => p.distanceTo(m) < r) || p.y < 0.065 && p.z > -0.12, far: (bone, up) => 1 + BELOW * Math.max(0, -up) + (/^(fore|hind)/.test(bone) ? 1.5 : 0) };
+}
+
+export function createHide({ meshes }, rules = own) {
   const { geometry: g, skeleton } = meshes.body, P = g.attributes.position, N = g.attributes.normal, J = g.attributes.skinIndex, W = g.attributes.skinWeight, all = g.index.array;
   // Points of the skin within one cell become one, but not the two sides of something thin.
   const cells = new Map(), ids = [], to0 = new Uint16Array(P.count), list0 = []; for (let i = 0; i < P.count; i++) { const key = [P.getX(i), P.getY(i), P.getZ(i)].map(v => Math.round(v / CELL)).join() + [N.getX(i), N.getY(i), N.getZ(i)].map(v => v < -0.6 ? -1 : v > 0.6 ? 1 : 0).join(); let v = cells.get(key); if (v === undefined) { cells.set(key, v = ids.length); ids.push(i); } to0[i] = v; }
@@ -25,8 +31,7 @@ export function createHide({ meshes }) {
   ids.forEach((i, v) => { for (let k = 0; k < 4; k++) { joint[v * 4 + k] = J.getComponent(i, k); share[v * 4 + k] = W.getComponent(i, k); } a.fromBufferAttribute(P, i).toArray(rest, v * 3); a.fromBufferAttribute(N, i).normalize().toArray(out, v * 3); });
 
   // Where a palm doesn't belong: on his eyes, his mouth, and low on his legs and under his belly, where an arm would have to go through him. Over his legs and under his belly the way counts as longer.
-  const middle = name => { const box = new THREE.Box3().setFromBufferAttribute(meshes[name].geometry.attributes.position); return box.getCenter(V()); }, no = [[middle('eyeL'), 0.034], [middle('eyeR'), 0.034], [middle('mouth'), 0.024]], bad = new Uint8Array(count), hard = new Float32Array(count);
-  for (let v = 0; v < count; v++) { a.fromArray(rest, v * 3); let k = 0; for (let e = 1; e < 4; e++) if (share[v * 4 + e] > share[v * 4 + k]) k = e; bad[v] = no.some(([m, r]) => a.distanceTo(m) < r) || a.y < 0.065 && a.z > -0.12 ? 1 : 0; hard[v] = 1 + BELOW * Math.max(0, -out[v * 3 + 1]) + (/^(fore|hind)/.test(names[joint[v * 4 + k]]) ? 1.5 : 0) + bad[v] * 6; }
+  const bad = new Uint8Array(count), hard = new Float32Array(count); { const { no, far } = rules(meshes); for (let v = 0; v < count; v++) { a.fromArray(rest, v * 3); let k = 0; for (let e = 1; e < 4; e++) if (share[v * 4 + e] > share[v * 4 + k]) k = e; bad[v] = no(a) ? 1 : 0; hard[v] = far(names[joint[v * 4 + k]], out[v * 3 + 1]) + bad[v] * 6; } }
 
   // Which points are next to each other, and which triangles are near one.
   const beside = Array.from({ length: count }, () => new Map()), join = (v, w) => { const d = Math.hypot(rest[v * 3] - rest[w * 3], rest[v * 3 + 1] - rest[w * 3 + 1], rest[v * 3 + 2] - rest[w * 3 + 2]) * (hard[v] + hard[w]) / 2; beside[v].set(w, d); beside[w].set(v, d); };
