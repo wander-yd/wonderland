@@ -29,11 +29,11 @@ export const PARTS = {
   rooms: ['房子', 'house', {
     sky: ['光和天氣', 'time', 'clock', 'weather', 'lamps', 'snow-flat'],
     decor: ['佈置', 'room', 'room-look', '>tv', 'festive', 'again'],
-    music: ['音樂', 'play', 'song', 'music-loud'],
+    music: ['音樂', 'play', 'song', 'own-song', 'own-song-note', 'own-song-remove', 'music-loud'],
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'turns-over', 'to-places'],
   }],
   settings: ['設定', 'sliders', {
-    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', '>fine'],
+    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', '>fine'],
     sound: ['聲音', 'sound', 'loud', '>steps', '>sounds', 'sound-from'],
     chat: ['對話', 'aloud', 'aloud-ask', 'aloud-load', 'aloud-note', 'aloud-again', 'bubbles', '>signs', '>voice'],
     general: ['一般', 'language', 'heads', 'buttons', '>guide', '>other'],

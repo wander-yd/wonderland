@@ -42,7 +42,10 @@ export async function createHome(person, env) {
 
     // ---- the figure
     add(her) { her.group.visible = false; scene.add(her.group); her.motion.onStep(() => { if (h.mine) stepped(); }); if (person.lighter) her.group.traverse(o => { if (o.isSkinnedMesh && person.lighter.includes(o.name)) shapes.set(o.geometry, { full: o.geometry.index, light: null }); }); return her; },
-    drop(her) { her.group.traverse(o => shapes.delete(o.geometry)); discard(her.group); },
+    // next: the figure that takes its place. It keeps the expression.
+    drop(her, next = null) { if (her.face) { if (next?.face) next.face.feel = her.face.feel; her.face.dispose(); } her.group.traverse(o => shapes.delete(o.geometry)); discard(her.group); },
+    // An expression that you chose, or that your camera sees, is yours and not theirs.
+    ownFace() { const f = h.her.face; if (f) f.feel = f.drive = null; },
     // Another look from the character creator: a new figure takes the place of the old one, in the same clothes.
     remake: renewer(async l => dressed(await person.make(h.ground, calm, { shape: l, world }), () => h.her), (next, l) => { h.look = l; h.drop(h.her, next); h.her = h.add(next); h.detail(h.level); h.fresh(); if (!h.mine) h.settle(); }),
     // 'low' also has lighter shapes where that does not show.
@@ -71,9 +74,9 @@ export async function createHome(person, env) {
     // While nobody looks they are only moved. Up as well: they have to know, or they sit down on that seat again at home.
     drive(dt, now) { if (now.seen) return h.play(dt, { ...now, alone: true }); const { x, y, z, facing } = now.player; if (h.her.seated && !now.rest.seat) h.her.place(x, y, z, facing); Object.assign(h.her.body, { x, y, z, facing }); h.group.visible = false; },
     // You become them, or they go back to their place.
-    away(on) { h.mine = on; h.risen = h.abroad = false; h.settle(); if (on) h.hide(); },
+    away(on) { if (!on) h.ownFace(); h.mine = on; h.risen = h.abroad = false; h.settle(); if (on) h.hide(); },
     // You leave them where they are, sitting or standing, and they go on by themselves.
-    stay() { h.mine = false; h.risen = h.abroad = true; offer(true); h.free(true); },
+    stay() { h.ownFace(); h.mine = false; h.risen = h.abroad = true; offer(true); h.free(true); },
     // now: { player, rest, seen, who, felt, eye, alone }. alone: they walk by themselves, you are someone else.
     play(dt, now) {
       const { player, rest, seen, who = null } = now, given = L.given && !now.alone && now.felt; h.floor = player.y; h.wait = Math.min(h.wait, 0.12); h.her.update(dt, who, { player, seating: h.seating(rest) });

@@ -53,3 +53,8 @@ assert(!can().includes('拆掉雪人'), 'pressing on takes it down at once'); co
 player.x = 12; player.z = 20; press('捏雪球'); run(1.4); free = false; run(0.1); assert(!snow.busy && !snow.balls.held); assert.deepEqual(can(), []); free = true; run(0.1); for (const b of snow.balls.list) near(b.y, B.lies(b.x, b.z, b.r), 0.02);
 snow.clear(); run(0.1); assert(!snow.any && kept.size === 0 && snow.look.group.children.length === 0); for (const k of new Set(heard)) assert(SOUNDS[k], `no sound called ${k}`);
 console.log('snow: balls roll, grow, stack, fly and come back, and nobody walks through them');
+
+// A season without snow: nothing to do or see of it, and what was built in winter is still kept when the snow comes back.
+{ const { shape } = await import('../src/land.js'), { readData } = await import('../src/kept.js'); kept.clear(); const w = fresh(), q = w.balls.make(12, 0, 18); w.balls.down(12, 18); w.balls.save(); const was = JSON.stringify(readData('snow')); assert(was !== 'null');
+  shape.snowy = false; const there = createSnow({ scene: new THREE.Scene(), house, drawn, flakes: { px: { value: 1 }, flake: { value: new THREE.Color() } }, world: buildWorld(), player: Object.assign(player, { x: 12, z: 17, y: GROUND_Y }), rest, motion: () => null }); shape.snowy = true;
+  assert.equal(there.balls.list.length, 0, 'winter balls lie in the autumn grass'); assert.deepEqual(there.offers(), []); assert.equal(there.tap([12, 1.5, 17], [0, -0.5, 1]), false); assert.equal(there.shovel.group.visible, false); there.clear(); there.site.save(); assert.equal(JSON.stringify(readData('snow')), was, 'autumn forgets what was built in winter'); }
