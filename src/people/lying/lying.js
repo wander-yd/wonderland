@@ -49,7 +49,7 @@ export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
   }
   // Turning over: the end, and on the way there some moments in between, each let down with its weight as well, so that neither a shoulder nor an arm goes through the bed.
   function* turnOver(place, bed, key, to) {
-    const a = lie.now, b = yield* work(place, bed, key, to), path = [a], inside = { ...bed, walls: [...bed.walls, ...bed.edges.map(e => ({ side: e.side, ...e.x !== undefined ? { x: e.x + 0.04 * e.side } : { z: e.z }, top: 9, hard: 8 }))] };      // no arm swings out over the edge
+    const a = lie.now, b = yield* work(place, bed, key, to), path = [a], inside = { ...bed, walls: [...bed.walls, ...bed.edges.map(e => ({ side: e.side, ...e.x !== undefined ? { x: e.x + 0.07 * e.side } : { z: e.z }, top: 9, hard: 8 }))] };      // no arm swings out over the edge
     for (let i = 1; i <= BETWEEN; i++) { const turns = {}; for (const n of NAMES) turns[n] = a.turns[n].clone().slerp(b.turns[n], i / (BETWEEN + 1)); const o = yield* settle(body, turns, inside, { over: bed.pillow ?? { x: 0, z: 0 } }); path.push(Object.assign(o, { bed, key, breath: breathOf(o) })); }
     path.push(b); return path;
   }
