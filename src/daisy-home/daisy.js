@@ -13,6 +13,8 @@ import measured from './measures.js';
 import recorded from './gestures.js';
 import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
+import { withHead } from '../people/newer.js';
+import person from './person.js';
 import { clamp, glide } from '../maths.js';
 // Her own numbers; the rest of the movement is shared with Wander and Lotus.
 // 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/people/motion.js 的 MANNER 上面。
@@ -22,10 +24,11 @@ export const OUTFITS = { hoodie: { zh: '長外套', pieces: ['boots', 'legwear',
 
 export async function createDaisy(ground = () => 0, calm = 1, { shape = null } = {}) {
   const base = new URL('./', import.meta.url).href, read = async n => [n, await readModel(base + n + '.json')];
-  const pieces = Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), made = await make('daisy', Object.values(pieces), shape), M = sized(made.manner(MANNER), made.k); if (made.k !== 1) for (const n in pieces) resize(pieces[n], made.k);
-  const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'clip' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, M), hem = createHem(fig);
+  const pieces = Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), fresh = await withHead(person, pieces.base, shape), made = await make('daisy', Object.values(pieces), shape), M = sized(made.manner(MANNER), made.k); if (made.k !== 1) for (const n in pieces) resize(pieces[n], made.k);
+  const fig = await buildFigure(pieces, base, made.blink ?? fresh?.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'clip' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, M), hem = createHem(fig);
   // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
-  const face = made.blink ? null : await createFace(fig, 'daisy').catch(e => { console.warn('no moving face:', e); return null; });
+  const face = made.blink ? null : await createFace(fig, fresh?.face ?? 'daisy').catch(e => { console.warn('no moving face:', e); return null; });
+  if (fresh) fig.folds = [fresh.face];
   fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie', made.fit, motion); let outfit = 'hoodie';
   const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, motion, knees, closet, calm, face, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
 

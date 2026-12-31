@@ -1,6 +1,12 @@
 // English. Left: the sentence as it stands in the code. Right: what people read. {names} are filled in and must stay.
 // Words in quotes are names of buttons and pages, so keep them the same as those.
 export default {
+  // The backup
+  '備份': 'Backup', '存成一個檔案': 'Save it all as one file', '從檔案拿回來': 'Bring back from a file', '造型和設定用': 'Looks and settings', '這裏原本的': 'As they were here', '{time} 的備份': 'Backup of {time}', '{name}（備份）': '{name} (backup)',
+  '造型、人物、動作、歌、書、設定和對話都在檔案裏，別隨便給人。拿回來只會加，不會蓋掉這裏的。': 'Looks, people, motions, songs, books, settings and conversations are all in the file, so mind who gets it. Bringing it back only adds, never replaces.',
+  '正在整理，東西多的話要等一下…': 'Putting it together, a lot of things take a moment…', '沒有存': 'Not saved', '存好了，但有 {n} 樣不在裏面：這個瀏覽器放不下，或已經讀不到': 'Saved, but {n} things are not in it: this browser had no room for them or can no longer read them', '這個瀏覽器滿了，有 {n} 樣還沒存住，重新打開就沒了。先刪掉一些東西再試': 'This browser is full. {n} things are not kept and would be lost on opening it anew. Delete something first, then try again', '檔案裏的東西這裏都有了。有 {n} 樣內容不同，留着這裏的': 'Everything in the file is here already. {n} things differ and stayed as they are here', '有 {n} 樣這裏已經有但內容不同，留着這裏的。': '{n} things were here already but differ, and stayed as they are here.', '存好了：{name}': 'Saved: {name}', '存在「下載」裏了：{name}': 'Saved in your downloads: {name}', '東西太多，一個檔案放不下': 'Too much for one file',
+  '正在看這個檔案…': 'Looking at the file…', '這裏放不下了，有 {n} 樣沒拿回來': 'No room left here, {n} things did not come back', '檔案裏的東西這裏都有了': 'Everything in the file is here already', '這個備份是新版木屋存的，請先更新這裏': 'This backup is from a newer version of the house. Please update this one first', '這不是木屋的備份，或檔案壞了。這裏的東西沒有動': 'This is no backup of the house, or it is damaged. Nothing here was changed', '沒拿回來，請再試一次': 'Not brought back, please try again', '這裏放不下了，沒有換': 'No room left here, nothing was changed',
+  '拿回來 {n} 樣。': '{n} things came back.', '有些造型或設定兩邊不同，現在用的是這裏的，可以在下面換。': 'Some looks or settings differ. Those of this device are in use; you can change that below.', '有 {n} 樣放不下。': '{n} found no room.',
   // The menu
   'VRM 或 GLB。只留在這個瀏覽器裏，不會傳出去。': 'VRM or GLB. It stays in this browser and is not sent anywhere.', 'VRM、GLB、FBX、ZIP 或 UnityPackage。只留在這個瀏覽器裏，不會傳出去。': 'VRM, GLB, FBX, ZIP or UnityPackage. It stays in this browser and is not sent anywhere.', '影片不會傳出去，所以下次來要再選一次。': 'The film is not sent anywhere, so you choose it again next time.',
   '全部的燈': 'All lamps', '燈': 'Lamps', '拍照': 'Photo', '更多': 'More', '近看': 'Near', '找……': 'Find…', '找東西': 'Find something', '這一頁現在用不了。': 'This page has nothing for you right now.', '完成': 'Done', '找不到。換個說法試試。': 'Nothing found. Try another word.', '手勢': 'Gestures', '自己做': 'Create', '我的造型': 'Saved', '房子': 'House', '光和天氣': 'Light', '音樂': 'Music', '大家': 'People', '更多人物': 'More people', '換常用動作': 'Change your moves', '調整這件': 'Adjust this piece', '調整花紋': 'Adjust the pattern', '調整頭髮': 'Adjust hair', '調整臉': 'Adjust face', '自己調畫質': 'Set the quality yourself', '自己調日常': 'Set their days yourself', '每個人的聲音': 'Voices', '其他': 'Other', '調整動作': 'Adjust the motion', '畫質': 'Quality', '最清楚': 'Sharpest', '放音樂': 'Play music', '{name} 還不能做表情。': '{name} cannot make faces yet.', '{name} 只能換整套衣服。': '{name} can only change whole outfits.', '換': 'Change', '先選一格，再選動作': 'Pick a slot, then a move',
@@ -43,7 +49,7 @@ export default {
   '點畫面丟出去，按 {use} 放在雪地上': 'Click to throw it, or press {use} to put it on the snow', '點畫面丟出去，按右下角放在雪地上': 'Tap to throw it, or put it on the snow with the button at the bottom right', '走向雪球就能推着它滾，越滾越大': 'Walk against the ball to roll it. It grows as it rolls',
   '抱起另一個雪球，就能疊上去做雪人': 'Pick up another ball and stack it on top to make a snowman', '這個雪球抱不動了，當雪人的身體剛剛好': 'This one is too heavy to lift. It is just right for the bottom of a snowman', '按 {use} 幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Press {use} to give the snowman eyes, a nose, arms and a scarf', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Use the button at the bottom right to give the snowman eyes, a nose, arms and a scarf',
   '上面的雪球要比下面的小': 'The ball on top has to be smaller than the one below', '這個太小了，放在地上滾大一點再疊': 'This one is too small. Roll it bigger on the ground first', '太大了，帶不進屋裏': 'Too big to take inside', '這裏放不下，換個空一點的地方': 'No room to put it down here. Find an emptier spot',
-  '切菜': 'Cut vegetables', '放下刀': 'Put the knife down', '一刀一刀': 'Slice', '來回推': 'Back, forth', '點籃子裏的菜，再拿一份': 'Tap what is in the basket for another one',
+  '按住滑鼠在湯上繞圈；空白鍵攪一圈': 'Hold the mouse and go round on the soup; space stirs once round', '手指按住湯，慢慢繞圈': 'Hold a finger on the soup and go slowly round', '切菜、煮湯': 'Cutting, soup', '在砧板或紅鍋前面；切好的會放進鍋裏': 'At the board or the red pot; what you cut goes into it', '切菜': 'Cut vegetables', '放下刀': 'Put the knife down', '煮湯': 'Make soup', '放下湯勺': 'Put the ladle down', '一刀一刀': 'Slice', '來回推': 'Back, forth', '點籃子裏的菜，再拿一份': 'Tap what is in the basket for another one',
   '按住滑鼠往下拉，一下一片；空白鍵也可以': 'Hold the mouse and pull down: one slice each time. The space bar works too', '手指按住砧板往下拉，一下一片': 'Pull down on the board with a finger: one slice each time', '按住滑鼠左右推': 'Hold the mouse and push left and right', '手指按住砧板左右推': 'Push left and right on the board with a finger',
   '堆雪': 'Heap', '拍平': 'Pat', '挖': 'Dig', '拿起鏟子': 'Take the shovel', '生火': 'Light a fire', '把火熄掉': 'Put the fire out', '把火點起來': 'Light the fire',
   '走到屋子前面的空地上堆雪': 'Heap snow on the open ground in front of the house', '先堆一堆雪，再走近一點': 'Heap up some snow first, then step closer', '這裏只剩一層牆了，點牆上任何一點就能開窗': 'Only a thin wall is left here. Click or tap the wall to open a window',
@@ -96,7 +102,7 @@ export default {
   // Picture and sound
   '螢幕': 'Screen', '全螢幕': 'Full screen', '螢幕方向': 'Screen way', '橫': 'Wide', '直': 'Tall',
   '星空': 'Night sky', '滿天星': 'Full of stars', '看星星的木台': 'Bed under the stars',
-  '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
+  '屋外': 'Outdoors', '雪地的提燈有影子': 'Lanterns cast shadows', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '新的': 'New', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
@@ -225,6 +231,7 @@ export default {
   '刪除下載的聲音模型': 'Delete the downloaded voice model',
 
   // New people and saved looks
+  '模型': 'Model', '新的（試用）': 'New (trial)',
   '造型': 'Saved', '存下的造型': 'Saved looks', '＋ 存起來': '+ Save',
   '造型 {n}': 'Look {n}', '造型的名字': 'Name of the look', '把改動存進「{name}」': 'Save changes to “{name}”',
   '複製代碼': 'Copy code', '刪掉': 'Delete', '用代碼加入': 'Add from a code',

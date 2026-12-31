@@ -27,6 +27,7 @@ const LINES = {
   chat: '<path d="M4 5h16v11H11l-4.5 4V16H4z"/><path d="M8 9h8M8 12h5"/>',
   heart: '<path d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7.3 4.2 4.2 0 0 1 20 9.2C20 15 12 20 12 20z"/>',
   steps: '<ellipse cx="8" cy="8" rx="2.6" ry="4"/><path d="M6 15.5h4"/><ellipse cx="16" cy="12" rx="2.6" ry="4"/><path d="M14 19.5h4"/>',
+  pot: '<path d="M4.500 11h15v6a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3zM2.500 13h2M19.500 13h2M6 8h12M11 8V6h2v2"/>',
   knife: '<path d="M3 15.5L14.5 4c2.300 2.800 2.300 6.200 0 8.5L10 17zM10 17l-2-2M12.5 14.5l7 6"/>',
   slice: '<path d="M12 3.5v13M7 12l5 5 5-5M5 20.5h14"/>',
   saw: '<path d="M3 12h18M7.5 7.5L3 12l4.5 4.5M16.5 7.5L21 12l-4.5 4.5"/>',

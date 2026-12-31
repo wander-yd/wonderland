@@ -51,6 +51,9 @@ blade, carrot, split
 mushroom      "snijden_champignons" and "snijden_champignons_1" by dutchlady,
               https://freesound.org/s/360790/ and https://freesound.org/s/360795/, CC0 1.0
               These six by way of FSD50K. Changed for Wonderland: cut into many short pieces, softened
+plop          "stones drop bath" (five recordings) by toiletrolltube,
+              https://freesound.org/s/174787/, 174789, 174794, 174796 and 174798, and "Water drop" by Elfman-Rox,
+              https://freesound.org/s/156907/, CC0 1.0, by way of FSD50K. Changed for Wonderland: cut, played faster, softened
 door          "Wooden Door, Open, Soft Close, Hard Close" by Kinoton, https://freesound.org/s/352439/, CC0 1.0
 cloth         "Vårjacka" by Ryding, https://freesound.org/s/97171/, CC0 1.0
 throw         "Soft Swishes" by deleted_user_6479820, https://freesound.org/s/390388/, CC0 1.0

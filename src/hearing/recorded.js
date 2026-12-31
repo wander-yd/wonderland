@@ -41,6 +41,9 @@ export const RECORDED = {
   carrot: { file: 'carrot', level: 0.050, top: 3200, many: 13, every: 0.07, long: 0.042 },
   split: { file: 'split', level: 0.088, top: 3200, many: 8, every: 0.08, long: 0.05 },
   mushroom: { file: 'mushroom', level: 0.048, top: 3200, many: 24, every: 0.08, long: 0.06 },
+  // soup (src/cooking/cook.js): a slice that falls in, and the ladle that goes round
+  plop: { file: 'plop', level: 0.08, top: 3200, of: 'water', many: 8, every: 0.28, long: 0.24 },
+  stir: { file: 'wade', level: 0.022, top: 1500, of: 'water', many: 6, every: 0.8, long: 0.75 },
   cue: { file: 'pool-cue', level: 0.229 },
   ball: { file: 'pool-ball', level: 0.14, top: 3000 },
   balls: { file: 'pool-break', level: 0.13, top: 2600 },

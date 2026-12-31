@@ -9,6 +9,6 @@ const edge = body => [PLACE.x - 0.28, PLACE.y, clamp(body.z, PLACE.z - 0.2, PLAC
 
 export default ({ work }) => ({
   id: 'board', icon: 'knife', text: () => '切菜', use: kind => work.begin(typeof kind === 'string' && kind !== 'board' ? kind : undefined),
-  near: ({ you, body }) => you && work.may() && work.near(0.75) ? [{ it: 'board', at: edge(body) }] : [],
+  near: ({ you, body }) => you && work.may() && work.near(0.75) ? [{ it: 'board', at: edge(body), work: work.near(0.3) }] : [],
   spots: ({ you, body }) => !you || !work.may() || !work.near(1.6) ? [] : [{ id: 'board', it: 'board', box: box([PLACE.x, PLACE.y + 0.02, PLACE.z], 0.2, 0.04) }, { id: 'willow', it: 'board', box: box([BASKET.x, PLACE.y + 0.05, BASKET.z], 0.11, 0.07) }],
 });
