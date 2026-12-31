@@ -6,6 +6,7 @@ import { clamp } from '../maths.js';
 
 // 可以改：LONG 袖子長過手腕多少才要拉高（1 是手腕，0 是手肘）；END 拉高後到哪裏；FROM 從哪裏開始縮；SHOW 從哪裏開始露出手臂；WIDE 拉高後袖口最多多寬（公尺，數字越大越寬）。
 const LONG = 0.98, END = 0.80, FROM = 0.28, WIDE = 0.034, SHOW = 0.55, SIDES = 32;
+const DEEPER = { metres: 0.012, clip: 0.0016 };      // the two ways of src/people/figure.js
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, key = (P, i) => [0, 1, 2].map(c => Math.round(P.getComponent(i, c) * 20000)).join();
 
 export function createSleeves({ group, bones, at, hand, scale = 1 }) {
@@ -38,6 +39,8 @@ export function createSleeves({ group, bones, at, hand, scale = 1 }) {
         if (t > FROM) { v.fromBufferAttribute(P, i).sub(arm.o); let r = 1 + (less - 1) * smooth(0, 0.75, k); if (own > 1e-4) r = Math.hypot(r, (thick + 0.002 * scale) * smooth(0.05, 0.45, k) / own); if (outer) r *= 1 + 0.06 * smooth(0, 0.3, k); if (inner) r *= 1 - 0.12 * smooth(0, 0.2, k) * smooth(1, 0.85, k);      // over the skin on every side
           v.addScaledVector(arm.d, -t * arm.long).multiplyScalar(r).addScaledVector(arm.d, (FROM + (end - FROM) * k) * arm.long).add(arm.o); P.setXYZ(i, v.x, v.y, v.z); }
         let h = 0, to = -1; for (let c = 0; c < 4; c++) { const j = J.getComponent(i, c); if (j === low) to = c; } for (let c = 0; c < 4; c++) { const b = list[J.getComponent(i, c)]; for (let o = b; o; o = o.parent) if (o === arm.low && b !== arm.low) { h += W.getComponent(i, c); if (to < 0) { to = c; J.setComponent(i, c, low); } W.setComponent(i, c, 0); break; } } if (h) W.setComponent(i, to, Math.min(1, W.getComponent(i, to) + h)); } });
+    // Two layers of skin overlap under a sleeve, and the outline of the lower one comes through as black specks: there it goes further back.
+    const deep = DEEPER[from.userData.back]; if (skip && deep && any) { const B = from.attributes.back.clone(); for (const arm of arms) for (const { i, t } of along(mesh, arm)) if (t > SHOW && t < 1.02 && skip.has(key(from.attributes.position, i))) B.setX(i, B.getX(i) + deep); g.setAttribute('back', B); }
     g.setAttribute('position', P); g.setAttribute('skinIndex', J); g.setAttribute('skinWeight', W); return any ? g : null;
   }
   const it = {
