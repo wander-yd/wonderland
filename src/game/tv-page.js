@@ -3,8 +3,9 @@
 import { t } from '../words.js';
 import { TURN } from './tv.js';
 
+// fetch(disc): somebody takes it to the television with their own hands, if they stand where it is; says whether they do.
 // here: whether the room has its television now.
-export function addTv({ menu, tv, modes, here, watch }) {
+export function addTv({ menu, tv, modes, here, watch, fetch = () => false }) {
   let busy = false, says = ''; const film = () => here() && tv.mode === 'own' && !!tv.own;
   const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'video/*,.mkv,.mov,.m4v', hidden: true }); document.body.append(input);
   input.addEventListener('change', () => { const [file] = input.files; input.value = ''; pick(file); });
@@ -16,7 +17,7 @@ export function addTv({ menu, tv, modes, here, watch }) {
   menu.add({ is: 'tv-tube', kind: 'button', zh: '看 YouTube', when: () => here() && tv.mode === 'tube', run: () => watch.open() });
   menu.add({ is: 'tv-look', kind: 'button', zh: '看電視', when: () => here() && tv.mode !== 'tube' && tv.mode !== 'off', run: () => watch.look() });
   const { discs } = watch, any = () => here() && discs.all.length > 0;
-  menu.add({ is: 'discs', kind: 'list', zh: '放一片', when: any, quiet: true, options: () => discs.all.map((d, i) => [String(i), d.title || `youtu.be/${d.id ?? d.list}`, true]), get: () => String(discs.all.indexOf(discs.now)), set: i => watch.play(discs.all[i]) });
+  menu.add({ is: 'discs', kind: 'list', zh: '放一片', when: any, quiet: true, options: () => discs.all.map((d, i) => [String(i), d.title || `youtu.be/${d.id ?? d.list}`, true]), get: () => String(discs.all.indexOf(discs.now)), set: i => { const disc = discs.all[i]; if (watch.on || watch.floats || !fetch(disc)) watch.play(disc); } });
   menu.add({ is: 'discs-next', kind: 'switch', zh: '播完放下一片', when: any, get: () => discs.going, set: on => { discs.going = on; } });
   menu.add({ is: 'discs-drop', kind: 'button', zh: '拿走這一片', when: () => any() && !!discs.now && !watch.on && !watch.floats, run: () => { watch.forget(); menu.refresh(); } });
   menu.add({ is: 'tv-play', kind: 'switch', zh: '播放', when: film, get: () => !tv.paused, set: on => tv.pause(!on) });

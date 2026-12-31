@@ -17,7 +17,7 @@
 //           loose: how much the hand lets go of the thing for a moment, 0 to 1.
 //           then: { on, to, k } goes a share k of the way to a second spot.
 //           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. ease: how quickly linked arms get there, for a hand that takes over on the way. grip: how far the fingers of a linked hand close, 0 to 1. holds: { shape, at }: or they close round a thing of grip.js that is there, a matrix in the house.
-//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed, 'alone' as long as they look at nobody. holds: 'book', 'cup', 'pad', 'pencil' or 'log'.
+//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed, 'alone' as long as they look at nobody. holds: 'book', 'cup', 'pad', 'pencil', 'log' or 'disc'.
 //   open, keeps, laid   only for a book: how far it is open, 1 to 0, the hand it stays in, 'L' or 'R', and how far it is at o.place, { x, y, z, facing } in the house.
 import * as THREE from 'three';
 import { clamp, D, mix, smooth } from '../maths.js';
@@ -109,7 +109,7 @@ function createActs(motion) {
   const long = arms.L.u.length() + arms.L.l.length(), away = Object.fromEntries(SIDES.map(([s]) => [s, at['upperArm' + s].clone().sub(at.chest)])), axis = Object.fromEntries(SIDES.map(([s]) => [s, arms[s].l.clone().normalize()]));
   const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0], flat: 0, face: V(), along: V(), way: V() }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), was = [0, 1, 2].map(() => new THREE.Quaternion()), e = new THREE.Euler(), v = V(); const used = { L: false, R: false }; let now = null, own = null, shut = false, prop = null;
-  const things = new Map(), thing = n => { if (!things.has(n)) { const g = PROPS[n](); g.scale.setScalar(size); g.visible = false; group.add(g); things.set(n, g); } return things.get(n); };
+  const things = new Map(), thing = n => { if (!things.has(n)) { const g = PROPS[n](); g.userData.prop = n; g.scale.setScalar(size); g.visible = false; group.add(g); things.set(n, g); } return things.get(n); };
   const toChest = () => { group.updateWorldMatrix(true, false); bones.hips.updateMatrix(); bones.spine.updateMatrix(); bones.chest.updateMatrix(); return m.copy(group.matrixWorld).multiply(bones.hips.matrix).multiply(bones.spine.matrix).multiply(bones.chest.matrix).invert(); };
   function goal(p, s, j, out) {
     if (p.on === 'world') { out.copy(p.to); out.y += p.up ?? 0; out.applyMatrix4(toChest()); out.x += p.side ?? 0; return out; }
@@ -245,6 +245,8 @@ function createActs(motion) {
     else if (prop === 'pad') { g.position.copy(R); if (!alone) g.position.add(spot('L')).multiplyScalar(0.5); g.rotation.set(bones.hips.rotation.x + bones.spine.rotation.x + bones.chest.rotation.x + 0.5, 0, 0); }
     else if (prop === 'pencil' && grip) { const { pinch, along } = grip.write(main), h = handAt(main); g.quaternion.setFromUnitVectors(UP, v.copy(along).transformDirection(h)); g.position.copy(pinch).applyMatrix4(h).addScaledVector(v, 0.012 * size); }
     else if (prop === 'log' && grip) { const [, b, n] = grip.palm(main), h = handAt(main); g.quaternion.setFromUnitVectors(ACROSS, v.copy(b).multiplyScalar(j).transformDirection(h)); g.position.copy(grip.middle(main)).addScaledVector(n, -(0.065 * size + push[main])).applyMatrix4(h); }      // across the palm, so that the fingers go round it
+    // Flat along the palm, its edge in the bent fingers, as a shut book is carried (src/carry/carry.js).
+    else if (prop === 'disc' && grip) { const { palm: [d, w, n], joints, thick } = fingersOf(motion).sides[main], h = handAt(main), x = v.copy(n), z = lv.copy(d).negate(); m.makeBasis(x, new THREE.Vector3().crossVectors(z, x).normalize(), z); g.quaternion.setFromRotationMatrix(m); g.position.set(0, 0, 0).addScaledVector(d, joints[7].dot(d) - thick[7] * 1.6 - 0.006 - 0.0675 * size).addScaledVector(w, joints[6].dot(w)).addScaledVector(n, Math.min(0, ...[3, 6, 9, 12, 7, 10].map(k => joints[k].dot(n) - thick[k])) - 0.0075 * size - 0.003).applyMatrix4(h); g.quaternion.premultiply(lq.setFromRotationMatrix(h)); }
     else if (prop === 'log') { g.position.copy(R); g.position.y -= 0.03 * size; g.position.z += 0.03 * size; g.rotation.set(0, j * 0.35, 0); }
     else if (prop === 'pencil') { g.position.copy(R); g.position.x += j * 0.012 * size; g.position.z += 0.02 * size; g.rotation.set(-0.5, 0, j * 0.35); }
     else { if (grip) { const [d, , n] = grip.palm(main); grip.web(main, g.position).applyMatrix4(handAt(main)); v.set(0, 0, 0).addScaledVector(n, -0.85).addScaledVector(d, 0.5).transformDirection(hm).setY(0).normalize(); g.position.addScaledVector(v, 0.036 * size + push[main]); g.position.y += 0.014 * size; } else { g.position.copy(R); g.position.x += j * 0.035 * size; g.position.z += 0.01 * size; } tipped(g.rotation); }
@@ -258,6 +260,7 @@ function fold(book, by, ajar) { const [left, right] = book.children, [keeps, tur
 // What can be held, at Wander's size. Flat colours, like the figures.
 const flat = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 const PROPS = {
+  disc() { const g = new THREE.Group(), put = (w, h, d, c, x = 0) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(c)); q.position.x = x; g.add(q); }; put(0.014, 0.19, 0.135, 0x3f6f73); for (const e of [-1, 1]) put(0.001, 0.15, 0.1, 0xe6dccb, e * 0.0072); return g; },
   log() { const g = new THREE.Group(), bark = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.4, 9, 1, true).rotateZ(Math.PI / 2), flat(0x5e4330)), cut = flat(0xb08d62); g.add(bark); for (const e of [-1, 1]) { const c = new THREE.Mesh(new THREE.CircleGeometry(0.052, 9).rotateY(e * Math.PI / 2), cut); c.position.x = e * 0.2; g.add(c); } return g; },
   pad() {
     const g = new THREE.Group(), body = flat(0x2c2d35), dark = flat(0x15151a), put = (geo, m, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); g.add(q); };

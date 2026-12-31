@@ -294,7 +294,7 @@ const onSofa = () => { const s = rest.seat; if (!s || rest.share < 1 || rest.up 
 const toSofa = () => { if (rest.seat || roomAt(player.x, player.y + 0.5, player.z).id !== 'game') return; const all = tvLook().seats.filter(s => s.tv && s.pose === 'lounge' && !s.flat && !s.floor && !s.taken).sort((a, b) => Math.hypot(a.at[0] - player.x, a.at[1] - player.z) - Math.hypot(b.at[0] - player.x, b.at[1] - player.z)); if (all[0]) rest.sit(all[0]); };
 const watch = createWatch({ sofa: onSofa, settle: toSofa, busy: () => menu.isOpen || reading.on || photo.on || !!posing?.on, room: () => makeRoom(), free: (a, b) => a[0] > 0.3 && a[0] < 4.7 && a[2] > 0.35 && a[2] < 4.9 && clearShare(world, b, a) > 0.97,  lens, camera, tv, view, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, screens: tvLook, lying: () => !!rest.seat?.above && !rest.up, lang: () => language.now, near: () => player.y < 1.9 && Math.hypot(player.x - 4.9, player.z - 1.5) < 7 && !observe?.on, wants: () => menu.isOpen || photo.on || !!posing?.on || !!observe?.on || input.stick.some(v => v) || input.pad.some(v => v), changed: () => menu.refresh(),
   ready: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); } });
-const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook(), watch });
+const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook(), watch, fetch: disc => { const goes = things.start('discs', { disc }); if (goes) menu.open(false); return goes; } });
 
 const settings = addSettings({ menu, quality, yard, outdoors, sound, size: () => [view.width, view.height], bright: createBright(view) });
 addScreen({ menu });
