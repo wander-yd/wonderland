@@ -128,14 +128,15 @@ export function createCovers({ scene, rooms }) {
 
   // Reading a body takes a while, so it goes on over several pictures.
   function* read(b) {
-    b.relief.clear(); b.marks = []; const taken = new Set(); yield; let left = READ;
+    b.relief.clear(); b.marks = []; const taken = new Set(), parts = new Map(); yield; let left = READ;
     for (const { body, springs } of b.people) { const put = q => b.relief.put(b.foot - b.along(q.x, q.z), b.across(q.x, q.z), q.y - b.y), away = (springs?.all ?? []).filter(s => { v.setFromMatrixPosition(s.bone.matrixWorld); const under = b.foot - b.along(v.x, v.z) < b.rim - 0.02; if (under && v.y - b.y > b.bed - 0.12 && v.y - b.y < b.bed + 0.5) put(v); return under || s.c?.away; }), loose = new Set(away.map(s => s.bone)), list = []; body.traverse(o => { if (o.isMesh && o.name !== 'ink' && !o.name.endsWith('Line')) list.push(o); });
       for (const o of list) {
-        let seen = o.visible; for (let p = o.parent; p && seen; p = p.parent) seen = p.visible || p === body || !p.parent; if (!seen) continue; const { position: { count: n }, skinIndex: I, skinWeight: W } = o.geometry.attributes, swings = I && o.skeleton.bones.map(q => loose.has(q));
+        let seen = o.visible; for (let p = o.parent; p && seen; p = p.parent) seen = p.visible || p === body || !p.parent; if (!seen) continue; const { position: { count: n }, skinIndex: I, skinWeight: W } = o.geometry.attributes, swings = I && o.skeleton.bones.map(q => loose.has(q)), part = I && o.skeleton.bones.map(q => { if (!parts.has(q)) parts.set(q, parts.size + 1); return parts.get(q); });
         for (let i = 0; i < n; i += 2) {
           if (swings && [0, 1, 2, 3].some(j => W.getComponent(i, j) > 0.4 && swings[I.getComponent(i, j)])) continue;      // what swings is put away under the blanket (tuck); it shrinks to where its bone is, so the cloth covers that spot too. A lock whose bone is above the rim is not put away
           o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const h = v.y - b.y; if (h > b.bed - 0.12 && h < b.bed + 0.5) b.relief.put(b.foot - b.along(v.x, v.z), b.across(v.x, v.z), h);
-          const cell = (Math.floor(v.x / MARK) & 1023) << 20 | (Math.floor(v.y / MARK) & 1023) << 10 | Math.floor(v.z / MARK) & 1023; if (!taken.has(cell)) { taken.add(cell); b.marks.push([o, i]); }
+          // Each bone has points of its own: a finger or a hem that lies on the body now may leave it on the way.
+          const cell = ((Math.floor(v.x / MARK) & 255) << 16 | (Math.floor(v.y / MARK) & 255) << 8 | Math.floor(v.z / MARK) & 255) * 1024 + (part ? part[I.getX(i)] : 0); if (!taken.has(cell)) { taken.add(cell); b.marks.push([o, i]); }
           if (--left <= 0) { left = READ; yield; }
         }
       } }
@@ -144,7 +145,7 @@ export function createCovers({ scene, rooms }) {
   // While somebody turns over, the cloth lies on a few hundred points of what is drawn, MARK metres apart, which read() has picked: so few can be read in every picture.
   function follow(b) {
     b.relief.clear(); for (const [o, i] of b.marks) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); b.relief.put(b.foot - b.along(v.x, v.z), b.across(v.x, v.z), v.y - b.y + PAD); }
-    b.high = b.relief.done();
+    b.cloth.feet(b.relief.foot()); b.high = b.relief.done();
   }
   const neckOf = (b, { bones }) => { (bones.neck ?? bones.head).getWorldPosition(v); return b.foot - b.along(v.x, v.z); };
   const rimOf = b => Math.min(...b.people.map(p => neckOf(b, p))) - BELOW;
@@ -167,7 +168,7 @@ export function createCovers({ scene, rooms }) {
       if (b.left) { b.cloth.fall(b.high, b.left < 15 ? 0.5 : 0.9); b.left--; dirty = true; }
       const to = here.some(p => p.bare) ? b.small : 1; if (ROUNDS - b.left >= FIRST) close(to, BACK);
       tuck(b, Math.min(b.rim, frontOf(b))); if (!b.left && b.open === to) { // turned over, or an arm somewhere else: it falls once more. On the way over, looking and falling take turns, a picture each
-        const now = poseOf(b), turns = b.people.some(p => p.motion.lie?.turning != null); if (turns) { b.again = null; b.rolled = b.rolled === 1 ? 2 : 1; if (b.rolled === 1) follow(b); else b.left = 1; } else if (b.rolled) { b.rolled = false; b.pose = now; b.again = read(b); } else if (b.again) { if (b.again.next().done) { b.again = null; b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
+        const now = poseOf(b), turns = b.people.some(p => p.motion.lie?.turning != null); if (turns) { b.again = null; b.rolled = b.rolled === 1 ? 2 : 1; if (b.rolled === 1) follow(b); else b.left = 1; } else if (b.rolled) { b.rolled = false; b.pose = now; b.again = read(b); } else if (b.again) { if (b.again.next().done) { b.again = null; b.cloth.feet(b.relief.foot()); b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
       }
     } else if (b.state === 'closing' && close(1)) return giveBack(b);
     if (dirty) draw(b);
