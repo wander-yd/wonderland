@@ -6,7 +6,7 @@ import { KEYS, keyOf } from './keys.js';
 const SLACK = 14;
 export function createInput(el, camera, stick) {
   const down = new Set(), pointers = new Map();
-  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false, flying: false, grab: null, tried: null };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk. stays: the same again while you are at something in one place (main.js says when), so that a hand on the screen doesn't end it; its button does. tried(): somebody drags a finger to walk meanwhile. flying: Lumo in the air, where Shift goes down and ahead twice goes faster. grab: { down(x, y, e), move(x, y), up() }, somebody who may take a press for themselves (src/life/petting.js); then it neither walks nor turns the view
+  const input = { held: 0, stick: [0, 0], run: false, used: false, still: false, calm: false, flying: false, grab: null, tried: null };                        // still: nobody walks, every finger turns the view. calm: the same for fingers, keys still walk. stays: the same again while you are at something in one place (main.js says when), so that a hand on the screen doesn't end it; its button does. tried(): somebody drags a finger to walk meanwhile. flying: Lumo in the air, where Shift goes down and ahead twice goes faster. grab: { down(x, y, e), move(x, y, e), up(e) }, somebody who may take a press for themselves (src/life/petting.js); then it neither walks nor turns the view
   // A finger that walks already when it begins stops walking there and then, or you would be off again at once.
   let stays = false; Object.defineProperty(input, 'stays', { get: () => stays, set(on) { if (on && !stays) for (const p of pointers.values()) if (p.walk) { halt(); p.walk = false; } stays = on; } });
   const halt = () => { input.stick = [0, 0]; input.run = false; stick.classList.remove('run'); stick.style.opacity = 0; stick.firstElementChild.style.transform = ''; };
@@ -40,7 +40,7 @@ export function createInput(el, camera, stick) {
     const p = pointers.get(e.pointerId);
     if (!p) return;
     if (p.tries && Math.hypot(e.clientX - p.ox, e.clientY - p.oy) > SLACK * 3) { p.tries = false; input.tried?.(); }
-    if (p.grab) input.grab.move(e.clientX, e.clientY);
+    if (p.grab) input.grab.move(e.clientX, e.clientY, e);
     else if (p.walk) {
       const dx = e.clientX - p.ox, dy = e.clientY - p.oy, d = Math.hypot(dx, dy) || 1; if (!p.goes && d < SLACK) return; if (!p.goes) { p.goes = input.used = true; stick.style.opacity = 1; }
       const s = Math.max(0, Math.min(1, (d - SLACK / 2) / (50 - SLACK / 2)));
@@ -54,7 +54,7 @@ export function createInput(el, camera, stick) {
   });
   const end = e => {
     if (pointers.get(e.pointerId)?.walk) halt();
-    if (pointers.get(e.pointerId)?.grab) input.grab.up();
+    if (pointers.get(e.pointerId)?.grab) input.grab.up(e);
     pointers.delete(e.pointerId);
   };
   for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, end);

@@ -34,6 +34,13 @@ export const RECORDED = {
   leaves: { file: 'leaves', level: 0.048, many: 4, every: 0.7, long: 0.62 },
   rustle: { file: 'rustle', level: 0.038, top: 1700, many: 4, every: 1.05, long: 1 },
   shed: { file: 'shed', level: 0.121, many: 4, every: 0.95, long: 0.93 },
+  // cutting (src/cutting/heard.js): the knife on the board, a slice that falls, the blade on a carrot, through it, the last part that splits, and through a mushroom
+  chop: { file: 'chop', level: 0.129, top: 3200, many: 14, every: 0.21, long: 0.19 },
+  slice: { file: 'slice', level: 0.042, top: 3200, many: 8, every: 0.10, long: 0.07 },
+  blade: { file: 'blade', level: 0.042, top: 3200, many: 8, every: 0.05, long: 0.022 },
+  carrot: { file: 'carrot', level: 0.050, top: 3200, many: 13, every: 0.07, long: 0.042 },
+  split: { file: 'split', level: 0.088, top: 3200, many: 8, every: 0.08, long: 0.05 },
+  mushroom: { file: 'mushroom', level: 0.048, top: 3200, many: 24, every: 0.08, long: 0.06 },
   cue: { file: 'pool-cue', level: 0.229 },
   ball: { file: 'pool-ball', level: 0.14, top: 3000 },
   balls: { file: 'pool-break', level: 0.13, top: 2600 },

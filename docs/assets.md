@@ -136,6 +136,9 @@
 | `small/seal` | [monotraum 的錄音](https://freesound.org/s/212956/)，剪短、調柔和 | CC0 1.0 |
 | `small/whistle` | [sethlind 的錄音](https://freesound.org/s/265017/)，剪短、調柔和 | CC0 1.0 |
 | `small/curtain` | [metrostock99 的錄音](https://freesound.org/s/345102/)，剪短、調柔和 | CC0 1.0 |
+| `small/chop`、`small/slice` | majogomez11 的[砧板](https://freesound.org/s/404969/)，切片倒下時也用了 nmscher 的[鈍刀切紅蘿蔔](https://freesound.org/s/87984/)，經 FSD50K 取得，剪成很多小段、調柔和 | CC0 1.0 |
+| `small/blade`、`small/carrot`、`small/split` | dutchlady 的[切紅蘿蔔](https://freesound.org/s/360794/)，做法一樣 | CC0 1.0 |
+| `small/mushroom` | dutchlady 的[切蘑菇](https://freesound.org/s/360790/)和[另一段](https://freesound.org/s/360795/)，做法一樣 | CC0 1.0 |
 | `small/door` | [Kinoton 的錄音](https://freesound.org/s/352439/)，剪短、調柔和 | CC0 1.0 |
 | `small/cloth` | [Ryding 的錄音](https://freesound.org/s/97171/)，剪短、調柔和 | CC0 1.0 |
 | `small/throw` | [deleted_user_6479820 的錄音](https://freesound.org/s/390388/)，剪短、調柔和 | CC0 1.0 |
@@ -199,6 +202,8 @@
 | 用 NVIDIA [Kimodo](https://github.com/nv-tlabs/kimodo) 做的手臂動作 | 四位的想事情，Metachan 的說話和揮手 | 模型是 NVIDIA Open Model License，NVIDIA 不主張擁有做出來的動作 |
 
 CMU 要求的說明：The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+右手怎樣拿菜刀（`src/cutting/cutting.js` 的 `HOLD`）是照 [TACO](https://github.com/leolyliu/TACO-Instructions)（Liu 等人，CVPR 2024，CC BY 4.0）裏 11 段真人切東西的記錄量出來的平均角度。只用了量出來的幾個數字，沒有放進任何錄下來的動作。
 
 ### 書
 - 茶几上的「古文小集」（`src/reading/trial.json`）是張岱、陶淵明、蘇軾、劉禹錫、周敦頤的文章和梭羅《湖濱散記》（1854）的一段，作者去世都超過一百年，沒有版權。玩家自己加的書不在這個 repository 裏。

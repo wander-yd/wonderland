@@ -199,6 +199,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 雪屋：`field.js` 是雪本身，記住空地上每 12.5 公分有沒有雪，堆、拍、挖都是改這些數字；`hills.js` 把它畫出來；`site.js` 讓它會擋路、能走進去、下次還在（存在 `hills` 這個名字下）；`shovel.js` 是鏟子和三個動作；`campfire.js` 是雪屋裏的火；`bar.js` 是下面那排按鈕。
   - 從裏面挖時頭上和旁邊一定留一層雪，所以屋頂不會破；要開窗就點牆。角色怎樣拿鏟子不用一位一位調：鏟子先走，兩隻手跟着握上去，手不夠長時整把鏟子靠近一點。
   - 改完用 `node tests/hills.mjs` 檢查規則，用 `node tools/hills.cjs 資料夾 角色` 真的蓋一間並拍照。
+- `src/cutting/` 是在廚房切菜。`cut.js` 是刀的規則（碰到皮、切進去、切片倒下），`shapes.js` 是紅蘿蔔和蘑菇的形狀，`hand.js` 是兩種切法，`fingers.js` 決定哪根手指拿刀，`cutting.js` 把刀、菜和角色的兩隻手接起來，`work.js` 是你怎樣開始、看着哪裏、怎樣離開，`heard.js` 是聲音。刀先走，手跟着刀，所以不用一位一位調姿勢。這裏故意沒有分數、次數和速度，也不會叫你回來，請保持這樣。
+  - 改完用 `node tests/cutting.mjs` 檢查規則，用 `node tools/cutting.cjs 角色` 量手離刀多遠，用 `node tools/knife.cjs 資料夾` 真的切一次並拍照。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -551,6 +553,12 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 堆起來的雪多亮、雪屋裏多暗 | `src/snow/hills.js` | `BRIGHT`、`INSIDE` | |
 | 雪屋裏的火多亮、光穿過多厚的雪 | `src/snow/campfire.js` | `GLOW`、`THROUGH`、`SHINE`、`TALL` | |
 | 雪地上的腳印 | `src/tracks.js` | `DEEP` 是深淺，`FILL` 是要下多久的雪才蓋住，`MOST` 是最多留幾個 | |
+| 切片多厚、刀多重 | `src/cutting/cut.js` | `FEEL` | |
+| 手指要拉多長才切一刀，來回推最多多快 | `src/cutting/hand.js` | `WAY`、`SIDE`、`MOST`、`BACK` | |
+| 切菜時往下看多少、鏡頭移過去多久、多轉向砧板或籃子 | `src/cutting/work.js` | `DOWN`、`OVER`、`WIDE`、`NARROW` | `NARROW` 只管直拿的手機 |
+| 菜籃放在哪裏 | `src/cutting/cutting.js` | `BASKET` | 移了要用 `tools/cutting.cjs` 再量一次，左手要伸得進籃子 |
+| 拿菜、拿刀要幾秒，站在哪裏 | `src/cutting/cutting.js` | `GRAB`、`CARRY`、`PICK`、`COME`、`STAND` | 改了站的位置，要用 `tools/cutting.cjs` 再量一次手 |
+| 一直切時聲音變小多少 | `src/cutting/heard.js` | `QUIETER`、`LESS`、`REST` | |
 | 房間的預設佈置 | 該房間的 `styles.js` | 把想要的移到清單第一個 | |
 | 某種佈置的內容 | 例如 `src/room/study.js` | `build`、`props` | 動了 `build` 或燈就要 |
 | 房間名稱 | `src/layout.js` | `rooms` 的 `zh`、`en` | |

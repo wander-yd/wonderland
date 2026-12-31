@@ -66,7 +66,7 @@ export async function buildFigure(model, base, blink = null, { back = null } = {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float width${back ? ', back' : ''};`);
     if (back) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + BACK[back]); inked(s, sun);
   };
-  o.customProgramCacheKey = () => 'ink, ' + (back ?? 'plain'); attach(line, finely(o, `width * ${REACH}`), 'ink');
+  o.customProgramCacheKey = () => 'ink, ' + (back ?? 'plain'); line.userData.back = back; attach(line, finely(o, `width * ${REACH}`), 'ink');
   const wear = on => { const all = []; for (const { p, mesh, ink } of shown) { mesh.visible = (p.piece === names[0] || on.includes(p.piece)) && !(p.under ?? []).some(n => on.includes(n)); if (mesh.visible) for (const i of ink) all.push(i); } line.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1)); };
   wear(names);
 

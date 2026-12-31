@@ -108,6 +108,11 @@ import { createGrounded } from './grounded.js';
 import { createTracks } from './tracks.js';
 import { createSnow } from './snow/snow.js';
 import { createBar } from './snow/bar.js';
+import { createCutting, PLACE } from './cutting/cutting.js';
+import { createWork } from './cutting/work.js';
+import { createHeard } from './cutting/heard.js';
+import { WAYS as KNIFE } from './cutting/hand.js';
+import { WAYS as SHOVEL } from './snow/shovel.js';
 import { createWeathered } from './weathered.js';
 import { ahead, getReady, bringIn } from './ready.js';
 import { arrived } from './times.js';
@@ -239,22 +244,25 @@ const moveButtons = createMoveButtons({ find: $, input, player, rest, stand: () 
 const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'use' || use.faces() });
 // Through your own eyes you face where you look.
 const use = createUse({ button: $('use'), prompts, free: () => !posing?.on, done: () => view.focus(), you: () => ({ x: player.x, z: player.z, facing: camera.zoom ? player.facing : camera.yaw + Math.PI }),
-  first: () => beside.who ? { id: 'shut', zh: '關上選單', icon: 'close', use: () => beside.open(null) } : sitting.up() });
+  first: () => beside.who ? { id: 'shut', zh: '關上選單', icon: 'close', use: () => beside.open(null) } : work.on ? { id: 'knife', zh: '放下刀', icon: 'close', use: () => work.end() } : sitting.up() });
 use.add(sitting.near);
 // The keys, by their names in keys.js. The way you walk and look is in input.js; what a page of the menu needs for itself is with the page.
-const DOES = { view: () => setZoom(), plan: () => plan.toggle(), names: () => nextNames(), use: () => use.press(), tool: () => snow.shovel.held && snow.shovel.next(), observe: () => observe.toggle(), quilt: () => quilt.press() };
+const DOES = { view: () => setZoom(), plan: () => plan.toggle(), names: () => nextNames(), use: () => use.press(), tool: () => work.on ? work.next() : snow.shovel.held && snow.shovel.next(), observe: () => observe.toggle(), quilt: () => quilt.press() };
 addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.target.type === 'text') return; const key = keyOf(e); if (key === 'odd') return odd.press();
   if (key === 'photo') return photo.toggle(); if (photo.on && (key === 'pose' || key === 'people')) photo.set(false);
   if (key === 'pose') pickPose(); if (key === 'people') pickWho(); if (posing.on) return;
+  if (key === 'jump' && work.on) return e.target.closest?.('button,input') || photo.on || work.tap();
   if (MOVES.includes(key) && !(e.code === 'Space' && e.target.closest?.('button,input'))) moveButtons.move(key); DOES[key]?.();
 });
 looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dressed: dressRoom, done: () => menu.refresh(),
   moved(r, look) { crew.moved(r.id, look); if (r.id === 'game') crew.by('lumo').home?.mind.learn(); life.changed(); } });
 // Snowballs and snowmen. Not while you hold somebody's hand, pose, or look into the menu's mirror.
 const snow = createSnow({ scene, house, drawn: drawn.group, flakes: forest.snow, world, player, rest, motion: () => cast.now?.here?.motion ?? null, self: () => observe?.on ? 'nobody' : cast.who, bare: () => photo.on, heard, others: () => life.hands(), own: () => !camera.zoom, pressed: () => input.on('use') || use.down, tip: (...text) => { if (!still) guide.tip(...text); }, free: () => !life.busy && !life.holding && !posing?.on && !capture.live.active });
+const cutting = createCutting({ scene, stone: kitchen.meshes.fixed.children.find(m => m.name === 'k-marble'), player, rest, motion: () => cast.now?.here?.motion ?? null, springs: () => { const h = cast.now?.here; return (h?.figure ?? h?.her ?? h)?.springs ?? null; }, told: (...a) => chops.on(...a) });
+const chops = createHeard({ play: (...a) => sound.at(...a), at: [PLACE.x, PLACE.y, PLACE.z] }), work = createWork({ cutting, player, rest, camera, lens, self: () => cast.who, tip: (...a) => { if (!still) guide.tip(...a); }, may: () => !life.busy && !life.holding && !snow.busy && !snow.shovel.held && !posing?.on && !observe?.on && !stage?.on && !capture.live.active && !!cast.now?.here?.motion?.solve });
 quality.follow(level => snow.hills.detail(level));
-const bar = createBar({ box: $('shovel'), shovel: snow.shovel, focus: () => view.focus(), free: () => !observe?.on });
+const bars = [[$('shovel'), snow.shovel, SHOVEL], [$('knife'), { get held() { return work.on; }, get way() { return work.way; }, choose: work.choose }, KNIFE]].map(([box, tool, ways]) => createBar({ box, tool, ways, focus: () => view.focus(), free: () => !observe?.on }));
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };
 const housePage = addHouse({ menu, sky, snow, lamps, festive, rooms: looks, again: () => { things.reset(); lamps.all(true, true); }, paint: id => fade(() => { style.choose(id); repaint(); menu.refresh(); }), decor: id => festive.set(id).then(() => { repaint(); if (!rest.seat) stepAside(player); crew.by('lumo').home?.mind.learn(); life.changed(); menu.refresh(); }, e => console.warn('The decorations did not change:', e)) });
 // Sitting close to the television, for YouTube.
@@ -297,13 +305,13 @@ const here = () => cast.list().flatMap(p => {
 // What can be lit up: everything in the scene but the people and what is outdoors.
 const hint = createHint({ scene, roots: () => { const not = new Set([figure, grounded.mesh, forest.group, ...cast.list().map(p => p.body)]); return scene.children.filter(o => !not.has(o)); } });
 const quiet = () => !watch.on && !reading.on && !observe?.on && !looks.turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden;
-const point = createPoint({ view, lens, world, label: $('aim'), hint, free: () => quiet() && !life.petting.on });
-input.grab = { move: life.petting.move, up: life.petting.up, down: (x, y, e) => alive && quiet() && !(e.button > 0) && life.petting.down(x, y, e.pointerType !== 'mouse') }; input.tried = prompts.again;
+const point = createPoint({ view, lens, world, label: $('aim'), hint, free: () => quiet() && !life.petting.on && !work.on });
+input.grab = { move: (x, y, e) => work.on ? work.move(x, y, e) : life.petting.move(x, y), up: e => work.on ? work.up(e) : life.petting.up(), down: (x, y, e) => work.on ? quiet() && work.down(x, y, e) : alive && quiet() && !(e.button > 0) && life.petting.down(x, y, e.pointerType !== 'mouse') }; input.tried = prompts.again;
 point.add(sitting.spots); point.add(signs(looks, player, { within, box }));
 point.first.push(snow.tap);
 const doings = createDoings({ play: sound.at, purr: sound.purr, pet: () => cast.who === 'lumo' ? null : crew.by('lumo').home?.mind.me ?? null, people: () => [{ id: 'you', you: true, acts: actsOf(cast.now?.here?.motion), at: player, seat: rest.seat }, ...life.doers()] });
 // Your own books, from the low table by the fire.
-const things = createThings({ env: { reading, menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, curtains, stove, tv, watch, screens: tvLook, wardrobe, closet, snow, night: () => sky.shown.light[1] < 0.35 }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
+const things = createThings({ env: { reading, menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, curtains, stove, work, tv, watch, screens: tvLook, wardrobe, closet, snow, night: () => sky.shown.light[1] < 0.35 }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
 // Whoever of the others warms themselves while the fire is low puts a log on.
 let look = 0; function tend(dt) { if (!alive || !hearth.low || (look -= dt) > 0) return; look = 4; const pile = things.all.find(q => q.id === 'fire'); for (const who of life.hands()) if (who.acts()?.name === 'warm' && Math.hypot(who.body.x - fire.pile[0], who.body.z - fire.pile[2]) < 1.38) return things.use(pile, { id: 'log' }, who); }
 point.add(() => life.around().map(q => ({ id: 'who:' + q.id, zh: '互動', word: true, box: q.box, use: () => { if (beside.who === q.id) beside.open(null); else if (life.pick(q.id)) { lifePage.update(); beside.open(q.id); } } })));
@@ -324,13 +332,13 @@ const veiled = createVeil(thin.value);
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
 function step(dt) {
   input.flying = observe.on || !!player.flight && !player.flight.land && !rest.seat; const go = input.read(dt); observe.step(dt, go); if (observe.on) go.x = go.z = go.rise = 0;
-  input.stays = !!rest.seat && !rest.seat.pad || life.petting.stays; const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
+  input.stays = !!rest.seat && !rest.seat.pad || life.petting.stays || work.on; work.go(go); const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
   player.moves.held = go.rise > 0; if (player.flight) player.flight.rise = go.rise ?? 0;
-  if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run) ?? snow.pace(go.run) ?? outdoors?.pace(player, go.run)); snow.step(dt, seated ? undefined : go);
+  if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run) ?? snow.pace(go.run) ?? outdoors?.pace(player, go.run)); snow.step(dt, seated ? undefined : go); work.step(dt); chops.step(dt); cutting.step(dt);
   // Through your own eyes your body comes along when you look round, so that you see it when you look down.
-  const within = !observe.on && !camera.dist && !player.flight && !posing.on, walks = player.speed > 0.3 || Math.hypot(go.x, go.z) > 0.1; camera.heads = within ? heads(crew.list.filter(o => o.id !== cast.who).map(o => o.figure)) : []; player.looks = within ? camera.yaw + Math.PI : undefined; camera.neck = within && seated ? rest.seat.facing : null;
-  if (within && !seated && !walks && life.busy) camera.yaw = along(camera.yaw, facing, player.facing, dt);      // whoever hugs you is turned to: you look along
-  if (within && !seated) facing = player.facing = heading(walks ? facing : player.facing, camera.yaw + Math.PI, walks, dt); else facing = player.facing;
+  const within = !observe.on && !camera.dist && !player.flight && !posing.on, walks = player.speed > 0.3 || Math.hypot(go.x, go.z) > 0.1; camera.heads = within ? heads(crew.list.filter(o => o.id !== cast.who).map(o => o.figure)) : []; player.looks = within ? camera.yaw + Math.PI : undefined; camera.neck = within && seated ? rest.seat.facing : within && work.on ? player.facing : null;
+  const fixed = seated || work.on; if (within && !fixed && !walks && life.busy) camera.yaw = along(camera.yaw, facing, player.facing, dt);      // whoever hugs you is turned to: you look along
+  if (within && !fixed) facing = player.facing = heading(walks ? facing : player.facing, camera.yaw + Math.PI, walks, dt); else facing = player.facing;
   posing.step(dt); moving.step(dt, player); things.step(dt); tend(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? observe.focus ?? life.petting.focus ?? player); watch.step(dt); const spot = observe.at ?? player; veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || observe.on || life.petting.on || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
   walked += player.speed * dt;
   figure.follow(player, camera.y, walked, seated && rest.share > 0.5 ? rest.seat : null);
@@ -351,7 +359,7 @@ function step(dt) {
   clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); sound.camp(snow.fire.on ? snow.fire.at : null); stove.step(dt, spot); curtains.step(dt); blinds.step(); levers.step(); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]); const abed = inBed(); covers.update(dt, player, abed); dents.update(abed);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !observe.on && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
-  outside(observe.cut); trees.lift(observe.above ? Math.max(0, lens.position.y - 4) * 1.6 : 0); observe.draw(); clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); quilt.step(); prompts.step(dt); bar.step(); moveButtons.step(); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || spot.y < 1.9 && spot.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: spot.y > 1.9 ? Infinity : Math.hypot(spot.x - 4.9, spot.z - 1.5), sound: sound.set.on }); taps.update(dt, player); baths.update(dt, player, rest, renderer.domElement.height); sound.water(running(baths, taps)); if (outdoors) sound.outside(outdoors.sounds(spot.x, spot.z)); doings.step(dt); sound.music.turn(dt, moving); sound.update(dt, { x: spot.x, y: spot.y, z: spot.z, eye: observe.on ? lens.position.y : camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
+  outside(observe.cut); trees.lift(observe.above ? Math.max(0, lens.position.y - 4) * 1.6 : 0); observe.draw(); clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); quilt.step(); prompts.step(dt); for (const b of bars) b.step(); document.body.classList.toggle('cutting', work.on); moveButtons.step(); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || spot.y < 1.9 && spot.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: spot.y > 1.9 ? Infinity : Math.hypot(spot.x - 4.9, spot.z - 1.5), sound: sound.set.on }); taps.update(dt, player); baths.update(dt, player, rest, renderer.domElement.height); sound.water(running(baths, taps)); if (outdoors) sound.outside(outdoors.sounds(spot.x, spot.z)); doings.step(dt); sound.music.turn(dt, moving); sound.update(dt, { x: spot.x, y: spot.y, z: spot.z, eye: observe.on ? lens.position.y : camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
   outdoors?.step(dt, glass); drawMap(spot); trees.update(lens, glass); lens.updateMatrixWorld(); if (alive) names.step(dt); talking.step(dt); point.step(dt); pull.update(); posing.draw();
 }
 // The mirror's picture first, then the screen's. In first person you see yourself in the mirror only.
@@ -382,7 +390,7 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { reading, outdoors, quilt, observe, snow, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { reading, outdoors, quilt, observe, snow, cutting, work, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
