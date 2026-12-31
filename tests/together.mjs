@@ -56,6 +56,8 @@ part('walk', () => {
   for (const id of others) {
     const r = take(id, 10.4, 10.4, 0, Math.PI / 2); first = true; camera.yaw = player.facing + Math.PI; go = { x: 1, z: 0 }; run(1); let seen = 0, n = 0; run(1.4, () => { const x = r.body.x - player.x, z = r.body.z - player.z, off = Math.abs(Math.atan2(z, x)); n++; if (off - Math.asin(0.2 / Math.hypot(x, z)) < 40 * Math.PI / 180) seen++; return false; }); go = { x: 0, z: 0 };
     const x = r.body.x - player.x, z = r.body.z - player.z; console.log(`${id} walks ahead of your shoulder ${(seen / n * 100).toFixed(0)}% of the time, ${(Math.atan2(Math.abs(z), x) * 57.3).toFixed(0)} degrees to the side at the end`); assert(seen / n > 0.8, 'you don\'t see them while you walk');
+    // Your palm is below, so that your sleeve doesn't hide their hand from you.
+    const palmUp = Math.max(...['L', 'R'].map(q => { const m = homes.wander.motion.rig.bones['hand' + q]; return Math.min(...['L', 'R'].map(o => palm('wander', q).distanceTo(palm(id, o)))) < 0.1 ? homes[id].motion.rig.bones['hand' + (palm(id, 'L').distanceTo(palm('wander', q)) < palm(id, 'R').distanceTo(palm('wander', q)) ? 'L' : 'R')].getWorldPosition(new THREE.Vector3()).y - m.getWorldPosition(new THREE.Vector3()).y : -1; })); console.log(`   their wrist is ${(palmUp * 100).toFixed(1)} cm above yours`); assert(palmUp > 0.01, 'your sleeve hides their hand');
   }
 });
 // Walking and running, with sudden starts, sharp turns, round the furniture, through doors, up and down the stairs and outdoors: the hands stay together. Only while they change sides may the palms part, for a moment.

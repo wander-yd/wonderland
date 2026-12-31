@@ -49,10 +49,11 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
   const spec = (p, side, body, motion, ahead) => ({ on: 'world', to: wrist(p, motion, side, body), elbow: [0.3, -0.15, -1], twist: ahead ? -80 : 80, wrist: [0, 0, 0] });      // one palm faces back, the other forward, so that they lie in each other
 
   // How two palms look at each other at p, and where the fingers point: [yours, theirs]. Two right hands shake hands; a right one and a left one lie in each other, one palm up when the two are face to face, else one back and one forward.
-  function clasp(A, B, p, same, left, mineTo, itsTo) {
+  function clasp(A, B, p, same, left, mineTo, itsTo, under = 0) {
     const u = V(B.x - A.x, 0, B.z - A.z); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); const side = V().crossVectors(u, UP), front = side.clone(); if (front.x * (Math.sin(mineTo) + Math.sin(itsTo)) + front.z * (Math.cos(mineTo) + Math.cos(itsTo)) < 0) front.negate();
     const met = Math.cos(mineTo - itsTo) < 0.4, k = same || met ? 0.25 : 0.6, ways = [A, B].map((s, i) => { const way = p.clone().sub(s).setY(0); if (way.lengthSq() < 1e-3) way.copy(u).multiplyScalar(i ? -1 : 1); return way.normalize().addScaledVector(UP, -k).normalize(); });
     let n = same ? side.multiplyScalar(left ? 1 : -1) : met ? V(0, -1, 0) : front.negate(); if (!same && !met) { const c = V().crossVectors(...ways), l = c.length(); if (l > 1e-3) n.lerp(c.multiplyScalar((c.y > 0 ? -1 : 1) / l), smooth(l, 0.35, 0.75)).normalize(); }      // arms that cross: the palms lie in the plane of both
+    if (under > 0) n.lerp(UP, under * 0.85).normalize();      // through your own eyes your palm is below and theirs lies on it, or your sleeve hides their hand
     return ways.map((way, i) => ({ face: n.clone().multiplyScalar(i ? -1 : 1).toArray(), along: way.toArray(), grip: 1.5 }));
   }
 
@@ -134,7 +135,7 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
       for (let i = 0; i < 8; i++) [[A, a, me, bent[0]], [B, b, figure, bent[1]]].forEach(([s, long, m, w]) => { let d = p.distanceTo(s); if (d > long * 0.96) p.sub(s).multiplyScalar(long * 0.96 / d).add(s); else if (d < long * LEAST) p.sub(s).multiplyScalar(long * LEAST / (d || 1)).add(s); p.add(w); d = p.distanceTo(s); const most = (long - PALM * m.size) * 0.985; if (d > most) p.sub(s).multiplyScalar(most / d).add(s); p.sub(w); });
       const first = me.size >= figure.size === !sits, mineNow = spec(p, mySide, player, me, first), itsNow = spec(p, itsSide, r.body, figure, !first);
       // Side by side the arms hang and the palms look back and forward. In any other way they stand, the palms are turned to each other by where the two are.
-      if (lies || !sits && (t.show > 0.25 || t.stands && Math.cos(player.facing - r.body.facing) < 0.8)) { const c = clasp(A, B, p, mySide === itsSide, mySide === 'L', player.facing, r.body.facing); Object.assign(mineNow, c[0]); Object.assign(itsNow, c[1]); }
+      if (lies || !sits && (t.show > 0.25 || t.stands && Math.cos(player.facing - r.body.facing) < 0.8)) { const c = clasp(A, B, p, mySide === itsSide, mySide === 'L', player.facing, r.body.facing, smooth(t.show, 0.3, 0.8)); Object.assign(mineNow, c[0]); Object.assign(itsNow, c[1]); }
       const ease = t.stands || sits ? 0 : 20; link(me, { [mySide]: mineNow, ease }); link(figure, { [itsSide]: itsNow, ease }); t.at = p;      // on the way the other hand takes over quickly
     },
 
