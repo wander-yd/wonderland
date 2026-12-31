@@ -31,7 +31,7 @@
   "hairfit": [ "pull-hair", "hair-size", "hair-move", "hair-place", "hair-reset" ],
   "facefit": [ "face-part", "face-size", "face-reset" ],
   "tv": [ "tv", "tv-tube", "tv-play", "tv-loud", "tv-over", "tv-film", "tv-note" ],
-  "habits": [ "habit" ],
+  "habits": [ "turns-over", "habit" ],
   "fine": [ "sharp", "rate", "far", "detail", "speed" ],
   "screen": [ "full", "turn" ],
   "steps": [ "snow-steps" ],
