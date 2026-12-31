@@ -7,7 +7,7 @@ on:
 permissions: { contents: read }
 jobs:
   windows:
-    strategy: { fail-fast: false, matrix: { part: [remember] } }
+    strategy: { fail-fast: false, matrix: { part: [time, time-back, trace] } }
     runs-on: windows-2025
     timeout-minutes: 55
     steps:
@@ -20,7 +20,8 @@ jobs:
         env: { PART: '${{ matrix.part }}' }
         run: |
           cd research && npm init -y >/dev/null && npm i playwright-core@1 acorn@8 >/dev/null 2>&1; cd ..
-          git fetch -q origin e9d948cfffd63263734d9fff7d5efe738cb8e1f2 2>/dev/null || git fetch -q origin claude/project-thread-2d35r8
-          git worktree add -q ../live e9d948cf; cd research
-          export ARGS='--use-angle=d3d11-warp'
-          PAIRS=1 node dump.cjs msedge ../../live programs.json; node remember.cjs msedge parallel,sync each,sync breathe,sync raf,sync back,sync few4,sync few8,sync block,sync
+          git fetch -q origin claude/project-thread-2d35r8; git worktree add -q ../base 78a4d596; git worktree add -q ../new 78a4d596; (cd ../new && git apply ../wonderland/research/new.patch); cd research
+          export ARGS='--use-angle=d3d11-warp'; node variants.mjs ../../new new-meet new-alone-meet; B=../../base; N=../../new; M=../../new-meet; A=../../new-alone-meet
+          if [ $PART = time ]; then for i in 1 2; do RUNS=3 node start.cjs msedge house $B $N $M $A; done; fi
+          if [ $PART = time-back ]; then for i in 1 2; do RUNS=3 node start.cjs msedge house $A $M $N $B; done; fi
+          if [ $PART = trace ]; then RUNS=3 node trace.cjs msedge $B $N $M $A; fi
