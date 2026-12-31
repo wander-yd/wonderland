@@ -8,7 +8,7 @@ import { skin } from '../kitchen/surface.js';
 import { material } from '../draw.js';
 import { painting } from '../painted.js';
 import { clamp } from '../maths.js';
-import { STEEL, BRASS } from '../kitchen/colours.js';
+import { BRASS } from '../kitchen/colours.js';
 import { carrot, mushroom, piece } from './shapes.js';
 
 const NOISE = `
@@ -100,7 +100,7 @@ function skinned(rows, n) {
 }
 
 // 可以改：COLD 刀面的顏色，比廚房其他的鋼冷一點，不然照着木頭會變咖啡色。
-const COLD = 0xd2e0f6;
+const COLD = 0xbcc9de;
 export function knife() {
   const { heel, point, high, belly } = BLADE, group = new THREE.Group(), N = 40, spine = z => { const k = clamp((-0.030 - z) / 0.074); return high - (high - 0.0140) * k ** 1.9; };
   // Each side in three strips, from the edge over the ground bevel up to the back, and the back itself. Every strip has its own points, so that the light breaks between them.
@@ -112,7 +112,7 @@ export function knife() {
   // 可以改：ROUND 刀面看起來有多鼓（弧度），越大，亮和暗的變化越多。
   const ROUND = 0.12, turn = flat.attributes.normal; for (let n = 0, s = 0; s < 2; s++) for (let j = 0; j < 3; j++) for (let i = 0; i <= N; i++) for (const k of [j, j + 1]) { if (j) { const a = ROUND * (2 * bands[k] - 1); turn.setXYZ(n, (s ? -1 : 1) * Math.cos(a), Math.sin(a), 0); } n++; }
   const plain = p => [p.z, p.y]; group.add(dressed(flat, COLD, plain, 'k-metal'));
-  const collar = skinned([[-0.0060, 0.0464, 0.0175, 0.0014], [-0.002, 0.0466, 0.0168, 0.0022], [0.002, 0.0462, 0.0164, 0.0046], [0.006, 0.0446, 0.0166, 0.0076], [0.0105, 0.0430, 0.0168, 0.0090]], 26); collar.translate(0, 0, heel); group.add(dressed(collar, STEEL, plain, 'k-metal'));
+  const collar = skinned([[-0.0060, 0.0464, 0.0175, 0.0014], [-0.002, 0.0466, 0.0168, 0.0022], [0.002, 0.0462, 0.0164, 0.0046], [0.006, 0.0446, 0.0166, 0.0076], [0.0105, 0.0430, 0.0168, 0.0090]], 26); collar.translate(0, 0, heel); group.add(dressed(collar, COLD, plain, 'k-metal'));
   const mid = high * 0.60 + 0.002, grip = skinned([[0.000, 0.0130, -0.0122, 0.0086], [0.012, 0.0136, -0.0128, 0.0092], [0.034, 0.0137, -0.0146, 0.0094], [0.050, 0.0133, -0.0152, 0.0094], [0.072, 0.0129, -0.0140, 0.0092], [0.092, 0.0136, -0.0132, 0.0092], [0.108, 0.0148, -0.0146, 0.0092], [0.117, 0.0138, -0.0148, 0.0086], [0.1225, 0.0108, -0.0126, 0.0070], [0.1252, 0.0066, -0.0084, 0.0045], [0.1262, 0.0012, -0.0030, 0.0012]], 30); grip.translate(0, mid, heel + 0.010); group.add(dressed(grip, 0x6a4a33, p => [p.z * 1.3, p.y * 1.4 + p.x * 0.8]));
   for (const z of [0.022, 0.058, 0.094]) group.add(dressed(new THREE.CylinderGeometry(0.0027, 0.0027, 0.0192, 14).rotateZ(Math.PI / 2).translate(0, mid - 0.001, heel + 0.010 + z), BRASS, plain, 'k-metal'));
   group.userData = resting(group); return group;

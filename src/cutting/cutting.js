@@ -32,7 +32,7 @@ export function createCutting({ scene, stone, player, rest, motion }) {
   willow.position.set(BASKET.x, PLACE.y - BOARD.t, BASKET.z); willow.rotation.y = BASKET.turn * D; desk.add(table.group, shade.mesh); group.add(desk, willow); scene.add(group); table.clear(); group.updateMatrixWorld(true);
   const still = []; for (const part of [table.wood, table.tool, willow]) part.traverse(m => { if (m.isMesh) { light.ready(m.geometry); still.push(m); } }); let lamps = '', wait = 0, cut = null, linked = null, bend = 0, round = 0;
   const inBasket = m => { for (let o = m; o; o = o.parent) if (o === willow) return true; return false; }, T = willow.userData.tall;
-  function shine(m) { m.updateWorldMatrix(true, false); light.lay(m.geometry, m.matrixWorld, inBasket(m) ? (x, y) => m.parent.name === 'weave' ? 0.62 + 0.38 * clamp(y / T) : 0.80 : m.parent === table.wood ? () => 0.97 : m.parent === table.tool ? () => 2.2 : low, m.parent === table.tool && m.material.name === 'k-metal' ? 0.95 : 0); }
+  function shine(m) { m.updateWorldMatrix(true, false); light.lay(m.geometry, m.matrixWorld, inBasket(m) ? (x, y) => m.parent.name === 'weave' ? 0.62 + 0.38 * clamp(y / T) : 0.80 : m.parent === table.wood ? () => 0.97 : m.parent === table.tool ? () => cut ? 2.2 : 1.3 : low, m.parent === table.tool && m.material.name === 'k-metal' ? 0.95 : 0); }
 
   const me = () => { const m = motion(); return m?.solve ? m : null; };
   function shoulders(m) { const k = m.rig.group.scale.x; return Object.fromEntries(['L', 'R'].map(e => [e, { at: m.rig.bones['upperArm' + e].getWorldPosition(V()), long: (m.arms[e].u.length() + m.arms[e].l.length()) * k, fore: m.rig.bones['hand' + e].getWorldPosition(V()).sub(m.rig.bones['lowerArm' + e].getWorldPosition(V())).normalize() }])); }
@@ -60,7 +60,7 @@ export function createCutting({ scene, stone, player, rest, motion }) {
   const it = {
     group, table, light, get round() { return round; }, get cut() { return cut; }, get on() { return !!cut; },
     take(kind = 'carrot') { if (rest.seat) return; cut = createRules({ vegs: SETS[kind](), on: (what, e) => { if (what === 'touch') table.touched(); if (what === 'slice') table.fell(e); } }); table.lay(cut); bend = round = 0; stand(); },
-    put() { cut = null; roll(null); if (linked) linked.link = null; linked = null; table.clear(); },
+    put() { cut = null; roll(null); if (linked) linked.link = null; linked = null; table.clear(); lamps = ''; wait = 0; },
     step(dt) {
       if (cut) { stand(); for (let left = dt; left > 1e-6; left -= 1 / 120) cut.step(Math.min(left, 1 / 120)); table.show(dt); }
       if ((wait -= dt) <= 0) { wait = cut ? 0.12 : 0.5; const now = light.key(); if (now !== lamps) { lamps = now; news = []; group.updateMatrixWorld(true); still.forEach(shine); table.work.traverse(m => m.isMesh && shine(m)); } else if (cut) table.tool.children.forEach(shine); }
