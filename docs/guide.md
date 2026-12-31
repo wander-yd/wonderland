@@ -171,7 +171,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - 牽着手時，床先是用來並肩坐的：`src/bedside.js` 按每張床的大小和旁邊的空地，自己找出床邊的兩個位子，還有躺着的人旁邊的位子，所以新的床不用另外寫。坐在床邊按 F 就躺下，走開就起身。`APART` 是兩個人隔多遠。
 - 坐下和起身的動作是真人錄下來的，在 `src/people/sittings.js`，由 `src/people/sitting.js` 播放。誰用哪幾段、快或慢，改 `src/<誰>/measures.js` 的 `sits`。矮凳、床、上傳的模型和自己捏的角色照舊用算的。
-- 坐好以後，手放在腿上哪裏由 `src/people/palms.js` 決定：它先看清楚腿和衣服真正的高低，再把手掌貼上去，所以換衣服、改粗大腿都不用重調。每人喜歡放哪裏，改 `src/<誰>/` 裏 `MANNER` 的這幾個數字：`lapAlong` 是大腿上多遠（0 是臀部，1 是膝蓋），`lapIn` 是往中間靠多少（超過 0.5 會兩手交疊），`lapTurn` 是手指往內轉幾度，`lapUneven` 是兩手差多少。改完跑 `node tests/palms.mjs`。
+- 坐著的姿勢也是真人錄下來的，在 `src/people/seated/`。誰在哪種椅子上用哪一個，改 `src/<誰>/measures.js` 的 `seated`：每種椅子一串名字，第一個決定身體和腿，後面的只在手放不好時拿來試手臂；`round` 是背最多彎幾度，`falls` 是短裙坐下時會不會垂到腿上。新來的角色用 `src/people/usual.js` 的 `SEATED`。手臂是自己放下來的，像真的有重量，直到看得見的腿、裙子或椅子托住它，所以換衣服、改粗大腿都不用重調。想改重量、布能壓多扁，數字在 `arms.js` 和 `pressed.js` 開頭。
 - 舉起手臂時，袖子和身體連成一塊、鎖骨也跟着抬，由 `src/people/shoulder.js` 負責，現在只有 Wander 和 Lotus 穿自己的衣服時有。要動多少是先算好的，存在 `src/<誰>/shoulder.bin`。**改了他們的模型以後，跑一次 `node tools/shoulders.mjs wander`（或 `lotus`），約半分鐘**，再跑 `node tests/shoulder.mjs`。鎖骨分到幾成、從幾度開始，是 `shoulder.js` 的 `SHARE` 和 `FROM`，改了也要重跑。裏面的衣服從外套背後穿出來，就在 `measures.js` 的 `joined` 加 `under: { shirt: 'jacket' }` 這樣的一行。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
 - `src/observe/` 是觀察模式（O 鍵，或右上角「視角」裏的「觀察模式」）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。

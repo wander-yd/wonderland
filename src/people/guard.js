@@ -88,7 +88,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const arm = () => ({ hand: V(), elbow: V(), toHand: V(), toElbow: V(), lift: true }), state = { L: arm(), R: arm() }, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), hq = new THREE.Quaternion(), sm = new THREE.Matrix4(), um = new THREE.Matrix4(), lm = new THREE.Matrix4(), hm = new THREE.Matrix4(), S = V(), E = V(), H = V(), one = V(), E2 = V(), H2 = V(), p = V(), way = V(), best = V(), s3 = V();
   const turn = (bone, above, from, to) => { above.decompose(s3, q, w); q2.setFromUnitVectors(from.normalize(), to.normalize()).multiply(q).premultiply(q.invert()); bone.quaternion.premultiply(q2); bone.updateMatrix(); };
   // Once a frame, when everything else has had its say. Returns whether an arm was moved.
-  // laid(s): for a hand that lies on the lap already (palms.js), how far a point is from what is under it. That hand stays there, only the elbow gives way.
+  // laid(s): for a hand that lies on the lap already (seated/seated.js), how far a point is from what is under it. That hand stays there, only the elbow gives way.
   // going: somebody sits down or gets up. sitting.js takes the hands over the thighs then, and a skirt spreads too wide to push elbows by it.
   // rests(s): how far this arm has come to rest by its own weight (seated/seated.js), 0 to 1. Then it lies on what is really there, and nothing here moves it.
   // room: how much further than touching the arms keep off, in metres.

@@ -18,7 +18,7 @@ const FADE = { into: 0.32, out: 0.66 }, DOWN = 32 * D, LEAN_MOST = 38 * D;
 // 可以改：手什麼時候開始離開錄影、往自己腿上去（HANDS，0 到 1），途中手腕離大腿和椅面至少幾公尺（CLEAR）。
 const HANDS = [0.42, 0.9], CLEAR = 0.05;
 // 可以改：腳跟離椅子前緣至少幾公尺。
-const HEEL = 0.07;
+const HEEL = 0.09;
 const Q = () => new THREE.Quaternion(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), SIDES = ['L', 'R'];
 // Our joints, and what they are called in the recordings.
 export const OF = { hips: 'Hips', spine: 'Spine2', chest: 'Chest', neck: 'Neck2', head: 'Head' };
@@ -100,7 +100,7 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
           const out = l === s ? smooth(beside, 0, 0.03 * size) * (1 - smooth(d.y - beside, -0.03 * size, 0.03 * size)) : 0; up = Math.max(up, (Math.sqrt(Math.max(0, R * R - d.x * d.x - d.z * d.z)) - d.y) * lies * (1 - out)); d.y += 0.03 * size; x.addScaledVector(d.normalize(), (R - r) * lies * out);
         }
         x.y += Math.min(up, Math.max(0, 0.18 * size - away.y));
-        const p = x.clone().sub(o).applyQuaternion(back), side = Math.abs(p.x) - (seat.wide ?? 0.5) / 2, front = p.z - (seat.front ?? 0.2), low = seat.h + (at < 2 ? CLEAR : 0.01) * size - p.y, near = 1 - smooth(Math.max(side, front), 0, 0.1); if (low > 0 && low < 0.5) x.y += low * near;
+        const p = x.clone().sub(o).applyQuaternion(back), side = Math.abs(p.x) - (seat.wide ?? 0.5) / 2, front = p.z - Math.max(seat.front ?? 0.2, motion.posture?.front ?? 0), low = seat.h + (at < 2 ? CLEAR : 0.01) * size - p.y, near = 1 - smooth(Math.max(side, front), 0, 0.1); if (low > 0 && low < 0.5) x.y += low * near;
         away.add(x.sub(was));
       }
       const e = 1 - Math.exp(-dt * 24), lift = run.lift[s].lerp(run.aim[s].lerp(away.multiplyScalar(share), e), e);      // twice, so that it neither starts nor stops with a jolt
@@ -142,8 +142,8 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
       // Shoes are as wide on short people as on tall ones: the foot in the air keeps clear of the one that stands.
       { side.set(1, 0, 0).applyQuaternion(W.hips).setY(0).normalize(); knee.copy(ankles.L).sub(ankles.R).setY(0); const wide = knee.dot(side), long = Math.abs(knee.x * side.z - knee.z * side.x), near = 1 - smooth(long, 0.16, 0.26), push = Math.max(0, 0.12 - wide) * near * w, up = s => Math.max(0, ankles[s].y - rig.at.footL.y - 0.004);
         run.push = mix(run.push ?? push, push, Math.min(1, dt * 12)); if (up('L') !== up('R')) run.left = mix(run.left ?? 0.5, up('L') > up('R') ? 1 : 0, Math.min(1, dt * 10)); ankles.L.addScaledVector(side, run.push * (run.left ?? 0.5)); ankles.R.addScaledVector(side, -run.push * (1 - (run.left ?? 0.5))); }
-      // No foot goes back into a sofa: the heels stay in front of the seat, softly.
-      { const front = (seat.front ?? 0.2) + HEEL * motion.size, soft = 0.04; for (const s of SIDES) { const o = ankles[s], d = o.z - front; const under = 1 - smooth(Math.abs(o.x) - (seat.wide ?? 0.5) / 2, 0.02, 0.16); if (under > 0 && d < soft) o.z += (soft * Math.exp((d - soft) / soft) - d) * w * under; } }
+      // No foot goes back into a sofa: the heels stay in front of the seat as it is drawn, softly.
+      { const front = Math.max(seat.front ?? 0.2, motion.posture?.front ?? 0) + HEEL * motion.size, soft = 0.04; for (const s of SIDES) { const o = ankles[s], d = o.z - front; const under = 1 - smooth(Math.abs(o.x) - (seat.wide ?? 0.5) / 2, 0.02, 0.16); if (under > 0 && d < soft) o.z += (soft * Math.exp((d - soft) / soft) - d) * w * under; } }
       // Whoever goes down or comes up does it on whole soles, not on heels.
       { const low = smooth(rig.at.hips.y - hips.y, 0.03, 0.12) * w * 0.85; for (const s of SIDES) { knee.set(0, 0, 1).applyQuaternion(W['foot' + s]); flat.setFromAxisAngle(UP, Math.atan2(knee.x, knee.z)); W['foot' + s].slerp(flat, low); W['toe' + s].slerp(flat, low); } }
       // The tip of a shoe doesn't go into the floor, and a foot on its way is really off it.

@@ -238,7 +238,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     for (const [s, j] of SIDES) if (!feet[s].air && !seat) high = Math.min(high, feet[s].cap = cap(ankles[s].p, j));      // cap: how high the hips may be before this foot has to let go
     for (const [s, j] of SIDES) { const F = feet[s]; if (F.air && F.sure && !seat && F.to.y < st.y - 0.05) { const at = local(F.to); at.y += ankleH; high = Math.min(high, mix(high, cap(at, j), smooth(F.s, 0.3, 0.92))); } }      // he sinks towards the next stair before he reaches it
     const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); { const free = seat || cr || st.flying || st.fly > 0.05 || st.give > 0.02 ? 1 : clamp(st.amp * 3), up = clamp(hip - st.hip, -3 * dt, (cr || st.flying ? 3.2 : mix(0.5, 2.2, free)) * dt); st.hipV = dt && free < 1 ? Math.min(up / dt, Math.max(0, st.hipV) + mix(3, 60, free) * dt) : dt ? up / dt : 0; st.hip += st.hipV * dt; } st.hip = Math.max(st.hip, -0.4 - 0.35 * Math.max(cr, st.give > 0.02 ? 1 : 0));      // standing, they come up softly once the foot that held them down lets go
-    const pel = bones.hips.position, sit = seat ? { y: seat.y - st.y + seat.h + (seat.pose === 'kneel' ? M.kneel : mix(M.seatThick, M.backThick, Math.max(lie, over0 / 90)) + (api.posture?.rise ?? 0)) + 0.03 * low, x: S ? S.drift[0] : 0, z: seat.pose === 'lie' ? 0.7 * k : S ? S.now.z + S.drift[1] : api.posture?.part && seat.pose !== 'kneel' ? 0.04 : 0.02 } : null;
+    const pel = bones.hips.position, sit = seat ? { y: seat.y - st.y + seat.h + (seat.pose === 'kneel' ? M.kneel : mix(M.seatThick, M.backThick, Math.max(lie, over0 / 90)) + (api.posture?.rise ?? 0)) + 0.03 * low, x: S ? S.drift[0] : 0, z: seat.pose === 'lie' ? 0.7 * k : S ? S.now.z + S.drift[1] : api.posture?.part && seat.pose !== 'kneel' ? seat.along ? 0.055 : 0.03 : 0.02 } : null;
     pel.set(Math.sin(w - 0.3) * mix(0.024, 0.01, st.run) * st.amp, hipH + st.hip, at.hips.z + 0.02 * st.run);
     if (!seat || k < 1) pel.x += Math.sin(st.time * 0.47) * 0.006 * calm * (1 - st.amp);
     if (seat) pel.set(mix(pel.x, sit.x, k), mix(pel.y, sit.y, smooth(seat.share, 0.1, 0.95)), mix(pel.z, sit.z, k));
@@ -315,7 +315,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     if (seat?.roll) { const y0 = seat.y - st.y + seat.h + heightOf.flat; group.rotation.z = seat.roll; group.position.add(V(0, y0 + heightOf(seat.roll) - heightOf.flat, 0)).sub(V(0, y0, 0).applyQuaternion(group.quaternion)); }
     st.k = k; st.lie = lie;
   }
-  // The palm goes down on what is under it (palms.js). Half of the turn that needs goes into the forearm, as in a real one.
+  // The palm goes down on what is under it (seated/seated.js). Half of the turn that needs goes into the forearm, as in a real one.
   const AXIS = { L: arms.L.l.clone().normalize(), R: arms.R.l.clone().normalize() }, WRIST = 72 * D;
   function rest(s, j, on, sh, toChest, chestQ) {
     const three = [bones['upperArm' + s], bones['lowerArm' + s], bones['hand' + s]], [up, lo, hand] = three, o = three.map(b => b.quaternion.clone()); sh.quaternion.slerp(api.palms.shoulder(s), on); sh.updateMatrix();

@@ -66,7 +66,7 @@ const ray = new THREE.Ray(), corner = [0, 1, 2].map(() => new THREE.Vector3()), 
 function look(N, from, way) { let best = Infinity; ray.set(from.clone().sub(hit.fromArray(N.c)), way); for (let t = 0; t < N.name.length; t++) { corner.forEach((v, k) => v.fromArray(N.at, t * 9 + k * 3)); if (ray.intersectTriangle(...corner, false, hit)) best = Math.min(best, hit.distanceTo(ray.origin)); } return best; }
 
 // ---- somebody, as points that know which part of the body they are
-const partOf = (q, bone) => q.hair ? 'hair' : /^(head|neck)/.test(bone) ? 'head' : /^(hand|finger|thumb|lowerArm|upperArm|shoulder)/.test(bone) ? 'arm' : /^(foot|toe|lowerLeg|upperLeg|knee|skirt)/.test(bone) ? 'leg' : 'trunk', HANGS = /^(wing|tail|ext)/;
+const partOf = (q, bone) => q.hair ? 'hair' : /^(head|neck)/.test(bone) ? 'head' : /^(hand|finger|thumb|lowerArm|upperArm|shoulder)/.test(bone) ? 'arm' : /^(foot|toe|lowerLeg|upperLeg|knee|skirt)/.test(bone) ? 'leg' : 'trunk', HANGS = /^(wing|tail|ext|trail)/;
 export function points(her, each) {
   const body = gather(her), at = placed(body), out = [];
   body.parts.forEach((q, i) => { const step = Math.max(1, Math.floor(q.n / each)); for (let v = 0; v < q.n; v += step) { const bone = body.bones[q.main[v]].name; if (!HANGS.test(bone)) out.push({ x: at[i][v * 3], y: at[i][v * 3 + 1], z: at[i][v * 3 + 2], part: partOf(q, bone), bone, skin: q.skin }); } });

@@ -195,6 +195,7 @@
 |---|---|---|
 | [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/)：18_08、19_08、80_48、111_28、111_32、113_21、113_23、113_27、141_16 | 四位的手勢 | 可以使用和放進作品，也可以是商業作品；不可以直接轉賣這些動作資料，轉了格式也一樣 |
 | CMU，同一個資料庫：113_15、114_05、114_06、13_04、143_18、14_30、14_31、14_32 | 四位坐下和起身 | 同上 |
+| CMU，同一個資料庫：檔案編號就是 `recordings.js` 裏每個姿勢的來源 | 坐著和半躺的姿勢、坐著時的小動作（`src/people/seated/recordings.js`，只取幾個瞬間） | 同上 |
 | CMU，同一個資料庫：111_06、111_07、111_12、114_02、114_11 | 躺著的姿勢（`src/people/lying/recordings.js`），每一種只取一個瞬間 | 同上 |
 | 用 NVIDIA [Kimodo](https://github.com/nv-tlabs/kimodo) 做的手臂動作 | 四位的想事情，Metachan 的說話和揮手 | 模型是 NVIDIA Open Model License，NVIDIA 不主張擁有做出來的動作 |
 
