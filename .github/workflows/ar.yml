@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange && apps/ar/build.sh out/ar.apk out/test.p12 debug
+      - run: sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange python3-pil && apps/ar/build.sh out/ar.apk out/test.p12 debug
       - name: Google Play Services for AR, the one they make for emulators
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release view --repo google-ar/arcore-android-sdk --json tagName,assets --jq '.tagName, .assets[].name' && gh release download --repo google-ar/arcore-android-sdk --pattern '*x86*emulator*.apk' --output out/google.apk

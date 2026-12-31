@@ -5,7 +5,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); app=app.wonderland.ar; adb logcat -c || true
 page() { pid=$(adb shell pidof $app); adb forward tcp:9334 "localabstract:webview_devtools_remote_$pid" >/dev/null; node "$here/check.mjs" 9334 "$@"; }
 # The picture goes into the log, small: files of a workflow can't be fetched from everywhere.
-shot() { adb exec-out screencap -p > "$1.png"; python3 -c 'import PIL' 2>/dev/null || pip install -q pillow --break-system-packages; python3 -c 'import sys, io, base64; from PIL import Image; i = Image.open(sys.argv[1] + ".png").convert("RGB"); i.thumbnail((700, 900)); b = io.BytesIO(); i.save(b, "JPEG", quality=70); print("PICTURE", sys.argv[1], base64.b64encode(b.getvalue()).decode())' "$1"; }
+shot() { adb exec-out screencap -p > "$1.png"; /usr/bin/python3 -c 'import sys, io, base64; from PIL import Image; i = Image.open(sys.argv[1] + ".png").convert("RGB"); i.thumbnail((700, 900)); b = io.BytesIO(); i.save(b, "JPEG", quality=70); print("PICTURE", sys.argv[1], base64.b64encode(b.getvalue()).decode())' "$1"; }
 wrong() { shot wrong || true; adb logcat -d | grep -vE "AppsFilter" | grep -vE "IMU buffer|logging_helper|event_provider|android_sensors|Callback list|Davey|EGL_emul|Choreographer" | grep -E "AndroidRuntime|FATAL|amera|^\S+ \S+ +$(adb shell pidof $app || echo none) " | tail -120 | cut -c1-400; exit 1; }
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed      # the emulator is slow, and Android says so over the picture
 # The virtual room's camera comes some time after the rest of the phone.
