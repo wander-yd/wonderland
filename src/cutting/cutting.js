@@ -26,14 +26,14 @@ export const HOLD = { along: [0.64, -0.09, 0.76], palm: [0.28, -0.85, -0.41], fr
 export const REST = { along: [0.78, -0.40, -0.47], palm: [0.1, -0.95, 0.25], back: 0.112, beside: 0.088, elbow: [0.85, -0.5, -0.3] }, TWIST = 130, ELBOW = [0.85, -0.5, -0.3];
 // 可以改：REST.beside 左手離刀多遠（公尺）；ROLL 右手最多可以繞着刀柄轉多少，讓手腕直一點。
 const ROLL = 0.5;
-// 可以改：扶蘑菇時：TIPS.far 指尖在刀左邊多遠（公尺），least 蘑菇切到剩一點時，手最低放到多低；closer 比扶紅蘿蔔時近多少；side 往你這邊移多少。
-const TIPS = { far: 0.022, least: 0.013, closer: 0.001, side: 0.014, up: -0.003 }, GAP = 0.03;
+// 可以改：扶蘑菇時：TIPS.far 指尖在刀左邊多遠（公尺），least 蘑菇切到剩一點時，手最低放到多低；closer 比扶紅蘿蔔時近多少；side 往你這邊移多少。CLEAR 指尖離刀至少多遠（公尺），手指長的人會自己把手往後移。
+const TIPS = { far: 0.022, least: 0.013, closer: 0.001, side: 0.014, up: -0.003 }, GAP = 0.03, CLEAR = 0.0190;
 // 可以改：拿菜的時間（秒）：GRAB 手伸到籃子要多久，CARRY 拿到砧板上要多久；LIFT 拿過來時舉多高（公尺）；PICK 右手伸到刀上要多久；COME 走到砧板前要多久。
 const GRAB = 0.5, CARRY = 0.7, LIFT = 0.055, PICK = 0.3, COME = 0.45;
 // What fingers reach of the basket, seen from its middle: a little towards you. And how much lower than a palm over a knife that stands a knife lies.
 const NEAR = [-0.06, 0.07, -0.075], OVER = 0.022, REACH = [0.25, -1, 0.1];      // REACH: where the left elbow points on the way there: down, or the sleeve fills the picture
 
-export function createCutting({ scene, stone, player, rest, motion, told = () => {} }) {
+export function createCutting({ scene, stone, player, rest, motion, springs = () => null, told = () => {} }) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), light = createTableLight(stone, [17.1, 0.75, 17.88, 1.44]), group = new THREE.Group(), desk = new THREE.Group(), deeper = (x, y) => 0.72 + 0.28 * clamp(y / 0.02);
   const fresh = m => { light.ready(m.geometry); m.userData.noHint = true; m.userData.lit = false; news.push(m); return m; }; let news = [];
   const table = createTable({ fresh, laid: () => told('laid') }), shade = createShade(BOARD), willow = basket(); group.name = 'cutting'; desk.position.set(PLACE.x, PLACE.y, PLACE.z); desk.rotation.y = -Math.PI / 2 + PLACE.turn * D; table.work.position.set(WORK.x, 0, WORK.z); table.work.rotation.y = WORK.turn * D;
@@ -51,7 +51,7 @@ export function createCutting({ scene, stone, player, rest, motion, told = () =>
   const put = ([a, b, c]) => V().addScaledVector(P, a).addScaledVector(U, b).addScaledVector(S, c).normalize();
   // On something short: how high what is left of it is under the hand.
   const over = (v, x) => { let r = 0.018, y = 0.018; for (const d of [-0.035, 0, 0.03, 0.055]) { const at = clamp(x + d, v.a, v.b); if (v.radius(at) > r) { r = v.radius(at); y = v.middle(at); } } return [r, y]; };      // the thickest place under the hand
-  let low = 0.022; const tall = x => { const v = cut.vegs.find((v, i) => i >= cut.veg && x > v.a && x < v.b); if (!v) return 0; const o = v.outline(x, 24); let h = 0; for (let i = 0; i < o.length; i += 2) h = Math.max(h, o[i]); return h; };
+  let tips = 1, shy = 0, low = 0.022; const tall = x => { const v = cut.vegs.find((v, i) => i >= cut.veg && x > v.a && x < v.b); if (!v) return 0; const o = v.outline(x, 24); let h = 0; for (let i = 0; i < o.length; i += 2) h = Math.max(h, o[i]); return h; };
   function hold(dt) {
     const m = me(), a = m && actsOf(m); if (!a) return; const arms = shoulders(m), hand = palm(m), k = hand / HOLD.hand, right = on ? table.held || grab > 0 : table.down < 0.97, left = on && !(cut?.at === 'done' && !fetch); if (!right && !left) return free();
     // the hand stays as it is while the knife turns onto its side: fingers roll a handle, they don't go under it
@@ -61,10 +61,11 @@ export function createCutting({ scene, stone, player, rest, motion, told = () =>
     { const f = arms.R.fore, x = f.clone().addScaledVector(P, -f.dot(P)), y = along.clone().addScaledVector(P, -along.dot(P)); if (x.length() > 0.2 && y.length() > 0.2) { const to = Math.atan2(P.dot(away.crossVectors(y, x)), y.dot(x)); round += (clamp(to, -ROLL, ROLL) - round) * (1 - Math.exp(-dt * 6)); } along.applyAxisAngle(P, round); face.applyAxisAngle(P, round); }
     const mid = V(...HOLD.middle).applyMatrix4(own), R = { on: 'world', to: mid.addScaledVector(along, -HOLD.from[0] * k).addScaledVector(face, -0.0135 - HOLD.out * k), elbow: ELBOW, twist: TWIST, wrist: [0, 0, 0], face: face.toArray(), along: along.toArray(), ...table.down < 0.6 ? { holds: { shape: 'knife', at: own } } : { grip: 0.35 } };
     // the left hand: over the vegetable, the fingertips on its far side, away from the blade
-    const w = table.work.matrixWorld, v = cut.vegs[cut.veg], gap = Math.min(REST.beside, 0.088 + (k - 1) * GAP) - (v.across ? TIPS.closer : 0), x = cut.x - gap; if (v.across) low += (Math.max(TIPS.least, Math.max(...[0, 1, 2, 3].map(i => tall(x + (gap - TIPS.far) * i / 3))) / 2 + TIPS.up) - low) * (1 - Math.exp(-dt * 10)); const y = v.across ? low : over(v, x)[1]; veg.copy(w).multiply(new THREE.Matrix4().makeTranslation(x, y, (v.across?.() ?? 0))); if (fetch) veg.premultiply(shift.makeTranslation(...V(...fetch.by).transformDirection(w).multiplyScalar(Math.hypot(...fetch.by)).toArray())); const r = v.across ? low : over(v, x)[0]; veg.scale(V(1, 1, 1).setScalar(r / 0.0195)); const to = (a, b, c) => V(a, b, c).transformDirection(w), l = to(...REST.along), n = to(...REST.palm); n.addScaledVector(l, -n.dot(l)).normalize();
+    const w = table.work.matrixWorld, v = cut.vegs[cut.veg], gap = Math.min(REST.beside, 0.088 + (k - 1) * GAP) - (v.across ? TIPS.closer : 0) + shy, x = cut.x - gap; if (v.across) low += (Math.max(TIPS.least, Math.max(...[0, 1, 2, 3].map(i => tall(x + (gap - TIPS.far) * i / 3))) / 2 + TIPS.up) - low) * (1 - Math.exp(-dt * 10)); const y = v.across ? low : over(v, x)[1]; veg.copy(w).multiply(new THREE.Matrix4().makeTranslation(x, y, (v.across?.() ?? 0))); if (fetch) veg.premultiply(shift.makeTranslation(...V(...fetch.by).transformDirection(w).multiplyScalar(Math.hypot(...fetch.by)).toArray())); const r = v.across ? low : over(v, x)[0]; veg.scale(V(1, 1, 1).setScalar(r / 0.0195)); const to = (a, b, c) => V(a, b, c).transformDirection(w), l = to(...REST.along), n = to(...REST.palm); n.addScaledVector(l, -n.dot(l)).normalize();
     const far = fetch ? 1 - smoothly(clamp((fetch.t - GRAB) / CARRY)) : 0, L = { on: 'world', to: V().setFromMatrixPosition(veg).add(V(0, 0, 1).transformDirection(w).multiplyScalar(v.across ? TIPS.side : 0)).addScaledVector(l, -REST.back * k).addScaledVector(n, -(r + 0.0245 + 0.15 * hand)), elbow: REST.elbow.map((v, i) => v + (REACH[i] - v) * far), twist: TWIST, wrist: [0, 0, 0], face: n.toArray(), along: l.toArray(), holds: { shape: 'veg', at: veg } };
     // what an arm lacks, the back bends
     const both = { ...left && { L }, ...right && { R } }, lack = Math.max(...Object.entries(both).map(([e, h]) => arms[e].at.distanceTo(h.to) - arms[e].long * 0.955)); bend = clamp(bend + clamp(lack, -0.03, 0.03) * dt * 800, 4, 34);
+    if (left && !fetch) { const hand = m.rig.bones.handL, fingers = fingersOf(m); if (fingers) { shift.copy(w).invert().multiply(hand.matrixWorld); tips = Math.min(...fingers.points('L').slice(4).map(q => cut.x - q.applyMatrix4(shift).x)); shy = clamp(shy + (tips < CLEAR ? CLEAR - tips : tips > CLEAR + 0.004 ? -0.002 : 0) * dt * 12, 0, 0.015); } }      // whose fingers reach nearer to the blade keeps the hand further back
     linked = a; a.link = { ...both, chest: [bend, 0, 0], head: [clamp(32 - bend * 0.4, 12, 32), 0, 0] };
   }
   const free = () => { if (linked) linked.link = null; linked = null; };
@@ -81,7 +82,7 @@ export function createCutting({ scene, stone, player, rest, motion, told = () =>
   function place() { const m = me(), long = m ? (m.arms.R.u.length() + m.arms.R.l.length()) * m.rig.group.scale.x : 0.4; return { x: STAND.x - clamp((long - 0.385) * 1.25, 0, 0.16), z: STAND.z }; }
   function stand(dt) { const to = place(); came.t += dt; const k = smoothly(clamp(came.t / COME)), off = turn(came.facing - STAND.facing); Object.assign(player, { x: came.x + (to.x - came.x) * k, z: came.z + (to.z - came.z) * k, facing: STAND.facing + off * (1 - k), vx: 0, vz: 0 }); }
   // Whose sleeves are up. Clothes and people can be changed in the menu meanwhile.
-  let sleeves = null, whose = null; const roll = m => { if (m && !fingersOf(m)) return; if (m) fingersOf(m).fit(); if (m?.rig !== whose) { sleeves?.down(); whose = m?.rig ?? null; sleeves = whose && createSleeves(whose); } sleeves?.up(); };
+  let sleeves = null, whose = null, bag = null; const roll = m => { if (m && !fingersOf(m)) return; if (m) fingersOf(m).fit(); if (m?.rig !== whose) { sleeves?.down(); bag?.tuck(null); whose = m?.rig ?? null; bag = whose && springs(); sleeves = whose && createSleeves(whose); } sleeves?.up(); bag?.tuck(() => false); };      // tuck: a bag on the shoulder would hang in front of the hands
   const it = {
     group, table, light, basket: willow, get round() { return round; }, get cut() { return cut; }, get on() { return on; }, get kind() { return kind; }, get fetching() { return !!fetch; }, place,
     get ready() { return on && !!cut && !fetch && table.held && table.down === 0; }, get over() { return !!cut && !!cut.last && (cut.at === 'done' || cut.at === 'rising'); }, get idle() { return on && !fetch && cut?.at === 'done' && table.down === 1; },

@@ -8,7 +8,7 @@ const LIMITS = { blade: 15, board: 3, food: 8, miss: 15 };
   const s = http.createServer((q, a) => fs.readFile(path.join(root, q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] }), bad = [];
   await Promise.all(whos.split(',').map(async who => {
-    const p = await b.newPage({ viewport: { width: 200, height: 120 } }); p.on('pageerror', e => bad.push(`${who}: ${e.message}`)); await p.goto(`http://localhost:${s.address().port}/index.html?still&time=day&who=${who}`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 }); await p.evaluate(w => wonderland.crew.by(w).ready, who);
+    const p = await b.newPage({ viewport: { width: 200, height: 120 } }); p.on('pageerror', e => bad.push(`${who}: ${e.message}`)); await p.goto(`http://localhost:${s.address().port}/index.html?still&time=day&who=${who}`); await p.waitForFunction('window.wonderland', null, { timeout: 90000 }); await p.evaluate(async w => { await (wonderland.crew.by(w)?.ready ?? wonderland.cast.play(w)); }, who);
     for (const kind of kinds.split(',')) {
       const q = await p.evaluate(async kind => {
         const w = wonderland, THREE = await import('three'), { fingersOf } = await import('./src/live/fingers.js'), { actsOf } = await import('./src/life/acts.js'), { BOARD } = await import('./src/cutting/look.js'), { cutting, work, player, camera } = w, m = w.cast.now.here.motion, run = n => { for (let i = 0; i < n; i++) w.step(1 / 60); };
