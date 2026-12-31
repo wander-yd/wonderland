@@ -48,17 +48,17 @@ const E = Math.PI / 2, people = ['wander', 'lotus', 'daisy', 'metachan'];
 const become = id => { if (cast.who === id) return; const was = cast.who; cast.who = id; player.flight = id === 'lumo' ? createFlight(player, world) : null; homes[id]?.away(true); if (id === 'lumo') lumo.away(true); homes[was]?.away(false); if (was === 'lumo') lumo.away(false); run(0.5); };
 
 const meet = id => { life.home(); for (const r of others()) r.next = 60; run(40, () => { life.home(); return others().every(r => !r.abroad); }); const d = homes[id].door, f = life.nav.free(d.x + Math.sin(d.facing) * 0.9, d.y, d.z + Math.cos(d.facing) * 0.9) ? 0.9 : 0.6; put(d.x + Math.sin(d.facing) * f, d.y, d.z + Math.cos(d.facing) * f, d.facing + Math.PI); run(1); assert(life.near?.id === id, `${id} is not near but ${life.near?.id}`); life.hand(); assert(run(14, () => life.holding?.on), `${id} does not take your hand: ${JSON.stringify(life.holding)} ${by(id).state}`); };
-const quick = process.argv[3] === 'quick';
-const pets = process.argv[3] === 'pets';
-if (!quick && !pets) for (const me of people) for (const id of people) {
-  if (me === id) continue; become(me); meet(id); put(10.2, 0, 10.4, 0); run(16, () => life.holding?.on && Math.hypot(by(id).body.x - player.x, by(id).body.z - player.z) < 1); gaps = []; held = time0 = 0;
+// node tests/hands.mjs 7 lotus : only the walks that Lotus leads; hugs: only hugs and jumps; pets: only Lumo; quick: all but the walks, hugs and jumps.
+const mode = process.argv[3], quick = mode === 'quick', pets = mode === 'pets', leads = people.includes(mode), hugs = mode === 'hugs';
+if (!mode || leads) for (const me of people) for (const id of people) {
+  if (me === id || leads && me !== mode) continue; become(me); meet(id); put(10.2, 0, 10.4, 0); run(16, () => life.holding?.on && Math.hypot(by(id).body.x - player.x, by(id).body.z - player.z) < 1); gaps = []; held = time0 = 0;
   along([[14.5, 9.9], [10.4, 10.6]]); run(1.5); const flat = report(`${me} and ${id}, about the house`); along(UP); run(2); along(DOWN); const steep = report(`${' '.repeat(me.length + id.length + 5)}  up the stairs and down`);
   assert(flat.share > 0.8 && flat.high < 6 && steep.share > 0.5 && steep.high < 13, 'the hands do not stay together'); life.hand(); assert(!life.holding); run(1);
 }
 
 // ---- What else happens hand in hand. The numbers are centimetres.
 become('wander');
-if (!pets) for (const id of people.slice(1)) {
+if (!mode || quick) for (const id of people.slice(1)) {
   meet(id); put(14.3, 0, 9.6, 0.6); run(12, () => life.holding?.on); run(2); gaps = []; held = time0 = 0; const say = what => report(`wander and ${id}, ${what}`);
   player.moves.take('crouch'); run(3); const low = say('crouching'); player.moves.take('stand'); run(2); gaps = []; held = time0 = 0;
   along([[13, 9.6], [14.6, 9.6], [13, 9.6], [14.6, 9.6]]); run(2.5); const about = say('turning round');
@@ -69,7 +69,7 @@ const pair = seats.filter(s => s.f === 0 && s.pose === 'sit' && !s.taken && !s.p
 }
 
 // ---- A hug: whoever stands in front of you, beside you or behind you comes straight over and doesn't walk round you first.
-if (!quick && !pets) for (const id of ['lotus', 'metachan']) {
+if (!mode || hugs) for (const id of ['lotus', 'metachan']) {
   if (life.holding) life.hand(); meet(id); put(10.2, 0, 10.4, 0); const r = by(id); run(20, () => !life.busy && Math.hypot(r.body.x - player.x, r.body.z - player.z) < 2); let most = 0, long = 0, n = 0;
   for (const [x, z] of [[10.2, 10.4]]) for (let k = 0; k < 8; k++) for (const face of [0, E, Math.PI]) {
     const way = k * Math.PI / 4, X = x + Math.sin(way) * 1.25, Z = z + Math.cos(way) * 1.25; if (!life.nav.free(X, 0, Z)) continue; run(12, () => !life.busy && actsOf(homes[id].motion)?.name !== 'hug'); run(0.5);
@@ -80,7 +80,7 @@ if (!quick && !pets) for (const id of ['lotus', 'metachan']) {
 }
 
 // ---- Hand in hand you jump onto a sofa, a bench or a table and down again: whoever goes with you ends up beside you, hand in hand, and not left standing on it.
-if (!quick && !pets) for (const id of ['lotus']) {
+if (!mode || hugs) for (const id of ['lotus']) {
   let n = 0; for (const b of world.solids.filter(b => b.y0 < 0.5 && b.y1 > 0.36 && b.y1 < 1.05 && b.x0 > 5.3 && b.x1 < 17.8 && b.z0 > 0.3 && b.z1 < 11.8 && !b.hollow && /^(sofa|stool|table)$/.test(b.k))) {
     const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, from = [0, 1, 2, 3].map(i => i * E).map(w => [cx + Math.sin(w) * ((b.x1 - b.x0) / 2 + 0.5), cz + Math.cos(w) * ((b.z1 - b.z0) / 2 + 0.5), w + Math.PI]).find(([x, z]) => life.nav.free(x, 0, z)); if (!from) continue;
     if (!life.holding) { meet(id); run(16, () => life.holding?.on); } put(from[0], 0, from[1], from[2]); assert(run(12, () => life.holding?.on), `${id} is left standing at ${by(id).body.x.toFixed(1)}, ${by(id).body.y.toFixed(2)}, ${by(id).body.z.toFixed(1)}`); const s = Math.sin(from[2]), c = Math.cos(from[2]);
@@ -89,6 +89,8 @@ if (!quick && !pets) for (const id of ['lotus']) {
   }
   console.log(`${id} came along onto ${n} things and down again`); assert(n > 3); if (life.holding) life.hand(); run(2);
 }
+
+if (leads || hugs) process.exit(0);
 
 // ---- Lumo: by his paw, in your arms, let go upstairs, and as yourself.
 const fetch0 = kind => { for (const r of others()) r.next = 60; run(40, () => { life.home(); return others().every(r => !r.abroad); }); const { me } = lumo.mind; let last = -9, tries = 0; assert(run(120, () => { if (life.near?.id === 'lumo') return true; if (time - last < 1) return false; last = time; if (!(++tries % 8)) lumo.mind.start('hover'); for (let i = 0; i < 8; i++) { const k = i + tries; const x = me.x + Math.sin(k * E / 2) * 0.9, z = me.z + Math.cos(k * E / 2) * 0.9; if (me.y < 2 && life.nav.free(x, 0, z)) { put(x, 0, z, k * E / 2 + Math.PI); break; } } return false; }), 'Lumo is never near: ' + JSON.stringify([me.x, me.y, me.z, me.doing, player.x, player.z, time])); life[kind](); assert.equal(life.holding?.kind, kind === 'carry' ? 'carry' : 'paw'); assert(run(10, () => life.holding?.on), 'Lumo does not come to your hand'); put(10.4, 0, 10.4); run(8, () => life.holding?.on && Math.hypot(me.x - player.x, me.z - player.z) < 0.7); run(1); gaps = []; held = time0 = 0; };

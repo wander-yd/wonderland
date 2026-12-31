@@ -66,7 +66,7 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
     const free = (back, near, side) => [0, 0.12, 0.28].every(s => { const [x, z] = out(player, ...at(back, near, side)); return open(t.body, player.x + player.vx * s + x, player.z + player.vz * s + z, half); });
     let back = 1.45, near = close + 0.12; find: for (let i = first; i <= 8; i++) for (const n of [wide, (wide + close) / 2, close]) if (free(i * 0.18, Math.max(n, i > 4 ? close + 0.08 : close))) { back = i * 0.18; near = Math.max(n, i > 4 ? close + 0.08 : close); break find; }
     t.other = back > 0.7 && free(0, wide, -t.side) ? t.other + dt : 0; if (t.other > 0.7) { t.side *= -1; t.other = 0; back = 0; }      // no room on this side for a while, but on the other
-    t.back += (back - t.back) * (1 - Math.exp(-dt * (back > t.back ? 8 : 2.5))); t.near += (near - t.near) * (1 - Math.exp(-dt * 5)); return at(t.back, t.near);
+    t.back += (back - t.back) * (1 - Math.exp(-dt * (back > t.back ? 8 : 2.5))); const apart = close === CLOSE && Math.abs(t.body?.y - player.y) > 0.1 ? 0.14 : 0; t.near += (near + apart - t.near) * (1 - Math.exp(-dt * 5)); return at(t.back, t.near);      // one above the other on the stairs: a little further, or the lower one's arm is folded up
   }
   // You turned round, or walked off another way: whoever was on your left is on your right now, so the other hand takes over.
   function sides(t, dt, x, wide, half) {
@@ -124,6 +124,7 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
       if (t.show > 0.001) { const k = glide(t.show), [hx, hz] = out(player, t.side * SHOW[0], SHOW[1]); p.x += (player.x + hx - p.x) * k; p.z += (player.z + hz - p.z) * k; p.y += (Math.min(A.y, B.y) - SHOW[2] - p.y) * k; }
       if (sits && !lies) p.y = Math.max(p.y, Math.min(A.y, B.y) - 0.33);      // the taller arm hangs, the shorter one is lifted a little; sitting, they lie between the two
       // When the hands change sides the place where they meet jumps: they go there, at an arm's own speed.
+      if (t.pair !== mySide + itsSide) { if (t.pair && !t.stands && mySide !== t.pair[0] && itsSide !== t.pair[1]) t.at = null; t.pair = mySide + itsSide; }      // both take the other hand on the way: those hang there already
       if (t.at) { t.at.x += (player.vx + r.body.vx) / 2 * r.dt; t.at.z += (player.vz + r.body.vz) / 2 * r.dt; const d = p.distanceTo(t.at), most = SWING * r.dt; if (d > most && d < 1.5) p.lerpVectors(t.at, p, most / d); }
       // No further than either palm gets, nor either wrist with the hand turned as it is.
       const none = V(), bent = [[me, mySide, player], [figure, itsSide, r.body]].map(([m, s, body]) => wrist(none, m, s, body));
@@ -131,7 +132,7 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
       const first = me.size >= figure.size === !sits, mineNow = spec(p, mySide, player, me, first), itsNow = spec(p, itsSide, r.body, figure, !first);
       // Side by side the arms hang and the palms look back and forward. In any other way they stand, the palms are turned to each other by where the two are.
       if (lies || !sits && (t.show > 0.25 || t.stands && Math.cos(player.facing - r.body.facing) < 0.8)) { const c = clasp(A, B, p, mySide === itsSide, mySide === 'L', player.facing, r.body.facing); Object.assign(mineNow, c[0]); Object.assign(itsNow, c[1]); }
-      const ease = t.stands || sits ? 0 : 13; link(me, { [mySide]: mineNow, ease }); link(figure, { [itsSide]: itsNow, ease }); t.at = p;      // on the way the other hand takes over quickly
+      const ease = t.stands || sits ? 0 : 20; link(me, { [mySide]: mineNow, ease }); link(figure, { [itsSide]: itsNow, ease }); t.at = p;      // on the way the other hand takes over quickly
     },
 
     // ---- Lumo. Where he is while you hold him; his mind asks this once a picture (src/lumo/mind.js).
