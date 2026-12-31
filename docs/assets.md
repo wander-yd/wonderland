@@ -22,6 +22,7 @@
 | 音樂 | `sounds/music/` | `src/hearing/music.js` |
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
 | 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
+| 屋外石頭和樹皮的紋路 | `src/outdoors/pictures/stone.webp`、`bark.webp` | `src/outdoors/grain.js` 的 `SIZE`、`MUCH` |
 | 地板和桌子的木紋 | `src/wood/floor.webp`、`src/wood/oak.webp` | `src/materials.js` 的 `PHOTO` |
 | 其他木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js`，油畫筆觸在 `src/brush.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
@@ -45,7 +46,7 @@
 - `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。眨眼只用到 `shut.webp` 眼睛那一帶，所以改完要跑 `python3 tools/lids.py`，把印出來的幾行貼進 `src/lids.js`。
 - 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
 - `src/wander/shoulder.bin` 和 `src/lotus/shoulder.bin` 是用他們自己的模型算出來的（`node tools/shoulders.mjs`），沒有用別人的素材。
-- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow），再跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
+- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow）；Lotus、Daisy 和 Metachan 還要跑 `python3 tools/face-parts.py lotus`，把會動的部分重新拆一次（需要 opencv）。然後跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
 
 木紋（`src/wood/`）只有深淺，沒有顏色，而且上下左右要接得起來。想換成別的木頭，找一張可以無縫接起來的木頭照片和它的法線貼圖（normal map），跑 `tools/wood.py`，用法和這兩張的數字寫在檔案開頭。
 
@@ -166,6 +167,8 @@
 | 檔案 | 來源 | 授權 |
 |---|---|---|
 | `src/wood/floor.webp` | Poly Haven 的 [Wood Floor](https://polyhaven.com/a/wood_floor)，縮小、去掉顏色，把凹凸畫成深淺 | CC0 |
+| `src/outdoors/pictures/stone.webp` | Poly Haven 的 [Rock Face 03](https://polyhaven.com/a/rock_face_03)，去掉顏色和大片明暗，把凹凸畫成深淺 | CC0 |
+| `src/outdoors/pictures/bark.webp` | Poly Haven 的 [Pine Bark](https://polyhaven.com/a/pine_bark)，處理方法相同 | CC0 |
 | `src/wood/oak.webp` | Poly Haven 的 [Black Walnut Veneer 02](https://polyhaven.com/a/black_walnut_veneer_02)，處理方法相同 | CC0 |
 
 ### 屋子、衣服、圖示、動作

@@ -73,6 +73,7 @@ import { within, box } from './reach.js';
 import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
 import { createYard } from './outdoors/choice.js';
+import { grain } from './outdoors/grain.js';
 import { createCrew } from './people/crew.js';
 import { pictureOf, EVERYBODY, cutOf } from './people/all.js';
 import { createCast } from './cast.js';
@@ -126,7 +127,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(DUSK, 16, 62);
-const world = buildWorld(), house = buildHouse(world), yard = createYard(quality, new URLSearchParams(location.search).get('outdoors')), wild = yard.now === 'plain' ? null : await import('./outdoors/outdoors.js'); wild?.prepare(world); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
+const world = buildWorld(), house = buildHouse(world), yard = createYard(quality, new URLSearchParams(location.search).get('outdoors')), wild = yard.now === 'plain' ? null : await import('./outdoors/outdoors.js'); wild?.prepare(world, yard.season); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
 const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy()), drawn = drawHouse(house, sharp);
 const glows = drawGlows({ glows: house.glows, strings: [] }), bulb = dimmer(drawn.group, house.groups, house.marks);
 scene.add(drawn.group, glows, flames.group, forest.group);
@@ -137,7 +138,7 @@ const looks = createRooms({ scene, world, house, drawn, tracer, sharp, wish }), 
 const moving = createMoving([{ moves: house.moves, group: drawn.group }, { moves: house.kitchen.fixed.moves, group: kitchen.meshes.fixed }]);
 const nooks = createInside({ scene, sharp, dress: group => sky.dress(group, 'nooks', 'nooks') });
 const lamps = createLamps({ parts: { nooks: nooks.lamps, house: drawn.mix, festive: festive.lamps, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); air.lamp(s, on); }, changed: () => { repaint(); menu.refresh(); } });
-style.start(wish.get('paint')); await festive.open(); await looks.open(lamps);
+style.start(wish.get('paint')); grain.start(wish.get('grain')); await festive.open(); await looks.open(lamps);
 await lamps.start();
 const figure = createStandIn(); scene.add(figure);
 const grounded = createGrounded(world), tracks = createTracks(); scene.add(grounded.mesh, tracks.mesh);

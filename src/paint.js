@@ -55,18 +55,18 @@ const persian = (u, v) => {
   const c = Math.hypot(0.366 - x, 0.366 - y) / (1 + 0.08 * Math.cos(Math.atan2(0.366 - y, 0.366 - x) * 16)); if (c < 0.15) return out(c > 0.14 ? sand : flower(x, y, 15) ? sage : ink);
   const vine = Math.abs(Math.sin(x * 38 + 1.2 * Math.sin(y * 38)) - Math.sin(y * 38)) < 0.13, k = flower(x + 0.013, y + 0.013, 12.1); return out(k === 2 ? rust : k ? sand : vine ? rust : wine);
 };
-// The floor of a wood in autumn: earth, and leaves that lie over each other, each turned its own way. The hue comes from the ground's own colours.
-const litter = (u, v) => {
-  let c = 0.40 + 0.34 * fine(u, v, 22, 22, 3), hue = 0; const n = 15;
-  for (let k = 0; k < 4; k++) {
-    const x = u * n + k * 0.27, y = v * n + k * 0.61, i = Math.floor(x), j = Math.floor(y);
+// A meadow in early autumn: short grass laid down in soft strokes, hardly lighter or darker than each other, so that the eye can rest on it; here and there one yellow leaf.
+const meadow = (u, v) => {
+  let c = 0.80 + 0.10 * fine(u, v, 7, 7, 5) + 0.05 * fine(u, v, 30, 30, 8), warm = 0; const n = 26;
+  for (let k = 0; k < 2; k++) {
+    const x = u * n + k * 0.37, y = v * n + k * 0.71, i = Math.floor(x), j = Math.floor(y);
     for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) {
-      const h = ((i + p + n) % n) * 37 + ((j + q + n) % n) * 211 + k * 977; if (cell(h + 300) < 0.3) continue;
-      const t = cell(h) * 6.283, dx = x - i - p - cell(h + 100), dy = y - j - q - cell(h + 200), a = dx * Math.cos(t) + dy * Math.sin(t), b = dy * Math.cos(t) - dx * Math.sin(t), long = 0.42 + 0.2 * cell(h + 400), side = 0.2 * (1 - (a / long) ** 2);
-      if (Math.abs(a) < long && Math.abs(b) < side) { c = (0.62 + 0.42 * cell(h + 500)) * (1 - 0.35 * (Math.abs(b) / side) ** 4) - (Math.abs(b) < 0.018 ? 0.1 : 0); hue = 0.22 * (cell(h + 600) - 0.4); }
+      const h = ((i + p + n) % n) * 41 + ((j + q + n) % n) * 223 + k * 991, t = 1.2 + 0.9 * (cell(h) - 0.5), dx = x - i - p - cell(h + 100), dy = y - j - q - cell(h + 200), a = dx * Math.cos(t) + dy * Math.sin(t), b = dy * Math.cos(t) - dx * Math.sin(t);
+      if (Math.abs(a) < 0.8 && Math.abs(b) < 0.09 * (1 - (a / 0.8) ** 2)) c = 0.80 + 0.16 * cell(h + 500);
+      if (cell(h + 700) < 0.022) { const l = dx * Math.cos(h) + dy * Math.sin(h), m = dy * Math.cos(h) - dx * Math.sin(h); if (Math.abs(l) < 0.62 && Math.abs(m) < 0.27 * (1 - (l / 0.62) ** 2)) { c = 0.98; warm = 0.5 + 0.5 * cell(h + 800); } }
     }
   }
-  return [c * (1 + hue), c, c * (1 - hue)].map(q => Math.min(1, Math.max(0, q)));
+  return warm ? [1, 0.80 - 0.1 * warm, 0.45] : [c, c, c * 0.98];
 };
 const nap = (u, v) => { const n = fine(u, v, 5, 5, 3); return 0.74 + 0.3 * n * n + 0.06 * noise(u, v, 90, 90, 4); }, hide = (u, v) => 0.74 + 0.26 * fine(u, v, 6, 6, 8) - (Math.abs(noise(u, v, 34, 34, 2) - 0.5) < 0.05 ? 0.07 : 0);
 export const PAINT = {                                       // [metres per repeat, painter, width, height]
@@ -76,7 +76,7 @@ export const PAINT = {                                       // [metres per repe
   wool: [0.4, (u, v) => 0.78 + 0.16 * fine(u, v, 30, 30, 1) + 0.06 * Math.sin(u * 201) * Math.sin(v * 201)], linen: [0.4, (u, v) => 0.84 + 0.16 * noise(u, v, 64, 64, 3)],
   plaid: [0.42, plaid], felt: [0.5, (u, v) => 0.86 + 0.14 * fine(u, v, 40, 40, 5)], marble: [1.4, (u, v) => 0.95 - 0.16 * Math.max(0, 1 - 14 * Math.abs(fine(u, v, 4, 4, 7) - 0.5))],
   leaf: [0.3, (u, v) => 0.55 + 0.45 * noise(u, v, 24, 24, 2)], tatami: [0.5, (u, v) => 0.86 + 0.1 * Math.sin(v * 402) + 0.04 * noise(u, v, 9, 60, 1)], snow: [3, (u, v) => 0.93 + 0.07 * fine(u, v, 20, 20, 4)],
-  litter: [1.75, litter, 512, 512], rug: [1, rug, 512, 512], persian: [1, persian, 1024, 1024], velvet: [0.7, nap], leather: [0.6, hide],
+  meadow: [2.6, meadow, 512, 512], rug: [1, rug, 512, 512], persian: [1, persian, 1024, 1024], velvet: [0.7, nap], leather: [0.6, hide],
 };
 // All points of one picture, as bytes.
 export function fill(name, w, h) {

@@ -7,6 +7,7 @@ import { resize, sized, createKnees } from '../shape.js';
 import { createSprings } from '../people/springs.js';
 import { createBody, raised, chain, roomIn } from '../people/body.js';
 import { createHem } from './hem.js';
+import { createFace } from '../face/face.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import measured from './measures.js';
 import recorded from './gestures.js';
@@ -23,8 +24,10 @@ export async function createDaisy(ground = () => 0, calm = 1, { shape = null } =
   const base = new URL('./', import.meta.url).href, read = async n => [n, await readModel(base + n + '.json')];
   const pieces = Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), made = await make('daisy', Object.values(pieces), shape), M = sized(made.manner(MANNER), made.k); if (made.k !== 1) for (const n in pieces) resize(pieces[n], made.k);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'clip' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, M), hem = createHem(fig);
+  // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
+  const face = made.blink ? null : await createFace(fig, 'daisy').catch(e => { console.warn('no moving face:', e); return null; });
   fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie', made.fit, motion); let outfit = 'hoodie';
-  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, motion, knees, closet, calm, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
+  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, motion, knees, closet, calm, face, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
 
   // Ribbons stay off the floor and lie on the seat; the braid stays in the hood; the ends of her hair stay outside her neck.
   const onto = (p, i) => {
@@ -49,6 +52,6 @@ export async function createDaisy(ground = () => 0, calm = 1, { shape = null } =
   const moves = () => springs.only(c => (outfit === 'hoodie' || c.part !== 'hood' && c.part !== 'ribbon') && (her.level !== 'low' || c.part === 'ribbon'));
   async function wear(name) { if (!await closet.wear(name)) return false; outfit = name; moves(); return true; }
   moves();
-  function detail(l) { her.level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
-  Object.assign(her, fig, { tall: made.k, closet, hem, knees, detail, wear }); return Object.defineProperty(her, 'outfit', { get: () => outfit });
+  function detail(l) { her.level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); face?.detail(l); }
+  Object.assign(her, fig, { face, tall: made.k, closet, hem, knees, detail, wear }); return Object.defineProperty(her, 'outfit', { get: () => outfit });
 }
