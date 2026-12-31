@@ -72,5 +72,15 @@ jobs:
 
           **Android 9 或以上：** 下載 .apk，在手機上打開。裝過舊版的會直接更新。
           END
-          gh release create "v$VERSION" "out/Wonderland-$VERSION.apk" "out/Wonderland-$VERSION.exe" --target "$COMMIT" --title "Wonderland v$VERSION" --notes-file notes.md --latest
+          # GitHub answered HTTP 500 the first time, and a new run needs a new approval: so try again here. A draft is seen by nobody; it goes public only with both files in it.
+          publish() {
+            gh release view "v$VERSION" > /dev/null 2>&1 || gh release create "v$VERSION" --draft --target "$COMMIT" --title "Wonderland v$VERSION" --notes-file notes.md || return 1
+            gh release upload "v$VERSION" "out/Wonderland-$VERSION.apk" "out/Wonderland-$VERSION.exe" --clobber || return 1
+            gh release edit "v$VERSION" --draft=false --latest
+          }
+          for pause in 10 30 60 120 240 0; do
+            publish && break
+            [ "$pause" = 0 ] && { echo '::error::GitHub refused it six times; nothing is public, or only the draft is there'; exit 1; }
+            sleep "$pause"
+          done
           sha256sum out/*
