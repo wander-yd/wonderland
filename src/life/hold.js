@@ -21,6 +21,9 @@ const LEVEL = 0.8, LIFT = 0.13;
 // 可以改：兩隻手按在他身上哪裏（他自己的座標，公尺），手指往哪邊伸（你的左、上、前）。L 從他胸口下面托過去，R 抱着他的屁股。
 const HANDS = { L: { at: [0, 0.045, 0.07], along: [-1, 0.1, 0.1] }, R: { at: [-0.055, 0.09, -0.03], along: [1, 0, 0.3] } };
 
+// 可以改：半躺在沙發上時，他比坐在椅子上低多少公尺，才不會擋住你的臉。
+const LAP = -0.18;
+
 const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), ahead = V(), front = new WeakMap();
 // How far your chest and belly stand out with what you wear.
 function deep(motion) {
@@ -56,5 +59,5 @@ createHold.place = (motion, lumo, at, turned) => {
   // When you bend, he stays nearly level.
   turned.setFromRotationMatrix(m.extractRotation(chest.matrixWorld)); ahead.set(0, 0, 1).applyQuaternion(turned); turned.slerp(q.setFromEuler(e.set(0, Math.atan2(ahead.x, ahead.z), 0, 'YXZ')), LEVEL).multiply(q.setFromEuler(e.set(0, TURN[1] * D, 0, 'YXZ'))).multiply(q.setFromEuler(e.set(nose * D, 0, TURN[2] * D, 'XYZ')));
   // The middle of his body goes there, not his feet.
-  at.set(AT[0] * s, AT[1] * s + up + LIFT * s * (motion.state.crouch ?? 0), deep(motion) + AT[2]).applyMatrix4(chest.matrixWorld).sub(V(0, 0.1 * lumo.group.scale.y, 0.03).applyQuaternion(turned));
+  at.set(AT[0] * s, (AT[1] + LAP * (motion.state.back ?? 0)) * s + up + LIFT * s * (motion.state.crouch ?? 0), deep(motion) + AT[2]).applyMatrix4(chest.matrixWorld).sub(V(0, 0.1 * lumo.group.scale.y, 0.03).applyQuaternion(turned));
 };

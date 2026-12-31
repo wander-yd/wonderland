@@ -12,7 +12,7 @@ import { layered, spread, veil } from './layers.js';
 import LAYERS from './layers-data.js';
 
 const DARK = new Set(['glass', 'glow', 'contact']), made = new Map();
-const material = (name, sharp) => made.get(name) ?? made.set(name, layered(isSkin(name) ? skin(name, sharp) : createMaterial(name, RANGE, sharp))).get(name);   // one of each, shared
+export const material = (name, sharp) => made.get(name) ?? made.set(name, layered(isSkin(name) ? skin(name, sharp) : createMaterial(name, RANGE, sharp))).get(name);   // one of each, shared
 
 // light: { data, count }, four bytes for each vertex. layers: a name in src/layers-data.js, for which surface lies on which.
 export function drawShapes({ groups, hung = [] }, sharp, { data, count }, layers) {

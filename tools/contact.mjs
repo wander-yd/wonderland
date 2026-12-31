@@ -18,6 +18,8 @@ export const FILE = new URL('../tests/contact.json', import.meta.url), CHECKS = 
 
 // ---- the house as triangles
 // Every room that can change its look: the folder with its looks, and the room it is.
+// first: the order in which the looks of a room are measured, whichever order the menu shows them in. A figure breathes on from seat to seat, so another order shifts the numbers a little. New ones come last.
+const first = { game: ['billiards', 'arcade', 'esports', 'lounge', 'tabletop'] }, looksOf = async at => { const ids = (await import(`../src/${at}/styles.js`)).styles.map(s => s.id), known = (first[at] ?? []).filter(id => ids.includes(id)); return [...known, ...ids.filter(id => !known.includes(id))]; };
 const LOOKS = [['game', 'game'], ['room', 'lotus'], ['daisy', 'daisy'], ['meta', 'reserved'], ['bedroom', 'bedroom']];
 // A look without the blankets that one gets under (src/covers.js).
 const bare = ({ groups, covers }) => Object.fromEntries(Object.entries(groups).map(([mat, g]) => [mat, { ...g, idx: g.idx.filter((_, i) => !covers.some(c => c.mat === mat && i >= c.corners[0] && i < c.corners[1])) }]));
@@ -40,7 +42,7 @@ export function triangles(sets, skip) {
 // last: the toilets too, after everything else, and then what the furniture list gives a seat (seatOn in src/layout.js). A figure breathes and looks round on from seat to seat, so a new seat before the others would shift their numbers a little.
 export async function* places(last = false) {
   const own = { label: 'house', world, sets: house, own: house }; yield { ...own, seats: seats.filter(s => !s.wc && !s.on) };
-  for (const [at, room] of LOOKS) for (const id of (await import(`../src/${at}/styles.js`)).styles.map(s => s.id)) {
+  for (const [at, room] of LOOKS) for (const id of await looksOf(at)) {
     const look = await import(`../src/${at}/${id}.js`), made = shapesOf(look), own = [bare(made), curtainsOf(made)], here = { ...world, blocks: [...world.blocks], solids: [...world.solids], camBlocks: [...world.camBlocks], surfaces: [...world.surfaces], flats: [...world.flats], drawn: [...world.drawn], under: null }; wear(here, look);
     yield { label: `${at}/${id}`, room, world: here, own, sets: [...house, ...own], seats: upstairs(look.seats) };
   }

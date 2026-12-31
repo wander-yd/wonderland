@@ -76,7 +76,7 @@ adb shell input keyevent SLEEP; sleep 3; until_ 'she hides while the screen is o
 adb shell settings put global policy_control 'immersive.full=*'; adb shell cmd window user-rotation lock 1 >/dev/null; adb shell am start -W -n com.android.settings/.Settings >/dev/null; until_ 'she hides when the phone lies on its side' 10 small daisy; picture phone-side "$2"
 adb shell cmd window user-rotation lock 0 >/dev/null; adb shell input keyevent HOME; until_ 'and is back upright' 15 big daisy
 # Held long: the button to go home.
-sleep 3; still daisy; adb shell input swipe $x $y $x $y 1200; read -r l t r b <<< "$(frame home)"; echo "the button: $l,$t to $r,$b"; adb shell input tap $(((l + r) / 2)) $(((t + b) / 2)); gone() { [ -z "$(frame daisy)" ]; }; until_ 'she went home' 8 gone; [ -n "$(frame lotus)" ] && ok 'Lotus stays' || fault 'Lotus went too'
+sleep 3; still daisy; adb shell input swipe $x $y $x $y 1200; there() { [ -n "$(frame home)" ]; }; until_ 'the button comes' 8 there; read -r l t r b <<< "$(frame home)"; echo "the button: $l,$t to $r,$b"; adb shell input tap $(((l + r) / 2)) $(((t + b) / 2)); gone() { [ -z "$(frame daisy)" ]; }; until_ 'she went home' 8 gone; [ -n "$(frame lotus)" ] && ok 'Lotus stays' || fault 'Lotus went too'
 still lotus; adb shell input swipe $x $y $x $y 1200; picture phone-home "$2"; sleep 5
 adb shell am start -W -n $app/.TrialActivity >/dev/null; sleep 2; picture trial-page-later "$2"; press lotus; none() { ! adb shell dumpsys activity services $app | grep -q DeskService; }; until_ 'nothing goes on running' 10 none
 adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | grep -A12 "$app" && fault 'a crash'

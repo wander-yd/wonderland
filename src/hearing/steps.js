@@ -23,6 +23,10 @@ const FLOORS = {
 // 可以改：loud 是比踩一步大聲多少倍。
 const heel = (after, loud) => ({ ...SNOW[0], after, loud }), ball = (after, loud) => ({ ...SNOW[1], after, loud });
 export const HANDS = { crunch: [ball(0, 1.6)], pat: [heel(0, 1.9)], splat: [heel(0, 2), ball(0.015, 2), ball(0.07, 1.4)] };
+// The same snow sounds by how deep it lies, metres: on a trodden path short, bright and light, in deep snow longer, lower and duller, and the ball of the foot sinks in later.
+// 可以改：DEEP 是幾公尺算深雪。後面每一項是 [踩實的小路, 深雪]：loud 多大聲，rate 音高和快慢，top 高音留多少，late 腳掌晚多少落下，ball 腳掌那一下多大聲。
+const DEEP = 0.16, BY = { loud: [0.82, 1.1], rate: [1.1, 0.88], top: [1, 0.72], late: [0.8, 1.35], ball: [0.6, 1.1] };
+export const inSnow = deep => { const k = Math.min(1, Math.max(0, deep / DEEP)); return Object.fromEntries(Object.entries(BY).map(([name, [a, b]]) => [name, a + (b - a) * k])); };
 export const snowOf = id => SNOWS.find(s => s.id === id) ?? SNOWS[0];
 export const stepOn = (floor, snow) => FLOORS[floor] ?? { tone: 20000, parts: SNOW, ...snowOf(snow) };
 // The highest pitch of the snow, in Hz, for the slider: 0 dull, 1 everything.
