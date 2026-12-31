@@ -44,3 +44,12 @@ for (const r of others) { assert(when[r.id].length >= 5, `${r.id} does not look 
   const r = others.find(r => r.id === 'metachan'), up = () => { homes.metachan.motion.rig.group.updateMatrixWorld(true); v.set(0, 0, 1).applyQuaternion(homes.metachan.motion.rig.bones.head.getWorldQuaternion(q)); return Math.asin(v.y) / D; }; const a = actsOf(homes.metachan.motion); let low = 0, high = -90;
   a.play('read', { long: 40 }); run(2); low = up(); life.say('wander', 4); run(4, () => { if (life.attention.at(r.id) === 'you') high = Math.max(high, up()); }); console.log(`reading, the face points ${low.toFixed(0)}° up, and ${high.toFixed(0)}° when you speak`); assert(low < -8 && high > low + 8 && off('metachan', 'wander') < 60, 'the face stays in the book');
 }
+// Outside the picture they are only moved, not drawn: whoever looks at them still looks where they are now.
+{
+  lens.position.set(60, 2, 60); lens.lookAt(90, 2, 90); lens.updateMatrixWorld(); rest.stand(); for (const r of life.all) habits.choose(r.id, 'busy'); life.home(); let n = 0, worst = 0, last = 0;      // sent home, so that nobody only stands about with you
+  run(250, t => {
+    if (t - last > 2) { last = t; for (const r of others) for (const o of others) if (o !== r) life.attention.notice(r.id, { key: `now:${t}`, who: o.id, strength: Infinity, secs: 1.6, wait: 0 }); }
+    for (const r of others) { const o = others.find(o => o.id === life.attention.at(r.id)); if (o?.abroad && !o.seen && r.eye && o.body.speed > 0.3) { n++; worst = Math.max(worst, Math.hypot(r.eye.x - o.body.x, r.eye.z - o.body.z)); } } return n > 260;
+  });
+  console.log(`somebody outside the picture walks about: looked at ${n} times, at most ${(worst * 100).toFixed(0)} cm off`); assert(n > 200, `only ${n}`); assert(worst < 0.4, `looks ${worst.toFixed(1)} m past somebody who is not in the picture`);
+}

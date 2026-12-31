@@ -58,7 +58,7 @@ public final class DeskService extends Service implements DeskPet.Host {
         String who = i == null ? null : i.getStringExtra(WHO);
         if (i != null && OUT.equals(i.getAction()) && who != null && !pets.containsKey(who)) {
             try {
-                pets.put(who, new DeskPet(this, who, i.getStringExtra(NAME), i.getFloatExtra(SIZE, 105), this));
+                pets.put(who, new DeskPet(this, who, i.getStringExtra(NAME), i.getFloatExtra(SIZE, 320), this));
             } catch (RuntimeException e) { Toast.makeText(this, "放不出來：" + e.getMessage(), Toast.LENGTH_LONG).show(); }
         } else if (i != null && HOME.equals(i.getAction())) for (DeskPet p : all()) if (who == null || who.equals(p.who)) p.close(null);
         tell();
