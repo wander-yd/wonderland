@@ -27,6 +27,8 @@ const LOWEST = GROUND_Y + 0.26;                                          // up t
 const LIM = 4, Q = 127 / LIM, B = 16, WIDE = 0.8, LOW = 0.25, UNDER = 0.07;           // LIM: how many cells the numbers reach. WIDE: how far round a shovelful spreads. LOW: how far the grid goes below y = 0. UNDER: untouched snow lies so far below the drawn ground
 const MUCH = 6 * Q;                                                      // a stroke that takes less than this is not worth making
 const COL = 2;                                                           // a column that stands in the way is so many cells wide
+const FOOT = 0.14;                                                       // so much over LOWEST the foot of a wall may stick out without holding anybody up
+const HEAD = GROUND_Y + 1.7;                                             // over this nobody walks in a passage: there a wall leans in to become the roof
 
 export function createField({ ground, place = PLACE }) {
   const { x: X0, z: Z0 } = place, Y0 = -LOW, X = Math.round(place.w / CELL) + 1, Y = Math.round((place.h + LOW) / CELL) + 1, Z = Math.round(place.d / CELL) + 1;
@@ -110,7 +112,10 @@ export function createField({ ground, place = PLACE }) {
     // Whether there is snow overhead.
     roofed: (x, z, feet) => { const h = it.empty ? -9 : top(x, z); return h > GROUND_Y + 1.2 && h > feet + 0.4; },
     // What stands in the way: columns, joined where neighbours are alike. What is lower than a step is left to floor().
+    // Each side ends where the snow really ends, not at the edge of its column: else a passage as wide as a door leaves half a metre, and nobody finds the way in.
     blocks() {
+      // How far the snow reaches from the middle of the outermost columns to their edge, 0 to 1. n: the first point in the middle; side, step: how to get to the edge and to the next point; the furthest counts.
+      const reach = (n, side, step, m, j0, j1) => { let far = 0; for (let j = j0; j <= j1; j++) for (let q = 0; q <= m * COL; q++) { const p = n + q * step + j * X * Z, a = V[p], b = V[p + side]; if (a > 0) { if (b > 0) return 1; far = Math.max(far, a / (a - b)); } } return far; };
       const W = Math.floor((X - 1) / COL), D = Math.floor((Z - 1) / COL), runs = new Array(W * D), out = [], STEP = 0.125;
       for (let k = 0; k < D; k++) for (let i = 0; i < W; i++) {
         const c = i * COL + 1, e = k * COL + 1, low = LOWEST, list = []; let from = null; for (let j = 0; j < Y; j++) { const solid = V[at(c, j, e)] > 0, y = Y0 + j * CELL; if (solid && from === null) from = y; if (!solid && from !== null) { if (y - CELL > low) list.push([from, y - CELL]); from = null; } }
@@ -118,7 +123,8 @@ export function createField({ ground, place = PLACE }) {
       }
       const done = new Uint8Array(W * D); for (let k = 0; k < D; k++) for (let i = 0; i < W; i++) {
         const r = runs[i + W * k]; if (!r || done[i + W * k]) continue; let w = 1, d = 1; while (i + w < W && runs[i + w + W * k] === r && !done[i + w + W * k]) w++; grow: while (k + d < D) { for (let q = 0; q < w; q++) if (runs[i + q + W * (k + d)] !== r || done[i + q + W * (k + d)]) break grow; d++; }
-        for (let q = 0; q < d; q++) for (let p = 0; p < w; p++) done[i + p + W * (k + q)] = 1; for (const s of r.split(';')) { const [y0, y1] = s.split(',').map(Number); out.push({ kind: 'heap', solid: true, cam: true, x0: X0 + i * COL * CELL, x1: X0 + (i + w) * COL * CELL, z0: Z0 + k * COL * CELL, z1: Z0 + (k + d) * COL * CELL, y0, y1, yA: y1, yB: y1 }); }
+        for (let q = 0; q < d; q++) for (let p = 0; p < w; p++) done[i + p + W * (k + q)] = 1; for (const s of r.split(';')) { const [y0, y1] = s.split(',').map(Number), a = i * COL, b = a + w * COL, c = k * COL, e = c + d * COL, j0 = Math.ceil((Math.max(y0, Math.min(y1, LOWEST + FOOT)) - Y0) / CELL), j1 = Math.round((Math.min(y1, Math.max(y0, HEAD)) - Y0) / CELL), less = (...at) => 1 - reach(...at, j0, j1);
+          out.push({ kind: 'heap', solid: true, cam: true, x0: X0 + (a + less(at(a + 1, 0, c), -1, X, d)) * CELL, x1: X0 + (b - less(at(b - 1, 0, c), 1, X, d)) * CELL, z0: Z0 + (c + less(at(a, 0, c + 1), -X, 1, w)) * CELL, z1: Z0 + (e - less(at(a, 0, e - 1), X, 1, w)) * CELL, y0, y1, yA: y1, yB: y1 }); }
       } return out;
     },
     // One block as triangles (surface nets): one corner per cell that the surface goes through.

@@ -27,3 +27,5 @@ export const RESIDENTS = PEOPLE.filter(p => !p.visits);
 export const person = id => PEOPLE.find(p => p.id === id);
 // The picture of them in an outfit; without one in their own.
 export const pictureOf = (id, outfit = EVERYBODY.find(p => p.id === id)?.outfit) => new URL(`../wardrobe/pictures/${id}-${outfit}.webp`, import.meta.url).href;
+// That picture cut round their face, as [background-size, background-position]; the pictures are 180 by 300.
+export const cutOf = f => f ? [100 * 180 / (2 * f.r) + '%', `${100 * (f.x - f.r) / (180 - 2 * f.r)}% ${100 * (f.y - f.r) / (300 - 2 * f.r)}%`] : ['cover', '50% 20%'];

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { FLOOR_Y, furniture, lamps, posts, outdoors } from './layout.js';
 import { snowTop } from './house.js';
+import { shape } from './land.js';
 
 // 可以改：柔影的深淺。INDOORS 是室內的顏色，OUTDOORS 是雪地上的。EDGE 越大，邊緣越柔。
 const INDOORS = [0.012, 0.004, 0.001], OUTDOORS = [0.004, 0.014, 0.05], EDGE = 0.34;   // EDGE: the share of the picture that fades out, on each side
@@ -60,6 +61,7 @@ export function drawShadows(list, trees = []) {
   };
   for (const { q, cut, soft, y, strength } of list) sheet(lines(q[0], q[2], soft, cut[0], cut[2]), lines(q[1], q[3], soft, cut[1], cut[3]), () => y, INDOORS, strength);
   const steps = (c, r, n) => Array.from({ length: n + 1 }, (_, i) => [c - r + 2 * r * i / n, i / n]), onSnow = (x, z, r, n, strength) => sheet(steps(x, r, n), steps(z, r, n), (a, b) => snowTop(a, b) + 0.03, OUTDOORS, strength);
+  if (shape.shaded) trees = [];
   for (const t of trees) onSnow(t.x, t.z, t.h * 0.31, 5, 0.42);
   if (trees.length) onSnow(...outdoors.snowman, 0.85, 5, 0.42);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx);

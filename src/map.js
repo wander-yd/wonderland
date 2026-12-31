@@ -3,9 +3,10 @@
 // Whoever is on the other floor is fainter, with a mark that points up or down. Pointing at a face, or a tap on it, says who it is and what they do.
 import * as L from './layout.js';
 import { t } from './words.js';
+import { floorOf } from './land.js';
 import { EVERYBODY, pictureOf } from './people/all.js';
 
-const EVERY = 50, STAYS = 4000, UPSTAIRS = 1.9;      // milliseconds between two drawings, and how long a tapped name stays; from what height somebody is upstairs
+const EVERY = 50, STAYS = 4000;      // milliseconds between two drawings, and how long a tapped name stays
 
 // Where the faces go so that none hides another, or your arrow. All in the units of the plan. list: { x, z, far }: far ones give way.
 export function spread(list, you, r) {
@@ -16,9 +17,10 @@ export function spread(list, you, r) {
 
 // above: what gives the pictures of the house from above, for the piece of ground AREA (above.js); without it, or until it is ready, the rooms are plain colours.
 // label: the element for the name. people: () => [{ id, zh, x, y, z, doing }], everybody but you (life.everyone). named: whether their names are written beside the faces (names.js).
+// yard(canvas, pad, k): the plan of the outside, if there is one (src/outdoors/plan.js). It is shown while you are out there.
 const S = 10, PAD = 8, k = 2;      // the plan: units for a metre, the margin, and points of the canvas for a unit
 export const AREA = [-PAD / S, -PAD / S, 18 + PAD / S, 12 + PAD / S], FINE = S * k * 2;
-export function createMap(canvas, { above = null, label = null, people = () => [], named = () => false } = {}) {
+export function createMap(canvas, { above = null, label = null, people = () => [], named = () => false, yard = null } = {}) {
   const c = canvas.getContext('2d'), plans = [];
   canvas.width = (18 * S + PAD * 2) * k; canvas.height = (12 * S + PAD * 2) * k;
   // pic: a floor from above, or null.
@@ -42,6 +44,7 @@ export function createMap(canvas, { above = null, label = null, people = () => [
     g.fillStyle = '#6f6a64'; { const [x, z, w, d] = L.chimney.r; g.fillRect(x * S, z * S, w * S, d * S); }
     plans[f] = o;
   }
+  const out = yard?.(canvas, PAD, k);
   let pictures = null; draw(0); draw(1);
 
   // The faces, cut out once.
@@ -64,12 +67,12 @@ export function createMap(canvas, { above = null, label = null, people = () => [
   }
   // Only when something moved, and at most twenty times a second.
   return p => {
-    if (canvas.hidden) { if (label) label.hidden = true; was = ''; return; } const now = performance.now(); { const got = above?.step(2); if (got && got !== pictures) { pictures = got; got.forEach((pic, f) => draw(f, pic)); was = ''; } } if (now - at < EVERY && was) return; at = now;
-    const x = Math.max(-0.5, Math.min(18.5, p.x)), z = Math.max(-0.5, Math.min(12.5, p.z)), upstairs = p.y > UPSTAIRS; r = 9 * Math.max(1, Math.min(1.35, 196 / (canvas.clientWidth || 196)));
-    shown = spread(people().map(q => ({ ...q, x: Math.max(-0.3, Math.min(18.3, q.x)) * S, z: Math.max(-0.3, Math.min(12.3, q.z)) * S, up: q.y > UPSTAIRS, far: q.y > UPSTAIRS !== upstairs })), { x: x * S, z: z * S }, r).sort((a, b) => b.far - a.far);
-    const picked = label && name(now), key = [x, z, p.facing, ...shown.flatMap(q => [q.id, q.x / S, q.z / S, q.far])].map(v => typeof v === 'number' ? Math.round(v * 40) : v).join() + upstairs + picked + r + (named() ? t('名字') : ''); if (key === was) return; was = key;
+    if (canvas.hidden) { if (label) label.hidden = true; was = ''; return; } const now = performance.now(); { const got = out?.holds(p.x, p.z) ? pictures : above?.step(2); if (got && got !== pictures) { pictures = got; got.forEach((pic, f) => draw(f, pic)); was = ''; } } if (now - at < EVERY && was) return; at = now;
+    const wide = !!out?.holds(p.x, p.z), clip = (v, a, b) => Math.max(a, Math.min(b, v)), place = (px, pz, more) => { const [u, v] = wide ? out.at(px, pz) : [px * S, pz * S]; return [clip(u / S, -more, 18 + more), clip(v / S, -more, 12 + more)]; }, high = q => floorOf(q.x, q.y, q.z) === 1, [x, z] = place(p.x, p.z, 0.5), upstairs = high(p); r = 9 * Math.max(1, Math.min(1.35, 196 / (canvas.clientWidth || 196)));
+    shown = spread(people().filter(q => !wide || out.holds(q.x, q.z)).map(q => { const [u, v] = place(q.x, q.z, 0.3); return { ...q, x: u * S, z: v * S, up: high(q), far: high(q) !== upstairs }; }), { x: x * S, z: z * S }, r).sort((a, b) => b.far - a.far);
+    const picked = label && name(now), key = [x, z, p.facing, ...shown.flatMap(q => [q.id, q.x / S, q.z / S, q.far])].map(v => typeof v === 'number' ? Math.round(v * 40) : v).join() + upstairs + wide + picked + r + (named() ? t('名字') : ''); if (key === was) return; was = key;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height);
-    c.drawImage(plans[upstairs ? 1 : 0], 0, 0);
+    c.drawImage(wide ? out.picture : plans[upstairs ? 1 : 0], 0, 0);
     for (const q of shown) {
       const o = face(q.id), R = q.far ? r * 0.85 : r; c.setTransform(k, 0, 0, k, (PAD + q.x) * k, (PAD + q.z) * k); c.globalAlpha = q.far && q.id !== picked ? 0.55 : 1;
       c.fillStyle = q.id === picked ? '#fff' : o.ring; c.beginPath(); c.arc(0, 0, R + (q.id === picked ? 1.2 : 0), 0, 7); c.fill(); if (q.id === picked) { c.fillStyle = o.ring; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); } c.drawImage(o, 1.4 - R, 1.4 - R, (R - 1.4) * 2, (R - 1.4) * 2); c.globalAlpha = 1;

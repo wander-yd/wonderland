@@ -38,6 +38,12 @@ function table({ dark, turn, warm, mix: bands }) {
   }
   const t = new THREE.DataTexture(data, WIDE, HIGH, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
+// The same for one colour of light, worked out here instead of by the graphics chip: for water, spray and leaves, whose light is one number for the whole picture.
+export function lay([r, g, b]) {
+  const { dark, turn, warm, mix: bands, hue } = LOOK[now], { smoothstep } = THREE.MathUtils, step = (a, b, x) => smoothstep(x, a, b), l = Math.max(0.001, r * 0.3 + g * 0.59 + b * 0.11), way = Math.min(WARM, Math.max(COLD, (r - b) / l)), lamp = step(-0.1, 0.5, way), m = Math.min(l, LIT);
+  const v = mix(m, 0.05 + 0.13 * step(0.08, 0.27, m) + 0.40 * step(0.32, 0.71, m) + 0.72 * step(0.7, 1.65, m) + Math.max(0, m - 1.65), bands) * Math.max(1, l / LIT);
+  return [r, g, b].map((c, k) => v * mix(mix(1, dark[k], step(-0.95, -0.5, way)), mix(mix(1, turn[k], lamp), mix(1, warm[k], lamp), step(0.38, 0.88, m)), step(0.08, 0.33, m)) * (1 - hue + hue * c / l));
+}
 painting.follow(() => { laid.value = tables[now] ??= table(LOOK[now]); });
 const across = (n, from, to) => [(n - 1) / n / (to - from), 0.5 / n - from * (n - 1) / n / (to - from)].map(v => v.toFixed(6)), [ax, bx] = across(WIDE, 0, LIT), [ay, by] = across(HIGH, COLD, WARM);
 const paint = ({ hue, rough }) => `

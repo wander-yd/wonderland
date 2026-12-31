@@ -16,8 +16,13 @@ export const SNOWS = [
 // 可以改：level 是多大聲。tone 是最高的音（Hz），越小越悶、越柔和。
 const FLOORS = {
   wood: { file: 'steps-soft', level: 3, tone: 5000, parts: HARD },
+  stone: { file: 'steps-soft', level: 2.2, tone: 2400, parts: HARD },
   soft: { file: 'steps-soft', level: 1.6, tone: 700, parts: HARD },
 };
+// Snow in the hands is the same snow as under the feet, so whoever chooses another snow hears it here too. Pieces of a step, one after the other; loud: against a step. A dull thud from src/small-sounds.js goes with what bursts.
+// 可以改：loud 是比踩一步大聲多少倍。
+const heel = (after, loud) => ({ ...SNOW[0], after, loud }), ball = (after, loud) => ({ ...SNOW[1], after, loud });
+export const HANDS = { crunch: [ball(0, 1.6)], pat: [heel(0, 1.9)], splat: [heel(0, 2), ball(0.015, 2), ball(0.07, 1.4)] };
 export const snowOf = id => SNOWS.find(s => s.id === id) ?? SNOWS[0];
 export const stepOn = (floor, snow) => FLOORS[floor] ?? { tone: 20000, parts: SNOW, ...snowOf(snow) };
 // The highest pitch of the snow, in Hz, for the slider: 0 dull, 1 everything.

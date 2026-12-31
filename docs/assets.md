@@ -63,21 +63,21 @@
 - `ready/` 的四個聲音是用 VoxCPM2（Apache 2.0）照文字描述做出來的，不是任何真人的聲音。
 - `simplified.json` 來自 OpenCC 1.1.9 的 TSCharacters.txt（Apache 2.0）。
 
-水龍頭、沖水、火柴這些小聲音（`src/small-sounds.js`）是程式即時做的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
+只有玩雪時底下的悶響（`src/small-sounds.js`）是程式即時算的，沒有檔案。換了聲音，記得改 `sounds/credits.txt`。
 
 ### 角色模型
 
 由簡單到難：
 
-1. **不改程式**：選單 > 角色 > 上傳你的模型，選 `.vrm` 或 `.glb`。可以用 VRoid Studio 或 Blender 做。檔案只留在你的瀏覽器裏，別人看不到。
-2. **換衣服**：選單 > 捏角色 > 衣服 > 匯入衣服，可用 `.fbx`、`.glb`、`.vrm`、`.zip`、`.unitypackage`。
+1. **不改程式**：選單 > 常用 > 更多人物 > 上傳你的模型，選 `.vrm` 或 `.glb`。可以用 VRoid Studio 或 Blender 做。檔案只留在你的瀏覽器裏，別人看不到。
+2. **換衣服**：選單 > 衣服 > 單件 > 匯入衣服，可用 `.fbx`、`.glb`、`.vrm`、`.zip`、`.unitypackage`。
 3. **換掉屋子裏的角色**：`wander.json` 這類檔案是這間屋子自己的格式，不能直接把 `.glb` 改名放進來。它有骨架 `bones` 和身體部位 `parts`，要用匯出程式產生，而且骨頭的名字、部位的名字都要一樣，走路、衣服和捏角色才認得。匯出程式不在這個專案裏。
 
 改了模型的形狀之後，還要跑 `tools/folds.sh wander` 重算摺痕，並在那位角色的 `measures.js` 重量身材，衣服才會合身。
 
 ### 動作
 
-不能放動作檔，但有兩個辦法：在選單 > 姿勢裏自己擺、自己做動作；或者在 `src/pose/presets.js` 加一個，檔案開頭有寫法。上傳的模型如果沒有人形骨架，會播放它自己帶的走路和待機動作。
+不能放動作檔，但有兩個辦法：在選單 > 動作 > 自己做 > 擺姿勢 裏自己擺、自己做動作；或者在 `src/pose/presets.js` 加一個，檔案開頭有寫法。上傳的模型如果沒有人形骨架，會播放它自己帶的走路和待機動作。
 
 ### 字型
 
@@ -118,7 +118,29 @@
 | `fire-soft.mp3` | [20110503_fireplace00](https://freesound.org/people/dobroide/sounds/120644/)，作者 dobroide，剪成循環並調整音量 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，**必須保留作者名字** |
 | `breeze-soft.mp3` | [florianreichelt 的錄音](https://freesound.org/s/459977/)，剪成循環 | CC0 1.0 |
 | `steps-soft.mp3`、`sit-chair.mp3`、`music/lofi.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
-| `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/` 的 `switch`、`water`、`drain`、`cup` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
+| `small/tap` | [swiftoid 的錄音](https://freesound.org/s/117305/)，剪短、調柔和 | CC0 1.0 |
+| `small/plug` | [Zabuhailo 的錄音](https://freesound.org/s/143619/)，剪短、調柔和 | CC0 1.0 |
+| `small/lid` | [sangtao 的錄音](https://freesound.org/s/189666/)，剪短、調柔和 | CC0 1.0 |
+| `small/wood` | [Anthousai 的錄音](https://freesound.org/s/406274/)，剪短、調柔和 | CC0 1.0 |
+| `small/log` | [Adam_N 的錄音](https://freesound.org/s/349268/)，剪短、調柔和 | CC0 1.0 |
+| `small/hiss` | [davidh4976 的錄音](https://freesound.org/s/405753/)，剪短、調柔和 | CC0 1.0 |
+| `small/gas` | [megashroom 的錄音](https://freesound.org/s/390160/)，剪短、調柔和 | CC0 1.0 |
+| `small/latch` | [cMilan 的錄音](https://freesound.org/s/426765/)，剪短、調柔和 | CC0 1.0 |
+| `small/knock` | [cMilan 的錄音](https://freesound.org/s/426766/)，剪短、調柔和 | CC0 1.0 |
+| `small/slide` | [cMilan 的錄音](https://freesound.org/s/426769/)，剪短、調柔和 | CC0 1.0 |
+| `small/shove` | [cMilan 的錄音](https://freesound.org/s/426770/)，剪短、調柔和 | CC0 1.0 |
+| `small/seal` | [monotraum 的錄音](https://freesound.org/s/212956/)，剪短、調柔和 | CC0 1.0 |
+| `small/whistle` | [sethlind 的錄音](https://freesound.org/s/265017/)，剪短、調柔和 | CC0 1.0 |
+| `small/curtain` | [metrostock99 的錄音](https://freesound.org/s/345102/)，剪短、調柔和 | CC0 1.0 |
+| `small/door` | [Kinoton 的錄音](https://freesound.org/s/352439/)，剪短、調柔和 | CC0 1.0 |
+| `small/cloth` | [Ryding 的錄音](https://freesound.org/s/97171/)，剪短、調柔和 | CC0 1.0 |
+| `small/throw` | [deleted_user_6479820 的錄音](https://freesound.org/s/390388/)，剪短、調柔和 | CC0 1.0 |
+| `small/match` | [miekyj 的錄音](https://freesound.org/s/326463/)，剪短、調柔和 | CC0 1.0 |
+| `small/brook`、`small/fall` | VKProduktion 的錄音 [Creek 01](https://freesound.org/s/215709/) 和 [Waterfall 01](https://freesound.org/s/215712/)，經 FSD50K 取得，剪成循環，高音調柔 | CC0 1.0 |
+| `small/wade`、`small/leaves`、`small/rustle`、`small/shed` | macdaddyno1 的[踩水](https://freesound.org/s/321594/)、markbolden 的[走過落葉](https://freesound.org/s/421791/)、Kinoton 的[搖動的樹叢](https://freesound.org/s/347557/)、Ryding 的[深雪](https://freesound.org/s/94370/)，經 FSD50K 取得，剪成幾段、調柔和 | CC0 1.0 |
+| `small/puff` | [tlcolbe 的錄音](https://freesound.org/s/406646/)，剪短、調柔和 | CC0 1.0 |
+| `small/flush` | [klangfabrik 的錄音](https://freesound.org/s/31542/)，剪短、調柔和 | CC0 1.0 |
 | `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
 | `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
 | `small/snow-deep` | [Ryding 的錄音](https://freesound.org/s/94322/)，剪法一樣 | CC0 1.0 |

@@ -6,25 +6,32 @@
 //
 //   const acts = actsOf(motion); acts.play('wave'); acts.play('hug', { with: () => ({ ... }) }); acts.stop();
 //
-// To add one: a line in ACTS. pose(t, o) gives, t seconds after it began, what of the body it needs; the rest goes on as it was:
+// To add one: a line in ACTS. plan(long), if there is one, throws the dice for it when it begins, and pose finds the result in o. pose(t, o) gives, t seconds after it began, what of the body it needs; the rest goes on as it was:
 //   L, R    { on, to: [x, y, z], elbow: [x, y, z], twist, wrist: [x, y, z] }   a hand (its wrist). x points outwards on both sides.
 //           on: 'arm' from the shoulder, in arm lengths; 'chest' from the breastbone; 'face' from the head joint, both in metres on Wander's size; 'world' a real point.
 //           elbow: which way it points. twist: turns the palm, 90 makes a raised palm face forward, -90 makes a palm in front face up.
 //   The third argument is the figure's own manner; raise says how high its clothes let the arms go in a stretch, 1 is all the way up.
 //           tip: where the point of the pencil goes, for a hand that holds one.
+//           lip: how far the rim of the cup is at the mouth, 0 to 1, for a hand that holds one.
 //           sat: [up, ahead] added while seated: the fingers that go round a thing from below, and wide sleeves, need room above the lap.
 //           loose: how much the hand lets go of the thing for a moment, 0 to 1.
 //           then: { on, to, k } goes a share k of the way to a second spot.
 //           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. grip: how far the fingers of a linked hand close, 0 to 1. holds: { shape, at }: or they close round a thing of grip.js that is there, a matrix in the house.
-//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad', 'pencil' or 'log'.
+//   chest, head   [nod, turn, lean] in degrees. shut: eyes closed, 'alone' as long as they look at nobody. holds: 'book', 'cup', 'pad', 'pencil' or 'log'.
+//   open, keeps, laid   only for a book: how far it is open, 1 to 0, the hand it stays in, 'L' or 'R', and how far it is at o.place, { x, y, z, facing } in the house.
 import * as THREE from 'three';
-import { clamp, D, smooth } from '../maths.js';
+import { clamp, D, mix, smooth } from '../maths.js';
 import { fingersOf } from '../live/fingers.js';
 import { createGrip } from './grip.js';
-import { createGesture } from '../people/gesture.js';
+import { createGesture, sizesOf } from '../people/gesture.js';
 const SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const bump = (t, a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d)), osc = (t, hz, at = 0) => Math.sin((t * hz + at) * Math.PI * 2), mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-const OUT = [0.6, -0.8, -0.25], DOWN = [0.35, -0.9, 0.1];
+const OUT = [0.6, -0.8, -0.25], DOWN = [0.35, -0.9, 0.1], READS = { on: 'chest', to: [0.165, -0.035, 0.235], sat: [0.04, 0.015], elbow: [0.55, -0.8, 0], twist: -50, wrist: [-12, 0, 0] };
+// 可以改：喝一口要幾秒。兩口之間隔多久由機會決定。
+const SIP = 3.2;
+// 可以改：把書放到身旁或拿回來，每一段幾秒。SHUT 是合上或翻開，OVER 是從身前移到身旁，REACH 是空手伸過去。HIGH 是手在半路抬高幾公尺，才不會擦過大腿。
+const SHUT = 0.65, OVER = 0.85, REACH = 0.7, HIGH = 0.12;
+export const LAY = { there: SHUT + OVER, out: SHUT + OVER + REACH };
 
 // The hands of a talk. Who speaks takes one after another, who listens nods.
 const TALK = [
@@ -44,10 +51,10 @@ export const ACTS = {
   think: { long: 7, still: true, pose: t => ({ R: { on: 'face', to: [0.035, -0.135, 0.125], elbow: DOWN, twist: 5, wrist: [-14, 0, 12] }, L: { on: 'chest', to: [-0.07, -0.02, 0.185], elbow: [0.9, -0.5, 0.2], twist: -20 }, head: [-3 + 2 * osc(t, 0.13), 9 * osc(t, 0.09), 6] }) },
   yawn: { long: 3.6, still: true, pose: t => { const k = bump(t, 0.5, 1.4, 2.3, 3.2); return { R: { on: 'face', to: [0.03, -0.115, 0.155], elbow: DOWN, twist: 0, wrist: [-20, 0, 34] }, head: [-9 * k, 0, 3], chest: [-4 * k, 0, 0], shut: k > 0.4 }; } },
   sway: { long: 8, pose: t => { const k = bump(t, 0, 1, 7, 8), a = osc(t, 0.42) * k; return { chest: [0, 0, 3.6 * a], head: [1.5 * osc(t, 0.84) * k, 0, 5 * osc(t, 0.42, -0.07) * k] }; } },
-  read: { long: 22, still: true, pose: t => { const turn = bump(t % 7, 5.4, 5.9, 6.1, 6.6), arm = { on: 'chest', to: [0.165, -0.035, 0.235], sat: [0.04, 0.015], elbow: [0.55, -0.8, 0], twist: -50, wrist: [-12, 0, 0] }; return { L: arm, R: turn ? { ...arm, to: mixed(arm.to, [0.02, 0.02, 0.24], turn), loose: turn } : arm, head: [21, 5 * osc(t, 1 / 7), 0], chest: [2, 0, 0], holds: 'book' }; } },
-  drink: { long: 13, still: true, pose: t => { const k = bump(t % 6.5, 2, 3, 4.3, 5.2), low = [0.05, -0.01, 0.225]; return { R: { on: 'chest', to: low, then: { on: 'face', to: [0.045, -0.165, 0.155], k }, elbow: OUT, twist: 0, wrist: [-6 - 8 * k, 0, 0] }, L: { on: 'chest', to: [0.075, -0.045, 0.2], elbow: OUT, twist: -25 }, head: [6 - 13 * k, 0, 0], holds: 'cup', shut: k > 0.85 }; } },
+  read: { long: 22, still: true, pose: t => { const turn = bump(t % 7, 5.4, 5.9, 6.1, 6.6), arm = READS; return { L: arm, R: turn ? { ...arm, to: mixed(arm.to, [0.02, 0.02, 0.24], turn), loose: turn } : arm, head: [21, 5 * osc(t, 1 / 7), 0], chest: [2, 0, 0], holds: 'book' }; } },
+  drink: { long: 13, still: true, plan: long => { const sips = []; for (let t = 1 + 2 * Math.random(); t < Math.min(long, 600) - SIP; t += SIP + 1.2 + 6 * Math.random()) sips.push(t); return { sips }; }, pose: (t, o = {}) => { const k = o.carried ? 0 : Math.max(0, ...(o.sips ?? [2, 8.5]).map(s => bump(t - s, 0, 1, 2.3, SIP))), low = [0.05, -0.01, 0.225]; return { R: { on: 'chest', to: low, then: { on: 'face', to: [0.045, -0.095, 0.12], k }, lip: k, elbow: OUT, twist: 0, wrist: [-6 - 8 * k, 0, 0] }, L: { on: 'chest', to: [0.075, -0.045, 0.2], elbow: OUT, twist: -25 }, head: [6 - 13 * k, 0, 0], holds: 'cup', shut: k > 0.85 && 'alone' }; } },
   laugh: { long: 2.6, still: true, pose: t => { const k = bump(t, 0.2, 0.6, 1.9, 2.5); return { R: { on: 'face', to: [0.055, -0.115, 0.15], elbow: DOWN, twist: 0, wrist: [-24, 0, 42] }, head: [6 + 2 * osc(t, 3.2) * k, 0, 4], chest: [3 + 1.6 * osc(t, 3.2) * k, 0, 0], shut: k > 0.6 }; } },
-  nod: { long: 1.6, pose: t => ({ head: [11 * Math.max(0, osc(t, 1.25)) * bump(t, 0, 0.2, 1.3, 1.6), 0, 0] }) },
+  nod: { long: 1.6, pose: (t, o = {}) => ({ head: [11 * (o.deep ?? 1) * (0.5 - 0.5 * Math.cos(2 * Math.PI * t * (o.slow ?? 1.25))), 0, 0] }) },      // deep, slow: how much further than usual, and how often in a second
   talk: { long: Infinity, pose: speak },
   listen: { long: Infinity, pose: t => ({ head: [nods(t), 0, 4 * osc(t, 0.11)], chest: [1, 0, 0] }) },
   warm: { long: 12, still: true, pose: t => { const arm = { on: 'chest', to: [0.10, -0.01 + 0.008 * osc(t, 0.5), 0.34], elbow: OUT, twist: 75, wrist: [0, 0, 50] }, rub = bump(t % 6, 3.4, 4, 5.2, 5.8), near = s => ({ ...arm, to: mixed(arm.to, [0.022, 0, 0.25 + s * 0.02 * osc(t, 2.2)], rub), wrist: mixed(arm.wrist, [-8, 0, 0], rub), twist: 75 * (1 - rub) }); return { L: near(1), R: near(-1), head: [7, 0, 0], chest: [3, 0, 0] }; } },
@@ -67,7 +74,15 @@ export const ACTS = {
   // The other's back, or the head to stroke, comes in as real points: o.with() gives { L, R } for a hug and { at } for a pat.
   hug: { long: 4.2, still: true, ease: 4.5, pose: (t, o) => { const p = o.with(), pat = 0.012 * osc(t, 1.1) * bump(t, 1.4, 1.8, 2.8, 3.2); return { R: { on: 'world', to: p.R, up: pat, elbow: [1, 0.05, 0.25], twist: -80, wrist: [0, 0, -50] }, L: { on: 'world', to: p.L, elbow: [1, -0.25, 0.1], twist: -70, wrist: [0, 0, -50] }, chest: [5, 0, -3], head: [7, 10, -11], shut: t > 1 && t < 3.3 }; } },
   // To what one uses (src/things/touch.js): o.with() gives { side, to, bend, look }, the hand, where its wrist goes, and how far one bends and looks down.
-  reach: { long: Infinity, ease: 13, pose: (t, o) => { const p = o.with(); return { [p.side]: { on: 'world', to: p.to, elbow: [0.55, -0.85, -0.15], twist: p.holds === 'log' ? -105 : -55, wrist: [0, 0, 0] }, chest: [p.bend, 0, 0], head: [p.look, 0, 0], holds: p.holds }; } },
+  reach: { long: Infinity, ease: 13, pose: (t, o) => { const p = o.with(); return { [p.side]: { on: 'world', to: p.to, elbow: [0.55, -0.85, -0.15], twist: p.holds === 'log' || p.face?.[1] > 0 ? -105 : p.face ? 20 : -55, wrist: [0, 0, 0], grip: p.grip, face: p.face, along: p.along }, chest: [p.bend, 0, 0], head: [p.look, 0, 0], holds: p.holds }; } },
+  // A book put down beside one, and taken up again the same way backwards (src/life/answers.js, which moves v). v: 0 reading, SHUT it is shut in one hand, LAY.there it lies at its place, LAY.out the empty hand is where it was before, o.here.
+  // side: the hand that has it all the time; the other one only shuts and opens it. to: where the wrist is when the book is at its place, a real point. place: that of the book.
+  lay: { long: Infinity, ease: 9, pose: (t, { v, side, to, here }) => {
+    const j = side === 'L' ? 1 : -1, a = smooth(v, 0, SHUT), b = smooth(v, SHUT * 0.8, LAY.there), c = here ? smooth(v, LAY.there, LAY.out) : 0, looks = bump(v, 0.1, SHUT, LAY.there, LAY.out), over = { x: mix(to.x, here?.x, c), y: mix(to.y, here?.y, c), z: mix(to.z, here?.z, c) };
+    const keeps = { ...READS, to: mixed(READS.to, [0.1, -0.09, 0.25], a), wrist: [-12 * (1 - b), 0, 0], then: { on: 'world', to: c ? over : to, up: HIGH * Math.sin(Math.PI * (c || b)), k: b } };
+    const cover = smooth(v, 0.08, SHUT), shut = smooth(v - (here ? 0.1 : 0), 0.08, SHUT), round = 0.22 + 2.92 * shut, shuts = v < SHUT + (here ? 0.35 : 0.1) ? { ...READS, to: [mix(0.061, 0.095, shut) + mix(0.1, 0.07, shut) * Math.cos(round) + 0.03 * Math.sin(round), mix(-0.03, 0, shut) - 0.07 * a + mix(0.1, 0.07, shut) * Math.sin(round) - 0.03 * Math.cos(round), 0.235 + 0.01 * a - 0.03 * Math.sin(round)], twist: -50 + 65 * shut, loose: smooth(v, 0, 0.15) } : null;      // on the outside of its half all the way over; a hand comes a tenth of a second late, so on the way back it goes first
+    return { [side]: keeps, [side === 'L' ? 'R' : 'L']: shuts, keeps: side, open: 1 - cover, laid: smooth(v, LAY.there - 0.3, LAY.there), holds: v <= LAY.there ? 'book' : null, head: [21 + 6 * looks, j * 26 * looks, 0], chest: [2 + 4 * looks, j * 5 * looks, -j * 4 * looks] };
+  } },
   // A candle: leaning in, a hand behind the flame.
   blow: { long: Infinity, ease: 11, pose: (t, o) => { const p = o.with(), k = bump(t, 0.2, 0.42, 0.55, 0.8); return { [p.side]: { on: 'world', to: p.to, elbow: [0.6, -0.8, -0.1], twist: 10, wrist: [-20, 0, 20] }, chest: [p.bend + 5 + 5 * k, 0, 0], head: [p.look * 0.6 + 6 * k, 0, 0] }; } },
   pat: { long: 3.4, ease: 6, pose: (t, o) => ({ R: { on: 'world', to: o.with().at, side: 0.045 * osc(t, 0.9), up: 0.015 * Math.abs(osc(t, 0.9)), elbow: OUT, twist: 45, wrist: [8, 0, 0] }, head: [8, 0, 4], chest: [3, 0, 0] }) },
@@ -80,6 +95,9 @@ const known = new WeakMap();
 // The gestures of this figure. Null for something without arms (a model that is not a person).
 // Where the fork between thumb and index finger goes on a thing held in two hands: x outwards, on Wander's size.
 const UP = V(0, 1, 0), ACROSS = V(1, 0, 0), TIP = -0.039;      // the point of the pencil
+// 可以改：喝水時前臂最多轉幾度（ROLLS）、手腕最多彎幾度（BENDS），手和杯子可以斜着差幾度（LEANS）。
+const ROLLS = 80, BENDS = 30, LEANS = 30;
+const RIM = V(0, 0.034, -0.032), MOUTH = V(0, 0.038, -0.012);      // the side of the cup's rim that is next to the face, and the lower lip as seen from the chin
 const EDGE = { book: [0.108, 0.030, -0.030], pad: [0.074, 0.004, -0.020] };
 export function actsOf(motion) { if (!motion?.solve) return null; if (!known.has(motion)) { const a = createActs(motion); a.motion = motion; known.set(motion, motion.act = a); } return known.get(motion); }
 
@@ -87,7 +105,7 @@ export function actsOf(motion) { if (!motion?.solve) return null; if (!known.has
 export const offClothes = ({ manner, state }) => [manner.lapThick * (state.k ?? 0), manner.chestOut];
 function createActs(motion) {
   const { rig: { group, bones, at }, arms, solve, size, manner, state } = motion;
-  let grip = null; const miss = { L: V(), R: V() }, push = { L: 0, R: 0 }, web = V(), inHand = new THREE.Matrix4(), hm = new THREE.Matrix4(), cq = new THREE.Quaternion();      // miss: how much further a hand goes so that it reaches what it holds, whatever its size
+  let grip = null; const miss = { L: V(), R: V() }, push = { L: 0, R: 0 }, web = V(), inHand = new THREE.Matrix4(), hm = new THREE.Matrix4(), cq = new THREE.Quaternion(), lq = new THREE.Quaternion(), lv = V();      // miss: how much further a hand goes so that it reaches what it holds, whatever its size
   const long = arms.L.u.length() + arms.L.l.length(), away = Object.fromEntries(SIDES.map(([s]) => [s, at['upperArm' + s].clone().sub(at.chest)])), axis = Object.fromEntries(SIDES.map(([s]) => [s, arms[s].l.clone().normalize()]));
   const hand = Object.fromEntries(SIDES.map(([s]) => [s, { w: 0, to: V(), elbow: V(), twist: 0, wrist: [0, 0, 0], flat: 0, face: V(), along: V() }])), chest = [0, 0, 0], head = [0, 0, 0], ZERO = [0, 0, 0];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), was = [0, 1, 2].map(() => new THREE.Quaternion()), e = new THREE.Euler(), v = V(); const used = { L: false, R: false }; let now = null, own = null, shut = false, prop = null;
@@ -97,9 +115,9 @@ function createActs(motion) {
     if (p.on === 'world') { out.copy(p.to); out.y += p.up ?? 0; out.applyMatrix4(toChest()); out.x += p.side ?? 0; return out; }
     out.set(p.to[0] * j, p.to[1], p.to[2]); if (p.on === 'arm') return out.multiplyScalar(long).add(away[s]);
     out.multiplyScalar(size); if (p.on === 'chest') { const [up, ahead] = offClothes({ manner, state }); const k = (state.k ?? 0) * size; out.y += up + (p.sat?.[0] ?? 0) * k; out.z += ahead + (p.sat?.[1] ?? 0) * k; return out; }
-    bones.neck.updateMatrix(); bones.head.updateMatrix(); return out.applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix);
+    motion.turned?.add(1); bones.neck.updateMatrix(); bones.head.updateMatrix(); out.applyMatrix4(bones.head.matrix).applyMatrix4(bones.neck.matrix); motion.turned?.add(-1); return out;      // where the face is once the look has turned it (src/people/look.js)
   }
-  let leaving = [], pause = 0; const upright = () => !((state.k ?? 0) > 0 || state.prone || state.flying || state.fly > 0.05 || state.crouch > 0.02), standing = () => upright() && !state.moving;
+  let leaving = [], pause = 0, dips = 9, dipping = {}; const upright = () => !((state.k ?? 0) > 0 || state.prone || state.flying || state.fly > 0.05 || state.crouch > 0.02), standing = () => upright() && !state.moving;
   // The recorded one, if this body has it and can do it now: on its feet, with its hands free, and with arms that its clothes let up in a stretch.
   function recorded(name, turn) {
     const clip = motion.gestures?.[name], l = acts.link; if (!clip || !upright() || name === 'stretch' && (manner.raise ?? 1) < 1) return null; if (!l) return createGesture(motion, clip, { flip: turn ?? Math.random() < FLIP[name], still: standing });
@@ -108,23 +126,32 @@ function createActs(motion) {
   const suits = p => upright() && (!acts.link || p.hands !== 'both' && !acts.link[p.hands]);
   const letGo = () => { if (own) { own.stop?.(); leaving.push(own); own = null; } };
   const acts = {
-    motion: null, get name() { return now?.name ?? null; }, get time() { return now?.t ?? 0; }, get shut() { return shut; }, get still() { return !!now?.act.still; },
+    motion: null, get name() { return now?.name ?? null; }, get time() { return now?.t ?? 0; }, get shut() { return shut; }, get still() { return !!now?.act.still && !now.o.carried; }, get carried() { return !!now?.o.carried; },
+    // Whether the cup is on its way to the mouth, there, or on its way back.
+    get sips() { return !!now?.o.sips?.some(s => now.t > s && now.t < s + SIP) && !now.o.carried; },
     // Whether anything is going on, also while the arms are still on their way back.
     get busy() { return !!now || !!own && !own.done; }, get legs() { return !!own?.legs || leaving.some(p => p.legs); },
-    // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can.
-    play(name, o = {}) { letGo(); const act = ACTS[name], move = act ? recorded(name, o.flip) : null; own = move; now = act ? { name, act, move, t: 0, o, long: o.long ?? (move && act.long < Infinity ? move.seconds : act.long) } : null; return !!now; },
+    // long: how many seconds, instead of its own. flip: whether left and right change places; left out, chance decides. Only recorded ones can. carried: the cup is only held, for walking about with it.
+    play(name, o = {}) { letGo(); const act = ACTS[name], move = act ? recorded(name, o.flip) : null; own = move; now = act ? { name, act, move, t: 0, o, long: o.long ?? (move && act.long < Infinity ? move.seconds : act.long) } : null; if (act?.plan) now.o = { ...act.plan(now.long), ...o }; return !!now; },
     get long() { return now?.long ?? 0; }, get recorded() { return !!now?.move; },      // recorded: whether it is one from a real person
+    // A nod on top of whatever goes on, for somebody with a book or a cup in their hands. o: as in play().
+    nods(o = {}) { dips = 0; dipping = o; },
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
+    // Lets go of what by held: the arms go back while the rest goes on.
+    unhold() { const { by } = acts.link ?? {}; acts.link = null; if (by) { by.stop(); leaving.push(by); } },
     has: player => own === player || leaving.includes(player),
     // What a hand holds on to while the rest goes on: { L, R }, each as in a pose. A gesture made with one hand changes over to the other (src/life/hands.js).
+    // by: a player like own that has both arms for as long as it is there, instead of two such places (src/life/hold.js).
     link: null,
     // Who has this hand now: 'link', what it holds on to; 'motion', one made by hand; 'gesture'; or null, nobody. One at a time, in this order, so that two things never pull at one hand.
     // Whatever comes later asks this first (src/live/live.js, src/people/guard.js); only a pose set by hand (src/pose/studio.js) has them both.
     owner: s => acts.link?.[s] ? 'link' : own && !own.done && [undefined, 'both', s].includes(own.hands) ? now?.move ? 'gesture' : 'motion' : used[s] ? 'gesture' : null,
     // Puts what they hold back into the hands, after something else has moved these (src/people/guard.js).
     follow() { if (prop) hold(holds); own?.follow?.(); },
+    // Another one of what they can hold, for when it lies somewhere: a book is shut, its middle is where it is put, and by is the hand that held it.
+    loose(name, by = 'R') { const g = PROPS[name](), all = new THREE.Group(); all.scale.setScalar(size); if (name === 'book') { fold(g, by, 0); g.position.x = by === 'L' ? -SPINE : SPINE; } all.add(g); return all; },
     // The fingers, last of all.
     fingers(dt) { close(asked ?? {}, dt); asked = null; },
     // Everything back at once.
@@ -135,14 +162,14 @@ function createActs(motion) {
       if (now?.move && !own && (pause -= dt) < 0) own = now.move = recorded(now.name, now.o.flip);
       for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) { own = null; pause = PAUSE[0] + (PAUSE[1] - PAUSE[0]) * Math.random(); } }      // first, so that a hand that is held stays where it is held
       if (!tied && now && (now.t += dt) > now.long) now = null;
-      const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
+      const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l?.by ? { ...own0, L: null, R: null } : l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = p.shut === 'alone' ? !motion.turned?.on : !!p.shut; used.L = !!p.L; used.R = !!p.R;
       for (let i = 0; i < 3; i++) { chest[i] += ((p.chest ?? ZERO)[i] - chest[i]) * k; head[i] += ((p.head ?? ZERO)[i] - head[i]) * k; }
       const turnBy = (b, [x, y, z], share) => { b.rotation.x += x * share * D; b.rotation.y += y * share * D; b.rotation.z += z * share * D; };
-      turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65);
+      turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); const dip = (dips += dt) < (dipping.long ?? ACTS.nod.long) ? ACTS.nod.pose(dips, dipping).head : ZERO; motion.nods = dip[0] + (now?.name === 'nod' ? head[0] : 0); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65); turnBy(bones.neck, dip, 0.35); turnBy(bones.head, dip, 0.65);
       cq.copy(bones.hips.quaternion).multiply(bones.spine.quaternion).multiply(bones.chest.quaternion).invert();
       for (const [s, j] of SIDES) {
-        const h = hand[s], a = p[s]; if (a) {
-          const to = goal(a, s, j, V()); if (a.then?.k) to.lerp(goal(a.then, s, j, V()), a.then.k); const el = v.set(a.elbow[0] * j, a.elbow[1], a.elbow[2]), fresh = h.w < 0.03, f = fresh ? 1 : 1 - Math.exp(-dt * 11);
+        const h = hand[s], a = p[s]; if (a) {      // the elbow goes up when the face with the cup at it is turned to the other side, or the arm would have to go through the chest
+          const to = goal(a, s, j, V()); if (a.then?.k) to.lerp(goal(a.then, s, j, V()), a.then.k); const el = v.set(a.elbow[0] * j, a.elbow[1], a.elbow[2]).lerp(V(j, -0.4, 0), a.lip ? a.lip * smooth(-j * (motion.turned?.head[1] ?? 0), 0.05, 0.5) : 0), fresh = h.w < 0.03, f = fresh ? 1 : 1 - Math.exp(-dt * 11);
           h.to.lerp(to, a.on === 'world' ? Math.max(f, h.w ** 4) : f); h.elbow.lerp(el, f); h.twist += ((a.twist ?? 0) - h.twist) * f; h.wrist = mixed(h.wrist, a.wrist ?? ZERO, f);
           h.flat += ((a.face ? 1 : 0) - h.flat) * f; if (a.face) { h.face.lerp(v.set(...a.face), f).normalize(); h.along.lerp(v.set(...a.along), f).normalize(); }
         }
@@ -150,15 +177,15 @@ function createActs(motion) {
         const sh = bones['shoulder' + s], up = bones['upperArm' + s], lo = bones['lowerArm' + s], ha = bones['hand' + s], three = [up, lo, ha]; three.forEach((b, i) => was[i].copy(b.quaternion));
         const high = clamp((h.to.y - away[s].y) / long, 0, 1); sh.rotation.z += j * 14 * D * high * h.w; sh.updateMatrix();       // the shoulder comes along when the hand goes up
         const inv = m.copy(sh.matrix).invert(), target = h.to.clone().add(v.copy(miss[s]).applyQuaternion(cq)).applyMatrix4(inv), pole = h.elbow.clone().transformDirection(inv);
-        solve(up, lo, arms[s], target, V(0, 0, -1), pole); q.setFromAxisAngle(axis[s], j * h.twist * 0.5 * D); lo.quaternion.multiply(q);
-        ha.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(e.set(h.wrist[0] * D, h.wrist[1] * j * D, h.wrist[2] * j * D)));
+        solve(up, lo, arms[s], target, V(0, 0, -1), pole); const wrist = new THREE.Quaternion().setFromEuler(e.set(h.wrist[0] * D, h.wrist[1] * j * D, h.wrist[2] * j * D)), cup = a?.lip && level(s, sh, up, lo, wrist); q.setFromAxisAngle(axis[s], j * mix(h.twist, cup ? cup.roll * j : 0, cup ? a.lip : 0) * 0.5 * D); lo.quaternion.multiply(q);
+        ha.quaternion.copy(q).multiply(wrist); if (cup) cup.bend(ha, a.lip);
         if (h.flat > 0.01) ha.quaternion.slerp(lying(s, j, h, sh, up, lo), h.flat);
         three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, smooth(h.w))); });
       }
-      hold(p.holds); holds = p.holds; reach(p, dt); asked = p;
+      l?.by?.apply(rig, dt); ajar = p.open ?? 1; by = p.keeps ?? 'L'; laid = p.laid ?? 0; hold(p.holds); holds = p.holds; reach(p, dt); asked = p;
     },
   };
-  let holds = null, asked = null;
+  let holds = null, asked = null, ajar = 1, by = 'L', laid = 0;      // of the book: open, keeps and laid, as in a pose
   // How a hand has to be turned so that its palm looks at `face` and its fingers point `along`, as far as a wrist can go from a straight arm.
   const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), ax = V(), ay = V(), az = V(), STRAIGHT = new THREE.Quaternion(), WRIST = 80 * D;
   function lying(s, j, h, sh, up, lo) {
@@ -166,16 +193,28 @@ function createActs(motion) {
     q1.setFromRotationMatrix(m1).multiply(q2.setFromRotationMatrix(m2).invert()); q2.setFromEuler(group.rotation).multiply(q3.copy(cq).invert()).multiply(sh.quaternion).multiply(up.quaternion).multiply(lo.quaternion).invert(); q1.premultiply(q2);
     const far = q1.angleTo(STRAIGHT); return far > WRIST ? q1.slerp(STRAIGHT, 1 - WRIST / far) : q1;
   }
-  // The matrix of a hand in the figure's own frame.
-  const handAt = s => { hm.identity(); for (let b = bones['hand' + s]; b && b !== group; b = b.parent) { b.updateMatrix(); hm.premultiply(b.matrix); } return hm; };
+  // How a cup stands in the figure's frame: it tips towards the mouth, wherever that has turned.
+  const tipped = out => { const l = motion.turned, k = smooth(-head[0], 0, 7); return out.set(-0.5 * k, l ? (l.neck[1] + l.head[1]) * k : 0, 0, 'YXZ'); };
+  // A hand that lifts a cup to the mouth keeps hold of it from the side, as people do: the forearm rolls, and what is left the wrist does. Else the arm, which comes from below, would hold the cup across, with the fingers in it.
+  // Returns how far the forearm has to roll, in degrees, and bend(ha, k), which does the rest with the wrist.
+  const up1 = new THREE.Quaternion(), B = V(), U = V(), A = V();
+  function level(s, sh, up, lo, wrist) {
+    const b = motion.rig.fingers?.sides[s].palm[1], x = axis[s]; if (!b) return null; up1.copy(cq).invert().multiply(sh.quaternion).multiply(up.quaternion).multiply(lo.quaternion).invert(); U.set(0, 1, 0).applyEuler(tipped(e)).applyQuaternion(up1); B.copy(b).applyQuaternion(wrist);
+    const flat = v.copy(U).addScaledVector(x, -x.dot(U)); B.addScaledVector(x, -x.dot(B)); const roll = clamp(Math.atan2(x.dot(A.copy(B).cross(flat)), B.dot(flat)) / D, -ROLLS, ROLLS);
+    return { roll, bend(ha, k) { U.applyQuaternion(up1.copy(q).invert()); B.copy(b).applyQuaternion(ha.quaternion); const by = clamp(B.angleTo(U) - LEANS * D, 0, BENDS * D) * k; if (by > 1e-4) ha.quaternion.premultiply(up1.setFromAxisAngle(A.copy(B).cross(U).normalize(), by)); } };
+  }
+  // The matrix of a hand in the figure's own frame, and the mouth there, where the look has turned it (src/people/look.js).
+  const boneAt = (b, out) => { out.identity(); for (; b && b !== group; b = b.parent) { b.updateMatrix(); out.premultiply(b.matrix); } return out; }, handAt = s => boneAt(bones['hand' + s], hm);
+  const mouth = out => { motion.turned?.add(1); out.copy(sizesOf(motion.rig, size).chin).addScaledVector(MOUTH, size).applyMatrix4(boneAt(bones.head, m)); motion.turned?.add(-1); return out; };
   // Which thing this hand holds, if any.
   const held = (s, p) => { const g = prop && things.get(prop); return g?.visible && !acts.link?.[s] && p[s] && (prop === 'book' || prop === 'pad' || p[s] === (p.R ?? p.L)) ? g : null; };
   // A hand goes to its thing with the fork of thumb and index finger, and no further than its palm. Worked out before guard.js, which has the last word over the arms.
   function reach(p, dt) {
     const f = fingersOf(motion), e = 1 - Math.exp(-dt * 7); if (f) grip ??= createGrip(f, size);
     for (const [s, j] of SIDES) {
-      const g = grip && held(s, p), tip = g && prop === 'pencil' && p[s].tip, edge = tip || g && EDGE[prop]; if (!g) push[s] = 0; if (!edge) miss[s].multiplyScalar(1 - e); if (!g) continue; g.updateMatrix(); handAt(s);
+      const g = grip && held(s, p), tip = g && prop === 'pencil' && p[s].tip, lip = g && prop === 'cup' && p[s].lip, edge = tip || lip || g && EDGE[prop]; if (!g) push[s] = 0; if (!edge) miss[s].multiplyScalar(1 - e); if (!g) continue; g.updateMatrix(); handAt(s);
       if (tip) miss[s].lerp(web.copy(tip).applyMatrix4(m.copy(group.matrixWorld).invert()).sub(v.set(0, TIP, 0).applyMatrix4(g.matrix)).add(miss[s]), e).clampLength(0, 0.12 * size);
+      else if (lip) miss[s].lerp(mouth(web).sub(v.copy(RIM).applyMatrix4(g.matrix)).add(miss[s]).multiplyScalar(lip), e).clampLength(0, 0.2 * size);
       else if (edge) { grip.web(s, web).applyMatrix4(hm); miss[s].lerp(v.set((edge[0] + push[s] / size) * j, edge[1], edge[2]).applyMatrix4(g.matrix).sub(web).add(miss[s]).multiplyScalar(1 - (p[s].loose ?? 0)), e).clampLength(0, 0.12 * size); }
       push[s] = clamp(push[s] * (1 - dt * 0.2) + grip.deep(s, prop, inHand.copy(hm).invert().multiply(g.matrix)) * e, 0, 0.04 * size);
     }
@@ -185,26 +224,33 @@ function createActs(motion) {
     if (!grip && acts.link) { const f = fingersOf(motion); if (f) grip = createGrip(f, size); }
     if (grip) for (const [s] of SIDES) {
       const l = acts.link?.[s], g = held(s, p); if (g) { g.updateMatrix(); if (prop === 'pencil') grip.writing(s, 1, dt); else grip.close(s, prop, inHand.copy(handAt(s)).invert().multiply(g.matrix), 1 - (p[s].loose ?? 0), dt); }
-      else if (l?.holds) grip.close(s, l.holds.shape, inHand.copy(handAt(s)).invert().multiply(m.copy(group.matrixWorld).invert()).multiply(l.holds.at), 1, dt); else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
+      else if (l?.holds) grip.close(s, l.holds.shape, inHand.copy(handAt(s)).invert().multiply(m.copy(group.matrixWorld).invert()).multiply(l.holds.at), 1, dt); else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (p[s]?.grip) grip.hold(s, p[s].grip, dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
     }
   }
   // A thing in the hands: it stays between them until they have come down again. With one hand held by somebody, the other has it alone.
   function hold(name) {
     if (name || now) prop = name ?? null; const g = prop && thing(prop); for (const o of things.values()) if (o !== g) o.visible = false; if (!g) return;
-    const l = acts.link, main = l?.R ? 'L' : 'R', alone = !!(l?.L || l?.R), j = main === 'R' ? 1 : -1; g.visible = !(l?.L && l.R) && hand[main].w > 0.55; if (!g.visible) { if (!name) prop = null; return; }
+    const l = acts.link, main = l?.R || prop === 'book' && ajar < 1 && by === 'L' ? 'L' : 'R', alone = !!(l?.L || l?.R), j = main === 'R' ? 1 : -1; g.visible = !(l?.L && l.R) && hand[main].w > 0.55; if (!g.visible) { if (!name) prop = null; return; }
     const spot = s => { const o = bones['hand' + s], w = V(0, -0.075 * size, 0.012 * size); for (let b = o; b && b !== group; b = b.parent) { b.updateMatrix(); w.applyMatrix4(b.matrix); } return w.sub(miss[s]); }, R = spot(main);
     if (prop === 'book' && alone) { g.position.copy(R); g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
-    else if (prop === 'book') { const L = spot('L'); g.position.copy(L).add(R).multiplyScalar(0.5); if (hand.L.to.x - hand.R.to.x < 0.2 * size) g.position.x = L.x - 0.1 * size; g.position.y += 0.012 * size; g.rotation.set(-0.75 + bones.hips.rotation.x, 0, 0); }
+    else if (prop === 'book') {
+      const M = R, L = main === 'L' ? M : spot('L'), Q = main === 'L' ? spot('R') : M; g.position.copy(L).add(Q).multiplyScalar(0.5); if (hand.L.to.x - hand.R.to.x < 0.2 * size) g.position.x = by === 'L' ? L.x - 0.1 * size : Q.x + 0.1 * size;
+      if (ajar < 1) g.position.lerp(v.copy(M).setX(M.x + j * 0.1 * size), 1 - ajar); fold(g, by, ajar); g.position.y += 0.012 * size; g.rotation.set((-0.75 + bones.hips.rotation.x) * ajar, 0, 0);
+      const at = now?.o.place; if (at && laid) { lq.setFromAxisAngle(UP, at.facing - group.rotation.y); v.set(j * SPINE * size, 0, 0).applyQuaternion(lq); lv.set(at.x, at.y, at.z).applyMatrix4(m.copy(group.matrixWorld).invert()).add(v); g.position.lerp(lv, laid); g.quaternion.slerp(lq, laid); }
+    }
     else if (prop === 'pad') { g.position.copy(R); if (!alone) g.position.add(spot('L')).multiplyScalar(0.5); g.rotation.set(bones.hips.rotation.x + bones.spine.rotation.x + bones.chest.rotation.x + 0.5, 0, 0); }
     else if (prop === 'pencil' && grip) { const { pinch, along } = grip.write(main), h = handAt(main); g.quaternion.setFromUnitVectors(UP, v.copy(along).transformDirection(h)); g.position.copy(pinch).applyMatrix4(h).addScaledVector(v, 0.012 * size); }
     else if (prop === 'log' && grip) { const [, b, n] = grip.palm(main), h = handAt(main); g.quaternion.setFromUnitVectors(ACROSS, v.copy(b).multiplyScalar(j).transformDirection(h)); g.position.copy(grip.middle(main)).addScaledVector(n, -(0.065 * size + push[main])).applyMatrix4(h); }      // across the palm, so that the fingers go round it
     else if (prop === 'log') { g.position.copy(R); g.position.y -= 0.03 * size; g.position.z += 0.03 * size; g.rotation.set(0, j * 0.35, 0); }
     else if (prop === 'pencil') { g.position.copy(R); g.position.x += j * 0.012 * size; g.position.z += 0.02 * size; g.rotation.set(-0.5, 0, j * 0.35); }
-    else { if (grip) { const [d, , n] = grip.palm(main); grip.web(main, g.position).applyMatrix4(handAt(main)); v.set(0, 0, 0).addScaledVector(n, -0.85).addScaledVector(d, 0.5).transformDirection(hm).setY(0).normalize(); g.position.addScaledVector(v, 0.036 * size + push[main]); g.position.y += 0.014 * size; } else { g.position.copy(R); g.position.x += j * 0.035 * size; g.position.z += 0.01 * size; } g.rotation.set(-0.5 * smooth(-head[0], 0, 7), 0, 0); }
+    else { if (grip) { const [d, , n] = grip.palm(main); grip.web(main, g.position).applyMatrix4(handAt(main)); v.set(0, 0, 0).addScaledVector(n, -0.85).addScaledVector(d, 0.5).transformDirection(hm).setY(0).normalize(); g.position.addScaledVector(v, 0.036 * size + push[main]); g.position.y += 0.014 * size; } else { g.position.copy(R); g.position.x += j * 0.035 * size; g.position.z += 0.01 * size; } tipped(g.rotation); }
   }
   return acts;
 }
 
+// Opens and shuts a book: the half away from the hand that keeps it (by) folds over the other. ajar: 1 open, 0 shut. SPINE: how far its back then is from its middle.
+const SPINE = 0.057;
+function fold(book, by, ajar) { const [left, right] = book.children, [keeps, turns, j] = by === 'R' ? [right, left, 1] : [left, right, -1]; keeps.rotation.z = -j * 0.22 * ajar; keeps.position.y = 0; turns.rotation.z = j * (0.22 + (Math.PI - 0.22) * (1 - ajar)); turns.position.y = 0.026 * (1 - ajar); }
 // What can be held, at Wander's size. Flat colours, like the figures.
 const flat = color => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 const PROPS = {

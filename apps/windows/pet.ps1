@@ -17,6 +17,7 @@ public static class Win {
   [DllImport("user32")] public static extern void mouse_event(int f, int x, int y, int d, IntPtr e);
   // The window of the character: see-through, and not in the taskbar.
   public static IntPtr Pet(int process, bool seen) { var found = IntPtr.Zero; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && (GetWindowLong(w, -20) & 0x80088) == 0x80088 && (GetWindowLong(w, -20) & 0x8000000) != 0 && (!seen || IsWindowVisible(w))) found = w; return true; }, IntPtr.Zero); return found; }
+  public static IntPtr[] Pets(int process) { var all = new IntPtr[0]; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && (GetWindowLong(w, -20) & 0x80088) == 0x80088 && (GetWindowLong(w, -20) & 0x8000000) != 0 && IsWindowVisible(w)) { Array.Resize(ref all, all.Length + 1); all[all.Length - 1] = w; } return true; }, IntPtr.Zero); return all; }
   // The window of the house, an ordinary one with a title.
   public static IntPtr House(int process) { var found = IntPtr.Zero; EnumWindows((w, l) => { int p; GetWindowThreadProcessId(w, out p); if (p == process && IsWindowVisible(w) && (GetWindowLong(w, -20) & 0x80) == 0 && (GetWindowLong(w, -16) & 0xC00000) == 0xC00000) found = w; return true; }, IntPtr.Zero); return found; }
   // Her menu: a small window without a title that is neither her nor the house.
@@ -48,6 +49,13 @@ $p = Start-Process out\Wonderland.exe -PassThru
 node apps/windows/pet.mjs 9333; if ($LASTEXITCODE) { throw 'the house could not send her out' }
 Get-Process Wonderland, msedgewebview2 -ErrorAction SilentlyContinue | ForEach-Object { try { $_.PriorityClass = 'BelowNormal' } catch { } }      # without a graphics card they would take the whole processor from the mouse
 $pet = [IntPtr]::Zero; Until 'she is on the desktop' 120 { $script:pet = [Win]::Pet($p.Id, $true); $script:pet -ne [IntPtr]::Zero }
+
+# Lotus too: two at once, side by side, and only she goes home.
+node apps/windows/pet.mjs 9333 two; if ($LASTEXITCODE) { throw 'the house could not send Lotus out' }
+Until 'both are on the desktop' 120 { @([Win]::Pets($p.Id)).Count -eq 2 }; $daisy = $pet; $pet = [Win]::Pets($p.Id) | Where-Object { $_ -ne $daisy } | Select-Object -First 1
+$a = [Win]::At($daisy); $b = [Win]::At($pet); Check "they stand beside each other, $([Math]::Abs($a.L - $b.L)) apart" ([Math]::Abs($a.L - $b.L) -ge 80); Wait 1500; Picture 'pet-two'
+node apps/windows/pet.mjs 9333 one; if ($LASTEXITCODE) { throw 'Lotus does not come home' }
+Until 'only Daisy is left' 20 { @([Win]::Pets($p.Id)).Count -eq 1 }; $pet = $daisy; Check 'it is Daisy who stayed' (@([Win]::Pets($p.Id))[0] -eq $daisy)
 CloseHouse
 
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen; $r = [Win]::At($pet); "window $($r.L),$($r.T) to $($r.R),$($r.B); screen $($screen.Bounds) without the taskbar $($screen.WorkingArea)"
@@ -59,8 +67,9 @@ $under = New-Object System.Windows.Forms.Form -Property @{ StartPosition = 'Manu
 Click 200 200; "under her: $([Win]::Name([Win]::WindowFromPoint((New-Object System.Drawing.Point 200, 200))))"; Check 'the window below counts clicks' ($script:hits -eq 1); $script:hits = 0
 [void](Map); $rows = $off | Where-Object { $_.Y -gt [Win]::At($pet).T + 30 -and $_.Y -lt $screen.WorkingArea.Bottom - 10 }; $empty = $rows[0]; Click $empty.X $empty.Y; Check "a click on an empty part ($empty) goes to the window below: $([Win]::Name([Win]::WindowFromPoint($empty)))" ($script:hits -eq 1); $script:hits = 0
 $q = Middle; Click $q.X $q.Y; Wait 1200; Check 'a click on her stays with her' ($script:hits -eq 0); Picture 'pet-wave'
-Wait 4000; $q = Middle; $r = [Win]::At($pet); [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; for ($i = 1; $i -le 20; $i++) { [void][Win]::SetCursorPos($q.X - 10 * $i, $q.Y - 10 * $i); Wait 60 }; Wait 1500; $s = [Win]::At($pet); Picture 'pet-held'
-"dragged by $($s.L - $r.L),$($s.T - $r.T)"; Check 'she follows the mouse' ([Math]::Abs($s.L - $r.L + 200) -le 12 -and [Math]::Abs($s.T - $r.T + 200) -le 12)
+# Away from the edge she is near: the mouse can't leave the screen.
+Wait 4000; $q = Middle; $r = [Win]::At($pet); $way = if ($q.X -lt 260) { 1 } else { -1 }; [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; for ($i = 1; $i -le 20; $i++) { [void][Win]::SetCursorPos($q.X + 10 * $way * $i, $q.Y - 10 * $i); Wait 60 }; Wait 1500; $s = [Win]::At($pet); Picture 'pet-held'
+"dragged by $($s.L - $r.L),$($s.T - $r.T)"; Check 'she follows the mouse' ([Math]::Abs($s.L - $r.L - 200 * $way) -le 12 -and [Math]::Abs($s.T - $r.T + 200) -le 12)
 Mouse 4; Until 'she is back on the taskbar' 10 { [Math]::Abs([Win]::At($pet).B - $r.B) -le 2 }
 
 # A window over the whole screen, then back.

@@ -10,7 +10,7 @@
 //   snow.shovel              the shovel (src/snow/shovel.js), snow.field what is heaped
 //   snow.pace(run)          how fast you may go now, or undefined
 import * as THREE from 'three';
-import { GROUND_Y } from '../world.js';
+import { landY } from '../land.js';
 import { snowTop } from '../house.js';
 import { actsOf } from '../life/acts.js';
 import { SPEED } from '../moves.js';
@@ -19,6 +19,7 @@ import { camp } from '../light.js';
 import { clamp, D, smooth, turn } from '../maths.js';
 import { createBalls, onSnow, lies, FIRM, SMALL, BIG, LIFT, TOSS, DRESS } from './balls.js';
 import { createSnowLight, createSnowMaterial } from './light.js';
+import { shaded } from '../outdoors/outside.js';
 import { createLook } from './look.js';
 import { createTrail } from './trail.js';
 import { createPuff } from './puff.js';
@@ -36,7 +37,7 @@ const GRIP = 0.42, BEND = 52, FREE = 0.42, NEAR = 0.95, THROW = 14, LOOSE = 0.2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), glide = (t, a, b) => smooth(t, a, b);
 
 export function createSnow({ scene, house, drawn, flakes, world, player, rest, motion, self = motion, bare = () => false, heard = () => {}, others = function* () {}, tip = () => {}, free = () => true, own = () => false, pressed = () => false, store }) {
-  const light = createSnowLight(drawn, house.land), stuff = createSnowMaterial(), look = createLook({ light, material: stuff }), field = createField({ ground: snowTop }), site = createSite({ field, world, store }), trail = createTrail(), puff = createPuff(flakes); scene.add(look.group, trail.mesh, puff.mesh);
+  const light = createSnowLight(drawn, house.land), stuff = shaded(createSnowMaterial(), 0.5), look = createLook({ light, material: stuff }), field = createField({ ground: snowTop }), site = createSite({ field, world, store }), trail = createTrail(), puff = createPuff(flakes); scene.add(look.group, trail.mesh, puff.mesh);
   let now = null, last = { x: player.x, z: player.z }, down = false, creak = 0, linked = null; const told = new Set(), once = (id, ...text) => { if (!told.has(id)) { told.add(id); tip(...text); } };
   const balls = createBalls({ world, store, told(what, b, at, hit) {
     if (what === 'splat') { puff.burst(at, b.r, b.v); heard('splat', at); if (hit && hit !== 'thing') for (const who of others()) if (who.id === hit) { const a = who.acts?.(); if (a && !a.busy) a.play('laugh'); } }
@@ -82,7 +83,7 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
 
   // A free spot on the snow in front of you for a ball of this size, or null.
   function spot(r) { const far = body().deep + 0.16 + r; for (const a of [0, 0.4, -0.4, 0.8, -0.8]) for (const d of [far, far + 0.25]) { const [x, , z] = out(Math.sin(a) * d, 0, Math.cos(a) * d); if (balls.free(x, z, r, balls.held, 'you')) return [x, z]; } return null; }
-  const flat = b => Math.hypot(b.x - player.x, b.z - player.z), above = () => onSnow(player.x, player.z), here = () => above() && Math.abs((player.flight ? player.flight.alt : player.y) - GROUND_Y) < (player.flight ? 1.6 : 0.4);
+  const flat = b => Math.hypot(b.x - player.x, b.z - player.z), above = () => onSnow(player.x, player.z), here = () => above() && Math.abs((player.flight ? player.flight.alt : player.y) - landY(player.x, player.z)) < (player.flight ? 1.6 : 0.4);
   const idle = () => free() && !rest.seat && !player.moves.air && player.moves.stance !== 'prone';
   // Where the arms begin and how long they are, or null for who has none.
   function shoulders() { const m = me(); if (!m || !actsOf(m)) return null; const k = m.rig.group.scale.x; return Object.fromEntries(['L', 'R'].map(e => [e, { at: m.rig.bones['upperArm' + e].getWorldPosition(V()), long: (m.arms[e].u.length() + m.arms[e].l.length()) * k, fore: m.rig.bones['hand' + e].getWorldPosition(V()).sub(m.rig.bones['lowerArm' + e].getWorldPosition(V())).normalize() }])); }
@@ -168,8 +169,8 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
   // ---- Throwing at what was tapped: the first thing the look meets, or the snow, or straight on.
   function target(o, d) {
     let far = Infinity; const past = Math.max(0, (player.x - o[0]) * d[0] + (player.z - o[2]) * d[2]) * 0.6, met = b => { const s = hitBox(o, d, b); if (s > past && s < far) far = s; };
-    for (const b of world.solids) if (b.y1 > GROUND_Y) met([b.x0, b.y0, b.z0, b.x1, b.y1, b.z1]); for (const q of world.people ?? []) if (q.on && q.id !== 'you') met([q.x - 0.2, q.y + 0.2, q.z - 0.2, q.x + 0.2, q.y + 1.5, q.z + 0.2]);
-    if (d[1] < -0.02) far = Math.min(far, (GROUND_Y + 0.05 - o[1]) / d[1]); const s = Math.min(far, past + THROW); return o.map((v, i) => v + d[i] * s);
+    for (const b of world.solids) if (b.y1 > landY(b.x0, b.z0)) met([b.x0, b.y0, b.z0, b.x1, b.y1, b.z1]); for (const q of world.people ?? []) if (q.on && q.id !== 'you') met([q.x - 0.2, q.y + 0.2, q.z - 0.2, q.x + 0.2, q.y + 1.5, q.z + 0.2]);
+    if (d[1] < -0.02) { let s = (landY(player.x, player.z) + 0.05 - o[1]) / d[1]; for (let i = 0; i < 6; i++) s = (landY(o[0] + d[0] * s, o[2] + d[2] * s) + 0.05 - o[1]) / d[1]; if (s > 0) far = Math.min(far, s); } const s = Math.min(far, past + THROW); return o.map((v, i) => v + d[i] * s);
   }
   function tap(o, d, on = null) { if (on && !String(on.id).startsWith('who:') && !shovel.held) return false; if (shovel.tap(o, d)) return true; const b = balls.held; if (now?.kind !== 'hold' || b.r > TOSS) return false; const to = target(o, d); begin('toss', { b, to }); face({ x: to[0], z: to[2] }); return true; }
 
