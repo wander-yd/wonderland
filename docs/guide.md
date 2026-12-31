@@ -127,6 +127,8 @@ flowchart LR
 
 `src/lamps/` 讓你在屋子裏開關燈：天花板的燈用門邊牆上的開關（`switches` 的 `plates`，寫着牆上的位置），立燈和桌燈拉鏈子（位置在 `chain.js`）。蠟燭也是 `switches` 裏的一行，用 `candles` 寫位置，走過去點或吹。烘焙時每個開關的光是分開存的，所以開關時只要把亮着的加起來，不用重算。關掉燈之後房間有多暗，由 `mix.js` 的 `EYES` 和 `LEAST` 決定，改了也要烘焙。
 
+`src/sky/stars.js` 是另一種夜空「滿天星」：選單 > 房子 > 光和天氣 > 星空，或網址加 `?stars=real`。星星是真實的位置和亮度，冬天和初秋看到的是不同的星空；偶爾有一顆慢慢的流星。瀑布上面的高地有一張木台，躺上去會自動換成用自己的眼睛看天空，起身就換回來。改完執行 `node tests/stars.mjs`。
+
 `src/sky/` 是時間和天氣。所有數字都在 `times.js`：天空、太陽、霧、樹和雪花的顏色，雪有多大，風有多響。改完重新整理就看得到，不用烘焙。黃昏加小雪是原本的樣子；換成別的時間時，才會載入「每個角落照得到多少天光」的檔案（`light/`，由 `tools/day.mjs` 產生，`npm run bake` 會一起做）。
 
 `src/bath/` 是浴缸。`tub.js` 做挖空的缸和水龍頭，`water.js` 畫水面、水底的光紋和蒸氣。水沒有真的流動，波紋都是用算式畫的，所以不用怎麼花力氣。浴缸的塞子掛在水龍頭旁的鏈子上：拔掉才流走，塞上才裝得滿。`toilet.js`、`basin.js` 是馬桶和洗手盆的形狀，`toilets.js`、`taps.js` 是它們會做的事；`loft.js` 把一圈圈輪廓連成光滑的瓷器。改水的顏色和快慢不用烘焙，改缸、馬桶、洗手盆的形狀或位置要。跳進浴缸就會站在缸底：`src/world.js` 給浴缸一個 `hollow`，說人可以站在哪裏、缸底多高。
@@ -516,6 +518,8 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 亮部、暗部的顏色，分層多明顯 | `src/painted.js` | `LOOK`（`soft` 柔光，`brush` 油畫筆觸） | |
 | 油畫的筆觸多長、多寬、多亂 | `src/brush.js` | `BRUSH` | |
 | 早上、白天、黃昏、晚上的顏色 | `src/sky/times.js` | `TIMES` | |
+| 滿天星多亮、銀河多亮、隔多久一顆流星、哪個季節看到哪一片星空 | `src/sky/stars.js` | `BRIGHT`、`MILKY`、`EVERY`、`HOUR` | |
+| 看星星的木台在哪裏、多高 | `src/outdoors/map.js` | `PLACES.sky`、`SKYBED` | |
 | 雪有多大、霧有多濃、風有多響 | `src/sky/times.js` | `WEATHERS` | |
 | 跟著時鐘時，幾點是什麼時間 | `src/sky/times.js` | `HOURS` | |
 | 太陽從哪裏照進來 | `src/sky/sun.js` | `SUNS` | 要 |

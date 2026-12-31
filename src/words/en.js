@@ -95,6 +95,7 @@ export default {
 
   // Picture and sound
   '全螢幕': 'Full screen', '螢幕方向': 'Screen way', '橫': 'Wide', '直': 'Tall',
+  '星空': 'Night sky', '滿天星': 'Full of stars', '看星星的木台': 'Bed under the stars',
   '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',

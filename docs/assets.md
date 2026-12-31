@@ -23,6 +23,7 @@
 | 選單預覽圖 | `src/wardrobe/pictures/`、`src/maker/pictures/`、各房間的 `pictures/` | 各自的 `page.js`、`styles.js` |
 | 屋子、家具、樹、廚房 | 沒有檔案，用程式畫 | `src/house.js`、`src/forest.js`、`src/kitchen/` |
 | 屋外石頭和樹皮的紋路 | `src/outdoors/pictures/stone.webp`、`bark.webp` | `src/outdoors/grain.js` 的 `SIZE`、`MUCH` |
+| 滿天星的星星和銀河 | `src/sky/catalogue.js`、`src/sky/pictures/milky.webp`（都由 `tools/stars.py` 產生） | `src/sky/stars.js` 的 `BRIGHT`、`MILKY` |
 | 地板和桌子的木紋 | `src/wood/floor.webp`、`src/wood/oak.webp` | `src/materials.js` 的 `PHOTO` |
 | 其他木紋、石紋、布紋 | 沒有檔案，用算式畫 | `src/paint.js`、`src/kitchen/paint.js`，油畫筆觸在 `src/brush.js` |
 | 六套衣服 | 沒有檔案，用程式裁 | `src/wardrobe/outfits.js`、`tailor.js`、`paint.js` |
@@ -165,6 +166,15 @@
 | `music/lofi-chill`、`lofi-moody` | [holizna](https://freesound.org/s/629170/)、[Seth_Makes_Sounds](https://freesound.org/s/659309/) | CC0 1.0 |
 
 完整紀錄在 [sounds/credits.txt](../sounds/credits.txt)。
+
+### 星空
+
+| 檔案 | 來源 | 授權 |
+|---|---|---|
+| `src/sky/catalogue.js` | [YaleBrightStarCatalog](https://github.com/brettonw/YaleBrightStarCatalog)，肉眼看得到的真實星星：位置、亮度、顏色 | MIT |
+| `src/sky/pictures/milky.webp` | [d3-celestial](https://github.com/ofrohn/d3-celestial) 的銀河輪廓，柔化後加上雲狀的深淺 | BSD-3-Clause |
+
+授權全文在 `src/sky/pictures/licences.txt`。
 
 ### 木紋
 

@@ -27,7 +27,7 @@ export const PARTS = {
     body: ['身體', 'body-part', 'height', 'shares', 'body-reset', 'base', 'skin', 'look-reset'],
   }],
   rooms: ['房子', 'house', {
-    sky: ['光和天氣', 'time', 'clock', 'weather', 'lamps', 'snow-flat'],
+    sky: ['光和天氣', 'time', 'clock', 'weather', 'stars', 'lamps', 'snow-flat'],
     decor: ['佈置', 'room', 'room-look', '>tv', 'festive', 'again'],
     music: ['音樂', 'play', 'song', 'own-song', 'own-song-note', 'own-song-remove', 'music-loud'],
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
