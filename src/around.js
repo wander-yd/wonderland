@@ -31,12 +31,14 @@ export function lean(sun, { side }, k = 1) {
 // The shader has N, the way the surface faces, and vE, the way to the eye, unless rim is false.
 // The light is laid on like paint: how bright a side is goes in steps with a short edge between them, and only its colour changes softly.
 // face: no steps and less difference, so that no blot falls on a face, or on Lumo, who is as round as one.
+// more: what a place wants to add to every figure, such as the shade of trees outdoors. Nothing in the house.
+export const more = { add: null };
 export function bathe(s, sun, { rim = true, face = false } = {}) {
   s.uniforms.side = sides(sun); s.uniforms.plainly = { value: face ? 1 : 0 };
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat3 side; uniform float plainly;')
     .replace('#include <opaque_fragment>', `{ vec3 g = side * N; float l = dot(g, vec3(0.3, 0.59, 0.11)), step3 = ${STEPS.map(([at, by]) => `${by.toFixed(2)} * smoothstep(${(at - EDGE).toFixed(3)}, ${(at + EDGE).toFixed(3)}, l)`).join(' + ')} - ${DARK.toFixed(2)};
   g = mix(step3, l * 0.6, plainly) + (g - l) * mix(1.0, 0.5, plainly); outgoingLight *= (1.0 + ${SIDES.toFixed(2)} * g) * ${shades('l', 'plainly')};` + (rim ? `
-  vec3 eye = normalize(vE); float edge = 1.0 - abs(dot(N, eye)); outgoingLight += (outgoingLight + 0.04 * diffuse) * max(side * (0.6 * N - eye), 0.0) * smoothstep(0.62, 0.74, edge) * ${RIM.toFixed(2)};` : '') + ' }\n#include <opaque_fragment>');
+  vec3 eye = normalize(vE); float edge = 1.0 - abs(dot(N, eye)); outgoingLight += (outgoingLight + 0.04 * diffuse) * max(side * (0.6 * N - eye), 0.0) * smoothstep(0.62, 0.74, edge) * ${RIM.toFixed(2)};` : '') + ' }\n#include <opaque_fragment>'); more.add?.(s);
 }
 // The drawn outline keeps its colour and takes a little of the light too: lighter and warmer towards the fire, darker on the other side.
 export function ink(s, sun) {

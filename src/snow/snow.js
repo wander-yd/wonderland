@@ -19,6 +19,7 @@ import { camp } from '../light.js';
 import { clamp, D, smooth, turn } from '../maths.js';
 import { createBalls, onSnow, lies, FIRM, SMALL, BIG, LIFT, TOSS, DRESS } from './balls.js';
 import { createSnowLight, createSnowMaterial } from './light.js';
+import { shaded } from '../outdoors/outside.js';
 import { createLook } from './look.js';
 import { createTrail } from './trail.js';
 import { createPuff } from './puff.js';
@@ -36,7 +37,7 @@ const GRIP = 0.42, BEND = 52, FREE = 0.42, NEAR = 0.95, THROW = 14, LOOSE = 0.2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), glide = (t, a, b) => smooth(t, a, b);
 
 export function createSnow({ scene, house, drawn, flakes, world, player, rest, motion, self = motion, bare = () => false, heard = () => {}, others = function* () {}, tip = () => {}, free = () => true, own = () => false, pressed = () => false, store }) {
-  const light = createSnowLight(drawn, house.land), stuff = createSnowMaterial(), look = createLook({ light, material: stuff }), field = createField({ ground: snowTop }), site = createSite({ field, world, store }), trail = createTrail(), puff = createPuff(flakes); scene.add(look.group, trail.mesh, puff.mesh);
+  const light = createSnowLight(drawn, house.land), stuff = shaded(createSnowMaterial(), 0.5), look = createLook({ light, material: stuff }), field = createField({ ground: snowTop }), site = createSite({ field, world, store }), trail = createTrail(), puff = createPuff(flakes); scene.add(look.group, trail.mesh, puff.mesh);
   let now = null, last = { x: player.x, z: player.z }, down = false, creak = 0, linked = null; const told = new Set(), once = (id, ...text) => { if (!told.has(id)) { told.add(id); tip(...text); } };
   const balls = createBalls({ world, store, told(what, b, at, hit) {
     if (what === 'splat') { puff.burst(at, b.r, b.v); heard('splat', at); if (hit && hit !== 'thing') for (const who of others()) if (who.id === hit) { const a = who.acts?.(); if (a && !a.busy) a.play('laugh'); } }
