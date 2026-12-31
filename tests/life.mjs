@@ -35,14 +35,16 @@ for (const id of ['lotus', 'daisy', 'metachan']) homes[id].roam(false); daisysPl
 console.log(`${names.join(', ')}: every place can be reached and left, slowest thought ${longest.toFixed(0)} ms`);
 
 // A long busy time, with you in and out of everybody's way.
-put(10.7, 0, 10.2, -2.3); for (const id in HABITS) habits.choose(id, 'busy'); const seen = {}, stuck = {}; let away = 0, n = 0, aim = null, tried = 0, talksSeen = 0;
+put(10.7, 0, 10.2, -2.3); for (const id in HABITS) habits.choose(id, 'busy'); const seen = {}, stuck = {}, held = []; let away = 0, n = 0, aim = null, tried = 0, talksSeen = 0;
 for (let t = 0; t < 1500; t += 1 / 20) {
   if (!aim || (tried += 1 / 20) > 9 || Math.hypot(aim[0] - player.x, aim[1] - player.z) < 0.3) { aim = [5.6 + random() * 11, 3.4 + random() * 8]; tried = 0; } const d = Math.hypot(aim[0] - player.x, aim[1] - player.z); go = Math.floor(t / 40) % 2 ? { x: 0, z: 0 } : { x: (aim[0] - player.x) / d, z: (aim[1] - player.z) / d };
   tick(1 / 20); n++;
-  for (const r of others()) { (seen[r.id] ??= new Set()).add(r.last && r.spot ? r.spot.kind : r.state); if (r.abroad) away++; if (r.partner) talksSeen++; const moving = r.go.x || r.go.z; stuck[r.id] = moving && r.body.speed < 0.05 ? (stuck[r.id] ?? 0) + 1 / 20 : 0; assert(stuck[r.id] < 7, `${r.id} (${r.state}) is stuck at ${r.body.x.toFixed(2)}, ${r.body.z.toFixed(2)}`); }
+  for (const r of others()) { (seen[r.id] ??= new Set()).add(r.last && r.spot ? r.spot.kind : r.state); if (r.abroad) away++; if (r.partner) talksSeen++; const moving = r.go.x || r.go.z, alone = ![...others().filter(o => o !== r && o.abroad).map(o => o.body), player].some(o => Math.hypot(o.x - r.body.x, o.z - r.body.z) < 1.4 && Math.abs(o.y - r.body.y) < 1); if (moving && r.body.speed < 0.05 && alone && Math.abs((stuck[r.id] ?? 0) - 0.4) < 1e-6) held.push(`${r.id} at ${r.body.x.toFixed(2)}, ${r.body.z.toFixed(2)}`); stuck[r.id] = moving && r.body.speed < 0.05 ? (stuck[r.id] ?? 0) + 1 / 20 : 0; assert(stuck[r.id] < 7, `${r.id} (${r.state}) is stuck at ${r.body.x.toFixed(2)}, ${r.body.z.toFixed(2)}`); }
   const sat = others().map(r => r.rest.seat).filter(Boolean); assert(new Set(sat).size === sat.length, 'two on one seat'); for (const s of seats) if (s.taken) assert(others().some(r => r.id === s.taken), 'a seat stays taken');
 }
 for (const r of others()) assert(seen[r.id].size >= 5, `${r.id} only did ${[...seen[r.id]]}`); console.log(`25 busy minutes: away from home ${(away / n / 3 * 100).toFixed(0)}% of the time; ${others().map(r => `${r.id}: ${[...seen[r.id]].join(' ')}`).join('; ')}`); assert(talksSeen > 100, 'nobody talked ' + talksSeen);
+// Nobody cuts a corner too short and then stands against the table for a while.
+assert(held.length < 2, `stand against something on their way: ${held.join('; ')}`); console.log(`${held.length} times somebody stood against something on their way`);
 go = { x: 0, z: 0 }; for (const id in HABITS) habits.choose(id, 'calm'); put(16, 0, 10); life.home(); assert(run(90, () => others().every(r => !r.abroad)), 'not everyone is home: ' + others().filter(r => r.abroad).map(r => r.id + ' ' + r.state)); run(5); assert(seats.every(s => !s.taken) && SPOTS.every(p => !p.by) && world.solids.includes(daisysPlace.block)); for (const id of ['lotus', 'daisy', 'metachan']) assert(!homes[id].up, `${id} does not sit down again`);
 
 // Their own seats: anybody may sit there while they are up. They do something else until it is free, and nobody ends up on top of anybody.
