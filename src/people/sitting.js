@@ -15,13 +15,15 @@ const STEP = { early: { L: [0, 0.18], R: [0.12, 0.3] }, late: { L: [0.66, 0.84],
 const RISE = { early: { L: [0, 0.17], R: [0.14, 0.32] }, late: { L: [0.56, 0.78], R: [0.72, 0.98] } };
 // 可以改：人自己的站姿用多久換成錄影的動作（into，0 到 1），什麼時候開始換成自己的坐姿（out）。DOWN：頭最多低幾度。LEAN_MOST：上身最多往前彎幾度。
 const FADE = { into: 0.32, out: 0.66 }, DOWN = 32 * D, LEAN_MOST = 38 * D;
+// 可以改：手什麼時候開始離開錄影、往自己腿上去（HANDS，0 到 1），途中手腕離大腿和椅面至少幾公尺（CLEAR）。
+const HANDS = [0.42, 0.9], CLEAR = 0.05;
 // 可以改：腳跟離椅子前緣至少幾公尺。
 const HEEL = 0.07;
 const Q = () => new THREE.Quaternion(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), SIDES = ['L', 'R'];
 const OF = { hips: 'Hips', spine: 'Spine2', chest: 'Chest', neck: 'Neck2', head: 'Head' };
 for (const [s, S] of [['L', 'Left'], ['R', 'Right']]) Object.assign(OF, { ['shoulder' + s]: S + 'Shoulder', ['upperArm' + s]: S + 'Arm', ['lowerArm' + s]: S + 'ForeArm', ['hand' + s]: S + 'Hand', ['upperLeg' + s]: S + 'Leg', ['lowerLeg' + s]: S + 'Shin', ['foot' + s]: S + 'Foot', ['toe' + s]: S + 'ToeBase' });
 export const JOINTS = Object.values(OF), RATE = 15;
-const NAMES = Object.keys(OF), NEXT = { upperArm: 'lowerArm', lowerArm: 'hand', upperLeg: 'lowerLeg', lowerLeg: 'foot' };
+const NAMES = Object.keys(OF), ARM = /^(upperArm|lowerArm|hand)/, NEXT = { upperArm: 'lowerArm', lowerArm: 'hand', upperLeg: 'lowerLeg', lowerLeg: 'foot' };
 
 // A clip as tools/sittings.mjs packs it, opened once for everybody. A name that ends in ~ is the same one with left and right changed over.
 const opened = new Map(), WIDE = JOINTS.length * 3 + 13, swap = j => j.startsWith('Left') ? 'Right' + j.slice(4) : j.startsWith('Right') ? 'Left' + j.slice(5) : j;
@@ -75,11 +77,36 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
   const pick = ({ facing, from }) => { const off = turn(from.facing - facing) / D, far = c => Math.abs(c.turn - off); return ways.reduce((a, b) => far(b) < far(a) ? b : a).name; };
   const suits = s => s && s.pose === 'sit' && !s.along && s.h >= 0.35;
   function begin(seat) {
-    const g = ghost(), { x, y, z, facing, from } = seat; Object.assign(g.manner, motion.manner);
+    const g = ghost(), { x, y, z, facing, from } = seat; Object.assign(g.manner, motion.manner); g.palms = null;
     const clip = of(seat.up ? rise : pick(seat));
     // The other end, and also this one when they aren't there any more: somebody who changes their mind halfway, or whom one becomes in the middle.
-    const at = seat.up ? 1 - seat.share : seat.share, stands = () => { g.stand(from); for (let i = 0; i < (seat.up ? 20 : 1); i++) g.update(0.05, from, null, 0); return read(g.rig, seat); }, sits = () => { g.stand(from); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); return read(g.rig, seat); }, here = at < 0.04;
+    const at = seat.up ? 1 - seat.share : seat.share, stands = () => { g.stand(from); for (let i = 0; i < (seat.up ? 20 : 1); i++) g.update(0.05, from, null, 0); return read(g.rig, seat); }, sits = () => { g.stand(from); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); if (motion.palms) { g.palms = motion.palms.known(seat, g.rig); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); } return read(g.rig, seat); }, here = at < 0.04;
     const a = here ? read(rig, seat) : seat.up ? sits() : stands(), b = seat.up ? stands() : sits(); return { up: !!seat.up, tip: { L: 0, R: 0 }, clip, start: less(a, clip.at(0)), end: less(b, clip.at(1)), soft: before && seat.share > 0.02 && seat.share < 0.98 ? 1 : 0 };
+  }
+  // On the way to the lap a hand goes over the thigh, not through it, and over the seat, not into it. Only the arm bends for that; the hand keeps its direction.
+  // by, o: from the frame of the seat into that of the figure. share: how much of it counts.
+  const where = n => n === 'hips' ? hips.clone() : bones[n].position.clone().applyQuaternion(W[bones[n].parent.name]).add(where(bones[n].parent.name)), thick = s => { const t = motion.guard?.tubes.find(t => t.name === 'upperLeg' + s)?.bent, l = t ? [...t].filter(Boolean).sort((a, b) => a - b) : []; return Math.min(l.length ? l[l.length >> 2] : 0.08 * motion.size, 0.1 * motion.size); };
+  function over(seat, dt, by, o, share) {
+    const back = by.clone().invert(), across = V(1).applyQuaternion(W.hips), size = motion.size; run.thick ??= { L: thick('L'), R: thick('R') }; run.lift ??= { L: V(), R: V() }; run.aim ??= { L: V(), R: V() };
+    for (const s of SIDES) {
+      const [up, lo, hand] = ['upperArm', 'lowerArm', 'hand'].map(n => bones[n + s]), wrist = where('hand' + s), palm = V(0, -0.08 * size, 0).applyQuaternion(W['hand' + s]), away = V();
+      if (share > 0) for (const at of [0, 1, 2]) {      // wrist, knuckles, fingertips; the tips only keep off the seat
+        const x = wrist.clone().add(away).addScaledVector(palm, at), was = x.clone(); let up = 0;
+        if (at < 2) for (const l of SIDES) {
+          const leg = bones['upperLeg' + l], a = leg.position.clone().applyQuaternion(W.hips).add(hips), b = bones['lowerLeg' + l].position.clone().applyQuaternion(leg.quaternion).applyQuaternion(W.hips), long = b.lengthSq(), k = x.clone().sub(a).dot(b) / long, lies = smooth(Math.hypot(b.x, b.z) / Math.sqrt(long), 0.45, 0.85) * smooth(k, -0.1, 0.1) * (1 - smooth(k, 0.95, 1.15)), d = x.clone().sub(a).addScaledVector(b, -k), R = run.thick[l] + CLEAR * size, r = d.length(), beside = d.dot(across) * (l === 'L' ? 1 : -1);
+          if (r >= R || !lies) continue;
+          // Beside its own thigh it goes out, above or between the two it goes up, and in between a share of both.
+          const out = l === s ? smooth(beside, 0, 0.03 * size) * (1 - smooth(d.y - beside, -0.03 * size, 0.03 * size)) : 0; up = Math.max(up, (Math.sqrt(Math.max(0, R * R - d.x * d.x - d.z * d.z)) - d.y) * lies * (1 - out)); d.y += 0.03 * size; x.addScaledVector(d.normalize(), (R - r) * lies * out);
+        }
+        x.y += Math.min(up, Math.max(0, 0.18 * size - away.y));
+        const p = x.clone().sub(o).applyQuaternion(back), side = Math.abs(p.x) - (seat.wide ?? 0.5) / 2, front = p.z - (seat.front ?? 0.2), low = seat.h + (at < 2 ? CLEAR : 0.01) * size - p.y, near = 1 - smooth(Math.max(side, front), 0, 0.1); if (low > 0 && low < 0.5) x.y += low * near;
+        away.add(x.sub(was));
+      }
+      const e = 1 - Math.exp(-dt * 24), lift = run.lift[s].lerp(run.aim[s].lerp(away.multiplyScalar(share), e), e);      // twice, so that it neither starts nor stops with a jolt
+      if (lift.lengthSq() < 1e-6) continue;
+      const root = where('upperArm' + s), elbow = where('lowerArm' + s), Sh = W['shoulder' + s], inSh = Sh.clone().invert(), line = wrist.clone().sub(root).normalize(), bend = elbow.sub(root); bend.addScaledVector(line, -bend.dot(line)).add(V(s === 'L' ? 0.02 : -0.02, 0, -0.03).applyQuaternion(W.chest)); bend.normalize().lerp(pole.set(s === 'L' ? 0.5 : -0.5, 0, -0.5).applyQuaternion(W.hips).setY(-0.9).normalize(), smooth(lift.length(), 0, 0.05 * size));      // a hand that is lifted lets its elbow hang
+      solve(up, lo, motion.arms[s], wrist.add(lift).sub(where('shoulder' + s)).applyQuaternion(inSh), V(0, 0, -1), bend.normalize().applyQuaternion(inSh)); hand.quaternion.copy(Sh.clone().multiply(up.quaternion).multiply(lo.quaternion).invert()).multiply(W['hand' + s]);
+    }
   }
   return {
     // On the way down or up: the hands aren't on the lap yet.
@@ -94,10 +121,10 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
       const t = run.up ? 1 - seat.share : seat.share, c = run.clip.at(t), w = smooth(t, 0, run.up ? 0.16 : 0.06) * (1 - smooth(t, 0.94, 1)), { start, end } = run;
       run.t = t;
       // What the figure stands and sits like at both ends goes over into the recording and out of it again. In the middle it is the recording alone.
-      const { into, out } = FADE, a0 = 1 - smooth(t, 0, into), a1 = smooth(t, out, 1);
-      for (const n of NAMES) { W[n].identity(); if (a0 > 0) W[n].slerp(start.W[n], a0); if (a1 > 0) W[n].slerp(end.W[n], a1); W[n].multiply(c.W[n]); }
+      const { into, out } = FADE, a0 = 1 - smooth(t, 0, into), a1 = smooth(t, out, 1), a2 = run.up ? a1 : smooth(t, ...HANDS);
+      for (const n of NAMES) { const b = ARM.test(n) ? a2 : a1; W[n].identity(); if (a0 > 0) W[n].slerp(start.W[n], a0); if (b > 0) W[n].slerp(end.W[n], b); W[n].multiply(c.W[n]); }
       // A hand that leaned on something in the recording has nothing here to lean on: half of that bend goes.
-      for (const s of SIDES) W['hand' + s].slerp(W['lowerArm' + s], 0.5 * (1 - a0) * (1 - a1));
+      for (const s of SIDES) W['hand' + s].slerp(W['lowerArm' + s], 0.5 * (1 - a0) * (1 - a2));
       // Nobody folds up like a pocket knife: the chest leans forward this far and hardly further, and what hangs from it comes along.
       { p.set(0, 1, 0).applyQuaternion(W.chest); const flatOf = Math.hypot(p.x, p.z), over = Math.atan2(flatOf, p.y) - LEAN_MOST; if (over > 0 && flatOf > 1e-3) { const back = over - 8 * D * (1 - Math.exp(-over / (8 * D))); knee.crossVectors(UP, p.setY(0).normalize()); for (const n of NAMES) if (/^(spine|chest|neck|head|shoulder|upperArm|lowerArm|hand)/.test(n)) W[n].premultiply(lean.setFromAxisAngle(knee, -back * (n === 'spine' ? 0.5 : 1))); } }
       // Nobody buries their face in their lap: the head never looks further down than this.
@@ -131,6 +158,7 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
         solve(up, lo, legs[s], to.clone().sub(hips).applyQuaternion(inv), V(0, 0, 1), pole.normalize().applyQuaternion(inv));
         const leg = W.hips.clone().multiply(up.quaternion).multiply(lo.quaternion); bones['foot' + s].quaternion.copy(leg.invert()).multiply(W['foot' + s]);
       }
+      over(seat, dt, by, o, smooth(t, 0, 0.12) * (1 - smooth(t, 0.86, 1)));
       for (const n of NAMES) bones[n].quaternion.copy(own[n].slerp(bones[n].quaternion, w)); bones.hips.position.copy(was.lerp(hips, w));
       if (run.soft && before) { run.soft = Math.max(0, run.soft - dt / 0.35); const e = smooth(run.soft); run.from ??= { q: Object.fromEntries(NAMES.map(n => [n, before.q[n].clone()])), hips: before.hips.clone(), yaw: before.yaw }; for (const n of NAMES) bones[n].quaternion.slerp(run.from.q[n], e); bones.hips.position.lerp(run.from.hips, e); group.rotation.y += turn(run.from.yaw - group.rotation.y) * e; }
       before ??= { q: Object.fromEntries(NAMES.map(n => [n, Q()])), hips: V() }; for (const n of NAMES) before.q[n].copy(bones[n].quaternion); before.hips.copy(bones.hips.position); before.yaw = group.rotation.y; return true;

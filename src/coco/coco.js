@@ -14,7 +14,7 @@ import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { D, clamp, glide } from '../maths.js';
 // 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/people/motion.js 的 MANNER 上面。
-const MANNER = { casual: false, spread: 0.067, toesOut: 0.05, seatThick: 0.088, crouch: 0.0015, step: 0.033, rest: 1, pace: 1.66, lift: 0.0045, heel: 0.05, seatOut: 0.045, kneeOut: -0.14, lapOut: 0.072, lapUp: 0.128, lapOver: 0.010, lapAhead: 0.150, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 3, reachOut: 0.0, elbow: 8, swing: 0.75 };
+const MANNER = { casual: false, spread: 0.067, toesOut: 0.05, seatThick: 0.088, crouch: 0.0015, step: 0.033, rest: 1, pace: 1.66, lift: 0.0045, heel: 0.05, seatOut: 0.045, kneeOut: -0.14, lapOut: 0.072, lapUp: 0.128, lapOver: 0.010, lapAhead: 0.150, lapAlong: 0.5, lapIn: 0.75, lapTurn: 58, lapUneven: 0, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 3, reachOut: 0.0, elbow: 8, swing: 0.75 };
 // 身高的比例，1 是模型原本的大小：赤腳 153 公分，鞋底 4.5 公分。
 export const TALL = 1;
 // What Coco can wear. Every piece is a file of its own on the skeleton of base.json.
@@ -51,16 +51,21 @@ export async function createCoco(ground = () => 0, calm = 1, { shape = null } = 
     p.applyMatrix4(her.inv).add(at.chest); p.x = Math.min(p.x, -(0.335 + Math.max(0.085 * (her.seat ? her.share : 0), 0.12 * ahead())) * K); p.sub(at.chest).applyMatrix4(bones.chest.matrixWorld);
     const { seat, share } = her, k = Math.max(ground(p.x, p.z, her.body.y), seat && share > 0.3 ? seat.y + seat.h * glide(clamp((share - 0.3) / 0.6, 0, 1)) : -9) + 0.012; p.y = Math.max(p.y, k);
   };
-  // The vine hangs in front of a wall beside them, not in it.
-  const walls = [], from = { x: 1e9, z: 0 }, clearOf = p => {
+  // The vine and long hair hang in front of a wall beside or behind them, not in it.
+  const walls = [], from = { x: 1e9, z: 0 }, clearOf = (p, i, room = 0.025) => {
     const { x, y, z } = her.body; if (Math.hypot(x - from.x, z - from.z) > 0.02) { walls.length = 0; walls.push(...ground.near?.(x, z, y) ?? []); from.x = x; from.z = z; }
-    for (const b of walls) { if (p.y < b.y0 || p.y > b.y1) continue; const out = [p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z].map(d => d + 0.025 * K), least = Math.min(...out), way = out.indexOf(least); if (least > 0 && least < 0.2) p[way < 2 ? 'x' : 'z'] += way % 2 ? least : -least; }
+    // Out on the side where the body is: a wall is thinner than hair can swing.
+    for (const b of walls) {
+      if (p.y < b.y0 || p.y > b.y1) continue; const out = [x < b.x0 ? p.x - b.x0 : 9, x > b.x1 ? b.x1 - p.x : 9, z < b.z0 ? p.z - b.z0 : 9, z > b.z1 ? b.z1 - p.z : 9].map(d => d + room * K), least = Math.min(...out), way = out.indexOf(least);
+      if (least > 0 && least < 0.3 && p.x > b.x0 - room && p.x < b.x1 + room && p.z > b.z0 - room && p.z < b.z1 + room) p[way < 2 ? 'x' : 'z'] += way % 2 ? least : -least;
+    }
   };
+  const freeOf = room => (p, i) => clearOf(p, i, room);      // how far the curls of a lock stand off from its joints
   const springs = createSprings(fig, [
     ...(made.hair ? hairChains(made.hair, fig, { calm, room, seat: () => her.seat && { ...her.seat, share: her.share } }) : [
-      ...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', hair: true, along: 0.65, stiff: 3.2, drag: 0.16, fall: 1.0, sway: 0.16 * calm, limit: 0.7, keep: both(back('back' + c), off('back' + c)) })),
+      ...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', hair: true, along: 0.65, stiff: 3.2, drag: 0.16, fall: 1.0, sway: 0.16 * calm, limit: 0.7, keep: both(both(back('back' + c), off('back' + c)), freeOf(0.10)) })),
       ...['L', 'R'].map(s => ({ names: chain('lock' + s, 4), part: 'lock', hair: true, along: 0.65, stiff: 3.6, drag: 0.18, fall: 1.3, sway: 0.12 * calm, limit: 0.6, keep: outside(0.020 * K) })),
-      ...['L', 'R'].map(s => ({ names: chain('wisp' + s, 3), part: 'wisp', hair: true, along: 0.65, stiff: 2.6, drag: 0.14, fall: 0.8, sway: 0.28 * calm, limit: 0.7, keep: off('wisp' + s, 3) })) ]),
+      ...['L', 'R'].map(s => ({ names: chain('wisp' + s, 3), part: 'wisp', hair: true, along: 0.65, stiff: 2.6, drag: 0.14, fall: 0.8, sway: 0.28 * calm, limit: 0.7, keep: both(off('wisp' + s, 3), freeOf(0.18)) })) ]),
     { names: ['sprout'], part: 'sprout', along: 0.3, stiff: 11, drag: 0.09, fall: 0, sway: 0.9 * calm, limit: 0.5 },
     { names: chain('tie', 2), part: 'tie', along: 0.6, stiff: 4, drag: 0.2, fall: 0.8, sway: 0.1 * calm, limit: 0.35, keep: front },
     { names: ['bag'], part: 'bag', along: 0.6, stiff: 0.5, drag: 0.10, fall: 5, sway: 0, limit: 0.9, keep: beside, away: true },
