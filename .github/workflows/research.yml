@@ -1,0 +1,29 @@
+# A trial for the opening speed, on this branch only. It publishes nothing.
+name: research
+on:
+  push:
+    branches: ['claude/project-thread-247y6x']
+    paths: ['research/**', '.github/workflows/research.yml']
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 55
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - shell: bash
+        run: |
+          cd research && npm init -y >/dev/null && npm i playwright-core@1 >/dev/null 2>&1; cd ..
+          for v in 5fbcb2b 744fae0 21b4605 fa591ce; do git worktree add -q ../$v $v; done; cd research
+          nproc
+          export ARGS='--use-angle=d3d11-warp'
+          DUMP=1 node start.cjs chrome house ../../fa591ce
+          node start.cjs msedge house ../../fa591ce ../../fa591ce:sync
+          node start.cjs msedge house ../../21b4605 ../../744fae0 ../../5fbcb2b
+          RUNS=2 node start.cjs msedge micro sync parallel parallel-relink:parallel parallel-remake:parallel
+          EXTRA='--gpu-disk-cache-size-kb=131072' node start.cjs msedge micro sync parallel-relink:parallel
+          EXTRA='--gpu-disk-cache-size-kb=131072' node start.cjs msedge house ../../fa591ce ../../fa591ce:sync
