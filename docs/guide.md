@@ -156,7 +156,10 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 ## 你：走路、跳、坐下、鏡頭
 
-- `src/keys.js` 是全部按鍵的清單。想換按鍵，改這裏一行就好，按鍵說明和畫面上的小標籤會跟着變。
+- `src/keys.js` 是全部按鍵的清單。想換原本的按鍵，改這裏一行就好，按鍵說明和畫面上的小標籤會跟着變。只想自己用別的鍵，不用改檔案：選單 > 設定 > 一般 > 換按鍵。
+- `src/keys-page.js` 是「換按鍵」那一頁：「原本」、「Ctrl 蹲」（Ctrl 蹲下、X 坐在地上、Z 趴下），和兩組自訂。現成的組寫在 `keys.js` 的 `SETS`，只寫和原本不同的鍵。
+- `src/gamepad.js` 是手把。哪個按鈕做什麼，改 `keys.js` 的 `PADS`；搖桿多靈敏、轉視角多快，改 `gamepad.js` 最上面的 `DEAD` 和 `LOOK`。
+- `src/floor.js` 是一個鍵坐在地上（原本是 T，手機按住「蹲下」）。坐法用「坐和躺」那頁最後選的，想多加一種，改 `SITS`。
 - `src/input.js` 讀鍵盤、滑鼠和觸控。
 - `src/use.js` 是 F 鍵：從附近的椅子、燈、冰箱和人裏面，選你面向的那一樣。最上面的數字決定多看重方向、多看重遠近。
 - `src/moves.js` 是規則：走多快、跳多高、蹲下和趴下要多少空間。
@@ -563,7 +566,9 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 蹲在 Lumo 旁邊離多遠 | `src/life/petting.js` | `BESIDE`、`PAST` | 改完跑 `stroke` |
 | 多慢算慢慢摸、摸多久他才放鬆 | `src/lumo/petted.js` | `SLOW`、`QUICK`、`CALM` | |
 | Lumo 喜歡被摸哪裏 | `src/lumo/petted.js` | `LIKES` | |
-| 按鍵 | `src/keys.js` | 每個動作一行，每個鍵只能出現一次 | |
+| 原本的按鍵 | `src/keys.js` | `USUAL`，每個動作一行，每個鍵只能出現一次 | |
+| 手把的按鈕 | `src/keys.js` | `PADS` | 改完跑 `gamepad` |
+| 手把搖桿多靈敏、轉多快 | `src/gamepad.js` | `DEAD`、`LOOK`、`ZOOM` | |
 | 捏角色滑桿的範圍 | `src/maker/look.js` | `CM`、`SHARES`、`HAIR_FIT`、`FACE_FIT` | |
 | 可選的膚色、髮色 | `src/maker/look.js` | `SKINS`、`DYES` | |
 | 手陷進衣服，或浮在衣服上面 | 角色資料夾的 `measures.js` | `reach` 裏那套衣服的一行數字 | |
@@ -709,7 +714,9 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |
 | `fly` | 當 Lumo 時的飛和走 |
-| `keys` | 按鍵沒有重複，F 選得到每張椅子、每盞燈和每樣東西 |
+| `keys` | 按鍵沒有重複，自訂的也不會，F 選得到每張椅子、每盞燈和每樣東西 |
+| `gamepad` | 手把的搖桿和按鈕，用十字鍵走過選單 |
+| `floor` | 一個鍵坐在地上，屋子裏哪裏有位置放腳 |
 | `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
 | `cast` | 每個人走遍屋子、坐每個座位 |
 | `closet` `brought` `maker` | 衣服、匯入衣服、捏角色 |

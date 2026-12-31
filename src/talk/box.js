@@ -4,7 +4,7 @@
 // The pencil beside a line takes it back into the field, to give it to somebody else, to change the words or to delete it.
 import { t, say, language } from '../words.js';
 import { icon } from '../icons.js';
-import { keyOf } from '../keys.js';
+import { keyOf, chord } from '../keys.js';
 import { sliding, sideways } from '../menu.js';
 import { EVERYBODY, pictureOf } from '../people/all.js';
 
@@ -60,7 +60,7 @@ export function createBox({ panel, button, talk, people, opened, leave }) {
   };
   button.addEventListener('click', () => box.open(panel.hidden)); shut.addEventListener('click', () => box.open(false));
   addEventListener('keydown', e => {
-    if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.isComposing || e.keyCode === 229 || chord(e)) return;
     if (e.code === 'Escape' && box.isOpen) { e.preventDefault(); e.stopImmediatePropagation(); if (editing) done(); else box.open(false); }
     else if (keyOf(e) === 'say' && !e.repeat && !e.target.closest?.('button,input,a,select,label')) { e.preventDefault(); box.open(true); }
   }, true);

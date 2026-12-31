@@ -4,6 +4,7 @@
 // 200 x 200 points, and it may not go on playing out of sight. So it is only there while you watch; whoever would stand before it is not drawn; leaving pauses it.
 //   watch.open(), watch.leave()     watch.step(dt) after the camera, which it moves       watch.aside(bodies) before a picture, watch.back() after it
 //   watch.put(text)                 plays a link, or says what is wrong with it
+import { keyOf, chord } from '../keys.js';
 import { t, say } from '../words.js';
 import { clamp } from '../maths.js';
 
@@ -59,7 +60,7 @@ export function createWatch({ lens, camera, tv, view, screen, ready, near, wants
   const drop = () => { frame?.remove(); frame = null; heard = false; tv.tube.playing = false; };
   bar.addEventListener('submit', e => { e.preventDefault(); if (says) { if (says !== OPENING) { speak(''); input.focus(); } return; } watch.put(input.value); });
   // Every key belongs to the television while you watch: Escape, F and the walking keys leave it.
-  addEventListener('keydown', e => { if (!on) return; e.stopImmediatePropagation(); const ours = e.target.closest?.('#watch,#corner'); if (e.repeat && !ours) return e.preventDefault(); if (e.key === 'Escape') return watch.leave(); if (ours || e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Key[WASDEF]|Arrow\w+)$/.test(e.code)) { e.preventDefault(); watch.leave(); } }, true);
+  addEventListener('keydown', e => { if (!on) return; e.stopImmediatePropagation(); const ours = e.target.closest?.('#watch,#corner'); if (e.repeat && !ours) return e.preventDefault(); if (keyOf(e) === 'menu') return watch.leave(); if (ours || chord(e)) return; if (['ahead', 'left', 'back', 'right', 'turnRight', 'use'].includes(keyOf(e))) { e.preventDefault(); watch.leave(); } }, true);
   // A click into the player takes the keys with it, for its own shortcuts, until you press beside it. The room itself takes no mouse and no finger meanwhile (.watching in index.html).
   // The player tells how it is going. This is what YouTube's own script (iframe_api) says and hears; a page that lets nobody else's scripts in can't load that one.
   addEventListener('message', e => {

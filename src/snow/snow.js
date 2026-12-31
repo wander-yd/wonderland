@@ -129,7 +129,7 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
       const { t } = q, r0 = SMALL * (0.45 + 0.55 * glide(t, GRIP, 0.95)); if (!balls.held && t >= GRIP) { const b = balls.make(...q.at); if (!b) return rest0(); q.b = b; q.from = into(q.at); heard('pat', q.at); puff.burst(q.at, 0.03); } const b = q.b;
       if (!b) { link({ x: q.at[0], y: q.at[1], z: q.at[2], r: 0.05 }, HOW.press, { off: 0.03 }); return; }
       if (t > 0.66) crouch(false); b.r = r0; put(b, out(...mix(q.from, carried(SMALL), glide(t, 0.50, 1.05)))); const pat = t > 0.6 ? 0.016 * Math.max(0, Math.sin((t - 0.6) * 22)) : 0; if (t > 0.78 && !q.pat) { q.pat = true; heard('pat', [b.x, b.y, b.z]); }
-      link(b, blend(blend(HOW.press, HOW.cup, glide(t, 0.46, 0.62)), HOW.small, glide(t, 1.05, 1.2)), { off: pat }); if (t >= LONG.make) { b.r = SMALL; begin('hold', { b }); once('toss', '點畫面丟出去，按 F 放在雪地上', '點畫面丟出去，按右下角放在雪地上'); }
+      link(b, blend(blend(HOW.press, HOW.cup, glide(t, 0.46, 0.62)), HOW.small, glide(t, 1.05, 1.2)), { off: pat }); if (t >= LONG.make) { b.r = SMALL; begin('hold', { b }); once('toss', '點畫面丟出去，按 {use} 放在雪地上', '點畫面丟出去，按右下角放在雪地上'); }
     },
     lift(q, dt) {
       const { b } = q; if (!closer(q.from, b.r + body().deep + 0.22, dt) && q.t > GRIP - 0.1 && (q.wait = (q.wait ?? 0) + dt) < 0.8) q.t = GRIP - 0.1; const { t } = q; if (t > GRIP + 0.1) crouch(false); const k = glide(t, GRIP, LONG.lift), low = into(q.from), to = carried(b.r); if (k === 0) put(b, q.from); else put(b, out(...mix(low, to, k))); const big = smooth(b.r, 0.1, 0.2);
@@ -146,7 +146,7 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
     },
     stack(q, dt) {
       closer(q.to, b0(q.on) + body().deep + 0.1, dt); const { b, t } = q, k = glide(t, 0.05, 0.6), up = Math.sin(k * Math.PI) * 0.05, a = mix(q.from, into(q.to), k); a[1] = q.from[1] + (into(q.to)[1] - q.from[1]) * glide(t, 0.0, 0.42) + up; put(b, k >= 1 ? q.to : out(...a)); link(b, blend(HOW.big, HOW.press, k * 0.35), { off: 0.04 * glide(t, 0.64, LONG.stack) });
-      if (k >= 1 && balls.held) { if (!balls.list.includes(q.on)) return leave(); balls.stack(q.on, Math.atan2(player.x - b.x, player.z - b.z)); heard('pat', q.to); once('dress', '按 F 幫雪人裝上眼睛、鼻子、樹枝手和圍巾', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾'); } if (t >= LONG.stack) rest0();
+      if (k >= 1 && balls.held) { if (!balls.list.includes(q.on)) return leave(); balls.stack(q.on, Math.atan2(player.x - b.x, player.z - b.z)); heard('pat', q.to); once('dress', '按 {use} 幫雪人裝上眼睛、鼻子、樹枝手和圍巾', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾'); } if (t >= LONG.stack) rest0();
     },
     toss(q) {
       const { b, t } = q, { size, high, arm } = body(), chest = carried(SMALL), back = [-0.30 * size, high + 0.16 * size, -0.24 * size], ahead = [-0.12 * size, high + 0.20 * size, arm * 1.05], a = t < 0.24 ? mix(chest, back, glide(t, 0, 0.24)) : mix(back, ahead, glide(t, 0.24, FREE + 0.05)), p = out(...a);
