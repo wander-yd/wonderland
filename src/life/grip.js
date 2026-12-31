@@ -22,6 +22,8 @@ export const FAR = {
   log: (x, y, z) => { const p = Math.hypot(y, z) - 0.0525, q = Math.abs(x) - 0.2; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); },
   bar: (x, y, z) => stick(x, y, z, [-0.055, 1.047, -0.018], [0.055, 1.047, -0.018], 0.0145),      // and the piece across its end
   shaft: (x, y, z) => stick(x, y, z, [0, 0.36, -0.018], [0, 1.0, -0.018], 0.0155),      // of the shovel (src/snow/shovel.js)
+  knife: (x, y, z) => Math.min(box(x, y - 0.0286, z - 0.171, 0.0062, 0.0105, 0.060) - 0.003, box(x, y - 0.025, z + 0.003, 0.0012, 0.021, 0.101)),      // its handle and its blade (src/cutting/look.js)
+  veg: (x, y, z) => Math.min(Math.hypot(y, z) - 0.0195, y + 0.0195),      // what lies on the board under the other hand, and the board itself
   cup: (x, y, z) => { const p = Math.hypot(x, z) - 0.030, q = Math.abs(y) - 0.034; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); },
   book: (x, y, z) => Math.min(half(x, y, z, 1), half(x, y, z, -1)),
   pad: (x, y, z) => { const e = Math.abs(x); return Math.min(stick(x, y, z, [-0.04, 0, 0], [0.04, 0, 0], 0.024), stick(e, y, z, [0.056, -0.0104, -0.0063], [0.056, -0.0016, -0.0497], 0.018)); },
