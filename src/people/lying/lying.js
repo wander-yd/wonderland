@@ -8,6 +8,7 @@
 //   motion.lie.fingers(dt)           after that: hands that hold nothing are half open, as anybody's are who lets go
 //   motion.lie.w                     how far they lie this way, 0 to 1
 //   motion.lie.back                 the same for somebody who lies on their back, 0 on a side or on their front
+//   motion.lie.wings                 how much smaller wings are then, so that they stay out of the bed and the headboard
 //   motion.lie.now                   { turns, own, joints, hips, rests, bed, key }, once it is worked out
 import * as THREE from 'three';
 import { smooth, clamp } from '../../maths.js';
@@ -49,7 +50,7 @@ export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
   }
 
   const lie = {
-    w: 0, now: null, get back() { return lie.now ? lie.w * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5) : 0; }, get key() { return wanted; }, get body() { return body; },
+    w: 0, now: null, get back() { return lie.now ? lie.w * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5) : 0; }, get wings() { return lie.now ? smooth(lie.w, 0, 0.45) * (0.5 + 0.36 * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5)) : 0; }, get key() { return wanted; }, get body() { return body; },
     apply(seat, dt) {
       const place = seat?.pose === 'lie' && seat.roll === undefined ? seat.place : null, bed = place && motion.ground.bed?.(place);
       if (!bed || !bed.H) { job = wanted = null; lie.now = null; lie.w = 0; return; }

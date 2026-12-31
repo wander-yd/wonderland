@@ -55,7 +55,7 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
         }
       }
       const { seat, share, up } = b;
-      motion.update(dt, body, seat && { ...seat, share, up }, calm); motion.lie.fingers(dt); gaze.still = motion.lie.w > 0.3; gaze.look(dt, who, motion.clip?.running ? group.rotation.y : body.facing, b.level === 'low'); if (face && !motion.hold && !motion.live?.head) join(face.head, seat?.pose === 'lie' ? 1 - share : 1); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); b.early?.(dt); group.updateMatrixWorld(true);
+      motion.update(dt, body, seat && { ...seat, share, up }, calm); motion.lie.fingers(dt); gaze.still = motion.lie.w > 0.3; gaze.look(dt, who, motion.clip?.running ? group.rotation.y : body.facing, b.level === 'low'); if (face && !motion.hold && !motion.live?.head) join(face.head, seat?.pose === 'lie' ? 1 - share : 1); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm, motion.lie.wings); b.early?.(dt); group.updateMatrixWorld(true);
       if (!laid.holds) { b.cloth?.(dt); group.updateMatrixWorld(true); }
       if (b.soak) { b.springs.wet = b.soak.heavy; if (closet.sway) closet.sway.wet = b.soak.heavy; }      // wet hair and cloth are heavy
       b.inv.copy(bones.chest.matrixWorld).invert(); if (!laid.holds) b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null });

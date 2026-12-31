@@ -33,7 +33,7 @@ export function* drape({ bones, at, tips, group }, still, floor, shapes = []) {
   // Knots in the world: they fall, keep their distances, and stay out of the legs, the hips and the bed.
   function* relax(P, free, links, keep, thin, middles, bends = true, sheets = 0) {
     // The side of a skirt that is above stays above the other: pairs of knots of about the same height in it. sheets: knots in a column
-    const over = []; if (sheets) for (let b = a % sheets; b < P.length; b += sheets) { y += P[b].y; n++; } return y / n; }); if (sheets) for (let a = 0; a < P.length; a++) for (let b = 0; b < P.length; b++) if (Math.abs(a % sheets - b % sheets) < 3 && a % sheets && b % sheets && P[a].y - P[b].y > 0.03) over.push(a, b);
+    const over = []; if (sheets) for (let a = 0; a < P.length; a++) for (let b = 0; b < P.length; b++) if (Math.abs(a % sheets - b % sheets) < 3 && a % sheets && b % sheets && P[a].y - P[b].y > 0.03) over.push(a, b);
     const start = P.map(p => p.clone()), d = V(), mid = V(), off = V();
     const out = (p, r, move) => { for (const c of caps) { const t = Math.min(1, Math.max(0, v.copy(p).sub(c.from).dot(c.way) / c.long)), R = c.r0 + (c.r1 - c.r0) * t + r; off.copy(p).sub(c.from).addScaledVector(c.way, -t); const n = off.length(); if (n < R) move(off.multiplyScalar((R - n) / (n || 1))); } };
     for (let r = 0; r < ROUNDS; r++) {
