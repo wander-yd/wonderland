@@ -8,7 +8,7 @@ export default {
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
   // On the desktop, in the Windows app
-  '把 Daisy 放到桌面': 'Daisy on the desktop', '木屋可以關掉。在角色上按右鍵，可以叫回家。': 'You can close the house. Right-click them to send them home.', '{who} 回家': '{who}, come home', '打開木屋': 'Open the house',
+  '把 Daisy 放到桌面': 'Daisy on the desktop', '把 Lotus 放到桌面': 'Lotus on the desktop', '木屋可以關掉。在角色上按右鍵，可以叫回家。': 'You can close the house. Right-click them to send them home.', '{who} 回家': '{who}, come home', '打開木屋': 'Open the house',
 
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
@@ -138,7 +138,7 @@ export default {
   '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪，朝滑鼠指的地方': 'Mouse wheel, towards the pointer', '右邊用兩指，朝手指中間': 'Two fingers on the right, towards the middle of them',
 
-  '坐下、躺下': 'Sit or lie down',
+  '坐下、躺下': 'Sit or lie down', '蓋上、掀開被子': 'Blanket on or off', '躺在床上時；也可以點被子': 'While you lie in bed; or click the blanket', '掀開被子': 'Fold the blanket back', '蓋上被子': 'Pull the blanket up',
   '換房間佈置': 'Change a room’s look',
   '換衣服': 'Change clothes',
 

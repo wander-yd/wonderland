@@ -7,12 +7,20 @@ import * as THREE from 'three';
 import { buildFigure } from '../src/people/figure.js';
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true }); r.autoClear = false;
 let fig, scene;
-window.load = async (files, arm, legs) => {
+window.load = async (files, arm, legs, pose = []) => {
   const pieces = {}; files.forEach((_, i) => { pieces[i] = null; }); await Promise.all(files.map(async (f, i) => { const a = await fetch(f); if (!a.ok) throw new Error('not found: ' + f); pieces[i] = await a.json(); }));
   fig = await buildFigure(pieces, new URL(files[0], location.href).href); scene = new THREE.Scene(); scene.add(fig.group); fig.group.visible = true; fig.setLight(new THREE.Color(1, 1, 1));
   // The limbs turn to the angle they have on the sheet; the feet stay flat.
   for (const [s, k] of [['L', 1], ['R', -1]]) { fig.bones['upperArm' + s].rotation.z += k * arm; fig.bones['upperLeg' + s].rotation.z += k * legs; fig.bones['foot' + s].rotation.z -= k * legs; }
   fig.group.updateMatrixWorld(true);
+  // The pose of a drawing, step by step from the hips outwards: turned about the axes of the room, so that a step says the same thing however the limb before it stands.
+  const way = new THREE.Quaternion(), turned = (b, q) => { b.parent.getWorldQuaternion(way); b.quaternion.premultiply(way.clone().invert().multiply(q).multiply(way)); fig.group.updateMatrixWorld(true); }, bone = n => fig.bones[n] ?? (() => { throw new Error(`no bone ${n}, there are: ${Object.keys(fig.bones).join(' ')}`); })(), at = b => b.getWorldPosition(new THREE.Vector3());
+  for (const [name, what, a, to] of pose) { const b = bone(name);
+    if (what === 'move') { b.position.add(new THREE.Vector3(...a)); fig.group.updateMatrixWorld(true); }
+    else if (what === 'turn') turned(b, new THREE.Quaternion().setFromEuler(new THREE.Euler(...a.map(v => v * Math.PI / 180), 'YXZ')));
+    else if (what === 'aim') turned(b, new THREE.Quaternion().setFromUnitVectors(at(bone(a)).sub(at(b)).normalize(), new THREE.Vector3(...to).normalize()));
+    else throw new Error(`a step of a pose is move, turn or aim, not ${what}`);
+  }
 };
 // kind: flat (black on white), look (as it is drawn), clay (grey, one light from the upper left, the true form without paint or ink) or depth (how far away, red the coarse part and green the fine one).
 const DEEP = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); DEEP.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(/}\s*$/, 'float d = gl_FragCoord.z * 255.0; gl_FragColor = vec4(floor(d) / 255.0, fract(d), 0.0, 1.0); }'); };
