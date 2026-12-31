@@ -1,5 +1,6 @@
 // Metachan 房間的佈置：星軌。
 // The orrery room: after Eise Eisinga's living room, a blue ceiling with golden orbits.
+import { curtainShapes } from '../curtains/cloth.js';
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, cross, daybed, pouf, round, torus, tube } from './parts.js';
 export const id = 'orbit', zh = '星軌';
@@ -12,6 +13,8 @@ const W = [1, 0.7, 0.4];
 export const lamps = [{ at: [3.0, 1.95, ZC], p: 2.3, c: W, k: 'none' }, { at: [1.85, 1.15, 7.85], p: 0.8, c: W, k: 'none' }, { at: [0.75, 1.75, 5.9], p: 0.7, c: W, k: 'none' }, { at: [4.3, 2.2, ZC], p: 0.7, c: W, k: 'none' }];
 export const fill = [0.24, 0.21, 0.2];               // light from all round, for the small things in props()
 const HW = 0.95, H = 1.95;
+// 床簾，可以拉上（src/curtains）。改完跑 npm run bake。
+export const curtains = [{ id: 'orbit', along: 'z', at: 1.275, room: 1, x: [ZC - HW, ZC + HW], y: [0.02, H + 0.02], open: 0.34, deep: 0.026, cols: [0xe9dcc0, 0xd6c7a6], bed: true }];
 export function build(s) {
   const k = shapeKit(s), { box, puff, legs } = k, blue = 0x2f4a7c, deep = 0x2a4270, oak = 0x9a6f48;
   quad(s, [[0.12, F + 0.012, Z0], [5.03, F + 0.012, Z0], [5.03, F + 0.012, Z1], [0.12, F + 0.012, Z1]], [0, 1, 0], 'floor', 0x8a6546, { cell: 0.2 });
@@ -27,7 +30,7 @@ export function build(s) {
   for (const x of [0.13]) { lining(s, 'n', x, 1.28, 0, null, 'timber', oak); lining(s, 's', x, 1.28, 0, null, 'timber', oak); }
   daybed(s, k, 0x6e4b30, 0xf6efe0, 0x2d4674, [[6.02, 0xfaf5e8, 0.3, 0.42], [6.14, 0xc79a4e, 0.2, 0.74]]);
   // gathered curtains
-  for (const [z, w] of [[ZC - HW, 0.34], [ZC + HW - 0.34, 0.34]]) for (let i = 0; i < 6; i++) { const c = z + w * (i + 0.5) / 6; puff(1.2 + (i % 2) * 0.025, -0.12, c - 0.042, 1.28 + (i % 2) * 0.025, H + 0.16, c + 0.042, 'wool', 0xe9dcc0, 5, 8); }
+  for (const c of curtains) curtainShapes(s, c);
   round(s, 3.0, ZC, 0.95, 'wool', 0x33507f, 0.025); round(s, 3.0, ZC, 0.86, 'wool', 0xcba65a, 0.028); round(s, 3.0, ZC, 0.835, 'wool', 0x33507f, 0.031);
   legs(1.65, 7.75, 3.05, 8.09, 0, 0.74, 0.05, 0x6e4b30); box(1.6, 0.74, 7.72, 3.1, 0.78, 8.12, 'oak', 0x8a6040); 
   pouf(k, 3.05, 6.85, 0.21, 0.45, 0xe5d6b4, s);

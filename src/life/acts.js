@@ -15,7 +15,7 @@
 //           sat: [up, ahead] added while seated: the fingers that go round a thing from below, and wide sleeves, need room above the lap.
 //           loose: how much the hand lets go of the thing for a moment, 0 to 1.
 //           then: { on, to, k } goes a share k of the way to a second spot.
-//           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. grip: how far the fingers of a linked hand close, 0 to 1.
+//           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. grip: how far the fingers of a linked hand close, 0 to 1. holds: { shape, at }: or they close round a thing of grip.js that is there, a matrix in the house.
 //   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad', 'pencil' or 'log'.
 import * as THREE from 'three';
 import { clamp, D, smooth } from '../maths.js';
@@ -117,7 +117,11 @@ function createActs(motion) {
     // One that somebody made by hand (src/pose): { apply(rig, dt), done, stop(), hands }. hands: 'L', 'R', 'both' or null, those it moves; left out it is both.
     play2(player) { letGo(); now = null; own = player; },
     stop() { now = null; letGo(); },
+    // Lets go of what by held: the arms go back while the rest goes on.
+    unhold() { const { by } = acts.link ?? {}; acts.link = null; if (by) { by.stop(); leaving.push(by); } },
+    has: player => own === player || leaving.includes(player),
     // What a hand holds on to while the rest goes on: { L, R }, each as in a pose. A gesture made with one hand changes over to the other (src/life/hands.js).
+    // by: a player like own that has both arms for as long as it is there, instead of two such places (src/life/hold.js).
     link: null,
     // Who has this hand now: 'link', what it holds on to; 'motion', one made by hand; 'gesture'; or null, nobody. One at a time, in this order, so that two things never pull at one hand.
     // Whatever comes later asks this first (src/live/live.js, src/people/guard.js); only a pose set by hand (src/pose/studio.js) has them both.
@@ -134,7 +138,7 @@ function createActs(motion) {
       if (now?.move && !own && (pause -= dt) < 0) own = now.move = recorded(now.name, now.o.flip);
       for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) { own = null; pause = PAUSE[0] + (PAUSE[1] - PAUSE[0]) * Math.random(); } }      // first, so that a hand that is held stays where it is held
       if (!tied && now && (now.t += dt) > now.long) now = null;
-      const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
+      const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l?.by ? { ...own0, L: null, R: null } : l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
       for (let i = 0; i < 3; i++) { chest[i] += ((p.chest ?? ZERO)[i] - chest[i]) * k; head[i] += ((p.head ?? ZERO)[i] - head[i]) * k; }
       const turnBy = (b, [x, y, z], share) => { b.rotation.x += x * share * D; b.rotation.y += y * share * D; b.rotation.z += z * share * D; };
       turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65);
@@ -154,7 +158,7 @@ function createActs(motion) {
         if (h.flat > 0.01) ha.quaternion.slerp(lying(s, j, h, sh, up, lo), h.flat);
         three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, smooth(h.w))); });
       }
-      hold(p.holds); holds = p.holds; reach(p, dt); asked = p;
+      l?.by?.apply(rig, dt); hold(p.holds); holds = p.holds; reach(p, dt); asked = p;
     },
   };
   let holds = null, asked = null;
@@ -181,9 +185,10 @@ function createActs(motion) {
   }
   // Then the fingers close, seen from where the hand has ended up.
   function close(p, dt) {
+    if (!grip && acts.link) { const f = fingersOf(motion); if (f) grip = createGrip(f, size); }
     if (grip) for (const [s] of SIDES) {
       const l = acts.link?.[s], g = held(s, p); if (g) { g.updateMatrix(); if (prop === 'pencil') grip.writing(s, 1, dt); else grip.close(s, prop, inHand.copy(handAt(s)).invert().multiply(g.matrix), 1 - (p[s].loose ?? 0), dt); }
-      else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
+      else if (l?.holds) grip.close(s, l.holds.shape, inHand.copy(handAt(s)).invert().multiply(m.copy(group.matrixWorld).invert()).multiply(l.holds.at), 1, dt); else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
     }
   }
   // A thing in the hands: it stays between them until they have come down again. With one hand held by somebody, the other has it alone.

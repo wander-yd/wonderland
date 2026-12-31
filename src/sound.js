@@ -3,6 +3,7 @@
 // Everything follows where you are: louder by the hearth, dull behind a wall and through the doorway, windy outside.
 //
 //   sound.at(name, [x, y, z], loud)      a small sound at a place; the names are in recorded.js and src/small-sounds.js
+//   sound.taste(kind)                    one sound of a slider, for the menu
 //   sound.water([{ at, much }])          where water runs just now        sound.purr(at, loud)      Lumo; at: null when he is quiet
 //   sound.speak(samples, hz, where, { high, bright })    somebody says it; where(): [x, y, z] of their mouth just now, or null for you. Resolves when it is over. sound.quiet() stops them all
 //   sound.trySnow()                      a few steps in the chosen snow, for the menu
@@ -12,14 +13,14 @@ import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
 import { readData, write } from './kept.js';
 import { SMALL, render } from './small-sounds.js';
 import { RECORDED } from './hearing/recorded.js';
-import { stepOn, snowOf, snowTone, nextPiece } from './hearing/steps.js';
+import { stepOn, snowOf, snowTone, nextPiece, HANDS } from './hearing/steps.js';
 import { createWays } from './hearing/ways.js';
 import { createAir } from './hearing/air.js';
 import { createMusic } from './hearing/music.js';
 import { createLimit } from './hearing/limit.js';
 
-// 可以改：第一次來時的音量，0 到 1。small 是開關、翻書這些小聲音，voice 是念出對話，music 是唱片機，score 是很淡的背景音樂。snow 是踩雪聲的種類（src/hearing/steps.js），crisp 是踩雪的高音。已經調過音量的人，瀏覽器記住的優先。
-export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6, small: 0.6, voice: 0.8, music: 0.6, score: 0.3, song: 'ai-piano', snow: 'powder', crisp: 1 };
+// 可以改：第一次來時的音量，0 到 1。small 是開關、翻書這些小聲音，water 是水和沖水，flame 是火柴、蠟燭和添柴，ball 是玩雪，voice 是念出對話，music 是唱片機，score 是很淡的背景音樂。snow 是踩雪聲的種類（src/hearing/steps.js），crisp 是踩雪和小聲音的高音。已經調過音量的人，瀏覽器記住的優先。
+export const usual = { on: true, fire: 0.8, wind: 0.6, steps: 0.6, small: 0.6, water: 0.6, flame: 0.6, ball: 0.6, voice: 0.8, music: 0.6, score: 0.3, song: 'ai-piano', snow: 'powder', crisp: 1 };
 const FIRE = [fire.at[0] + 0.1, 0.9, fire.at[2]];
 
 // How loud the wind is at the ears, and how clear (the highest pitch let through, in Hz): everywhere outside, through the walls inside.
@@ -36,10 +37,11 @@ export function underfoot(x, y, z) {
 
 export function createSound(world) {
   const set = { ...usual };
-  { const s = readData('sound'); for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = typeof usual[k] === 'number' ? Math.min(1, Math.max(0, s[k])) : s[k]; set.snow = snowOf(set.snow).id; }
-  let blow = 1, burn = 1, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, trod = [], wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
-  // blow: how hard the wind blows. burn: how high the fire burns
-  const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
+  // Whoever had turned all small sounds down keeps that for the ones that now have a slider of their own.
+  { const s = readData('sound'); if (typeof s?.small === 'number') for (const k of ['water', 'flame', 'ball']) s[k] ??= s.small; for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = typeof usual[k] === 'number' ? Math.min(1, Math.max(0, s[k])) : s[k]; set.snow = snowOf(set.snow).id; }
+  let blow = 1, burn = 1, camp = null, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, trod = [], held = {}, wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
+  // blow: how hard the wind blows. burn: how high the fire burns. camp: where the one in the snow house burns, or null
+  const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, camp: at => { camp = at; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
   const music = s.music = createMusic({ song: set.song, chosen: id => { set.song = id; write('sound', set); s.told?.(); } });
   // The doorways are looked for in a quiet moment, so that the first touch does not wait for them.
   const find = () => ways ??= createWays(world); (globalThis.requestIdleCallback ?? (f => setTimeout(f, 800)))(find);
@@ -88,10 +90,20 @@ export function createSound(world) {
   // A small sound at a place in the house, or right here when at is null. A recording comes from its file the first time, so that one is a moment late.
   s.at = (name, at, loud = 1) => {
     const file = RECORDED[name], made = SMALL[name]; if (!ready() || !file && !made) return; count[name] = (count[name] ?? 0) + 1;
-    const play = buffer => { if (ready()) air.shot(buffer, at, loud * (file ?? made).level * 1.6 * set.small, { rate: 0.96 + Math.random() * 0.08, reach: 2 }); };
+    const { level, top = 20000, of = 'small' } = file ?? made, hands = HANDS[name], b0 = hands && feet('snow');
+    if (b0 && !(b0 instanceof Promise)) {
+      const { level } = stepOn('snow', set.snow); held[name] ??= [];
+      hands.forEach(({ first, many, every, long, after, loud: k }, i) => { const n = held[name][i] = nextPiece(many, held[name][i] ?? -1, Math.random()); air.shot(b0, at, loud * k * level * set.ball, { from: 0.03 + (first + n) * every, long, after, rate: 0.9 + Math.random() * 0.12, tone: snowTone(set.crisp), reach: 2 }); });
+      if (name !== 'splat') return;
+    }
+    const play = buffer => { if (ready()) air.shot(buffer, at, loud * level * 1.6 * set[of], { rate: 0.96 + Math.random() * 0.08, tone: Math.min(20000, top * 2 ** ((set.crisp - 1) * 2.2)), reach: 2 }); };
     if (!files.has(name)) files.set(name, file ? load('small/' + file.file).catch(e => { files.delete(name); miss(e); }) : (() => { const a = render(name, ctx.sampleRate), b = ctx.createBuffer(1, a.length, ctx.sampleRate); b.copyToChannel(a, 0); return b; })());
     const b = files.get(name); b instanceof Promise ? b.then(b => { if (b) { files.set(name, b); play(b); } }) : play(b);
   };
+
+  // What a slider in the menu changes, right here, a moment after the last move of the slider.
+  let soon = 0; const TASTE = { small: 'click', water: 'flush', flame: 'strike', ball: 'splat' };
+  s.taste = k => { clearTimeout(soon); soon = setTimeout(() => s.at(TASTE[k], null), 250); };
 
   // Somebody speaking. It follows them through the house, and comes dull through a wall like everything else. high: how much higher and faster; bright: decibels more of what is high.
   s.speak = (samples, hz, where, { high = 1, bright = 0 } = {}) => {
@@ -113,10 +125,10 @@ export function createSound(world) {
     music.step(dt, set);
     if ((wait -= dt) > 0) return; wait = 0.1;
     const ear = [x, eye, z], now = ctx.currentTime, w = windAt(ear); air.ears(ear, yaw); main.gain.setTargetAtTime(set.on ? 1 : 0, now, 0.15);
-    beds.fire.set(FIRE, set.fire * 2.2 * burn); wind.gain.gain.setTargetAtTime(Math.min(1.6, w.gain * set.wind * blow), now, 0.35); wind.tone.frequency.setTargetAtTime(w.tone, now, 0.35);
-    if (flows.length || beds.water) { let most = null, top = 0; for (const f of flows) { const g = air.heard(f.at, 1.8).gain * f.much; if (g > top) { top = g; most = f; } } if (most || beds.water) later('water', 6, 1.8).set(most?.at ?? null, most ? most.much * 1.8 * set.small : 0); }
+    { const near = camp && Math.hypot(camp[0] - x, camp[2] - z) < 7; beds.fire.set(near ? camp : FIRE, set.fire * (near ? 1.5 : 2.2 * burn)); } wind.gain.gain.setTargetAtTime(Math.min(1.6, w.gain * set.wind * blow), now, 0.35); wind.tone.frequency.setTargetAtTime(w.tone, now, 0.35);
+    if (flows.length || beds.water) { let most = null, top = 0; for (const f of flows) { const g = air.heard(f.at, 1.8).gain * f.much; if (g > top) { top = g; most = f; } } if (most || beds.water) later('water', 6, 1.8).set(most?.at ?? null, most ? most.much * 0.81 * set.water : 0); }
     for (const one of talkers) one.move();
-    if (pet.at || beds.purr) later('purr', 7.8, 0.8).set(pet.at, pet.loud * 1.5 * set.small);
+    if (pet.at || beds.purr) later('purr', 7.8, 0.8).set(pet.at, pet.loud * 0.74 * set.small);
   };
   s.state = () => ({ on: set.on, running: ctx?.state ?? 'waiting', fire: beds.fire?.gain.value, wind: wind?.gain.gain.value, water: beds.water?.gain.value ?? 0, purr: beds.purr?.gain.value ?? 0, room: air?.room ?? null, steps: foot, small: count, talkers: talkers.size, music: music.state(), failed: s.failed });
   return s;

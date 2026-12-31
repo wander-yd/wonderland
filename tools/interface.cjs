@@ -21,7 +21,7 @@ const COMING = `[
   const s = http.createServer((q, a) => { const f = q.url.split('?')[0]; if (f === '/src/places.js') { a.writeHead(200, { 'content-type': T['.js'] }); return a.end(places); } fs.readFile(path.join(root, decodeURIComponent(f)), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }); a.end(d); }); }).listen(0);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), phrases = JSON.parse(fs.readFileSync(root + '/tests/phrases.json')); delete phrases._;
   // What may lie over the picture. Anything else that shows there is a fault: AGENTS.md, "Something new in the interface".
-  const OVER = ['view', 'names', 'bubbles', 'where', 'plan', 'whois', 'moves', 'dock', 'odd', 'views', 'say', 'menu', 'stage', 'veil', 'aim', 'acts', 'beside', 'someone', 'floors', 'help', 'keys', 'tip', 'stick', 'loading', 'news', 'stats'], NOT = ['live'];      // NOT: pages that only show with a camera connected
+  const OVER = ['view', 'names', 'bubbles', 'where', 'plan', 'whois', 'moves', 'dock', 'odd', 'views', 'say', 'menu', 'stage', 'veil', 'aim', 'acts', 'beside', 'someone', 'floors', 'help', 'keys', 'tip', 'stick', 'loading', 'news', 'stats', 'shovel', 'watch', 'tube'], NOT = ['live'];      // NOT: pages that only show with a camera connected
   const todo = Object.entries(SCREENS).filter(([n]) => !only.length || only.includes(n)); let pages = 0;
   const one = async ([name, [width, height, touch, lang]]) => {
     const c = await b.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch }), p = await c.newPage(), say = (...w) => { const l = [name, ...w].join('  '); if (!bad.includes(l)) bad.push(l); };

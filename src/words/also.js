@@ -19,9 +19,10 @@ export const ALSO = {
   // house
   '把雪地抹平': '雪人 雪球 清雪 snowman',
   '時間': '早晚 time', '早上': '天亮 日出 sunrise dawn', '白天': '中午 太陽 noon sun', '黃昏': '傍晚 日落 evening sunset', '晚上': '夜晚 天黑 夜 dark', '跟著時鐘': '真實時間 real', '天氣': '下雪 雪 snow', '小雪': '下雪 雪', '大雪': '下雪 暴風雪 blizzard', '全部的燈': '燈 開燈 關燈 熄燈 太暗 lamp light 暗 太黑', '霧': 'mist',
-  '房間': '換房間 房間佈置 臥室 bedroom', '遊戲室': '遊戲間 電玩 game', '裝飾': '聖誕樹 節日 christmas tree', '聖誕': '聖誕樹 xmas', '全部放回原位': '收拾 整理 還原 tidy 重設 復原 重置', '電視': '影片 看片 銀幕 換台 video film movie', '選一個影片檔': '影片 播片 video movie',
+  '房間': '換房間 房間佈置 臥室 bedroom', '遊戲室': '遊戲間 電玩 game', '裝飾': '聖誕樹 節日 christmas tree', '聖誕': '聖誕樹 xmas', '全部放回原位': '收拾 整理 還原 tidy 重設 復原 重置', '電視': 'youtube 油管 影片 看片 銀幕 換台 video film movie', '選一個影片檔': '影片 播片 video movie',
   '放音樂': '音樂 歌 播歌 唱片 唱片機 song play 聽歌 關掉音樂 停音樂 關音樂', '唱片': '歌 換歌 音樂 music song', '唱片音量': '唱片機 音樂音量 音樂大聲 音樂小聲 大聲 小聲', '背景音量': '背景音樂 bgm',
   // settings
+  '水和沖水': '水聲 馬桶 沖廁 沖涼 water toilet', '火柴和蠟燭': '點火 match candle', '玩雪': '雪球 snowball',
   '踩雪的聲音': '踩雪 腳步聲',
   '亮度': '太亮 太暗 光 dark bright 太黑 黑 暗', '畫風': '油畫 筆觸 paint', '畫質': '很卡 卡 卡卡 很慢 慢 頓 省電 流暢 lag slow fps performance', '自己調畫質': '解析度 格數 resolution', '開啟聲音': '靜音 聲音 音量 mute volume 大聲 小聲 大聲一點 小聲一點', '柴火': '火 火聲', '腳步': '腳步聲 走路聲 走路 行路', '說話': '人聲 音量',
   '念出對話': '朗讀 念出來 讀出來 配音 聲音 speak tts', '頭上的對話泡泡': '泡泡 對話', '每個人的前綴': '換人說 prefix tag', '每個人的聲音': '配音 聲線 錄音 voices', '語言': '英文 中文 english chinese 字體 language', '頭上名字': '名字 名牌', '畫面按鈕': '按鈕 全螢幕 隱藏 藏起來 介面 ui hud hide', '所有按鍵': '按鍵 鍵盤 快捷鍵 操作 說明 教學 keys keyboard help controls 走路 跑步 行路 怎麼走 生火 洗澡 吃東西 walk run', '平面圖上的角色': '地圖 頭像', '「這裏怪怪的」按鈕': '回報 錯誤 bug report', '回客廳': '卡住 回家 stuck home',

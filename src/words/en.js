@@ -11,12 +11,12 @@ export default {
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
   // On the desktop, in the Windows app
-  '把 Daisy 放到桌面': 'Daisy on the desktop', '木屋可以關掉。在角色上按右鍵，可以叫回家。': 'You can close the house. Right-click them to send them home.', '{who} 回家': '{who}, come home', '打開木屋': 'Open the house',
+  '把 Daisy 放到桌面': 'Daisy on the desktop', '把 Lotus 放到桌面': 'Lotus on the desktop', '木屋可以關掉。在角色上按右鍵，可以叫回家。': 'You can close the house. Right-click them to send them home.', '{who} 回家': '{who}, come home', '打開木屋': 'Open the house',
 
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
   '高腳椅': 'tall stool', '閱讀椅': 'reading chair', '看雪的位子': 'watching the snow', '被鋪': 'futon', '水族箱前': 'by the aquarium', '簾子床': 'curtained bed', '扶手椅': 'armchair',
-  '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
+  '餐椅': 'dining chair', '高腳凳': 'kitchen stool', '玄關長凳': 'bench by the door', '茶桌': 'tea table', '星軌下的矮凳': 'low stool under the stars', '長凳': 'bench',
   '機台前': 'at the arcade machine', '電競椅': 'gaming chair', '懶骨頭': 'beanbag', '桌遊桌': 'at the game table', '棋桌': 'at the chess table',
 
   // The menu
@@ -30,7 +30,7 @@ export default {
   '天光': 'Skylight', '星軌': 'Star trails', '楓庭茶室': 'Maple garden tea room',
   '浴缸': 'bathtub', '放水': 'Run a bath', '拔塞子': 'Pull the plug', '塞上塞子': 'Put the plug in', '開水': 'Turn on the tap', '關水': 'Turn off the tap', '馬桶': 'toilet', '掀起馬桶蓋': 'Lift the lid', '蓋上馬桶蓋': 'Close the lid', '沖水': 'Flush', '壁爐上的蠟燭': 'candles on the mantel', '茶几上的蠟燭': 'candles on the coffee table', '餐桌上的蠟燭': 'candles on the dining table',
   '廚房的櫃子和抽屜': 'Kitchen cupboards and drawers', '焗爐也可以；想開下面的抽屜，蹲下或直接點它': 'The oven too. For a lower drawer, crouch or click it', '爐火': 'The stove', '每個爐頭都能開；水壺燒滾會響': 'Every burner works; the kettle whistles when it boils',
-  '打開櫃子': 'Open the cupboard', '關上櫃子': 'Close the cupboard', '拉開抽屜': 'Open the drawer', '推回抽屜': 'Close the drawer', '打開焗爐': 'Open the oven', '關上焗爐': 'Close the oven', '開火': 'Turn on the stove', '關火': 'Turn off the stove',
+  '窗簾和床簾': 'Curtains and bed curtains', '走到窗邊；拉上後陽光照不進來': 'Walk up to the window; closed, they keep the sun out', '拉上窗簾': 'Close the curtains', '拉開窗簾': 'Open the curtains', '拉上床簾': 'Close the bed curtains', '拉開床簾': 'Open the bed curtains', '打開櫃子': 'Open the cupboard', '關上櫃子': 'Close the cupboard', '拉開抽屜': 'Open the drawer', '推回抽屜': 'Close the drawer', '打開焗爐': 'Open the oven', '關上焗爐': 'Close the oven', '開火': 'Turn on the stove', '關火': 'Turn off the stove',
   '唱片音量': 'Record volume', '放唱片': 'Play a record', '停下唱片': 'Stop the record', '唱片': 'Record', '小聲音': 'Small sounds', '背景音量': 'Background music',
   '輕輕的鋼琴': 'Quiet piano', '大提琴和鋼琴': 'Cello and piano', '木吉他': 'Acoustic guitar', '巴哈，詠嘆調': 'Bach, Aria', '吉他一': 'Guitar one', '吉他二': 'Guitar two',
   '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
@@ -39,7 +39,12 @@ export default {
   '點畫面丟出去，按 F 放在雪地上': 'Click to throw it, or press F to put it on the snow', '點畫面丟出去，按右下角放在雪地上': 'Tap to throw it, or put it on the snow with the button at the bottom right', '走向雪球就能推着它滾，越滾越大': 'Walk against the ball to roll it. It grows as it rolls',
   '抱起另一個雪球，就能疊上去做雪人': 'Pick up another ball and stack it on top to make a snowman', '這個雪球抱不動了，當雪人的身體剛剛好': 'This one is too heavy to lift. It is just right for the bottom of a snowman', '按 F 幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Press F to give the snowman eyes, a nose, arms and a scarf', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Use the button at the bottom right to give the snowman eyes, a nose, arms and a scarf',
   '上面的雪球要比下面的小': 'The ball on top has to be smaller than the one below', '這個太小了，放在地上滾大一點再疊': 'This one is too small. Roll it bigger on the ground first', '太大了，帶不進屋裏': 'Too big to take inside', '這裏放不下，換個空一點的地方': 'No room to put it down here. Find an emptier spot',
-  '把雪地抹平': 'Smooth the snow', '真的抹平？雪球和雪人都會不見': 'Really? All snowballs and snowmen will be gone', '捏雪球、堆雪人': 'Make snowballs and a snowman', '在外面的雪地；走向雪球就能推大，點畫面就丟出去': 'On the snow outside. Walk against a ball to roll it, click to throw it', '在外面的雪地；走向雪球就能推大，點畫面丟出去': 'On the snow outside. Walk against a ball to roll it, tap to throw it',
+  '堆雪': 'Heap', '拍平': 'Pat', '挖': 'Dig', '拿起鏟子': 'Take the shovel', '生火': 'Light a fire', '把火熄掉': 'Put the fire out', '把火點起來': 'Light the fire',
+  '走到屋子前面的空地上堆雪': 'Heap snow on the open ground in front of the house', '先堆一堆雪，再走近一點': 'Heap up some snow first, then step closer', '這裏只剩一層牆了，點牆上任何一點就能開窗': 'Only a thin wall is left here. Click or tap the wall to open a window',
+  '太遠了，走近一點': 'Too far away, step closer', '有人站在那裏': 'Somebody is standing there', '那裏有雪球，換個地方堆': 'There is a snowball there, heap somewhere else', '已經堆到最高了，換旁邊一點': 'It cannot get any higher here, try a little to the side',
+  '按住 F 一直堆，按 R 換動作：堆雪、拍平、挖': 'Hold F to keep going, press R to change between heaping, patting and digging', '按住右下角一直堆，下面可以換動作：堆雪、拍平、挖': 'Hold the button at the bottom right to keep going. Below you can change between heaping, patting and digging', '先挖一個門走進去，在裏面挖不會挖破屋頂': 'Dig a door and walk in. Digging from the inside never breaks the roof',
+  '用鏟子蓋雪屋': 'Build a snow house', '鏟子插在屋子前面的雪地；按住一直堆，點畫面就鏟那一點': 'The shovel stands in the snow in front of the house. Hold to keep going, click to work on that spot', '鏟子插在屋子前面的雪地；按住右下角一直堆，點畫面就鏟那一點': 'The shovel stands in the snow in front of the house. Hold the button to keep going, tap to work on that spot', '換鏟子的動作': 'Change what the shovel does', '堆雪、拍平、挖': 'Heap, pat, dig', '在雪屋裏生火': 'Light a fire in the snow house', '頭上有雪的地方': 'Where there is snow overhead',
+  '把雪地抹平': 'Smooth the snow', '真的抹平？雪球、雪人和雪屋都會不見': 'Really? All snowballs, snowmen and the snow house will be gone', '捏雪球、堆雪人': 'Make snowballs and a snowman', '在外面的雪地；走向雪球就能推大，點畫面就丟出去': 'On the snow outside. Walk against a ball to roll it, click to throw it', '在外面的雪地；走向雪球就能推大，點畫面丟出去': 'On the snow outside. Walk against a ball to roll it, tap to throw it',
   '開關燈': 'Lights on and off',
   '房間的燈': 'room lights', '客廳吊燈': 'chandelier', '立燈': 'floor lamp', '壁燈': 'wall lamp', '玄關燈': 'entry light',
   '全部關燈': 'All lights off',
@@ -85,7 +90,7 @@ export default {
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
-  '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '踩雪的聲音': 'Steps in snow', '高音': 'High tones', '哪一種': 'Which kind', '粉粉的': 'Powdery', '真雪': 'Real snow', '深雪': 'Deep snow', '算出來的': 'Calculated', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
+  '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '踩雪的聲音': 'Steps in snow', '踩雪和小聲音的高音': 'High tones of snow and small sounds', '水和沖水': 'Water and flushing', '火柴和蠟燭': 'Matches and candles', '玩雪': 'Playing in the snow', '哪一種': 'Which kind', '更多聲音': 'More sounds', '粉粉的': 'Powdery', '真雪': 'Real snow', '深雪': 'Deep snow', '算出來的': 'Calculated', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
   '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
@@ -94,7 +99,7 @@ export default {
   '一直、走近時、不顯示': 'Always, when near, never', '指到小圓臉，看是誰、在做什麼': 'Point at a small face to see who it is and what they do', '點小圓臉，看是誰、在做什麼': 'Tap a small face to see who it is and what they do',
   '{name}・{what}': '{name} · {what}', '（在樓上）': ' (upstairs)', '（在樓下）': ' (downstairs)', '正牽著你的手': 'holding your hand', '在你懷裡': 'in your arms', '正在跟著你': 'following you', '正在來找你': 'coming to see you', '正要回自己的位子': 'on the way back', '正在走路': 'walking', '正在躺著': 'lying down', '正在趴著': 'lying down', '正在看電視': 'watching TV', '正在坐著': 'sitting', '正在站著': 'standing', '正在飛來飛去': 'flying around',
   '正在看書': 'reading', '正在喝熱飲': 'having a hot drink', '正在泡熱飲': 'making a hot drink', '正在想事情': 'thinking', '正在四處看看': 'looking around', '正在伸懶腰': 'stretching', '正在打呵欠': 'yawning', '正在撥頭髮': 'touching their hair', '正在畫圖': 'drawing', '正在睡覺': 'asleep', '正在打電動': 'playing a game', '正在吃零食': 'having a snack', '正在聊天': 'chatting', '正在取暖': 'warming up', '正在看風景': 'looking at the view', '正在看書架': 'looking at the books', '正在揮手': 'waving', '正在擁抱': 'hugging',
-  '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat', '牽手': 'Hold hands', '牽小手': 'Take paw', '放手': 'Let go', '抱起來': 'Pick up', '放下': 'Put down',
+  '結束聊天': 'End chat', '擁抱': 'Hug', '摸摸': 'Pat', '不摸了': 'Stop patting', '摸 Lumo': 'Stroke Lumo', '按住 Lumo 拖動，手就跟着毛走；走開就結束': 'Hold Lumo and drag, your hand follows the fur; walk off to stop', '牽手': 'Hold hands', '牽小手': 'Take paw', '放手': 'Let go', '抱起來': 'Pick up', '放下': 'Put down',
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
   '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
   '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
@@ -124,7 +129,8 @@ export default {
   '左手拖曳走動': 'Drag here to walk', '右手拖曳轉視角': 'Drag here to look around', 'WASD 走動': 'WASD to walk', '按住滑鼠拖曳轉視角': 'Hold and drag to look around',
   '你用的是': 'You are using', '觸控': 'Touch', '其他操作在右上角的選單': 'Everything else is in the menu at the top right',
   '畫面按鈕': 'On-screen buttons', '頭上名字': 'Name tags', '一直顯示': 'Always', '隱藏': 'Hidden',
-  '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '聊天': 'Chat',
+  '坐下': 'Sit', '半躺': 'Lounge', '開燈': 'Light on', '關燈': 'Light off', '換節目': 'Next show', '看 YouTube': 'Watch YouTube', '離開': 'Leave', '換一個': 'Another', '貼上連結': 'Paste a link', '貼上 YouTube 連結': 'Paste a YouTube link', '到 YouTube 看': 'Watch on YouTube', '正在打開 YouTube…': 'Opening YouTube…',
+  '這不是 YouTube 的影片連結。': 'That is not a link to a YouTube video.', '先在 YouTube 複製影片連結，再貼到這裡。': 'Copy the link of a video on YouTube first, then paste it here.', '這個連結不對，請再貼一次。': 'This link is not right. Please paste it again.', 'YouTube 在這裡放不出這部影片。': 'YouTube cannot play this video here.', '找不到這部影片，可能已經刪除或設成私人。': 'This video was not found. It may be deleted or private.', '這部影片的主人只准在 YouTube 上播放。': 'Its owner only lets this video play on YouTube.', 'YouTube 認不出這個網頁，所以不播放。': 'YouTube does not recognise this page, so it does not play.', '這個瀏覽器不讓 YouTube 放進這個網頁。': 'This browser does not let YouTube into this page.', '畫面太小，YouTube 不能播放。請把手機橫過來或把視窗拉大。': 'The picture is too small for YouTube. Turn the phone on its side or make the window bigger.', 'YouTube 沒有回應，請看看有沒有上網。': 'YouTube does not answer. Please check that you are online.', '聊天': 'Chat',
 
   '觀察模式': 'Observer mode', '觀察': 'Observing', '跟著看': 'Follow', '變成 {name}': 'Become {name}', '不跟了': 'Stop following', '屋頂': 'Roof',
   '從上面看全屋': 'See the whole house from above', '再按一次回到自己那裏；點一個人可以跟著看或變成對方': 'Press again to go back to yourself; click somebody to follow or become them', '再點一次回到自己那裏；點一個人可以跟著看或變成對方': 'Tap again to go back to yourself; tap somebody to follow or become them', '觀察時飛高、飛低': 'Up and down while observing', '按住': 'Hold',
@@ -132,8 +138,7 @@ export default {
   '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪，朝滑鼠指的地方': 'Mouse wheel, towards the pointer', '右邊用兩指，朝手指中間': 'Two fingers on the right, towards the middle of them',
 
-  '坐下、躺下': 'Sit or lie down',
-
+  '坐下、躺下': 'Sit or lie down', '蓋上、掀開被子': 'Blanket on or off', '躺在床上時；也可以點被子': 'While you lie in bed; or click the blanket', '掀開被子': 'Fold the blanket back', '蓋上被子': 'Pull the blanket up',
   '換衣服': 'Change clothes',
 
   // Posing by hand, and motions

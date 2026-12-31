@@ -27,7 +27,7 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'metres' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K)), skirt = createSkirt(fig, data.waist, data.rows, K * made.across), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
   const closet = dressUp(fig, 'metachan', 'dress', made.fit, motion), T = data.trunk, step = T.y[0] - T.y[1];
-  const her = createBody(fig, { hand: measured.hand, gestures: recorded, motion, knees, closet, calm, long: 1.5, gaze: { most: 50, pull: 18, slow: 8.5 }, blink: { first: 2.6, long: 0.14, twice: 0.12, again: 0.3, least: 2.8, more: 4 } }), { body } = her;
+  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, motion, knees, closet, calm, long: 1.5, gaze: { most: 50, pull: 18, slow: 8.5 }, blink: { first: 2.6, long: 0.14, twice: 0.12, again: 0.3, least: 2.8, more: 4 } }), { body } = her;
 
   // Hair stays outside her cape and dress, whose measures the chest carries.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };
@@ -57,7 +57,7 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   let time = 0; const spot = { y: 0, z: 0, wide: 0 };
   her.early = dt => { const { seat, share } = her; time += dt; bones.halo.position.y = at.halo.y - at.head.y + Math.sin(time * 0.8) * 0.004 * calm; wings.update(dt, calm, seat ? glide(share) : 0, seat?.basin ? glide(share) : 0); };
   her.cloth = dt => {
-    const { seat, share } = her, up = s => clamp(raised(bones, s) / (76 * D), 0, 1), free = motion.free && !seat, bent = free ? glide(clamp((Math.min(up('L'), up('R')) - 0.15) / 0.85, 0, 1)) : up('L'), sat = seat && seat.pose !== 'lie';
+    const { seat, share } = her, up = s => clamp(raised(bones, s) / (76 * D), 0, 1), free = motion.free && !seat, bent = free ? glide(clamp((Math.min(up('L'), up('R')) - 0.15) / 0.85, 0, 1)) : seat && motion.clip?.running ? glide(clamp(((up('L') + up('R')) / 2 - 0.15) / 0.85, 0, 1)) : up('L'), sat = seat && seat.pose !== 'lie';
     if (seat) { const h = bones.hips.position; spot.y = seat.h - h.y + 0.006; spot.z = (seat.deep ?? 0.44) / 2 - h.z + 0.012; spot.wide = (seat.wide ?? 0.5) / 2; }
     if (closet.own) skirt.update(dt, sat || free ? bent : 0, her.level === 'high' ? calm : 0, sat && share > 0.85 ? spot : null, free ? 1 : seat ? 0 : motion.state.amp);
   };
