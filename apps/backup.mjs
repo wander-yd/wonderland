@@ -13,7 +13,7 @@ for (let i = 0; !await run('return !!window.wonderland&&!document.getElementById
 const song = await run(`const b=await (await fetch('/sounds/music/'+${JSON.stringify(readdirSync('sounds/music').find(f => /\.mp3$/.test(f)))})).blob(),{own}=wonderland.sound;await own.ready;await own.add([new File([b],'test song.mp3',{type:'audio/mpeg'})]);localStorage.setItem('wonderland:look:test','"雪"');return b.size`);
 const press = zh => run(`wonderland.menu.show('backup');wonderland.menu.open(true);[...document.querySelectorAll('#page-backup button')].find(b=>b.textContent===wonderlandText(${JSON.stringify(zh)})).click()`), says = () => run(`return document.querySelector('#page-backup p').textContent`);
 await run(`const {t}=await import('/src/words.js');window.wonderlandText=t`);
-const said = async (re, s = 60) => { let now; for (let i = 0; i < s; i++) { now = await says(); if (re.test(now)) return now; await wait(1000); } throw new Error('the page says: ' + now); };
+const said = async (re, s = 120) => { let now; for (let i = 0; i < s; i++) { now = await says(); if (re.test(now)) return now; await wait(1000); } throw new Error('the page says: ' + now); };
 const DONE = /^(存好了|存在|Saved)/, sound = async file => { const all = await unzip(file), save = JSON.parse(await (await all.get('save.json').file()).text()); for (const [name, f] of all) if (!await f.whole()) throw new Error('damaged: ' + name); const mine = [...all].find(([k, f]) => /^songs\//.test(k) && f.size === song); if (!mine || save.kept['look:test'] !== '"雪"') throw new Error('something is missing: ' + [...all.keys()]); console.log('a whole backup:', all.size, 'files,', file.size, 'bytes'); };
 
 if (kind === 'windows') {
@@ -28,8 +28,8 @@ if (kind === 'windows') {
   await press('存成一個檔案'); await tap(/^save$/i, 'save'); console.log(await said(DONE));
   // /sdcard is a link: without the last stroke find looks at the link alone. Folders it may not read are no fault.
   const at = adb('shell', "find /sdcard/ -name '*.wonderland' -size +0 2>/dev/null; true").trim().split('\n').at(-1); if (!at) throw new Error('no file on the phone'); adb('pull', at, '/tmp/out.wonderland'); await sound(new Blob([readFileSync('/tmp/out.wonderland')]));
-  // Going back out of the picker is no fault, and the button works again.
-  await press('存成一個檔案'); for (let i = 0; i < 30 && !picker(); i++) await wait(1000); await wait(3000); for (let i = 0; i < 5 && picker(); i++) { adb('shell', 'input', 'keyevent', 'BACK'); await wait(2000); } console.log(await said(/^(沒有存|Not saved)$/));
+  // Going back out of the picker is no fault, and the button works again. On a busy emulator the picker can take more than half a minute to come: so back is pressed whenever it is there, until the page has its answer.
+  const NOT = /^(沒有存|Not saved)$/; let backs = 0; await press('存成一個檔案'); for (let i = 0; i < 60 && !NOT.test(await says()); i++) { await wait(3000); if (picker()) { backs++; adb('shell', 'input', 'keyevent', 'BACK'); } } console.log(await said(NOT, 5).catch(e => { picture('back'); throw new Error(`${e.message}. Back was pressed ${backs} times`); }));
   // Everything in it is here already: so it could be read to the end.
   await press('從檔案拿回來'); await tap(new RegExp('^' + at.split('/').at(-1).replace(/\.wonderland$/, '')), 'pick'); console.log(await said(/^(檔案裏的東西這裏都有了|Everything in the file)/));
 }
