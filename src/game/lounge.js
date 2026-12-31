@@ -8,7 +8,9 @@ export { floor } from './kit.js';
 export const id = 'lounge', zh = '影音休息室';
 export const TV = { at: [4.965, 1.42, 1.5], w: 2.24, h: 1.26 };              // the middle of the screen, which faces west
 // A second screen hangs over the floor sofa and leans towards the face of whoever lies on their back there. It shows the same.
-export const OVER = { at: [2.55, 2.32, 1.77], w: 1.9, h: 1.07 }; const above = () => tv.on && tv.over && tv.mode !== 'tube' ? OVER.at : null;
+// out: where its picture faces. up: which way is up on it. most: how far from it the lens may go, which is almost down to the cushions. It is away while you watch YouTube on the other one, as it would hang in between.
+const lean = Math.hypot(0.95, 1.82), out = [-0.95 / lean, -1.82 / lean, 0], shown = () => tv.over && tv.tube.at !== 'TV';
+export const OVER = { at: [2.55, 2.32, 1.77], w: 1.9, h: 1.07, out, up: [out[1], -out[0], 0], most: 2.15 }; const above = () => tv.on && shown() ? OVER.at : null;
 const E = Math.PI / 2, SOFA = [0.8, 1.77, 2.74], FLAT = [1.285, 2.255], BAGS = [[1.15, 4.0], [2.98, 3.96]], to = ([x, z]) => Math.atan2(TV.at[0] - x, TV.at[2] - z);
 const PAD = { x0: 0.16, z0: 0.24, x1: 3.56, z1: 3.32, h: 0.15 };
 // The pad is low enough to walk on. All the rest is more than BODY.step above it, so nobody climbs on by accident.
@@ -70,7 +72,7 @@ export function props(T, k) {
   const frame = add(new T.BoxGeometry(0.035, TV.h + 0.05, TV.w + 0.05), ink, X + 0.0195, Y, Z); frame.name = 'tv'; const picture = show(T, k, tv, TV.w, TV.h); picture.group.position.set(X, Y, Z); picture.group.rotation.y = -E; picture.wall.position.z = -0.026; picture.floor.rotation.x = -E; picture.floor.position.set(0, 0.026 - Y, 1.95); G.add(picture.group);
   // the screen overhead, on four thin cables from the ceiling
   const hung = [];
-  { const g = new T.Group(), n = new T.Vector3(1.6 - OVER.at[0], 0.5 - OVER.at[1], 0).normalize(), up = new T.Vector3(n.y, -n.x, 0); g.matrix.makeBasis(new T.Vector3(0, 0, 1), up, n).setPosition(...OVER.at); g.matrix.decompose(g.position, g.quaternion, g.scale);
+  { const g = new T.Group(), n = new T.Vector3(...OVER.out), up = new T.Vector3(...OVER.up); g.matrix.makeBasis(new T.Vector3(0, 0, 1), up, n).setPosition(...OVER.at); g.matrix.decompose(g.position, g.quaternion, g.scale);
     const face = picture.second(OVER.w, OVER.h), back = new T.Mesh(new T.BoxGeometry(OVER.w + 0.05, OVER.h + 0.05, 0.03), ink); back.position.z = -0.017; g.add(back, face); g.userData.live = true; G.add(g);
     hung.push(g); const cables = new T.Group(); cables.userData.live = true; G.add(cables); hung.push(cables);
     for (const e of [-1, 1]) for (const v of [-1, 1]) { const x = OVER.at[0] + up.x * v * 0.5, y = OVER.at[1] + up.y * v * 0.5; put(cables, new T.CylinderGeometry(0.004, 0.004, 2.79 - y, 8), grey, x, (2.79 + y) / 2, OVER.at[2] + e * 0.85); } }
@@ -89,5 +91,5 @@ add(new T.BoxGeometry(0.042, 0.016, 0.15), ink, 4.77, 0.468, 2.32).rotation.y = 
   for (const [m, x] of [[train, 0.48], [foxes, 0.98]]) { add(new T.BoxGeometry(0.43, 0.6, 0.02), ink, x, 1.72, 0.138); add(new T.PlaneGeometry(0.4, 0.57), m, x, 1.72, 0.1495); }
   // on the case: a small old television and a pile of discs
   add(new T.BoxGeometry(0.24, 0.2, 0.18), mat(0xc9973f), 3.85, 1.2, 0.32); add(new T.PlaneGeometry(0.15, 0.13), mat(0x26353a), 3.83, 1.205, 0.411); for (const y of [1.17, 1.22]) { const q = cyl(3.94, y, 0.412, 0.012, 0.012, 0.012, ink); q.rotation.x = E; } for (const e of [-1, 1]) { const q = cyl(3.85 + e * 0.035, 1.29, 0.3, 0.003, 0.003, 0.16, brass); q.rotation.z = -e * 0.45; } for (let i = 0; i < 4; i++) add(new T.BoxGeometry(0.15, 0.016, 0.19), mat([0xb2603c, 0xe6dccb, 0x3f6f73, 0x38445f][i]), 4.09, 1.108 + i * 0.017, 0.31).rotation.y = i * 0.13;
-  L.done(); return t => { for (const g of hung) g.visible = tv.over && tv.mode !== 'tube'; picture.tick(t); };
+  L.done(); return t => { for (const g of hung) g.visible = shown(); picture.tick(t); };
 }
