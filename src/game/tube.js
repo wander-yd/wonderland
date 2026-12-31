@@ -88,11 +88,12 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   // The screen on the page, in points. You look straight at it, so it is an upright rectangle and the player keeps its own size: nothing is stretched.
   function place(s) {
     const half = Math.tan(lens.fov * Math.PI / 360), { out = WEST, up = UP } = s, away = ['x', 'y', 'z'].map((v, i) => lens.position[v] - s.at[i]), along = v => away.reduce((n, q, i) => n + q * v[i], 0), a = innerHeight / 2 / half / along(out), w = s.w * a, h = s.h * a, x = innerWidth / 2 - w / 2 + (shift?.[0] ?? 0), y = innerHeight / 2 + along(up) * a - h / 2 + (shift?.[1] ?? 0);
-    const to = [x, y, w, h].map(v => Math.round(v)); if (to.join() === rect) return; rect = to.join(); Object.assign(frame.style, { left: to[0] + 'px', top: to[1] + 'px', width: to[2] + 'px', height: to[3] + 'px' });
-    const beside = innerWidth - to[0] - to[2] >= CORNER; corner.classList.toggle('under', !beside); corner.style.top = beside ? '' : to[1] + to[3] + 10 + 'px';
+    const to = [x, y, w, h].map(v => Math.round(v)); const as = to.join() + (c === 1); if (as === rect) return; rect = as; Object.assign(frame.style, { left: to[0] + 'px', top: to[1] + 'px', width: to[2] + 'px', height: to[3] + 'px' });
+    const beside = innerWidth - to[0] - to[2] >= CORNER; under(!beside || c === 1, beside ? 10 : to[1] + to[3] + 10);
     // Too small to play: it waits, and goes on when there is room again.
     const now = to[2] < LEAST || to[3] < LEAST; if (now !== small) { small = now; if (small) { speak(SMALL); if (heard) order('pauseVideo'); else { drop(); was = null; } } else { speak(''); order('playVideo'); } }
   }
+  const under = (flat, top) => { corner.classList.toggle('under', flat); corner.style.top = `max(${Math.round(top)}px, env(safe-area-inset-top))`; };
   const unshift = () => { if (!shift) return; shift = null; lens.clearViewOffset(); room(); };
   // The lens goes over to the sofa. It stays where it is until somebody comes or goes or the window has another shape, and then it glides.
   function look(people, dt) {
@@ -129,7 +130,7 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
       if (!watch.arrived) { if (frame) frame.style.visibility = 'hidden'; return; }
       if (!was) { was = true; if (now && !frame) start(); else if (frame) { volume(); order('playVideo'); } }
       if (frame) place(s); if (people && c === 1 && !small) look(people, dt); else eye = null;
-      if (ended) corner.style.top = '';
+      if (ended) under(true, 10);
       if (!frame) return; frame.style.visibility = small ? 'hidden' : ''; if (small) return;
       if (!heard) { waited += dt; if ((knock -= dt) <= 0) { knock = 0.4; frame.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), SITE); } if (waited > WAIT) { drop(); speak('YouTube 沒有回應，請看看有沒有上網。', there()); } }
     },

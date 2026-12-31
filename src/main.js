@@ -9,7 +9,7 @@ import { drawHouse, drawGlows, drawFire, dimmer } from './draw.js';
 import { tv, MODES as TV_MODES } from './game/tv.js';
 import { addTv } from './game/tv-page.js';
 import { createWatch } from './game/tube.js';
-import { clearShare } from './camera.js';
+import { FLOOR_Y } from './layout.js';
 import { points } from './game/company.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
@@ -23,7 +23,7 @@ import { createQuilt } from './quilt.js';
 import { createStandIn } from './standin.js';
 import { read } from './kept.js';
 import { createPlayer, stepAside } from './player.js';
-import { createCamera, along, heading } from './camera.js';
+import { createCamera, along, clearShare, heading } from './camera.js';
 import { fits, heads, lookedAt, skull, withoutHead } from './inside.js';
 import { createStage } from './stage.js';
 import { createInput } from './input.js';
@@ -256,8 +256,8 @@ const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ?
 const housePage = addHouse({ menu, sky, snow, lamps, festive, rooms: looks, again: () => { things.reset(); lamps.all(true, true); }, paint: id => fade(() => { style.choose(id); repaint(); menu.refresh(); }), decor: id => festive.set(id).then(() => { repaint(); if (!rest.seat) stepAside(player); crew.by('lumo').home?.mind.learn(); life.changed(); menu.refresh(); }, e => console.warn('The decorations did not change:', e)) });
 // Sitting close to the television, for YouTube.
 // Whoever sits before the television with you, and a place there for you if you have none.
-const onSofa = () => { const s = rest.seat; if (!s || rest.share < 1 || rest.up || !(s.tv || s.above) || !cast.now?.body) return null; const by = life.all.filter(r => r.id !== cast.who && r.abroad && r.rest.seat && r.rest.share === 1 && Math.hypot(r.body.x - player.x, r.body.z - player.z) < 1.7).sort((a, b) => Math.hypot(a.body.x - player.x, a.body.z - player.z) - Math.hypot(b.body.x - player.x, b.body.z - player.z)).slice(0, 2); return [{ id: 'you', body: player, seat: s }, ...by.map(r => ({ id: r.id, body: r.body, seat: r.rest.seat }))].map(p => ({ id: p.id, facing: p.seat.facing, ...points(p.body, p.seat) })); };
-const toSofa = () => { if (rest.seat || roomAt(player.x, player.y + 0.5, player.z).id !== 'game') return; const all = tvLook().seats.filter(s => s.tv && !s.flat && !s.floor && !s.taken).sort((a, b) => Math.hypot(a.at[0] - player.x, a.at[1] - player.z) - Math.hypot(b.at[0] - player.x, b.at[1] - player.z)); if (all[0]) rest.sit(all[0]); };
+const onSofa = () => { const s = rest.seat; if (!s || rest.share < 1 || rest.up || !(s.tv || s.above) || !cast.now?.body) return null; const by = life.all.filter(r => r.id !== cast.who && r.abroad && r.rest.seat && r.rest.share === 1 && Math.hypot(r.body.x - player.x, r.body.z - player.z) < 1.7).sort((a, b) => Math.hypot(a.body.x - player.x, a.body.z - player.z) - Math.hypot(b.body.x - player.x, b.body.z - player.z)).slice(0, 2); return [{ id: 'you', body: player, seat: s }, ...by.map(r => ({ id: r.id, body: r.body, seat: r.rest.seat }))].map(p => ({ id: p.id, facing: p.seat.facing, ...points({ ...p.body, x: p.seat.at[0], y: FLOOR_Y[p.seat.f], z: p.seat.at[1] }, p.seat) })); };
+const toSofa = () => { if (rest.seat || roomAt(player.x, player.y + 0.5, player.z).id !== 'game') return; const all = tvLook().seats.filter(s => s.tv && s.pose === 'lounge' && !s.flat && !s.floor && !s.taken).sort((a, b) => Math.hypot(a.at[0] - player.x, a.at[1] - player.z) - Math.hypot(b.at[0] - player.x, b.at[1] - player.z)); if (all[0]) rest.sit(all[0]); };
 const watch = createWatch({ sofa: onSofa, settle: toSofa, room: () => makeRoom(), free: (a, b) => a[0] > 0.3 && a[0] < 4.7 && a[2] > 0.35 && a[2] < 4.9 && clearShare(world, b, a) > 0.97,  lens, camera, tv, view, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, screens: tvLook, lying: () => !!rest.seat?.above && !rest.up, lang: () => language.now, sound: () => sound.set.on, near: () => player.y < 1.9 && Math.hypot(player.x - 4.9, player.z - 1.5) < 7 && !observe?.on, wants: () => menu.isOpen || photo.on || !!posing?.on || !!observe?.on || input.stick.some(v => v), changed: () => menu.refresh(),
   ready: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); } });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook(), watch });
