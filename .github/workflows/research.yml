@@ -7,7 +7,7 @@ on:
 permissions: { contents: read }
 jobs:
   windows:
-    strategy: { fail-fast: false, matrix: { part: [cost, trace, remember] } }
+    strategy: { fail-fast: false, matrix: { part: [ahead, remember, remember-chrome] } }
     runs-on: windows-2025
     timeout-minutes: 55
     steps:
@@ -23,31 +23,11 @@ jobs:
           git fetch -q origin e9d948cfffd63263734d9fff7d5efe738cb8e1f2 2>/dev/null || git fetch -q origin claude/project-thread-2d35r8
           git worktree add -q ../live e9d948cf; cd research
           export ARGS='--use-angle=d3d11-warp'
-          if [ $PART = cost ]; then node dump.cjs msedge ../../live programs.json; ABLATE=7 node cost.cjs msedge programs.json; fi
-          if [ $PART = trace ]; then node instrument.mjs ../../live ../../marked; node variants.mjs ../../marked size-read-once-floats size-read-once-floats-few
-            echo; echo '#### a larger store'; ARGS="$ARGS --gpu-disk-cache-size-kb=65536 --gpu-program-cache-size-kb=65536" RUNS=2 LINKS=1 node trace.cjs msedge ../../marked
-            echo; echo '#### the usual store'; RUNS=3 LINKS=1 node trace.cjs msedge ../../size-read-once-floats; RUNS=3 TOP=20 LINKS=1 node trace.cjs msedge ../../size-read-once-floats-few; fi
-          if [ $PART = remember ]; then node dump.cjs msedge ../../live p.json; node -e "const fs=require('fs');fs.writeFileSync('programs.json',JSON.stringify(JSON.parse(fs.readFileSync('p.json')).map(x=>x.src)))"
-            node remember.cjs msedge sync,sync parallel,sync parallel-big,sync-big parallel-half,sync-half parallel-few8,sync parallel-few24,sync parallel-spread,sync; fi
-  android:      # does the app on a phone remember programs?
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          gh release download v1.12.0 -p '*.apk' -O w.apk; ls -la w.apk
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_7
-          ram-size: 4096M
-          cores: 4
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: research/android.sh w.apk
+          if [ $PART = ahead ]; then node instrument.mjs ../../live ../../marked; node variants.mjs ../../marked size-read-once-floats size-read-once-floats-few; F=../../size-read-once-floats-few
+            PAIRS=1 node dump.cjs msedge $F few.json; PAIRS=1 node dump.cjs msedge ../../size-read-once-floats all.json
+            echo; echo '#### few, alone'; RUNS=2 LINKS=1 node trace.cjs msedge $F
+            echo; echo '#### few, with a helper'; AHEAD=few.json RUNS=3 LINKS=1 node trace.cjs msedge $F
+            echo; echo '#### all, with a helper'; AHEAD=all.json RUNS=3 LINKS=1 node trace.cjs msedge ../../size-read-once-floats
+            echo; echo '#### few, alone, again'; RUNS=1 node trace.cjs msedge $F; fi
+          if [ $PART = remember ]; then PAIRS=1 node dump.cjs msedge ../../live programs.json; node remember.cjs msedge parallel,sync block,sync noext,sync nopoll,sync worker,sync workerpoll,sync worker-beside500,sync; fi
+          if [ $PART = remember-chrome ]; then PAIRS=1 node dump.cjs chrome ../../live programs.json; node remember.cjs chrome sync,sync parallel,sync block,sync noext,sync worker,sync; fi
