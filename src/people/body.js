@@ -23,13 +23,15 @@ import { clamp, glide, turn, D } from '../maths.js';
 
 // long: how many seconds sitting down takes where no recording of it fits. seat: what a seat has unless it says otherwise. lap(seat): changes the seat you take as them, like kneeling on low ones.
 // takes(seat): hears of the seat, every picture while you are them, and once when they sit down by themselves. sleeps: the eyes close after a while of lying down.
+// 可以改：躺著的人隔幾秒翻一次身（最少、最多）。只有沒被你扮演的人會自己翻身。
+const TURNS = [90, 240], wait = () => TURNS[0] + Math.random() * (TURNS[1] - TURNS[0]);
 export function createBody(fig, { motion, hand = null, gestures = null, sits = null, lies, knees, closet, calm = 1, long = 1.2, seat: usual = {}, step = s => s.step ?? 0.36, lap = null, takes = null, face = null, sleeps = false, gaze: how, blink }) {
-  motion.rig.hand = hand; motion.gestures = gestures; motion.clip = sits && createClips(motion, sits); motion.lie = createLying(motion, { lies, skins: () => skinsOf(fig.group), skirt: () => skirtOf(fig.group, fig.at) }); const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
+  let still = 0, turnsAt = wait(); motion.rig.hand = hand; motion.gestures = gestures; motion.clip = sits && createClips(motion, sits); motion.lie = createLying(motion, { lies, skins: () => skinsOf(fig.group), skirt: () => skirtOf(fig.group, fig.at) }); const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
   // The head joins in with an expression, the neck does a third of it. Not while somebody poses it, a camera moves it, or it lies on a pillow.
   const join = ([y, x, z], much) => { for (const [o, k] of [[bones.neck, 0.3 * D * much], [bones.head, 0.7 * D * much]]) { o.rotation.x += x * k; o.rotation.y += y * k; o.rotation.z += z * k; } };
   const fitted = createFit(motion);      // lying and half lying they fit themselves to what is really there (resting.js)
   // Lying, clothes and hair come to rest and then stay as they are (lying/dressed.js). On the way up they swing again from where they are.
-  const settle = dt => { const { lie } = motion, held = laid.holds; laid.update(dt, lie.now?.bed, lie.key && `${lie.key} ${worn()}`, lie.w, b.up); if (held && !laid.holds) b.springs.wake(); };
+  const settle = dt => { const { lie } = motion, held = laid.holds; laid.update(dt, lie.now?.bed, lie.key && `${lie.key} ${worn()}`, lie.laid, b.up); if (held && !laid.holds) b.springs.wake(); };
   const worn = () => typeof closet.wears === 'string' ? closet.wears : JSON.stringify(closet.wears);
   const swings = () => b.springs.all.map(o => o.bone), hanging = Object.keys(bones).filter(n => /^(skirt|hem|cuff)/.test(n)).map(n => bones[n]);
   // Them as they will lie, with everything that hangs as it was modelled.
@@ -60,7 +62,8 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
       if (b.soak) { b.springs.wet = b.soak.heavy; if (closet.sway) closet.sway.wet = b.soak.heavy; }      // wet hair and cloth are heavy
       b.inv.copy(bones.chest.matrixWorld).invert(); if (!laid.holds) b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null });
       settle(dt); group.updateMatrixWorld(true);
-      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.beside && share === 1 ? lying + dt : 0; const { act } = motion, closed = lying > 2.5 || !!act?.shut;
+      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.beside && share === 1 ? lying + dt : 0; still = !drive && seat?.pose === 'lie' && !seat.tv && share === 1 ? still + dt : 0; if (still > turnsAt) { still = 0; turnsAt = wait(); motion.lie.turn(); }
+      const { act } = motion, closed = lying > 2.5 || !!act?.shut;
       if (face) face.update(dt, { shut: closed, talk: act?.name === 'talk', look: gaze.eyes, act: act?.name, calm: !calm }); else eyes(dt, closed);
     },
     // s: { x, y, z, facing, h, back, wide, front, deep } the middle of the seat, its floor, the height of the cushion, how far behind them the chair's back stands, and its size.

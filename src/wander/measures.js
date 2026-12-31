@@ -19,7 +19,7 @@ export default {
   sits: { sit: ['sit0-13', 'sit80-14', 'sit95-14', 'sit130-14'], rise: 'rise-13' },
   // 可以改：躺下時用哪一種真人姿勢（src/people/lying/recordings.js 裏的名字），腿和手可以換成別的姿勢的。
   // tape: 躺下時落在床上的長帶子，掛在哪根骨頭上（carry）。
-  lying: { pose: 'b3', tape: { names: /^flow$/, carry: 'chest', gap: 0.035, join: 0.12 } },
+  lying: { pose: 'b3', also: [{ pose: 's1' }], tape: { names: /^flow$/, carry: 'chest', gap: 0.035, join: 0.12 } },
   // The outfit whose shoulders are one skin with the body, the file that holds them and what it was made of: tools/shoulders.mjs.
   joined: { outfit: 'jacket', under: { shirt: 'jacket' }, file: new URL('./shoulder.bin', import.meta.url).href, from: ['./wander.json'].map(f => new URL(f, import.meta.url).href) },
   hand: () => import('../live/hand-shape.js').then(m => m.default),
