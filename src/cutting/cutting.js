@@ -18,10 +18,10 @@ import { createSleeves } from './sleeves.js';
 // 可以改：PLACE 砧板中間在哪裏（公尺）和斜幾度；WORK 菜和刀在砧板上的位置和斜度；BASKET 籃子在哪裏、斜幾度；STAND 人站在哪裏、面向哪裏。
 export const PLACE = { x: 17.412, y: 0.942, z: 1.15, turn: 9 }, WORK = { x: 0, z: 0.022, turn: 37 }, BASKET = { x: 17.71, z: 1.13, turn: 78 }, STAND = { x: 17.095, z: 0.99, facing: Math.PI / 2 };
 // How the right hand holds the knife, in the knife's own directions (to the point, to its back, to its right side), from recordings of real people cutting: TACO, Liu et al. 2024 (docs/assets.md), with the hand turned 15 degrees further across the handle: our fingers bend straight, and only so do they close round it.
-// ALONG: where the fingers point, PALM: what the palm looks at. FROM: where the wrist is, seen from the middle of the handle, on a hand of 9.5 cm from wrist to middle knuckle: along the fingers, out of the palm.
-export const HOLD = { along: [0.64, -0.09, 0.76], palm: [0.28, -0.85, -0.41], from: [0.082, 0.036], hand: 0.095, middle: [0, 0.0286, 0.158] };
+// ALONG: where the fingers point, PALM: what the palm looks at. FROM: how far the wrist stays behind the middle of the handle, and OUT how far the handle stays below the palm, on a hand of 9.5 cm from wrist to middle knuckle.
+export const HOLD = { along: [0.64, -0.09, 0.76], palm: [0.28, -0.85, -0.41], from: [0.092], out: 0.010, hand: 0.095, middle: [0, 0.0286, 0.158] };
 // How the left hand lies on the vegetable, in the directions of the work: where the fingers point, what the palm looks at. BACK: how far the wrist stays behind it, on the same hand of 9.5 cm.
-export const REST = { along: [0.62, -0.40, -0.68], palm: [0.1, -0.95, 0.25], back: 0.088, beside: 0.084 }, TWIST = 130, ELBOW = [0.85, -0.5, -0.3];
+export const REST = { along: [0.62, -0.40, -0.68], palm: [0.1, -0.95, 0.25], back: 0.112, beside: 0.074 }, TWIST = 130, ELBOW = [0.85, -0.5, -0.3];
 // 可以改：REST.beside 左手離刀多遠（公尺）；ROLL 右手最多可以繞着刀柄轉多少，讓手腕直一點。
 const ROLL = 0.5;
 
@@ -32,7 +32,7 @@ export function createCutting({ scene, stone, player, rest, motion }) {
   willow.position.set(BASKET.x, PLACE.y - BOARD.t, BASKET.z); willow.rotation.y = BASKET.turn * D; desk.add(table.group, shade.mesh); group.add(desk, willow); scene.add(group); table.clear(); group.updateMatrixWorld(true);
   const still = []; for (const part of [table.wood, table.tool, willow]) part.traverse(m => { if (m.isMesh) { light.ready(m.geometry); still.push(m); } }); let lamps = '', wait = 0, cut = null, linked = null, bend = 0, round = 0;
   const inBasket = m => { for (let o = m; o; o = o.parent) if (o === willow) return true; return false; }, T = willow.userData.tall;
-  function shine(m) { m.updateWorldMatrix(true, false); light.lay(m.geometry, m.matrixWorld, inBasket(m) ? (x, y) => m.parent.name === 'weave' ? 0.62 + 0.38 * clamp(y / T) : 0.80 : m.parent === table.wood ? () => 0.97 : m.parent === table.tool ? () => 2.2 : low); }
+  function shine(m) { m.updateWorldMatrix(true, false); light.lay(m.geometry, m.matrixWorld, inBasket(m) ? (x, y) => m.parent.name === 'weave' ? 0.62 + 0.38 * clamp(y / T) : 0.80 : m.parent === table.wood ? () => 0.97 : m.parent === table.tool ? () => 2.2 : low, m.parent === table.tool && m.material.name === 'k-metal' ? 0.95 : 0); }
 
   const me = () => { const m = motion(); return m?.solve ? m : null; };
   function shoulders(m) { const k = m.rig.group.scale.x; return Object.fromEntries(['L', 'R'].map(e => [e, { at: m.rig.bones['upperArm' + e].getWorldPosition(V()), long: (m.arms[e].u.length() + m.arms[e].l.length()) * k, fore: m.rig.bones['hand' + e].getWorldPosition(V()).sub(m.rig.bones['lowerArm' + e].getWorldPosition(V())).normalize() }])); }
@@ -45,13 +45,13 @@ export function createCutting({ scene, stone, player, rest, motion }) {
     // the right hand: as real people hold it, and then a little round the handle until the wrist is straighter
     S.setFromMatrixColumn(own, 0); U.setFromMatrixColumn(own, 1); P.setFromMatrixColumn(own, 2).negate(); const along = put(HOLD.along), face = put(HOLD.palm); face.addScaledVector(along, -face.dot(along)).normalize();
     { const f = arms.R.fore, x = f.clone().addScaledVector(P, -f.dot(P)), y = along.clone().addScaledVector(P, -along.dot(P)); if (x.length() > 0.2 && y.length() > 0.2) { const to = Math.atan2(P.dot(away.crossVectors(y, x)), y.dot(x)); round += (clamp(to, -ROLL, ROLL) - round) * (1 - Math.exp(-dt * 6)); } along.applyAxisAngle(P, round); face.applyAxisAngle(P, round); }
-    const mid = V(...HOLD.middle).applyMatrix4(own), R = { on: 'world', to: mid.addScaledVector(along, -HOLD.from[0] * k).addScaledVector(face, -0.0135 - 0.018 * k), elbow: ELBOW, twist: TWIST, wrist: [0, 0, 0], face: face.toArray(), along: along.toArray(), holds: { shape: 'knife', at: table.tool.matrixWorld } };
+    const mid = V(...HOLD.middle).applyMatrix4(own), R = { on: 'world', to: mid.addScaledVector(along, -HOLD.from[0] * k).addScaledVector(face, -0.0135 - HOLD.out * k), elbow: ELBOW, twist: TWIST, wrist: [0, 0, 0], face: face.toArray(), along: along.toArray(), holds: { shape: 'knife', at: table.tool.matrixWorld } };
     // the left hand: over the vegetable, the fingertips on its far side, away from the blade
     table.work.updateWorldMatrix(true, false); const w = table.work.matrixWorld, v = cut.vegs[cut.veg], x = cut.x - REST.beside, y = v.middle(clamp(x, v.a, v.b)); veg.copy(w).multiply(new THREE.Matrix4().makeTranslation(x, y, v.across?.() ?? 0)); const r = Math.max(v.radius(clamp(x, v.a, v.b)), v.radius(clamp(x - 0.035, v.a, v.b))); veg.scale(V(1, 1, 1).setScalar(r / 0.0195)); const to = (a, b, c) => V(a, b, c).transformDirection(w), l = to(...REST.along), n = to(...REST.palm); n.addScaledVector(l, -n.dot(l)).normalize();
     const L = { on: 'world', to: V().setFromMatrixPosition(veg).addScaledVector(l, -REST.back * k).addScaledVector(n, -(r + 0.0245 + 0.15 * hand)), elbow: ELBOW, twist: TWIST, wrist: [0, 0, 0], face: n.toArray(), along: l.toArray(), holds: { shape: 'veg', at: veg } };
     // what an arm lacks, the back bends
     const lack = Math.max(...[['L', L], ['R', R]].map(([e, h]) => arms[e].at.distanceTo(h.to) - arms[e].long * 0.955)); bend = clamp(bend + clamp(lack, -0.03, 0.03) * dt * 260, 4, 34);
-    linked = a; a.link = { L, R, chest: [bend, 0, 0], head: [clamp(24 - bend * 0.4, 6, 24), 0, 0] };
+    linked = a; a.link = { L, R, chest: [bend, 0, 0], head: [clamp(32 - bend * 0.4, 12, 32), 0, 0] };
   }
   // Long arms stand further back, so that the elbows stay beside the body.
   function stand() { const m = me(), long = m ? (m.arms.R.u.length() + m.arms.R.l.length()) * m.rig.group.scale.x : 0.4; Object.assign(player, { x: STAND.x - clamp((long - 0.385) * 1.25, 0, 0.16), z: STAND.z, facing: STAND.facing, vx: 0, vz: 0 }); }

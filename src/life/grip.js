@@ -61,17 +61,23 @@ export function createGrip(fingers, size) {
     for (let k = first + 1; k <= STEPS && from < 3; k++) { for (let i = from; i < 3; i++) t[i] = k / STEPS; const i = touches(s, f, t, far, roll); if (!met && room < close) { close = room; by = k / STEPS; } if (i < 3) { met = true; let lo = (k - 1) / STEPS, hi = k / STEPS; for (let half = 0; half < 2; half++) { const mid = (lo + hi) / 2; t.fill(mid, from); if (touches(s, f, t, far, roll) < 3) hi = mid; else lo = mid; } t.fill(lo, from); from = Math.max(from, i) + 1; } }      // what has touched stays, the pieces beyond it go on
     if (!met) t.fill(!f && close < 0.02 ? by : LOOSE); return [t, met, inside + (met ? 0 : close)];      // a thumb that goes past stays where it came nearest
   }
-  // The thumb of the hand that holds what is being cut: close to the thing and behind the fingers, never stretched out towards the blade.
-  function tucked(s, far) {
-    const { joints, thick, palm: [, b] } = fingers.sides[s]; let best = [[0, 0, 0], 0], least = Infinity;
-    for (let roll = -60; roll <= 60; roll += 15) for (let k = 0; k <= 10; k++) for (let l = 0; l <= 10; l += 2) { const t = [k / 10, l / 10, l / 10]; touches(s, 0, t, far, roll); const inside = Math.max(0, -room); p.copy(end).applyMatrix4(back); const bad = inside * 40 + Math.max(0, far(p.x, p.y, p.z) * size - thick[2]) + 1.2 * Math.max(0, at.copy(end).sub(joints[3]).dot(b)) + 0.3 * at.copy(end).sub(joints[0]).dot(b); if (bad < least) { least = bad; best = [t, roll]; } }
+  // The thumb round something thin or beside a blade: its last two pieces as close to the thing as they can get, clear of the index and middle finger. side: how much it keeps from stretching out sideways, towards the blade.
+  function near(s, far, bends, side) {
+    const { joints, tips, thick, palm: [d, b, n] } = fingers.sides[s], others = []; for (const f of [1, 2]) { at.copy(joints[f * 3]); let sum = 0; for (let i = 0; i < 3; i++) { sum += bends[f - 1][i + 1] * D; dir.copy(d).multiplyScalar(Math.cos(sum)).addScaledVector(n, -Math.sin(sum)); const long = (i < 2 ? joints[f * 3 + i + 1] : tips[f]).distanceTo(joints[f * 3 + i]); for (const k of [0.25, 0.6, 0.95]) others.push([at.clone().addScaledVector(dir, long * k), thick[f * 3 + i]]); at.addScaledVector(dir, long); } }
+    const long = [0, 1, 2].map(i => (i < 2 ? joints[i + 1] : tips[0]).distanceTo(joints[i])), a = V(), z = V(), out = p => { q.copy(p).applyMatrix4(back); return far(q.x, q.y, q.z) * size; }, q = V(); let best = [[0, 0, 0], 0], least = Infinity;
+    for (let roll = -75; roll <= 75; roll += 15) for (let k = 0; k <= 10; k += 2) for (let l = 0; l <= 10; l += 2) for (let m = 0; m <= 10; m += 5) {
+      const t = [k / 10, l / 10, m / 10]; let bad = Math.abs(roll) * 0.00002; a.copy(joints[0]);
+      for (let i = 0; i < 3; i++) { z.copy(a).addScaledVector(thumb(s, i, t[i], roll, dir), long[i]); for (const c of [0.5, 0.95]) { p.copy(a).lerp(z, c); const r = out(p) - thick[i]; bad += r < 0 ? -r * 6 : i ? r * (i === 2 ? 1 : 0.5) : 0; if (i) for (const [o, w] of others) bad += Math.max(0, w + thick[i] - p.distanceTo(o)) * 3; } a.copy(z); }
+      bad += side * Math.max(0, z.sub(joints[3]).dot(b)); if (bad < least) { least = bad; best = [t, roll]; }
+    }
     return best;
   }
   function found(s, far) {
     const out = plain(0);
     for (let f = 1; f < 5; f++) { const [t] = shut(s, f, far); out.bend[f - 1] = [0, ...MOST.map((m, i) => m * (i ? Math.max(0, t[i]) : t[i]))]; }
+    if (far === FAR.veg) for (const b of out.bend) b[3] = Math.min(b[3], b[2] * 0.7 + 6);      // fingertips that only lie on something don't hook
     let best = null, least = Infinity; for (const roll of ROLL) { const [t, met, inside] = shut(s, 0, far, roll), bad = inside * 100 + (met ? 0 : 0.5) + Math.abs(roll) / 200 + (want[s] && roll !== rolled[s] ? 0.4 : 0); if (bad < least) { least = bad; best = [t, roll]; } } rolled[s] = best[1];      // the thumb also looks for the side it can get past on, and stays there while it can
-    if (far === FAR.veg) best = tucked(s, far); // a thumb beside a blade
+    if (far === FAR.veg || far === FAR.knife) best = near(s, far, out.bend, far === FAR.veg ? 1.5 : 0);
     out.thumb = [0, 1, 2].flatMap(i => { thumb(s, i, best[0][i], best[1], dir); return fingers.sides[s].palm.map(a => a.dot(dir)); }); return out;
   }
   // The pencil grip, once for each hand: { hand for bend(), pinch: where the pencil is held, along: the way to its blunt end }.

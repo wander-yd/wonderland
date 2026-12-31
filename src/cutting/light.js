@@ -24,11 +24,11 @@ export function createTableLight(mesh, [x0, z0, x1, z1]) {
     near: near.length,
     key: () => near.length ? near.slice(0, 6).map(i => [0, 1, 2, 3].map(k => L.getComponent(i, k)).join()).join(';') : '',
     ready(g) { for (const name of ['light', 'day']) g.setAttribute(name, new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count * 4), 4, true)); return g; },
-    lay(g, matrix, open = () => 1) {
+    lay(g, matrix, open = () => 1, least = 0) {      // least: steel mirrors the room, so its far side is never dark
       const { position, normal, light, day } = g.attributes; turned.getNormalMatrix(matrix); p.setFromMatrixPosition(matrix); if (g.boundingSphere === null) g.computeBoundingSphere(); p.copy(g.boundingSphere.center).applyMatrix4(matrix); const base = at(p.x, p.z), w = new THREE.Vector3(...WINDOW).sub(p).normalize();
       for (let i = 0; i < position.count; i++) {
         const lx = position.getX(i), ly = position.getY(i), lz = position.getZ(i); p.set(lx, ly, lz).applyMatrix4(matrix); n.fromBufferAttribute(normal, i).applyMatrix3(turned).normalize();
-        const see = open(lx, ly, lz, i), up = UNDER + (1 - UNDER) * (0.5 + 0.5 * n.y), k = see * (ROOM * up + (1 - ROOM) * towards(p, up));
+        const see = open(lx, ly, lz, i), up = UNDER + (1 - UNDER) * (0.5 + 0.5 * n.y), k = see * Math.max(least, ROOM * up + (1 - ROOM) * towards(p, up));
         for (let c = 0; c < 3; c++) light.array[i * 4 + c] = root(base[c] * k); light.array[i * 4 + 3] = root(base[3] * see * up);
         day.array[i * 4] = root(base[4] * see * (0.55 * up + 0.45 * clamp((n.x * w.x + n.y * w.y + n.z * w.z) / w.y, 0, 1.6)));
         ['morning', 'noon'].forEach((t, c) => { const s = SUNS[t]; day.array[i * 4 + 1 + c] = root(base[5 + c] * see * clamp((n.x * s[0] + n.y * s[1] + n.z * s[2]) / s[1], 0, 1.7)); });
