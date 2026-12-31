@@ -86,7 +86,15 @@ export function createCrossings({ land, ground, scene }) {
     stones(c) {
       let q; if (c.jump) { const n = near(land.brook, ...c.at), [x, z, dx, dz] = at(land.brook, n.s), h = WIDE + 0.5; q = { long: 2 * h, dx: -dz, dz: dx, water: GROUND_Y + land.water(x, z).level, go: (u, v = 0) => [x - dz * (u - h) - dx * v, z + dx * (u - h) - dz * v] }; } else q = span(c, 0);
       const n = c.jump ? 3 : Math.max(3, Math.round(q.long / 0.6)), gap = c.jump ? 0.92 : q.long / n;
-      for (let i = 0; i < n; i++) { const [x, z] = q.go(q.long / 2 + (i - (n - 1) / 2) * gap, off(0.05)), y = q.water + 0.11 + off(0.015), r = c.jump ? 0.33 : gap / 2 - 0.02, m = 9, turn = rnd(); slab(plain, Array.from({ length: m }, (_, k) => { const a = (k + turn) / m * 2 * Math.PI, w = r * (0.94 + 0.16 * rnd()); return [x + w * Math.cos(a), z + w * Math.sin(a)]; }), y, 0.55, STONE, 0.12); disc(x, z, c.jump ? r : r + 0.09, y); stop(x, z, r * 0.7, y - 0.6, y - 0.03); }
+      // No two alike: one longer, one broader, one a little higher, a hand to the left or right of the line, each with ice round its foot and some snow left at its rim.
+      for (let i = 0; i < n; i++) {
+        const way = i % 2 ? 1 : -1, r = (c.jump ? 0.33 : gap / 2 - 0.01) * (0.98 + 0.12 * rnd()), [x, z] = q.go(q.long / 2 + (i - (n - 1) / 2) * gap + off(0.02), way * (0.05 + 0.07 * rnd())), y = q.water + 0.11 + off(0.03), m = 7 + Math.floor(rnd() * 3), turn = rnd() * 6.283, long = 1 + 0.16 * rnd(), angle = rnd() * 3.14, [ca, sa] = [Math.cos(angle), Math.sin(angle)], light = 0.9 + 0.25 * rnd(), grey = STONE.map(v => v * light);
+        const ring = Array.from({ length: m }, (_, k) => { const a = turn + (k + 0.55 * (rnd() - 0.5)) / m * 2 * Math.PI, w = r * (0.95 + 0.14 * rnd()), u = w * Math.cos(a) * long, v = w * Math.sin(a) / long ** 0.5; return [x + u * ca - v * sa, z + u * sa + v * ca]; }), wider = k => ring.map(([a, b]) => [x + (a - x) * k, z + (b - z) * k]);
+        slab(plain, wider(1.0), y, 0.075, grey, 0.10); slab(plain, wider(1.07), y - 0.065, 0.55, grey.map(v => v * 0.5));      // dry above, dark and wet below
+        const ice = wider(1.2).map(([a, b]) => [a + off(0.03), b + off(0.03)]), inner = wider(0.9), at = q.water + 0.008; for (let k = 0; k < m; k++) { const j = (k + 1) % m; for (const t of [[ice[k], inner[k], ice[j]], [ice[j], inner[k], inner[j]]]) { const up = (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) - (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) > 0 ? t : [t[0], t[2], t[1]]; for (const [a, b] of up) { white.pos.push(a, at, b); white.col.push(0.62, 0.76, 0.83); } } }
+        const s = rnd() * 6.283; heap(x + Math.cos(s) * r * 0.7, z + Math.sin(s) * r * 0.7, -Math.sin(s), Math.cos(s), r * (0.7 + 0.5 * rnd()), r * 0.32, y - 0.012, 0.035);
+        disc(x, z, c.jump ? r : r + 0.09, y); stop(x, z, r * 0.7, y - 0.6, y - 0.03);
+      }
       return q;
     },
   };

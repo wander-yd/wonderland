@@ -27,7 +27,7 @@ function cutOut(planes, size = 20) {
 export function carve(planes, bevel = 0) {
   planes = planes.map(([a, b, c, d]) => { const l = Math.hypot(a, b, c); return [a / l, b / l, c / l, d / l]; }); if (!bevel) return cutOut(planes).map(f => ({ ...f, edge: false }));
   const faces = cutOut(planes), more = [], key = p => p.map(v => Math.round(v * 2000)).join();
-  const had = new Map(); for (const f of faces) f.ring.forEach((p, i) => { const q = f.ring[(i + 1) % f.ring.length], [a, b] = [key(p), key(q)], k = a < b ? a + '|' + b : b + '|' + a, o = had.get(k); if (!o) { had.set(k, { f, p, q }); return; } if (dot(o.f.n, f.n) > 0.9) return; const n = unit(o.f.n.map((v, w) => v + f.n[w])); more.push([...n, Math.max(dot(n, p), dot(n, q)) - bevel]); });
+  const had = new Map(); for (const f of faces) f.ring.forEach((p, i) => { const q = f.ring[(i + 1) % f.ring.length], [a, b] = [key(p), key(q)], k = a < b ? a + '|' + b : b + '|' + a, o = had.get(k); if (!o) { had.set(k, { f, p, q }); return; } if (dot(o.f.n, f.n) > 0.8) return; const n = unit(o.f.n.map((v, w) => v + f.n[w])); more.push([...n, Math.max(dot(n, p), dot(n, q)) - bevel]); });
   return cutOut([...planes, ...more]).map(f => ({ ...f, edge: f.from >= planes.length }));
 }
 export function triangles(faces, put) { for (const f of faces) for (let i = 1; i + 1 < f.ring.length; i++) for (const p of [f.ring[0], f.ring[i], f.ring[i + 1]]) put(p, f.n, f); }

@@ -45,7 +45,7 @@ const pixel = `varying vec3 at; varying vec4 f, g; varying float far; uniform fl
       vec3 lid = mix(snow * lum, mix(vec3(0.46, 0.68, 0.76), vec3(0.70, 0.86, 0.92), 1.0 - smoothstep(ice - 0.07, ice, q)) * lum, rim);
       if (g.w > 0.5) { float a1 = texture2D(ripple, at.xz * 0.045 + 0.2).z, a2 = texture2D(ripple, at.xz * 0.16).z, bare = 1.0 - smoothstep(0.44, 0.60, 0.65 * a1 + 0.35 * a2 + 0.10 * f.w), crack = (1.0 - smoothstep(0.0, 0.012, abs(texture2D(ripple, at.xz * 0.05 + 0.6).x - 0.5))) * 0.5; vec3 up = vec3(0.0, 1.0, 0.0), rr = reflect(-v, up); float m = 0.05 + 0.6 * pow(1.0 - max(v.y, 0.03), 4.0);      // the frozen pond: clear ice with cracks, snow blown over parts of it
         vec3 glass = mix(vec3(0.42, 0.58, 0.66) * lum * (0.86 + 0.28 * a2), snow * lum, crack); lid = mix(lid, mix(glass, mix(low, high, clamp(rr.y, 0.0, 1.0)), m), bare); lid = mix(lid, vec3(0.24, 0.40, 0.46) * lum, 0.75 * smoothstep(ice - 0.24, ice, q)); }      // thin and dark towards the open water
-      c0 = mix(c0, lid, on); alpha = mix(alpha, 1.0, on); }
+      float lies = mix(smoothstep(0.0, 0.07, f.z), 1.0, g.w); c0 = mix(c0, lid * lies, on); alpha = mix(alpha, lies, on); }      // where it meets the bank it runs into the snow there
     gl_FragColor = vec4(mix(c0 / max(alpha, 0.001), fogColor, smoothstep(fogNear, fogFar, far)), alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -54,7 +54,7 @@ const pixel = `varying vec3 at; varying vec4 f, g; varying float far; uniform fl
 
 // 可以改：每個季節水的顏色和結冰多少。ice 0 是沒有冰，1 是全部結冰。
 export const WATER = {
-  winter: { ice: 0.42, deep: [0.075, 0.13, 0.135], wood: [0.30, 0.34, 0.37], snow: [0.80, 0.86, 0.93] },
+  winter: { ice: 0.42, deep: [0.075, 0.13, 0.135], wood: [0.30, 0.34, 0.37], snow: [0.75, 0.80, 0.87] },
   autumn: { ice: 0, deep: [0.085, 0.135, 0.095], wood: [0.15, 0.135, 0.055], snow: [0.8, 0.86, 0.93] },
 };
 

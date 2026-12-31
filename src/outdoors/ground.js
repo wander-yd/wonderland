@@ -26,7 +26,7 @@ const dot = (n, d) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
 // Colours, not lit yet. What each place looks like in each season is decided here, once for every corner.
 // 可以改：每個季節地面的顏色，[紅, 綠, 藍]，0 到 1。
 const LOOK = {
-  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.40, 0.42, 0.47], shore: [0.30, 0.33, 0.38], bed: [0.17, 0.20, 0.23] },
+  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.24, 0.25, 0.28], shore: [0.30, 0.33, 0.38], bed: [0.17, 0.20, 0.23] },
   autumn: { picture: 'litter', moss: [0.15, 0.19, 0.05], straw: [0.46, 0.34, 0.12], rust: [0.46, 0.16, 0.035], path: [0.30, 0.21, 0.12], rock: [0.33, 0.30, 0.27], shore: [0.10, 0.075, 0.045], bed: [0.21, 0.19, 0.15] },
 };
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
@@ -104,7 +104,7 @@ export function createGround({ land, trees, sharp, old = null, season = 'winter'
   function paint(name, x, z, up, w, path) {
     const L = LOOK[name]; let c;
     if (name === 'winter') c = blend(L.path, L.top, smoothstep(0.6, 1.1, path)); else { const n = noise(x / 40 + 9, z / 40 + 9, 9, 9, 3), m = noise(x / 23 + 9, z / 23 + 9, 11, 11, 5); c = blend(blend(blend(L.moss, L.straw, smoothstep(0.35, 0.7, n)), L.rust, 0.85 * smoothstep(0.45, 0.72, m)), L.path, 1 - smoothstep(0.55, 1.2, path + 0.5 * (n - 0.5))); }
-    c = blend(c, L.rock, 1 - smoothstep(0.62, 0.8, up)); if (w < 0.55) c = blend(c, L.shore, (name === 'winter' ? 0.55 : 0.8) * (1 - smoothstep(0.02, 0.5, w))); return w < 0 ? blend(c, L.bed, smoothstep(0, 0.25, -w) * (0.35 + 0.65 * smoothstep(0.5, 0.85, up))) : c;      // where the water falls the bed is rock
+    c = blend(c, L.rock, 1 - smoothstep(0.62, 0.8, up)); if (w < 0.55) c = blend(c, L.shore, (name === 'winter' ? 0.12 : 0.8) * (1 - smoothstep(0.02, 0.5, w))); return w < 0 ? blend(c, L.bed, smoothstep(0, 0.25, -w) * (0.35 + 0.65 * smoothstep(0.5, 0.85, up))) : c;      // where the water falls the bed is rock
   }
   // Beyond the net: wide squares into the haze. They begin exactly at its rim.
   {
