@@ -424,6 +424,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 - 加一首歌：檔案放進 `sounds/music`，在 `src/hearing/music.js` 的 `SONGS` 加一行，名字翻成英文寫進 `src/words/en.js`，來源寫進 `sounds/credits.txt`。
 - 加一種小聲音：檔案放進 `sounds/small`，在 `src/hearing/recorded.js` 加一行，之後任何地方都可以用 `sound.at('名字', [x, y, z])`。
 - 加一種踩雪聲：檔案放進 `sounds/small`，在 `src/hearing/steps.js` 的 `SNOWS` 加一行。角色走路一秒三步，所以每一塊要短，開頭要輕，不要有尖的高音。`node tools/sound.cjs` 會量，太尖、太大聲或一開始就很響都會報錯。
+- 新聲音會不會刺耳，不用等人聽：`node tools/ear.mjs 名字` 會說它比踩一步大聲幾倍、有多尖、`level` 該寫多少。太大聲或太尖，`node tests/harsh.mjs`（算出來的）和 `node tools/sound.cjs`（錄音）會報錯。`of` 是它跟着哪一條音量：`water`、`flame`、`ball`，不寫就是小聲音。
 - 某個動作要有聲音：在 `src/hearing/doings.js` 的 `CUES` 加一行，寫開始後第幾秒。
 
 ## 想改什麼，開哪個檔
@@ -462,8 +463,9 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | 窗簾掛在哪裏、多寬多長、拉開時剩多寬 | `src/layout.js` 的 `curtains`，或那個佈置的檔案 | `x`、`y`、`open` | 要 |
 | 窗簾的摺子多寬多深、什麼顏色 | `src/curtains/cloth.js` | `FOLD`、`DEEP`、`COLOURS` | 要 |
 | 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY` | |
-| 沖水、火柴這些小聲音 | `src/small-sounds.js` | `level` | |
-| 開關、倒茶、翻書這些錄音多大聲 | `src/hearing/recorded.js` | `level` | |
+| 開關、倒茶、翻書、沖水、火柴這些錄音多大聲、多悶 | `src/hearing/recorded.js` | `level`、`top` | |
+| 算出來的小聲音多大聲、多悶 | `src/small-sounds.js` | `level`、`top` | |
+| 捏雪、推雪球、砸到的聲音（用選中的踩雪聲） | `src/hearing/steps.js` | `HANDS` | |
 | 腳步聲：踩雪的種類、多大聲、多悶 | `src/hearing/steps.js` | `SNOWS`、`FLOORS`、`level`、`tone` | |
 | 聲音傳多遠、轉彎多悶、牆漏多少 | `src/hearing/ways.js` | `REACH`、`BEND`、`LEAK`、`SHUT` | |
 | 很多聲音同時很響時，從多大聲開始壓（不會破音） | `src/hearing/limit.js` | `TOP` | |
