@@ -14,10 +14,18 @@ export function createNav(world) {
   // What stands near each square metre. Furniture comes and goes with the looks of the rooms: clear() after a change that keeps the number the same, or a new world.stamp (snowballs, src/snow/balls.js).
   function clear() { cells = new Map(); known = new Map(); count = world.solids.length; stamp = world.stamp; for (const b of world.solids) for (let i = Math.floor(b.x0 - 0.5); i <= b.x1 + 0.5; i++) for (let j = Math.floor(b.z0 - 0.5); j <= b.z1 + 0.5; j++) { const k = i * 1000 + j; cells.get(k)?.push(b) ?? cells.set(k, [b]); } }
   const tight = (x, z, y, r, low = reach(y)) => x < X0 + 1 || x > X1 - 1 || z < Z0 + 1 || z > Z1 - 1 || !!cells.get(Math.floor(x) * 1000 + Math.floor(z))?.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && b.y1 > low && b.y0 < y + BODY.tall);
-  // One spot of the grid reached from height y: { y, cost }, or null where nobody can stand.
+  // A passage in the snow is dug by hand, and as wide as the digger: a point of the grid that lies in its wall is moved over to where there is room, so that no way is missed only because the grid doesn't fall into it.
+  // Among furniture points stay where they are: there the ways are to keep their distance.
+  function beside(x, z, y) {
+    const r = BODY.half + 0.002, low = reach(y), near = (cells.get(Math.floor(x) * 1000 + Math.floor(z)) ?? []).filter(b => x + r + G / 2 > b.x0 && x - r - G / 2 < b.x1 && z + r + G / 2 > b.z0 && z - r - G / 2 < b.z1 && b.y1 > low && b.y0 < y + BODY.tall);
+    if (!near.some(b => b.kind === 'heap')) return null;
+    const over = (at, a, b) => [0, ...near.flatMap(q => [q[a] - r - 0.001 - at, q[b] + r + 0.001 - at])].filter(d => Math.abs(d) <= G / 2).sort((p, q) => Math.abs(p) - Math.abs(q)), zs = over(z, 'z0', 'z1');
+    let best = null, least = 9; for (const dx of over(x, 'x0', 'x1')) for (const dz of zs) { const d = Math.hypot(dx, dz); if (d >= least) continue; const f = feet.floorAt(x + dx, z + dz, y); if (Math.abs(f - y) < 0.3 && !tight(x + dx, z + dz, f, r)) { least = d; best = { x: x + dx, z: z + dz, y: f }; } } return best;
+  }
+  // One spot of the grid reached from height y: { x, y, z, cost }, or null where nobody can stand.
   function spot(i, j, y) {
     const x = i * G, z = j * G, floor = feet.floorAt(x, z, y); if (Math.abs(floor - y) > 0.3) return null;
-    const k = (i + 400) * 4e6 + (j + 400) * 2000 + Math.round((floor + 1) * 10); let s = known.get(k); if (s === undefined) known.set(k, s = tight(x, z, floor, ROOM) ? null : { k, i, j, y: floor, cost: tight(x, z, floor, EASY) ? 1.7 : 1 }); return s;
+    const k = (i + 400) * 4e6 + (j + 400) * 2000 + Math.round((floor + 1) * 10); let s = known.get(k); if (s === undefined) { const at = tight(x, z, floor, ROOM) ? beside(x, z, floor) : { x, z, y: floor }; known.set(k, s = at && { k, i, j, ...at, cost: tight(x, z, floor, EASY) ? 1.7 : 1 }); } return s;
   }
   // Whether one can walk straight from a to b.
   function straight(a, b, avoid) {
@@ -63,7 +71,7 @@ export function createNav(world) {
         }
       }
       if (!hit) return null;
-      const all = []; for (let n = hit; n; n = n.from) all.unshift({ x: n.s.i * G, y: n.s.y, z: n.s.j * G });
+      const all = []; for (let n = hit; n; n = n.from) all.unshift({ x: n.s.x, y: n.s.y, z: n.s.z });
       if (nav.free(end.x, end.y, end.z, BODY.half) && Math.hypot(all.at(-1).x - end.x, all.at(-1).z - end.z) < 0.3) all.push(end);
       // Straight lines instead of steps of the grid.
       const out = []; let at = a, i = 0; while (i < all.length) { let j = Math.min(all.length - 1, i + 40); while (j > i && !straight(at, all[j], avoid)) j--; out.push(at = all[j]); i = j + 1; } return out;
