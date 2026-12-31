@@ -24,6 +24,7 @@ const LINES = {
   heart: '<path d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7.3 4.2 4.2 0 0 1 20 9.2C20 15 12 20 12 20z"/>',
   steps: '<ellipse cx="8" cy="8" rx="2.6" ry="4"/><path d="M6 15.5h4"/><ellipse cx="16" cy="12" rx="2.6" ry="4"/><path d="M14 19.5h4"/>',
   seat: '<path d="M7 3.5v10M7 13.5h10.5M7 21v-7.5M17.5 21v-7.5"/>',
+  quilt: '<path d="M3 5v15M3 16h18v4M21 16v-2.500a3 3 0 0 0-3-3h-7.500V16"/><circle cx="6.800" cy="12.500" r="1.900"/>',
   lamp: '<path d="M8.5 4h7l3 8h-13zM12 12v8M8.5 20h7"/>',
   fridge: '<path d="M6 3h12v18H6zM6 10h12M9 6v1.5M9 13v3"/>',
   drawer: '<path d="M4 4h16v16H4zM4 12h16M10 8h4M10 16h4"/>',

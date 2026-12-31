@@ -80,7 +80,7 @@ header{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px 0;to
 #menu .end{display:none;position:absolute;top:50%;translate:0 -50%;width:34px;min-height:34px;padding:0;border-radius:50%;background:#4b423b;box-shadow:0 1px 6px #0008}.end .icon{width:18px;height:18px}.end.back{left:-4px}.end.next{right:-4px}@media(pointer:fine){#menu .to-left>.back,#menu .to-right>.next{display:grid;place-items:center}}
 /* Buttons that go with what the page changes, over the picture */
 #stage{display:none}.menu #stage:has(>:not([hidden])){position:fixed;z-index:1;display:flex;left:50%;translate:-50% 0;bottom:calc(var(--tray) + 8px)}#stage{align-items:center;gap:6px}.undo{display:flex;gap:2px;padding:3px;border-radius:26px;background:rgba(36,31,27,.7)}#stage .undo button{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:22px;background:none}.undo .icon{width:22px;height:22px}.undo [aria-disabled=true]{opacity:.35;cursor:default}.newcomer{display:grid;gap:10px}.newcomer textarea{font:12px/1.4 monospace;width:100%;padding:10px 12px;border:1px solid #fff5;border-radius:10px;background:#0004;color:inherit;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text}.page:has(.starts:not([hidden])){max-height:min(56vh,420px)}.newcomer .row button{min-width:0;max-width:100%;overflow-wrap:anywhere}.newcomer .row [type=text]{flex:1 1 170px;width:auto;min-width:0}#stage .pick{padding:3px;border-radius:26px;background:rgba(36,31,27,.7)}#stage .pick span{min-height:44px;min-width:60px;padding:0 14px;border-radius:22px}
-.menu #acts{bottom:calc(var(--tray) + 12px)}@media(max-width:600px){.menu:has(#stage>:not([hidden])) #acts{bottom:calc(var(--tray) + 68px)}}
+.menu #quilt{display:none}.menu #acts{bottom:calc(var(--tray) + 12px)}@media(max-width:600px){.menu:has(#stage>:not([hidden])) #acts{bottom:calc(var(--tray) + 68px)}}
 
 /* Rows */
 fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:8px;font-weight:700}fieldset.bare>legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -189,7 +189,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 <section id="menu" data-t-label="選單" hidden></section>
 <div id="veil"></div>
 <div id="aim" aria-hidden="true"></div>
-<div id="acts"><button id="letgo" hidden><span></span><kbd></kbd></button><button id="use" hidden><span></span><kbd data-key="use"></kbd></button></div>
+<div id="acts"><button id="letgo" hidden><span></span><kbd></kbd></button><button id="quilt" hidden><span></span><kbd data-key="quilt"></kbd></button><button id="use" hidden><span></span><kbd data-key="use"></kbd></button></div>
 <div id="shovel" hidden></div>
 <div id="beside" hidden><div id="meet" hidden><button id="wave" data-icon="wave" hidden><span></span><kbd data-key="wave"></kbd></button><button id="talk" data-icon="chat" hidden><span></span><kbd data-key="talk"></kbd></button><button id="hug" data-icon="heart" hidden><span></span><kbd data-key="hug"></kbd></button><button id="along" data-icon="steps" hidden><span></span><kbd data-key="along"></kbd></button><button id="hand" data-icon="hand" hidden><span></span><kbd data-key="hand"></kbd></button></div></div>
 <div id="someone" hidden><button data-do="along" data-icon="eye"><span></span></button><button data-do="become" data-icon="person"><span></span></button></div>
