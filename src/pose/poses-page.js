@@ -11,7 +11,7 @@ const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.crea
 
 // now(): the held figure (studio.js) or null. part(), both(): what is chosen. change(f): f(held) as one step that can be undone.
 // use(): { mover, fingers } of src/pose/take.js for whoever is posed. trial(f): f(body) on a copy that nobody sees. face(): their moving face, or null.
-export function addPartPages({ menu, unstick, now, part, both, pick, change, use, trial, face, human, seated }) {
+export function addPartPages({ menu, unstick, signed, now, part, both, pick, change, use, trial, face, human, seated }) {
   // An elbow or a knee that was pulled counts as its hand or foot.
   const limb = () => limbOf(part() ?? ''), side = () => /^(hand|foot)/.test(limb()) ? limb().at(-1) : null, sides = () => both() ? 'LR' : side(), is = kind => () => human() && limb().startsWith(kind);
   menu.add({ is: 'pose-of', kind: 'words', small: true, bare: true, quiet: true, zh: '部位', when: () => human(), options: WHICH, get: () => /^(chest|hips)$/.test(part()) ? 'hips' : limb(), set: pick });
@@ -33,7 +33,7 @@ export function addPartPages({ menu, unstick, now, part, both, pick, change, use
   const HALF = ['open', 'fist'], named = () => now()?.hands?.[side()] ?? '';
   row('pose-hand', '手勢', () => is('hand')() && !!use()?.fingers, () => SHAPES, {
     cls: 'stills shapes', picture: s => photo('hand-' + s.id), pressed: s => named().split('/')[0] === s.id,
-    run(s, h) { const next = HALF.includes(s.id) && named() === s.id ? s.id + '/half' : s.id; h.hands = { L: 'easy', R: 'easy', ...h.hands }; for (const c of sides()) { h.hands[c] = next; h.own.add(c); } },
+    run(s, h) { const next = HALF.includes(s.id) && named() === s.id ? s.id + '/half' : s.id; h.hands = { L: 'easy', R: 'easy', ...h.hands }; for (const c of sides()) { h.hands[c] = next; h.own.add(c); } signed(h, sides()); },
   });
   row('pose-arm', '手臂', is('hand'), () => ARMS, {
     picture: a => trial(b => { const mover = use().twin(b); b.pose = { hip: b.at.hips.toArray().map(v => v / b.at.hips.y), q: {} }; for (const c of a.both ? 'LR' : side()) layArm(b, mover, a, c, null); return drawArms(b, a.both ? 'LR' : side()); }),

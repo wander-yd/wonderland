@@ -122,7 +122,7 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
   console.log('hands, face and stuck hands: undone, redone, passed on and given back'); }
 
 // A hand that lies on the body stays there when the rest of the body moves, or is let go.
-{ const { record, again, arrived, follow, spotOf, mirror, readStick } = await import('../src/pose/stick.js'), report = [];
+{ const { record, again, arrived, beside, follow, spotOf, mirror, readStick } = await import('../src/pose/stick.js'), report = [];
   for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
     const [at] = joints(file), b = createPerson(at), size = at.hips.y / 0.92, rest = b.copy(); let stayed = 0, gone = 0, worst = 0;
     // Where the hand goes, seen from a joint, and which piece of the body it then lies on. Metres for somebody 1.7 m tall.
@@ -160,6 +160,18 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
       }
     }
     assert(laid >= 20 && !lost.length, `${lost.length} of ${laid} hands laid on the chest are not held:\n${lost.slice(0, 20).join('\n')}`); report.push(`${laid} laid on the chest, all held`); }
+  // A sign at the face stands beside the eye: the fingers up and away from the nose. A flat hand, and a sign on the chest, are left as they lie.
+  { const { createMover } = await import('../src/pose/mover.js'), wrong = [];
+    for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+      const [at] = joints(file), b = createPerson(at), size = at.hips.y / 0.92, palms = Object.fromEntries([['L', 1], ['R', -1]].map(([s, j]) => [s, [V(0, -1, 0), V(0, 0, 1), V(j, 0, 0)]])), mover = createMover({ body: b, other: createPerson(at), places: {}, lens: null, group: null, palms }), rest = b.copy();
+      for (const [s, j] of [['R', -1], ['L', 1]]) {
+        const lay = () => { b.paste(rest); const cheek = V(j * 0.05, 0.02, 0.09).multiplyScalar(size).add(b.P.head), n = V(j * 0.3, 0, 1).normalize(); b.drag('hand' + s, b.copy(), cheek.clone().add(V(0, -0.08, 0.04).multiplyScalar(size))); mover.wrist(s, mover.layOn(s, n, V(-j, 1, 0))); return n; };
+        const way = () => mover.tipOf('hand' + s).sub(b.P['hand' + s]).normalize();
+        const n = lay(), before = way(); assert(!beside(b, mover, s, 'head', 'open', n) && !beside(b, mover, s, 'chest', 'two', n) && way().distanceTo(before) < 1e-6, 'a flat hand or a sign on the chest is turned');
+        for (const sign of ['point', 'two', 'good', 'ok']) { const n = lay(); assert(beside(b, mover, s, 'head', sign, n)); const d = way(); if (!(d.x * j > before.x * j + 0.2 && d.y > 0.3)) wrong.push(`${name} ${s} ${sign}: fingers ${d.toArray().map(v => v.toFixed(2))}, before ${before.toArray().map(v => v.toFixed(2))}`); }
+      }
+    }
+    assert(!wrong.length, wrong.join('\n')); report.push('signs stand beside the eye'); }
   // Far out of reach it comes off and stays where it is; mirrored it is the other hand.
   const [at] = joints('wander/wander.json'), b = createPerson(at); b.drag('handR', b.copy(), V(-0.1, 1.45, 0.12)); const stick = record(b, 'R', 'head', b.P.handR.clone().add(V(0.02, 0, 0)), V(-1, 0, 0)), held = { body: b, stick: { handR: { ...stick, p: [-1.5, 0, 0], at: [-1.5, 0, 0] } } }, arm = b.q.upperArmR.clone(); follow(held);
   assert(!held.stick && b.q.upperArmR.angleTo(arm) < 1e-6, 'a hand out of reach stays stuck, or moves'); const other = mirror({ handR: stick }).handL; assert(other && other.at[0] === -stick.at[0] && mirror(mirror({ handR: stick })).handR.q.every((v, i) => v === stick.q[i]));

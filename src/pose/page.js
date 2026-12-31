@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createGrips } from '../grips.js';
 import { createTake, limbOf } from './take.js';
 import { createView } from './view.js';
-import { record, again, arrived, follow, mirror, spotOf } from './stick.js';
+import { record, again, arrived, beside, follow, hold, mirror, spotOf } from './stick.js';
 import { createAside } from './aside.js';
 import { addOverButtons } from './over.js';
 import { addPartPages } from './poses-page.js';
@@ -78,12 +78,14 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
       const lies = mover.lies('hand' + c); if (!lies) continue;
       let p = lies.on.p.clone(), n = lies.on.n.clone(); if (both && Math.abs(b.P['hand' + c].x + p.x) < Math.abs(b.P['hand' + c].x - p.x)) { p.x = -p.x; n.x = -n.x; }
       const hit = {}; mover.gap(p, both ? 'armLR' : 'arm' + c, hit); if (!arrived(b, c, p, lies.lies.off)) continue;
-      const stuck = record(b, c, hit.on, p, n); if (stuck) now.stick = { ...now.stick, ['hand' + c]: stuck };
+      beside(b, mover, c, hit.on, now.hands?.[c], n); const stuck = record(b, c, hit.on, p, n); if (stuck) now.stick = { ...now.stick, ['hand' + c]: stuck };
     }
     now.stuckOn = null;
   }
   // A turn of the wrist or a slider of an arm: the same place, held as the arm is now.
   function held(now, sides) { if (!now.stick) return; for (const c of sides) { const st = now.stick['hand' + c]; if (!st) continue; const next = again(now.body, c, st); if (next) now.stick = { ...now.stick, ['hand' + c]: next }; else unstick(now, c); } now.stuckOn = null; }
+  // A sign made with a hand that is already on the face: it turns out of the way of the eye.
+  function signed(now, sides) { const use = tools(taking.canvas); if (!use || !now.stick) return; for (const c of sides) { const st = now.stick['hand' + c]; if (st && beside(now.body, use.mover, c, st.on, now.hands?.[c], new THREE.Vector3(...st.n).applyQuaternion(now.body.W[st.on]))) now.stick = { ...now.stick, ['hand' + c]: hold(now.body, c, st) }; } }
   function marks() { const now = h(); if (!now?.stick || now.player) return []; const l = limbOf(part ?? ''), sides = /^hand/.test(l) ? l.at(-1) : /^(chest|hips)$/.test(l) ? 'LR' : ''; now.rig.group.updateWorldMatrix(true, false); return [...sides].filter(c => now.stick['hand' + c]).map(c => spotOf(now.body, now.stick['hand' + c]).applyMatrix4(now.rig.group.matrixWorld)); }
   function carry() { const now = h(); if (now?.stick && !now.player) follow(now, tools(taking.canvas)?.mover); }
   // A hand that was pulled and has no shape yet hangs relaxed, not stiff as it was modelled.
@@ -180,7 +182,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     const m = same ?? { id: newId('motion'), from: p.id, name: t(p.zh), kind: kind(), pose: seated() ? 'sit' : 'stand', loop: p.loop !== false, speed: 1, keys }; if (!same) motions.put(m); motionId = m.id; pick(0); play();
   }
 
-  addPartPages({ menu, unstick, now: h, part: () => part, both: () => both, pick: v => { part = v; if (sight.closeBy) sight.near(v === 'hips' ? null : v); menu.refresh(); }, change, human, seated, trial,
+  addPartPages({ menu, unstick, signed, now: h, part: () => part, both: () => both, pick: v => { part = v; if (sight.closeBy) sight.near(v === 'hips' ? null : v); menu.refresh(); }, change, human, seated, trial,
     use() { const u = tools(taking.canvas); if (!u) return null; if (!u.twin) { const kept = new WeakMap(); u.twin = b => kept.get(b) ?? kept.set(b, createMover({ body: b, other: b, places: loadPlaces(), lens, group: u.h.rig.group, palms: flatPalms() })).get(b); } return u; },
     face: () => someone()?.face?.() ?? null });
   presets(() => yes() && (!human() || part === 'hips'));

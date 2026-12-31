@@ -24,7 +24,8 @@ export const spotOf = (body, stick) => { const { P, W } = pieceOf(body, stick); 
 const grip = (body, stick) => V(...stick.at).sub(V(...stick.p)).multiplyScalar(sizeOf(body)).applyQuaternion(Q().fromArray(stick.q).invert());
 const miss = (body, side, stick) => grip(body, stick).applyQuaternion(body.W['hand' + side]).add(body.P['hand' + side]).distanceTo(spotOf(body, stick));
 
-function hold(body, side, stick) {
+// The same place, held as the hand is now, however far a turn took it.
+export function hold(body, side, stick) {
   const { P, W } = pieceOf(body, stick), back = W.clone().invert(), size = sizeOf(body);
   return { ...stick, p: body.P['hand' + side].clone().sub(P).applyQuaternion(back).divideScalar(size).toArray(), q: back.multiply(body.W['hand' + side]).toArray(), turn: body.sliders('elbow' + side)[1].get() };
 }
@@ -36,6 +37,13 @@ export function record(body, side, on, point, normal) {
 const HAND = 0.18, SLACK = 0.05;
 // Whether a hand that was laid on `point` got there: no further from it than a hand is long, and what a thick sleeve lifted it (lifted, metres).
 export const arrived = (body, side, point, lifted = 0) => body.P['hand' + side].distanceTo(point) <= HAND * sizeOf(body) + lifted;
+// A hand that makes a sign (two fingers up, a thumb, a ring, a pointing finger) and comes to the face doesn't lie over the eye:
+// its fingers point up and away from the nose. point, normal: the touched place, in the figure's frame.
+const SIGNS = /^(point|two|good|ok)/, FACE = /^(head|neck)$/;
+export function beside(body, mover, side, on, shape, normal) {
+  if (!FACE.test(on) || !SIGNS.test(shape ?? '') || !mover.palms) return false;
+  mover.wrist(side, mover.layOn(side, normal.clone().negate(), V(side === 'L' ? 0.4 : -0.4, 1, 0).applyQuaternion(body.W.head))); return true;
+}
 // Null when the hand is no longer about as near the place as when it was held: what a thick sleeve lifts it counts.
 export const again = (body, side, stick) => body.P['hand' + side].distanceTo(spotOf(body, stick)) < (V(...stick.at).distanceTo(V(...stick.p)) + SLACK) * sizeOf(body) ? hold(body, side, stick) : null;
 
