@@ -38,14 +38,14 @@ export function createTrees(meshes, fog) {
   };
 }
 
-// Plants of one geometry, each with its place in `at` (x, y, z, turn): only those in the picture are drawn. wide: metres round the foot that belong to one of them. lists: the attributes that go with them.
-export function createSparse(geometry, lists, wide) {
+// Plants of one geometry, each with its place in `at` (x, y, z, turn): only those in the picture are drawn. wide: metres round the foot that belong to one of them. lists: the attributes that go with them. span: only those from here to there, metres from the camera.
+export function createSparse(geometry, lists, wide, span = null) {
   const full = lists.map(k => { const a = geometry.attributes[k]; a.setUsage(THREE.DynamicDrawUsage); return [a, a.array.slice()]; }), at = full[lists.indexOf('at')][1], many = at.length / 4, ball = new THREE.Sphere(new THREE.Vector3(), wide), view = new THREE.Frustum(), m = new THREE.Matrix4(), was = new THREE.Matrix4(); let fresh = true;
   return {
     set(k, i, c, v) { full[lists.indexOf(k)][1][i * 4 + c] = v; fresh = true; },
     update(lens, glass = null) {
       m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse); if (!fresh && !glass?.on && m.equals(was)) return; was.copy(m); fresh = !!glass?.on; view.setFromProjectionMatrix(m); let n = 0;
-      for (let i = 0; i < many; i++) { const o = i * 4; ball.center.set(at[o], at[o + 1] + wide / 2, at[o + 2]); if (!view.intersectsSphere(ball) && !glass?.sees(ball)) continue; for (const [a, all] of full) for (let c = 0; c < 4; c++) a.array[n * 4 + c] = all[o + c]; n++; }
+      for (let i = 0; i < many; i++) { const o = i * 4; ball.center.set(at[o], at[o + 1] + wide / 2, at[o + 2]); if (span) { const a = at[o] - lens.position.x, b = at[o + 2] - lens.position.z, d = a * a + b * b; if (d < span[0] ** 2 || d >= span[1] ** 2) continue; } if (!view.intersectsSphere(ball) && !glass?.sees(ball)) continue; for (const [a, all] of full) for (let c = 0; c < 4; c++) a.array[n * 4 + c] = all[o + c]; n++; }
       geometry.instanceCount = n; for (const [a] of full) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; }
     },
   };
