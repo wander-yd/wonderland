@@ -1,6 +1,6 @@
 // 「上傳你的模型」的按鈕，和把檔案拖進畫面。
 // Lets a player bring their own model: choose a file (or drop it on the page), and walk around as it.
-// The file is kept in this browser only (store.js). The rows sit under 「你是」 on the 角色 page of the menu.
+// The file is kept in this browser only (store.js). 
 import { EYE } from '../camera.js';
 import { openModel, check, Refused } from './load.js';
 import { createFigure, TALL } from './figure.js';
@@ -48,16 +48,14 @@ export async function addGuests({ cast, menu, world, camera, rest, calm = 1, ask
   const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true }); if (!touch) input.accept = '.vrm,.glb';      // phones often don't know .vrm and would grey it out
   input.addEventListener('change', () => { const [file] = input.files; input.value = ''; upload(file); }); document.body.append(input);
   addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
-  addEventListener('drop', e => { if (e.dataTransfer?.files.length) { e.preventDefault(); menu.open(); menu.show('walk'); upload(e.dataTransfer.files[0]); } });
+  addEventListener('drop', e => { if (e.dataTransfer?.files.length) { e.preventDefault(); menu.open(); menu.show('people'); upload(e.dataTransfer.files[0]); } });
 
-  const row = item => menu.add({ tab: 'walk', ...item }), mine = () => !!now()?.figure;
-  row({ kind: 'button', zh: '上傳你的模型', run: () => { if (!busy) input.click(); } });
-  row({ kind: 'text', when: () => !!says, get: () => t(...says) });
-  row({ kind: 'text', when: () => !says && !mine(), get: () => '可用 .vrm 或 .glb 檔。模型只存在這個瀏覽器，不會傳到網上，其他人看不到。' });
-  row({ kind: 'slider', zh: '身高', when: mine, range: () => [TALL.min * 100, TALL.max * 100, 1], get: () => Math.round(now().figure.height * 100), set: resize });
-  row({ kind: 'text', when: mine, get: () => t(now().figure.person ? '{name}：{cm} 公分' : '{name}：{cm} 公分。這個模型沒有認得出的人形骨架，所以會整個移動', { name: now().row.name, cm: Math.round(now().figure.height * 100) }) });
-  row({ kind: 'button', zh: '方向不對？轉 90 度', when: () => mine() && !now().figure.person, run: () => { turnRound(); } });
-  row({ kind: 'button', zh: '移除這個模型', when: mine, run: remove });
+  const { add: row } = menu, mine = () => !!now()?.figure;
+  row({ is: 'upload', kind: 'button', zh: '上傳你的模型', run: () => { if (!busy) input.click(); } });
+  row({ is: 'upload-note', kind: 'text', get: () => t(...says ? says : ['VRM 或 GLB。只留在這個瀏覽器裏，不會傳出去。']) });
+  row({ is: 'guest-height', kind: 'slider', zh: '身高', when: mine, range: () => [TALL.min * 100, TALL.max * 100, 1], get: () => Math.round(now().figure.height * 100), set: resize, show: () => t('{cm} 公分', { cm: Math.round(now().figure.height * 100) }) });
+  row({ is: 'guest-turn', kind: 'button', zh: '方向不對？轉 90 度', when: () => mine() && !now().figure.person, run: () => { turnRound(); } });
+  row({ is: 'guest-remove', kind: 'button', zh: '移除這個模型', when: mine, run: remove });
 
   store = await opening; for (const r of await store.list()) add(r);
   if (guests.has(asked)) try { await cast.play(asked); } catch (e) { console.warn(e); say('上次的模型打不開，請再上傳一次'); }
