@@ -119,7 +119,7 @@ import { createBar } from './snow/bar.js';
 import { createCutting, PLACE, WORKING } from './cutting/cutting.js';
 import { createWork } from './cutting/work.js';
 import { createPot } from './cooking/pot.js';
-import { createCook } from './cooking/cook.js';
+import { createCook, COOKING } from './cooking/cook.js';
 import { createHeard } from './cutting/heard.js';
 import { WAYS as KNIFE } from './cutting/hand.js';
 import { WAYS as SHOVEL } from './snow/shovel.js';
@@ -280,7 +280,7 @@ const chops = createHeard({ play: (...a) => sound.at(...a), at: [PLACE.x, PLACE.
 const pot = createPot({ scene, light: cutting.light, lit }), cook = createCook({ pot, cutting, stove, moving, player, rest, camera, lens, motion: () => cast.now?.here?.motion ?? null, self: () => cast.who, springs: bagOf, may: handsFree, stands: () => kitchen.meshes.small.visible, heard, play: (...a) => sound.at(...a), tip: (...a) => { if (!still) guide.tip(...a); } });
 const busyHands = () => work.on ? work : cook.on ? cook : null;
 // Cups, books and fruit that you take along. Not while your hands are needed for something else.
-const carry = createCarry({ scene, moving, sets: [house.kitchen.small], tops: createTops({ seats: [...seats, ...WORKING], drawn: () => [...world.drawn, house.kitchen.small], meshes: () => [...festive.shown, ...rooms.map(r => r.room.group)] }), lit: p => lit(p).clone(), seen: () => kitchen.meshes.small.visible, tip: (...text) => { if (!still) guide.tip(...text); },
+const carry = createCarry({ scene, moving, sets: [house.kitchen.small], tops: createTops({ seats: [...seats, ...WORKING, ...COOKING], drawn: () => [...world.drawn, house.kitchen.small], meshes: () => [...festive.shown, ...rooms.map(r => r.room.group)] }), lit: p => lit(p).clone(), seen: () => kitchen.meshes.small.visible, tip: (...text) => { if (!still) guide.tip(...text); },
   me: () => { const { motion } = cast.now?.here ?? {}; return motion && { motion, acts: actsOf(motion), free: !life.busy && !life.holding && !busyHands() && !posing?.on && !player.flight && player.moves.stance !== 'prone' && (!rest.seat || rest.seat.pose === 'sit') && !observe?.on }; } });
 quality.follow(level => snow.hills.detail(level));
 const bars = [[$('shovel'), snow.shovel, SHOVEL], [$('knife'), { get held() { return work.on; }, get way() { return work.way; }, choose: work.choose }, KNIFE]].map(([box, tool, ways]) => createBar({ box, tool, ways, focus: () => view.focus(), free: () => !observe?.on }));
@@ -419,7 +419,7 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { gamepad, floor, reading, outdoors, stars, quilt, observe, snow, carry, cutting, work, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { gamepad, floor, reading, outdoors, stars, quilt, observe, snow, carry, cutting, work, pot, cook, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });

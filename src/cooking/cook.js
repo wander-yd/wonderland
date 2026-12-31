@@ -27,6 +27,9 @@ export const HOLD = { up: 0.215, from: 0.082, out: 0.014, hand: 0.095, across: 1
 const HOW = ['按住滑鼠在湯上繞圈；空白鍵攪一圈', '手指按住湯，慢慢繞圈'], RIM = 0.104, LEFT = new THREE.Vector3(0.020, 0, -0.020), IN = 0.046;      // RIM: how far from the middle the handle may cross the rim. LEFT: where the bowl of the ladle lies when nobody holds it. IN: how deep it is
 const ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 
+// Where nothing else is put down: the burner for the lid, the ladle, and over the pot.
+export const COOKING = [[SPARE.at[0], SPARE.at[2]], [17.50, 1.85], [POT.x, POT.z]].map(at => ({ f: 0, h: POT.y, at }));
+
 export function createCook({ pot, cutting, stove, moving, player, rest, camera, lens, motion, self = () => null, springs = () => null, may = () => true, stands = () => true, heard = () => {}, play = () => {}, tip = () => {} }) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), eyes = createEyes({ camera, may: () => may() }), ray = new THREE.Raycaster(), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(POT.y + DEEP)), at = V(), fingers = new Map();
   const lying = new THREE.Matrix4().makeBasis(V(0, -1, 0), V(-1, 0, 0), V(0, 0, -1)).setPosition(17.555, 0.924 + 0.0350, 1.85), dipped = new THREE.Matrix4(), now = lying.clone(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), p0 = V(), p1 = V(), one = V(1, 1, 1);
