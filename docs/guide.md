@@ -363,7 +363,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 - `src/life/attention.js` 決定誰看誰、看多久、什麼時候移開視線：有人說話就看說話的人，有人走近或坐下會注意到一次，坐着時偶爾看看你或彼此。想改看多久、隔多久，數字都在檔案開頭。看多遠、看多側面在 `life.js` 的 `SPOKEN`、`CLOSE`、`SIDE`；頭和上半身轉多少在 `src/people/look.js`。
 
-- `src/life/hands.js` 是牽手。牽着的是兩個人，跟你看哪裏、坐着還是躺着沒有關係：站着怎麼轉身，對方都不動，手拉直了（`LOOSE`）才跟過來。第一人稱走路時，對方走在前面半步（`AHEAD`），手會抬到看得見的地方（`SHOW`）。改完跑 `node tests/together.mjs` 和 `node tests/hands.mjs`。
+- `src/life/hands.js` 是牽手。牽着的是兩個人，跟你看哪裏、坐着還是躺着沒有關係：站着怎麼轉身，對方都不動，手拉直了（`LOOSE`）才跟過來。第一人稱走路時，對方走在前面半步（`AHEAD`），手會抬到看得見的地方（`SHOW`）。走和跑時，只要兩個人的距離沒有超過 `REACH` 就不放手；快拉直時你會慢一點，等對方跟上。改完跑 `node tests/together.mjs` 和 `node tests/hands.mjs`。
 
 這裏沒有接 AI，都是簡單的規則。
 
@@ -642,7 +642,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | 測試 | 檢查什麼 |
 |---|---|
 | `zoom` | 放大時指着的地方留在原處、有上下限、鏡頭不進牆 |
-| `together` | 牽着手轉身、換成觀察、躺下、並肩坐在每張床的床邊，兩個人都不會分開 |
+| `together` | 牽着手轉身、換成觀察、躺下、並肩坐在每張床的床邊，兩個人都不會分開；走和跑時急轉、過門、上下樓梯、去戶外，手都不斷開 |
 | `observe` | 觀察時全屋都在畫面裏、切開的高度剛好、被切掉或在屋頂下的人點不到 |
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |

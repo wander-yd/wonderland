@@ -6,7 +6,7 @@ const { wholeWorld } = await import('../tools/world.mjs'), { upstairs } = await 
 const { createLife } = await import('../src/life/life.js'), { createHabits, HABITS } = await import('../src/life/habits.js'), { PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js'), { createCast } = await import('../src/cast.js'), { edges, beside } = await import('../src/bedside.js');
 let seed = 7; const random = Math.random = () => { let t = (seed = (seed + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // node tests/together.mjs turn : only that part, by name or number.
-const PARTS = ['beds', 'turn', 'walk', 'look', 'lie', 'bed'], only = PARTS[process.argv[2]] ?? process.argv[2], part = (name, f) => !only || only === name ? f() : null;
+const PARTS = ['beds', 'turn', 'walk', 'look', 'lie', 'bed', 'hold-lotus', 'hold-daisy', 'hold-metachan'], only = PARTS[process.argv[2]] ?? process.argv[2], part = (name, f) => !only || only === name ? f() : null;
 
 // ---- Every bed in every look has two places on its edge, on the bed, with a floor in front of them, and one beside whoever lies there.
 const LOOKS = { room: ['study', 'water', 'snow'], daisy: ['boxbed', 'den', 'window'], meta: ['halo', 'orbit', 'maple'], bedroom: ['cabin', 'maps'] }, looks = {};
@@ -30,7 +30,7 @@ const cast = createCast({ world, player, camera, rest, scene, quality: { follow:
 const life = createLife({ world, player, rest, cast, people: PEOPLE.map(p => ({ id: p.id, zh: p.zh, home: () => homes[p.id], place: places[p.id] })), habits: createHabits(), random }); cast.house = { take: id => life.take(id), stay: (id, was) => life.stay(id, was), get holds() { return life.holds; } }; await new Promise(f => setTimeout(f, 50));
 const by = id => life.all.find(r => r.id === id); let go = { x: 0, z: 0 }, first = false;
 function tick(dt = 1 / 30) {
-  const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go); if (!seated) player.update(dt, go.x, go.z, false, life.pace(false)); player.looks = first ? camera.yaw + Math.PI : undefined; life.update(dt, { eyes: 1.5 });
+  const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go); if (!seated) player.update(dt, go.x, go.z, !!go.run, life.pace(!!go.run)); player.looks = first ? camera.yaw + Math.PI : undefined; life.update(dt, { eyes: 1.5 });
   for (const id in homes) if (cast.who !== id) homes[id].update(dt, player, 1.5, life.watch(id)); cast.update(dt, { seen: true, who: life.eyes, felt: { sum: new THREE.Color(1, 1, 1), dir: new THREE.Vector3(0, 1, 0) }, eye: lens.position }); life.after(dt);
 }
 const run = (s, stop = () => false) => { for (let t = 0; t < s; t += 1 / 30) { tick(); if (stop()) return true; } return false; };
@@ -49,6 +49,8 @@ part('turn', () => {
     for (let k = 1; k <= 12; k++) { for (let i = 0; i < 6; i++) { player.facing += way * Math.PI / 36; camera.yaw += way * Math.PI / 36; tick(); } run(1.2); went = Math.max(went, Math.hypot(r.body.x - at[0], r.body.z - at[1])); const g = gap('wander', id); sum += g; n++; if (g > worst[0]) worst = [g, k * 30]; }
     console.log(`${id}, you turn all the way ${way > 0 ? 'left' : 'right'}${eyes ? ' through your own eyes' : ''}: goes ${(went * 100).toFixed(0)} cm, palms ${(sum / n).toFixed(1)} cm apart, at most ${worst[0].toFixed(1)} at ${worst[1]} degrees`); assert(life.holding?.on, 'the hand is let go'); assert(went < 0.03, `${id} moves when you turn`); assert(worst[0] < 7, 'the hands do not stay together');
   }
+  // A slow turn: hands that change sides go there, they don't jump.
+  const r = take('lotus', 14.3, 9.6), at = () => palm('lotus', 'R'); let old = at(), most = 0; for (let i = 0; i < 150; i++) { player.facing += Math.PI / 72; tick(); const now = at(); most = Math.max(most, now.distanceTo(old)); old = now; } console.log(`turning slowly, her hand moves at most ${(most * 100).toFixed(0)} cm from one picture to the next`); assert(most < 0.14 && r.state === 'with', 'the held hand jumps');
 });
 part('walk', () => {
   for (const id of others) {
@@ -56,10 +58,31 @@ part('walk', () => {
     const x = r.body.x - player.x, z = r.body.z - player.z; console.log(`${id} walks ahead of your shoulder ${(seen / n * 100).toFixed(0)}% of the time, ${(Math.atan2(Math.abs(z), x) * 57.3).toFixed(0)} degrees to the side at the end`); assert(seen / n > 0.8, 'you don\'t see them while you walk');
   }
 });
+// Walking and running, with sudden starts, sharp turns, round the furniture, through doors, up and down the stairs and outdoors: the hands stay together. Only while they change sides may the palms part, for a moment.
+for (const id of others) for (const [how, fast, eyes] of [['walk', false, false], ['run', true, false], ['run, own eyes', true, true]]) part(`hold-${id}`, () => {
+  let n, off, now, long, far, lost; const r = by(id);
+  const step = () => { tick(); n++; const on = life.holding?.on, apart = !on || gap('wander', id) > 12; if (!on) lost++; now = apart ? now + 1 : 0; off += apart; long = Math.max(long, now); far = Math.max(far, Math.hypot(r.body.x - player.x, r.body.z - player.z)); };
+  const still = s => { go = { x: 0, z: 0 }; for (let t = 0; t < s; t += 1 / 30) step(); };
+  const to = (x, z) => { for (let t = 0; t < 8; t += 1 / 30) { const dx = x - player.x, dz = z - player.z, d = Math.hypot(dx, dz); if (d < 0.15) return; go = { x: dx / d, z: dz / d, run: fast }; if (eyes) { const a = Math.atan2(dx, dz) + Math.PI - camera.yaw; camera.yaw += Math.atan2(Math.sin(a), Math.cos(a)) * 0.25; } step(); } assert.fail(`you don't get to ${x}, ${z}`); };
+  const path = (x, y, z) => { for (const p of life.nav.way(player, { x, y, z }, { near: 0.1 })) to(p.x, p.z); };
+  const ways = {
+    'sudden starts': [[9.2, 10.4], () => { for (let i = 0; i < 2; i++) { to(12.6, 10.4); still(0.7); to(9.2, 10.4); still(0.7); } }],
+    'sharp turns': [[13.3, 9.6], () => { for (const [x, z] of [[15.3, 9.6], [15.3, 10.8], [13.3, 10.8], [13.3, 9.4], [15.3, 10.8], [13.3, 10.8], [15.3, 9.5]]) to(x, z); }],
+    furniture: [[14.3, 9.6], () => { path(12.2, 0, 7.5); path(14.6, 0, 2.6); path(8.6, 0, 10.4); }],
+    doors: [[8.6, 10.4], () => { path(2.2, 0, 10.2); path(9.2, 0, 10.4); path(2.5, 0, 2.6); path(10.4, 0, 5); }],
+    stairs: [[10.4, 5], () => { path(11.4, 0, 5.2); path(7.6, 3, 1.7); path(11.4, 0, 5.2); }],
+    outdoors: [[6, 15], () => { for (const [x, z] of [[8, 16], [8, 20], [4, 18], [6, 15]]) path(x, player.y, z); }],
+  };
+  for (const [name, [[x, z], walk]] of Object.entries(ways)) {
+    take(id, x, z, 0, Math.PI / 2); first = eyes; camera.yaw = player.facing + Math.PI; run(0.3); n = off = now = long = far = lost = 0; walk(); still(0.5);
+    const text = `${id}, ${how}, ${name}: palms apart ${(off / n * 100).toFixed(0)}% of the time, ${(long / 30).toFixed(1)} s at a stretch, let go ${(lost / 30).toFixed(1)} s, at most ${far.toFixed(2)} m between you`; console.log(text); assert(long <= 12 && off / n < 0.16 && lost <= 3 && far < 1.15, text);
+  }
+});
 if (!only || only === 'look') {
   for (const id of others) {
     let r = take(id, 14.3, 9.6); const at = [r.body.x, r.body.z], here = [player.x, player.z]; assert(await cast.play('observer', true)); Object.assign(player, { x: -29, y: 0, z: -31 }); let away = 0; run(20, () => { away = Math.max(away, Math.hypot(r.body.x - at[0], r.body.z - at[1]), Math.hypot(by('wander').body.x - here[0], by('wander').body.z - here[1])); return false; });
     const g = gap('wander', id); assert(life.holds, `${id} walks off when you only look on`); assert.equal(life.holding, null); assert(away < 0.05 && g < 6, `apart by ${away} m, palms ${g} cm`); await cast.play('wander'); run(1); assert(life.holding?.on && life.holding.id === id, `${id} lets go when you are back`); assert(Math.hypot(r.body.x - at[0], r.body.z - at[1]) < 0.1); console.log(`${id} stays while you only look on for 20 s, palms ${g.toFixed(1)} cm apart, and is still there afterwards`);
+    if (id === 'daisy') { cast.add({ id: 'guest', zh: '客人', load: async () => ({ group: new THREE.Group(), motion: null, update() {} }) }); await cast.play('guest'); run(1); assert(!life.holds, 'you became somebody else, and the hand is still held'); await cast.play('wander'); run(0.5); }
     if (id === 'lotus') { await cast.play('observer', true); run(1); await cast.play('daisy'); run(1); assert(!life.holds, 'a hand is held by somebody you are not'); await cast.play('wander'); run(0.5); }
   }
 }

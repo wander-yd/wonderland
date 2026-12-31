@@ -13,12 +13,16 @@ import * as THREE from 'three';
 import { actsOf, offClothes } from './acts.js';
 import { SPEED } from '../moves.js';
 import { MID } from '../lumo/mind.js';
-import { clamp, glide, smooth } from '../maths.js';
+import { clamp, glide, mix, smooth, turn } from '../maths.js';
 
 // 可以改：第一人稱走路時，對方走在你旁邊偏前多少（弧度，0 是並肩）；牽着的手離你多遠：旁邊、前面、比肩膀低多少（公尺）。
 const AHEAD = 0.75, SHOW = [0.16, 0.45, 0.17];
 // 可以改：你站着的時候，對方離你比平常遠多少公尺，手才算拉直、對方才跟過來。
 const LOOSE = 0.16;
+// 可以改：牽着的手換邊時，每秒最多移動多少公尺。
+const SWING = 1.8;
+// 可以改：兩個人的身體最多離多少公尺還牽得到，再遠手才放開。
+const REACH = 1.02;
 const PALM = 0.075, WIDE = 0.32, CLOSE = 0.52, RUN = 3.4, PAW = [0, -0.078, 0.006];      // metres: from the wrist to the middle of the palm; room between two shoulders; the closest two go; how fast a run is hand in hand; the paw from its joint
 const UP = new THREE.Vector3(0, 1, 0), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const into = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c - z * s, x * s + z * c]; }, out = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c + z * s, z * c - x * s]; };      // world to body and back: x to the left, z ahead
@@ -27,7 +31,7 @@ const into = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing)
 export function createHands({ player: self, rest: own, nav, mine: figure, pet, you = () => null }) {
   let player = self, rest = own, mine = figure, leader = null;      // whoever leads: you, or the one you were
   let tie = null; const linked = new Set(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const unlink = () => { for (const a of linked) a.link = null; linked.clear(); }, link = (motion, l) => { const a = actsOf(motion); if (a) { a.link = l; linked.add(a); } };
+  const unlink = () => { if (tie) tie.at = null; for (const a of linked) a.link = null; linked.clear(); }, link = (motion, l) => { const a = actsOf(motion); if (a) { a.link = l; linked.add(a); } };
 
   const seatOf = body => body === player ? rest.seat : tie?.r?.body === body ? tie.r.rest.seat : null;
   // A point of a figure, from its bones as they were a picture ago and its body as it is now.
@@ -53,6 +57,8 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
     const y = player.floorAt(x, z, player.y + 0.1); if (Math.abs(y - player.y) > 0.75 || body.solid(x, z, y, 0.35, 1.6, half)) return false;
     return !player.solid((x + player.x) / 2, (z + player.z) / 2, Math.max(y, player.y), 0.35, 1.6, 0.05);
   }
+  // Whether somebody can go straight there from where they are.
+  function clear(body, x, z) { const dx = x - body.x, dz = z - body.z, n = Math.ceil(Math.hypot(dx, dz) / 0.12); for (let i = 1; i <= n; i++) { const a = body.x + dx * i / n, b = body.z + dz * i / n; if (body.solid(a, b, body.floorAt(a, b, body.y + 0.1))) return false; } return true; }
   // Beside you on t's side, or as far behind as a door or the stairs ask for. Gives the spot in your own directions.
   function slot(t, dt, wide, half, close = CLOSE) {
     const at = (back, near, side = t.side) => { const a = Math.PI / 2 + back; return [side * Math.sin(a) * near, Math.cos(a) * near]; }, first = !t.r || player.looks === undefined ? 0 : -Math.round(AHEAD / 0.18);      // through your own eyes they walk half a step ahead, so that you see them
@@ -70,14 +76,14 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
   const hands = {
     get tie() { return tie; }, get first() { return { body: player, rest, you: !leader }; },
     by(r) { player.mate = null; leader = r; player = r?.body ?? self; rest = r?.rest ?? own; mine = r ? () => r.home()?.motion ?? null : figure; if (tie?.r) { player.mate = tie.r.id; tie.r.body.mate = r?.id ?? 'you'; } },
-    begin(kind, r = null) { hands.end(); tie = { kind, r, body: r?.body ?? player, side: 0, its: null, back: 0, near: 0.6, show: 0, wrong: 0, other: 0, late: 0, on: false, hold: 0, swing: 0, me: mine() }; if (r) { r.body.mate = 'you'; player.mate = r.id; } return tie; },
+    begin(kind, r = null) { hands.end(); tie = { kind, r, body: r?.body ?? player, side: 0, its: null, back: 0, near: 0.6, show: 0, wrong: 0, other: 0, late: 0, held: false, hid: 0, trail: [], on: false, hold: 0, swing: 0, me: mine() }; if (r) { r.body.mate = 'you'; player.mate = r.id; } return tie; },
     end() {
       if (!tie) return; const { r } = tie; if (r) { r.body.mate = player.mate = null; r.held = null; r.go.x = r.go.z = 0; if (r.body.moves.stance !== 'stand') r.body.moves.take('stand'); }
       else { const l = pet(); if (l) { l.move.paw = null; l.mind.led = null; } } unlink(); tie = null; if (leader) hands.by(null);
     },
     pace(run) {
-      if (!tie?.on || rest.seat || tie.kind === 'carry') return tie?.on && run ? 4 : undefined;
-      const steps = tie.r && Math.abs(tie.body.y - player.y) > 0.1, top = steps ? run ? SPEED.stairsRun : SPEED.stairs : run ? RUN : SPEED.walk; return tie.kind === 'paw' ? top : top * clamp(1.3 - tie.off * 1.5, 0.25, 1);      // on stairs both are slow: you go slower still, or the other one never catches up
+      if (!(tie?.on || tie?.r && tie.held && tie.late < 1.5) || rest.seat || tie.kind === 'carry') return tie?.on && run ? 4 : undefined;
+      const steps = tie.r && Math.abs(tie.body.y - player.y) > 0.1, top = steps ? run ? SPEED.stairsRun : SPEED.stairs : run ? RUN : SPEED.walk; if (tie.kind === 'paw') return top; const { body } = tie, dx = body.x - player.x, dz = body.z - player.z, d = Math.hypot(dx, dz), v = Math.hypot(player.wx, player.wz) || 1, away = -(dx * player.wx + dz * player.wz) / (d * v || 1); return top * mix(1, clamp((REACH - 0.07 - d) / 0.24, 0.25, 1), clamp(away * 2));      // the arm is straight and you go on: you are held back a little until they are there
     },
 
     // ---- Somebody of your own kind. Once a picture, while they are close: where they go.
@@ -86,11 +92,18 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
       sides(t, dt, x, wide, 0.24); const stands = t.stands = player.speed < 0.15 && !player.moves.air && !player.wx && !player.wz && Math.abs(body.y - player.y) < 0.1; let spot = null;
       // You stand: turn as you like, they stay where they are. Only a straight arm makes them come after you.
       if (stands) { const [bx, bz] = into(player, body.x - player.x, body.z - player.z), d = Math.hypot(bx, bz), to = clamp(d, CLOSE - 0.06, wide + LOOSE); spot = d > 0.01 ? [bx / d * to, bz / d * to] : null; t.back = 0; }
-      const [sx, sz] = out(player, ...spot ?? slot(t, dt, wide, 0.24)), dx = player.x + sx - body.x, dz = player.z + sz - body.z, off = t.off = Math.hypot(dx, dz);
-      let vx = player.vx + dx * 6, vz = player.vz + dz * 6; const v = Math.hypot(vx, vz), top = Math.max(1.4, player.speed * 1.25 + 0.6), go = Math.min(v, top); if (go < 0.06 || off < 0.03 && player.speed < 0.1) vx = vz = 0;
-      r.go.x = v && vx / v; r.go.z = v && vz / v; if (!vx && !vz) r.go.x = r.go.z = 0; r.go.pace = go; r.held = stands ? null : player.facing; t.late = off > 0.6 ? t.late + dt : Math.max(0, t.late - dt); t.swing += dt * Math.min(player.speed, 2.6) * 2.4;
+      // You walk: they come round to their place beside you from where they are, instead of being sent straight there whenever you turn.
+      if (!spot) { const [a, b] = slot(t, dt, wide, 0.24), [bx, bz] = into(player, body.x - player.x, body.z - player.z), is = Math.atan2(bx, bz), to = is + clamp(turn(Math.atan2(a, b) - is), -0.6, 0.6), far = Math.hypot(a, b); spot = [Math.sin(to) * far, Math.cos(to) * far]; }
+      let [sx, sz] = out(player, ...spot), dx = player.x + sx - body.x, dz = player.z + sz - body.z; const { trail } = t, last = trail[0], apart = Math.hypot(body.x - player.x, body.z - player.z); let behind = false;
+      if (!last || Math.hypot(player.x - last.x, player.z - last.z) > 0.12) { trail.unshift({ x: player.x, y: player.y, z: player.z }); trail.length = Math.min(trail.length, 24); }
+      // Round a corner or through a door: along the way you went yourself, to the furthest point of it that lies open before them.
+      if (!stands && !clear(body, body.x + dx, body.z + dz)) { const p = trail.find(p => Math.hypot(p.x - player.x, p.z - player.z) > CLOSE - 0.06 && clear(body, p.x, p.z)); if (p) { dx = p.x - body.x; dz = p.z - body.z; behind = true; } }
+      const off = t.off = Math.hypot(dx, dz);
+      // Behind you they go where the way goes, not where you go.
+      const own = behind ? 0 : 1, pull = behind ? 6 + player.speed / Math.max(off, 0.1) : 6; let vx = player.vx * own + dx * pull, vz = player.vz * own + dz * pull; const v = Math.hypot(vx, vz), top = Math.max(1.4, player.speed * 1.25 + 1.1), go = Math.min(v, top); if (go < 0.06 || off < 0.03 && player.speed < 0.1) vx = vz = 0;
+      r.go.x = v && vx / v; r.go.z = v && vz / v; if (!vx && !vz) r.go.x = r.go.z = 0; r.go.pace = go; r.held = stands ? null : player.facing; t.late = apart > REACH + 0.1 ? t.late + dt : Math.max(0, t.late - dt); t.swing += dt * Math.min(player.speed, 2.6) * 2.4;
       const { stance, wind } = player.moves, its = body.moves; if (stance !== 'prone' && its.stance !== stance && !its.air) its.take(stance === 'stand' ? its.stance : stance); its.held = player.moves.held; if (wind && !t.jumped) its.jump(); t.jumped = !!wind;
-      t.on = off < 0.45;
+      t.on = Math.abs(body.y - player.y) < 0.8 && (t.on ? apart < REACH + 0.1 : apart < REACH - 0.1 && (off < 0.45 || t.held)); if (t.on) t.held = true;
     },
     // Where the hands meet. Called when both bodies stand where they are in this picture.
     join(r) {
@@ -100,15 +113,17 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
       if (sits || t.stands && Math.abs(x) > 0.15) t.side = x >= 0 ? 1 : -1; const mirror = t.side > 0 ? 'R' : 'L'; t.its = sits || t.stands && Math.abs(ix) > 0.15 ? ix >= 0 ? 'L' : 'R' : t.stands ? t.its ?? mirror : mirror;
       const mySide = t.side > 0 ? 'L' : 'R', itsSide = t.its, B = place(figure.rig, 'upperArm' + itsSide, r.body, V()), b = armOf(figure);
       if (!me) { const p = paw(lumo, t.side, player), d = p.distanceTo(B); lumo.move.paw = { side: mySide, to: B }; if (d > b * 1.05) { unlink(); return; } link(figure, { [itsSide]: spec(p, itsSide, r.body, figure, true) }); return; }
-      const A = place(me.rig, 'upperArm' + mySide, player, V()), a = armOf(me), p = A.clone().add(B).multiplyScalar(0.5); if (A.distanceTo(B) > (a + b) * 0.93) { unlink(); return; }
+      const A = place(me.rig, 'upperArm' + mySide, player, V()), a = armOf(me), p = A.clone().add(B).multiplyScalar(0.5); if (A.distanceTo(B) > (a + b) * (t.at ? 1.25 : 0.93)) { unlink(); return; }      // once held, two straight arms still point to each other while they come nearer
       const [fx, fz] = out(player, 0, lies ? 0.38 : sits ? 0.2 : 0.05 + 0.1 * Math.sin(t.swing) * clamp(player.speed / 1.5, 0, 1)); p.x += fx; p.z += fz; if (lies) p.y = rest.seat.h + player.y + 0.1; else p.y = Math.max(A.y - 0.93 * a, B.y - 0.93 * b);
       if (lies && r.rest.seat?.pose === 'sit') { const [ox, oz] = out(r.body, (itsSide === 'L' ? 1 : -1) * 0.27, -0.04); p.x = r.body.x + ox; p.z = r.body.z + oz; }      // whoever sits on your bed puts a hand down beside them, and yours comes to it
       // Back to back, or with your back to them, the hands meet beside the hip and not in it.
       if (t.stands) for (const [body, side, ahead] of [[player, t.side, z], [r.body, itsSide === 'L' ? 1 : -1, iz]]) { const [ox, oz] = out(body, side * 0.06 * smooth(-ahead / (Math.hypot(x, z) || 1), 0.3, 0.9), 0); p.x += ox; p.z += oz; }
       // Through your own eyes the two hands come up before you, as far as the other one is not behind you.
-      const far = Math.hypot(x, z) || 1; t.show += clamp((player.looks !== undefined && !sits ? smooth(z / far, -0.45, 0.2) : 0) - t.show, -0.04, 0.04);
+      const far = Math.hypot(x, z) || 1; t.show += clamp((player.looks !== undefined && !sits ? smooth(z / far, -0.45, 0.2) : 0) - t.show, -1.2 * r.dt, 1.2 * r.dt);
       if (t.show > 0.001) { const k = glide(t.show), [hx, hz] = out(player, t.side * SHOW[0], SHOW[1]); p.x += (player.x + hx - p.x) * k; p.z += (player.z + hz - p.z) * k; p.y += (Math.min(A.y, B.y) - SHOW[2] - p.y) * k; }
       if (sits && !lies) p.y = Math.max(p.y, Math.min(A.y, B.y) - 0.33);      // the taller arm hangs, the shorter one is lifted a little; sitting, they lie between the two
+      // When the hands change sides the place where they meet jumps: they go there, at an arm's own speed.
+      if (t.at) { t.at.x += (player.vx + r.body.vx) / 2 * r.dt; t.at.z += (player.vz + r.body.vz) / 2 * r.dt; const d = p.distanceTo(t.at), most = SWING * r.dt; if (d > most && d < 1.5) p.lerpVectors(t.at, p, most / d); }
       // No further than either palm gets, nor either wrist with the hand turned as it is.
       const none = V(), bent = [[me, mySide, player], [figure, itsSide, r.body]].map(([m, s, body]) => wrist(none, m, s, body));
       for (let i = 0; i < 8; i++) [[A, a, me, bent[0]], [B, b, figure, bent[1]]].forEach(([s, long, m, w]) => { let d = p.distanceTo(s); if (d > long * 0.96) p.sub(s).multiplyScalar(long * 0.96 / d).add(s); p.add(w); d = p.distanceTo(s); const most = (long - PALM * m.size) * 0.985; if (d > most) p.sub(s).multiplyScalar(most / d).add(s); p.sub(w); });

@@ -4,6 +4,7 @@
 //
 //   edges(world, player, bed)       [two seats side by side on one edge of this bed], or [] where nobody can get at it
 //   beside(world, player, seat)     the seat next to whoever lies in `seat`: on the edge of the bed, or lying on the same pad; or null
+//   clearEdges()                   the furniture has changed
 //   lend(s), sweep(inUse)           a place is in the list of all seats only while somebody has it
 import { FLOOR_Y, seats } from './layout.js';
 import { besideOn } from './roll.js';
@@ -26,12 +27,17 @@ function place(world, player, s, along, way) {
   return { f: s.f, at: on, h: s.h, facing, pose: 'sit', bed: s, lent: true, look: [on[0] + Math.sin(facing) * 2.5, y + 1.1, on[1] + Math.cos(facing) * 2.5] };
 }
 const free = s => s && !seats.some(q => q !== s && q.taken && q.f === s.f && Math.hypot(q.at[0] - s.at[0], q.at[1] - s.at[1]) < 0.45 && q.pose !== 'lie');
+// Every pair of places on a bed's edges is worked out once, until the furniture changes: this is asked several times a second.
+let known = new Map(), stamp = ''; export const clearEdges = () => { known = new Map(); };
+function pairs(world, player, s) {
+  const now = `${world.solids.length} ${world.stamp ?? ''}`; if (now !== stamp) { stamp = now; clearEdges(); } let list = known.get(s); if (list) return list; known.set(s, list = []);
+  for (const way of [1, -1, 0]) for (let a = way ? 0.25 : -0.5; a + APART < (way ? 1.75 : 0.6); a += 0.1) { const two = [a, a + APART].map(d => place(world, player, s, d, way)); if (two.every(Boolean)) { [two[0].pair, two[1].pair] = [two[1], two[0]]; list.push({ two, cost: Math.abs(a - (way ? 0.55 : -0.3)) * 0.5 + (way ? 0 : 0.5) }); } }
+  return list;
+}
 export function edges(world, player, s) {
   if (s.pose !== 'lie' || s.pad) return []; let best = [], least = Infinity;
-  for (const way of [1, -1, 0]) for (let a = way ? 0.25 : -0.5; a + APART < (way ? 1.75 : 0.6); a += 0.1) {
-    const two = [a, a + APART].map(d => place(world, player, s, d, way)); if (!two.every(free)) continue; const far = Math.min(...two.map(q => Math.hypot(q.at[0] - player.x, q.at[1] - player.z))) + Math.abs(a - (way ? 0.55 : -0.3)) * 0.5 + (way ? 0 : 0.5); if (far < least) { least = far; best = two; }
-  }
-  if (best.length) [best[0].pair, best[1].pair] = [best[1], best[0]]; return best;
+  for (const { two, cost } of pairs(world, player, s)) { const far = Math.min(...two.map(q => Math.hypot(q.at[0] - player.x, q.at[1] - player.z))) + cost; if (far < least && two.every(free)) { least = far; best = two; } }
+  return best;
 }
 export function beside(world, player, s) {
   if (s.pad) return besideOn(s, seats); let best = null, least = Infinity;
