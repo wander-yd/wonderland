@@ -33,6 +33,8 @@ const N = Math.PI, S = 0, E = Math.PI / 2, W = -E, PACE = 1.2, SIT = 1.1, NEAR =
 // 可以改：走路轉彎有多快：第一個數字越大越快，第二個是最快每秒轉多少弧度（3.14 是半圈），第三個越小，開始轉得越慢。LED 是牽着你的手時，要跟得上你。FACES 是站着轉身。你自己走路時轉得比較快。
 const TURNS = [6, 3.8, 18], LED = [7, 5, 25], FACES = [5, 2.6, 10];
 // 可以改：從站着到走開時，要去的方向差多少度以上會先轉身（AROUND），起步後幾秒才走到平常的速度（SETS），轉角時最慢剩幾成速度（BEND），停下後過幾秒才開始原地轉身（STOPS）。
+// CARRIES: how many seconds of its speed carry a body on after it has turned (the 12 in p.update of src/player.js): it turns so much before the corner, or it would go past the narrow place behind it.
+const CARRIES = 1 / 12;
 const AROUND = 50 * D, SETS = 0.5, BEND = 0.4, STOPS = 0.2;
 // 可以改：你打開某個人的小選單時，那個人最多停下來等幾秒。
 const WAITS = 20;
@@ -122,10 +124,12 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     try {
       while (path.length) {
         if (until?.()) return true;
-        const p = path[0], dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz), last = path.length === 1; body.gives = !last || d > 0.5; if (d < (last ? (exact ? 0.035 : 0.09) : 0.16) && (last || d < Math.max(0.05, body.speed * r.dt) || nav.open(body, path[1]))) { path.shift(); continue; }      // past a corner only when the way on is free from here, or they would stand against the table
+        const p = path[0], dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz), last = path.length === 1; body.gives = !last || d > 0.5; if (d < (last ? (exact ? 0.035 : 0.09) : 0.16) && (last || d < Math.max(0.05, body.speed * r.dt, body.speed * CARRIES) || nav.open(body, path[1]))) { path.shift(); continue; }      // past a corner only when the way on is free from here, or they would stand against the table
         // Whoever stands turns round first, and sets off gently. under: how far they are under way, 0 to 1.
         const way = Math.atan2(dx, dz); if (body.speed < 0.05) under = 0; if (!under && round < 1.3 && Math.abs(turn(way - body.facing)) > AROUND) { round += r.dt; r.face = way; r.go.x = r.go.z = 0; yield; continue; }
         r.face = null; round = 0; under = Math.min(1, under + r.dt / SETS); const v = (typeof pace === 'function' ? pace() : pace) * (last ? clamp(d / 0.4, 0.16, 1) : 1) * mix(0.35, 1, under) * Math.max(BEND, Math.cos(turn(way - body.facing))); r.go.x = dx / d; r.go.z = dz / d; r.go.pace = v;
+        // Caught at an edge by a centimetre, because the way was taken a little wide: first beside it, then on.
+        const by = body.speed < 0.15 && nav.beside(body, dx, dz); if (by) { r.go.x = by.x; r.go.z = by.z; r.go.pace = by.pace; }
         if ((tick += r.dt) > 0.7) {
           if (Math.hypot(body.x - x, body.z - z) < Math.min(0.1, v * 0.2)) {        // not getting on: round whoever is there, and at last between them
             if (++stuck > 7) return false; yield* clear(r); if (stuck > 2) body.through = true; path = route(body, to, near, stuck > 2 ? [] : others(r)) ?? path;
@@ -522,6 +526,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       const r = byId(id), me = id === cast.who, a = me ? mine() : r && here(r) && !lies(r) ? acts(r) : null, held = me ? cast.now?.here?.motion?.hold : r?.home()?.motion.hold;
       if (!a || held || me && rest.seat?.pose === 'lie' || a.busy && !['talk', 'listen', 'nod'].includes(a.name)) return false; if (me) yours = null; return a.play('talk', { long: secs });
     },
+    // Sends somebody who is on their feet to a spot, { x, y, z }. For the tests.
+    send(id, to) { const r = byId(id); if (!r.abroad || r.rest.seat) return false; drop(r); r.state = 'walk'; r.run = walk(r, to); return true; },
     // Everyone back to their own place now.
     home() { endChat(); for (const r of all) if (here(r) && (r.abroad || r.side || r.rising) && r !== hugging?.r) { ask(r, back(r)); if (r.left?.seat || r.left?.spot) answers.forget(r); r.sat = -0.5; } },
     // After a room has changed: other furniture, other ways.
