@@ -65,12 +65,12 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
         await (quiet ? async f => f() : fade)(() => {
           // How you leave the one you were: in a seat, or on their feet. In their own seat they are at home.
           const was = people.get(who), { house } = cast, { seat, share, from } = rest, up = rest.up, { stance, crouch, prone } = player.moves, left = { x: player.x, y: player.y, z: player.z, facing: player.facing, stance, crouch, prone, rest: seat && { seat, share, from: { ...from }, up } };
-          const home = !!seat && !up && !(p.bodiless && house?.holds) && (seat === was?.place?.seat || !!seat.own), waited = p.waits, now = house?.take(id) ?? waited ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
+          const home = !!seat && !up && !(p.bodiless && house?.holds) && !!was && seat.whose === was.id, waited = p.waits, now = house?.take(id) ?? waited ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
           if (was && !was.bodiless) own = was.id;
           for (const q of people.values()) if (q.waits) { q.waits = null; if (q !== p) back(q); }
           who = id; leave(p); const stays = !!was && !home && !visits(was) && !!was.here && !!house?.stay(was.id, left); if (was) { if (stays) { was.place?.keep(); was.place?.empty(true); } else if (p.bodiless && visits(was) && was.here) was.waits = left; else back(was); }      // an uploaded model or a new person has no life of their own: they stay as you leave them
           // And where the new one is.
-          const seated = now?.rest ?? (now?.own ? { seat: p.place?.seat ?? seats.find(s => s.own), ...now.own, from: roomFor(spot) ?? spot } : null);
+          const seated = now?.rest ?? (now?.own ? { seat: p.place?.seat ?? seats.find(s => s.whose === id), ...now.own, from: roomFor(spot) ?? spot } : null);
           if (seated?.seat) { stand(p); rest.take(seated.seat, seated.from, seated.share, seated.up); keep(id); return; }
           // Lumo stays in the air just where he is, over a table too.
           if (now?.alt !== undefined && p.flies) { stand(p); put({ x: now.x, y: now.y, z: now.z, facing: now.facing }); if (player.flight.start(now.alt)) { camera.yaw = now.facing + Math.PI; camera.pitch = 0.12; keep(id); return; } }
