@@ -31,9 +31,23 @@ const { addDesk } = await import('../src/desk/send.js'), rows = [], said = [], l
 const app = { postMessage: m => said.push(m), addEventListener: (_, f) => { hear = data => f({ data }); } }, cast = { who: 'wander' }, gone = new Set();
 const parts = { menu: { add: r => rows.push(r), refresh() {} }, crew: { outside: id => gone.has(id), away(id, on) { on ? gone.add(id) : gone.delete(id); } }, cast, life: { take: id => log.push(id) } };
 assert.equal(addDesk({ ...parts, app: null }), null); assert.equal(rows.length, 0);
-const desk = addDesk({ ...parts, app }), sw = rows.find(r => r.kind === 'switch'); assert.deepEqual(said.pop(), { desk: '?' }); hear({ desk: null }); assert(!sw.get());
-sw.set(true); assert.deepEqual(said.pop(), { desk: 'out', who: 'daisy' }); assert(!gone.size, 'leaves before the app has said so'); hear({ desk: 'daisy' }); assert(sw.get() && gone.has('daisy')); assert.deepEqual(log, ['daisy']);
-sw.set(false); assert.equal(said.pop().desk, 'home'); hear({ desk: null }); assert(!gone.size);
-hear({ desk: 'daisy' }); cast.who = 'daisy'; desk.changed(); assert(!gone.size); assert.equal(said.pop().desk, 'home', 'you are her, and she is still on the desktop');
-assert(!sw.when(), 'you could send yourself out'); hear({ desk: 'daisy' }); assert(!gone.size && said.pop().desk === 'home', 'a house opened as her, while she is out');
+const desk = addDesk({ ...parts, app }), [sw, second] = rows.filter(r => r.kind === 'switch'); assert.deepEqual(said.pop(), { desk: '?' }); hear({ desk: [] }); assert(!sw.get());
+sw.set(true); assert.deepEqual(said.pop(), { desk: 'out', who: 'daisy' }); assert(!gone.size, 'leaves before the app has said so'); hear({ desk: ['daisy'] }); assert(sw.get() && gone.has('daisy')); assert.deepEqual(log, ['daisy']);
+second.set(true); assert.deepEqual(said.pop(), { desk: 'out', who: 'lotus' }); hear({ desk: ['daisy', 'lotus'] }); assert(sw.get() && second.get() && gone.size === 2, 'two at once'); hear({ desk: ['lotus'] }); assert(!sw.get() && !gone.has('daisy') && gone.has('lotus'), 'one comes home, the other stays'); hear({ desk: [] });
+hear({ desk: ['daisy'] }); sw.set(false); assert.deepEqual(said.pop(), { desk: 'home', who: 'daisy' }); hear({ desk: [] }); assert(!gone.size);
+hear({ desk: ['daisy'] }); cast.who = 'daisy'; desk.changed(); assert(!gone.size); assert.deepEqual(said.pop(), { desk: 'home', who: 'daisy' }, 'you are her, and she is still on the desktop');
+assert(!sw.when(), 'you could send yourself out'); hear({ desk: ['daisy'] }); assert(!gone.size && said.pop().desk === 'home', 'a house opened as her, while she is out');
+
+// Two on the desktop: for hours neither rests inside the other.
+const two = [createMind({ random }), createMind({ random })]; two[0].screen(area); two[1].screen({ ...area, at: 1300 }); let near = 0, rest = 0;
+for (let t = 0; t < 6 * 3600; t += 0.1) { two.forEach((m, i) => { m.others = [two[1 - i].x]; m.act = null; m.step(0.1); }); if (two.every(m => m.doing !== 'walk')) { rest++; if (Math.abs(two[0].x - two[1].x) < 0.6 * area.scale) near++; } }
+assert(near / rest < 0.05, `inside each other ${(near / rest * 100).toFixed(1)} % of the time`);
+// A skirt goes as far as the leg under it, also at the slow pace of the desktop, where a stride counts only 0.6.
+const THREE = await import('three'), { createStride } = await import('../src/stride.js'), V = (...a) => new THREE.Vector3(...a);
+const push = amount => {
+  const bone = (at, bend = 0) => ({ position: V(...at), quaternion: new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), bend) }), bones = { hips: bone([0, 1, 0]) };
+  for (const [s, x, bend] of [['L', 0.09, -0.5], ['R', -0.09, 0.4]]) Object.assign(bones, { ['upperLeg' + s]: bone([x, 0, 0], bend), ['lowerLeg' + s]: bone([0, -0.4, 0]), ['foot' + s]: bone([0, -0.4, 0]), ['toe' + s]: bone([0, -0.05, 0.1]) });
+  const now = Array.from({ length: 12 }, (_, c) => [0, 1, 2, 3].map(i => V(Math.sin(c / 6 * Math.PI) * 0.15, -0.1 * i, Math.cos(c / 6 * Math.PI) * 0.1))); createStride({ bones }, now, [0.1, 0.08, 0.06, 0.05])(amount); return now[1][3].z;
+};
+assert(push(0) < 0.09 && push(1) > 0.12); assert.equal(push(0.6), push(1), 'the thigh comes through at a slow walk');
 console.log(`desktop: six hours, ${[...did].map(([k, v]) => k + ' ' + Math.round(v / 216) + ' %').join(', ')}; ${(all / 21600).toFixed(1)} pictures a second on average`);
