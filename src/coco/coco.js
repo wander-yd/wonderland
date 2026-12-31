@@ -25,7 +25,7 @@ export async function createCoco(ground = () => 0, calm = 1, { shape = null } = 
   const pieces = Object.fromEntries(await Promise.all(['base', ...worn].map(load))), made = await make('coco', Object.values(pieces), shape), K = TALL * made.k; if (K !== 1) for (const n in pieces) resize(pieces[n], K);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K));
   const skirt = createSkirt(fig, pieces.base.waist, { across: 1.04 * K * made.across, along: 0.97 * K * made.along, rump: 0.01, lap: 0.01 }), hem = createHem(fig, 0.055 * K, 12, 0.38), closet = dressUp(fig, 'coco', 'cardigan', made.fit, motion), room = roomIn(closet);
-  const her = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, long: 1.25, gaze: { most: 50, neck: 0.34 } });
+  const her = createBody(fig, { hand: measured.hand, seated: measured.seated, motion, knees, closet, calm, long: 1.25, gaze: { most: 50, neck: 0.34 } });
 
   for (const [c, f] of hem.flaps.entries()) { const d = tips['hem' + c].clone().sub(at['hem' + c]); f.rest = Math.atan2(Math.hypot(d.x, d.z), -d.y); }
 

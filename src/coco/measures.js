@@ -1,10 +1,11 @@
 // Coco 的模型量出來的資料：身材、換衣服時留着的部分、布料、頭和頭髮。衣櫃和捏角色用。
 // What Coco's model measures, and what its parts are: for the closet, the finish and the character creator. What the fields mean is in src/people/usual.js.
-import { PERSON, ARM, HEAD, hand, wider } from '../people/usual.js';
+import { PERSON, ARM, HEAD, SEATED, hand, wider } from '../people/usual.js';
 
 export default {
   body: { head: 1.426, skull: [0.182, 0.098, 0.113], throat: [0.025, 0.030, -0.031], skin: '#f9dfd2', arm: wider(ARM, 0.95), leg: [[0, 0.025, 0.024, 0.032, 0.029], [0.4, 0.034, 0.025, 0.031, 0.043], [0.7, 0.050, 0.031, 0.033, 0.058], [1, 0.041, 0.038, 0.045, 0.046], [1.5, 0.061, 0.050, 0.077, 0.048], [2, 0.069, 0.060, 0.086, 0.072]], foot: { w: 0.041, f: 0.157, b: 0.045, lift: 0.028 }, grip: [-0.012, -0.005, 1],
     torso: [[1.374, 0.036, 0.031, -0.036], [1.356, 0.060, 0.036, -0.043], [1.336, 0.101, 0.050, -0.054], [1.315, 0.112, 0.068, -0.059], [1.272, 0.103, 0.118, -0.058], [1.229, 0.104, 0.126, -0.053], [1.173, 0.091, 0.110, -0.041], [1.054, 0.113, 0.108, -0.045], [0.936, 0.139, 0.097, -0.074], [0.870, 0.139, 0.093, -0.070], [0.830, 0.136, 0.091, -0.063]] },
+  seated: SEATED,
   stands: { sole: 0.045, top: 0.163 },
   // The sprout, the ears and what grows in the hair belong to Coco, whatever is worn.
   keep: m => HEAD.has(m.name) || ['sprout', 'bloom'].includes(m.name) || m.name === 'skin' && ((b, x, y) => hand(b) && y < 1.04 || y > 1.355 && Math.abs(x) < 0.062),

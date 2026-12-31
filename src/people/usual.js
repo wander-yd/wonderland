@@ -17,5 +17,7 @@
 export const ARM = [[0, 0.036, 0.040, 0.042], [0.5, 0.030, 0.034, 0.034], [1, 0.027, 0.029, 0.030], [1.4, 0.027, 0.029, 0.030], [2, 0.019, 0.022, 0.022]];
 export const LEG = [[0, 0.030, 0.027, 0.030, 0.036], [0.4, 0.040, 0.029, 0.024, 0.052], [0.7, 0.047, 0.033, 0.030, 0.058], [1, 0.041, 0.038, 0.046, 0.044], [1.5, 0.055, 0.050, 0.067, 0.048], [2, 0.063, 0.060, 0.075, 0.068]];
 export const wider = (rows, k) => rows.map(([a, ...r]) => [a, ...r.map(v => v * k)]);
+// 可以改：新來的角色怎麼坐，每種椅子先試第一個，手放不好才試後面的。
+export const SEATED = { round: 6, sit: ['back2', '114_06@1.1', 'folded', '23_01@0.7', '14_28@14.5', '22_19@0.9', '14_30@4.2'], pad: ['easy', '19_12@7.9', 'knees', 'back2', '114_06@1.1'], bag: ['22_19@0.9', 'between', 'forward', 'forward2'], bench: ['19_12@7.9', 'knees', 'back', 'back2', '114_06@1.1', 'between', 'folded', '111_11@0.4'], tub: ['14_27@16.9', '19_12@7.9', 'back-right', '22_03@0.8', '14_36@4.2', 'clasp', 'beside', '14_31@4.2'], low: ['forward', 'easy', '13_03@16.6', 'knees'] };
 export const PERSON = { face: 'face', portrait: 'face', ear: 'face', neck: 'skin', skin: 'skin', hair: 'hair' };
 export const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit', 'bangs', 'sidehair', 'fronthair', 'hairline']), onHead = b => /^(head|neck|hair|ahoge)/.test(b), hand = b => /^(hand|finger|thumb|lowerArm)/.test(b);
