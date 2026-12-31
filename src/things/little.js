@@ -12,6 +12,7 @@
 //   where(n)           instead of at, for what stands somewhere else after every step: [x, y, z]
 //   aim(who)           told who is about to use it, before the hand goes
 //   two(t, n), side, stand(t, n)    what the other hand does, which hand is the first, and where one stands meanwhile: see touch.js, with places from this floor
+//   first(n)           where one goes before the touch, when that is not straight up to it; as stand
 //   save(), load(v)    for what does not come to rest where it was at first (balls on a table): a small value that this browser keeps, and the way back from it; load() puts it as at first
 //   keeps              another one whose value has changed when this one is done
 //   busy()             true while it can't be used
@@ -32,7 +33,7 @@ export default ({ rooms, night = () => true }) => {
    ;
   return {
     id: 'little', icon: q => q.icon, text: q => q.zh(q.n >= (q.steps ?? 1) ? 0 : q.n), sound: q => q.sound?.(q.n), stay: q => stays(q, (q.n >= (q.steps ?? 1) ? 0 : q.n) + 1), deep: q => q.deep ?? 1.35, grip: q => q.grip ?? 0, palm: q => q.palm?.(running.has(q) ? q.t : 0, q.n), side: q => q.side, walk: q => reachOf(q) + 0.1,
-    two: q => { const o = running.has(q) && q.two?.(q.t, q.n); return o ? { ...o, at: lift(q, o.at) } : null; }, stand: q => { const o = running.has(q) && q.stand?.(q.t, q.n); return o ? { ...o, at: lift(q, o.at), eyes: o.eyes && lift(q, o.eyes) } : null; },
+    two: q => { const o = running.has(q) && q.two?.(q.t, q.n); return o ? { ...o, at: lift(q, o.at) } : null; }, stand: q => { const o = running.has(q) ? q.stand?.(q.t, q.n) : q.first?.(q.n); return o ? { ...o, at: lift(q, o.at), eyes: o.eyes && lift(q, o.eyes) } : null; },
     hand: (q, who) => { q.aim?.(who); q.n = q.n >= (q.steps ?? 1) ? 0 : q.n; put(q, 0); return q.spot; },
     use(q, who) { q.n++; q.t = 0; running.add(q); q.who = who; q.start?.(who, night()); q.run(0, q.n); if (q.steps > 1) { steps[q.id] = q.n >= q.steps ? 0 : q.n; write(KEY, steps); } },
     near: who => who.rest.seat ? [] : free(who).filter(q => Math.hypot(who.body.x - q.at[0], who.body.z - q.at[2]) < reachOf(q)).map(q => ({ it: q, at: lift(q, q.at) })),

@@ -5,7 +5,7 @@
 //   const touch = createTouch();
 //   touch.go(who, [[x, y, z], ...], k => { ... }, { act, holds, stay, deep, grip, palm, two, side, stand, walk })    one point after the other; the function is called at each touch. act: another gesture than `reach`. holds(k): what is in the hand on the way there. stay: how many seconds it stays at the last point, which may move meanwhile. deep: how many arms below the shoulder one goes down on one's heels. grip: how far the fingers close on it, 0 to 1, for something small that is taken along. palm(): 'up' or 'down', where the palm looks meanwhile; 'mouth': the hand comes from in front, its fingers towards the face; 'in': the thumb up, as round a stick held low
 //       walk: from how far one goes there first, in metres, when that is more than FAR.
-//       two(): what the other hand does meanwhile, { at, grip, palm }, or nothing. side: which hand is the first, 'L' or 'R'. stand(): once it has begun, where one turns to and how far from it one stands, { at, far, on, eyes }, when that is not the first hand's own point. on: [x, z], the very place to stand on, also backwards. eyes: what one looks at
+//       two(): what the other hand does meanwhile, { at, grip, palm }, or nothing. side: which hand is the first, 'L' or 'R'. stand(): where one turns to and how far from it one stands, { at, far, on, eyes }, when that is not the first hand's own point. on: [x, z], the very place to stand on, also backwards. eyes: what one looks at
 //   touch.step(dt)
 //
 // The movement itself is the gesture `reach` of src/life/acts.js, so a better one can take its place there.
@@ -60,20 +60,20 @@ export function createTouch() {
     },
     step(dt) {
       for (const g of going.values()) {
-        const { body, rest } = g.who, s = g.did && g.stand(), [x, , z] = s?.at ?? g.points[g.k], want = s?.far ?? g.want, dx = x - body.x, dz = z - body.z, d = Math.hypot(dx, dz); g.t += dt;
+        const { body, rest } = g.who, s = g.stand(), [x, , z] = s?.at ?? g.points[g.k], want = s?.far ?? g.want, dx = x - body.x, dz = z - body.z, d = Math.hypot(dx, dz); g.t += dt;
         if (g.acts.name !== g.act || Math.hypot(body.wx ?? 0, body.wz ?? 0) > 0.5) { finish(g); continue; }
-        let stuck = !!rest.seat;                                       // sitting, or something stands between: what is too far away for the arm is reached by bending over to it
+        let onWay = false, stuck = !!rest.seat;                                       // sitting, or something stands between: what is too far away for the arm is reached by bending over to it
         if (!rest.seat && d > 0.05) {
           body.facing += turn(Math.atan2(dx, dz) - body.facing) * (1 - Math.exp(-dt * 12));
-          const [px, pz] = s?.on ? [s.on[0] - body.x, s.on[1] - body.z] : [dx, dz], e = Math.hypot(px, pz) || 1, v = Math.min(CLOSER * dt, s?.on ? e : d - want); if (v > 0.001 && !body.flight) for (const [a, b] of [[px / e * v, 0], [0, pz / e * v]]) if (!body.blocked(body.x + a, body.z + b, body.y)) { body.x += a; body.z += b; } else if (Math.hypot(a, b) > v * 0.3) stuck = true;
+          const [px, pz] = s?.on ? [s.on[0] - body.x, s.on[1] - body.z] : [dx, dz], e = Math.hypot(px, pz) || 1; onWay = !!s?.on && e > 0.12; const v = Math.min(CLOSER * dt, s?.on ? e : d - want); if (v > 0.001 && !body.flight) for (const [a, b] of [[px / e * v, 0], [0, pz / e * v]]) if (!body.blocked(body.x + a, body.z + b, body.y)) { body.x += a; body.z += b; } else if (Math.hypot(a, b) > v * 0.3) stuck = true;
         }
-        const pair = s && !g.acts.link && g.two(), far = Math.max(gap(g), pair ? from(g, other(g), pair.at) : 0); if (s) stuck = true;      // two hands on it: bend as far as the further one needs
+        const pair = s && !g.acts.link && g.two(), far = Math.max(gap(g), pair ? from(g, other(g), pair.at) : 0); if (s) stuck = !onWay;      // two hands on it: bend as far as the further one needs
         const long1 = pair ? 1.12 : 1.22; if (stuck && far > g.arm * long1) g.lean = Math.min((s ? LOWER : MOST) - g.bend, g.lean + LEAN * dt); else if (g.lean > 0 && far < g.arm * (pair ? 1.02 : 1.05)) g.lean = Math.max(0, g.lean - LEAN * 0.5 * dt);
         // what the hand follows goes up from the floor, or down to it: they get up, or go down on their heels
-        if (s && !rest.seat && body.moves) { const high = g.points[g.k][1] - body.y; if (g.down && high > 0.8) { body.moves.take('stand'); g.down = false; } else if (!g.down && high < 0.5 && body.moves.stance === 'stand') { g.down = body.moves.take('crouch'); g.lean = 0; g.bend = 8; } }
+        if (s && !rest.seat && body.moves) { const high = g.points[g.k][1] - body.y; if (g.down && high > 0.8) { body.moves.take('stand'); g.down = false; } else if (!g.down && high < 0.7 && body.moves.stance === 'stand') { g.down = body.moves.take('crouch'); g.lean = 0; g.bend = 8; } }
         if (s?.eyes) { const [ex, ey, ez] = s.eyes, down = Math.atan2(body.y + 1.42 * (g.motion.size ?? 1) - ey, Math.hypot(ex - body.x, ez - body.z)) * 57.3 - (g.bend + g.lean) * 0.9; g.look += (clamp(down, -38, 26) - g.look) * (1 - Math.exp(-dt * 6)); }
         const long = g.k ? NEXT : TOUCH;
-        if (!g.did && g.t >= long && (rest.seat || d < g.want + 0.04 && !stuck || far < g.arm * (g.grip ? 1.14 : 1.26) || g.t > LATE)) { g.did = true; g.done = g.t; g.at(g.k); }
+        if (!g.did && g.t >= long && (rest.seat || d < g.want + 0.04 && !stuck || far < g.arm * (s && !onWay ? 1.24 : g.grip ? 1.14 : 1.26) || g.t > (onWay ? 2.4 : LATE))) { g.did = true; g.done = g.t; g.at(g.k); }
         if (g.did && g.t > g.done + (g.k + 1 < g.points.length ? STAY : g.stay)) { if (g.k + 1 < g.points.length) { g.k++; g.did = false; aim(g); } else end(g); }
       }
     },
