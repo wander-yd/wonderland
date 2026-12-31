@@ -8,6 +8,7 @@ export default {
   'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
   '換角色': 'Change character', '角色': 'Character', '視角': 'View', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
   '第一人稱': 'First person', '起身': 'Get up',
+  '餵魚': 'Feed the fish', '倒茶': 'Pour tea', '下一步棋': 'Make a move', '把棋擺回去': 'Set the board up again', '切蛋糕': 'Cut the cake', '吃蛋糕': 'Eat the cake', '端上新蛋糕': 'Bring a new cake', '轉星球儀': 'Spin the globe', '看望遠鏡': 'Look through the telescope', '翻一頁': 'Turn the page', '翻回第一頁': 'Back to the first page', '看指南針': 'Look at the compass',
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
   // On the desktop, in the Windows app
@@ -34,7 +35,7 @@ export default {
   '唱片音量': 'Record volume', '放唱片': 'Play a record', '停下唱片': 'Stop the record', '唱片': 'Record', '小聲音': 'Small sounds', '背景音量': 'Background music',
   '輕輕的鋼琴': 'Quiet piano', '大提琴和鋼琴': 'Cello and piano', '木吉他': 'Acoustic guitar', '巴哈，詠嘆調': 'Bach, Aria', '吉他一': 'Guitar one', '吉他二': 'Guitar two',
   '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
-  '捏雪球': 'Make a snowball', '放在雪地上': 'Put it on the snow', '抱起雪球': 'Pick up the snowball', '丟掉雪球': 'Drop the snowball', '疊上去': 'Stack it', '拆掉雪人': 'Take the snowman apart', '再按一次，拆掉雪人': 'Press again to take it apart',
+  '木頭': 'log', '秋天的樹林': 'Autumn forest', '捏雪球': 'Make a snowball', '放在雪地上': 'Put it on the snow', '抱起雪球': 'Pick up the snowball', '丟掉雪球': 'Drop the snowball', '疊上去': 'Stack it', '拆掉雪人': 'Take the snowman apart', '再按一次，拆掉雪人': 'Press again to take it apart',
   '裝上眼睛和嘴巴': 'Give it eyes and a mouth', '插上胡蘿蔔鼻子': 'Give it a carrot nose', '按上鈕扣': 'Press in the buttons', '插上樹枝手': 'Give it arms of twigs', '圍上圍巾': 'Put on the scarf',
   '點畫面丟出去，按 F 放在雪地上': 'Click to throw it, or press F to put it on the snow', '點畫面丟出去，按右下角放在雪地上': 'Tap to throw it, or put it on the snow with the button at the bottom right', '走向雪球就能推着它滾，越滾越大': 'Walk against the ball to roll it. It grows as it rolls',
   '抱起另一個雪球，就能疊上去做雪人': 'Pick up another ball and stack it on top to make a snowman', '這個雪球抱不動了，當雪人的身體剛剛好': 'This one is too heavy to lift. It is just right for the bottom of a snowman', '按 F 幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Press F to give the snowman eyes, a nose, arms and a scarf', '按右下角幫雪人裝上眼睛、鼻子、樹枝手和圍巾': 'Use the button at the bottom right to give the snowman eyes, a nose, arms and a scarf',
@@ -87,6 +88,7 @@ export default {
   '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
+  '屋外': 'Outdoors', '小溪和森林': 'Forest', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',

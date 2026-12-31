@@ -9,6 +9,7 @@ import { hitBox } from '../point.js';
 import { clearShare } from '../camera.js';
 import { FLOOR_Y } from '../layout.js';
 import { roomAt } from '../world.js';
+import { floorOf } from '../land.js';
 import { t } from '../words.js';
 
 const ID = 'observer', TAP = { far: 8, long: 350 }, PARKED = { x: -29, y: 0, z: -31 };      // PARKED: where your place in the house waits, far from everybody
@@ -29,7 +30,7 @@ export function createObserve({ find, view, lens, camera, cast, player, life, wo
     if (busy) return; busy = true;
     try {
       if (cast.now?.bodiless) { await cast.play(cast.own); return; }
-      leave(); const up = player.y > 1.9 ? 1 : 0; before = { zoom: camera.zoom }; f.begin();
+      leave(); const up = floorOf(player.x, player.y, player.z); before = { zoom: camera.zoom }; f.begin();
       if (await cast.play(ID, true)) { step.enter(); f.overview(up, quick); }
     } finally { busy = false; }
   }

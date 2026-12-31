@@ -1,0 +1,56 @@
+// 屋外的東西共用的數字：時間、風、天空的顏色、季節。
+// What everything outside shares: the time, the wind, the light of the hour and the season. Each shader takes the parts it needs, so that one gust goes through all of them.
+import * as THREE from 'three';
+import { daylight } from '../materials.js';
+import { DUSK_SKY } from '../sky/times.js';
+import { SUNS } from '../sky/sun.js';
+import { lay } from '../painted.js';
+
+export const PUSHERS = 6, PUSHED = 12;                                   // who leans on the plants now, and the last places that were let go
+const many = (n, w = 0) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(0, -99, 0, w)) });
+export const outside = {
+  time: { value: 0 },
+  wind: { value: new THREE.Vector4(0.8, 0.6, 1, 0) },                     // which way it blows (x, z), how strong (1: a breeze), and how far the gusts have come
+  lum: { value: new THREE.Vector3(...DUSK_SKY) },                          // what falls on something that lies open to the sky
+  dim: { value: new THREE.Vector3(...DUSK_SKY) }, sunny: { value: 0 },      // what falls on a side that sees half of the sky and no sun; how much of the light is the sun's, 0 to 1
+  late: { value: 0 },                                                       // which of the two places of the sun gives its light: 0 morning, 1 noon
+  sun: { value: new THREE.Vector3() }, sunAt: { value: new THREE.Vector3(0, 1, 0) },
+  push: many(PUSHERS), pushed: many(PUSHED),                              // x, y, z and how wide; x, z, when it was let go, which way
+};
+// A gust is a wave that runs over the land. 0 to 1 at a place on the ground.
+// 可以改：0.22 越小，一陣風越寬；1.1 是風走得多快。
+export const WIND = `uniform float time; uniform vec4 wind;
+  float gust(vec2 p){ float a = dot(p, wind.xy) * 0.22 - wind.w, b = dot(p, vec2(-wind.y, wind.x)); float g = 0.5 + 0.5 * sin(a + 1.4 * sin(b * 0.13 + time * 0.07)); return g * g * (0.75 + 0.25 * sin(a * 2.7 + b * 0.3)); }`;
+export const gust = (x, z) => { const w = outside.wind.value, a = (x * w.x + z * w.y) * 0.22 - w.w, b = z * w.x - x * w.y, g = 0.5 + 0.5 * Math.sin(a + 1.4 * Math.sin(b * 0.13 + outside.time.value * 0.07)); return g * g * (0.75 + 0.25 * Math.sin(a * 2.7 + b * 0.3)); };
+// Haze, as three.js does it for its own materials. FOG goes before main, HAZE at its end. far: metres from the eye.
+export const FOG = 'uniform vec3 fogColor; uniform float fogNear, fogFar;';
+export const haze = scene => ({ fogColor: { value: scene.fog.color }, fogNear: { get value() { return scene.fog.near; } }, fogFar: { get value() { return scene.fog.far; } } });
+
+// The light on open snow at this hour, by the same sums as on the ground (DAY.add in src/materials.js, then src/painted.js).
+function open(sky = 1, sun = 1) {
+  const d = daylight.sky.value, m = daylight.morning.value, n = daylight.noon.value;
+  return lay(['x', 'y', 'z'].map((k, i) => { const was = DUSK_SKY[i] * 0.93, less = Math.min(d[k], 0); return sky * (Math.max(was * (1 + less / DUSK_SKY[i]), was + less) + Math.max(d[k], 0)) + sun * (m[k] * SUNS.morning[1] + n[k] * SUNS.noon[1]); }));
+}
+// The material of everything solid out here that is not the ground: rocks, foam, leaves. Its light comes from which way a side faces; what looks up wears the season (snow, moss).
+// move: GLSL that may change vec3 p (the place), vec3 n (the way it faces) and vec3 c (the colour), all in the world. parts: more uniforms. head: more GLSL before main.
+export function solid(scene, { move = '', head = '', parts = {}, cover = null, cut = '', side = THREE.FrontSide } = {}) {
+  return new THREE.ShaderMaterial({ side, vertexColors: true, uniforms: { time: outside.time, wind: outside.wind, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, sunAt: outside.sunAt, ...haze(scene), ...cover && { cover: cover.colour, from: cover.from }, ...parts },
+    vertexShader: `varying vec3 vC, vN; varying float far; ${WIND} ${head} void main(){ mat4 m = modelMatrix;
+      #ifdef USE_INSTANCING
+      m = m * instanceMatrix;
+      #endif
+      vec3 p = (m * vec4(position, 1.0)).xyz, n = normalize(mat3(m) * normal), c = color; ${move}
+      vC = c; vN = n; vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }`,
+    fragmentShader: `varying vec3 vC, vN; varying float far; uniform vec3 lum, dim, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG}
+      ${cut} void main(){ ${cut && 'thinned();'} vec3 n = normalize(gl_FrontFacing ? vN : -vN), c = vC; ${cover ? 'c = mix(c, cover, smoothstep(from, from + 0.08, n.y));' : ''}
+        float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0), sunny), 0.0, 1.0); c *= mix(dim, lum, k);
+        gl_FragColor = vec4(mix(c, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+}
+// sky: src/sky/sky.js. blow: how strong the wind is, about 0.35 to 2.2 (src/sky/times.js).
+export function stepOutside(dt, sky, blow = 1) {
+  const o = outside, s = sky.shown; o.time.value += dt; o.wind.value.z += (blow - o.wind.value.z) * Math.min(1, dt); o.wind.value.w += dt * 1.1 * (0.6 + 0.4 * o.wind.value.z);
+  o.sun.value.copy(daylight.morning.value).add(daylight.noon.value); o.sunAt.value.set(...s.at).normalize(); const bright = open(), shade = open(0.5, 0); o.lum.value.set(...bright); o.dim.value.set(...shade); o.sunny.value = Math.min(1, o.sun.value.length() / 1.6); const n = daylight.noon.value.length(), m = daylight.morning.value.length(); o.late.value = n + m ? n / (n + m) : 0;
+}

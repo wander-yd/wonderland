@@ -1,5 +1,5 @@
-// 替在家的角色留住座位，不讓別人坐。
-// A place someone has in the house while you are not them: nobody else sits there, and nobody walks through them.
+// 角色自己的座位：他坐着時留給他，他走開了誰都可以坐。
+// A place someone has in the house while you are not them: nobody walks through them there. While they are up and about, anybody may sit on it.
 import { seats, furniture, FLOOR_Y } from './layout.js';
 import { basinOf } from './bath/tub.js';
 
@@ -9,12 +9,13 @@ export function createPlace(world, P, k) {
   const block = { kind: 'someone', k, x0, x1, z0, z1, y0: 0, y1: 1.65, yA: 1.65, yB: 1.65, solid: true, cam: false, alongX: false }, lists = [world.blocks, world.solids];
   const i = seats.findIndex(q => q.f === 0 && Math.hypot(q.at[0] - P.x, q.at[1] - P.z) < 0.3), seat = seats[i]; let kept = false;
   const wall = on => { for (const l of lists) if (l.includes(block) !== on) on ? l.push(block) : l.splice(l.indexOf(block), 1); };
+  const offer = on => { if (seat && seats.includes(seat) !== on) on ? seats.splice(i, 0, seat) : seats.splice(seats.indexOf(seat), 1); }; if (seat) seat.whose = k;
   const place = {
     block, seat,
-    keep() { if (kept) return; kept = true; wall(true); if (seats.includes(seat)) seats.splice(seats.indexOf(seat), 1); },
-    free() { if (!kept) return; kept = false; wall(false); if (seat) seats.splice(i, 0, seat); },
-    // Up and about: you can walk there, but the seat stays theirs.
-    empty(on) { if (kept) wall(!on); },
+    keep() { if (kept) return; kept = true; wall(true); offer(false); },
+    free() { if (!kept) return; kept = false; wall(false); offer(true); },
+    // Up and about: you can walk there, and sit there too.
+    empty(on) { if (kept) { wall(!on); offer(on); } },
   };
   place.keep(); return place;
 }
@@ -32,7 +33,10 @@ export function createSeating(world) {
   };
   return rest => rest?.seat ? { ...rest.seat, along: rest.seat.pose === 'lounge' ? !rest.seat.floor : rest.seat.along || bench(rest.seat), basin: rest.seat.tub ? basinOf(furniture.find(f => f.id === rest.seat.tub)) : null, x: rest.seat.at[0], z: rest.seat.at[1], y: FLOOR_Y[rest.seat.f], share: rest.share, up: rest.up, from: rest.from } : null;
 }
-// The seat a resident has in this look of her room, for when you are her.
-export const ownSeat = ({ at, y = FLOOR_Y[1], h, facing }) => ({ f: 1, at, h: y - FLOOR_Y[1] + h, facing, look: [at[0] + Math.sin(facing) * 2, FLOOR_Y[1] + 1.1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh: '自己的位子', own: true });
-// Puts one seat in the list, or takes it out again.
-export function createOwnSeat() { let on = null; return p => { if (on) seats.splice(seats.indexOf(on), 1); on = p ? ownSeat(p) : null; if (on) seats.push(on); }; }
+// The seat a resident has in this look of her room, for when she isn't on it: you are her, or she is about the house. whose: her id.
+export const ownSeat = ({ at, y = FLOOR_Y[1], h, facing }, whose) => ({ f: 1, at, h: y - FLOOR_Y[1] + h, facing, look: [at[0] + Math.sin(facing) * 2, FLOOR_Y[1] + 1.1, at[1] + Math.cos(facing) * 2], pose: 'sit', zh: '自己的位子', own: true, whose });
+// Puts one seat in the list, or takes it out again. The same place gives the same seat, so whoever sits there already goes on sitting. now: that seat, also while it isn't in the list.
+export function createOwnSeat(whose) {
+  let on = null, of = null; const own = p => { if (p && p !== of) { own(null); of = p; own.now = ownSeat(p, whose); } if (on && !p) seats.splice(seats.indexOf(on), 1); if (p && !on) seats.push(own.now); on = p ? own.now : null; };
+  own.now = null; own.move = p => { if (p !== of) { own(null); of = p; own.now = p && ownSeat(p, whose); } }; return own;
+}
