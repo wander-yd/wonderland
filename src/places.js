@@ -29,7 +29,7 @@ export const PARTS = {
   rooms: ['房子', 'house', {
     sky: ['光和天氣', 'time', 'clock', 'weather', 'lamps', 'snow-flat'],
     decor: ['佈置', 'room', 'room-look', '>tv', 'festive', 'again'],
-    music: ['音樂', 'play', 'song', 'music-loud', 'own-song', 'own-song-note', 'own-song-remove'],
+    music: ['音樂', 'play', 'song', 'own-song', 'own-song-note', 'own-song-remove', 'music-loud'],
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
   }],
   settings: ['設定', 'sliders', {
