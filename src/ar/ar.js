@@ -26,6 +26,7 @@ const BRIGHT = 0.9, SUN = [-0.25, 0.3, 0.5];
 const DARK = 0.5, LIGHT = 1.1;
 const SLOW = 8;      // seconds without a floor before another hint
 const SURE = 1;      // seconds that something has to be wrong before the page says so
+const HOLD = 0.7;    // seconds that the ring and the character stay when the phone loses the room: it often finds it again at once, and they would flicker
 
 const $ = id => document.getElementById(id), phone = globalThis.phone, one = person(new URLSearchParams(location.search).get('who') ?? WHO) ?? person(WHO), who = one.zh;
 const tell = (zh, values) => { $('say').textContent = zh ? t(zh, values) : ''; };
@@ -74,7 +75,7 @@ globalThis.arFrame = f => {
     if (f.light) { const [r, g, b, much] = f.light, k = clamp(0.4 + much * 1.29, DARK, LIGHT); lamp.lerp(shine.setRGB(k * (1 + (r - 1) * 0.5), k * (1 + (g - 1) * 0.5), k * (1 + (b - 1) * 0.5)), 0.08); }      // 0.466 is an ordinary room, and changes nothing
     if (place.aiming && f.floor) { ring.position.fromArray(f.floor).applyMatrix4(hang); ring.position.y += 0.004; found = true; }
   }
-  ring.visible = found; her.group.visible = place.standing && f.sure; const dt = draw(performance.now());
+  const held = !f.sure && lost < HOLD; ring.visible = found || held && place.aiming && ring.visible; her.group.visible = place.standing && (f.sure || held && her.group.visible); const dt = draw(performance.now());
   if (!f.sure) { lost += dt; if (lost >= SURE) hintOnce(f.why === 'INSUFFICIENT_LIGHT' && phone.torch?.() && !bright ? DIM : LOST[f.why] ?? (place.standing ? AWAY : '慢慢移動手機，照着地板。')); return; }
   lost = 0; if ([...Object.values(LOST), DIM, AWAY].includes(hint)) hintOnce('');
   if (!place.aiming || !aiming) return;
@@ -105,6 +106,6 @@ tell('{who} 正在過來……', { who });
 try {
   her = await one.make(() => 0, 1, {}); scene.add(her.group); her.group.visible = true; her.detail('medium'); if (her.sun) lean(her.sun, { side: [0, 1, 2].map(() => new THREE.Vector3(...SUN)) }); her.place(0, 0, 0, 0);
   renderer.setAnimationLoop(alone);
-  if (phone) { tell('真實身高 {cm} 公分', { cm: one.cm }); $('go').hidden = false; } else tell('這裡只能看到 {who}。要放進房間，請用手機程式。', { who });
+  if (phone) { $('google').append(' ' + (phone.version?.() ?? '')); tell('真實身高 {cm} 公分', { cm: one.cm }); $('go').hidden = false; } else tell('這裡只能看到 {who}。要放進房間，請用手機程式。', { who });
 } catch (e) { tell('打不開：{why}', { why: String(e?.message ?? e) }); throw e; }
 if (new URLSearchParams(location.search).has('test')) globalThis.trial = { place, scene, renderer, camera, ring, get her() { return her; } };

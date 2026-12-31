@@ -55,6 +55,9 @@ class Eyes implements GLSurfaceView.Renderer {
     private int seen;                          // the newest picture the page has finished
     private final int[] asked = new int[WAITING];      // the pictures it is working on, 0: none
     private int planes;
+    private float floor = Float.NaN;           // how high the floor lies, NaN: not known yet. whole: from a plane. under: the plane in the middle of the screen now
+    private boolean whole;
+    private Plane under;
     private long since, lastTime, looking;
     private final float[] m = new float[16], p = new float[16], light = new float[4];
     private final FloatBuffer corners = floats(-1, -1, 1, -1, -1, 1, 1, 1), plain = floats(0, 0, 1, 0, 0, 1, 1, 1), uv = floats(0, 0, 0, 0, 0, 0, 0, 0);
@@ -71,7 +74,7 @@ class Eyes implements GLSurfaceView.Renderer {
     synchronized void drawn(int n) { seen = Math.max(seen, n); for (int i = 0; i < WAITING; i++) if (asked[i] != 0 && asked[i] <= n) asked[i] = 0; }
 
     /** Forgets the spot and everything that is under way. Only while nothing is drawn. */
-    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = 0; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
+    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -158,45 +161,62 @@ class Eyes implements GLSurfaceView.Renderer {
             Pose me = c.getDisplayOrientedPose();
             me.toMatrix(m, 0);
             c.getProjectionMatrix(p, 0, 0.05f, 40);
-            HitResult hit = floor(s, f, me);
-            if (tapped && hit != null) { if (anchor != null) anchor.detach(); anchor = hit.createAnchor(); puts++; }
+            learn(s, f, me);
+            Pose spot = spot(me);
+            if (tapped && spot != null) { if (anchor != null) anchor.detach(); anchor = under != null ? under.createAnchor(spot) : s.createAnchor(spot); puts++; }
             tapped = false;
             b.append(",\"planes\":").append(planes);
             list(b, "me", m);
             list(b, "lens", p);
-            if (hit != null) list(b, "floor", hit.getHitPose().getTranslation());
-            if (anchor != null && anchor.getTrackingState() != TrackingState.STOPPED) list(b, "at", anchor.getPose().getTranslation());
+            if (spot != null) list(b, "floor", spot.getTranslation());
+            if (anchor != null && anchor.getTrackingState() != TrackingState.STOPPED) {
+                float[] at = anchor.getPose().getTranslation();
+                if (whole && Math.abs(at[1] - floor) < 0.15f) at[1] = floor;      // her feet follow what is learnt about the floor later
+                list(b, "at", at);
+            }
             LightEstimate l = f.getLightEstimate();
             if (l.getState() == LightEstimate.State.VALID) { l.getColorCorrection(light, 0); list(b, "light", light); }
         }
         return b.append(",\"puts\":").append(puts).append('}').toString();
     }
 
-    // The floor in the middle of the screen: level, seen from above, and low and near enough. A whole plane if ARCore has one there, or else a single level spot.
-    private HitResult floor(Session s, Frame f, Pose me) {
+    // How high the floor lies. ARCore sees it only now and then, so what it said last is kept: the ring must not come and go with every picture.
+    private void learn(Session s, Frame f, Pose me) {
         float lowest = Float.MAX_VALUE;
         planes = 0;
+        under = null;
         for (Plane p : s.getAllTrackables(Plane.class)) if (p.getTrackingState() == TrackingState.TRACKING && p.getSubsumedBy() == null && p.getType() == Plane.Type.HORIZONTAL_UPWARD_FACING) { planes++; lowest = Math.min(lowest, p.getCenterPose().ty()); }
+        if (whole && floor > lowest + STEP) floor = lowest;      // that was a table
         long now = System.nanoTime();
         if (looking == 0) looking = now;
-        boolean sitting = now - looking > PATIENCE * 1000000000L;
-        HitResult spot = null;
+        float low = now - looking > PATIENCE * 1000000000L ? NEAR : LOW;
         for (HitResult h : f.hitTest(wide / 2f, high / 2f)) {
             Trackable what = h.getTrackable();
             Pose at = h.getHitPose();
-            float under = me.ty() - at.ty();
-            if (Math.hypot(at.tx() - me.tx(), at.tz() - me.tz()) > FAR || at.ty() > lowest + STEP) continue;      // something lower is known, so this is a table
+            float y = at.ty();
+            // Too far, or something lower is known, so this is a table, or not known yet and so near that it may be one.
+            if (Math.hypot(at.tx() - me.tx(), at.tz() - me.tz()) > FAR || y > lowest + STEP || me.ty() - y < (Float.isNaN(floor) || y > floor + STEP ? low : NEAR)) continue;
             if (what instanceof Plane) {
-                Plane plane = (Plane) what;
-                if (plane.getType() != Plane.Type.HORIZONTAL_UPWARD_FACING || !reaches(plane, at) || under < (sitting ? NEAR : LOW)) continue;
-                looking = now;
-                return h;
+                if (((Plane) what).getType() != Plane.Type.HORIZONTAL_UPWARD_FACING || !reaches((Plane) what, at)) continue;
+                floor = whole && Math.abs(y - floor) < 0.1f ? floor + (y - floor) * 0.2f : y;
+                whole = true;
+                under = (Plane) what;
+                return;
             }
+            // A single level spot is less sure than a plane: it counts only until there is one.
             boolean level = what instanceof DepthPoint || what instanceof Point && ((Point) what).getOrientationMode() == Point.OrientationMode.ESTIMATED_SURFACE_NORMAL;
-            if (spot == null && level && at.getYAxis()[1] > 0.95f && under > LOW) spot = h;
+            if (whole || !level || at.getYAxis()[1] < 0.95f) continue;
+            floor = Float.isNaN(floor) || Math.abs(y - floor) > STEP ? y : floor + (y - floor) * 0.1f;
         }
-        if (spot != null) looking = now;
-        return spot;
+    }
+
+    // Where the middle of the screen meets the floor, or null.
+    private Pose spot(Pose me) {
+        float[] way = me.rotateVector(new float[] {p[8] / p[0], p[9] / p[5], -1});
+        if (Float.isNaN(floor) || way[1] > -0.05f) return null;
+        float far = (floor - me.ty()) / way[1];
+        if (far <= 0 || Math.hypot(way[0], way[2]) * far > FAR) return null;
+        return Pose.makeTranslation(me.tx() + way[0] * far, floor, me.tz() + way[2] * far);
     }
 
     // ARCore's planes grow slowly, but a floor goes on: a little past the edge still counts.

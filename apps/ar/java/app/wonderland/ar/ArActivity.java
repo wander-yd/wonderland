@@ -74,6 +74,7 @@ public class ArActivity extends Activity implements Eyes.Page {
     class Phone {
         @JavascriptInterface public void start() { runOnUiThread(new Runnable() { @Override public void run() { wanted = ask = true; begin(); } }); }
         @JavascriptInterface public void stop() { runOnUiThread(new Runnable() { @Override public void run() { end(); } }); }
+        @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException never) { return ""; } }
         @JavascriptInterface public boolean torch() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH); }
         @JavascriptInterface public void shine(boolean on) { eyes.torch = on ? 1 : 0; }
         @JavascriptInterface public void put() { eyes.tapped = true; }
