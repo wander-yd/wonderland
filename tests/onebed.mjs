@@ -1,4 +1,4 @@
-// node tests/together.mjs : two people in one bed, face to face (src/people/lying/pair.js), a different two in every bed. They look at each other, are close, neither goes into the other, and the bed gives way under both and comes back when one after the other gets up (src/dents.js).
+// node tests/onebed.mjs : two people in one bed, face to face (src/people/lying/pair.js), a different two in every bed. They look at each other, are close, neither goes into the other, and the bed gives way under both and comes back when one after the other gets up (src/dents.js).
 import assert from 'node:assert/strict';
 import { PEOPLE } from '../tools/contact.mjs';
 const THREE = await import('three'), { wholeWorld, wear, takeOff } = await import('../tools/world.mjs'), { upstairs, shapesOf } = await import('../src/room/shapes-of.js'), { groundOf } = await import('../src/people/ground.js'), { FLOOR_Y } = await import('../src/layout.js'), { pairIn } = await import('../src/people/lying/pair.js'), { createDents } = await import('../src/dents.js');
@@ -26,4 +26,4 @@ for (const at of ['room', 'daisy', 'meta', 'bedroom']) for (const { id } of (awa
   takeOff(world, put);
 }
 assert(!faults.length, `two in one bed:\n  ${faults.join('\n  ')}`);
-console.log(`together: ${n} pairs, heads ${near.toFixed(2)} to ${far.toFixed(2)} m apart, at most ${(Math.max(0, most) * 100).toFixed(1)} cm into each other, beds down and up again`);
+console.log(`onebed: ${n} pairs, heads ${near.toFixed(2)} to ${far.toFixed(2)} m apart, at most ${(Math.max(0, most) * 100).toFixed(1)} cm into each other, beds down and up again`);
