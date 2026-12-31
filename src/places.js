@@ -27,7 +27,7 @@ export const PARTS = {
     body: ['身體', 'body-part', 'height', 'shares', 'body-reset', 'base', 'skin', 'look-reset'],
   }],
   rooms: ['房子', 'house', {
-    sky: ['光和天氣', 'time', 'clock', 'weather', 'stars', 'lamps', 'lantern-light', 'snow-flat'],
+    sky: ['光和天氣', 'time', 'clock', 'weather', 'stars', 'lamps', 'snow-flat'],
     decor: ['佈置', 'room', 'room-look', '>tv', 'festive', 'again'],
     music: ['音樂', 'play', 'song', 'own-song', 'own-song-note', 'own-song-remove', 'music-loud'],
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
@@ -50,7 +50,7 @@ export const BEHIND = {
   tv: ['電視', 'tv', 'tv-tube', 'tv-look', '>discs', 'tv-play', 'tv-loud', 'tv-over', 'tv-turn', 'tv-film', 'tv-note'],
   discs: ['片架', 'discs', 'discs-next', 'discs-drop'],
   habits: ['自己調日常', 'turns-over', 'habit'],
-  fine: ['自己調畫質', 'sharp', 'rate', 'far', 'detail', 'speed'],
+  fine: ['自己調畫質', 'sharp', 'rate', 'far', 'detail', 'lantern-light', 'speed'],
   screen: ['螢幕', 'full', 'turn'],
   steps: ['踩雪的聲音', 'snow-steps'],
   sounds: ['更多聲音', 'more-loud'],
