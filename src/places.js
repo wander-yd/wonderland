@@ -21,13 +21,13 @@ export const PARTS = {
     paint: ['顏色', 'paint-slot', 'cloth', 'second-cloth', 'print', 'print-own', 'print-note', '>pattern', 'paint-reset'],
   }],
   look: ['外形', 'pencil', {
-    saved: ['我的造型', 'looks', 'look', 'look-code'],
+    saved: ['我的造型', 'version', 'looks', 'look', 'look-code'],
     hair: ['頭髮', 'hair', 'dye', 'second-dye', '>hairfit'],
     face: ['臉', 'face-part', 'eyes', 'mouth', 'face', '>facefit'],
     body: ['身體', 'body-part', 'height', 'shares', 'body-reset', 'base', 'skin', 'look-reset'],
   }],
   rooms: ['房子', 'house', {
-    sky: ['光和天氣', 'time', 'clock', 'weather', 'stars', 'lamps', 'snow-flat'],
+    sky: ['光和天氣', 'time', 'clock', 'weather', 'stars', 'lamps', 'lantern-light', 'snow-flat'],
     decor: ['佈置', 'room', 'room-look', '>tv', 'festive', 'again'],
     music: ['音樂', 'play', 'song', 'own-song', 'own-song-note', 'own-song-remove', 'music-loud'],
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
@@ -36,7 +36,7 @@ export const PARTS = {
     picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', '>screen', '>fine'],
     sound: ['聲音', 'sound', 'loud', '>steps', '>sounds', 'sound-from'],
     chat: ['對話', 'aloud', 'aloud-ask', 'aloud-load', 'aloud-note', 'aloud-again', 'bubbles', '>signs', '>voice'],
-    general: ['一般', 'language', 'heads', 'buttons', '>guide', '>keys', '>other'],
+    general: ['一般', 'language', 'heads', 'buttons', '>guide', '>keys', '>backup', '>other'],
   }],
 };
 // Pages behind a row with ›.
@@ -56,6 +56,7 @@ export const BEHIND = {
   signs: ['每個人的前綴', 'signs', 'usual', 'lines-forget'],
   voice: ['每個人的聲音', 'voice-who', 'voice-which', 'voice-how', 'voice-hear', 'voice-own', 'voice-make', 'voice-drop', 'voice-model'],
   guide: ['所有按鍵', 'guide-for', 'guide'],
+  backup: ['備份', 'backup-note', 'backup-side', 'backup-out', 'backup-in'],
   keys: ['換按鍵', 'key-set', 'key-note', 'key-change', 'key-reset'],
   other: ['其他', 'plan-people', 'odd', 'go-home', 'speed-test'],
 };

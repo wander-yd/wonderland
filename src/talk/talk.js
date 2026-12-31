@@ -14,7 +14,7 @@ export const USUAL = [['last', '接著上一位'], ['me', '你扮演的那位']]
 
 // people(): [{ id, zh, says }], everybody who can speak; says are the tags they have until you choose others (person.js). me(): who you are playing.
 export function createTalk({ people, me, store, clock = Date.now }) {
-  const set = { tags: {}, usual: 'last', bubbles: true, last: null, ...readData('chat', store) }; let lines = readData('chat-lines', store); if (!Array.isArray(lines)) lines = [];
+  const set = { tags: {}, usual: 'last', bubbles: true, last: null, ...readData('chat', store) }; let lines = readData('chat-lines', store); lines = Array.isArray(lines) ? lines.filter(l => Number.isFinite(l?.n) && typeof l.text === 'string') : []; if (!set.tags || typeof set.tags !== 'object') set.tags = {};
   const followers = new Set(), tell = line => { for (const f of followers) f(line); }, keep = () => write('chat', set, store), there = id => people().some(p => p.id === id); let next = lines.reduce((n, l) => Math.max(n, l.n), 0) + 1, safe = true;
   const save = () => { lines = lines.slice(-MOST); safe = write('chat-lines', lines, store); }, nameOf = id => people().find(p => p.id === id)?.zh ?? id;
   const talk = {

@@ -2,7 +2,7 @@
 // A face that moves: each eye blinks by itself, the irises look about, brows and mouth make expressions, and the mouth moves with talking.
 // Two ways to draw it: pieces of their own picture that the graphics card moves (parts.js), or shapes painted on a canvas (wander.js). At rest the character wears their own picture, untouched.
 //
-//   const face = await createFace(fig, 'wander')      null for someone who has neither pieces nor shapes
+//   const face = await createFace(fig, 'wander')      null for someone who has neither pieces nor shapes; or the shapes themselves, as wander.js has them
 //   face.feel = 'smile'                               an expression of FEELINGS, null for none
 //   face.drive = { shutL: 1, open: 0.4 }              what comes from outside, such as a camera: any of REST, null to let go
 //   face.update(dt, { shut, talk, look: [x, y], act, calm })
@@ -124,7 +124,7 @@ function pieced(fig, art) {
 
 // brows: for somebody whose brows are not in the face picture but things of their own (src/coco/brows.js): { show(s) }.
 export async function createFace(fig, who, brows = null) {
-  if (!fig.skins?.length) return null; const cut = await loadParts(who), face = cut ? pieced(fig, cut) : DRAWN[who] ? await painted(fig, DRAWN[who]) : null; if (!face) return null;
+  if (!fig.skins?.length) return null; const known = typeof who === 'string', cut = known && await loadParts(who), art = known ? DRAWN[who] : who, face = cut ? pieced(fig, cut) : art ? await painted(fig, art) : null; if (!face) return null;
   const moves = createMoves(), { through } = face; let wait = 0, low = false;
   const show = (s, tall) => { face.show(s, tall); brows?.show(s); through.show(low ? 0 : s.over ?? 0, s); };
   return {

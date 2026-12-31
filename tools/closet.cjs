@@ -1,4 +1,5 @@
 // node tools/closet.cjs <folder> [who] [outfit] ... : pictures of the characters in their outfits, standing, walking and sitting.
+// --version=new: somebody's model that is being tried (src/maker/version.js).
 // --bring=<file>[,<file>] opens somebody's own clothes first; the outfit is then called mine. It also saves the pictures made for the menu.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
@@ -11,9 +12,9 @@ const VIEWS = { all: [{ yaw: 0 }, { yaw: 35 }, { yaw: 90 }, { yaw: 180 }, { yaw:
 (async () => {
   // <who>:<outfit>:act=wave,1.2,stand+read,3,sit : gestures (or carry: Lumo in the arms), each with its moment, standing or sitting, from the front and the side
   const acts = set => set.slice(4).split('+').flatMap(a => { const [act, t = 2, pose = 'stand'] = a.split(','); return [20, 80].map(yaw => ({ act, t: +t, pose, yaw, ...(pose === 'sit' ? { y: 0.75, tall: 1.6 } : { y: 0.95, tall: 2.15 }) })); });
-  const [out, ...rest] = process.argv.slice(2), jobs = rest.filter(j => !j.startsWith('--bring=')), files = rest.find(j => j.startsWith('--bring='))?.slice(8).split(',') ?? []; fs.mkdirSync(out, { recursive: true });
+  const [out, ...rest] = process.argv.slice(2), version = rest.find(j => j.startsWith('--version='))?.slice(10), jobs = rest.filter(j => !/^--(bring|version)=/.test(j)), files = rest.find(j => j.startsWith('--bring='))?.slice(8).split(',') ?? []; fs.mkdirSync(out, { recursive: true });
   const s = http.createServer((q, a) => fs.readFile(path.join(__dirname, '..', q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); await p.addInitScript(() => { Math.random = () => 0.98; }); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => m.type() === 'error' && console.log(m.text()));
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); await p.addInitScript(() => { Math.random = () => 0.98; }); if (version) await p.addInitScript(v => { for (const who of ['wander', 'lotus', 'daisy', 'metachan', 'coco']) localStorage.setItem('wonderland:version:' + who, v); }, version); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => m.type() === 'error' && console.log(m.text()));
   // chance that never varies: nobody blinks in a picture for the closet
   await p.goto(`http://localhost:${s.address().port}/tools/closet.html`); await p.waitForFunction('window.ready');
   if (files.length) {

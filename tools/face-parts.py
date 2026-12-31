@@ -14,8 +14,8 @@ import cv2
 import numpy as np
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = f'{ROOT}/src'; LAYERS = ['blank', 'eyes', 'shut', 'mouth']
-# Their own picture. dark: how far a colour may be from the lash and still belong to it, for lashes that are painted in more than one tone.
-WHO = {'lotus': ('lotus/face.webp', 11), 'metachan': ('metachan/face.webp', 11), 'daisy': ('daisy-home/face.webp', 26), 'coco': ('coco/face.webp', 11)}
+# Their own picture. dark: how far a colour may be from the lash and still belong to it, for lashes that are painted in more than one tone. Two more: the colours it runs from and to, for one that a fold touches.
+WHO = {'lotus': ('lotus/face.webp', 11), 'metachan': ('metachan/face.webp', 11), 'daisy': ('daisy-home/face.webp', 26), 'daisy-new': ('daisy-new/face.webp', 20, '#22191c', '#5a3336'), 'coco': ('coco/face.webp', 11)}
 # Whoever has the drawing itself needs no cutting: the pieces as pictures of the whole face (p-<piece>.png; lashline and shutline are the upper lash and the shut one without single hairs), nothing missing behind a lid. shape is the white as it is seen. rim: below 0, the iris has no dark edge along the lower lid.
 DRAWN = {'coco': '/mnt/project-files/coco/face-layers'}
 N = 32          # steps along a lid or a mouth, the same as in parts.js
@@ -65,7 +65,7 @@ def even_x(xs, *rows): x = np.linspace(xs[0], xs[-1], N + 1); return [round(floa
 # --- the steps. f holds everything that is known about the face so far; masks are the size of the picture
 
 def read(who):
-  own, dark = WHO[who]; at = json.loads(re.search(r'= (\{.*\});', open(f'{SRC}/maker/faces.js').read(), re.S)[1])[who]; f = SimpleNamespace(who=who, dark=dark)
+  own, dark, *tones = WHO[who]; at = json.loads(re.search(r'= (\{.*\});', open(f'{SRC}/maker/faces.js').read(), re.S)[1])[who]; f = SimpleNamespace(who=who, dark=dark, tones=[np.float32([int(t[i:i + 2], 16) for i in (5, 3, 1)]) for t in tones])
   load = lambda path, how=cv2.IMREAD_COLOR: cv2.imread(path, how).astype(np.float32); f.own = load(f'{SRC}/{own}'); f.blank = load(f'{SRC}/maker/faces/{who}/blank.webp'); f.eyes, f.closed, f.mouth = (load(f'{SRC}/maker/faces/{who}/{n}.webp', cv2.IMREAD_UNCHANGED) for n in LAYERS[1:])
   f.H, f.W = f.own.shape[:2]; f.yy, f.xx = np.mgrid[:f.H, :f.W].astype(np.float32); f.allx = np.arange(f.W); f.lo, f.hi = f.own.min(-1), f.own.max(-1)
   f.U, f.V = at['across'] / 6926, at['down'] / 6926                  # how many points of this picture make one of Wander's, whose numbers parts.js speaks
@@ -78,11 +78,16 @@ def find_lash(f):                                    # eye, brow and folds as is
   f.islands, s = comps((f.cover > .3) & f.half, 60); eye = max(s, key=lambda t: t[5]); f.eye = f.islands == eye[0]; ex, ey, f.wide, eh = eye[1:5]
   f.above = [t for t in s if t[0] != eye[0] and t[2] + t[4] / 2 < ey + eh * .25]; f.brow_at = min([t for t in f.above if t[3] > f.wide * .4], key=lambda t: t[2]); f.folds_at = [t for t in f.above if t[0] != f.brow_at[0] and t[3] > 2 * t[4]]
   col = f.own[ey:ey + eh // 4, ex + int(f.wide * .35):ex + int(f.wide * .7)].reshape(-1, 3); lum = col.sum(1); f.lash_colour = np.median(col[lum < np.quantile(lum, .3)], 0)
-  f.lash = big((np.abs(f.own - f.lash_colour).max(-1) < f.dark) & f.eye); f.lash_x, f.lash_top, f.lash_low = band(f.lash, int(round(5 * f.V))); f.middle = np.interp(f.allx, f.lash_x, (f.lash_top + f.lash_low) / 2)[None, :]
+  near = f.lash_colour
+  if f.tones: a, b = f.tones; t = np.clip(((f.own - a) * (b - a)).sum(-1) / ((b - a) ** 2).sum(), 0, 1)[..., None]; near = a + (b - a) * t; f.lash_colour = (a + b) / 2
+  f.lash = big((np.abs(f.own - near).max(-1) < f.dark) & f.eye); f.lash_x, f.lash_top, f.lash_low = band(f.lash, int(round(5 * f.V))); f.middle = np.interp(f.allx, f.lash_x, (f.lash_top + f.lash_low) / 2)[None, :]
+  if f.tones: f.dusk = f.lash.copy(); f.lash &= f.yy < np.interp(f.allx, f.lash_x, f.lash_low)[None, :] + 1          # as dark as the lash, but not of it: the rim of the iris, the pupil, the lower lid
 
 def find_iris(f):                                    # the thickest piece that is neither lash nor white, its lights, and its outline: inside is how far a point is inside it
-  own, xx, yy = f.own, f.xx, f.yy; rest = f.eye & ~grow(f.lash, 2); pale = rest & (f.lo > 150) & (f.hi - f.lo < 48); l, s = comps(rest & ~pale, 200, 4); k = max(s, key=lambda t: thick(fill(l == t[0])).max())[0]
-  hull = np.zeros((f.H, f.W), np.uint8); cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(l == k)[:, ::-1].astype(np.int32)), 1); f.iris = iris = (hull > 0) & f.eye & ~grow(f.lash, 1)
+  own, xx, yy = f.own, f.xx, f.yy; rest = f.eye & ~grow(f.lash, 2) & ~(f.dusk if f.tones else False); pale = rest & (f.lo > 150) & (f.hi - f.lo < 48); l, s = comps(rest & ~pale, 200, 4); k = max(s, key=lambda t: thick(fill(l == t[0])).max())[0]
+  one = l == k
+  if f.tones: one |= grow(one, 7) & f.dusk & ~f.lash & (yy <= np.flatnonzero(one.any(1))[-1])          # with its rim
+  hull = np.zeros((f.H, f.W), np.uint8); cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(one)[:, ::-1].astype(np.int32)), 1); f.iris = iris = (hull > 0) & f.eye & ~grow(f.lash, 1)
   f.spot, s = comps(iris & (f.lo > 165) & (thick(hull > 0) > 2), 10); f.lights = [t for t in s if thick(f.spot == t[0]).max() > 1.6]; f.white = pale & ~grow(iris, 3) & (yy > f.middle)
   beside = grow(f.lash, 7); ys = np.flatnonzero(iris.any(1)); left, right = (np.array([np.flatnonzero(iris[y])[i] + i * -1 for y in ys], float) for i in (0, -1)); freeL, freeR = (np.array([not beside[y, int(x) - d] for y, x in zip(ys, side)]) for side, d in ((left, 0), (right, 1)))
   # An ellipse, if one fits what can be seen.
@@ -100,6 +105,7 @@ def find_iris(f):                                    # the thickest piece that i
 
 def paint_iris(f):                                   # the whole iris without its lights: what the lid hides is carried on
   own, xx, yy, F, cx = f.own, f.xx, f.yy, f.inside, f.cx; seen = shrink(f.iris, 3) & (yy > f.iris_top + 4); f.spots = spots = np.zeros((f.H, f.W), bool)
+  if f.tones: spots |= grow(f.spot > 0, 2)          # small ones too, or they would be seen a second time in the half that is hidden
   for t in f.lights: spots |= grow(f.spot == t[0], int(np.clip(2 + thick(f.spot == t[0]).max() * .35, 3, 9)))
   know = seen & ~spots; ring = lambda d: know & (np.abs(F - d) < .6); tone = np.array([np.median(own[ring(d)].reshape(-1, 3).sum(1)) if ring(d).sum() > 20 else np.nan for d in range(1, 60)])
   core, dark, sharp = np.nanmedian(tone[24:44]), np.nanmin(tone[2:12]), np.nanmax(np.diff(tone[2:34])); rim = int(next((d for d in range(3, 40) if tone[d - 1] > (core + dark) / 2), 0)) if dark < core * .8 and sharp > core * .05 else 0; deep = F > rim + 2
@@ -149,7 +155,9 @@ def find_lid(f):                                     # the white, and the line w
   f.edge = float(np.clip(np.nanmedian(width), 1.5, 24)) if many else 2.; e = int(np.ceil(f.edge / 2)); f.lid_x = np.arange(xs[0] - e, xs[-1] + 1 + e); f.lid = np.r_[np.full(e, line[0]), line, np.full(e, line[-1])]; f.lid_all = np.interp(f.allx, f.lid_x, f.lid)[None, :]
 
 def find_lower_lash(f):                              # what goes with the lower lid: a line or lashes below it
-  own, yy, ln = f.own, f.yy, f.lid_all; l, s = comps(f.eye & ~close(f.white | f.iris, 4) & ~f.lash & (yy > f.middle + 3) & ~grow(f.lash, 1) & (f.cover > .12) & ~grow(f.iris, 3) & (f.lo < 125), 40); f.lower = np.isin(l, [t[0] for t in s if t[3] > f.wide * .12])
+  own, yy, ln = f.own, f.yy, f.lid_all; free = ~close(f.white | f.iris, 4) & ~grow(f.iris, 3)
+  if f.tones: free |= f.dusk & (yy > ln - 5 * f.V)          # the line goes on under the iris
+  l, s = comps(f.eye & free & ~f.lash & (yy > f.middle + 3) & ~grow(f.lash, 1) & (f.cover > .12) & (f.lo < 125), 40); f.lower = np.isin(l, [t[0] for t in s if t[3] > f.wide * .12])
   if f.lower.any(): f.low = as_light(np.where(grow(f.lower, 2) & (f.lo < 150), clean(f.cover), 0), f.eyes[..., :3], f.blank); f.low_colour = f.eyes[..., :3]; return
   zone = (yy > ln + 2) & (yy < ln + 46 * f.V) & (f.xx > f.lid_x[0]) & (f.xx < f.lid_x[-1]); sm = cv2.GaussianBlur(own, (0, 0), 1.5).sum(-1); r = int(round(8 * f.V)); seed = zone & (sm < np.minimum(np.roll(sm, r, 0), np.roll(sm, -r, 0)) - 9); l, s = comps(grow(seed, 2), 60)
   f.lower = seed & np.isin(l, [t[0] for t in s if t[3] > 3 * t[4] and t[3] > f.wide * .2]); f.low = np.zeros((f.H, f.W), np.float32); f.low_colour = own

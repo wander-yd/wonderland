@@ -18,6 +18,8 @@ export default {
   says: ['w:', 'wander:'],
   // 可以改：念出對話時的聲音（src/voice/voices.js 的名單）、高低 high 和快慢 fast，1 是原本的樣子。
   speaks: { voice: 'gentle' },
+  // The model in the house, and the one that is being tried: src/wander-new, see src/maker/version.js.
+  versions: [['first', '原本的'], ['new', '新的（試用）']],
   measures,
   make: (ground, calm, o) => import('./wander.js').then(m => m.createWander(ground, calm, o)),
   home: env => import('./home.js').then(m => m.createHome(env)),

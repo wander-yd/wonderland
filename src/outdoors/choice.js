@@ -4,7 +4,7 @@
 //   yard.now      'new' (winter), 'autumn' or 'plain', as it stands outside now
 //   yard.season   'winter' or 'autumn'
 //   yard.choose('plain')      keeps it and opens the house again
-import { read, write } from '../kept.js';
+import { read, write, choice } from '../kept.js';
 
 export const YARDS = [['new', '冬天'], ['autumn', '初秋'], ['plain', '簡單平地']];
 export function createYard(quality, wish = null, { store, again = () => { const u = new URL(location.href); u.searchParams.delete('outdoors'); location.href === u.href ? location.reload() : location.replace(u); } } = {}) {
@@ -13,3 +13,6 @@ export function createYard(quality, wish = null, { store, again = () => { const 
   const now = wish ? { off: 'plain', autumn: 'autumn' }[wish] ?? 'new' : mine ?? (quality.mode === 'save' ? 'plain' : 'new');
   return { now, season: now === 'autumn' ? 'autumn' : 'winter', choose(id) { if (id === now) return; write('outdoors', id, store); again(); } };
 }
+// How the lanterns in the snow give their light: 'plain' as it always was, 'new' worked out for every point, with shade (lanterns.js). ?lanterns=new or plain for one visit.
+export const LIGHTS = [['plain', '平常'], ['new', '有影子']];
+export const LANTERNS = choice('lanterns', LIGHTS.map(([id]) => id), 'plain');

@@ -23,7 +23,7 @@ export const blocks = down([
 // tv: from here you see the television, and can switch it. pad: where one can roll about (src/roll.js).
 const seat = (at, o) => ({ at, look: TV.at, pose: 'lounge', tv: true, facing: E, ...o });
 export const seats = down([
-  ...SOFA.map((z, i) => seat([0.98, z], { h: PAD.h, lean: 46, mirror: i === 1, zh: '地板沙發' })), ...FLAT.map(z => seat([2.2, z], { h: PAD.h, lean: 74, flat: true, above, zh: '地板沙發' })), ...BAGS.map(at => seat([at[0] + Math.sin(to(at)) * 0.05, at[1] + Math.cos(to(at)) * 0.05], { h: 0.3, lean: 36, floor: true, facing: to(at), zh: '懶骨頭' })),
+  ...SOFA.map((z, i) => seat([0.98, z], { h: PAD.h, lean: 46, mirror: i === 1, zh: '地板沙發' })), ...FLAT.map(z => seat([2.2, z], { h: PAD.h, lean: 74, flat: true, above, zh: '地板沙發' })), ...BAGS.map(at => seat([at[0] + Math.sin(to(at)) * 0.05, at[1] + Math.cos(to(at)) * 0.05], { h: 0.3, lean: 36, floor: true, facing: to(at), soft: 1.3, zh: '懶骨頭' })),
   seat([1.6, 1.77], { h: PAD.h, pose: 'lie', above, pad: [0.95, PAD.z0, PAD.x1, PAD.z1], zh: '地板沙發' }),
 ]);
 const WARM = [1, 0.66, 0.36], PALE = [0.62, 0.74, 1], bow = (a, b, n, sag) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1); return [a[0] + (b[0] - a[0]) * t, a[1] - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; });

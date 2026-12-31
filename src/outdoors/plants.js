@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { createSparse } from '../detail.js';
 import { outside, PUSHERS, PUSHED, WIND, FOG, haze } from './outside.js';
 import { SHADE, SHADE_AT, shadeParts } from './shade.js';
+import { LAMPED, lanternParts } from './lanterns.js';
 import { noise } from '../paint.js';
 import { PLACES } from './map.js';
 import { clamp, mix, smoothstep } from '../maths.js';
@@ -20,9 +21,9 @@ export const GIVE = `uniform vec4 push[${PUSHERS}], pushed[${PUSHED}];
     return s; }
   float clearOf(vec3 p){ return smoothstep(0.9, 1.8, distance(cameraPosition.xz, p.xz)); }                         // nothing grows right before the camera
   vec3 bend(vec3 p, vec2 s, float h){ float l = length(s) + 1e-4, a = min(l, 1.4) * h; return vec3(p.x + s.x / l * sin(a) * p.y, p.y * cos(a), p.z + s.y / l * sin(a) * p.y); }`;
-const given = scene => ({ time: outside.time, wind: outside.wind, push: outside.push, pushed: outside.pushed, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, ...shadeParts, ...haze(scene) });
+const given = scene => ({ time: outside.time, wind: outside.wind, push: outside.push, pushed: outside.pushed, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, ...shadeParts, ...lanternParts, ...haze(scene) });
 // The light on a plant: the open sky, less what the trees take, and the sun if nobody and no tree stands before it. land: the second picture of the land there (w: share of the sky). at: where it stands.
-export const LIT = `uniform vec3 lum, dim; uniform float sunny; ${SHADE} ${SHADE_AT} vec3 lit(vec4 land, vec3 at){ return mix(dim * 1.45, lum, 1.0 - 0.92 * sunny * kept(inStill(at, 2.0), inPeople(at))) * land.w; }`;
+export const LIT = `uniform vec3 lum, dim; uniform float sunny; ${SHADE} ${SHADE_AT} ${LAMPED} vec3 lit(vec4 land, vec3 at){ return mix(dim * 1.45, lum, 1.0 - 0.92 * sunny * kept(inStill(at, 2.0), inPeople(at))) * land.w + lamped(at); }`;
 const flat = scene => ({ side: THREE.DoubleSide, fragmentShader: `varying vec3 vC; varying float far; ${FOG} void main(){ gl_FragColor = vec4(mix(vC, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

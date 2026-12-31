@@ -17,10 +17,11 @@ FACES = {
   'wander': ('wander/wander', 'wander/face.webp', 'wander/shut.webp', [(.05, .315, .435, .615), (.55, .315, .945, .615), (.40, .89, .59, 1.0)]),
   'lotus': ('lotus/six/her', 'lotus/face.webp', 'lotus/shut.webp', [(.09, .34, .40, .70), (.60, .34, .91, .70), (.42, .83, .58, .94)]),
   'daisy': ('daisy-home/base', None, None, None),
+  'daisy-new': ('daisy-new/head', None, None, None),
   'metachan': ('metachan/base', 'metachan/face.webp', 'metachan/shut.webp', [(.10, .40, .43, .73), (.56, .40, .90, .73), (.41, .87, .59, .96)]),
   'coco': ('coco/base', None, None, None),
 }
-SOURCES = {k: f'/mnt/project-files/humanoid-base/faces/{k}' for k in 'abc'}; READY = {'daisy': '/mnt/project-files/daisy-model/face-layers', 'coco': '/mnt/project-files/coco/face-layers'}
+SOURCES = {k: f'/mnt/project-files/humanoid-base/faces/{k}' for k in 'abc'}; READY = {'daisy': '/mnt/project-files/daisy-model/face-layers', 'daisy-new': '/mnt/project-files/daisy-model/face-layers-new', 'coco': '/mnt/project-files/coco/face-layers'}
 
 # How far each eye is from the middle.
 def beside(a, mid): d = np.abs(np.arange(a.shape[1]) - mid); return round(float((a.sum(0) * d).sum() / a.sum()), 1)

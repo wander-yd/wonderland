@@ -68,7 +68,7 @@ function dressed(g, col, grain = p => [p.x, p.z], name = 'k-wood') {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => c[i % 3]), 3)); g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(n * 4), 4)); return new THREE.Mesh(g, material(name));
 }
 // What is built with the kitchen's kit becomes meshes the same way.
-function built(fn) {
+export function built(fn) {
   const s = new Shapes(), group = new THREE.Group(); fn(createKit(s)); for (const [name, q] of Object.entries(s.groups)) { const g = new THREE.BufferGeometry(); for (const [a, list, n] of [['position', q.pos, 3], ['normal', q.nor, 3], ['uv', q.uv, 2], ['color', q.col, 3]]) g.setAttribute(a, new THREE.Float32BufferAttribute(list, n)); g.setAttribute('layer', new THREE.BufferAttribute(new Int8Array(q.pos.length / 3 * 4), 4)); g.setIndex(q.idx); group.add(new THREE.Mesh(g, material(name))); } return group;
 }
 

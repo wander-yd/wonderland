@@ -9,8 +9,10 @@
 | 素材 | 位置 | 由誰載入 |
 |---|---|---|
 | Wander | `src/wander/wander.json` 和同資料夾的 `.webp` | `src/wander/wander.js` |
+| Wander，試用的新模型 | `src/wander-new/wander.json` 和同資料夾的 `.webp` | `src/wander/wander.js`（表情在 `src/wander-new/face.js`） |
 | Lotus | `src/lotus/six/*.json`，貼圖在 `src/lotus/` | `src/lotus/lotus.js` |
 | Daisy | `src/daisy-home/*.json` 和 `.webp` | `src/daisy-home/daisy.js` |
+| Daisy 試用中的新頭 | `src/daisy-new/head.json` 和 `.webp` | `src/people/newer.js` |
 | Metachan | `src/metachan/*.json` 和 `.webp` | `src/metachan/metachan.js` |
 | Coco | `src/coco/*.json` 和 `.webp` | `src/coco/coco.js` |
 | Lumo | `src/lumo/lumo.json`、`eye.png`、`lid.png`、`mouth.png` | `src/lumo/visit.js` |
@@ -47,6 +49,7 @@
 - `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。眨眼只用到 `shut.webp` 眼睛那一帶，所以改完要跑 `python3 tools/lids.py`，把印出來的幾行貼進 `src/lids.js`。
 - 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
 - `src/wander/shoulder.bin` 和 `src/lotus/shoulder.bin` 是用他們自己的模型算出來的（`node tools/shoulders.mjs`），沒有用別人的素材。
+- `src/wander-new/` 是照 Wander 自己的三視圖重新做的模型，貼圖也是自己畫的。
 - 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow）；Lotus、Daisy、Metachan 和 Coco 還要跑 `python3 tools/face-parts.py lotus`，把會動的部分重新拆一次（需要 opencv）。然後跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
 
 木紋（`src/wood/`）只有深淺，沒有顏色，而且上下左右要接得起來。想換成別的木頭，找一張可以無縫接起來的木頭照片和它的法線貼圖（normal map），跑 `tools/wood.py`，用法和這兩張的數字寫在檔案開頭。
@@ -140,6 +143,7 @@
 | `small/chop`、`small/slice` | majogomez11 的[砧板](https://freesound.org/s/404969/)，切片倒下時也用了 nmscher 的[鈍刀切紅蘿蔔](https://freesound.org/s/87984/)，經 FSD50K 取得，剪成很多小段、調柔和 | CC0 1.0 |
 | `small/blade`、`small/carrot`、`small/split` | dutchlady 的[切紅蘿蔔](https://freesound.org/s/360794/)，做法一樣 | CC0 1.0 |
 | `small/mushroom` | dutchlady 的[切蘑菇](https://freesound.org/s/360790/)和[另一段](https://freesound.org/s/360795/)，做法一樣 | CC0 1.0 |
+| `small/plop` | toiletrolltube 的石頭掉進水裏（[174787](https://freesound.org/s/174787/)、[174789](https://freesound.org/s/174789/)、[174794](https://freesound.org/s/174794/)、[174796](https://freesound.org/s/174796/)、[174798](https://freesound.org/s/174798/)）和 Elfman-Rox 的[水滴](https://freesound.org/s/156907/)，經 FSD50K 取得，剪短、放快、調柔和。攪湯用的是 `small/wade`，調得更小更悶 | CC0 1.0 |
 | `small/door` | [Kinoton 的錄音](https://freesound.org/s/352439/)，剪短、調柔和 | CC0 1.0 |
 | `small/cloth` | [Ryding 的錄音](https://freesound.org/s/97171/)，剪短、調柔和 | CC0 1.0 |
 | `small/throw` | [deleted_user_6479820 的錄音](https://freesound.org/s/390388/)，剪短、調柔和 | CC0 1.0 |

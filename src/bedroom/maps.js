@@ -17,7 +17,7 @@ export const blocks = [
 // sheet: the notebook on the desk, to draw on. does: what Wander does there on their own, and how often (gestures of src/life/acts.js).
 export const seats = [
   { at: [14.42, 10.84], h: 0.5, facing: 0, look: [14.6, 4.35, 14], pose: 'sit', zh: '書桌前', sheet: [14.45, 3.765, 11.4], does: [['draw', 70], ['think', 18], ['drink', 12]] },
-  { at: [12.6, 11.36], h: 0.44, facing: 2.35, look: [15.8, 4.5, 7.5], pose: 'sit', zh: '懶骨頭', does: [['read', 60], ['think', 20], ['drink', 15], ['look', 5]] },
+  { at: [12.6, 11.36], h: 0.44, facing: 2.35, look: [15.8, 4.5, 7.5], pose: 'sit', soft: 1.3, zh: '懶骨頭', does: [['read', 60], ['think', 20], ['drink', 15], ['look', 5]] },
   { at: [17.14, 11.3], h: 0.56, facing: Math.PI, look: [15.7, 4.7, 7.5], pose: 'lie', zh: '床' },
 ];
 const W = [1, 0.77, 0.53];
