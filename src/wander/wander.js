@@ -29,7 +29,7 @@ export async function createWander(ground = () => 0, calm = 1, { shape = null, w
   // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
   const face = made.blink ? null : await (tried ? import('../wander-new/face.js') : Promise.resolve('wander')).then(art => createFace(fig, art)).catch(e => { console.warn('no moving face:', e); return null; });
   let on = null;
-  const him = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, motion, knees, closet, calm, face, long: 1.1, step: () => 0.55, sleeps: true, gaze: { low: 52 }, blink: { first: 2.5, least: 2.2, more: 3.6 },
+  const him = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, motion, knees, closet, calm, face, long: 1.1, step: () => 0.55, sleeps: true, gaze: { low: 52 }, blink: { first: 2.5, least: 2.2, more: 3.6 },
     takes(seat) { if (on !== (seat.at ?? seat)) { on = seat.at ?? seat; motion.manner.casual = easy(closet.wears); } seat.drape = drape(seat); } }), me = him.body;
   him.early = () => { if (!him.seat) on = null; };
   // The extension stays behind his back, off the floor, and beside him when he sits or lies.

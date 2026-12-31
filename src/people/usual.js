@@ -5,6 +5,7 @@
 //   stands   sole: how thick the soles they were modelled on are; top: how far the top of the head is above its joint
 //   keep     which parts of the model stay on under other clothes: a part => true, false, or a test (bone, x, y, z) of its points. Head, hair, hands, and what belongs to the person
 //   reach    where the hands rest over thick clothes, by outfit (src/wardrobe/reach.js). lies: the same for their own outfit while it hangs from its own bones
+//   lying    how they lie: { pose, legs, arms } from src/people/lying/poses.js, and tape: long ribbons that fall with them (src/people/lying/hair.js)
 //   finish   what each part is made of, by its name (src/finish/finish.js)
 //   head     files, art, shut: the model, its folder and the picture with closed eyes. chin, crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture (src/maker/heads.js)
 //   joined   shoulders on which sleeve and body are one skin (src/people/shoulder.js, made by tools/shoulders.mjs). outfit: only in this one. file: where they are. from: the models they were made of. under: { shirt: 'jacket' }, what never shows beneath the back of what, so it can't come out there. Not all have it

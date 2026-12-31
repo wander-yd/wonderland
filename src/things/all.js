@@ -15,5 +15,6 @@ import record from './record.js';
 import curtain from './curtain.js';
 import snow from './snow.js';
 import little from './little.js';
+import book from './book.js';
 
-export const THINGS = [tv, fridge, stove, cupboard, closet, bath, basin, toilet, lamp, fire, candle, record, curtain, snow, little];
+export const THINGS = [tv, fridge, stove, cupboard, closet, bath, basin, toilet, lamp, fire, candle, record, curtain, snow, little, book];
