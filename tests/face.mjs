@@ -1,5 +1,7 @@
 // node tests/face.mjs : how a face moves, without drawing it.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import './setup/bare.mjs';
 const { createMoves, REST, FEELINGS, HEADS, HOW, MOUTHS, blinkAt } = await import('../src/face/face.js');
 let seed = 5; const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, dt = 1 / 60, run = (m, s, o = {}, see = () => {}) => { let v; for (let t = 0; t < s; t += dt) see(v = m.update(dt, o)); return v; };
@@ -22,4 +24,24 @@ for (const [name, to] of Object.entries(HEADS)) { const m = createMoves(random);
 { const m = createMoves(random); for (const name of Object.keys(FEELINGS)) { m.feel = name; run(m, 0.07); } m.feel = null; run(m, 4, { calm: true }); for (const k in REST) assert(Math.abs(m.now[k] - REST[k]) < 0.02, `${k} is left over`); }
 // Blinking, glancing about and talking alone never show through the hair; very long pictures break nothing.
 { const m = createMoves(random); run(m, 60, {}, s => assert(s.over < 0.05)); run(m, 30, { talk: true }, s => assert(s.over < 0.05, 'talking')); m.feel = 'surprise'; for (let i = 0; i < 40; i++) { const s = m.update(i % 3 ? 0.4 : 0); for (const k in s) assert(Number.isFinite(s[k]) && Math.abs(s[k]) < 4, `${k} ${s[k]}`); } }
-console.log('face: blinks, expressions, talking and one eye alone are fine');
+
+// Faces cut out of the own picture (src/face/parts.js, tools/face-parts.py).
+const { MUCH, muchOf, createParts } = await import('../src/face/parts.js'), SRC = new URL('../src/', import.meta.url), CUT = new URL('face/cut/', SRC), names = Object.keys(MUCH), at = (u, f) => readFileSync(new URL(f, u));
+const own = Object.fromEntries([...String(at(SRC, '../tools/face-parts.py')).match(/^WHO = .*/m)[0].matchAll(/'(\w+)': \('([^']+)'/g)].map(m => [m[1], m[2]])), sizeOf = b => { const kind = b.toString('latin1', 12, 16), v = b.readUInt32LE(21); return kind === 'VP8X' ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : kind === 'VP8L' ? [1 + (v & 0x3fff), 1 + (v >> 14 & 0x3fff)] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
+assert.deepEqual(Object.keys(own).sort(), [...names].sort(), 'MUCH in src/face/parts.js and WHO in tools/face-parts.py name different people'); assert.deepEqual(readdirSync(CUT).sort(), names.flatMap(w => [`${w}.json`, `${w}.webp`]).sort());
+for (const who of names) {
+  const d = JSON.parse(at(CUT, `${who}.json`)), [W, H] = d.size, hash = createHash('sha256'), say = t => `${who}: ${t}`;
+  for (const b of [at(SRC, own[who]), ...['blank', 'eyes', 'shut', 'mouth'].map(n => at(SRC, `maker/faces/${who}/${n}.webp`))]) hash.update(b); assert.equal(d.made, hash.digest('hex').slice(0, 12), say('the face has changed since it was cut. Run python3 tools/face-parts.py ' + who + ' and look at every expression with node tools/face.cjs'));
+  assert.deepEqual(sizeOf(at(SRC, own[who])), d.size); assert.deepEqual(sizeOf(at(CUT, `${who}.webp`)), d.atlas);
+  for (const l of [d.lash.open.top, d.lash.open.low, d.lash.shut.top, d.lash.shut.low, d.lid.y, d.mouth.mid, d.mouth.half]) assert(l.length === 33 && l.every(Number.isFinite), say('a line without its 33 places'));
+  for (const [k, { at: [x, y, w, h], box: [X, Y, across, down] }] of Object.entries(d.pieces)) { assert(x >= 0 && y >= 0 && x + w <= d.atlas[0] && y + h <= d.atlas[1], say(`${k} is cut off`)); assert(X >= 0 && Y >= 0 && X + across <= W && Y + down <= H, say(`${k} lies outside the face`)); }
+  for (const k of ['lash', 'shut', 'iris', 'white', 'brow']) assert(d.pieces[k] || k === 'brow' && existsSync(new URL(`${who}/brows.js`, SRC)), say(`no ${k}`));      // brows.js: they are no part of the picture assert(d.lid.y[16] - d.lash.open.low[16] > 0.02 * H, say('the eye is not open')); assert(d.mouth.y > Math.max(...d.lid.y) + 0.05 * H, say('the mouth is not below the eyes'));
+  // What the graphics card is told, in every expression and on the way there: numbers, lids that never cross, an iris that stays in the eye, and both eyes alike where the expression is.
+  const parts = createParts({ group: { children: [] }, skins: [] }, { ...d, who, much: muchOf(who), parts: null, skin: null }), u = parts.uniforms, all = v => typeof v === 'number' ? [v] : Array.isArray(v) ? v.flatMap(all) : v?.isColor || v?.isVector2 || v?.isVector3 || v?.isVector4 ? v.toArray() : [], same = (a, b) => Math.abs(a - b) < 0.01;
+  for (const [name, set] of Object.entries({ ...FEELINGS, ...MOUTHS, aside: { lookX: 1, lookY: 1 }, other: { lookX: -1, lookY: -1 }, shut: { shutL: 1, shutR: 1 } })) for (const k of [0.3, 0.7, 1]) {
+    const s = Object.fromEntries(Object.keys(REST).map(n => [n, REST[n] + ((set[n] ?? REST[n]) - REST[n]) * k])); parts.show(s, true, true); for (const [n, { value }] of Object.entries(u)) assert(all(value).every(Number.isFinite), say(`${name}: ${n}`));
+    u.lashNow.value.forEach(v => assert(v.x < v.y && v.z < v.w, say(`${name}: the lash is inside out`))); const [box] = [d.pieces.iris.box]; u.irisMove.value.forEach(v => assert(box[0] + box[2] + v.x < d.lid.x[1] + 2 && box[0] + v.x > d.lid.x[0] - 2, say(`${name}: the iris leaves the eye`)));
+    if (s.shutL === s.shutR && !s.lookX) u.lashNow.value.forEach((v, i) => assert(same(v.x, v.z) && same(v.y, v.w) && same(u.lidNow.value[i].x, u.lidNow.value[i].y), say(`${name}: the eyes differ`)));
+  }
+}
+console.log('face: blinks, expressions, talking and one eye alone are fine, and so are the pieces of ' + names.join(', '));

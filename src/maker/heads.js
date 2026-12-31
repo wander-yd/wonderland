@@ -81,15 +81,15 @@ const inkOf = to => to.map(v => Math.round(gam(v * 0.12) * 255)).reduce((s, v) =
 // The picture of a face, put together: the face of one, the eyes and the mouth of others, in the given skin colour. shut: with closed eyes.
 // Eyes and mouth go where this face has its own, as large against the head as they were.
 function portrait(who, tone, face, eyes, mouth, other, look, shut) {
-  const f = k => look[k] ?? FACE_FIT[k].plain, moved = Object.keys(FACE_FIT).filter(k => !k.startsWith('face')).map(f), k = ['portrait', who, tone, face, eyes, mouth, other, moved, shut].join(); if (!painted.has(k)) painted.set(k, (async () => {
-    const F = PAINTED[face], H = HEADS[face], to = hex(tone), load = async (id, n) => createImageBitmap(await (await fetch(`${base}maker/faces/${id}/${n}.webp`)).blob()), [blank, eyed, lips] = await Promise.all([load(face, other && F.bare ? 'bare' : 'blank'), load(eyes, shut ? 'shut' : 'eyes'), load(mouth, 'mouth')]);
+  const brows = PAINTED[eyes].brow && (look.hair ?? who) !== eyes, f = k => look[k] ?? FACE_FIT[k].plain, moved = Object.keys(FACE_FIT).filter(k => !k.startsWith('face')).map(f), k = ['portrait', who, tone, face, eyes, mouth, other, brows, moved, shut].join(); if (!painted.has(k)) painted.set(k, (async () => {
+    const F = PAINTED[face], H = HEADS[face], to = hex(tone), load = async (id, n) => createImageBitmap(await (await fetch(`${base}maker/faces/${id}/${n}.webp`)).blob()), [blank, eyed, lips, brow] = await Promise.all([load(face, other && F.bare ? 'bare' : 'blank'), load(eyes, shut ? 'shut' : 'eyes'), load(mouth, 'mouth'), brows && load(eyes, 'brow')]);      // brows: Coco's lie on Coco's own hair, so they are painted where other hair is worn
     const c = document.createElement('canvas'); c.width = F.w; c.height = F.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(blank, 0, 0);
     if (H.drawn || tone !== H.skin) { const d = g.getImageData(0, 0, F.w, F.h), D = d.data; if (H.drawn) for (let i = 0; i < D.length; i += 4) for (let a = 0; a < 3; a++) put(D, i + a, LIN[D[i + a]] * to[a]); else reskin(hex(H.skin), to, true)(D); g.putImageData(d, 0, 0); }
     const size = id => { const P = PAINTED[id], r = H.half / (P.half ?? HEADS[id].half); return [P, F.across * r / P.across, F.down * r / P.down]; }; g.imageSmoothingQuality = 'high';
     const [M, mx, my] = size(mouth), lip = f('mouth.all'); g.drawImage(lips, F.mid - M.mid * mx * lip, F.mouth - f('mouth.up') / 100 * F.down - M.mouth * my * lip, M.w * mx * lip, M.h * my * lip);
     const [E, ex, ey] = size(eyes); for (const s of [-1, 1]) {          // each eye by itself, round its own middle
       const x0 = s < 0 ? 0 : E.mid, w = s < 0 ? E.mid : E.w - E.mid; g.save(); g.translate(F.mid + s * (E.side * ex + f('eyes.apart') / 100 * F.across), F.eyes - f('eyes.up') / 100 * F.down); g.rotate(-s * f('eyes.tilt') * Math.PI / 180); g.scale(f('eyes.all'), f('eyes.all') * f('eyes.open'));
-      g.drawImage(eyed, x0, 0, w, E.h, (x0 - E.mid - s * E.side) * ex, -E.eyes * ey, w * ex, E.h * ey); g.restore();
+      for (const l of brow ? [eyed, brow] : [eyed]) g.drawImage(l, x0, 0, w, E.h, (x0 - E.mid - s * E.side) * ex, -E.eyes * ey, w * ex, E.h * ey); g.restore();
     }
     return URL.createObjectURL(await new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no picture')), 'image/png')));
   })().catch(e => { painted.delete(k); throw e; })); return painted.get(k);
@@ -178,7 +178,7 @@ export async function dressHead(who, pieces, look) {
     pieces[0].parts.push(...out.map(o => o.p));
   }
   const other = (look.hair ?? who) !== (look.face ?? who);          // not the hair this face was painted for
-  if (look.skin || look.face || look.eyes || look.mouth || Object.keys(look).some(k => /^(eyes|mouth)\./.test(k)) || other && PAINTED[who].bare) {
+  if (look.skin || look.face || look.eyes || look.mouth || Object.keys(look).some(k => /^(eyes|mouth)\./.test(k)) || other && (PAINTED[who].bare || PAINTED[who].brow)) {
     const face = look.face ?? who, [open, shut] = await Promise.all([false, true].map(s => portrait(who, tone, face, look.eyes ?? face, look.mouth ?? face, other, look, s))); blink = { from: open, to: shut };
     for (const d of pieces) for (const p of d.parts ?? []) if (p.name === (look.face ? 'portrait' : 'face') && p.map) { p.map = open; p.name = 'face'; if (HEADS[face].drawn) tintPart(p, () => [1, 1, 1]); }
   }

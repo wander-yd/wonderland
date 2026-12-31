@@ -1,8 +1,8 @@
 // 會動的臉：眨眼、轉眼珠、表情和說話的嘴形。
 // A face that moves: each eye blinks by itself, the irises look about, brows and mouth make expressions, and the mouth moves with talking.
-// The face is drawn on a canvas, only when something in it has changed. At rest the character wears their own picture, untouched.
+// Two ways to draw it: pieces of their own picture that the graphics card moves (parts.js), or shapes painted on a canvas (wander.js). At rest the character wears their own picture, untouched.
 //
-//   const face = await createFace(fig, 'wander')      null for someone whose face has no shapes yet
+//   const face = await createFace(fig, 'wander')      null for someone who has neither pieces nor shapes
 //   face.feel = 'smile'                               an expression of FEELINGS, null for none
 //   face.drive = { shutL: 1, open: 0.4 }              what comes from outside, such as a camera: any of REST, null to let go
 //   face.update(dt, { shut, talk, look: [x, y], act, calm })
@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import * as wander from './wander.js';
 import { createThrough } from './through.js';
+import { loadParts, createParts } from './parts.js';
 import { clamp, smooth } from '../maths.js';
 const DRAWN = { wander };
 
@@ -32,7 +33,7 @@ export const HEADS = { smile: [0, 0, 5], laugh: [0, -5, -7], surprise: [0, -5, 0
 export const MOUTHS = { shut: {}, a: { open: 0.78, wide: 0.86, round: 0.45, teeth: 0.5 }, i: { open: 0.2, wide: 1.1, teeth: 1 }, u: { open: 0.22, wide: 0.42, round: 1 }, e: { open: 0.42, wide: 1, round: 0.2, teeth: 0.8 }, o: { open: 0.58, wide: 0.56, round: 1 } };
 // What the face does with a gesture (src/life/acts.js). The gesture moves the head itself.
 const WITH = { laugh: FEELINGS.laugh, yawn: { open: 0.85, wide: 0.72, round: 1, browL: 0.4, browR: 0.4 }, wave: FEELINGS.smile, hug: FEELINGS.smile };
-const MOUTH = ['open', 'wide', 'round', 'teeth'], KEYS = Object.keys(REST), GLINT = ['glintX', 'glintY'], NONE = {}, BLINK = 0.21;
+const MOUTH = ['open', 'wide', 'round', 'teeth'], KEYS = Object.keys(REST), LIPS = [...MOUTH, 'lift', 'side', 'wave'], EYES = KEYS.filter(k => !LIPS.includes(k)), GLINT = ['glintX', 'glintY'], NONE = {}, BLINK = 0.21;
 
 // How each part gets from one expression to the next. They don't move together: the brows lead, eyes and mouth follow, the cheeks warm up slowly.
 // 可以改：[多快, 晃不晃（1 不晃，越小晃得越多）, 晚幾秒才開始]。
@@ -83,25 +84,42 @@ export function createMoves(random = Math.random) {
     },
   };
 }
-const near = (a, b) => KEYS.every(k => Math.abs(a[k] - b[k]) < 0.02) && GLINT.every(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 0.12);       // too little to see
+const near = (a, b, keys = KEYS) => keys.every(k => Math.abs(a[k] - b[k]) < 0.02) && (keys === LIPS || GLINT.every(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 0.12));       // too little to see
 
 const skins = new Map(), skinOf = url => { if (!skins.has(url)) skins.set(url, new THREE.ImageLoader().loadAsync(url)); return skins.get(url); };
-export async function createFace(fig, who) {
-  const art = DRAWN[who]; if (!art || !fig.skins?.length) return null; const skin = await skinOf(new URL('../' + art.SKIN, import.meta.url).href);
-  const canvas = Object.assign(document.createElement('canvas'), { width: art.SIZE[0], height: art.SIZE[1] }), g = canvas.getContext('2d'), own = fig.skins.map(m => m.map), map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4;
-  const moves = createMoves(), through = createThrough(fig, art); let drawn = null, plain = true, wait = 0, low = false;
-  // The own picture at rest, the drawing otherwise.
-  const show = s => {
-    const rest = near(s, REST); if (rest !== plain) { plain = rest; fig.skins.forEach((m, i) => { m.map = rest ? own[i] : map; }); }
-    if (!rest && !(drawn && near(s, drawn))) { art.paint(g, skin, s); drawn = { ...s }; map.needsUpdate = true; }
-    through.show(low ? 0 : s.over ?? 0, s);
-  };
-  art.paint(g, skin, REST); map.needsUpdate = true;
+// Shapes on a canvas over the skin, drawn only when something in them has changed.
+async function painted(fig, art) {
+  const skin = await skinOf(new URL('../' + art.SKIN, import.meta.url).href), canvas = Object.assign(document.createElement('canvas'), { width: art.SIZE[0], height: art.SIZE[1] }), g = canvas.getContext('2d'), own = fig.skins.map(m => m.map), map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4;
+  const through = createThrough(fig, art); let drawn = null, plain = true; art.paint(g, skin, REST); map.needsUpdate = true;
   return {
-    get feel() { return moves.feel; }, set feel(v) { moves.feel = v && FEELINGS[v] ? v : null; }, get drive() { return moves.drive; }, set drive(v) { moves.drive = v; }, get head() { return moves.head; },
-    map, show, detail(level) { low = level === 'low'; },
-    // At most 24 drawings a second, as in a film: each one is sent to the graphics card, which a slow laptop feels.
-    update(dt, o) { const s = moves.update(dt, o); if ((wait -= dt) > 0) return; wait = Math.max(0, wait + 1 / (low ? 16 : 24)); show(s); },
-    dispose() { fig.skins.forEach((m, i) => { m.map = own[i]; }); map.dispose(); through.dispose(); },
+    map, through, slow: true,
+    show(s) {
+      const rest = near(s, REST); if (rest !== plain) { plain = rest; fig.skins.forEach((m, i) => { m.map = rest ? own[i] : map; }); }
+      if (!rest && !(drawn && near(s, drawn))) { art.paint(g, skin, s); drawn = { ...s }; map.needsUpdate = true; }
+    },
+    dispose() { fig.skins.forEach((m, i) => { m.map = own[i]; }); map.dispose(); },
+  };
+}
+// Pieces of the own picture. Only the half that moves, eyes or lips, is put together; the other stays the picture.
+function pieced(fig, art) {
+  const own = createParts(fig, art), through = createThrough(fig, own); let drawn = null;
+  return {
+    through,
+    show(s) { if (drawn && near(s, drawn)) return; drawn = { ...s }; own.show(s, !near(s, REST, EYES), !near(s, REST, LIPS)); },
+    dispose() { own.show(REST, false, false); },
+  };
+}
+
+// brows: for somebody whose brows are not in the face picture but things of their own (src/coco/brows.js): { show(s) }.
+export async function createFace(fig, who, brows = null) {
+  if (!fig.skins?.length) return null; const cut = await loadParts(who), face = cut ? pieced(fig, cut) : DRAWN[who] ? await painted(fig, DRAWN[who]) : null; if (!face) return null;
+  const moves = createMoves(), { through } = face; let wait = 0, low = false;
+  const show = s => { face.show(s); brows?.show(s); through.show(low ? 0 : s.over ?? 0, s); };
+  return {
+    get feel() { return moves.feel; }, set feel(v) { moves.feel = v && FEELINGS[v] ? v : null; }, get drive() { return moves.drive; }, set drive(v) { moves.drive = v; }, get head() { return moves.head; }, get now() { return moves.now; },
+    map: face.map, show, detail(level) { low = level === 'low'; },
+    // A painted face is drawn at most 24 times a second, as in a film: each drawing is sent to the graphics card, which a slow laptop feels. Pieces send nothing and may move with every picture.
+    update(dt, o) { const s = moves.update(dt, o); if (face.slow) { if ((wait -= dt) > 0) return; wait = Math.max(0, wait + 1 / (low ? 16 : 24)); } show(s); },
+    dispose() { face.dispose(); through.dispose(); },
   };
 }

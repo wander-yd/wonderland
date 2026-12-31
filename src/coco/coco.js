@@ -5,6 +5,8 @@ import { buildFigure } from '../people/figure.js';
 import { createMotion } from '../people/motion.js';
 import { resize, sized, createKnees } from '../shape.js';
 import { createSprings } from '../people/springs.js';
+import { createFace } from '../face/face.js';
+import { createBrows } from './brows.js';
 import { createBody, raised, chain, roomIn } from '../people/body.js';
 import { createSkirt } from '../lotus/skirt.js';
 import { createHem } from '../daisy-home/hem.js';
@@ -25,7 +27,9 @@ export async function createCoco(ground = () => 0, calm = 1, { shape = null } = 
   const pieces = Object.fromEntries(await Promise.all(['base', ...worn].map(load))), made = await make('coco', Object.values(pieces), shape), K = TALL * made.k; if (K !== 1) for (const n in pieces) resize(pieces[n], K);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K));
   const skirt = createSkirt(fig, pieces.base.waist, { across: 1.04 * K * made.across, along: 0.97 * K * made.along, rump: 0.01, lap: 0.01 }), hem = createHem(fig, 0.055 * K, 12, 0.38), closet = dressUp(fig, 'coco', 'cardigan', made.fit, motion), room = roomIn(closet);
-  const her = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, long: 1.25, gaze: { most: 50, neck: 0.34 } });
+  // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
+  const face = made.blink ? null : await createFace(fig, 'coco', createBrows(fig, K)).catch(e => { console.warn('no moving face:', e); return null; });
+  const her = createBody(fig, { hand: measured.hand, motion, knees, closet, calm, face, long: 1.25, gaze: { most: 50, neck: 0.34 } });
 
   for (const [c, f] of hem.flaps.entries()) { const d = tips['hem' + c].clone().sub(at['hem' + c]); f.rest = Math.atan2(Math.hypot(d.x, d.z), -d.y); }
 
@@ -91,7 +95,7 @@ export async function createCoco(ground = () => 0, calm = 1, { shape = null } = 
   // How much work this is: high moves everything, medium keeps the hair, the bag and the sprout, low also stops those, the ink line and wide turns of the head.
   // The bow, the bag and the vine rest while other clothes are worn.
   const OWN = new Set(['tie', 'bag']), STILL = new Set(['tie']), moves = () => springs.only(c => (closet.own || !OWN.has(c.part)) && (her.level === 'high' || her.level === 'medium' && !STILL.has(c.part)));
-  function detail(l) { her.level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
+  function detail(l) { her.level = l; moves(); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); face?.detail(l); }
   async function wear(what) { const on = await closet.wear(what); if (on) moves(); return on; }
-  moves(); return Object.assign(her, fig, { tall: made.k, closet, skirt, hem, knees, detail, wear });
+  moves(); return Object.assign(her, fig, { face, tall: made.k, closet, skirt, hem, knees, detail, wear });
 }
