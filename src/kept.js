@@ -5,6 +5,7 @@
 //   read(name)          the text, null when there is none, undefined when storage is off
 //   readData(name)      what was written as data, or null when it is missing or broken
 //   write(name, value)  text as it is, anything else as data; null takes it away. Says whether it was kept. A full browser first lets go of SPARE.
+//   hush()              from now until the page is opened anew nothing is written: what came out of a backup must not be overwritten by what is still on the screen
 //   refused(test)       whether something is not kept as it is now, among the names that pass
 //
 // The names below are what players' browsers already hold. Never rename one: what was kept under it would be lost.
@@ -12,14 +13,17 @@
 //   chat (tags, who speaks) · chat-lines (what was said) · voices (whether lines are read aloud, whose voice is whose and how it sounds)
 //   snow (balls and snowmen outside) · hills (heaped snow, a snow house, where the shovel stands) · lids (of the toilets) · hearth (whether the fire burns, how much wood) · cupboards (which ones of the kitchen stand open) · curtains (which ones are drawn) · little (small things in the rooms: how far each one is)
 //   reading (letters and paper of the open book; the books themselves are in IndexedDB)
+//   sides (choices of this device and of a backup that differ, to go back and forth) · came (what a backup brought, only until the page has said so: sessionStorage)
 //   pins (your own four on the first page of the menu)
 //   heads · plan (floor plan open or folded) · faces (who is on it) · <who>-sits · metachan-wings · wears:<who> · lotus-wears · look:<who> · made (new people) · saved (looks) · quilt (whether you cover yourself in bed) · snaps (small pictures of both, not worth syncing) · lotus-room, daisy-room, metachan-room, game-room, bedroom
 const FRONT = 'wonderland:', place = store => store ?? globalThis.localStorage;
 export const read = (name, store) => { try { return place(store).getItem(FRONT + name); } catch { return undefined; } };
 export const readData = (name, store) => { try { return JSON.parse(read(name, store) ?? null); } catch { return null; } };
 // What can be made again at any time.
-const SPARE = ['snaps'], not = new Set();
+const SPARE = ['snaps'], not = new Set(); let hushed = false;
+export const hush = () => { hushed = true; };
 export function write(name, value, store) {
+  if (hushed && !store) return true;
   const put = () => { const s = place(store); if (value === null) s.removeItem(FRONT + name); else s.setItem(FRONT + name, typeof value === 'string' ? value : JSON.stringify(value)); not.delete(name); return true; };
   try { return put(); } catch { try { const s = place(store); for (const n of SPARE) s.removeItem(FRONT + n); return put(); } catch { not.add(name); return false; } }
 }

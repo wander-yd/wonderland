@@ -10,5 +10,6 @@ adb install "$1"; look android-first first "$3"; adb exec-out screencap -p > "$3
 sleep 5; adb shell am force-stop $app; adb install -r "$2"; look android-updated again "$3"
 printf 'a model' > /tmp/mine.vrm; adb push /tmp/mine.vrm /sdcard/Download/mine.vrm; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/mine.vrm >/dev/null
 node "$here/pick.mjs" 9333 "$3"
+node "$here/../backup.mjs" 9333 "$3" android
 adb shell input keyevent BACK; sleep 2; adb shell pidof $app >/dev/null; echo "Back leaves without a crash"
 if adb logcat -d | grep -E "FATAL EXCEPTION" -A8 | grep "$app"; then exit 1; fi

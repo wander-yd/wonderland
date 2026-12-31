@@ -126,6 +126,16 @@ jobs:
             Start-Sleep 5; [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(20000)) { throw 'the window does not close' }
             Start-Sleep 5
           }
+      - name: A backup
+        if: hashFiles('apps/backup.mjs') != ''      # an older commit has none
+        shell: pwsh
+        run: |
+          $env:WONDERLAND_HOME = "$pwd\home"
+          $env:WONDERLAND_BROWSER = '--remote-debugging-port=9333 --enable-unsafe-swiftshader'
+          $p = Start-Process out\Wonderland.exe -PassThru
+          node apps/backup.mjs 9333 pictures windows; $code = $LASTEXITCODE
+          [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(20000)) { $p.Kill() }; Start-Sleep 5
+          exit $code
       - name: The character on the desktop
         if: hashFiles('apps/windows/pet.ps1') != ''      # an older commit has none
         shell: pwsh

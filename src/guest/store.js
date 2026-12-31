@@ -18,6 +18,8 @@ export async function openStore(factory = idb(), name = 'wonderland-guests', mad
     }),
     // What is known about each model, oldest first.
     async list() { const all = db ? await run('readonly', rows => rows.getAll()).catch(() => []) : []; return all.sort((a, b) => a.added - b.added); },
+    // The same, but it says so when the browser can't tell: for a backup, where nothing must be missing unseen.
+    async all() { if (!db) throw new Error('nothing can be kept here: ' + name); return run('readonly', rows => rows.getAll()); },
     async file(id) { const f = spare.get(id) ?? (db && await run('readonly', (rows, files) => files.get(id))); if (!f) throw new Error('The file of ' + id + ' is gone'); return f; },
     // Returns whether it will still be here next time.
     async add(row, file) { if (db) try { await run('readwrite', (rows, files) => { files.put(file, row.id); return rows.put(row); }); navigator.storage?.persist?.().catch(() => {}); return true; } catch { /* no room left */ } spare.set(row.id, file); return false; },
