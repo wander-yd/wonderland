@@ -229,4 +229,15 @@ export default {
   '＋ 新人物': '+ New person', '回到改之前的「{name}」': 'Back to “{name}” before the change', '這個造型有些匯入的衣服或圖案不在這個瀏覽器裏，所以沒有用上。': 'Some imported clothes or patterns of this look are not in this browser, so they were left out.', '已複製「{name}」存好的樣子，後來的改動不在代碼裏。': 'Copied “{name}” as it was saved. What you changed since is not in the code.', '已複製「{name}」的代碼。匯入的衣服和自己的圖案不在代碼裏，別人收到時會少了這些。': 'Copied the code of “{name}”. Imported clothes and your own patterns are not in it, so others will get it without them.', '人物的名字': 'Name of the person', '做出來': 'Create', '從誰開始': 'Start from',
   '新人物 {n}': 'Person {n}', '有造型代碼的話，貼在這裏': 'If you have a look code, paste it here', '這位現在的樣子就是起點，原本那位不會變。': 'They start out looking just like the one you choose, who stays as they are.',
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
+  // your own books, src/reading
+  '這本書太大了': 'This book is too large', '這個檔案不是 EPUB，或沒有下載完': 'This file is no EPUB, or was not downloaded completely', '這個檔案壞了，請重新下載': 'This file is damaged, please download it again', '書裏有一個檔案打不開': 'A part of this book can’t be opened',
+  '這本書的目錄壞了': 'The contents of this book are damaged', '這一章太長，打不開': 'This chapter is too long to open', '書裏少了一個檔案': 'A part of this book is missing', '這個檔案不是 EPUB': 'This file is no EPUB',
+  '這本書有防拷，打不開': 'This book is copy-protected and can’t be opened', '這本書裏沒有可以讀的內容': 'There is nothing to read in this book', '行距': 'Lines', '窄': 'Tight',
+  '寬': 'Wide', '紙': 'Paper', '米黃': 'Cream', '白': 'White',
+  '深色': 'Dark', '書頁': 'Page', '看得見屋子': 'In the room', '佔滿畫面': 'Full screen',
+  '加入 EPUB': 'Add an EPUB', '我的書': 'My books', '目錄': 'Contents', '字和紙': 'Text',
+  '回到剛才': 'Back', '合上': 'Close', '古文小集': 'A few old texts', '張岱、陶淵明、蘇軾等': 'Zhang Dai, Tao Yuanming, Su Shi and others',
+  '這一章打不開': 'This chapter can’t be opened', '移除': 'Remove', '移除「{name}」': 'Remove “{name}”', '已移除「{name}」': '“{name}” removed',
+  '還原': 'Undo', '正在打開「{name}」': 'Opening “{name}”', '這本書打不開': 'this book can’t be opened', '「{name}」：{why}': '“{name}”: {why}',
+  '這些書這次存不住，關閉頁面後要再加一次': 'These books can’t be kept this time. Add them again after closing the page', '小': 'Smaller', '大': 'Larger', '字': 'Size',
 };
