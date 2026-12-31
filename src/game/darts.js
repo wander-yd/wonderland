@@ -3,7 +3,7 @@
 import { smooth, mix } from '../maths.js';
 
 // 可以改：每一步在第幾秒。UP 舉到眼前，PULL 往後收，FLY 放手，HIT 射中；EACH 是拔一支要幾秒，GATHER 是三支都拔下來，BACK 是放回架子上。
-const UP = 0.6, PULL = 1.05, FLY = 1.36, HIT = 1.58, LONG = 2.3, EACH = 0.5, GATHER = 3 * EACH, BACK = 3.2, LONG2 = 3.6;
+const UP = 0.9, PULL = 1.35, FLY = 1.7, HIT = 1.92, LONG = 2.6, EACH = 0.5, GATHER = 3 * EACH, BACK = 3.2, LONG2 = 3.6;
 // board: [x, y, z] of its face, on a north wall. shelf: [x, y, z] of its top, on the west wall.
 export function darts(THREE, kit, { board, shelf }) {
   const { G, mat, part, use, box, F } = kit, brass = mat(0xc79a4e), steel = mat(0xb9bec8), wood = mat(0x4f3524), [sx, sy, sz] = shelf;

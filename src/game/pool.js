@@ -83,8 +83,9 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
     aim(who) { const near = cues.map(c => { const s = clamp((who.body.z - c.butt.z) * c.way.z, 0.12, 1.0); return { c, s, far: Math.hypot(who.body.x - c.butt.x, who.body.z - c.butt.z - c.way.z * s) }; }).sort((a, b) => a.far - b.far)[0]; shot = { who, cue: near.c, grip: near.s, ball: [...balls[0]], played: null, hold: () => clamp(CUE + TIP - shot.l.away + 0.02, 0.1, 0.72) }; shot.l = line(who); },
     start() { shot.on = true; },
     hand(t) { if (!shot) return [first[0][0], h, first[0][1]]; cueAt(t); const k = smooth(t, TAKES, LINE) * (1 - smooth(t, LAY, DONE)); return spot(shot.grip + (shot.hold() - shot.grip) * k); },
-    palm: t => t > 0.35 && t < DONE - 0.35 ? 'in' : 'down',
-    two(t) { if (t < 0.45 || t > LAY + 0.1) return null; cueAt(Math.max(t, LINE)); const d = Math.max(BRIDGE, shot.l.away - ARM * (shot.who.acts?.()?.motion?.size ?? 1)), p = [shot.ball[0] - shot.l.x * d, 0, shot.ball[1] - shot.l.z * d], over = p[0] < field[0] || p[0] > field[2] || p[2] < field[1] || p[2] > field[3]; p[1] = (over ? h : felt) + 0.012; return { at: p, grip: 0.3, palm: 'down' }; },
+    palm: t => t > 0.35 && t < LAY + 0.15 ? 'in' : 'down',
+    two(t) { if (t < 0.45 || t > LAY + 0.1) return null; cueAt(Math.max(t, LINE)); let d = Math.max(BRIDGE, shot.l.away - ARM * (shot.who.acts?.()?.motion?.size ?? 1)); const at = d => [shot.ball[0] - shot.l.x * d, 0, shot.ball[1] - shot.l.z * d], out = (p, by) => p[0] < field[0] - by || p[0] > field[2] + by || p[2] < field[1] - by || p[2] > field[3] + by; if (out(at(d + 0.1), 0)) for (let i = 0; i < 9 && !out(at(d), 0.04); i++) d += 0.02; const p = at(d), over = out(p, 0);      // where the edge would be in the way of the arm, the hand lies on the edge
+      p[1] = (over ? h : felt) + 0.012; return { at: p, grip: 0.15, palm: 'down' }; },
     first: () => shot && { at: [shot.cue.butt.x, h, shot.cue.butt.z + shot.cue.way.z * shot.grip], far: 0.4 },
     stand: t => t < LAY ? { at: shot.l.at, far: 0.72, eyes: [shot.ball[0] + shot.l.x * 0.5, felt, shot.ball[1] + shot.l.z * 0.5] } : { at: [shot.cue.butt.x, h, shot.cue.butt.z + shot.cue.way.z * shot.grip], far: 0.45 },
     run(t, n) {
@@ -104,13 +105,13 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
 
   // The triangle hangs at the north end, under the edge. It gathers the balls and goes back.
   const a = 0.155, corner = [0, 1, 2].map(i => [Math.sin(i * 2.0944 + Math.PI) * -a * 1.02, Math.cos(i * 2.0944) * a * 1.02]), frame = part(0, 0, 0, g => { for (let i = 0; i < 3; i++) { const [p, q] = [corner[i], corner[(i + 1) % 3]], s = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, Math.hypot(q[0] - p[0], q[1] - p[1]), 4, 8), dark); s.position.set((p[0] + q[0]) / 2, F, (p[1] + q[1]) / 2); s.quaternion.setFromUnitVectors(UP, V(q[0] - p[0], 0, q[1] - p[1]).normalize()); g.add(s); } });
-  const hung = [X + W / 2, 0.6, Z - 0.014], mid = first.slice(1).reduce((s, p) => [s[0] + p[0] / 10, s[1] + p[1] / 10], [0, 0]), over = [mid[0], felt + 0.014, mid[1]], OVER = 1.4, DOWN = 1.8, SNUG = 2.6, LIFT = 2.95, HOME = 4.2, HIGH = 0.13, BAR = 0.079; let were = null;
+  const hung = [X + W / 2, 0.6, Z - 0.014], mid = first.slice(1).reduce((s, p) => [s[0] + p[0] / 10, s[1] + p[1] / 10], [0, 0]), over = [mid[0], felt + 0.014, mid[1]], OVER = 1.6, DOWN = 2.0, SNUG = 2.8, LIFT = 3.15, HOME = 4.7, HIGH = 0.13, BAR = 0.079; let were = null;
   // It comes over them from above, is let down round them, goes to and fro once so that they lie close, and is lifted straight up again: slides is that to and fro, for the balls too.
   const slides = t => 0.035 * Math.sin((t - DOWN) / (SNUG - DOWN) * Math.PI * 2) * (t > DOWN && t < SNUG ? 1 : 0) * 0.8;
-  const goes = t => { const k = smooth(t, 0.1, OVER) * (1 - smooth(t, LIFT, HOME)), up = HIGH * (1 - smooth(t, OVER, DOWN) * (1 - smooth(t, SNUG, LIFT))) * smooth(k, 0, 0.6), turn = (1 - smooth(k, 0.1, 0.85)) * Math.PI / 2, p = hung.map((v, i) => v + (over[i] - v) * (i === 1 ? smooth(k, 0, 0.6) : smooth(k, 0.25, 1)) + (i === 1 ? up : 0)); p[2] += slides(t); return { k, turn, p }; };
+  const goes = t => { const k = smooth(t, 0.1, OVER) * (1 - smooth(t, LIFT, HOME)), up = HIGH * (1 - smooth(t, OVER, DOWN) * (1 - smooth(t, SNUG, LIFT))) * smooth(k, 0, 0.45) + 0.11 * Math.sin(Math.PI * smooth(k, 0.15, 0.95)), turn = (1 - smooth(k, 0.4, 0.95)) * Math.PI / 2, p = hung.map((v, i) => v + (over[i] - v) * (i === 1 ? smooth(k, 0, 0.45) : smooth(k, 0.4, 1)) + (i === 1 ? up : 0)); p[2] += slides(t); return { k, turn, p }; };
   const bar = (t, side) => { const { p, turn } = goes(t); return [p[0] + side * 0.055, p[1] + BAR * Math.sin(turn) + 0.006, p[2] - BAR * Math.cos(turn)]; };
   use({
-    id: 'rack', icon: 'cue', zh: () => '把球擺好', at: [hung[0], hung[1], hung[2]], size: [0.17, 0.16, 0.05], steps: 1, near: 0.95, long: HOME, stay: HOME - 0.05, grip: 0.7, deep: 1.95, sound: () => 'latch', later: [[1.1, 'ball'], [DOWN - 0.05, 'latch'], [DOWN + 0.2, 'ball'], [HOME - 0.05, 'latch']],
+    id: 'rack', icon: 'cue', zh: () => '把球擺好', at: [hung[0], hung[1], hung[2]], size: [0.17, 0.16, 0.05], steps: 1, near: 0.95, long: HOME, stay: HOME - 0.05, grip: 0.7, deep: 1.95, sound: () => 'latch', later: [[1.3, 'ball'], [DOWN - 0.05, 'latch'], [DOWN + 0.2, 'ball'], [HOME - 0.05, 'latch']],
     keeps: game, busy: () => !!shot?.on, start() { were = balls.map(p => p && [...p]); racking = true; },
     hand: t => bar(t, -1), palm: () => 'down', two: t => t > 0.1 ? { at: bar(t, 1), grip: 0.7, palm: 'down' } : null,
     stand: () => ({ at: [hung[0], h, hung[2]], far: 0.2 }),
