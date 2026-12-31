@@ -2,7 +2,7 @@
 // A face that moves: each eye blinks by itself, the irises look about, brows and mouth make expressions, and the mouth moves with talking.
 // The face is drawn on a canvas, only when something in it has changed. At rest the character wears their own picture, untouched.
 //
-//   const face = await createFace(fig, 'wander')      null for someone whose face has no shapes yet
+//   const face = await createFace(fig, 'wander')      null for someone whose face has no shapes yet; or the shapes themselves, as wander.js has them
 //   face.feel = 'smile'                               an expression of FEELINGS, null for none
 //   face.drive = { shutL: 1, open: 0.4 }              what comes from outside, such as a camera: any of REST, null to let go
 //   face.update(dt, { shut, talk, look: [x, y], act, calm })
@@ -87,7 +87,7 @@ const near = (a, b) => KEYS.every(k => Math.abs(a[k] - b[k]) < 0.02) && GLINT.ev
 
 const skins = new Map(), skinOf = url => { if (!skins.has(url)) skins.set(url, new THREE.ImageLoader().loadAsync(url)); return skins.get(url); };
 export async function createFace(fig, who) {
-  const art = DRAWN[who]; if (!art || !fig.skins?.length) return null; const skin = await skinOf(new URL('../' + art.SKIN, import.meta.url).href);
+  const art = typeof who === 'string' ? DRAWN[who] : who; if (!art || !fig.skins?.length) return null; const skin = await skinOf(new URL('../' + art.SKIN, import.meta.url).href);
   const canvas = Object.assign(document.createElement('canvas'), { width: art.SIZE[0], height: art.SIZE[1] }), g = canvas.getContext('2d'), own = fig.skins.map(m => m.map), map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4;
   const moves = createMoves(), through = createThrough(fig, art); let drawn = null, plain = true, wait = 0, low = false;
   // The own picture at rest, the drawing otherwise.

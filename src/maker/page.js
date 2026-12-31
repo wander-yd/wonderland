@@ -4,6 +4,7 @@
 import { t } from '../words.js';
 import { CM, SHARES, HAIR_FIT, FACE_FIT, SKINS, DYES, tidy, plain, same, kept, keep } from './look.js';
 import { origin } from './made.js';
+import { versionOf, chooseVersion } from './version.js';
 import { PEOPLE, person } from '../people/all.js';
 import { BASES } from './bases.js';
 import { HAIR, FACES, EYES, MOUTHS } from './heads.js';
@@ -49,6 +50,9 @@ export function addMaker({ menu, cast, people, stage, frame, note = () => {}, do
 
   const cards = (key, zh, ids, names, own = () => origin(now()), when = null) => row({ is: key, kind: 'pictures', when, small: true, bare: true, zh, options: ids.map(id => ({ id, zh: names[id], pic: picture(key, id) })), get: () => look()[key] ?? own(), set: id => change({ [key]: id }) });
   const slider = (is, key, { zh, min, max, step, plain }, show, more = {}) => row({ is, kind: 'slider', zh, range: () => [min, max, step], get: () => look()[key] ?? plain, set: v => change({ [key]: v }), show: () => show(look()[key] ?? plain), ...more });
+
+  // Somebody whose new model is being tried: the old one stays until you choose the other, and one tap brings it back.
+  row({ is: 'version', kind: 'list', zh: '模型', when: () => !!facts(now()).versions, options: () => facts(now()).versions, get: () => versionOf(facts(now())), set: id => { chooseVersion(facts(now()), id); failed = false; show(now()); } });
 
   // Two halves of one page: how tall and broad, and what they stand on.
   let half = 'build'; row({ is: 'body-part', kind: 'pick', bare: true, zh: '身體', options: [['build', '身材'], ['skin', '膚色']], get: () => half, set: v => { half = v; } }); const build = () => half === 'build', bare = () => half === 'skin';

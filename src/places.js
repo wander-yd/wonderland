@@ -21,7 +21,7 @@ export const PARTS = {
     paint: ['顏色', 'paint-slot', 'cloth', 'second-cloth', 'print', 'print-own', 'print-note', '>pattern', 'paint-reset'],
   }],
   look: ['外形', 'pencil', {
-    saved: ['我的造型', 'looks', 'look', 'look-code'],
+    saved: ['我的造型', 'version', 'looks', 'look', 'look-code'],
     hair: ['頭髮', 'hair', 'dye', 'second-dye', '>hairfit'],
     face: ['臉', 'face-part', 'eyes', 'mouth', 'face', '>facefit'],
     body: ['身體', 'body-part', 'height', 'shares', 'body-reset', 'base', 'skin', 'look-reset'],

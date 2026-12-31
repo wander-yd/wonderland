@@ -219,6 +219,7 @@ export default {
   '刪除下載的聲音模型': 'Delete the downloaded voice model',
 
   // New people and saved looks
+  '模型': 'Model', '新的（試用）': 'New (trial)',
   '造型': 'Saved', '存下的造型': 'Saved looks', '＋ 存起來': '+ Save',
   '造型 {n}': 'Look {n}', '造型的名字': 'Name of the look', '把改動存進「{name}」': 'Save changes to “{name}”',
   '複製代碼': 'Copy code', '刪掉': 'Delete', '用代碼加入': 'Add from a code',

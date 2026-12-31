@@ -233,6 +233,7 @@ F near the television, or from a seat that faces it, goes round: game, film, off
 - A code (`WL1.…`) is one look as text, `pack()` and `unpack()`. Clothes and models a player brought in are not in it. Read it as something a stranger wrote: `unpack()`, `tidy()` and `recall()` let through only what they know.
 - New people are in the house only while you play them, so they have no seat, habits or room (`newcomers.js`; `come` in `src/cast.js`). What is a character's own mark stays with them: `mark` in `measures.js`, such as Wander's long extension.
 - `creator.js` joins the parts: `page.js`, the closet, `history.js` (undo), `saves.js` (the page 我的造型) and `snap.js` (the small pictures, kept apart in `wonderland:snaps`; they can always be taken again).
+- `version.js`: two models of one person, for as long as a new one is being tried. The first of `versions` in `person.js` is the one everybody gets. Wander has a second one in `src/wander-new/`: new body, clothes and extension on the same skeleton, chosen under 外形 > 我的造型 > 模型 (124,000 triangles instead of 76,000).
 - Tests: `node tests/made.mjs`, and `node tools/people.cjs` in a browser.
 
 ## Clothes
