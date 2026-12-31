@@ -5,6 +5,8 @@ import { smooth, clamp } from '../maths.js';
 
 // 可以改：SPEED 是白球出桿時每秒幾公尺，SLOW 是球每秒慢下來多少，DRAG 是越快的球慢得越多，BOUNCE 是碰到邊之後剩下多少速度。
 const SPEED = 6.4, SLOW = 0.2, BOUNCE = 0.72;
+// 可以改：NEARLY 是差多少弧度以內就幫忙對準最近的球，0 是完全不幫。
+const NEARLY = 0.2;
 const DRAG = 0.34, R = 0.0286, HIT = 0.97, POCKET = 0.062, STEP = 1 / 240, EVERY = 4, MOST = 11;       // metres and seconds. EVERY: how many steps to one picture that is kept
 const COLOURS = [0xf4efe2, 0xd9a52e, 0x2f4f8f, 0xc9382c, 0x6b3f86, 0xc96a2c, 0x2f7a4a, 0x7a2430, 0x1f1f1f, 0xe0b84a, 0x3f6fae];
 
@@ -61,9 +63,11 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
   const cues = [X + 0.04, X + W - 0.04].map(x => { const p = part(0, 0, 0, g => g.add(stick(0.0145, 0.0115, 0, 0.5, dark), stick(0.0115, 0.0065, 0.5, CUE - 0.03, wood), stick(0.0065, 0.0062, CUE - 0.03, CUE - 0.008, white), stick(0.0062, 0.0058, CUE - 0.008, CUE, blue))); for (const q of p.children) q.position.y += F; return { p, butt: V(x, h + 0.015, Z + D - 0.18), way: V(0, 0, -1) }; });      // part() counts from the floor, and this one is moved as a whole
   const lay = ({ p }, butt, way) => { p.position.set(butt.x, F + butt.y, butt.z); p.quaternion.setFromUnitVectors(UP, way); }; for (const c of cues) lay(c, c.butt, c.way);
 
-  // The shot as it stands now: the line through the white ball, from where the player is.
+  // The shot as it stands now: the line through the white ball, from where the player was before they fetched the cue.
   function line(who) {
-    const [bx, bz] = shot.ball; let a = Math.atan2(bx - who.body.x, bz - who.body.z), T; for (let i = 0; i < 4; i++) { T = [bx + Math.cos(a) * RIGHT, bz - Math.sin(a) * RIGHT]; a = Math.atan2(T[0] - who.body.x, T[1] - who.body.z); }
+    const [bx, bz] = shot.ball, [hx, hz] = shot.home; let a = Math.atan2(bx - hx, bz - hz), T; for (let i = 0; i < 4; i++) { T = [bx + Math.cos(a) * RIGHT, bz - Math.sin(a) * RIGHT]; a = Math.atan2(T[0] - hx, T[1] - hz); }
+    // Nearly at a ball counts as at it, as anybody would aim.
+    const off = balls.slice(1).filter(Boolean).map(p => { const d = Math.atan2(p[0] - bx, p[1] - bz) - a; return Math.atan2(Math.sin(d), Math.cos(d)); }).sort((p, q) => Math.abs(p) - Math.abs(q))[0]; if (Math.abs(off ?? 9) < NEARLY) { a += off; T = [bx + Math.cos(a) * RIGHT, bz - Math.sin(a) * RIGHT]; }
     const dx = Math.sin(a), dz = Math.cos(a), reach = Math.min(...[dx > 0 ? (bx - field[0]) / dx : dx < 0 ? (bx - field[2]) / dx : 9, dz > 0 ? (bz - field[1]) / dz : dz < 0 ? (bz - field[3]) / dz : 9]), rise = clamp(Math.atan2(h - felt - R + 0.024, Math.max(0.05, reach)), 0.045, 0.32);
     return { x: dx, z: dz, rise, at: [T[0], felt + R, T[1]], away: Math.hypot(T[0] - who.body.x, T[1] - who.body.z) };
   }
@@ -80,14 +84,14 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
   const game = use({
     id: 'pool', icon: 'cue', zh: () => '打一球', at: [first[0][0], felt + R, first[0][1]], size: [0.09, 0.09, 0.09], steps: 1, near: 1.2, long: SHOT + 1, stay: DONE - 0.05, grip: 0.8, side: 'R', deep: 1.95, sound: () => 'latch',
     where: () => [balls[0][0], felt + R, balls[0][1]], busy: () => !!racking,
-    aim(who) { const near = cues.map(c => { const s = clamp((who.body.z - c.butt.z) * c.way.z, 0.12, 1.0); return { c, s, far: Math.hypot(who.body.x - c.butt.x, who.body.z - c.butt.z - c.way.z * s) }; }).sort((a, b) => a.far - b.far)[0]; shot = { who, cue: near.c, grip: near.s, ball: [...balls[0]], played: null, hold: () => clamp(CUE + TIP - shot.l.away + 0.02, 0.1, 0.72) }; shot.l = line(who); },
+    aim(who) { const near = cues.map(c => { const s = clamp((who.body.z - c.butt.z) * c.way.z, 0.12, 1.0); return { c, s, far: Math.hypot(who.body.x - c.butt.x, who.body.z - c.butt.z - c.way.z * s) }; }).sort((a, b) => a.far - b.far)[0]; shot = { who, cue: near.c, grip: near.s, ball: [...balls[0]], home: [who.body.x, who.body.z], played: null, hold: () => clamp(CUE + TIP - shot.l.away + 0.02, 0.1, 0.72) }; shot.l = line(who); const { x, z } = shot.l, [hx, hz] = shot.home; let far = shot.l.away; while (far > 0.72 && !who.body.blocked(hx + x * (shot.l.away - far + 0.02), hz + z * (shot.l.away - far + 0.02), who.body.y)) far -= 0.02; shot.spot = [hx + x * (shot.l.away - far), hz + z * (shot.l.away - far)]; },      // spot: as near as the table lets them, on the line they had chosen
     start() { shot.on = true; },
     hand(t) { if (!shot) return [first[0][0], h, first[0][1]]; cueAt(t); const k = smooth(t, TAKES, LINE) * (1 - smooth(t, LAY, DONE)); return spot(shot.grip + (shot.hold() - shot.grip) * k); },
     palm: t => t > 0.35 && t < LAY + 0.15 ? 'in' : 'down',
     two(t) { if (t < 0.45 || t > LAY + 0.1) return null; cueAt(Math.max(t, LINE)); let d = Math.max(BRIDGE, shot.l.away - ARM * (shot.who.acts?.()?.motion?.size ?? 1)); const at = d => [shot.ball[0] - shot.l.x * d, 0, shot.ball[1] - shot.l.z * d], out = (p, by) => p[0] < field[0] - by || p[0] > field[2] + by || p[2] < field[1] - by || p[2] > field[3] + by; if (out(at(d + 0.1), 0)) for (let i = 0; i < 9 && !out(at(d), 0.04); i++) d += 0.02; const p = at(d), over = out(p, 0);      // where the edge would be in the way of the arm, the hand lies on the edge
       p[1] = (over ? h : felt) + 0.012; return { at: p, grip: 0.15, palm: 'down' }; },
     first: () => shot && { at: [shot.cue.butt.x, h, shot.cue.butt.z + shot.cue.way.z * shot.grip], far: 0.4 },
-    stand: t => t < LAY ? { at: shot.l.at, far: 0.72, eyes: [shot.ball[0] + shot.l.x * 0.5, felt, shot.ball[1] + shot.l.z * 0.5] } : { at: [shot.cue.butt.x, h, shot.cue.butt.z + shot.cue.way.z * shot.grip], far: 0.45 },
+    stand: t => t < LAY ? { at: shot.l.at, far: 0.72, on: shot.spot, eyes: [shot.ball[0] + shot.l.x * 0.5, felt, shot.ball[1] + shot.l.z * 0.5] } : { at: [shot.cue.butt.x, h, shot.cue.butt.z + shot.cue.way.z * shot.grip], far: 0.45 },
     run(t, n) {
       if (!shot || !n) { draw(balls); for (const c of cues) lay(c, c.butt, c.way); return; }
       if (t < PULL) shot.l = line(shot.who); if (t >= SHOT && !shot.played) { shot.played = shoot(field, balls, [shot.l.x, shot.l.z]); game.long = SHOT + Math.max(DONE - SHOT, shot.played.seconds) + 0.05; game.later = heard(shot.played.hits); }
