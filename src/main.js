@@ -295,7 +295,7 @@ const watch = createWatch({ sofa: onSofa, settle: toSofa, room: () => makeRoom()
   ready: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); } });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook(), watch });
 
-const settings = addSettings({ menu, quality, yard, sound, size: () => [view.width, view.height], bright: createBright(view) });
+const settings = addSettings({ menu, quality, yard, outdoors, sound, size: () => [view.width, view.height], bright: createBright(view) });
 addScreen({ menu });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
