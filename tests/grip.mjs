@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 import { PEOPLE } from '../tools/contact.mjs';
-const { actsOf } = await import('../src/life/acts.js'), { FAR } = await import('../src/life/grip.js'), { fingersOf } = await import('../src/live/fingers.js'), ground = Object.assign(() => 0, { wall: () => false });
+const { actsOf } = await import('../src/life/acts.js'), { FAR } = await import('../src/life/grip.js'), { fingersOf } = await import('../src/live/fingers.js'), { sizesOf } = await import('../src/people/gesture.js'), ground = Object.assign(() => 0, { wall: () => false });
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), NEAR = 0.008;      // metres from the skin: hands and thing keep moving a little
 let n = 0, spent = 0, plain = 0;
 for (const p of PEOPLE) {
@@ -19,6 +19,14 @@ for (const p of PEOPLE) {
     for (let i = 0; i < 4; i++, run(0.7)) for (const s of hands) { const on = touching(s, FAR[name], g); n++; assert(on.includes(0) && on.length >= 3, `${p.id}, ${act}: of the ${s} hand only these fingers touch the ${name}, thumb first: ${on}`); }
     a.stop(); run(2.5); for (const s of 'LR') assert(open(s), `${p.id}: the ${s} hand stays bent after ${act}`);
   }
+  // A sip: the rim of the cup comes to the mouth, standing and seated, straight ahead and with the head turned to somebody.
+  { const { chin } = sizesOf(m.rig, m.size), mouth = () => m.rig.bones.head.localToWorld(V(0, 0.038, -0.012).multiplyScalar(m.size).add(chin)), rim = g => Math.min(...Array.from({ length: 48 }, (_, i) => V(0.032 * Math.cos(i * Math.PI / 24), 0.034, 0.032 * Math.sin(i * Math.PI / 24)).applyMatrix4(g.matrixWorld).distanceTo(mouth()))), far = [], across = [];
+    // How far, in degrees, the cup leans in the hand: from the way the palm is wide.
+    const lean = g => f.sides.R.palm[1].clone().transformDirection(m.rig.bones.handR.matrixWorld).angleTo(V(0, 1, 0).transformDirection(g.matrixWorld)) * 57.3;
+    for (const sits of [false, true]) { if (sits) { her.sit({ x: 0, y: 0, z: -0.4, facing: 0, h: 0.45, back: 0.4 }); run(2.5); }
+      for (const side of [null, -50, 50]) { const who = side === null ? null : { x: 2 * Math.sin(side * Math.PI / 180), y: 1.2, z: 2 * Math.cos(side * Math.PI / 180), far: 5 }; for (let i = 0; i < 90; i++) her.update(1 / 60, who); a.play('drink', { long: 60, sips: [0.4] }); for (let i = 0; i < 160; i++) her.update(1 / 60, who); group.updateMatrixWorld(true); far.push(rim(prop())); across.push(lean(prop())); n++; a.stop(); run(1.5); } }
+    assert(Math.max(...across) < 45, `${p.id}: holds the cup across, ${across.map(d => d.toFixed(0)).join(', ')}° off, so that the fingers go into it`);
+    console.log(`${p.id}: in a sip the cup is ${far.map(d => (d * 100).toFixed(1)).join(', ')} cm from the mouth and leans ${across.map(d => d.toFixed(0)).join(', ')}° in the hand`); assert(Math.max(...far) < 0.02, `${p.id}: the cup does not come to the mouth`); her.stand(); run(2.5); her.place(0, 0, 0, 0); run(1); }
   // A log for the fire lies on the open hand.
   { const u = m.rig.bones.upperArmR.getWorldPosition(V()), arm = m.arms.R.u.length() + m.arms.R.l.length(), to = u.add(V(0, -0.55 * arm, 0.55 * arm)); a.play('reach', { long: Infinity, with: () => ({ side: 'R', to, bend: 8, look: 10, holds: 'log' }) }); run(2); const on = touching('R', FAR.log, prop()); n++; assert(on.length >= 3, `${p.id}: only these fingers touch the log: ${on}`); a.stop(); run(2.5); assert(open('R')); }
   // The pencil: thumb and index finger meet on it, and its point stays on the sheet.

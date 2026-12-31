@@ -23,7 +23,9 @@ const ask = async code => { const { result: r } = await send('Runtime.evaluate',
 await send('Runtime.enable'); await send('Log.enable');
 const t0 = Date.now(), sec = () => ((Date.now() - t0) / 1000).toFixed() + ' s'; while (!(await ask('return !!window.wonderland'))) { if (Date.now() - t0 > 240e3) throw new Error('the house did not start: ' + (await ask('return document.getElementById("loading")?.textContent')) + ' ' + bad.join('\n')); await wait(1000); }
 const here = await ask('const w=wonderland;await Promise.all([w.daisyReady,w.homeReady,w.metachanReady,w.wanderReady,w.lumoReady]);return {daisy:!!w.daisy(),lotus:!!w.home(),metachan:!!w.metachan(),wander:!!w.wander(),lumo:!!w.lumo(),secure:isSecureContext,at:location.origin,browser:navigator.userAgent}');
-console.log('started after', sec(), JSON.stringify(here)); for (const k of ['daisy', 'lotus', 'metachan', 'wander', 'lumo', 'secure']) if (!here[k]) bad.push('missing: ' + k);
+console.log('started after', sec(), JSON.stringify(here));
+// How long opening took, in milliseconds, and how much of it went into handing over the files. The browser lists only the first 250 files.
+console.log('opening', JSON.stringify(await ask(`const R=performance.getEntriesByType('resource'),t=Object.fromEntries(performance.getEntriesByType('mark').filter(m=>m.name.startsWith('start:')).map(m=>[m.name.slice(6),Math.round(m.startTime)])),js=R.filter(r=>/\\.js$/.test(r.name)&&r.startTime<(t.files??1e9)),len=js.map(r=>r.responseEnd-r.startTime).sort((a,b)=>a-b);return{...t,listed:js.length,first:Math.round(Math.min(...js.map(r=>r.startTime))),last:Math.round(Math.max(...js.map(r=>r.responseEnd))),each:Math.round(len[len.length>>1])}`))); for (const k of ['daisy', 'lotus', 'metachan', 'wander', 'lumo', 'secure']) if (!here[k]) bad.push('missing: ' + k);
 // A newer version: the app was told to look at another project's releases, whose newest is far above ours.
 if (process.env.RELEASES) {
   const real = (await fetch(process.env.RELEASES, { method: 'HEAD', redirect: 'manual' })).headers.get('location')?.match(/\/tag\/v(\d+\.\d+\.\d+)$/)?.[1];

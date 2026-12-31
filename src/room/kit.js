@@ -45,19 +45,19 @@ export function propKit(THREE, F = 3) {
 export function settle(THREE, G, lamps, fill, F = 3) {
   const out = new THREE.Group(), movers = [], bins = new Map(), p = new THREE.Vector3(), n = new THREE.Vector3(), N = new THREE.Matrix3();
   const shine = (mesh, m, moving) => {
-    const g = mesh.geometry.clone(), P = g.attributes.position, Q = g.attributes.normal, col = new Float32Array(P.count * 3), M = mesh.matrixWorld; N.getNormalMatrix(M);
+    const g = mesh.geometry.clone(), P = g.attributes.position, Q = g.attributes.normal, col = new Float32Array(P.count * 3), M = mesh.matrixWorld, e = [0, 0, 0], own = [m.color.r, m.color.g, m.color.b], glow = [m.emissive.r, m.emissive.g, m.emissive.b]; N.getNormalMatrix(M);
     for (let i = 0; i < P.count; i++) {
-      p.fromBufferAttribute(P, i).applyMatrix4(M); n.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); const e = fill.map(v => v * (0.75 + 0.25 * n.y));
-      if (!moving) for (const l of lamps) { const d = [l.at[0] - p.x, l.at[1] + F - p.y, l.at[2] - p.z], r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, c = (d[0] * n.x + d[1] * n.y + d[2] * n.z) / Math.sqrt(r2 || 1); if (c > 0) for (let k = 0; k < 3; k++) e[k] += l.p * l.c[k] * c / (r2 + 0.25); }
+      p.fromBufferAttribute(P, i).applyMatrix4(M); n.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); const up = 0.75 + 0.25 * n.y; for (let k = 0; k < 3; k++) e[k] = fill[k] * up;
+      if (!moving) for (const l of lamps) { const x = l.at[0] - p.x, y = l.at[1] + F - p.y, z = l.at[2] - p.z, r2 = x * x + y * y + z * z, c = (x * n.x + y * n.y + z * n.z) / Math.sqrt(r2 || 1); if (c > 0) for (let k = 0; k < 3; k++) e[k] += l.p * l.c[k] * c / (r2 + 0.25); }
       else for (let k = 0; k < 3; k++) e[k] += 0.7;
-      const own = [m.color.r, m.color.g, m.color.b], glow = [m.emissive.r, m.emissive.g, m.emissive.b]; for (let k = 0; k < 3; k++) col[i * 3 + k] = own[k] * e[k] + glow[k] * m.emissiveIntensity;
+      for (let k = 0; k < 3; k++) col[i * 3 + k] = own[k] * e[k] + glow[k] * m.emissiveIntensity;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
   };
   const join = parts => {
-    const g = new THREE.BufferGeometry(), pos = [], col = [], idx = [];
-    for (const q of parts) { const at = pos.length / 3; for (const v of q.attributes.position.array) pos.push(v); for (const v of q.attributes.color.array) col.push(v); const k = q.index?.array ?? [...Array(q.attributes.position.count).keys()]; for (const v of k) idx.push(v + at); q.dispose(); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
+    const g = new THREE.BufferGeometry(), corners = parts.reduce((a, q) => a + q.attributes.position.count, 0), many = q => q.index?.count ?? q.attributes.position.count, all = parts.reduce((a, q) => a + many(q), 0), pos = new Float32Array(corners * 3), col = new Float32Array(corners * 3), idx = new (corners > 65535 ? Uint32Array : Uint16Array)(all);
+    let at = 0, to = 0; for (const q of parts) { const k = q.index?.array; pos.set(q.attributes.position.array, at * 3); col.set(q.attributes.color.array, at * 3); for (let i = 0, n = many(q); i < n; i++) idx[to++] = (k ? k[i] : i) + at; at += q.attributes.position.count; q.dispose(); }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
   };
   const plain = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   for (const q of G.children.filter(q => q.userData.live)) out.add(q);      // what changes by itself, like a television, stays as it was made

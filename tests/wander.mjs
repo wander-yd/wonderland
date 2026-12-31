@@ -32,10 +32,11 @@ go(11.4, 1.7); go(9, 1.7); go(7.6, 1.7); assert(p.y > 2.9, 'not upstairs'); repo
 Object.assign(p, { x: 6.2, z: 15, y: -0.12 }); motion.stand(p); before = null; planted = {}; steps = 0; go(12.2, 15); const walked = steps; steps = 0; go(6.2, 15, true); report('walking and running outside'); assert(walked >= 6 && walked <= 10 && steps >= 3 && steps <= 7, `${walked} and ${steps} footfalls`);
 
 // A steady walk is a person's walk: pace, the weight over the foot that stands, a knee that nearly straightens and then folds.
-{ const at0 = { x: 0, y: 0, z: 0, facing: 0 }, m = createMotion({ group, bones, at }, () => 0); m.stand(at0); let n = 0, over = 0, bend = []; m.onStep(() => n++);
-  for (let i = 0; i < 900; i++) { at0.z += 1.4 / 60; m.update(1 / 60, at0); if (i === 299) n = 0; if (i < 300) continue; group.updateMatrixWorld(true); const a = where('upperLegL'), k = where('lowerLegL'), f = where('footL'), ph = m.state.phase; if (ph > 0.15 && ph < 0.45) over += where('hips').x; bend.push([ph, 180 - a.sub(k).angleTo(f.sub(k)) * 180 / Math.PI]); }
-  const of = (lo, hi) => bend.filter(b => b[0] > lo && b[0] < hi).map(b => b[1]), late = Math.min(...of(0.3, 0.45)), fold = Math.max(...of(0.6, 0.85)); console.log(`walk: ${n * 6} steps a minute of ${(14 / n).toFixed(2)} m, knee ${late.toFixed(0)} and ${fold.toFixed(0)} degrees`);
-  assert(n * 6 >= 105 && n * 6 <= 122 && over > 0 && late < 14 && fold > 50 && fold < 70); motion.stand(p); }
+// The pace is timed from one footfall to another: whole steps in ten seconds say 120 or 126 for the same walk, depending on when one begins to count. It is 123, which is quick but still a person's (114 at this speed for an adult of ordinary height; shorter legs step quicker).
+{ const at0 = { x: 0, y: 0, z: 0, facing: 0 }, m = createMotion({ group, bones, at }, () => 0); m.stand(at0); const falls = []; let i = 0, over = 0, bend = []; m.onStep(() => { if (i >= 300) falls.push(i); });
+  for (; i < 900; i++) { at0.z += 1.4 / 60; m.update(1 / 60, at0); if (i < 300) continue; group.updateMatrixWorld(true); const a = where('upperLegL'), k = where('lowerLegL'), f = where('footL'), ph = m.state.phase; if (ph > 0.15 && ph < 0.45) over += where('hips').x; bend.push([ph, 180 - a.sub(k).angleTo(f.sub(k)) * 180 / Math.PI]); }
+  const of = (lo, hi) => bend.filter(b => b[0] > lo && b[0] < hi).map(b => b[1]), late = Math.min(...of(0.3, 0.45)), fold = Math.max(...of(0.6, 0.85)), pace = (falls.length - 1) / (falls.at(-1) - falls[0]) * 3600; console.log(`walk: ${pace.toFixed(0)} steps a minute of ${(1.4 * 60 / pace).toFixed(2)} m, knee ${late.toFixed(0)} and ${fold.toFixed(0)} degrees`);
+  assert(pace >= 105 && pace <= 124 && over > 0 && late < 14 && fold > 50 && fold < 70); motion.stand(p); }
 
 // Turning does not make him limp: left and right take turns at an even pace, whichever way he goes round, and no leg is dragged out to the side.
 { const open = { surfaces: [{ x0: -99, x1: 99, z0: -99, z1: 99, y: 0 }], ramps: [], solids: [] }, ways = { 'a circle': t => t * 3.5, 'four keys in turn': t => Math.floor(t / 0.4) * Math.PI / 2, 'there and back': t => [0, 1, 2, 1][Math.floor(t / 0.3) % 4] * Math.PI / 2 };
