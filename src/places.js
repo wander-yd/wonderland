@@ -34,7 +34,7 @@ export const PARTS = {
   }],
   settings: ['設定', 'sliders', {
     picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', '>fine'],
-    sound: ['聲音', 'sound', 'loud', '>steps', 'sound-from'],
+    sound: ['聲音', 'sound', 'loud', '>steps', '>sounds', 'sound-from'],
     chat: ['對話', 'aloud', 'aloud-ask', 'aloud-load', 'aloud-note', 'aloud-again', 'bubbles', '>signs', '>voice'],
     general: ['一般', 'language', 'heads', 'buttons', '>guide', '>other'],
   }],
@@ -51,6 +51,7 @@ export const BEHIND = {
   habits: ['自己調日常', 'habit'],
   fine: ['自己調畫質', 'sharp', 'rate', 'far', 'detail', 'speed'],
   steps: ['踩雪的聲音', 'snow-steps'],
+  sounds: ['更多聲音', 'more-loud'],
   signs: ['每個人的前綴', 'signs', 'usual', 'lines-forget'],
   voice: ['每個人的聲音', 'voice-who', 'voice-which', 'voice-how', 'voice-hear', 'voice-own', 'voice-make', 'voice-drop', 'voice-model'],
   guide: ['所有按鍵', 'guide-for', 'guide'],

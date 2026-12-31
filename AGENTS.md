@@ -38,6 +38,12 @@ The menu, the buttons on the picture and the list of 視角 are one system: a fe
 7. **Show the owner** old beside new when a page looks different, or 常用, the round buttons or the prompts change. One more row on a page is only reported.
 8. What the owner corrects becomes a line here and a check in `tools/interface.cjs`, for everything there is.
 
+## A new sound
+- Measure it before anybody has to hear it. `tests/harsh.mjs` and `tools/sound.cjs` fail when one is much louder than a step or hisses; `node tools/ear.mjs <name>` says which `level` fits. Don't raise the limits to get past them.
+- Noise worked out by a formula hisses. Take a recording first (free licence, source in `sounds/credits.txt`), and give what is worked out a `top`.
+- What is heard again and again needs several pieces, never the same twice in a row (`src/hearing/steps.js`).
+- Give it `of` when one of the sliders fits. The owner judges by ear: old next to new on a page to listen to.
+
 ## Files
 - The first line of every file in `src` says in Traditional Chinese what it does; notes in English below. Above a number that is safe to change: `// 可以改：…`, saying what it does. Keep both when code moves. Use `//` for Chinese, not `/* */`.
 - `*-light.js`, `*-off.js` and `*.bin` are generated. Never edit them: `npm run bake`, `npm run pack`. So are `src/<who>/gestures.js`: `node tools/gestures.mjs`, and `src/people/sittings.js`: `node tools/sittings.mjs`.
