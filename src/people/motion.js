@@ -23,8 +23,8 @@ export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick
 const SETS = 1.5;
 // 可以改：躺着時腳跟陷進床墊多深（公尺）。
 const HEELS = 0.02;
-// 可以改：站着挪一步要幾秒（PLACE，走得遠會再久一點），兩步之間停幾秒（REST），腳抬多高（RISE，公尺），一隻腳繞過另一隻腳時離開多遠（PASS，公尺）。
-const PLACE = 0.34, REST = 0.06, RISE = 0.04, PASS = 0.115;
+// 可以改：停多久才算真的停下（PAUSE，秒；被牽着走的人會一停一走，太短會亂踏步），站着挪一步要幾秒（PLACE，走得遠會再久一點），兩步之間停幾秒（REST），腳抬多高（RISE，公尺），一隻腳繞過另一隻腳時離開多遠（PASS，公尺）。
+const PAUSE = 0.1, PLACE = 0.34, REST = 0.06, RISE = 0.04, PASS = 0.115;
 export function createMotion({ group, bones, at }, ground, manner = {}) {
   const M = { ...MANNER, ...manner }, X = V(1, 0, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ma = new THREE.Matrix4();
   group.rotation.order = 'YXZ';
@@ -51,7 +51,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
 
   // Each foot is a spot on the floor (under the ankle), a heading and a pitch: heel up is positive.
   const feet = {}; for (const [s, k] of SIDES) feet[s] = { k, p: V(), yaw: 0, pitch: 0, air: false, from: V(), fromYaw: 0, fromPitch: 0, t: 1, long: 0.3, v: V(), v0: V(), high: 1, round: 0, soft: false };
-  const st = { phase: 0, moving: false, x: 0, y: 0, z: 0, facing: 0, vx: 0, vz: 0, v: 0, hip: 0, hipV: 0, turnV: 0, time: 0, fresh: true, onStep: null, wait: 0, amp: 0, run: 0, up: 0, steer: 0, hurry: 0, sets: 0, trail: 0, still: 1,
+  const st = { phase: 0, moving: false, x: 0, y: 0, z: 0, facing: 0, vx: 0, vz: 0, v: 0, hip: 0, hipV: 0, lean: 0, turnV: 0, time: 0, fresh: true, onStep: null, wait: 0, amp: 0, run: 0, up: 0, steer: 0, hurry: 0, sets: 0, trail: 0, still: 1, halts: 0,
     crouch: 0, low: 0, knees: 0, prone: 0, fly: 0, flying: false, fall: 0, give: 0, giving: 0, crawl: 0, tread: 0, climb: 0, lead: 'L' };      // the low poses, the jump and the stairs: how far into each, 0 to 1
   const home = (s, x, z, f, out = 0) => { const k = feet[s].k * (out ? M.spread + out : M.stand ?? M.spread), on = out ? 0 : (M.ahead ?? 0) + feet[s].k * 0.13 * size * st.crouch; return V(x + Math.cos(f) * k + Math.sin(f) * on, 0, z - Math.sin(f) * k + Math.cos(f) * on); };      // stand, ahead: how far apart and how far forward the feet are while standing. Crouching, one foot goes ahead of the other
   const floor = (x, z, y, f) => { const c = Math.cos(f), s = Math.sin(f); return Math.max(ground(x, z, y), ground(x + s * ball * 0.8, z + c * ball * 0.8, y)); };       // never through the edge of a stair
@@ -63,7 +63,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   }
   function stand(b) {                                // both feet under the body, at once
     for (const [s] of SIDES) { const F = feet[s]; F.p.copy(home(s, b.x, b.z, b.facing)); F.p.y = floor(F.p.x, F.p.z, b.y, b.facing); F.yaw = b.facing; F.pitch = 0; F.air = false; F.t = 1; }
-    Object.assign(st, { x: b.x, y: b.y, z: b.z, facing: b.facing, vx: 0, vz: 0, v: 0, hip: 0, moving: false, amp: 0, fresh: false });
+    Object.assign(st, { x: b.x, y: b.y, z: b.z, facing: b.facing, vx: 0, vz: 0, v: 0, hip: 0, hipV: 0, moving: false, amp: 0, fresh: false });
   }
   const lift = F => { F.air = true; F.cap = 9; F.own = F.go = F.eased = F.hold = F.soft = false; F.to = null; F.sure = false; F.from.copy(F.p); F.fromYaw = F.yaw; F.fromPitch = F.pitch; F.t = 0; };
   const trod = F => { F.trod = (F.trod ?? 0) + 1; F.at = { x: F.p.x, y: F.p.y, z: F.p.z, yaw: F.yaw }; };      // how often this foot has come down, and where the last time: in a run it may be up again before anybody asks
@@ -208,9 +208,9 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     st.up += ((st.v > 0.2 && !st.flying && !flew && dt > 0 ? clamp((st.y - was) / dt / st.v, -1, 1) : 0) - st.up) * ease(10);
     st.run += (smooth(st.v, 2.5, 3.6) - st.run) * ease(8); st.amp += ((st.v > 0.15 && !seat && !st.flying && !st.prone ? clamp(st.v / 1.2, 0.3, 1) : 0) - st.amp) * ease(9);
     { const a = b.wx === undefined || Math.hypot(b.wx, b.wz) < 0.1 ? 0 : Math.abs(turn(Math.atan2(b.wx, b.wz) - b.facing)), want = Math.min(1, Math.max(Math.abs(st.turnV) / 4.5, a / 1.2)); st.steer += (want - st.steer) * ease(want > st.steer ? 25 : 7); }      // how hard he is turning, 0..1
-    if (seat) { if (seat.up && !st.rising) { st.rising = true; for (const [s] of SIDES) { const { x, y, z, facing } = seat.from; feet[s].keep = home(s, x, z, facing); feet[s].keep.y = floor(feet[s].keep.x, feet[s].keep.z, y, facing); } } settle(b, seat); } else if (st.flying) fly(dt, b, was); else if (st.prone > 0) { st.moving = false; for (const [s] of SIDES) { const F = feet[s], to = home(s, b.x, b.z, b.facing); F.p.lerp(to.setY(floor(to.x, to.z, b.y, b.facing)), ease(14)); F.yaw += turn(b.facing + F.k * M.toesOut - F.yaw) * ease(14); F.air = false; F.t = 1; } } else { st.seated = st.rising = false; if (flew) touch(b); st.still = st.v > 0.18 ? 0 : st.still + dt; const halt = halting(b, dt); if (!halt && (st.v > 0.18 || st.moving && st.still < 0.12)) walk(dt, b); else idle(dt, b, halt); }      // passing through zero in an about-face is not a stop
+    if (seat) { if (seat.up && !st.rising) { st.rising = true; for (const [s] of SIDES) { const { x, y, z, facing } = seat.from; feet[s].keep = home(s, x, z, facing); feet[s].keep.y = floor(feet[s].keep.x, feet[s].keep.z, y, facing); } } settle(b, seat); } else if (st.flying) fly(dt, b, was); else if (st.prone > 0) { st.moving = false; for (const [s] of SIDES) { const F = feet[s], to = home(s, b.x, b.z, b.facing); F.p.lerp(to.setY(floor(to.x, to.z, b.y, b.facing)), ease(14)); F.yaw += turn(b.facing + F.k * M.toesOut - F.yaw) * ease(14); F.air = false; F.t = 1; } } else { st.seated = st.rising = false; if (flew) touch(b); st.still = st.v > 0.18 ? 0 : st.still + dt; st.halts = halting(b, dt) ? st.halts + dt : 0; const halt = st.halts > PAUSE; if (!halt && (st.v > 0.18 || st.moving && st.still < 0.12)) walk(dt, b); else idle(dt, b, halt); }      // passing through zero in an about-face is not a stop
 
-    // At rest the weight goes over to one leg, for an uneven few seconds at a time: hips first, then the chest, then the head.
+    // At rest the weight goes over to one leg, for an uneven few seconds at a time: hips first, then the chest, then the head. Off so far: lean begins at 0 and only its sign is flipped. Switched on, arms end up in the walls people stand beside (tests/contact.mjs), so it waits for the new standing poses.
     if (M.rest) {
       if ((st.hold = (st.hold ?? 5) - dt) < 0) { st.hold = 4 + Math.random() * 4.5; st.lean = -Math.sign(st.lean ?? 1) * (0.55 + Math.random() * 0.45); }
       const on = (st.lean ??= 0.8) * M.rest * (seat ? 0 : 1 - st.amp) * Math.min(1, calm * 2), n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; st.w ??= [[0, 0], [0, 0], [0, 0]];
@@ -233,7 +233,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const cr = st.crouch, pr = st.prone, dip3 = reach * cr * (mix(0.5, 0.33, Math.min(1, st.amp * 1.4)) + 0.15 * st.low) + (st.give + (mv?.wind ? 0.17 : 0)) * size; high -= dip3;
     for (const [s, j] of SIDES) if (!feet[s].air && !seat) high = Math.min(high, feet[s].cap = cap(ankles[s].p, j));      // cap: how high the hips may be before this foot has to let go
     for (const [s, j] of SIDES) { const F = feet[s]; if (F.air && F.sure && !seat && F.to.y < st.y - 0.05) { const at = local(F.to); at.y += ankleH; high = Math.min(high, mix(high, cap(at, j), smooth(F.s, 0.3, 0.92))); } }      // he sinks towards the next stair before he reaches it
-    const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); { const free = seat || cr || st.flying || st.fly > 0.05 || st.give > 0.02 ? 1 : clamp(st.amp * 3), up = clamp(hip - st.hip, -3 * dt, (cr || st.flying ? 3.2 : mix(0.5, 2.2, free)) * dt); st.hipV = dt && free < 1 ? Math.min(up / dt, Math.max(0, st.hipV) + mix(3, 60, free) * dt) : dt ? up / dt : 0; st.hip += st.hipV * dt; }      // standing, they come up softly once the foot that held them down lets go st.hip = Math.max(st.hip, -0.4 - 0.35 * Math.max(cr, st.give > 0.02 ? 1 : 0));
+    const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); { const free = seat || cr || st.flying || st.fly > 0.05 || st.give > 0.02 ? 1 : clamp(st.amp * 3), up = clamp(hip - st.hip, -3 * dt, (cr || st.flying ? 3.2 : mix(0.5, 2.2, free)) * dt); st.hipV = dt && free < 1 ? Math.min(up / dt, Math.max(0, st.hipV) + mix(3, 60, free) * dt) : dt ? up / dt : 0; st.hip += st.hipV * dt; } st.hip = Math.max(st.hip, -0.4 - 0.35 * Math.max(cr, st.give > 0.02 ? 1 : 0));      // standing, they come up softly once the foot that held them down lets go
     const pel = bones.hips.position, sit = seat ? { y: seat.y - st.y + seat.h + (seat.pose === 'kneel' ? M.kneel : mix(M.seatThick, M.backThick, Math.max(lie, over0 / 90))) + 0.03 * low, z: seat.pose === 'lie' ? 0.7 * k : 0.02 } : null;
     pel.set(Math.sin(w - 0.3) * mix(0.024, 0.01, st.run) * st.amp, hipH + st.hip, at.hips.z + 0.02 * st.run);
     if (!seat || k < 1) pel.x += Math.sin(st.time * 0.47) * 0.006 * calm * (1 - st.amp);

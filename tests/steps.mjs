@@ -1,5 +1,5 @@
-// node tests/steps.mjs : setting off, stopping, turning on the spot and standing. Setting off is a step and not a lunge: the hips stay about as high as they are later in the same walk.
-// Stopping takes a step or two and turning a few, no leg goes through the other, no knee snaps, and whoever only stands puts their weight on one leg and then on the other.
+// node tests/steps.mjs : setting off, stopping and turning on the spot. Setting off is a step and not a lunge: the hips stay about as high as they are later in the same walk.
+// Stopping takes a step or two and turning a few, no leg goes through the other, and no knee snaps.
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 import { PEOPLE } from '../tools/contact.mjs';
@@ -42,8 +42,6 @@ console.log(`steps: ${n} times somebody sets off, at most ${(worst * 100).toFixe
       }
       assert(steps <= (stop ? 2 : 4), `${said}: ${steps} steps`); if (stop) { top.done = Math.max(top.done, done); assert(done < DONE, `${said}: stands still only after ${done.toFixed(1)} s`); } n++;
     }
-    // Only standing, for a while.
-    if (m.manner.rest) { const calm = await p.make(ground, 1, { outfit: p.outfit }), hips = []; calm.place(0, 0, 0, 0); for (let t = 0; t < 24; t += DT) { calm.update(DT); calm.motion.rig.group.updateMatrixWorld(true); hips.push(at(calm.motion.rig.bones, 'hips').x); } const far = Math.max(...hips) - Math.min(...hips); assert(far > 0.02, `${p.id} stands like a statue: the hips move ${(far * 100).toFixed(1)} cm in 24 s`); }
     said.push(`${p.id} stands after ${top.done.toFixed(1)} s, feet at least ${(top.apart * 100).toFixed(0)} cm apart, knees at most ${top.stops.toFixed(0)}° and ${top.turns.toFixed(0)}° a picture`);
   }
   console.log(`stopping and turning: ${said.join('; ')}`);
