@@ -32,8 +32,9 @@ async function meet(renderer, thing) {
 // Asks for the programs of all that is in the scene so far, while the page goes on making the rest: the card's own process translates them meanwhile, which costs the page nothing.
 // Call it as soon as something is complete. What changes its material afterwards is translated twice; tools/start.cjs counts.
 export function ahead(renderer, scene, lens) {
-  // Asking the card for its messages about every program takes long, and there is only something to read while working on one: ?check shows them.
-  renderer.debug.checkShaderErrors = location.search.includes('check'); renderer.compile(scene, lens);
+  // Asking the card for its messages about every program takes long, and there is only something to read while working on one: ?check and ?still show them.
+  renderer.debug.checkShaderErrors = /check|still/.test(location.search);
+  try { renderer.compile(scene, lens); } catch (e) { console.warn('Not made ready ahead:', e); }      // it is made ready when it is drawn
 }
 
 // Draws every single thing once, also what is hidden or out of view. Only one point of the screen is filled, so it is quick.
