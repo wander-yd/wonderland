@@ -12,6 +12,7 @@
 | Lotus | `src/lotus/six/*.json`，貼圖在 `src/lotus/` | `src/lotus/lotus.js` |
 | Daisy | `src/daisy-home/*.json` 和 `.webp` | `src/daisy-home/daisy.js` |
 | Metachan | `src/metachan/*.json` 和 `.webp` | `src/metachan/metachan.js` |
+| Coco | `src/coco/*.json` 和 `.webp` | `src/coco/coco.js` |
 | Lumo | `src/lumo/lumo.json`、`eye.png`、`lid.png`、`mouth.png` | `src/lumo/visit.js` |
 | 三個素體 | `src/bases/a`、`b`、`c` | `src/maker/heads.js` |
 | 捏角色用的五官 | `src/maker/faces/` | `src/maker/heads.js` |
@@ -42,6 +43,7 @@
 
 - `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。眨眼只用到 `shut.webp` 眼睛那一帶，所以改完要跑 `python3 tools/lids.py`，把印出來的幾行貼進 `src/lids.js`。
 - 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
+- `src/wander/shoulder.bin` 和 `src/lotus/shoulder.bin` 是用他們自己的模型算出來的（`node tools/shoulders.mjs`），沒有用別人的素材。
 - 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow），再跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
 
 木紋（`src/wood/`）只有深淺，沒有顏色，而且上下左右要接得起來。想換成別的木頭，找一張可以無縫接起來的木頭照片和它的法線貼圖（normal map），跑 `tools/wood.py`，用法和這兩張的數字寫在檔案開頭。
@@ -97,6 +99,7 @@
 | Wander | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型。後來改到素體二上 |
 | Lotus，包括制服和禮服 | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
 | Metachan | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
+| Coco | 專案自製，照設計圖量出尺寸。身體的起伏參考了 AI 從設計圖算出來的立體草稿。雙手由外來模型改來 | 手：**VRM1_Constraint_Twist_Sample v1.0.1**，© 2022 pixiv Inc.，見下面 |
 | Lumo | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
 | Daisy | 從 VRoid 範例模型改來。頭髮、靴子和外套是自製的，頭部後來重做 | **千駄ヶ谷 篠（Sendagaya Shino）**，pixiv 的 VRoid Project，見下面 |
 | 三個素體 | 專案自製，照設計圖量出尺寸 | 沒有外來模型 |
@@ -104,6 +107,8 @@
 捏角色裏多出來的髮型、眼睛和嘴巴，來自標明 CC0 的 VRoid 範例模型，或照 nonemo 的 Modular Characters Asset Pack（CC0）重新做的，或是我們自己畫的。VRoid 其他的部件不能放進公開的捏角色。每一個的來源和條件列在 [src/maker/CREDITS.md](../src/maker/CREDITS.md)。
 
 **千駄ヶ谷 篠。** VRoid 的[官方說明](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino)寫明是 CC0，可以自由修改和使用，也請大家在常識範圍內使用。模型檔裏的標示則是「Other」，附的條件是任何人可用、可商用、可修改、可再散布、不用署名。兩種寫法都准許這裏的用法。
+
+**Coco 的手。** 改自 [vrm-specification](https://github.com/vrm-c/vrm-specification) 的範例模型 VRM1_Constraint_Twist_Sample，照 [VRM Public License 1.0](https://vrm.dev/licenses/1.0/) 使用。檔案裏寫明任何人可用、可商用、可修改後再散布、不用署名，但不准用在反社會或仇恨的用途。
 
 **角色的設計不是開放素材。** 上表只說 3D 模型怎麼做的。設計圖主要是用 Gemini 產生的，有的造型參考了既有作品。這個專案沒有授權任何人取用這些角色設計。
 
@@ -133,10 +138,13 @@
 | `small/cloth` | [Ryding 的錄音](https://freesound.org/s/97171/)，剪短、調柔和 | CC0 1.0 |
 | `small/throw` | [deleted_user_6479820 的錄音](https://freesound.org/s/390388/)，剪短、調柔和 | CC0 1.0 |
 | `small/match` | [miekyj 的錄音](https://freesound.org/s/326463/)，剪短、調柔和 | CC0 1.0 |
-| `small/brook`、`small/fall` | VKProduktion 的錄音 [Creek 01](https://freesound.org/s/215709/) 和 [Waterfall 01](https://freesound.org/s/215712/)，經 FSD50K 取得，剪成循環，高音調柔 | CC0 1.0 |
+| `small/brook`、`small/fall` | jaava73 的[小溪](https://freesound.org/s/43152/)和 VKProduktion 的 [Waterfall 01](https://freesound.org/s/215712/)，經 FSD50K 取得，剪成循環，高音調柔 | CC0 1.0 |
 | `small/wade`、`small/leaves`、`small/rustle`、`small/shed` | macdaddyno1 的[踩水](https://freesound.org/s/321594/)、markbolden 的[走過落葉](https://freesound.org/s/421791/)、Kinoton 的[搖動的樹叢](https://freesound.org/s/347557/)、Ryding 的[深雪](https://freesound.org/s/94370/)，經 FSD50K 取得，剪成幾段、調柔和 | CC0 1.0 |
 | `small/puff` | [tlcolbe 的錄音](https://freesound.org/s/406646/)，剪短、調柔和 | CC0 1.0 |
 | `small/flush` | [klangfabrik 的錄音](https://freesound.org/s/31542/)，剪短、調柔和 | CC0 1.0 |
+| `small/pool-cue`、`pool-pocket`、`pool-ball`、`pool-break` | AmberdeMeillon 的[撞球入袋](https://freesound.org/s/443066/)、Za-Games 的[球相碰](https://freesound.org/s/539854/)、reg7783 的[開球](https://freesound.org/s/204187/)，經[這份收藏](https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k)取得，剪短、調柔和 | CC0 1.0 |
+| `small/dart`、`stick`、`plunger` | aidansamuel 的[飛鏢](https://freesound.org/s/540132/)、portwain 的[搖桿](https://freesound.org/s/261171/)、schafferdavid 的[彈珠台拉桿](https://freesound.org/s/450267/)，取得和剪法一樣 | CC0 1.0 |
+| `small/claw`、`chute` | Kyodon 和 PerMagnusLindborg 錄的販賣機（[馬達](https://freesound.org/s/153419/)、[掉出來](https://freesound.org/s/353643/)），代替夾娃娃機，取得和剪法一樣 | CC0 1.0 |
 | `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
 | `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
 | `small/snow-deep` | [Ryding 的錄音](https://freesound.org/s/94322/)，剪法一樣 | CC0 1.0 |

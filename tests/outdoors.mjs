@@ -22,6 +22,19 @@ for (const [x, z, w, d] of LEVEL) for (let i = 0; i <= 8; i++) for (let j = 0; j
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, -5, 0, 0, 0, 5, 0]), 4)); g.setAttribute('own', new THREE.InstancedBufferAttribute(new Float32Array([1, 0, 0, -99, 2, 0, 0, -99]), 4)); const lens = new THREE.PerspectiveCamera(50, 1, 0.1, 50), some = createSparse(g, ['at', 'own'], 1);
   lens.updateMatrixWorld(); some.update(lens); assert.deepEqual([g.instanceCount, g.attributes.own.getX(0)], [1, 1]); some.set('own', 1, 3, 7); lens.rotation.y = Math.PI; lens.updateMatrixWorld(); some.update(lens); assert.deepEqual([g.instanceCount, g.attributes.own.getX(0), g.attributes.own.getW(0)], [1, 2, 7]); }
 
+// Every side of the rocks, the snow on them and the icicles looks outwards. The cliff was once built inside out: snow on the ledges was seen only from below, and the sun lit the wrong sides.
+for (const mesh of rocks.group.children) {
+  const { position: p, normal: n } = mesh.geometry.attributes, at = i => new THREE.Vector3().fromBufferAttribute(p, i); let wrong = 0, all = 0;
+  for (let i = 0; i < p.count; i += 3) { const [a, b, c] = [at(i), at(i + 1), at(i + 2)], face = b.sub(a).cross(c.sub(a)), out = new THREE.Vector3(); if (face.length() < 1e-5) continue; for (let k = 0; k < 3; k++) out.add(new THREE.Vector3().fromBufferAttribute(n, i + k)); all++; if (face.dot(out) < 0) wrong++; }
+  if (mesh.name !== 'outdoor-icicles') assert(wrong < all * 0.01, `${mesh.name}: ${wrong} of ${all} sides look inwards`);      // icicles are drawn from both sides
+}
+
+// The ground has no seams: every edge inside the net belongs to two triangles. Where fine squares met wide ones the fine corners lay on an edge without corners: a line in the colours, and dots of sky.
+{ const sides = new Map(), { X0, Z0, NX, NZ, CELL } = ground.net, X1 = X0 + NX * CELL, Z1 = Z0 + NZ * CELL; let open = 0, first = '';
+  for (const { name, geometry: { index, attributes: { position: p } } } of ground.group.children) { if (name !== 'outdoor-ground') continue; const key = i => `${p.getX(i).toFixed(3)} ${p.getZ(i).toFixed(3)} ${p.getY(i).toFixed(4)}`; for (let i = 0; i < index.count; i += 3) for (let k = 0; k < 3; k++) { const q = [key(index.getX(i + k)), key(index.getX(i + (k + 1) % 3))].sort().join(' | '); sides.set(q, (sides.get(q) ?? 0) + 1); } }
+  for (const [q, n] of sides) if (n !== 2) { const [x, z, , , a, b] = q.split(' ').map(Number), out = (u, v, lo, hi) => Math.abs(u - v) < 1e-3 && (Math.abs(u - lo) < 0.01 || Math.abs(u - hi) < 0.01); if (!out(x, a, X0, X1) && !out(z, b, Z0, Z1)) { open++; first ||= q; } }
+  assert.equal(open, 0, `${open} edges of the ground lie open, one at ${first}`); }
+
 const faults = [], through = {};
 for (const [name, line] of Object.entries(land.ways)) {
   let steep = 0, where = ''; for (let i = 5; i < line.length; i++) { const a = line[i - 5], b = line[i], g = Math.abs(land.y(a[0], a[1]) - land.y(b[0], b[1])) / (b[2] - a[2]); if (g > steep) { steep = g; where = `${b[0].toFixed(1)}, ${b[1].toFixed(1)}`; } }

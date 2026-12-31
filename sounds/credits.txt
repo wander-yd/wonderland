@@ -22,7 +22,7 @@ snow-real     "Steps on snow passing by" by Aurelon, https://freesound.org/s/422
 snow-deep     "fotsteg i djupsnö 1" by Ryding, https://freesound.org/s/94322/, CC0 1.0
               These three by way of the collection FSD50K, https://zenodo.org/records/4060432
               Changed for Wonderland: cut into heels and balls of the foot, softened
-brook         "Creek 01 (loop)" by VKProduktion, https://freesound.org/s/215709/, CC0 1.0
+brook         "stream1" by jaava73, https://freesound.org/s/43152/, CC0 1.0
 fall          "Waterfall 01 (loop)" by VKProduktion, https://freesound.org/s/215712/, CC0 1.0
               Both by way of FSD50K. Changed for Wonderland: cut into loops, high part softened
 wade          "Wading in a shallow river" by macdaddyno1, https://freesound.org/s/321594/, CC0 1.0
@@ -52,6 +52,17 @@ puff          "Blowing Out Candle_softer" by tlcolbe, https://freesound.org/s/40
 flush         "toiletflush01mono" by klangfabrik, https://freesound.org/s/31542/, CC0 1.0
               All of these also by way of FSD50K. Changed for Wonderland: cut, some played
               slower (gas, whistle, curtain, cloth), softened while playing
+pool-break    "pool break" by reg7783, https://freesound.org/s/204187/, CC0 1.0
+pool-ball     "billiard ball clack" by Za-Games, https://freesound.org/s/539854/, CC0 1.0
+pool-cue, pool-pocket
+              "Pool Table Ball Hit Sink" by AmberdeMeillon, https://freesound.org/s/443066/, CC0 1.0
+dart          "Darts" by aidansamuel, https://freesound.org/s/540132/, CC0 1.0
+stick         "Atari Joystick" by portwain, https://freesound.org/s/261171/, CC0 1.0
+plunger       "pinball-ball being launched by plunger" by schafferdavid, https://freesound.org/s/450267/, CC0 1.0
+claw          "vending machine motor" by Kyodon, https://freesound.org/s/153419/, CC0 1.0
+chute         "Vending Machine ADM" by PerMagnusLindborg, https://freesound.org/s/353643/, CC0 1.0
+              These eight by way of https://huggingface.co/datasets/benjamin-paine/freesound-laion-640k
+              Changed for Wonderland: cut, faded, softened
 snow-made     worked out for Wonderland by program, without anyone's recordings
 
 IN music/ (whole songs, made equally loud and smaller)

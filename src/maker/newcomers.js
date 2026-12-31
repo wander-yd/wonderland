@@ -1,6 +1,6 @@
 // 新增的人物：取名字、選從誰開始捏、扮演、改名和刪掉。只有扮演的時候才在屋裏。
 // New people on the page 更多人物: a name, whom they start from, and from then on everything of 外形 and 衣服 is theirs. The four who live here stay as they are.
-// They are only in the house while you are them, like an uploaded model, so they need no place, habits or room. What is kept of them is in made.js.
+// They are only in the house while you are them, like an uploaded model, so they need no place, habits or room. Characters with visits in their person.js come the same way. What is kept of them is in made.js.
 import { createHome } from '../people/home.js';
 import { PEOPLE, person, pictureOf } from '../people/all.js';
 import { t, say } from '../words.js';
@@ -29,7 +29,7 @@ export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps,
   async function come(e) {
     const own = person(e.from), one = guest(e.id); let folded = 0, left = false;
     const h = await createHome({
-      id: e.id, zh: e.name, make: (ground, calm, o) => own.make(ground, calm, { ...o, shape: { ...o.shape, alone: true } }), light: { own: [1, 0.97, 0.95], sit: 0.85, stand: 1.2, given: true }, ball: { r: 1.1, up: 0.8 }, lighter: ['hair'], sees: () => false,
+      id: e.id, zh: e.name, make: (ground, calm, o) => own.make(ground, calm, { ...o, shape: e.own ? o.shape : { ...o.shape, alone: true } }), light: { own: [1, 0.97, 0.95], sit: 0.85, stand: 1.2, given: true }, ball: { r: 1.1, up: 0.8 }, lighter: ['hair'], sees: () => false,
       own: h => { const { play, drop, add } = h; return {
         // Wings, for whoever has them: half folded indoors.
         play(dt, now) { const { player: p } = now; if (h.her.keepFolded) { folded += ((['forest', 'petyard'].includes(roomAt(p.x, p.y + 0.5, p.z).id) ? 0 : 0.7) - folded) * (1 - Math.exp(-dt * 3)); h.her.keepFolded(folded); } play(dt, now); },
@@ -53,7 +53,7 @@ export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps,
   // The list may also change in another tab.
   function follow() {
     for (const e of made.list()) if (!here.has(e.id)) enter(e); else if (guest(e.id).row[1] !== e.name) { guest(e.id).row[1] = e.name; cast.rename(e.id, e.name); }
-    for (const id of [...here.keys()]) if (!made.get(id)) vanish(id); menu.refresh();
+    for (const id of [...here.keys()]) if (!person(id) && !made.get(id)) vanish(id); menu.refresh();
   }
 
   // They start as the one you chose is now, or as a code says.
@@ -88,6 +88,8 @@ export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps,
   } });
   row({ kind: 'own', when: () => !form && lost.length > 0, build(act) { const b = el('button', { type: 'button', onclick: () => act(back) }); return [b, () => { b.textContent = lost.length ? t('救回「{name}」', { name: lost.at(-1).e.name }) : ''; }]; } });
 
+  // Characters of the house who only come while you are them.
+  for (const p of PEOPLE) if (p.visits) enter({ id: p.id, name: p.zh, from: p.id, own: true });
   made.follow(follow); follow();
   return { get forming() { return form; }, open(on = true) { form = on; says = ''; if (on) { from = origin(cast.who); if (!person(from)) from = PEOPLE[0].id; } menu.refresh(); }, create, remove, back };
 }

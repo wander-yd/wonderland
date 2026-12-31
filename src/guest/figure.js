@@ -137,7 +137,7 @@ function person(model, world, height, calm) {
   function update(dt, player, rest, feel) {
     const s = rest?.seat, seat = s ? { ...s, along: s.pose === 'lounge' ? !s.floor : s.along || bench(s), x: s.at[0] / k, z: s.at[1] / k, y: FLOOR_Y[s.f] / k, h: s.h < 0.35 ? s.h / k : Math.max(0.351, s.h / k), share: rest.share, up: rest.up, from: small(rest.from) } : null, on = seat && fitted(seat, dt), e = seat ? glide(rest.share) : 0, spot = small(player); if (on) { spot.x += (on.x - seat.x) * e; spot.z += (on.z - seat.z) * e; }      // where they really lie: src/people/resting.js
     const speed = n => player[n] === undefined ? undefined : player[n] / k, far = x0 !== null && Math.hypot(player.x - x0, player.z - z0) > 0.9; x0 = player.x; z0 = player.z;
-    motion.update(dt, { ...spot, facing: player.facing, vx: speed('vx'), vz: speed('vz'), wx: speed('wx'), wz: speed('wz') }, on, calm); pass(); lap.before(); group.updateMatrixWorld(true);
+    motion.update(dt, { ...spot, facing: player.facing, vx: speed('vx'), vz: speed('vz'), wx: speed('wx'), wz: speed('wz'), led: player.led && player.led.map(v => v / k) }, on, calm); pass(); lap.before(); group.updateMatrixWorld(true);
     lying = s?.pose === 'lie' && !s.tv && rest.share === 1 ? lying + dt : 0; base.blink(dt, lying > 2.5 || !!motion.act?.shut); if (feel) base.shine(dt, feel);
     if (vrm) { if (far) pace.reset(); pace.update(dt, player); if (far) vrm.springBoneManager?.reset(); vrm.lookAt?.update(dt); vrm.expressionManager?.update(); vrm.nodeConstraintManager?.update(); if (high) vrm.springBoneManager?.update(Math.min(dt, 0.05)); for (const m of vrm.materials ?? []) m.update?.(dt); }
     lap.after();
