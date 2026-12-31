@@ -42,6 +42,12 @@ assert(!sw.when(), 'you could send yourself out'); hear({ desk: ['daisy'] }); as
 const two = [createMind({ random }), createMind({ random })]; two[0].screen(area); two[1].screen({ ...area, at: 1300 }); let near = 0, rest = 0;
 for (let t = 0; t < 6 * 3600; t += 0.1) { two.forEach((m, i) => { m.others = [two[1 - i].x]; m.act = null; m.step(0.1); }); if (two.every(m => m.doing !== 'walk')) { rest++; if (Math.abs(two[0].x - two[1].x) < 0.6 * area.scale) near++; } }
 assert(near / rest < 0.05, `inside each other ${(near / rest * 100).toFixed(1)} % of the time`);
+// On a phone: round the edge, out on a tap and back alone, along the edge and over to the other one. No gesture that would leave the picture.
+const { createPeek } = await import('../src/desk/peek.js'), phone = { left: 0, right: 1080, floor: 2340, bottom: 2400, scale: 840 }, [pw, ph] = [840, 940], peek = createPeek({ random, base: 0.66, tall: 1.78 }), run = s => { for (let i = 0; i < s * 30; i++) { peek.step(1 / 30); if (peek.act) assert(['look', 'sway', 'nod', 'hair', 'think', 'wave'].includes(peek.act)), peek.act = null; } };
+peek.screen({ ...phone, at: 5000 }); run(2); { const [x, y] = peek.corner(pw, ph); assert(x < 1080 && x > 1080 - pw * 0.6 && y > 0 && y + ph < 2400, `not at the edge: ${x} ${y}`); assert(peek.tilt > 0 && peek.wait >= 150); }
+peek.click(); run(0.3); peek.click(); run(1.5); assert.equal(peek.state, 'out', 'a second tap on the way counts'); { const [x, y] = peek.corner(pw, ph); assert(y + ph > 2400 && y > 1200 && x + pw / 2 < 1080, `not at the bottom: ${x} ${y}`); assert.equal(peek.tilt, 0); }
+run(20); assert.equal(peek.state, 'peek', 'does not go back alone'); { const [, was] = peek.corner(pw, ph); peek.hold(1040, 1300); peek.hold(1040, 1100); assert.equal(peek.corner(pw, ph)[1], was - 200); peek.hold(100, 1100); peek.drop(); run(1); assert(peek.tilt < 0 && peek.corner(pw, ph)[0] < 0, 'does not change over'); peek.hold(50, 1100); peek.hold(50, -4000); peek.drop(); assert(peek.corner(pw, ph)[1] > -0.1 * ph, 'pushed off the screen'); }
+{ let slow = 0; for (let t = 0; t < 3600;) { const dt = peek.wait / 1000; t += dt; if (peek.wait > 100) slow += dt; peek.step(dt); peek.act = null; } assert(slow / 3600 > 0.7, `draws fast ${Math.round(100 - slow / 36)} % of the time`); }
 // A skirt goes as far as the leg under it, also at the slow pace of the desktop, where a stride counts only 0.6.
 const THREE = await import('three'), { createStride } = await import('../src/stride.js'), V = (...a) => new THREE.Vector3(...a);
 const push = amount => {
