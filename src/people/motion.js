@@ -23,6 +23,8 @@ export const MANNER = { spread: 0.105, toesOut: 0.1, seatThick: 0.105, backThick
 const SETS = 1.5;
 // 可以改：躺着時腳跟陷進床墊多深（公尺）。
 const HEELS = 0.02;
+// 可以改：站着挪一步要幾秒（PLACE，走得遠會再久一點），兩步之間停幾秒（REST），腳抬多高（RISE，公尺），一隻腳繞過另一隻腳時離開多遠（PASS，公尺）。
+const PLACE = 0.34, REST = 0.06, RISE = 0.04, PASS = 0.115;
 export function createMotion({ group, bones, at }, ground, manner = {}) {
   const M = { ...MANNER, ...manner }, X = V(1, 0, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion(), ma = new THREE.Matrix4();
   group.rotation.order = 'YXZ';
@@ -48,8 +50,8 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   })();
 
   // Each foot is a spot on the floor (under the ankle), a heading and a pitch: heel up is positive.
-  const feet = {}; for (const [s, k] of SIDES) feet[s] = { k, p: V(), yaw: 0, pitch: 0, air: false, from: V(), fromYaw: 0, fromPitch: 0, t: 1, long: 0.3, lift: 0.05 };
-  const st = { phase: 0, moving: false, x: 0, y: 0, z: 0, facing: 0, vx: 0, vz: 0, v: 0, hip: 0, lean: 0, turnV: 0, time: 0, fresh: true, onStep: null, wait: 0, amp: 0, run: 0, up: 0, steer: 0, hurry: 0, sets: 0, trail: 0, still: 1,
+  const feet = {}; for (const [s, k] of SIDES) feet[s] = { k, p: V(), yaw: 0, pitch: 0, air: false, from: V(), fromYaw: 0, fromPitch: 0, t: 1, long: 0.3, v: V(), v0: V(), high: 1, round: 0, soft: false };
+  const st = { phase: 0, moving: false, x: 0, y: 0, z: 0, facing: 0, vx: 0, vz: 0, v: 0, hip: 0, hipV: 0, turnV: 0, time: 0, fresh: true, onStep: null, wait: 0, amp: 0, run: 0, up: 0, steer: 0, hurry: 0, sets: 0, trail: 0, still: 1,
     crouch: 0, low: 0, knees: 0, prone: 0, fly: 0, flying: false, fall: 0, give: 0, giving: 0, crawl: 0, tread: 0, climb: 0, lead: 'L' };      // the low poses, the jump and the stairs: how far into each, 0 to 1
   const home = (s, x, z, f, out = 0) => { const k = feet[s].k * (out ? M.spread + out : M.stand ?? M.spread), on = out ? 0 : (M.ahead ?? 0) + feet[s].k * 0.13 * size * st.crouch; return V(x + Math.cos(f) * k + Math.sin(f) * on, 0, z - Math.sin(f) * k + Math.cos(f) * on); };      // stand, ahead: how far apart and how far forward the feet are while standing. Crouching, one foot goes ahead of the other
   const floor = (x, z, y, f) => { const c = Math.cos(f), s = Math.sin(f); return Math.max(ground(x, z, y), ground(x + s * ball * 0.8, z + c * ball * 0.8, y)); };       // never through the edge of a stair
@@ -63,7 +65,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     for (const [s] of SIDES) { const F = feet[s]; F.p.copy(home(s, b.x, b.z, b.facing)); F.p.y = floor(F.p.x, F.p.z, b.y, b.facing); F.yaw = b.facing; F.pitch = 0; F.air = false; F.t = 1; }
     Object.assign(st, { x: b.x, y: b.y, z: b.z, facing: b.facing, vx: 0, vz: 0, v: 0, hip: 0, moving: false, amp: 0, fresh: false });
   }
-  const lift = F => { F.air = true; F.cap = 9; F.own = F.go = F.eased = F.hold = false; F.to = null; F.sure = false; F.from.copy(F.p); F.fromYaw = F.yaw; F.fromPitch = F.pitch; F.t = 0; };
+  const lift = F => { F.air = true; F.cap = 9; F.own = F.go = F.eased = F.hold = F.soft = false; F.to = null; F.sure = false; F.from.copy(F.p); F.fromYaw = F.yaw; F.fromPitch = F.pitch; F.t = 0; };
   const trod = F => { F.trod = (F.trod ?? 0) + 1; F.at = { x: F.p.x, y: F.p.y, z: F.p.z, yaw: F.yaw }; };      // how often this foot has come down, and where the last time: in a run it may be up again before anybody asks
   const land = F => { F.air = false; F.t = 1; F.pitch = 0; trod(F); st.onStep?.(); };
   // A step through the air. The shape of its path comes from gait.js; the ends are the real spots on the floor.
@@ -71,9 +73,24 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const last = F.p.clone(), both = f => mix(air[0][f](t), air[1][f](t), st.run), up = to.y - F.from.y, r = up > 0 ? smooth(t, 0, 0.62) : smooth(t, 0.35, 1), s = mix(smooth(t), both('along'), k); F.s = t;
     F.p.lerpVectors(F.from, to, s); F.p.y = mix(F.from.y, to.y, r) + mix(0.045 * Math.sin(Math.PI * t), both('up'), k) + 0.03 * Math.min(1, Math.abs(up) * 6) * Math.sin(Math.PI * t); F.yaw = F.fromYaw + turn(yaw - F.fromYaw) * smooth(t);
     const d = F.p.distanceTo(last), far = 15 * dt; if (d > far) F.p.lerpVectors(last, F.p.clone(), far / d);
-    // A knee bends only so far: running up the stairs the foot would else come up to the hip, and the knee snap over it.
-    const off = Math.hypot(F.p.x - st.x, F.p.z - st.z), near = 0.4 * reach; if (off < near) F.p.y = Math.min(F.p.y, Math.max(F.from.y, st.y + hipH + st.hip + legTop.y - ankleH - Math.sqrt(near * near - off * off)));
+    under(F); if (dt) F.v.copy(F.p).sub(last).divideScalar(dt);
     const flat = Math.abs(up) > 0.08 ? smooth(t, 0.55, 0.9) : 0; F.pitch = mix(0.2 * Math.sin(Math.PI * t), both('tilt'), k) * (1 - flat) + (F.fromPitch - both('tilt') * k) * (1 - smooth(t, 0, 0.3)) * (t < 0.3 ? 1 : 0);
+  }
+  // A knee bends only so far: running up the stairs the foot would else come up to the hip, and the knee snap over it.
+  function under(F) { const off = Math.hypot(F.p.x - st.x, F.p.z - st.z), near = 0.4 * reach; if (off < near) F.p.y = Math.min(F.p.y, Math.max(F.from.y, st.y + hipH + st.hip + legTop.y - ankleH - Math.sqrt(near * near - off * off))); }
+  // A small step of its own, not one of a walk: on the spot, at a stop, or while turning. begin: the foot leaves the floor, or goes on from where it is in the air, with the speed it has.
+  function begin(F, long) {
+    const high = F.air ? F.p.y - floor(F.p.x, F.p.z, F.p.y, F.yaw) : 0; if (F.air) F.v0.copy(F.v); else F.v0.set(0, 0, 0); lift(F); F.long = long; F.high = 1 - clamp(high / RISE); F.round = 0; F.soft = true;
+  }
+  // It lifts and comes down softly, because a leg that is nearly straight bends a lot for a little, and it goes round the other leg instead of through it.
+  function put(F, to, yaw, G, dt) {
+    const t = F.t, last = F.p.clone(), { from, v0 } = F, s = smooth(t), on = t * (1 - t) * (1 - t) * F.long, hump = Math.sin(Math.PI * t) ** 2, dx = to.x - from.x, dz = to.z - from.z, way = Math.hypot(dx, dz), up = to.y - from.y, r = up > 0 ? smooth(t, 0, 0.62) : smooth(t, 0.35, 1), slow = Math.min(1, (1.5 * way + 0.05) / Math.max(0.01, Math.hypot(v0.x, v0.z) * F.long)) * on; F.s = t;
+    F.p.set(from.x + dx * s + v0.x * slow, mix(from.y, to.y, r) + clamp(v0.y, -0.5, 0.3) * on + (RISE * F.high + 0.03 * Math.min(1, Math.abs(up) * 6) * (F.high === 1 ? 1 : 0)) * hump, from.z + dz * s + v0.z * slow);
+    if (!G.air && way > 0.05) {
+      const nx = dz / way, nz = -dx / way, q = ((G.p.x - from.x) * dx + (G.p.z - from.z) * dz) / (way * way), by = (from.x - G.p.x) * nx + (from.z - G.p.z) * nz; F.round ||= by < 0 ? -1 : 1;      // by: how far beside the other foot the straight way goes, round: on which side
+      const near = (PASS * size - by * F.round) * smooth(q, 0, 0.15) * (1 - smooth(q, 0.85, 1)) * smooth(way, 0.05, 0.15); if (near > 0) { const k = near * F.round * Math.sin(Math.PI * s ** clamp(Math.log(0.5) / Math.log(clamp(q, 0.05, 0.95)), 0.5, 3)); F.p.x += nx * k; F.p.z += nz * k; }
+    }
+    under(F); if (dt) F.v.copy(F.p).sub(last).divideScalar(dt); F.yaw = F.fromYaw + turn(yaw - F.fromYaw) * s; F.pitch = 0.2 * hump + F.fromPitch * (1 - smooth(t, 0, 0.6));
   }
 
   // Where the body will be and face after t seconds, if you keep pushing the way you push now (the same easing as in player.js).
@@ -88,7 +105,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     let rate = Math.max(0.75 * (1 - st.tread), st.v / L);
     if (!st.moving) { st.moving = true; const first = Math.abs(turn(way - b.facing)) > 0.1 && turn(way - b.facing) < 0 ? 'R' : 'L'; const level = [0.3, 0.6, 0.9].every(d => Math.abs(ground(b.x + Math.sin(way) * d, b.z + Math.cos(way) * d, b.y + 0.1) - b.y) < 0.1);
       // The other foot stands under the body, so it is already in the middle of its part of the stride, and the first step is half a one. Where stairs begin it is a whole one, or it would come down on them before the body is there.
-      st.phase = (first === 'L' ? 0 : 0.5) + (level ? share + 0.5 : duty - 0.001); feet[first].sets = level; st.sets = level ? SETS : 0; for (const [s] of SIDES) if (feet[s].air) { const F = feet[s]; F.own = true; F.to = null; st.phase = (s === 'L' ? 1 : 1.5) - rate * 0.24 * (1 - F.t); } }      // a foot already in the air comes down first
+      st.phase = (first === 'L' ? 0 : 0.5) + (level ? share + 0.5 : duty - 0.001); feet[first].sets = level; st.sets = level ? SETS : 0; for (const [s] of SIDES) if (feet[s].air) { const F = feet[s]; begin(F, 0.24); F.own = true; st.phase = (s === 'L' ? 1 : 1.5) - rate * 0.24; } }      // a foot already in the air comes down first
     // In a turn the standing foot ends up beside or behind him. Then both legs step quicker, so left and right keep taking turns evenly.
     let late = 0; const sn = Math.sin(b.facing), cs = Math.cos(b.facing), range = L * (duty - share) + 0.06, off = F => { const x = F.p.x - b.x, z = F.p.z - b.z, side = x * cs - z * sn - F.k * M.spread * 0.6, front = x * sn + z * cs; return Math.max(Math.abs(side) / 0.24, front < 0 ? -front / range : front / (L * share + 0.12)); };
     // Setting off, a foot comes down near and the body speeds up over it: it is soon further behind than its part of the stride says. Then too the next step comes sooner, or the body would sink into a lunge.
@@ -114,7 +131,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
         else if (Math.abs(to.y - F.from.y) < 0.05 && Math.abs(F.to.y - to.y) < 0.05) { const e = 1 - Math.exp(-dt * mix(40, 14, smooth(t, 0.5, 1))); F.to.x += (to.x - F.to.x) * e; F.to.z += (to.z - F.to.z) * e; F.to.y = floor(F.to.x, F.to.z, F.to.y + 0.05, b.facing); F.toYaw += turn(n.facing - F.toYaw) * e; }      // on a level floor the landing spot follows a turn to the end
         else if (t < 0.5) { F.to.x = to.x; F.to.z = to.z; F.to.y += (g - F.to.y) * (1 - Math.exp(-dt * 18)); F.sure = false; F.toYaw = n.facing; }      // on stairs it is settled past half way
         else if (!F.sure) { F.sure = true; find(F.to, b); }
-        swing(F, F.to, F.toYaw + F.k * M.toesOut, t, st.amp, dt);
+        if (F.soft) put(F, F.to, F.toYaw + F.k * M.toesOut, G, dt); else swing(F, F.to, F.toYaw + F.k * M.toesOut, t, st.amp, dt);
       }
     }
   }
@@ -124,13 +141,24 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const goal = to[T.axis], last = !G.air && ground.tread(G.p.x, G.p.z, G.p.y), dir = Math.sign(along); if (last && last.flight === T.flight && Math.abs((T.n - last.n) * dir - two) === 1) { const N = last.next(two * dir); if (N && Math.abs(N.mid - goal) < N.deep * 1.05) T = N; }
     const toes = dir * (ball - HEEL) * 0.5, c = T.mid - toes; if (T.axis === 'x') to.x = c; else to.z = c; to.y = T.y;
   }
-  function idle(dt, b) {                             // steps back under the body, one foot at a time
-    if (st.moving) for (const [s] of SIDES) if (feet[s].air) { lift(feet[s]); feet[s].long = 0.2; } st.moving = false; let busy = SIDES.some(([s]) => feet[s].air);
-    const far = s => { const F = feet[s], h = home(s, b.x, b.z, b.facing); return Math.hypot(F.p.x - h.x, F.p.z - h.z) + Math.abs(turn(F.yaw - b.facing - F.k * M.toesOut)) * 0.2; };
-    for (const [s] of far('R') > far('L') ? [SIDES[1], SIDES[0]] : SIDES) {      // the foot that is further off goes first
-      const F = feet[s], to = home(s, b.x, b.z, b.facing), yaw = b.facing + F.k * M.toesOut; find(to, b);
-      if (F.air) { F.t += dt / F.long; if (F.t >= 1) { F.p.copy(to); F.yaw = yaw; land(F); } else swing(F, to, yaw, F.t, 0, dt); }
-      else { const up = F.k < 0 ? 0.6 * st.crouch : 0; F.pitch = up + (F.pitch - up) * Math.exp(-dt * 14); const off = Math.hypot(F.p.x - to.x, F.p.z - to.z); if (off > 0.32) { lift(F); F.long = 0.2; busy = true; } else if (!busy && (off > 0.05 || Math.abs(turn(F.yaw - yaw)) > 0.4 || Math.abs(F.p.y - to.y) > 0.02)) { lift(F); F.long = 0.26; busy = true; } }
+  // Whether they are only slowing down: nobody pushes them on, and nothing else moves them.
+  const halting = (b, dt) => b.wx !== undefined && Math.hypot(b.wx, b.wz) < 0.1 && Math.hypot(st.sx, st.sz) < (Math.hypot(b.vx, b.vz) * 1.6 + 0.12) * dt;
+  function idle(dt, b, halt) {                       // stopping, turning on the spot, standing: the feet step back under the body, one at a time
+    // A foot comes down where they will stand and face by then. aim: what they turn to, if somebody says; no foot goes past that.
+    const on = halt ? later(b, 9) : b, fresh = st.moving, left = b.aim == null ? 0.7 : Math.min(0.7, Math.abs(turn(b.aim - b.facing))), sn = Math.sin(b.facing), cs = Math.cos(b.facing), all = SIDES.map(([s]) => {
+      const F = feet[s], face = b.facing + clamp(st.turnV * (0.2 + (F.air ? (1 - F.t) * F.long : PLACE)), -left, left), to = find(home(s, on.x, on.z, face), b), yaw = face + F.k * M.toesOut;
+      return { F, to, yaw, way: Math.hypot(F.p.x - to.x, F.p.z - to.z), twist: Math.abs(turn(F.yaw - yaw)) };
+    });
+    st.moving = false; st.wait -= dt; if (fresh) for (const q of all) if (q.F.air) begin(q.F, 0.26 + 0.35 * q.way);
+    const [L, R] = all, apart = (L.F.p.x - R.F.p.x) * cs - (L.F.p.z - R.F.p.z) * sn < 1.3 * (M.stand ?? M.spread), inner = Math.abs(st.turnV) > 0.4 ? Math.sign(st.turnV) * 0.12 : 0;      // apart: they need to be, the feet are too close or crossed. inner: turning, the foot on that side goes first
+    for (const q of R.way + R.twist * 0.2 > L.way + L.twist * 0.2 + inner ? [R, L] : all) {
+      const { F, to, yaw } = q, G = q === L ? R.F : L.F;
+      if (F.air) { F.t += dt / F.long; if (F.t >= 1) { F.p.copy(to); F.yaw = yaw; land(F); st.wait = REST; } else put(F, to, yaw, G, dt); }
+      else {
+        const behind = (b.x - F.p.x) * sn + (b.z - F.p.z) * cs, up = Math.max(F.k < 0 ? 0.6 * st.crouch : 0, clamp((behind - 0.16) * 3, 0, 0.9)); F.pitch = up + (F.pitch - up) * Math.exp(-dt * 14);      // a foot left behind stands on its toes, or the hips would have to sink to it
+        const far = turn(b.facing + F.k * M.toesOut - F.yaw); F.yaw += (far - clamp(far, -0.8, 0.8)) * (1 - Math.exp(-dt * 14));      // no knee is twisted further than this
+        if (!G.air && st.wait <= 0 && (q.way > 0.075 || q.twist > 0.4 || Math.abs(F.p.y - to.y) > 0.02 || apart && q.way > 0.02) || Math.hypot(F.p.x - b.x, F.p.z - b.z) > 0.6 * reach) begin(F, PLACE + 0.3 * q.way);
+      }
     }
   }
 
@@ -180,7 +208,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     st.up += ((st.v > 0.2 && !st.flying && !flew && dt > 0 ? clamp((st.y - was) / dt / st.v, -1, 1) : 0) - st.up) * ease(10);
     st.run += (smooth(st.v, 2.5, 3.6) - st.run) * ease(8); st.amp += ((st.v > 0.15 && !seat && !st.flying && !st.prone ? clamp(st.v / 1.2, 0.3, 1) : 0) - st.amp) * ease(9);
     { const a = b.wx === undefined || Math.hypot(b.wx, b.wz) < 0.1 ? 0 : Math.abs(turn(Math.atan2(b.wx, b.wz) - b.facing)), want = Math.min(1, Math.max(Math.abs(st.turnV) / 4.5, a / 1.2)); st.steer += (want - st.steer) * ease(want > st.steer ? 25 : 7); }      // how hard he is turning, 0..1
-    if (seat) { if (seat.up && !st.rising) { st.rising = true; for (const [s] of SIDES) { const { x, y, z, facing } = seat.from; feet[s].keep = home(s, x, z, facing); feet[s].keep.y = floor(feet[s].keep.x, feet[s].keep.z, y, facing); } } settle(b, seat); } else if (st.flying) fly(dt, b, was); else if (st.prone > 0) { st.moving = false; for (const [s] of SIDES) { const F = feet[s], to = home(s, b.x, b.z, b.facing); F.p.lerp(to.setY(floor(to.x, to.z, b.y, b.facing)), ease(14)); F.yaw += turn(b.facing + F.k * M.toesOut - F.yaw) * ease(14); F.air = false; F.t = 1; } } else { st.seated = st.rising = false; if (flew) touch(b); st.still = st.v > 0.18 ? 0 : st.still + dt; if (st.v > 0.18 || st.moving && st.still < 0.12) walk(dt, b); else idle(dt, b); }      // passing through zero in an about-face is not a stop
+    if (seat) { if (seat.up && !st.rising) { st.rising = true; for (const [s] of SIDES) { const { x, y, z, facing } = seat.from; feet[s].keep = home(s, x, z, facing); feet[s].keep.y = floor(feet[s].keep.x, feet[s].keep.z, y, facing); } } settle(b, seat); } else if (st.flying) fly(dt, b, was); else if (st.prone > 0) { st.moving = false; for (const [s] of SIDES) { const F = feet[s], to = home(s, b.x, b.z, b.facing); F.p.lerp(to.setY(floor(to.x, to.z, b.y, b.facing)), ease(14)); F.yaw += turn(b.facing + F.k * M.toesOut - F.yaw) * ease(14); F.air = false; F.t = 1; } } else { st.seated = st.rising = false; if (flew) touch(b); st.still = st.v > 0.18 ? 0 : st.still + dt; const halt = halting(b, dt); if (!halt && (st.v > 0.18 || st.moving && st.still < 0.12)) walk(dt, b); else idle(dt, b, halt); }      // passing through zero in an about-face is not a stop
 
     // At rest the weight goes over to one leg, for an uneven few seconds at a time: hips first, then the chest, then the head.
     if (M.rest) {
@@ -205,7 +233,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     const cr = st.crouch, pr = st.prone, dip3 = reach * cr * (mix(0.5, 0.33, Math.min(1, st.amp * 1.4)) + 0.15 * st.low) + (st.give + (mv?.wind ? 0.17 : 0)) * size; high -= dip3;
     for (const [s, j] of SIDES) if (!feet[s].air && !seat) high = Math.min(high, feet[s].cap = cap(ankles[s].p, j));      // cap: how high the hips may be before this foot has to let go
     for (const [s, j] of SIDES) { const F = feet[s]; if (F.air && F.sure && !seat && F.to.y < st.y - 0.05) { const at = local(F.to); at.y += ankleH; high = Math.min(high, mix(high, cap(at, j), smooth(F.s, 0.3, 0.92))); } }      // he sinks towards the next stair before he reaches it
-    const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); st.hip += clamp(hip - st.hip, -3 * dt, (cr || st.flying ? 3.2 : 2.2) * dt); st.hip = Math.max(st.hip, -0.4 - 0.35 * Math.max(cr, st.give > 0.02 ? 1 : 0));
+    const want = high - hipH, hip = mix(st.hip, want, ease(want < st.hip ? 40 : 28)); { const free = seat || cr || st.flying || st.fly > 0.05 || st.give > 0.02 ? 1 : clamp(st.amp * 3), up = clamp(hip - st.hip, -3 * dt, (cr || st.flying ? 3.2 : mix(0.5, 2.2, free)) * dt); st.hipV = dt && free < 1 ? Math.min(up / dt, Math.max(0, st.hipV) + mix(3, 60, free) * dt) : dt ? up / dt : 0; st.hip += st.hipV * dt; }      // standing, they come up softly once the foot that held them down lets go st.hip = Math.max(st.hip, -0.4 - 0.35 * Math.max(cr, st.give > 0.02 ? 1 : 0));
     const pel = bones.hips.position, sit = seat ? { y: seat.y - st.y + seat.h + (seat.pose === 'kneel' ? M.kneel : mix(M.seatThick, M.backThick, Math.max(lie, over0 / 90))) + 0.03 * low, z: seat.pose === 'lie' ? 0.7 * k : 0.02 } : null;
     pel.set(Math.sin(w - 0.3) * mix(0.024, 0.01, st.run) * st.amp, hipH + st.hip, at.hips.z + 0.02 * st.run);
     if (!seat || k < 1) pel.x += Math.sin(st.time * 0.47) * 0.006 * calm * (1 - st.amp);

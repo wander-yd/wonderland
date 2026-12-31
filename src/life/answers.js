@@ -14,18 +14,20 @@ import { seats, FLOOR_Y } from '../layout.js';
 import { createNotice, KINDS, TAKEN } from './notice.js';
 import { createLaid } from './laid.js';
 import { LAY } from './acts.js';
-import { clamp, mix, smooth, turn, D } from '../maths.js';
+import { clamp, mix, turn, D } from '../maths.js';
 
 // 可以改：SIGHT 是幾公尺內看得到你，SIDE 是最多看到旁邊幾度，HEARS 是背對你時幾公尺內聽得到腳步（蹲着走就聽不到），AWAY 是幾秒沒見到你才算你又進來。
 const SIGHT = 8, SIDE = 114 * D, HEARS = 3.2, AWAY = 20;
 // 可以改：NEXT 是走過來停在離你幾公尺，那裏沒有空位就再遠一點，最多 LAST。ASIDE 是至少停在你正前方的旁邊幾公尺：正前方會被你自己的背影擋住。
 const NEXT = 1.25, LAST = 1.95, ASIDE = 0.7;
-// 可以改：NEAR 是你坐下時幾公尺內有空位就坐過來，SOON 是你走開幾秒後他們就轉頭看你，MEETS 是走到你面前時看着你幾秒，STAYS 是陪你站幾秒，SITS 是你坐下後陪你坐幾秒，NOW 是陪你時隔幾秒看你一次，HALF 是陪你站時身體轉開幾度，PATIENT 是最多走幾秒來找你，AGO 是回去後把書多看幾秒。
-const NEAR = 2.6, SOON = 0.3, MEETS = 2, STAYS = [9, 18], SITS = [30, 70], NOW = [4, 8], HALF = 48 * D, PATIENT = 15, AGO = [15, 35];
+// 可以改：NEAR 是你坐下時幾公尺內有空位就坐過來，SOON 是你走開幾秒後他們就轉頭看你，MEETS 是走到你面前時看着你幾秒，STAYS 是陪你站幾秒，SITS 是你坐下後陪你坐幾秒，NOW 是陪你時隔幾秒看你一次，HALF 是陪你站時身體轉開幾度，FOLLOW 是你移動後差多少度以上他們才跟着轉身，PATIENT 是最多走幾秒來找你，AGO 是回去後把書多看幾秒。
+const NEAR = 2.6, SOON = 0.3, MEETS = 2, STAYS = [9, 18], SITS = [30, 70], NOW = [3, 6], HALF = 28 * D, FOLLOW = 25 * D, PATIENT = 15, AGO = [15, 35];
 // 可以改：EDGE 是放書時手抓在書的外側多遠（公尺），RESTS 是放好後手多停幾秒。放下和拿起要幾秒在 acts.js 的 SHUT、OVER 和 REACH。
 const EDGE = 0.045, RESTS = 0.12;
 // 可以改：跟你打招呼的點頭。deep 是比平常點深幾倍，slow 是每秒幾次，long 是幾秒後結束；這樣剛好慢慢點一下。
-const HELLO = { deep: 1.5, slow: 0.75, long: 1.3 };
+// SETTLE 是站定後過幾秒才點頭：腳還在動的時候點頭，看不出來。
+const HELLO = { deep: 1.7, slow: 0.95, long: 1 / 0.95 };
+const SETTLE = 0.35;
 // What they go on with when they are back. The rest was only for a moment.
 const ON = ['read', 'drink', 'think', 'look', 'warm', 'gaze', 'browse'];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), towards = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -117,11 +119,12 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
   // Stands with you or sits near you, as long as you stay and no longer than a while. Returns whether you are still there at the end.
   function* company(r, first) {
     const a = acts(r), cup = a.carried, there = () => by(r, seated(r) ? NEAR + 0.8 : NEAR); let secs = some(rest.seat && seated(r) ? SITS : STAYS), next = some(NOW);
-    r.look = 'you'; r.face = facesYou(r); if (first) nods(a); for (let t = 0; t < MEETS && there(); t += r.dt) yield; r.look = undefined;
+    r.look = 'you'; r.face = facesYou(r); let calm = 0; if (first) for (let t = 0; t < 2 && calm < SETTLE && there(); t += r.dt) { calm = Math.abs(turn(facesYou(r)() - facingOf(r))) < 0.2 ? calm + r.dt : 0; yield; }
+    if (first) nods(a); for (let t = 0; t < MEETS && there(); t += r.dt) yield; r.look = undefined;
     // Then half turned away, to where you look yourself, with a look at you now and then: face to face without a word would be staring.
     const glance = () => { next = some(NOW); looks(r, 'by:you', [1.4, 2.6], { why: 'looks' }); };
     // While you sit down they wait, and then they sit down too, with another look at you.
-    const waits = () => !!rest.seat && !seated(r) && (rest.share < 1 || !!seatBy()), half = () => (Math.sign(turn(player.facing - towards(where(r), player))) || 1) * HALF; let aside = half(), goes = 0; r.face = () => towards(where(r), player) + (waits() || goes > SOON ? 0 : aside);
+    const waits = () => !!rest.seat && !seated(r) && (rest.share < 1 || !!seatBy()), half = () => (Math.sign(turn(player.facing - towards(where(r), player))) || 1) * HALF; let aside = half(), goes = 0, held = null; r.face = () => { const to = towards(where(r), player) + (waits() || goes > SOON ? 0 : aside); return held = held === null || Math.abs(turn(to - held)) > FOLLOW ? to : held; };
     for (let t = MEETS; t < secs && there(); t += r.dt) {
       // You set off: they look and turn after you at once, and not only when you are out of reach.
       const went = goes > SOON; goes = !rest.seat && player.speed > 0.6 ? goes + r.dt : 0; if (went && !goes) aside = half(); else if (!went && goes > SOON) glance();

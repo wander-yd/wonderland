@@ -31,9 +31,9 @@ import { clamp, mix, turn, spin, glide, D } from '../maths.js';
 // 可以改：PACE 是自己走動時的速度（每秒公尺），SIT 是坐下要幾秒（沒有錄影動作的時候），NEAR 是離多近才會出現揮手、聊天的按鈕。N、S、E、W 是北、南、東、西。
 const N = Math.PI, S = 0, E = Math.PI / 2, W = -E, PACE = 1.2, SIT = 1.1, NEAR = 2.2;
 // 可以改：走路轉彎有多快：第一個數字越大越快，第二個是最快每秒轉多少弧度（3.14 是半圈），第三個越小，開始轉得越慢。FACES 是站着轉身。你自己走路時轉得比較快。
-const TURNS = [7, 5, 25], FACES = [5, 3.2, 20];
-// 可以改：從站着到走開時，要去的方向差多少度以上會先轉身（AROUND），起步後幾秒才走到平常的速度（SETS）。
-const AROUND = 50 * D, SETS = 0.5;
+const TURNS = [6, 3.8, 18], FACES = [5, 2.6, 10];
+// 可以改：從站着到走開時，要去的方向差多少度以上會先轉身（AROUND），起步後幾秒才走到平常的速度（SETS），轉角時最慢剩幾成速度（BEND），停下後過幾秒才開始原地轉身（STOPS）。
+const AROUND = 50 * D, SETS = 0.5, BEND = 0.4, STOPS = 0.2;
 // 可以改：你打開某個人的小選單時，那個人最多停下來等幾秒。
 const WAITS = 20;
 // 可以改：SPOKEN 是幾公尺內聽到有人說話會看過去，CLOSE 是別人走到幾公尺內會注意到、坐着時會偶爾看一眼，SIDE 是最多看到旁邊幾度的人。
@@ -125,7 +125,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
         const p = path[0], dx = p.x - body.x, dz = p.z - body.z, d = Math.hypot(dx, dz), last = path.length === 1; body.gives = !last || d > 0.5; if (d < (last ? (exact ? 0.035 : 0.09) : 0.16) && (last || d < Math.max(0.05, body.speed * r.dt) || nav.open(body, path[1]))) { path.shift(); continue; }      // past a corner only when the way on is free from here, or they would stand against the table
         // Whoever stands turns round first, and sets off gently. under: how far they are under way, 0 to 1.
         const way = Math.atan2(dx, dz); if (body.speed < 0.05) under = 0; if (!under && round < 1.3 && Math.abs(turn(way - body.facing)) > AROUND) { round += r.dt; r.face = way; r.go.x = r.go.z = 0; yield; continue; }
-        r.face = null; round = 0; under = Math.min(1, under + r.dt / SETS); const v = (typeof pace === 'function' ? pace() : pace) * (last ? clamp(d / 0.4, 0.16, 1) : 1) * mix(0.35, 1, under); r.go.x = dx / d; r.go.z = dz / d; r.go.pace = v;
+        r.face = null; round = 0; under = Math.min(1, under + r.dt / SETS); const v = (typeof pace === 'function' ? pace() : pace) * (last ? clamp(d / 0.4, 0.16, 1) : 1) * mix(0.35, 1, under) * Math.max(BEND, Math.cos(turn(way - body.facing))); r.go.x = dx / d; r.go.z = dz / d; r.go.pace = v;
         if ((tick += r.dt) > 0.7) {
           if (Math.hypot(body.x - x, body.z - z) < Math.min(0.1, v * 0.2)) {        // not getting on: round whoever is there, and at last between them
             if (++stuck > 7) return false; yield* clear(r); if (stuck > 2) body.through = true; path = route(body, to, near, stuck > 2 ? [] : others(r)) ?? path;
@@ -408,7 +408,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       s.share = clamp(s.share + (s.up ? -dt : dt) / (long || SIT), 0, 1); const k = glide(s.share), [x, z] = s.seat.at; body.x = mix(s.from.x, x, k); body.z = mix(s.from.z, z, k); body.facing = s.from.facing + turn(s.seat.facing - s.from.facing) * k; body.vx = body.vz = body.wx = body.wz = body.speed = 0;
       if (s.up && !s.share) { s.seat.taken = null; s.seat = null; }
     } else {
-      const was = body.facing, spun = body.spin; body.girth = h.motion?.guard?.girth ?? null; body.update(dt, go.x, go.z, false, go.pace); if (r.held != null) body.facing = was + turn(r.held - was) * (1 - Math.exp(-dt * 8)); else if (!go.x && !go.z && (r.face !== null || r.turns != null)) { const f = r.turns ?? r.face, d = turn((typeof f === 'function' ? f() : f) - body.facing); body.spin = spin(d, spun, dt, FACES); body.facing += body.spin * dt; }
+      const was = body.facing, spun = body.spin; body.girth = h.motion?.guard?.girth ?? null; body.update(dt, go.x, go.z, false, go.pace); body.aim = null; if (go.x || go.z) r.stood = 0; if (r.held != null) body.facing = was + turn(r.held - was) * (1 - Math.exp(-dt * 8)); else if (!go.x && !go.z && (r.face !== null || r.turns != null)) { const f = r.turns ?? r.face, d = turn((typeof f === 'function' ? f() : f) - body.facing); body.aim = body.facing + d; body.spin = (r.stood = (r.stood ?? 1) + dt) < STOPS ? 0 : spin(d, spun, dt, FACES); body.facing += body.spin * dt; }
     }
     Object.assign(r.person, { x: body.x, y: body.y, z: body.z, on: !s.seat && !(apart && hugging?.r === r) }); r.seen = visible(r);
     if (hands.tie?.r === r) hands.join(r); h.drive(dt, { player: body, rest: s, seen: r.seen, who: gaze(r) });
