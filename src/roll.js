@@ -22,6 +22,12 @@ export function lieOn(s, { x, z }) {
   const facing = s.facing, at = keep(s.pad, [x - Math.sin(facing) * LONG / 2, z - Math.cos(facing) * LONG / 2], facing); return { ...s, at, facing, roll: 0 };
 }
 
+// A place to lie beside whoever lies on it, half a metre to one side; null where there is no room.
+export function besideOn(s, seats) {
+  for (const way of [1, -1]) for (const d of [0.55, 0.62]) { const at = keep(s.pad, [s.at[0] + Math.cos(s.facing) * d * way, s.at[1] - Math.sin(s.facing) * d * way], s.facing); if (Math.hypot(at[0] - s.at[0], at[1] - s.at[1]) > 0.5 && near(seats.filter(q => q !== s), at, s.facing) > 0.36) return { ...s, at, roll: 0, rolling: false, taken: null, lent: true }; }
+  return null;
+}
+
 // go: { x, z }, the wanted direction in the house. Without one, the roll you are in is finished, so that you end on your back.
 export function rollOn(s, go, dt, seats = []) {
   const push = Math.min(1, Math.hypot(go.x, go.z)), was = { at: [...s.at], roll: s.roll }, free = (at, f) => { const d = near(seats, at, f); return d > 0.36 || d >= near(seats, s.at, s.facing) - 1e-6; };

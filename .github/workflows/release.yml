@@ -1,0 +1,76 @@
+# Signs the APK and publishes both apps on GitHub Releases, only after Andrew has approved that run on GitHub.
+# The key is a secret of the environment "release": GitHub hands it out only after that approval, and only to a run of main. Never take the approval away.
+name: release
+run-name: Wonderland ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: 'Version, such as 1.12.0', required: true }
+      commit: { description: 'Its final commit, all 40 characters: the one the website serves', required: true }
+permissions: {}
+concurrency: { group: release }
+env:
+  COMMIT: ${{ inputs.commit }}
+  VERSION: ${{ inputs.version }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: read }
+    outputs: { apk: '${{ steps.made.outputs.apk }}', exe: '${{ steps.made.outputs.exe }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Is it the right commit, checked and not yet published?
+        run: |
+          [[ $COMMIT =~ ^[0-9a-f]{40}$ && $VERSION =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || { echo '::error::commit or version is not written right'; exit 1; }
+          git merge-base --is-ancestor "$COMMIT" HEAD || { echo '::error::the commit is not in main'; exit 1; }
+          [ "$(git show "$COMMIT:package.json" | jq -r .version)" = "$VERSION" ] || { echo '::error::package.json has another version'; exit 1; }
+          [ -z "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ] || { echo '::error::this version is out already'; exit 1; }
+          for run in $(gh api "repos/$GH_REPO/actions/workflows/apps.yml/runs?head_sha=$COMMIT&per_page=20" -q '.workflow_runs[].id'); do
+            good=$(gh api "repos/$GH_REPO/actions/runs/$run/jobs" -q '[.jobs[]|select((.name=="android" or .name=="windows") and .conclusion=="success")]|length')
+            [ "$good" = 2 ] && { echo "checked in run $run"; exit 0; }
+          done
+          echo '::error::the apps check has not passed on this commit, on Android and Windows'; exit 1
+      - uses: actions/cache@v4      # the Android library: Maven Central refuses now and then
+        with: { path: ~/.cache/wonderland, key: android-all-14 }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign dalvik-exchange dotnet-sdk-8.0
+      - id: made
+        run: |
+          git show "$COMMIT:apps/release.sh" > "$RUNNER_TEMP/release.sh"
+          bash "$RUNNER_TEMP/release.sh" "$COMMIT" out
+          for f in apk exe; do echo "$f=$(sha256sum out/Wonderland-$VERSION*.$f | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"; done
+          { echo "## 要公開的是 Wonderland v$VERSION"; echo; echo "按 **Review deployments**，勾 **release**，再按 **Approve and deploy**，APK 和 EXE 就會公開。"; echo
+            git show "$COMMIT:CHANGELOG.md" | awk -v v="## v$VERSION" 'index($0, "## v") == 1 { on = index($0, v "（") == 1; next } on'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@v4      # not an artifact: those can be downloaded by anyone before the approval
+        with: { path: out, key: 'release-${{ github.run_id }}-${{ github.run_attempt }}' }
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: release      # waits here for Andrew
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4      # main: the signing program never comes from the commit that is published
+        with: { persist-credentials: false }
+      - uses: actions/cache/restore@v4
+        with: { path: out, key: 'release-${{ github.run_id }}-${{ github.run_attempt }}', restore-keys: 'release-${{ github.run_id }}-', fail-on-cache-miss: true }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libapksig-java
+      - name: The same files as were built?
+        env: { APK: '${{ needs.build.outputs.apk }}', EXE: '${{ needs.build.outputs.exe }}' }
+        run: printf '%s  %s\n' "$APK" "out/Wonderland-$VERSION-unsigned.apk" "$EXE" "out/Wonderland-$VERSION.exe" | sha256sum -c
+      - name: Sign with the key of version 1.0
+        env: { SIGNING_KEY: '${{ secrets.SIGNING_KEY }}', SIGNING_PASSWORD: '${{ secrets.SIGNING_PASSWORD }}' }
+        run: java -cp /usr/share/java/apksig.jar apps/android/Sign.java env "out/Wonderland-$VERSION-unsigned.apk" "out/Wonderland-$VERSION.apk"
+      - name: Publish
+        run: |
+          cat > notes.md <<END
+          [這一版有什麼新東西](https://github.com/$GH_REPO/blob/$COMMIT/CHANGELOG.md)
+
+          **Windows 10 和 11：** 下載 .exe，雙擊就能玩。Windows 警告時按「其他資訊」，再按「仍要執行」。F11 是全螢幕。
+
+          **Android 9 或以上：** 下載 .apk，在手機上打開。裝過舊版的會直接更新。
+          END
+          gh release create "v$VERSION" "out/Wonderland-$VERSION.apk" "out/Wonderland-$VERSION.exe" --target "$COMMIT" --title "Wonderland v$VERSION" --notes-file notes.md --latest
+          sha256sum out/*

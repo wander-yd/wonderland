@@ -1,7 +1,7 @@
 #!/bin/sh
 # The small pictures on the closet page: src/wardrobe/pictures/<who>-<outfit>.webp. Run it again after changing a character or an outfit.
 cd "$(dirname "$0")/.." && out=$(mktemp -d) && jobs=""
-for o in jacket hoodie uniform gown dress knit coat yukata pyjamas reading apron; do for w in wander lotus daisy metachan; do jobs="$jobs $w:$o:card"; done; jobs="$jobs lumo:$o:small"; done
+for o in jacket hoodie uniform gown dress knit coat yukata pyjamas reading apron; do for w in wander lotus daisy metachan coco; do jobs="$jobs $w:$o:card"; done; jobs="$jobs lumo:$o:small"; done
 node tools/closet.cjs "$out" $jobs lumo:own:small > /dev/null && python3 - "$out" <<'P'
 import sys, glob, os
 from PIL import Image

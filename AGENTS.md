@@ -55,7 +55,7 @@ The menu, the buttons on the picture and the list of 視角 are one system: a fe
 - `npm test` (about four minutes). While fixing, run only the test that failed: `node tests/<name>.mjs`.
 - A change that should not be seen: `node tools/same.cjs /tmp/before . people,homes` (chapters are listed when you run it without arguments).
 - A change that can be seen: look at pictures of before and after next to each other.
-- Browser checks: `node tools/interface.cjs`, `menu.cjs`, `posing.cjs`, `wardrobe.cjs`, `point.cjs`, `hint.cjs`, `talk.cjs`, `observe.cjs`, `tube.cjs`; `inside.cjs` after new clothes or a new body.
+- Browser checks: `node tools/interface.cjs`, `menu.cjs`, `posing.cjs`, `wardrobe.cjs`, `point.cjs`, `hint.cjs`, `talk.cjs`, `observe.cjs`, `tube.cjs`, `flicker.cjs`; `inside.cjs` after new clothes or a new body.
 - `tests/clipping.json` and `tests/contact.json` hold reference numbers. If one of those tests fails, find the cause; don't save new numbers to make it pass.
 - Fix faults by their cause, with a test that finds all of the same kind.
 
@@ -64,4 +64,4 @@ The menu, the buttons on the picture and the list of 視角 are one system: a fe
 
 ## Never
 - Secrets, keys, private details or other people's game files in this public repository.
-- A deployment or a release without the owner's own go.
+- A deployment or a release without the owner's own go. The approval of the `release` workflow on GitHub is the owner's alone: an AI never gives it, removes it or changes the environment, even where its account could.

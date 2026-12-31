@@ -8,6 +8,7 @@ export default {
   'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
   '換角色': 'Change character', '角色': 'Character', '視角': 'View', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
   '第一人稱': 'First person', '起身': 'Get up',
+  '打一球': 'Take a shot', '把球擺好': 'Rack the balls', '投飛鏢': 'Throw a dart', '拔下飛鏢': 'Pull the darts out', '玩一局': 'Play a round', '發一球': 'Shoot the ball', '夾娃娃': 'Try the claw', '拿出娃娃': 'Take the toy out', '把娃娃放回去': 'Put the toy back',
   '餵魚': 'Feed the fish', '倒茶': 'Pour tea', '下一步棋': 'Make a move', '把棋擺回去': 'Set the board up again', '切蛋糕': 'Cut the cake', '吃蛋糕': 'Eat the cake', '端上新蛋糕': 'Bring a new cake', '轉星球儀': 'Spin the globe', '看望遠鏡': 'Look through the telescope', '翻一頁': 'Turn the page', '翻回第一頁': 'Back to the first page', '看指南針': 'Look at the compass',
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
@@ -66,12 +67,13 @@ export default {
   '誰': 'Who', '看哪裏': 'Look at', '身材': 'Build', '頭髮': 'Hair', '衣服': 'Clothes', '正面': 'Front', '背面': 'Back', '臉': 'Face', '正在換…': 'Changing…', '素體': 'Base body', '素體一': 'Base 1', '素體二': 'Base 2', '素體三': 'Base 3', '原本的': 'Their own',
   '{cm} 公分': '{cm} cm', '頭的大小': 'Head', '肩寬': 'Shoulders', '腰圍': 'Waist', '手臂長度': 'Arms', '腿長': 'Legs', '體型': 'Build', '身材回到原本': 'Back to their own body',
   '齊劉海長髮': 'Long with bangs', '雙馬尾': 'Twin tails', '貓耳雙馬尾': 'Cat-ear twin tails', '俐落短髮': 'Neat short', '雙色短髮': 'Two-tone short', '爆炸捲': 'Big curls', '飛機頭': 'Quiff', '外翻長髮': 'Flipped long', '琥珀': 'Amber', '珊瑚紅': 'Coral', '圓亮': 'Round', '下垂': 'Droopy', '銳利': 'Sharp', '愛心': 'Hearts', '豆豆': 'Dots', '張嘴': 'Open', '露齒笑': 'Grin',
-  '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
+  '髮型': 'Hairstyle', '蓬鬆短髮': 'Tousled short', '黑長直': 'Long straight', '長鬈髮': 'Long curls', '編髮': 'Braided', '及腰長髮': 'Waist-length', '髮色': 'Hair colour', '自己調': 'Mix your own', '膚色': 'Skin tone', '白皙': 'Porcelain', '淺': 'Fair', '暖米': 'Warm beige', '小麥': 'Tan', '淺褐': 'Light brown', '褐': 'Medium brown', '深褐': 'Deep brown', '黝黑': 'Very deep', '黑': 'Black', '棕': 'Brown', '金': 'Gold', '銀白': 'Silver', '紅': 'Red', '粉': 'Pink', '紫': 'Purple', '藍': 'Blue', '綠': 'Green',
   '誰要換衣服': 'Who gets changed',   '臉寬': 'Face width', '下顎寬': 'Jaw width', '下巴長度': 'Chin length', '下巴尖圓': 'Chin, pointed to round', '眼睛大小': 'Eye size', '眼睛高度': 'Eye height', '眼睛上下': 'Eyes up or down', '兩眼距離': 'Eye spacing', '眼尾角度': 'Eye slant', '嘴巴大小': 'Mouth size', '嘴巴上下': 'Mouth up or down',
   '用框直接拉頭髮': 'Shape the hair with a frame', '頭髮大小': 'Hair size', '頭髮長度': 'Hair length', '頭髮份量': 'Fullness', '剪短': 'Cut off', '移動和旋轉頭髮': 'Move and turn the hair', '左右傾斜': 'Tilt', '前後傾斜': 'Nod', '頭髮大小和位置回到原本': 'Back to the hair’s own shape',
   '臉型': 'Face shape', '眼睛': 'Eyes', '嘴巴': 'Mouth', '全部回到原本的樣子': 'Back to how they were',
 
   // Clothes
+  '藍色針織外套': 'Blue cardigan',
   '不穿': 'Nothing', '校服': 'School uniform', '燕尾蝶禮服': 'Swallowtail gown', '機能外套': 'Techwear jacket', '長版連帽外套': 'Long hoodie', '白裙與短披肩': 'White dress and capelet', '居家毛衣': 'Cosy sweater',
   '冬日大衣': 'Winter coat', '蝶紋浴衣': 'Butterfly yukata', '星月睡衣': 'Moon and star pyjamas', '開襟衫與長裙': 'Cardigan and long skirt', '廚房圍裙': 'Kitchen apron', '長外套': 'Long coat', '底層': 'Base layer',
   '顏色和花紋': 'Colours and patterns', '哪一件': 'Which piece', '原本的顏色': 'Original colour', '顏色': 'Colours', '第二個顏色': 'Second colour', '花紋': 'Pattern', '花紋顏色': 'Pattern colour', '花紋大小': 'Pattern size', '花紋方向': 'Pattern direction', '這件的顏色和花紋回到原本': 'Back to this piece’s own colours',

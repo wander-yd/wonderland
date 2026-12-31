@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 const { wholeWorld } = await import('../tools/world.mjs'), { createPlayer } = await import('../src/player.js'), { createCamera } = await import('../src/camera.js'), { createRest } = await import('../src/rest.js'), { seats, FLOOR_Y } = await import('../src/layout.js');
-const { createLife } = await import('../src/life/life.js'), { createHabits } = await import('../src/life/habits.js'), { actsOf } = await import('../src/life/acts.js'), { createNotice, KINDS, SIZES, CALM } = await import('../src/life/notice.js'), { createLaid } = await import('../src/life/laid.js'), { PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js'), { turn } = await import('../src/maths.js');
+const { createLife } = await import('../src/life/life.js'), { createHabits } = await import('../src/life/habits.js'), { actsOf } = await import('../src/life/acts.js'), { createNotice, KINDS, SIZES, CALM } = await import('../src/life/notice.js'), { createLaid } = await import('../src/life/laid.js'), { RESIDENTS: PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js'), { turn } = await import('../src/maths.js');
 let seed = 11; const random = () => { let t = (seed = (seed + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const COMES = 'you come in';
 

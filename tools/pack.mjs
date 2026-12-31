@@ -17,12 +17,17 @@ function gather(b, { width, many, steps }) {
 }
 const WAYS = [1, 2, 4].flatMap(width => [1, 2, 3, 4].flatMap(many => [0, 1].map(steps => ({ width, many, steps }))));
 export function pack(file, text) {
-  const data = JSON.parse(text), columns = [], parts = [];
-  for (const p of data.parts) for (const k in p) if (KEYS.has(k) && typeof p[k] === 'string') {
-    const b = plain(file, k, p[k]); let best = null; for (const way of WAYS) if (b.length % (way.width * way.many) === 0) { const out = gather(b, way), size = deflateRawSync(out, { level: 6 }).length; if (!best || size < best.size) best = { size, out, way }; }
+  const data = JSON.parse(text); for (const p of data.parts) for (const k in p) if (KEYS.has(k) && typeof p[k] === 'string') p[k] = plain(file, k, p[k]);
+  return bundle(data, markOf(text));
+}
+// data.parts: [{ ...anything, and Uint8Arrays for what is long }]. src/model.js opens it. from: what it was made of, so that a test can tell when it is out of date.
+export function bundle(data, from) {
+  const columns = [], parts = [];
+  for (const p of data.parts) for (const k in p) if (p[k] instanceof Uint8Array) {
+    const b = p[k]; let best = null; for (const way of WAYS) if (b.length % (way.width * way.many) === 0) { const out = gather(b, way), size = deflateRawSync(out, { level: 6 }).length; if (!best || size < best.size) best = { size, out, way }; }
     p[k] = { column: columns.length }; columns.push({ ...best.way, size: b.length }); parts.push(best.out);
   }
-  const head = Buffer.from(JSON.stringify({ from: markOf(text), columns, data })), size = Buffer.alloc(4); size.writeUInt32LE(head.length);
+  const head = Buffer.from(JSON.stringify({ from, columns, data })), size = Buffer.alloc(4); size.writeUInt32LE(head.length);
   return gzipSync(Buffer.concat([size, head, ...parts]), { level: 9 });
 }
 if (process.argv[1] === new URL(import.meta.url).pathname) {

@@ -1,10 +1,10 @@
 # python3 tools/folds.py <who> <figure.json> ... : writes src/finish/<who>.json, how open to the light each point of a figure is, one byte a point.
 # Looks 7 cm around every point, so it finds folds, collars and the shade under a fringe. Needs numpy, trimesh and embreex.
-import base64, json, re, sys, numpy as np, trimesh
+import base64, json, subprocess, sys, numpy as np, trimesh
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 REACH, RAYS, SKIP = 0.07, 192, {'flat', 'stroke', 'badge', 'button', 'net', 'fold', 'glow'}
-who, code = sys.argv[1], open('src/finish/finish.js').read(); row = lambda n: set(re.findall(r"(\w+): '", re.search(n + r'[:=] *\{([^}]*)\}', code.replace(' = ', '=')).group(1)))
-WANT = row(who) | row('PERSON')      # the parts that have a finish
+who, home = sys.argv[1], {'daisy': 'daisy-home'}
+WANT = set(json.loads(subprocess.check_output(['node', '-e', f"import('./src/{home.get(who, who)}/measures.js').then(m => console.log(JSON.stringify(Object.keys(m.default.finish))))"])))      # the parts that have a finish
 get = lambda p, k, t: np.frombuffer(base64.b64decode(p[k]), t)
 parts = [p for f in sys.argv[2:] for p in json.load(open(f))['parts']]
 mesh, at = [], 0

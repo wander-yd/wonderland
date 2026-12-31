@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './setup/bare.mjs';
 const THREE = await import('three');
-globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; } });      // no pictures without a browser
+globalThis.fetch = async u => ({ ok: true, json: async () => { const d = JSON.parse(readFileSync(new URL(u))); for (const p of d.parts) p.map = null; return d; }, get body() { return new Response(readFileSync(new URL(u))).body; } });      // no pictures without a browser
  THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 let floor = 0, her;
 const { createLotus, OUTFITS } = await import('../src/lotus/lotus.js'), { styles } = await import('../src/room/styles.js'), v = n => her.bones[n].getWorldPosition(new THREE.Vector3());

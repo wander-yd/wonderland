@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 const { PEOPLE } = await import('../src/people/all.js'), { mark, HAIR, FACE } = await import('../src/face/marks.js');
-const ground = Object.assign(() => 0, { wall: () => false, tread: () => undefined, soft: () => 0 }), LOCKS = ['hair', 'front', 'slit', 'braid'], said = [];
+const ground = Object.assign(() => 0, { wall: () => false, tread: () => undefined, soft: () => 0 }), LOCKS = ['hair', 'front', 'slit', 'braid', 'bangs', 'sidehair', 'fronthair'], said = [];
 
 // One mark leaves the other alone, in whichever order they come.
 for (const order of [[[HAIR, true], [FACE, false]], [[FACE, false], [HAIR, true]]]) { const m = new THREE.MeshBasicMaterial(); for (const [bit, on] of order) mark(m, bit, on); assert.equal(m.stencilRef, HAIR); assert.equal(m.stencilWriteMask, HAIR | FACE); }
