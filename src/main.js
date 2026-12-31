@@ -303,7 +303,7 @@ function step(dt) {
   }
   time += dt; light.update(dt); const eyes = rest.seat ? rest.seat.h + 0.72 * camera.up : camera.eye * (1 - camera.low) + (player.flight?.over ?? 0);
   crew.fly(dt, camera, !!rest.seat);
-  if (alive) life.update(dt, { eyes, first: !camera.dist && !observe.on }); capture.step(dt);
+  if (alive) life.update(dt, { eyes }); capture.step(dt);
   crew.update(dt, eyes, life.watch);
   cast.update(dt, { who: life.eyes, seen: shown, felt: light.felt, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
