@@ -15,17 +15,28 @@ import * as THREE from 'three';
 import { createGaze, createBlink } from './look.js';
 import { createFit } from './resting.js';
 import { createClips } from './sitting.js';
+import { createLying } from './lying/lying.js';
+import { createDressed } from './lying/dressed.js';
+import { momentOf } from './lying/still.js';
+import { skinsOf, skirtOf } from './lying/contact.js';
 import { clamp, glide, turn, D } from '../maths.js';
 
 // long: how many seconds sitting down takes where no recording of it fits. seat: what a seat has unless it says otherwise. lap(seat): changes the seat you take as them, like kneeling on low ones.
 // takes(seat): hears of the seat, every picture while you are them, and once when they sit down by themselves. sleeps: the eyes close after a while of lying down.
-export function createBody(fig, { motion, hand = null, gestures = null, sits = null, knees, closet, calm = 1, long = 1.2, seat: usual = {}, step = s => s.step ?? 0.36, lap = null, takes = null, face = null, sleeps = false, gaze: how, blink }) {
-  motion.rig.hand = hand; motion.gestures = gestures; motion.clip = sits && createClips(motion, sits); const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
+export function createBody(fig, { motion, hand = null, gestures = null, sits = null, lies, knees, closet, calm = 1, long = 1.2, seat: usual = {}, step = s => s.step ?? 0.36, lap = null, takes = null, face = null, sleeps = false, gaze: how, blink }) {
+  motion.rig.hand = hand; motion.gestures = gestures; motion.clip = sits && createClips(motion, sits); motion.lie = createLying(motion, { lies, skins: () => skinsOf(fig.group), skirt: () => skirtOf(fig.group, fig.at) }); const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
   // The head joins in with an expression, the neck does a third of it. Not while somebody poses it, a camera moves it, or it lies on a pillow.
   const join = ([y, x, z], much) => { for (const [o, k] of [[bones.neck, 0.3 * D * much], [bones.head, 0.7 * D * much]]) { o.rotation.x += x * k; o.rotation.y += y * k; o.rotation.z += z * k; } };
   const fitted = createFit(motion);      // lying and half lying they fit themselves to what is really there (resting.js)
+  // Lying, clothes and hair come to rest and then stay as they are (lying/dressed.js). On the way up they swing again from where they are.
+  const settle = dt => { const { lie } = motion, held = laid.holds; laid.update(dt, lie.now?.bed, lie.key && `${lie.key} ${worn()}`, lie.w, b.up); if (held && !laid.holds) b.springs.wake(); };
+  const worn = () => typeof closet.wears === 'string' ? closet.wears : JSON.stringify(closet.wears);
+  const swings = () => b.springs.all.map(o => o.bone), hanging = Object.keys(bones).filter(n => /^(skirt|hem|cuff)/.test(n)).map(n => bones[n]);
+  // Them as they will lie, with everything that hangs as it was modelled.
+  const moment = () => { const still = momentOf(group, () => { motion.lie.strike(); knees.update(); for (const o of hanging) { o.quaternion.identity(); o.position.subVectors(fig.at[o.name], fig.at[o.parent.name]); } for (const o of swings()) o.quaternion.identity(); }); knees.update(); return still; };
+  const laid = createDressed(fig, { tape: lies?.tape, moment, swings }); motion.laid = laid;
   const b = {
-    body, gaze, motion, seat: null, share: 0, up: false, level: 'high', springs: null, early: null, cloth: null, reset() {}, inv: new THREE.Matrix4(),      // inv: from the world into the chest, for hair that keeps clear of it
+    body, gaze, motion, laid, seat: null, share: 0, up: false, level: 'high', springs: null, early: null, cloth: null, reset() {}, inv: new THREE.Matrix4(),      // inv: from the world into the chest, for hair that keeps clear of it
     get seated() { return !!b.seat; }, get leaving() { return b.up; },
     // The player's own walking and sitting move them.
     follow({ player, seating }, dt) {
@@ -44,11 +55,12 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
         }
       }
       const { seat, share, up } = b;
-      motion.update(dt, body, seat && { ...seat, share, up }, calm); gaze.look(dt, who, motion.clip?.running ? group.rotation.y : body.facing, b.level === 'low'); if (face && !motion.hold && !motion.live?.head) join(face.head, seat?.pose === 'lie' ? 1 - share : 1); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm); b.early?.(dt); group.updateMatrixWorld(true);
-      b.cloth?.(dt); group.updateMatrixWorld(true);
+      motion.update(dt, body, seat && { ...seat, share, up }, calm); motion.lie.fingers(dt); gaze.still = motion.lie.w > 0.3; gaze.look(dt, who, motion.clip?.running ? group.rotation.y : body.facing, b.level === 'low'); if (face && !motion.hold && !motion.live?.head) join(face.head, seat?.pose === 'lie' ? 1 - share : 1); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm, motion.lie.wings); b.early?.(dt); group.updateMatrixWorld(true);
+      if (!laid.holds) { b.cloth?.(dt); group.updateMatrixWorld(true); }
       if (b.soak) { b.springs.wet = b.soak.heavy; if (closet.sway) closet.sway.wet = b.soak.heavy; }      // wet hair and cloth are heavy
-      b.inv.copy(bones.chest.matrixWorld).invert(); b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null }); group.updateMatrixWorld(true);
-      lying = sleeps && seat?.pose === 'lie' && !seat.tv && share === 1 ? lying + dt : 0; const { act } = motion, closed = lying > 2.5 || !!act?.shut;
+      b.inv.copy(bones.chest.matrixWorld).invert(); if (!laid.holds) b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null });
+      settle(dt); group.updateMatrixWorld(true);
+      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.beside && share === 1 ? lying + dt : 0; const { act } = motion, closed = lying > 2.5 || !!act?.shut;
       if (face) face.update(dt, { shut: closed, talk: act?.name === 'talk', look: gaze.eyes, act: act?.name, calm: !calm }); else eyes(dt, closed);
     },
     // s: { x, y, z, facing, h, back, wide, front, deep } the middle of the seat, its floor, the height of the cushion, how far behind them the chair's back stands, and its size.

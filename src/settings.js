@@ -2,8 +2,9 @@
 // The picture and sound pages of the menu.
 import { t } from './words.js';
 import { BRIGHT } from './bright.js';
-import { SONGS } from './hearing/music.js';
+import { addOwnSongs } from './hearing/own-songs.js';
 import { YARDS, LIGHTS, LANTERNS } from './outdoors/choice.js';
+import { grain, GRAINS } from './outdoors/grain.js';
 import { SNOWS } from './hearing/steps.js';
 
 export function addSettings({ menu, quality, yard, outdoors, sound, size, bright }) {
@@ -12,6 +13,7 @@ export function addSettings({ menu, quality, yard, outdoors, sound, size, bright
   add({ is: 'bright-plain', kind: 'button', zh: '亮度回到 100%', when: () => bright.now !== BRIGHT.plain, run: () => { bright.set(BRIGHT.plain); menu.refresh(); } });
   add({ is: 'quality', kind: 'list', zh: '畫質', options: [['auto', '自動'], ['save', '省電'], ['even', '平衡'], ['high', '最清楚'], ['custom', '自己調']], get: () => quality.mode, set: quality.choose });
   add({ is: 'yard', kind: 'pick', zh: '屋外', options: YARDS, get: () => yard.now, set: yard.choose });
+  add({ is: 'grain', kind: 'pick', zh: '石頭和樹皮', when: () => yard.now !== 'plain', options: GRAINS, get: () => grain.now, set: grain.choose });
   add({ is: 'lantern-light', kind: 'pick', zh: '提燈的光', when: () => !!outdoors, options: LIGHTS, get: () => outdoors.lanterns.on ? 'new' : 'plain', set: id => { LANTERNS.choose(id); outdoors.lamplight(id === 'new'); } });
   add({ is: 'sharp', kind: 'slider', zh: '解析度', when: mine, range: () => { const { min, max } = quality.range(); return [Math.round(min * 100), Math.round(max * 100), 5]; }, get: () => Math.round(quality.now.res * 100), set: v => quality.set('res', v / 100) });
   add({ is: 'rate', kind: 'pick', quiet: true, zh: '每秒格數上限', when: mine, options: [[30, '30'], [60, '60'], [0, '不限']], get: now('rate'), set: set('rate') });
@@ -29,7 +31,8 @@ export function addSettings({ menu, quality, yard, outdoors, sound, size, bright
   add({ is: 'snow-steps', kind: 'slider', zh: '踩雪和小聲音的高音', when: () => sound.set.on, get: () => sound.set.crisp * 100, set: v => { sound.change('crisp', v / 100); sound.trySnow(); } });
   // Music with the sound off would be a switch that does nothing, so it brings the sound with it.
   add({ is: 'play', kind: 'switch', zh: '放音樂', short: '音樂', icon: 'note', get: () => sound.set.on && sound.music.on, set: v => { if (v && !sound.set.on) sound.change('on', true); v ? sound.music.play() : sound.music.stop(); } });
-  add({ is: 'song', kind: 'list', zh: '唱片', options: () => SONGS.map(({ id, zh, own }) => [id, zh, own]), get: () => sound.music.song, set: id => { if (!sound.set.on) sound.change('on', true); sound.music.play(id); } });
+  add({ is: 'song', kind: 'list', zh: '唱片', options: () => sound.music.songs().map(({ id, zh, own }) => [id, zh, own]), get: () => sound.music.song, set: id => { if (!sound.set.on) sound.change('on', true); sound.music.play(id); } });
+  addOwnSongs({ menu, music: sound.music, own: sound.own, on: () => { if (!sound.set.on) sound.change('on', true); } });
   add({ is: 'sound-from', kind: 'text', html: () => t('柴火錄音：{who}，{licence}，經剪輯', { who: '<a href="https://freesound.org/people/dobroide/sounds/120644/">dobroide</a>', licence: '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>' }) });
   return { frame(seconds) { if (!menu.isOpen || seconds > 0.5) return; drawn++; since += seconds; if (since >= 1) { fps = Math.round(drawn / since); drawn = since = 0; speed(); } } };
 }

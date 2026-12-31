@@ -64,5 +64,5 @@ assert.deepEqual(faults, []); console.log(`outdoors: every path can be walked bo
 // Which outdoors is opened: the address first, then what was chosen, then plain ground in power-saving mode only.
 { const { createYard } = await import('../src/outdoors/choice.js'), m = new Map(), store = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }; let again = 0;
   const yard = (mode, wish = null) => createYard({ mode }, wish, { store, again: () => again++ });
-  assert.equal(yard('auto').now, 'new'); assert.equal(yard('save').now, 'plain'); assert.equal(yard('auto', 'off').now, 'plain'); assert.equal(yard('save', 'autumn').now, 'new');
-  yard('auto').choose('new'); assert.equal(again, 0); yard('auto').choose('plain'); assert.equal(again, 1); assert.equal(yard('high').now, 'plain'); yard('high').choose('new'); assert.equal(yard('save').now, 'new'); }
+  assert.equal(yard('auto').now, 'new'); assert.equal(yard('save').now, 'plain'); assert.equal(yard('auto', 'off').now, 'plain'); assert.equal(yard('save', 'autumn').now, 'autumn'); assert.equal(yard('auto').season, 'winter');
+  yard('auto').choose('new'); assert.equal(again, 0); yard('auto').choose('plain'); assert.equal(again, 1); assert.equal(yard('high').now, 'plain'); yard('high').choose('new'); assert.equal(yard('save').now, 'new'); yard('save').choose('autumn'); assert.equal(yard('auto').season, 'autumn'); }

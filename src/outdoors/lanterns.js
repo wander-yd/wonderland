@@ -4,7 +4,7 @@
 // Shade: a small picture of the ground round the lanterns, red for the first lantern and green for the second, says how much of its flame each place sees. People are a few rounded sticks, balls are balls.
 // It is drawn again only when somebody near a lantern moves, and what it costs does not grow with the size of the screen.
 //
-//   const lanterns = createLanterns({ renderer, top, snowman })      top(x, z): how high the snow lies
+//   const lanterns = createLanterns({ renderer, top, snowman, man })      top(x, z): how high the snow lies; man(): whether the snowman is there (not in autumn)
 //   lanterns.near(x, z)        whether a place is close enough to get any light       lanterns.taken(x, y, z)    what the baked light holds of them there, before the colour
 //   lanterns.ground(material)  makes a material of the ground use them                lanterns.thing(material)   the same for the snowman
 //   lanterns.set(on), lanterns.step(dt, people, balls)
@@ -34,7 +34,7 @@ export const LAMPLIT = `${HEAD} vec3 lamplit(vec3 p, vec3 n, float calm){ if (la
 // For the corners of something small and thin, such as grass, that is lit through and through.
 export const LAMPED = `${HEAD} vec3 lamped(vec3 p){ if (lanternOn.x + lanternOn.y < 0.002) return vec3(0.0); vec3 d = lanternAt[0] - p, q = lanternAt[1] - p; float sum = 0.7 * (lanternOn.x * fall(dot(d, d)) + lanternOn.y * fall(dot(q, q))); return lampColour(sum) * sum; }`;
 
-export function createLanterns({ renderer, top, snowman = outdoors.snowman }) {
+export function createLanterns({ renderer, top, snowman = outdoors.snowman, man = () => true }) {
   const P = lanternParts, level = [0, 0], W = Math.round((X1 - X0) / FINE), H = Math.round((Z1 - Z0) / FINE), seen = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false }); P.lanternSeen.value = seen.texture;
   const a = Array.from({ length: MOST }, () => new THREE.Vector4()), b = Array.from({ length: MOST }, () => new THREE.Vector4()), count = { value: 0 }, mine = lamps.filter(l => l.k === 'lantern' && l.out).map(l => sources.find(s => s.x === l.at[0] && s.z === l.at[2]));
   // For every place: the line to the flame, and how closely it passes each stick. The flame has a size, so far behind somebody the edge is softer.
@@ -51,7 +51,7 @@ export function createLanterns({ renderer, top, snowman = outdoors.snowman }) {
   let on = false, was = '', n = 0; const v = new THREE.Vector3(), w = new THREE.Vector3();
   const put = (from, to, r, s = r) => { if (n < MOST) { a[n].set(from.x, from.y, from.z, r); b[n++].set(to.x, to.y, to.z, s); } }, close = (x, z) => list.some(l => Math.hypot(l.x - x, l.z - z) < REACH);
   function stand(people, balls) {
-    n = 0; const [sx, sz] = snowman ?? []; if (snowman) { const y = top(sx, sz); for (const [r, up] of [[0.52, 0.42], [0.38, 1.12]]) { v.set(sx, y + up, sz); put(v, v, r); } }
+    n = 0; const [sx, sz] = snowman ?? []; if (snowman && man()) { const y = top(sx, sz); for (const [r, up] of [[0.52, 0.42], [0.38, 1.12]]) { v.set(sx, y + up, sz); put(v, v, r); } }
     for (const { group, bones } of people) {
       const o = group.position; if (!close(o.x, o.z)) continue; if (!bones?.hips || !bones.footL) { v.set(o.x, o.y + 0.15, o.z); put(v, v, 0.12); continue; }
       bones.hips.getWorldPosition(v); for (const s of ['L', 'R']) { const foot = bones['foot' + s], knee = foot.parent; foot.getWorldPosition(w); const low = w.clone(); low.y -= 0.05; if (knee && knee !== bones.hips) { const k = knee.getWorldPosition(new THREE.Vector3()); put(low, k, 0.055, 0.065); put(k, v, 0.065, 0.1); } else put(low, v, 0.055, 0.1); }
@@ -70,7 +70,7 @@ export function createLanterns({ renderer, top, snowman = outdoors.snowman }) {
     ground: m => wrap(m, 'lanterns', s => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLamp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLamp = (modelMatrix * vec4(position, 1.0)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vLamp; uniform sampler2D lanternSeen; ${HEAD}`)
-        .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 own = diffuseColor.rgb;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 own = diffuseColor.rgb / max(diffuse, vec3(0.001));')
         .replace('#include <opaque_fragment>', `{ vec2 see = texture2D(lanternSeen, (vLamp.xz - vec2(${f(X0)}, ${f(Z0)})) * vec2(${f(1 / (X1 - X0))}, ${f(1 / (Z1 - Z0))})).rg * lanternOn; vec2 along = vec2(0.0), dx = dFdx(vMapUv), dy = dFdy(vMapUv); float sum = 0.0;
           for (int i = 0; i < 2; i++) { vec3 d = lanternAt[i] - vLamp; float r2 = dot(d, d), e = (i == 0 ? see.x : see.y) * fall(r2) * (max(d.y, 0.0) * inversesqrt(r2) + ${f(WRAP)}) / ${f(1 + WRAP)}; sum += e; along += e * d.xz * inversesqrt(r2); }
           sum = max(0.0, sum - 0.006); if (sum > 0.0) { float grain = dot(textureGrad(map, vMapUv, dx, dy).rgb - textureGrad(map, vMapUv + normalize(along + 0.00001) * 0.012, dx, dy).rgb, vec3(0.33)); outgoingLight += own * lampColour(sum) * sum * clamp(1.0 + ${f(RELIEF)} * 4.0 * grain, 0.4, 1.7) * ${f(SNOW)}; } }\n#include <opaque_fragment>`);

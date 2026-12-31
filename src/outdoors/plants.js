@@ -71,7 +71,7 @@ const instanced = ({ pos, h, idx }, count, list) => { const g = new THREE.Instan
 // 可以改：FULL_SHRUB 是多近（公尺）的樹叢畫得最細。MANY 是草有幾叢，SIDE 是鏡頭四周多寬有草（公尺）。這兩個決定草有多吃力。
 const FULL_SHRUB = 11, MANY = 2600, SIDE = 27, WINTER = 260;
 // 可以改：每個季節的草和蘆葦的顏色。
-const COLOUR = { winter: { a: [0.36, 0.29, 0.16], b: [0.50, 0.42, 0.26], reed: [0.44, 0.34, 0.18] }, autumn: { a: [0.17, 0.21, 0.045], b: [0.52, 0.36, 0.10], reed: [0.46, 0.33, 0.12] } };
+const COLOUR = { winter: { a: [0.36, 0.29, 0.16], b: [0.50, 0.42, 0.26], reed: [0.44, 0.34, 0.18] }, autumn: { a: [0.13, 0.185, 0.05], b: [0.36, 0.31, 0.11], reed: [0.46, 0.33, 0.12] } };
 
 // 可以改：花的顏色。petal 和 petal2 是花瓣的兩個顏色，每一叢在中間挑；heart 是花心，leaf 是葉子。
 const FLOWER = { winter: { petal: [0.50, 0.10, 0.24], petal2: [0.80, 0.42, 0.52], heart: [0.70, 0.52, 0.10], leaf: [0.075, 0.125, 0.085] }, autumn: { petal: [0.34, 0.20, 0.58], petal2: [0.62, 0.36, 0.62], heart: [0.72, 0.46, 0.06], leaf: [0.09, 0.15, 0.04] } };
