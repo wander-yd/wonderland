@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { clamp, D, mix, smooth } from '../maths.js';
 import { fingersOf } from '../live/fingers.js';
-import { createGrip } from './grip.js';
+import { createGrip } from '../live/grip.js';
 import { createGesture, sizesOf } from '../people/gesture.js';
 const SIDES = [['L', 1], ['R', -1]], V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const bump = (t, a, b, c, d) => smooth(t, a, b) * (1 - smooth(t, c, d)), osc = (t, hz, at = 0) => Math.sin((t * hz + at) * Math.PI * 2), mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -227,7 +227,7 @@ function createActs(motion) {
     if (!grip && acts.link) { const f = fingersOf(motion); if (f) grip = createGrip(f, size); }
     if (grip) for (const [s] of SIDES) {
       const l = acts.link?.[s], g = held(s, p); if (g) { g.updateMatrix(); if (prop === 'pencil') grip.writing(s, 1, dt); else grip.close(s, prop, inHand.copy(handAt(s)).invert().multiply(g.matrix), 1 - (p[s].loose ?? 0), dt); }
-      else if (l?.holds) grip.close(s, l.holds.shape, inHand.copy(handAt(s)).invert().multiply(m.copy(group.matrixWorld).invert()).multiply(l.holds.at), 1, dt); else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (p[s]?.grip) grip.hold(s, p[s].grip, dt); else if (motion.laid?.(s)) grip.lay(s, motion.laid(s), handAt(s), dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
+      else if (l?.holds) grip.close(s, l.holds.shape, inHand.copy(handAt(s)).invert().multiply(m.copy(group.matrixWorld).invert()).multiply(l.holds.at), 1, dt); else if (l) grip.hold(s, l.grip ?? (l.on === 'world' ? 1 : 0.5), dt); else if (p[s]?.grip) grip.hold(s, p[s].grip, dt); else if (motion.onLap?.(s)) grip.lay(s, motion.onLap(s), handAt(s), dt); else if (now?.move && own && !own.done) grip.free(s, own.up(s), 1, dt); else grip.rest(s, dt);
     }
   }
   // A thing in the hands: it stays between them until they have come down again. With one hand held by somebody, the other has it alone.

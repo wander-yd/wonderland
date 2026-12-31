@@ -156,7 +156,7 @@ export function openCloset(fig, { size, head, skin, keep, outfits, own, sun = fi
   const meshesOf = slot => worn?.[slot] ? sets.get(worn[slot]).filter(o => o.slot === slot && !o.ink).map(o => o.s) : [];
   const lit = fig.setLight; fig.setLight = c => { light.copy(c); lit(c); for (const l of lists()) for (const { own, m } of l) m.color.copy(own).multiply(c); };
   // folded: 0 standing, 1 sitting. calm: 0 keeps still.
-  const update = (dt, folded = 0, calm = 1) => { const id = worn ? worn.back : now; if (id && id !== own) sets.get(id)?.moves?.update(dt, 0.18 + 0.82 * folded, level === 'high' ? calm : 0); if (now !== own && level !== 'low') sway.update(dt, stillness(folded, Math.min(raised(bones, 'L'), raised(bones, 'R')))); };
+  const update = (dt, folded = 0, calm = 1, small = 0) => { const id = worn ? worn.back : now; if (id && id !== own) sets.get(id)?.moves?.update(dt, 0.18 + 0.82 * folded, level === 'high' ? calm : 0, small); if (now !== own && level !== 'low') sway.update(dt, stillness(folded, Math.min(raised(bones, 'L'), raised(bones, 'R')))); };
   const thick = id => outfits[id?.split('@')[0]]?.room ?? 0;
   return { wear, drop, update, sway, meshesOf, coloursIn, look, detail(l) { level = l; if (l === 'low') sway.still(); show(); fig.finish?.detail(l); }, get wears() { return worn ? structuredClone(asked) : now; }, get room() { return now === own ? 0 : (worn ? Math.max(0, ...['outer', 'top', 'neck'].map(s => thick(worn[s]))) : thick(now)) * k; }, get own() { return now === own; }, body: B, scale: k };
 }

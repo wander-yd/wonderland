@@ -8,8 +8,8 @@
 //   const fit = rest(heights, seat, shape)     { along, up, lean, tilt } to add to the seat: metres towards the feet, metres, degrees, degrees of the neck and head together
 import { clamp, mix, D } from '../maths.js';
 
-// 可以改：SINK 是背陷進床墊多深，HEAD 是頭陷進枕頭多深，SOFT 是半躺時背可以陷進靠背或懶骨頭多深，公尺。FAR 是最多往床頭或床尾移多遠。
-const SINK = 0.02, HEAD = 0.02, SOFT = 0.09, FAR = { up: -0.42, down: 0.24 };
+// 可以改：SINK 是背陷進床墊多深，HEAD 是頭陷進枕頭多深，SOFT 是半躺時背可以陷進靠背多深，BAG 是陷進懶骨頭多深（它兩邊會鼓起來，太深手臂就不見了），公尺。FAR 是最多往床頭或床尾移多遠。
+const SINK = 0.02, HEAD = 0.02, SOFT = 0.09, BAG = 0.06, FAR = { up: -0.42, down: 0.24 };
 // 可以改：脖子和頭合起來最多往後仰、往前彎幾度，從背的方向算起。改大了頭會折得不自然。
 const NECK = [-17, 42];
 export const FROM = -1.4, STEP = 0.03, LONG = 80;      // the heights: so many, so far apart, from here on, in metres along the seat. Seen from the head end
@@ -60,9 +60,9 @@ export function rest(under, seat, { at, back, skull, top, seatThick, backThick, 
     if (lie || flat) { y = -9; for (const [u, h] of trunk) y = Math.max(y, height(hips + u) - SINK - h); let loose = 0; for (const [u, h] of trunk) loose += Math.max(0, y + h - height(hips + u) - 0.03) / trunk.length; cost += 6 * loose; }      // on top of the highest it lies on, and with as much of the back as can be
     else {
       const on = Math.min(height(hips), height(hips + 0.06), height(hips + 0.12)); y = on + mix(seatThick, backThick, lean / 90); let least = 0.3, deep = 0; for (const [u, h] of trunk.slice(3)) { const d = away(hips + u, y + h); least = Math.min(least, d); deep = Math.max(deep, -d); }
-      cost += 4 * clamp(least + SINK, 0, 0.2) + 8 * Math.max(0, deep - SOFT);
+      cost += 4 * clamp(least + SINK, 0, 0.2) + 8 * Math.max(0, deep - (seat.floor ? BAG : SOFT));
     }
-    if (Math.abs(y - seat.h - (lie ? backThick : mix(seatThick, backThick, own / 90))) > 0.2 / size || cost > least) continue;      // that is another thing than the seat
+    if (Math.abs(y - seat.h - (lie ? backThick : mix(seatThick, backThick, own / 90))) > (lie || flat ? 0.2 : 0.08) / size || cost > least) continue;      // that is another thing than the seat
     const [, , , n, h] = bends(lie, lean), low = seat.h + (lie ? backThick : mix(seatThick, backThick, lean / 90)), deep = trunk[7][0]; let first = null, well = Infinity;
     const attempt = tilt => {
       if (n + h + tilt < NECK[0] || n + h + tilt > NECK[1] && tilt > 0) return;
@@ -89,6 +89,6 @@ export function createFit(motion, more = () => ({ back: motion.guard.skull.back,
       }
     }
     if (!fit) return seat; const flat = seat.roll === undefined ? 1 : Math.max(0, Math.cos(seat.roll)), along = seat.roll === undefined ? fit.along : 0;      // whoever rolls about stays where they are, only the head goes down
-    return { ...seat, x: seat.x + Math.sin(seat.facing) * along, z: seat.z + Math.cos(seat.facing) * along, h: seat.h + fit.up * flat, ...seat.lean !== undefined && { lean: seat.lean + fit.lean }, tilt: fit.tilt * flat, along: seat.along, bed: fit.bed };
+    return { ...seat, place: seat, x: seat.x + Math.sin(seat.facing) * along, z: seat.z + Math.cos(seat.facing) * along, h: seat.h + fit.up * flat, ...seat.lean !== undefined && { lean: seat.lean + fit.lean }, tilt: fit.tilt * flat, along: seat.along, bed: fit.bed };
   };
 }

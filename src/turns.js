@@ -27,3 +27,5 @@ let held = null, coming = 0;
 export const soak = (n, step) => { if (held) held.push([n, step]); else for (let i = 0; i < n; i++) step(); };
 export const holdSoak = () => { held ??= []; coming++; };
 export async function soaked() { while (held?.length) { const [n, step] = held.shift(); for (let i = 0; i < n; i++) { await turn(); step(); } } if (--coming < 1) { held = null; coming = 0; } }
+// For work that a picture does itself, in pieces: runs `job` (a generator) for a few milliseconds and says whether it is finished. As long as nobody has asked for gentleness, on the way in and in tests, it is done at once.
+export function piece(job, ms = 3) { const from = performance.now(); for (;;) { if (job.next().done) return true; if (gentle && performance.now() - from >= ms) return false; } }

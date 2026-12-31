@@ -230,4 +230,15 @@ export default {
   '新人物 {n}': 'Person {n}', '有造型代碼的話，貼在這裏': 'If you have a look code, paste it here', '這位現在的樣子就是起點，原本那位不會變。': 'They start out looking just like the one you choose, who stays as they are.',
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
   '測速': 'Speed test', '測速中，自己走一圈，約一分鐘。碰一下畫面就停。': 'Measuring. It walks by itself for about a minute; a touch stops it.', '每秒幾張': 'pictures a second', '卡了幾次': 'hitches', '最久一次': 'longest', '{n} 毫秒': '{n} ms', '每張圖：一般 {a} 毫秒，慢的 {b}，網頁自己佔 {c}': 'Each picture: usually {a} ms, slow ones {b}, the page itself {c}', '第 {s} 秒停了 {n} 毫秒：{why}': 'At {s} s it stood still for {n} ms: {why}', '同一個地方，少畫一樣要多久': 'One place, with one thing left out', '全部都畫': 'Everything', '解析度減半': 'Half the resolution', '不畫人': 'Without people', '不畫屋子和樹': 'Without house and trees', '什麼都不畫': 'Nothing drawn', '做顯示程式': 'making programs', '換細緻程度': 'another level of detail', '換解析度': 'another resolution', '新的圖': 'a new picture arriving', '網頁在忙': 'the page was busy', '顯示晶片或手機在忙': 'the graphics chip or the phone was busy', '複製數字': 'Copy the numbers', '已複製': 'Copied',
+  // your own books, src/reading
+  '這本書太大了': 'This book is too large', '這個檔案不是 EPUB，或沒有下載完': 'This file is no EPUB, or was not downloaded completely', '這個檔案壞了，請重新下載': 'This file is damaged, please download it again', '書裏有一個檔案打不開': 'A part of this book can’t be opened',
+  '這本書的目錄壞了': 'The contents of this book are damaged', '這一章太長，打不開': 'This chapter is too long to open', '書裏少了一個檔案': 'A part of this book is missing', '這個檔案不是 EPUB': 'This file is no EPUB',
+  '這本書有防拷，打不開': 'This book is copy-protected and can’t be opened', '這本書裏沒有可以讀的內容': 'There is nothing to read in this book', '行距': 'Lines', '窄': 'Tight',
+  '寬': 'Wide', '紙': 'Paper', '米黃': 'Cream', '白': 'White',
+  '深色': 'Dark', '書頁': 'Page', '看得見屋子': 'In the room', '佔滿畫面': 'Full screen',
+  '加入 EPUB': 'Add an EPUB', '我的書': 'My books', '目錄': 'Contents', '字和紙': 'Text',
+  '回到剛才': 'Back', '合上': 'Close', '古文小集': 'A few old texts', '張岱、陶淵明、蘇軾等': 'Zhang Dai, Tao Yuanming, Su Shi and others',
+  '這一章打不開': 'This chapter can’t be opened', '移除': 'Remove', '移除「{name}」': 'Remove “{name}”', '已移除「{name}」': '“{name}” removed',
+  '還原': 'Undo', '正在打開「{name}」': 'Opening “{name}”', '這本書打不開': 'this book can’t be opened', '「{name}」：{why}': '“{name}”: {why}',
+  '這些書這次存不住，關閉頁面後要再加一次': 'These books can’t be kept this time. Add them again after closing the page', '小': 'Smaller', '大': 'Larger', '字': 'Size',
 };
