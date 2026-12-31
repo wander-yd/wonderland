@@ -17,6 +17,11 @@ for (const [hz, rate, want] of [[60, 30, 30], [144, 60, 60], [60, 60, 60], [120,
   const f = createQuality({ dpr: () => 1, store: box() }); f.set('rate', rate); let n = 0; for (let i = 0; i < hz * 10; i++) n += f.due(1000 + i * 1000 / hz + (i % 3 - 1) * 0.4);
   assert(Math.abs(n / 10 - want) <= want * 0.1, `${hz} Hz limited to ${rate} gave ${n / 10}`);
 }
+// Hardly a screen shows exactly 60 or 120. A limit must not drop a picture every few seconds because of that.
+for (const hz of [59.94, 60.05, 60.3, 60.6, 119.9, 120.5]) for (const rate of [30, 60]) {
+  const f = createQuality({ dpr: () => 1, store: box() }), gaps = []; f.set('rate', rate); let was = 0; for (let i = 0; i < hz * 60; i++) { const now = 1000 + i * 1000 / hz + (i % 3 - 1) * 0.2; if (f.due(now)) { if (was) gaps.push(now - was); was = now; } }
+  const usual = 1000 / hz * Math.round(hz / rate), odd = gaps.slice(5).filter(g => Math.abs(g - usual) > 3).length; assert.equal(odd, 0, `${hz} Hz limited to ${rate}: ${odd} uneven pictures a minute`);
+}
 // speed(step) is the time one frame takes there
 const play = (speed, windows, a = createAuto(6)) => { for (let i = 0; i < windows * (WINDOW + SETTLE); i++) a.frame(speed(a.at, i)); return a; };
 assert.equal(play(() => 1 / 60, 50).at, 0);
@@ -36,4 +41,13 @@ assert.equal(walks(() => 0.012, 40).turns, 0, 'a fast one never changes');
 { const f = createQuality({ dpr: () => 1.5, store: box() }); let res = new Set(); for (let i = 0; i < 300; i++) { f.frame(f.now.res > 1.3 ? 1 / 30 : 1 / 60, false, true); res.add(f.now.res); } assert.deepEqual([...res], [1.5, 1.25]); for (let i = 0; i < 90; i++) f.frame(1 / 60, false, false); assert.equal(f.now.res, 1.5);
   f.choose('high'); for (let i = 0; i < 300; i++) f.frame(1 / 30, false, true); assert.equal(f.now.res, 1.5, 'only in the automatic mode'); }
 { const f = createQuality({ dpr: () => 1.5, store: box() }); for (let i = 0; i < 3000; i++) f.frame(0.018 + f.now.res * 0.016 - (f.now.people === 'high' ? 0 : 0.012), false, true); assert.equal(f.now.people, 'medium', 'a slow one still gets less detail'); }
+// What suits this device is remembered, or a slow one goes through all the late pictures again at every opening.
+{ const store = box(), slow = f => { for (let i = 0; i < 4000; i++) f.frame(f.now.res * 0.027, false); return f; }, open = (more = {}) => createQuality({ dpr: () => 2.75, store, today: () => 100, ...more });
+  const res = slow(open()).now.res; assert(res < 0.9); assert.equal(open().now.res, res, 'begins where it ran well'); assert.equal(open({ today: () => 200 }).now.res, 1.5, 'forgets after a while'); assert.equal(open({ dpr: () => 1.5 }).now.res, 1.5, 'another screen begins afresh');
+  const f = open(); let changes = 0; f.watch(() => changes++); changes = 0; slow(f); assert.equal(changes, 0, 'the same day it does not try what was too slow'); f.choose('auto'); assert.equal(f.now.res, 1.5, 'chosen again, it begins afresh'); }
+// In play the people change when their programs are there; the resolution doesn't wait for them.
+{ const f = createQuality({ dpr: () => 2, store: box() }), heard = [], asked = []; f.follow(l => heard.push(l)); f.ahead = (l, wanted) => new Promise(k => asked.push({ l, wanted, k })); const settle = () => new Promise(k => setTimeout(k));
+  f.choose('save'); assert.equal(f.now.res, 1); await settle(); assert.deepEqual(heard, ['high'], 'not before'); asked[0].k(); await settle(); assert.deepEqual(heard, ['high', 'low']);
+  f.choose('even'); f.choose('save'); assert.equal(asked[1].wanted(), false, 'off again'); asked[1].k(); await settle(); assert.deepEqual(heard, ['high', 'low']); }
+{ const f = createQuality({ dpr: () => 2.75, store: box(), touch: () => true }); assert.equal(f.now.rate, 60, 'a phone in the automatic mode'); f.choose('high'); assert.equal(f.now.rate, 0); }
 console.log('quality: modes, memory, limit and automatic steps work');

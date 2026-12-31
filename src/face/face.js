@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import * as wander from './wander.js';
 import { createThrough } from './through.js';
+import { createSeen, sheetFor } from './seen.js';
 import { loadParts, createParts } from './parts.js';
 import { clamp, smooth } from '../maths.js';
 const DRAWN = { wander };
@@ -87,17 +88,28 @@ export function createMoves(random = Math.random) {
 const near = (a, b, keys = KEYS) => keys.every(k => Math.abs(a[k] - b[k]) < 0.02) && (keys === LIPS || GLINT.every(k => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 0.12));       // too little to see
 
 const skins = new Map(), skinOf = url => { if (!skins.has(url)) skins.set(url, new THREE.ImageLoader().loadAsync(url)); return skins.get(url); };
-// Shapes on a canvas over the skin, drawn only when something in them has changed.
+// Shapes on a canvas over the skin, drawn only when something in them has changed, and only as large as they are seen (seen.js): the whole canvas goes to the graphics card
+// each time, 5 MB of it, and a phone stands still for a moment while it does.
 async function painted(fig, art) {
-  const skin = await skinOf(new URL('../' + art.SKIN, import.meta.url).href), canvas = Object.assign(document.createElement('canvas'), { width: art.SIZE[0], height: art.SIZE[1] }), g = canvas.getContext('2d'), own = fig.skins.map(m => m.map), map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4;
-  const through = createThrough(fig, art); let drawn = null, plain = true; art.paint(g, skin, REST); map.needsUpdate = true;
+  const skin = await skinOf(new URL('../' + art.SKIN, import.meta.url).href), [W, H] = art.SIZE, own = fig.skins.map(m => m.map), sheets = new Map(), seen = createSeen(fig), through = createThrough(fig, art); let share = 0, drawn = null, plain = true;
+  const sheet = k => {
+    if (!sheets.has(k)) {
+      const c = () => Object.assign(document.createElement('canvas'), { width: Math.round(W * k), height: Math.round(H * k) }).getContext('2d'), g = c(); let under = skin; g.scale(g.canvas.width / W, g.canvas.height / H); if (k < 1) { const u = c(); u.imageSmoothingQuality = 'high'; u.drawImage(skin, 0, 0, u.canvas.width, u.canvas.height); under = u.canvas; }
+      const map = new THREE.CanvasTexture(g.canvas); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; sheets.set(k, { g, map, skin: under });
+    }
+    return sheets.get(k);
+  };
+  const wear = map => fig.skins.forEach((m, i) => { m.map = map ?? own[i]; });
   return {
-    map, through, slow: true,
-    show(s) {
-      const rest = near(s, REST); if (rest !== plain) { plain = rest; fig.skins.forEach((m, i) => { m.map = rest ? own[i] : map; }); }
-      if (!rest && !(drawn && near(s, drawn))) { art.paint(g, skin, s); drawn = { ...s }; map.needsUpdate = true; }
+    get map() { return sheet(share || 1).map; }, through, slow: true, seen,
+    // tall: how large it is seen. Without it, as for a picture of the face alone, it is painted whole.
+    show(s, tall = Infinity) {
+      if (near(s, REST)) { if (!plain) { plain = true; wear(null); } return; }
+      const k = sheetFor(tall, H, share), { g, map, skin } = sheet(k), other = k !== share; share = k;
+      if (other || !(drawn && near(s, drawn))) { art.paint(g, skin, s); drawn = { ...s }; map.needsUpdate = true; } if (other || plain) { plain = false; wear(map); }
     },
-    dispose() { fig.skins.forEach((m, i) => { m.map = own[i]; }); map.dispose(); },
+    rest() { if (!plain) { plain = true; wear(null); } },
+    dispose() { wear(null); for (const { map } of sheets.values()) map.dispose(); },
   };
 }
 // Pieces of the own picture. Only the half that moves, eyes or lips, is put together; the other stays the picture.
@@ -113,12 +125,15 @@ function pieced(fig, art) {
 export async function createFace(fig, who) {
   if (!fig.skins?.length) return null; const cut = await loadParts(who), face = cut ? pieced(fig, cut) : DRAWN[who] ? await painted(fig, DRAWN[who]) : null; if (!face) return null;
   const moves = createMoves(), { through } = face; let wait = 0, low = false;
-  const show = s => { face.show(s); through.show(low ? 0 : s.over ?? 0, s); };
+  const show = (s, tall) => { face.show(s, tall); through.show(low ? 0 : s.over ?? 0, s); };
   return {
     get feel() { return moves.feel; }, set feel(v) { moves.feel = v && FEELINGS[v] ? v : null; }, get drive() { return moves.drive; }, set drive(v) { moves.drive = v; }, get head() { return moves.head; }, get now() { return moves.now; },
-    map: face.map, show, detail(level) { low = level === 'low'; },
-    // A painted face is drawn at most 24 times a second, as in a film: each drawing is sent to the graphics card, which a slow laptop feels. Pieces send nothing and may move with every picture.
-    update(dt, o) { const s = moves.update(dt, o); if (face.slow) { if ((wait -= dt) > 0) return; wait = Math.max(0, wait + 1 / (low ? 16 : 24)); } show(s); },
+    get map() { return face.map; }, show, detail(level) { low = level === 'low'; },
+    // A painted face is drawn at most 24 times a second, as in a film, and not at all while nobody sees it: each drawing is sent to the graphics card, which a phone and a slow laptop feel. Pieces send nothing and may move with every picture.
+    update(dt, o) {
+      const s = moves.update(dt, o); if (!face.slow) return show(s);
+      if ((wait -= dt) > 0) return; wait = Math.max(0, wait + 1 / (low ? 16 : 24)); const tall = face.seen.take(); if (tall) show(s, tall); else { face.rest(); wait = 0; }      // looked at again, it is painted with the very next picture
+    },
     dispose() { face.dispose(); through.dispose(); },
   };
 }

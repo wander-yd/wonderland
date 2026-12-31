@@ -1,6 +1,7 @@
 // 把所有零件接在一起：蓋屋子、請角色進來、加上選單，再一格一格畫出來。想改某樣東西，多半是改它自己的檔案，不是這裏。
 // Joins everything: builds the house, brings in the characters, adds the menu, and draws one picture after another.
 // step(dt) moves the world on by dt seconds, frame() is one picture. window.wonderland opens all of it to the console.
+import { steady } from './steady.js';
 import * as THREE from 'three';
 import { buildWorld, roomAt } from './world.js';
 import { thicken } from './bumps.js';
@@ -108,7 +109,7 @@ import { createTracks } from './tracks.js';
 import { createSnow } from './snow/snow.js';
 import { createBar } from './snow/bar.js';
 import { createWeathered } from './weathered.js';
-import { ahead, getReady, bringIn } from './ready.js';
+import { ahead, getReady, bringIn, prepare } from './ready.js';
 import { arrived } from './times.js';
 import { news } from './news.js';
 import { reopen } from './picture.js';
@@ -116,7 +117,7 @@ import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
 arrived('files'); say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
-const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' }), sized = steady(view);
 view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
 const quality = createQuality();
@@ -173,7 +174,7 @@ const menu = createMenu({
     if (show) stage?.open(true, NEAR[page] ?? 'front', loose); if (on && part === 'rooms' && entered !== part) { housePage.at(looks.here?.id); menu.refresh(); } entered = on ? part : ''; if (show) menu.refresh(); if (!on) view.focus({ preventScroll: true });
   },
 });
-addEventListener('resize', () => { quality.moved(); resize(); });
+addEventListener('resize', () => { sized.anew(); quality.moved(); resize(); });
 let drawnAt = 0, sound = null;
 const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches, trees: (...a) => trees.update(...a) });
 quality.follow(level => mirrors.detail(level));
@@ -194,7 +195,7 @@ for (const r of rooms) dressRoom(r);
 await sky.go(true); const outdoors = wild?.open({ scene, forest, drawn, world, sharp, sky, lens, people: () => [...shadowed()].filter(o => o.group), blow: v => sound?.blow(v), told: (name, at) => sound?.at(name, at), renderer, snowy: () => ({ balls: snow.look.group, hills: snow.hills.group }) });
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
 if (outdoors) quality.follow(level => outdoors.detail(level)); ahead(renderer, scene, lens);
-quality.watch(now => { trees.reach(now.view); outdoors?.wood.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
+quality.watch(now => { trees.reach(now.view); outdoors?.wood.reach(now.view); if (now.res !== drawnAt) { if (quality.mode !== 'auto') sized.anew(); drawnAt = now.res; resize(); } });
 
 const setZoom = () => { const back = observe?.back; if (back) { back.zoom = back.zoom ? 0 : 3.4; return; } if (observe?.on) return; camera.plain(); camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
 const plan = createPlan($('map'), () => menu.refresh());
@@ -227,7 +228,7 @@ const lastWho = wish.get('who') ?? read('who') ?? null;
 const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0.3 : 1, asked: still ? null : lastWho, touch: matchMedia('(pointer:coarse)').matches }).catch(e => console.warn('No uploads:', e));
 const guide = addGuide({ menu, hint: $('help'), sheet: $('keys'), who: () => cast.own, free: () => !menu.isOpen && !photo.on });
 const odd = createOdd({ button: $('odd'), view, house: () => window.wonderland, tip: text => guide.tip(text, text), free: () => view.focus({ preventScroll: true }) });
-addGeneral({ menu, names, clear, odd, home: goHome });
+addGeneral({ menu, names, clear, odd, home: goHome, busy: () => !!window.wonderland?.watch.on, test: async () => (await import('./speedtest.js')).speedtest(window.wonderland) });
 
 // Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
 const sitting = createSitting({ rest, player, world, sound, held: () => alive ? life.held : null, rolls: () => guide.tip('按 WASD 或方向鍵滾來滾去', '左手拖曳就能滾來滾去') });
@@ -387,7 +388,7 @@ else {
   await new Promise(k => requestAnimationFrame(t => { last = t; frame(t); k(); }));
 }
 $('loading').remove(); arrived('ready');
-view.focus(); gently(); crew.open();
+view.focus(); gently(); crew.open(); if (!still) quality.ahead = (level, wanted) => prepare({ renderer, scene, lens }, level, wanted);
 if (!still) news();
 // The light of single lamps comes once all is quiet, so that the first switch is at once.
 if (!still) setTimeout(() => (globalThis.requestIdleCallback ?? setTimeout)(() => lamps.load().catch(() => {})), 3000);

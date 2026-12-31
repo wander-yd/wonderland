@@ -61,6 +61,7 @@ The menu, the buttons on the picture and the list of 視角 are one system: a fe
 - Fix faults by their cause, with a test that finds all of the same kind.
 
 ## Speed
+- Nothing long in the middle of play: no program, canvas or large picture made while somebody walks. `node tools/smooth.cjs` counts them. Prepare it ahead (`prepare()` in `src/ready.js`), a little in every picture.
 - It has to run well on a weak laptop with built-in graphics. `tools/speed.html` times two versions on the same walk; no change may make a picture slower. Anything costly needs a cheaper step that follows `quality.follow(...)`.
 
 ## Never
