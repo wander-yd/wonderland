@@ -33,7 +33,7 @@ export const PARTS = {
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
   }],
   settings: ['設定', 'sliders', {
-    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', '>fine'],
+    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'full', 'turn', '>fine'],
     sound: ['聲音', 'sound', 'loud', '>steps', '>sounds', 'sound-from'],
     chat: ['對話', 'aloud', 'aloud-ask', 'aloud-load', 'aloud-note', 'aloud-again', 'bubbles', '>signs', '>voice'],
     general: ['一般', 'language', 'heads', 'buttons', '>guide', '>other'],

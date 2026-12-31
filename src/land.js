@@ -4,6 +4,7 @@
 //   shape.top, shape.soft   for the outdoors (src/outdoors/outdoors.js): the snow as it is drawn there, and how deep it is; null: as in house.js
 //   shape.wet         how high the water stands at a place, or null where it is dry; null: there is no water
 //   shape.snowy       false in a season without snow: no snowballs, no prints
+//   shape.lid         (x, z): whether ice or snow lies on water there: out of the water one climbs up on it, however deep it is
 //   shape.slip        (x, z, y): whether one slides there, as on a frozen pond
 //   shape.shaded      true where the ground has the shade of the trees in its own light, so that none is laid on it (src/shadows.js)
 //   shape.under       what bridges, stones and leaves are to a foot, for the sound of a step: (x, y, z) => 'wood', 'stone', 'leaves', 'water' or null
@@ -13,7 +14,7 @@
 import { SIZE } from './layout.js';
 
 export const GROUND_Y = -0.12;                                       // round the house, a little under the floor
-export const shape = { up: () => 0, top: null, soft: null, wet: null, snowy: true, under: null, shaded: false, slip: null };                                // the hills: metres above the ground round the house at x, z
+export const shape = { up: () => 0, top: null, soft: null, wet: null, snowy: true, under: null, shaded: false, slip: null, lid: null };                                // the hills: metres above the ground round the house at x, z
 // Whether a foot at this height stands in water. Dry is null, and null counts as 0 in a comparison: that once made every place lower than the house sound like wading.
 export const wades = (x, y, z) => { const top = shape.wet?.(x, z) ?? null; return top !== null && top > y + 0.02; };
 export const lift = (x, z) => shape.up(x, z);

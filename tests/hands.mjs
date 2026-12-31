@@ -109,4 +109,9 @@ for (const me of people) {
   life.carry(); assert(run(8, () => life.holding?.on), 'Lumo is not picked up upstairs'); run(1); along(DOWN); assert(life.holding?.on && chestFar() < 0.6, 'Lumo is left behind on the stairs'); along(UP); life.carry(); assert(!life.holding);
   assert(run(60, () => !lumo.mind.led), 'Lumo does not find the way down again'); assert(lumo.mind.air.free(lumo.mind.me.x, lumo.mind.me.y, lumo.mind.me.z)); console.log(`${me} carried Lumo down and up, and let him fly home`); run(2);
 }
+// Left behind anywhere, without anybody having shown him the way: upstairs, in a bathroom, on the stairs, out in the snow. He always comes home.
+{ const { mind } = lumo, { me } = mind, back = []; for (const at of [[2.79, 4.6, 7.73], [14.61, 4.4, 8.54], [6.01, 0.9, 1.46], [11.4, 1.9, 2.4], [9, 1.2, 16], [24, 1.6, 14]]) {
+  mind.led = null; Object.assign(me, { x: at[0], y: at[1], z: at[2], vx: 0, vy: 0, vz: 0, down: 0 }); mind.start('hover'); const t = time;
+  assert(run(90, () => !mind.led && (me.down > 0 || mind.air.free(me.x, me.y, me.z))), `Lumo stays at ${at}, now ${[me.x, me.y, me.z].map(v => v.toFixed(1))}`); back.push(Math.round(time - t)); }
+  console.log(`Lumo left behind in ${back.length} places: home after ${back.join(', ')} s`); run(2); }
 become('lumo'); meet('daisy'); put(14.3, 0, 9.6, 0.6); run(12, () => life.holding?.on); run(2); gaps = []; held = time0 = 0; along([[10.4, 10.6]]); const you = report('you as Lumo, with Daisy'); assert(you.share > 0.7 && you.high < 9); life.hand(); assert(!life.holding);

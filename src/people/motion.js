@@ -69,7 +69,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   }
   const lift = F => { F.air = true; F.cap = 9; F.own = F.go = F.eased = F.hold = F.soft = false; F.to = null; F.sure = false; F.from.copy(F.p); F.fromYaw = F.yaw; F.fromPitch = F.pitch; F.t = 0; };
   const trod = F => { F.trod = (F.trod ?? 0) + 1; F.at = { x: F.p.x, y: F.p.y, z: F.p.z, yaw: F.yaw }; };      // how often this foot has come down, and where the last time: in a run it may be up again before anybody asks
-  const land = F => { F.air = false; F.t = 1; F.pitch = 0; trod(F); st.onStep?.(); };
+  const land = F => { F.air = false; F.t = 1; F.pitch = 0; trod(F); st.onStep?.(F.at); };      // where the foot came down: in a run the body may be off the floor already, and the sound of a step belongs to the foot
   // A step through the air. The shape of its path comes from gait.js; the ends are the real spots on the floor.
   function swing(F, to, yaw, t, k, dt) {
     const last = F.p.clone(), both = f => mix(air[0][f](t), air[1][f](t), st.run), up = to.y - F.from.y, r = up > 0 ? smooth(t, 0, 0.62) : smooth(t, 0.35, 1), s = mix(smooth(t), both('along'), k); F.s = t;
@@ -195,7 +195,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
   }
   // Down again: both feet take the floor where they are, and the knees give way as much as the fall was hard.
   function touch(b) {
-    st.off = false; for (const [s] of SIDES) { const F = feet[s]; find(F.p, b); F.air = false; F.t = 1; F.pitch = 0; F.eased = true; trod(F); } st.moving = false; st.giving += Math.min(8, Math.max(0, -st.fall)) * 1.25; st.onStep?.();
+    st.off = false; for (const [s] of SIDES) { const F = feet[s]; find(F.p, b); F.air = false; F.t = 1; F.pitch = 0; F.eased = true; trod(F); } st.moving = false; st.giving += Math.min(8, Math.max(0, -st.fall)) * 1.25; st.onStep?.(feet[SIDES[0][0]].at);
   }
 
   // b: { x, y, z, facing } of the body on the floor. Returns nothing; the bones and the group are set.

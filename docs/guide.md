@@ -141,7 +141,7 @@ flowchart LR
 | `src/room/` | Lotus 的房間 | `study`、`water`、`snow` |
 | `src/daisy/` | Daisy 的房間 | `den`、`boxbed`、`window` |
 | `src/meta/` | Metachan 的房間 | `halo`、`orbit`、`maple` |
-| `src/game/` | 遊戲室 | `billiards`、`arcade`、`esports`、`lounge`（電視和貼地沙發）、`tabletop` |
+| `src/game/` | 遊戲室 | `lounge`（電視和貼地沙發）、`billiards`、`arcade`、`esports`、`tabletop`；`styles.js` 裏排第一的，是沒選過的人看到的 |
 | `src/bedroom/` | Wander 的臥室 | `maps`、`cabin` |
 
 每個資料夾都是同一個結構：`styles.js` 是清單，第一個就是預設；每種佈置一個檔案；`…-light.js` 是它的燈光；`pictures/` 是選單上的預覽圖。
@@ -567,6 +567,9 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | Lumo 的毛多長、多粗，描邊多寬 | `src/lumo/fur.js` | `LONG`、`HAIR`、`LINE` | |
 | Lumo 的鰓多軟、彎多少 | `src/lumo/gills.js` | `SPRING`、`AIR`、`MOST` | |
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
+| 當 Lumo 時在地上按一下跳多高、多快落地 | `src/lumo/fly.js` | `HOP` | 改完跑 `fly` |
+| 水深過多少就不濺水花、身邊的水紋多大多密 | `src/outdoors/splash.js` | `KNEE`、`WAIST`、`EVERY` | 改完跑 `splash` |
+| 雪和地面在藍天和燈光之間多不容易發紫 | `src/painted.js` | `LEAN` | 改完跑 `lamplight` |
 | Lumo 起步多慢、放手後滑多遠 | `src/lumo/fly.js` | `FEEL`，數字越小越飄 | |
 | 離 Lumo 多近能摸、摸時鏡頭多遠、按 3 後摸幾下 | `src/life/petting.js` | `NEAR`、`ZOOM`、`STROKES` | |
 | 抱 Lumo 時他在胸前哪裏、頭抬多高、手按在哪裏 | `src/life/hold.js` | `AT`、`TURN`、`SAT`、`HANDS` | 改完跑 `hands` |
@@ -719,7 +722,9 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `observe` | 觀察時全屋都在畫面裏、切開的高度剛好、被切掉或在屋頂下的人點不到 |
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |
-| `fly` | 當 Lumo 時的飛和走 |
+| `fly` | 當 Lumo 時的飛、跳和走 |
+| `splash` `iced` `tracks` `lamplight` | 踩水的水花、溪邊的冰踩得住、雪上的腳印、雪在燈光和藍天下不發紫 |
+| `screen` | 全螢幕和螢幕方向只在做得到的裝置上出現 |
 | `keys` | 按鍵沒有重複，F 選得到每張椅子、每盞燈和每樣東西 |
 | `wander` `lotus` `daisy` `metachan` `lumo` | 各角色的位子和動作 |
 | `cast` | 每個人走遍屋子、坐每個座位 |
