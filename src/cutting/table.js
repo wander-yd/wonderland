@@ -30,6 +30,8 @@ export function createTable({ laid = () => {}, fresh = m => m } = {}) {
   return {
     group, work, tool, held: false, quick: false, get all() { return all; }, get down() { return down; }, upright: up,
     pieces: () => pieces, wood,
+    // Somebody takes the slices away, for the pot. The green end of a carrot stays.
+    give() { const out = pieces.filter(({ b }) => !(b.last && cut.vegs[b.veg].kind === 'carrot')); pieces = pieces.filter(p => !out.includes(p)); return out.map(({ b, m }) => ({ mesh: m, veg: cut.vegs[b.veg] })); },
     // Nothing but the knife, lying behind on the board.
     clear() { spot(); if (all) { forget(ready); away(all, mats); } cut = all = open = ready = null; mats = []; pieces = []; down = 1; tool.quaternion.copy(lying); tool.position.copy(place); },
     come(at) { if (!all) return; all.visible = !!at?.seen || !at; all.position.set(...at?.by ?? [0, 0, 0]); all.scale.setScalar(at?.size ?? 1); },
