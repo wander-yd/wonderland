@@ -47,7 +47,7 @@ export function card(g, w, h, { title, chosen }) {
 }
 
 // screens(): { TV, OVER }, each { at, w, h, out, up, most }: the middle, the size, where the picture faces and which way is up on it (west and upright if not said), and how far away the lens may go. Or nothing. lying(): whether you lie under OVER. ready(): shuts whatever else is open. near(): whether you are in the room.
-export function createWatch({ lens, camera, tv, view, screens, lying = () => false, ready, near, wants, sofa = () => null, free, settle = () => {}, room = () => {}, sound, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
+export function createWatch({ lens, camera, tv, view, screens, lying = () => false, ready, near, wants, sofa = () => null, free, settle = () => {}, room = () => {}, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
   let on = false, k = 0, now = null, frame = null, heard = false, waited = 0, says = '', rect = '', knock = 0, was = null, small = false, before = 'film', row = true, fresh = false, tuck = 0, at = 'TV', company = true, c = 0, plan = null, eye = null, shift = null, ended = false, over = 0, nowhere = ''; const screen = () => screens()?.[at], WEST = [-1, 0, 0], UP = [0, 1, 0]; const hidden = [];
   const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
   const input = say(say(make('input', { type: 'text', inputMode: 'url', autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' }), '貼上連結', 'placeholder'), '貼上 YouTube 連結', 'aria-label');
@@ -72,13 +72,17 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   // The player tells how it is going. This is what YouTube's own script (iframe_api) says and hears; a page that lets nobody else's scripts in can't load that one.
   addEventListener('message', e => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== SITE) return; let m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; } if (!m?.event) return;
-    if (!heard) { heard = true; if (says) speak(''); volume(); if (!on) order('pauseVideo'); }
+    if (!heard) { heard = true; if (says) speak(''); aloud(); if (!on) order('pauseVideo'); }
     const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; over = 0; row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
     const title = info?.videoData?.title; if (title && title !== tv.tube.title) { tv.tube.title = title; tv.tube.stamp++; }
-    const state = m.event === 'onStateChange' ? info : info?.playerState; if (typeof state === 'number') { tv.tube.playing = state === 1; if (state === 0 && on) { if (now.list) over ||= AFTER; else return finish(); } else over = 0; if (state === 1) { if (says) speak(''); if (fresh) { fresh = false; row = false; } if (!on) order('pauseVideo'); } }
+    const state = m.event === 'onStateChange' ? info : info?.playerState; if (typeof state === 'number') { tv.tube.playing = state === 1; if (state === 0 && on) { if (now.list) over ||= AFTER; else return finish(); } else over = 0; if (state === 1) { if (says) speak(''); if (fresh) { fresh = false; row = false; aloud(); } if (!on) order('pauseVideo'); } }
   });
   const there = () => now.id ? `${SITE}/watch?v=${now.id}` : `${SITE}/playlist?list=${now.list}`;
-  const volume = () => { order('setVolume', Math.round(tv.loud * 100)); order(sound() ? 'unMute' : 'mute'); };
+  const volume = () => order('setVolume', Math.round(tv.loud * 100));
+  // Whoever puts a video on wants to hear it, also with the house silent. Said when the player answers and again when it plays, since before it is ready it forgets. After that its own button decides.
+  const aloud = () => { volume(); order('unMute'); };
+  // Back from another tab the sound goes on but Chrome may leave the picture standing until the video is paused and played: so that is done here.
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !on || !frame || !tv.tube.playing) return; order('pauseVideo'); setTimeout(() => { if (on && frame) order('playVideo'); }, 120); });
   function start() {
     drop(); small = false; speak(OPENING); waited = knock = 0;
     const alone = globalThis.crossOriginIsolated; if (alone && !('credentialless' in HTMLIFrameElement.prototype)) { speak('這個瀏覽器不讓 YouTube 放進這個網頁。', there()); return; }
