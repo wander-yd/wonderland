@@ -24,6 +24,7 @@ import { createGrip } from '../../live/grip.js';
 // 可以改：LET 是躺下後幾秒鬆開來，SLOW 是一次呼吸幾秒，HIGH 是呼吸時胸口升多高（公尺）。
 const LET = 1.1, SLOW = 4.6, HIGH = 0.006;
 const NARROW = 0.5;                                  // nobody pulls up the knees all the way in a skirt that reaches the ankles
+const HIPS = 0.68, UPWARD = { pose: 'b7', legs: ['b3', 0.6] };                    // on a flat place: how far the hips are from the head, and how somebody lies whose own pose doesn't look up (b3 and b7 do), when a screen hangs overhead
 const FROM = 0.45, UP = [0.62, 0.95], MANY = 12;     // from which share of lying down on; between which shares of getting up it lets go; how many beds are remembered
 
 export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
@@ -37,7 +38,7 @@ export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
     if (!body) { body = yield* contactOf(list, at); worn = now; }
     if (known.has(key)) return known.get(key);
     const tight = NARROW * smooth(skirt(), 0.6, 0.85), { beside, gap } = place, out = beside ? yield* settle(body, facing(at, beside, tight), { ...bed, walls: [...bed.walls, { x: -beside * gap, side: beside, top: 9, hard: 25 }, { x: beside * (FACE - gap), side: beside, top: 9, hard: 20, only: 'head' }] }, { over: { x: 0, z: bed.pillow?.z ?? 0, head: true, firm: 4 } })
-      : yield* settle(body, poseOf(lies, at, tight), bed, { over: bed.pillow ?? { x: 0, z: 0 } });
+      : yield* settle(body, poseOf(place.above && !/^b[37]$/.test(lies.pose) ? { ...UPWARD, legs: lies.legs ?? UPWARD.legs } : lies, at, tight), bed, { over: bed.pillow ?? { x: 0, z: 0 } });
     if (beside) meet(out, beside); if (known.size >= MANY) known.delete(known.keys().next().value); known.set(key, Object.assign(out, { bed, key, breath: breathOf(out) })); return out;
   }
   // Sinking into the pillow has rolled the head a little: back to the face of the other one, who lies as high.
@@ -54,10 +55,13 @@ export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
     q.setFromAxisAngle(neck.ax, -a * 0.8 / neck.long).multiply(o.turns.neck); turned.neck.copy(chest).multiply(q); turned.head.copy(q).invert().multiply(o.turns.head);
   }
 
+  // A flat place without a bed's head end, such as the floor sofa: where the hips go is known, and the head comes to lie above it.
+  const padOf = s => { if (!s) return null; const x = s.x - Math.sin(s.facing) * HIPS, z = s.z - Math.cos(s.facing) * HIPS; return { ...s, pose: 'lie', at: [x, z], x, z }; };
+
   const lie = {
     w: 0, now: null, get back() { return lie.now ? lie.w * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5) : 0; }, get wings() { return lie.now ? smooth(lie.w, 0, 0.45) * (0.5 + 0.36 * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5)) : 0; }, get key() { return wanted; }, get body() { return body; },
     apply(seat, dt) {
-      const place = seat?.pose === 'lie' && seat.roll === undefined ? seat.place : null, bed = place && motion.ground.bed?.(place);
+      const place = seat?.roll !== undefined ? null : seat?.pose === 'lie' ? seat.place : seat?.flat ? padOf(seat.place) : null, bed = place && motion.ground.bed?.(place);
       if (!bed || !bed.H) { job = wanted = null; lie.now = null; lie.w = 0; return; }
       const key = keyOf(place, bed); if (wanted !== key) { wanted = key; lie.now = null; lie.w = 0; job = work(place, bed, key); }
       if (job) { let out = null; const run = job; if (piece({ next: () => { const r = run.next(); if (r.done) out = r.value; return r; } })) { lie.now = out; job = null; } }

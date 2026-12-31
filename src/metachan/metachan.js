@@ -8,6 +8,7 @@ import { createSprings } from '../people/springs.js';
 import { createBody, raised, chain, roomIn } from '../people/body.js';
 import { createSkirt } from './skirt.js';
 import { createWings } from './wings.js';
+import { createFace } from '../face/face.js';
 import { dressUp } from '../wardrobe/wearers.js';
 import measured from './measures.js';
 import recorded from './gestures.js';
@@ -26,8 +27,10 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   const pieces = Object.fromEntries(await Promise.all(['base', ...OUTFITS.dress.pieces].map(load))), data = pieces.base, made = await make('metachan', Object.values(pieces), shape), K = TALL * made.k; for (const n in pieces) resize(pieces[n], K);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'metres' }), { group, bones, at, tips } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner(MANNER), K)), skirt = createSkirt(fig, data.waist, data.rows, K * made.across), wings = createWings(fig, data.wings);
   group.traverse(o => { if (o.name === 'glow') { o.material.transparent = true; o.material.depthWrite = false; o.renderOrder = 3; } });
+  // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
+  const face = made.blink ? null : await createFace(fig, 'metachan').catch(e => { console.warn('no moving face:', e); return null; });
   const closet = dressUp(fig, 'metachan', 'dress', made.fit, motion), T = data.trunk, step = T.y[0] - T.y[1];
-  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, seated: measured.seated, motion, knees, closet, calm, long: 1.5, gaze: { most: 50, pull: 18, slow: 8.5 }, blink: { first: 2.6, long: 0.14, twice: 0.12, again: 0.3, least: 2.8, more: 4 } }), { body } = her;
+  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, seated: measured.seated, motion, knees, closet, calm, face, long: 1.5, gaze: { most: 50, pull: 18, slow: 8.5 }, blink: { first: 2.6, long: 0.14, twice: 0.12, again: 0.3, least: 2.8, more: 4 } }), { body } = her;
 
   // Hair stays outside her cape and dress, whose measures the chest carries.
   const read = (list, y) => { const i = clamp((T.y[0] - y) / step, 0, list.length - 1.001), k = Math.floor(i); return list[k] + (list[k + 1] - list[k]) * (i - k); };
@@ -65,6 +68,6 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
     if (closet.own) skirt.update(dt, sat || free ? bent : 0, her.level === 'high' ? calm : 0, sat && share > 0.85 ? spot : null, free ? 1 : seat ? 0 : motion.state.amp);
   };
   // high moves everything; medium keeps cuffs, front locks and back hair but stills the skirt; low also stops the hair, the ink line and wide turns of the head. The cuffs always hang, or they would stand out stiffly.
-  function detail(l) { her.level = l; springs.only(l === 'low' ? c => c.part === 'cuff' : null); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); }
-  return Object.assign(her, fig, { tall: made.k, closet, wear: closet.wear, skirt, knees, wings, detail });
+  function detail(l) { her.level = l; springs.only(l === 'low' ? c => c.part === 'cuff' : null); group.getObjectByName('ink').visible = l !== 'low'; closet.detail(l); face?.detail(l); }
+  return Object.assign(her, fig, { face, tall: made.k, closet, wear: closet.wear, skirt, knees, wings, detail });
 }

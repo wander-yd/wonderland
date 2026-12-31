@@ -1,4 +1,4 @@
-// 把每一位住在屋裏的角色請進來：先來同一層樓的，其他人慢慢來；也記住誰已經到了。
+// 把每一位住在屋裏的角色請進來（有 visits 的只在扮演時才來，不在這裏）：先來同一層樓的，其他人慢慢來；也記住誰已經到了。
 // Brings everyone who lives here into the house, and says who is there. main.js asks this, so it needs to know nobody by name.
 //
 //   const crew = createCrew({ env: { scene, lens, tracer, world, player, stepped }, cast, quality, menu, rooms, look, quick, still, me, about });
@@ -6,7 +6,7 @@
 //                 soon: has to be there when the house opens. out: still on the way, and not to be seen.
 //   crew.moved(room, look)    the room has another look: whoever lives there takes their place in it
 //   crew.update(dt, { eyes, camera, seated, watch }), crew.open(), crew.arrived(one)
-import { PEOPLE, EVERYBODY } from './all.js';
+import { EVERYBODY } from './all.js';
 import LUMO from '../lumo/person.js';
 import { createPlace } from '../place.js';
 import { FLOOR_Y } from '../layout.js';
@@ -15,9 +15,9 @@ import { holdSoak, crawling } from '../turns.js';
 
 // me: who you were last time. look(id): what the character creator made of them. about: () => whose page of the menu is open.
 export function createCrew({ env, cast, quality, menu, rooms, look, quick, still, me, about }) {
-  const { world, player } = env, upstairs = floorOf(player.x, player.y, player.z) === 1, known = EVERYBODY, asked = known.some(p => p.id === me) ? me : known[0].id;
+  const { world, player } = env, upstairs = floorOf(player.x, player.y, player.z) === 1, known = EVERYBODY.filter(p => !p.visits), asked = known.some(p => p.id === me) ? me : known[0].id;
   // Every place is held before Lumo is made: he learns once what is in his way.
-  const places = new Map(PEOPLE.filter(p => p.place).map(p => [p.id, createPlace(world, p.place, p.id)]));
+  const places = new Map(known.filter(p => p.place).map(p => [p.id, createPlace(world, p.place, p.id)]));
   // 誰要在載入畫面結束前準備好：和你同一層樓的人。其他人之後才出現，這樣可以早點進屋。
   // Who has to be there when the house opens: you, and those you could see from where you start. The others come one after the other once it is open, so you get in sooner.
   let open, turn = new Promise(k => { open = k; });

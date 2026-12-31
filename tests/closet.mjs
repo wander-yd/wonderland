@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import './setup/bare.mjs';
 const THREE = await import('three');
-globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(u))) });
+globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(new URL(u))), get body() { return new Response(readFileSync(new URL(u))).body; } });
 THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
 const { OUTFITS } = await import('../src/wardrobe/wearers.js'), ids = Object.keys(OUTFITS).filter(id => !OUTFITS[id].single), { slotsOf, pieces, sizes, change, tidy, apart, recall, note } = await import('../src/wardrobe/pieces.js');
 const { PEOPLE } = await import('../src/people/all.js'), { buildLumo } = await import('../src/lumo/lumo.js'), { dressLumo } = await import('../src/wardrobe/lumo.js');

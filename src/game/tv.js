@@ -19,7 +19,7 @@ export function createTv({ store, open = openVideo } = {}) {
   const run = () => { if (!own) return; const { video } = own, go = mode === 'own' && !paused && near; if (go && video.paused) video.play().catch(() => { paused = true; tell(); }); else if (!go && !video.paused) video.pause(); };
   const tell = () => { for (const f of follow) f(mode); };
   const tv = {
-    get mode() { return mode; }, get on() { return mode !== 'off'; }, get own() { return own; }, get paused() { return paused; }, get loud() { return loud; }, get over() { return over; }, above(on = !over) { over = on; keep(); tell(); }, tube: { chosen: false, title: '', playing: false, stamp: 0 }, follow: f => follow.add(f),
+    get mode() { return mode; }, get on() { return mode !== 'off'; }, get own() { return own; }, get paused() { return paused; }, get loud() { return loud; }, get over() { return over; }, above(on = !over) { over = on; keep(); tell(); }, tube: { at: null, chosen: false, title: '', playing: false, stamp: 0 }, follow: f => follow.add(f),
     after() { const all = MODES.map(([m]) => m).filter(m => m === 'tube' ? tv.tube.chosen : m !== 'own' || own); return all[(all.indexOf(mode) + 1) % all.length]; },
     set(m) { if (m === 'own' && !own || !MODES.some(([k]) => k === m)) return false; mode = m; if (m === 'own') paused = false; keep(); run(); tell(); return true; },
     next: () => tv.set(tv.after()),

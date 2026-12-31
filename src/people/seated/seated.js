@@ -42,7 +42,7 @@ export function createSeated(fig, motion, { moment, meshes, names }) {
   // Only a skirt that has bones of its own and ends above the knee falls. Long ones hang well from the knees already, and clothes from the closet are skinned to the legs: falling only crumples them. Nor when she kneels: then the thighs slope, and a skirt that falls slides up on them.
   let rows = 0; while (bones[`skirt0_${rows + 1}`]) rows++; const short = rows && at[`skirt0_${rows}`].y > at.lowerLegL.y, cuffs = Object.keys(bones).filter(n => n.startsWith('cuff')).map(n => bones[n]);
   const hand = () => ({ goal: null, from: null, k: 1, spot: V(), turned: Q(), pole: V(), shoulder: Q(), away: 0 }), shown = { L: hand(), R: hand() }, known = [], hipsAt = V(), hips = V(), p = V(), me = {};
-  let place = null, first = null, soon = null, now = null, used = null, job = null, waited = 0, here = 1, rest = 0, press = 0, fallen = 0, quiet = 0, lone = null, grip = null, ghost = null;      // now: what came out for this seat, soon: the best until then. used: what is shown of that, if anything yet. rest, press: how far arms and cloth have come down
+  let place = null, sewn = false, first = null, soon = null, now = null, used = null, job = null, waited = 0, here = 1, rest = 0, press = 0, fallen = 0, quiet = 0, lone = null, grip = null, ghost = null;      // now: what came out for this seat, soon: the best until then. used: what is shown of that, if anything yet. rest, press: how far arms and cloth have come down
 
   // ---- somebody nobody sees, who sits there already
   function there(seat) {
@@ -96,6 +96,7 @@ export function createSeated(fig, motion, { moment, meshes, names }) {
 
   function update(seat, dt) {
     const { posture, clip, ground } = motion; if (!seat || !posture.sits && !posture.part) return leave();
+    const joined = !!motion.shoulder?.on; if (joined !== sewn) { sewn = joined; forget(); }      // the same clothes in finer cloth (shoulder.js): the file came just now, or the level of the pictures changed
     const up = !!seat.up, key = keyOf(seat), going = !up && !!clip?.running; here = seat.share ?? 1;
     if (key !== place) { const { g, chest } = there(seat), at = g.rig.bones.hips.position; if (!place || at.distanceTo(hipsAt) > 0.05 || here < 1) used = null; place = key; drop(); soon = now = null; waited = 0; first = recorded(chest, posture.wants(posture.arms[0])); hipsAt.copy(at); }      // somebody who only changed clothes keeps their arms until the others are ready
     let giving = false; if (!up && !entering()) {
@@ -114,6 +115,8 @@ export function createSeated(fig, motion, { moment, meshes, names }) {
     lone = h.away > AWAY && o.alone ? over : null; aim(over, lone ? o.alone : o[over], false);
   }
 
+  const forget = () => { known.length = 0; arms.forget(); pressed.forget(); drop(); place = place && 'other clothes'; };
+
   return {
     update, on: () => +!!shown.L.goal, turned: s => shown[s].turned, pole: s => shown[s].pole, shoulder: s => shown[s].shoulder, rests: () => glide(rest),
     // pel: where the hips are now. On the way down and up the hands go with them. Later, when a soft seat gives, they go half as far down as the hips, as the middle of a thigh does.
@@ -122,7 +125,7 @@ export function createSeated(fig, motion, { moment, meshes, names }) {
     lap() { if (fallen > 0 && used?.skirt) { const k = glide(fallen); for (const { bone, position, quaternion } of used.skirt) { bone.position.lerp(position, k); bone.quaternion.slerp(quaternion, k); } } },
     shade: k => shade(k * glide(rest)),
     known() { const all = now ?? soon ?? used ?? first; return all && told(all); },
-    forget() { known.length = 0; arms.forget(); pressed.forget(); drop(); place = place && 'other clothes'; }, get settled() { return quiet > 0.8; }, get open() { return !!place && quiet <= 0.8; }, get flat() { return flat.value; }, get result() { return used; },
+    forget, get settled() { return quiet > 0.8; }, get open() { return !!place && quiet <= 0.8; }, get flat() { return flat.value; }, get result() { return used; },
   };
 }
 const TRUNKS = ['hips', 'spine', 'chest'];

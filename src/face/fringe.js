@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mark, FACE } from './marks.js';
 // 可以改：COLOUR 是影子的顏色（紅、綠、藍，1 是不變暗）。DOWN 是影子往下多長，ASIDE 是往旁邊最多多長，單位是公尺。FAR 是離多遠就不畫，那時影子只剩一點點寬，看不出來。
 export const COLOUR = [0.91, 0.81, 0.82], DOWN = 0.011, ASIDE = 0.007, FAR = 5;
-const FACES = new Set(['face', 'portrait']), LOCKS = new Set(['hair', 'front', 'slit', 'braid']), marks = new WeakMap(), at = new THREE.Vector3();
+const FACES = new Set(['face', 'portrait']), LOCKS = new Set(['hair', 'front', 'slit', 'braid', 'bangs', 'sidehair', 'fronthair']), marks = new WeakMap(), at = new THREE.Vector3();
 
 // Whether what is drawn into has a stencil buffer. A mirror has none, and there the shadow would lie on all of the hair.
 function marked(renderer) {

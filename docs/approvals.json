@@ -46,5 +46,34 @@
   "message": "cmsg_01LAoEKnEihve8Da6hpMAwqsAvXNP3GVMK74niLQBaJY2T",
   "shown": "seven pictures of a walk and a film, old next to new: the end of the long strand put where its hair ends; standing from four sides, nothing else changed",
   "model": "abb290ad6d8bd781"
+ },
+ {
+  "who": "coco",
+  "gate": "body",
+  "on": "2026-12-30",
+  "message": "cmsg_01LAoEKnEihve8Da6hpMAwqsRWGEzDYAKytBctGxVEkHhu",
+  "shown": "the slimmer body under the open cardigan, in the pose of the reference and beside it (the bare body alone was shown on the card before)"
+ },
+ {
+  "who": "coco",
+  "gate": "head",
+  "on": "2026-12-30",
+  "message": "cmsg_01LAoEKnEihve8Da6hpMAwqs1xLbaoUQ1Vai93mZNaqNuT",
+  "shown": "the bald head and face beside the base sheet and the version before; the face was reworked afterwards and seen again in the finished stills"
+ },
+ {
+  "who": "coco",
+  "gate": "hair",
+  "on": "2026-12-30",
+  "message": "cmsg_01LAoEKnEihve8Da6hpMAwqsBMskwxP3GFadZBsKMyuoXB",
+  "shown": "the hair at the sides, new beside the version before; the front was calmed afterwards and is good enough for now"
+ },
+ {
+  "who": "coco",
+  "gate": "finished",
+  "on": "2026-12-30",
+  "message": "cmsg_01LAoEKnEihve8Da6hpMAwqs3DYyXyXmmaT7Q6D6JsZm7o",
+  "shown": "a film of walking, running, waving, stretching, sitting, crouching and turning, for clothes, hair and bag, after the finished stills",
+  "model": "2fb9018d61723d6e"
  }
 ]

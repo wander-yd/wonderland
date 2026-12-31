@@ -119,6 +119,7 @@ export function furnish(list) {
     const sides = p.round ? ROUND : [[1, 1]];
     for (const [u, v] of sides) add('item', x + w / 2 * (1 - u), z + d / 2 * (1 - v), x + w / 2 * (1 + u), z + d / 2 * (1 + v), y, y + p.h, y + p.h, { solid: !flat, cam: p.h > 1.7, k: p.k, line: p });
     if (p.k === 'tub') { const i = basinOf(p), e = 0.09; Object.assign(blocks.at(-1), { hollow: { x0: i.x0 + e, x1: i.x1 - e, z0: i.z0 + e, z1: i.z1 - e, y: i.y } }); }      // you can stand in it: where your middle may be, and how high the bottom is
+    if (p.k === 'pool') { const b = blocks.at(-1), e = 0.13, cut = q => ({ ...b, ...q }); b.parts = [cut({ y1: y + 0.785, yA: y + 0.785, yB: y + 0.785 }), cut({ x1: x + e }), cut({ x0: x + w - e }), cut({ z1: z + e }), cut({ z0: z + d - e })]; }      // for hands: the cloth lies lower than the edge (src/people/ground.js)
     if (flat) surfaces.push({ x0: x, z0: z, x1: x + w, z1: z + d, y: y + p.h, line: p });
     if (p.back && !p.low) {
       const t = p.k === 'bed' ? 0.1 : 0.22, h = p.k === 'bed' ? 1 : 0.85;

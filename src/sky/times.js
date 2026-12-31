@@ -15,12 +15,12 @@ export const TIMES = {
   night: { zh: '晚上', light: [0.02, 0.035, 0.08], morning: [0, 0, 0], noon: [0.07, 0.1, 0.17], low: [0.022, 0.036, 0.075], mid: [0.008, 0.016, 0.042], high: [0.003, 0.006, 0.02], glow: [0, 0, 0], way: [-0.85, 0.53], disc: [1.5, 1.6, 1.7], at: SUNS.noon, out: [0.15, 0.17, 0.22], haze: [0.012, 0.02, 0.044], flake: [0.3, 0.32, 0.38], stars: 1, dim: 0.14 },
 };
 // sun: how much of it comes through. bright: how bright the sky still is. pale: how far the sky goes into the haze. near, far: where the haze begins and hides everything, in metres.
-// flakes: the share of all the snow that falls. fall, gust: how fast it falls, and how far the wind carries it. size: how large the flakes are. wind: how loud it is.
+// flakes: the share of all the snow that falls. fall, gust: how fast it falls, and how far the wind carries it. size: how large the flakes are. wind: how loud it is. dry: its name in a season without snow, when only the clouds and the wind are left of it.
 // 可以改：每種天氣。flakes 雪有多少（0 到 1），fall 落得多快，gust 風吹多遠，near、far 霧從幾公尺開始、到幾公尺完全看不見。
 export const WEATHERS = {
   clear: { zh: '晴', sun: 1, bright: 1, pale: 0, near: 16, far: 62, flakes: 0, fall: 1, gust: 1, size: 1, wind: 0.6 },
-  snow: { zh: '小雪', sun: 0.5, bright: 1, pale: 0, near: 16, far: 62, flakes: 0.2, fall: 1, gust: 1, size: 1, wind: 1 },
-  storm: { zh: '大雪', sun: 0.04, bright: 0.8, pale: 0.85, near: 3, far: 32, flakes: 1, fall: 2.3, gust: 14, size: 1.9, wind: 2.2 },
+  snow: { zh: '小雪', dry: '多雲', sun: 0.5, bright: 1, pale: 0, near: 16, far: 62, flakes: 0.2, fall: 1, gust: 1, size: 1, wind: 1 },
+  storm: { zh: '大雪', dry: '風大', sun: 0.04, bright: 0.8, pale: 0.85, near: 3, far: 32, flakes: 1, fall: 2.3, gust: 14, size: 1.9, wind: 2.2 },
   fog: { zh: '霧', sun: 0.1, bright: 0.9, pale: 0.95, near: 1, far: 21, flakes: 0, fall: 1, gust: 1, size: 1, wind: 0.35 },
 };
 // 可以改：第一次來時的時間和天氣，用上面的英文名字。已經選過的人，瀏覽器記住的優先。
@@ -41,5 +41,5 @@ export function mixed(time, w) {
   const t = between(time, time, 0), sun = c => c.map(v => v * w.sun), sky = c => c.map(v => v * w.bright);
   Object.assign(t, { light: sky(t.light), morning: sun(t.morning), noon: sun(t.noon), disc: t.disc.map(v => v * w.sun ** 2), glow: t.glow.map(v => v * (1 - w.pale)), out: t.out.map(v => v * w.bright * (1 - 0.35 * (1 - w.sun) * Math.min(1, Math.max(0, t.out[0] - 1)))), haze: sky(t.haze), stars: t.stars * (1 - w.pale) });
   for (const k of ['low', 'mid', 'high']) t[k] = t[k].map((v, i) => v + (t.haze[i] - v) * w.pale);
-  const { sun: _, bright, pale, zh, ...rest } = w; return { ...t, ...rest };
+  const { sun: _, bright, pale, zh, dry, ...rest } = w; return { ...t, ...rest };
 }
