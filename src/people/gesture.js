@@ -94,7 +94,7 @@ export function createGesture(motion, clip, { flip = false, still = () => false 
     get legs() { return stand > 0 && w > 0; }, hands, seconds: c.seconds, get done() { return leaving ? w <= 0 : t >= c.seconds; }, stop() { leaving = true; }, up: l => { const y = V().copy(arms[l].u).applyQuaternion(W['upperArm' + l] ?? own.identity()).add(V().copy(arms[l].l).applyQuaternion(W['lowerArm' + l] ?? own.identity())).y / (arms[l].u.length() + arms[l].l.length()); return share * Math.max(aims?.[l] ? 0.9 : 0, smooth(y, -0.75, 0.1)); }, follow() { reach(true); },
     apply(_, dt) {
       t += dt; w = clamp(w + (leaving || t > c.seconds - ease ? -dt : dt) / ease); stand = clamp(stand + (still() ? dt : -dt) / 0.4); const e = smooth(w), s = e * smooth(stand), { W: C, hips } = c.at(t / c.seconds);
-      live.hips = (live.hips ?? Q()).copy(bones.hips.quaternion); for (const n of UPPER) live[n] = (live[n] ?? Q()).copy(live[bones[n].parent.name]).multiply(bones[n].quaternion);
+      for (const l of SIDES) if (busy('shoulder' + l)) motion.shoulder?.lower(l); live.hips = (live.hips ?? Q()).copy(bones.hips.quaternion); for (const n of UPPER) live[n] = (live[n] ?? Q()).copy(live[bones[n].parent.name]).multiply(bones[n].quaternion);
       const add = (n, k) => a.identity().slerp(own.copy(C[n]).multiply(first[n]), k);
       W.hips = (W.hips ?? Q()).copy(add('hips', s)).multiply(live.hips);
       for (const n of UPPER) { W[n] ??= Q(); if (busy(n)) blend(W[n], live[n], C[n], e, n); else W[n].copy(add(n, e)).multiply(live[n]); }
@@ -105,6 +105,7 @@ export function createGesture(motion, clip, { flip = false, still = () => false 
         for (const l of SIDES) { const up = bones['upperLeg' + l], lo = bones['lowerLeg' + l], o = old[l]; solve(up, lo, legs[l], o.to.sub(bones.hips.position).applyQuaternion(inv), V(0, 0, 1), o.knee.applyQuaternion(inv)); bones['foot' + l].quaternion.copy(W.hips.clone().multiply(up.quaternion).multiply(lo.quaternion).invert()).multiply(o.foot); }
       } else W.hips.copy(live.hips);
       for (const n of UPPER) bones[n].quaternion.copy(inv.copy(W[bones[n].parent.name]).invert()).multiply(W[n]);
+      for (const l of SIDES) if (busy('shoulder' + l) && motion.shoulder?.raise(l)) W['shoulder' + l].copy(W.chest).multiply(bones['shoulder' + l].quaternion);      // the collar bone comes along, and only then does the hand look for its goal
       share = e; reach();
     },
   };

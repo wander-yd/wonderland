@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import '../tests/setup/bare.mjs';
 console.warn = () => {};                                                      // no pictures here, so no moving face
 const THREE = await import('three'), { OUTFITS } = await import('../src/wardrobe/wearers.js'), { ACTS, actsOf } = await import('../src/life/acts.js'), { POSES: READY, MOTIONS, solve } = await import('../src/pose/presets.js'), { createStudio } = await import('../src/pose/studio.js'), { fingersOf } = await import('../src/live/fingers.js');
-if (!globalThis.fetch?.disk) { globalThis.fetch = Object.assign(async u => { const b = readFileSync(new URL(u)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }, { disk: true }); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture(); }
+if (!globalThis.fetch?.disk) { globalThis.fetch = Object.assign(async u => { const b = readFileSync(new URL(u)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length), get body() { return new Response(b).body; } }; }, { disk: true }); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture(); }
 const V = (...a) => new THREE.Vector3(...a);
 export const MAKE = Object.fromEntries((await import('../src/people/all.js')).PEOPLE.map(p => [p.id, outfit => p.make(() => 0, 1, { outfit })]));
 export const KINDS = ['hand', 'arm', 'hair', 'skin'], FILE = new URL('../tests/clipping.json', import.meta.url);
@@ -27,6 +27,7 @@ let luck = 1; Math.random = () => (luck = luck * 16807 % 2147483647) / 214748364
 export async function person(who, outfit) {
   // The joints of the fingers come later, and change which point follows which bone: before anything is looked at they have to be there, or the hands are measured with straight fingers.
   const her = await MAKE[who](outfit); for (let i = 0; i < 400 && her.motion.rig.hand && !fingersOf(her.motion); i++) await new Promise(r => setTimeout(r, 5));
+  const joined = her.motion.shoulder; joined?.detail('high'); await joined?.ready;
   const player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, studio = createStudio({ people: () => [{ id: who, motion: her.motion }] }); let was = null;
   function run(n, p) {
     const v = p.speed ?? 0; for (let i = 0; i < n; i++) {
@@ -55,14 +56,15 @@ export function gather(her) {
   for (const mesh of list) {
     const { position: p, skinIndex: j, skinWeight: w } = mesh.geometry.attributes, idx = mesh.geometry.index.array, used = [...new Set(idx)], to = new Map(used.map((v, i) => [v, i])), n = used.length, pos = new Float32Array(n * 3), J = new Uint16Array(n * 4), W = new Float32Array(n * 4), main = new Uint16Array(n);
     used.forEach((v, i) => { let most = -1, sum = 0; for (let c = 0; c < 3; c++) pos[i * 3 + c] = p.getComponent(v, c); for (let c = 0; c < 4; c++) { const a = w.getComponent(v, c); J[i * 4 + c] = j.getComponent(v, c); W[i * 4 + c] = a; sum += a; if (a > most) { most = a; main[i] = J[i * 4 + c]; } } for (let c = 0; c < 4; c++) W[i * 4 + c] /= sum || 1; });
-    const { userData: u } = mesh; out.push({ mesh, name: mesh.name, n, bind: pos, J, W, main, idx: Uint32Array.from(idx, v => to.get(v)), far: (u.far ?? u.look?.push ?? u.look?.sink ?? 0) + (u.deep?.value ?? 0), hair: HAIR.test(mesh.name) && !u.slot, skin: OWN_SKIN.test(mesh.name) && !u.slot || !!u.zone || !!u.skin });
+    const { userData: u } = mesh; const { fix } = mesh.geometry.attributes, joined = fix && her.motion?.shoulder?.on ? her.motion.shoulder : null;      // joined shoulders: what their cloth has to move in this pose
+    out.push({ mesh, name: mesh.name, n, bind: pos, more: joined && ((i, v) => joined.added(fix, used[i], v)), J, W, main, idx: Uint32Array.from(idx, v => to.get(v)), far: (u.far ?? u.look?.push ?? u.look?.sink ?? 0) + (u.deep?.value ?? 0), hair: HAIR.test(mesh.name) && !u.slot, skin: OWN_SKIN.test(mesh.name) && !u.slot || !!u.zone || !!u.skin });
   }
   return { parts: out, bones, skeleton: list[0].skeleton };
 }
 const mat = new THREE.Matrix4();
 export function placed({ parts, bones, skeleton }) {                                // where all points are now
   const M = bones.map((b, i) => mat.multiplyMatrices(b.matrixWorld, skeleton.boneInverses[i]).elements.slice());
-  return parts.map(({ n, bind, J, W }) => { const P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const x = bind[i * 3], y = bind[i * 3 + 1], z = bind[i * 3 + 2]; let a = 0, b = 0, c = 0; for (let k = i * 4; k < i * 4 + 4; k++) { const w = W[k]; if (!w) continue; const m = M[J[k]]; a += w * (m[0] * x + m[4] * y + m[8] * z + m[12]); b += w * (m[1] * x + m[5] * y + m[9] * z + m[13]); c += w * (m[2] * x + m[6] * y + m[10] * z + m[14]); } P[i * 3] = a; P[i * 3 + 1] = b; P[i * 3 + 2] = c; } return P; });
+  return parts.map(({ n, bind, more, J, W }) => { const P = new Float32Array(n * 3), add = V(); for (let i = 0; i < n; i++) { more?.(i, add); const x = bind[i * 3] + add.x, y = bind[i * 3 + 1] + add.y, z = bind[i * 3 + 2] + add.z; let a = 0, b = 0, c = 0; for (let k = i * 4; k < i * 4 + 4; k++) { const w = W[k]; if (!w) continue; const m = M[J[k]]; a += w * (m[0] * x + m[4] * y + m[8] * z + m[12]); b += w * (m[1] * x + m[5] * y + m[9] * z + m[13]); c += w * (m[2] * x + m[6] * y + m[10] * z + m[14]); } P[i * 3] = a; P[i * 3 + 1] = b; P[i * 3 + 2] = c; } return P; });
 }
 // Triangles by the boxes of space they touch. near() finds the closest one that a test allows: { d: signed distance, over its outer side positive, tri }.
 export function grid(tris) {                                                       // tris: { count, at: Float32Array(9 each) }
@@ -98,7 +100,7 @@ export function study(her) {
   const body = gather(her), rest = body.parts.map(q => q.bind), inv = body.skeleton.boneInverses, at = {}; body.bones.forEach((b, i) => { at[b.name] = V().setFromMatrixPosition(mat.copy(inv[i]).invert()); });
   const lines = SEGMENTS.filter(([a, b]) => at[a] && at[b]).map(([a, b]) => new THREE.Line3(at[a], at[b])), all = surface(body, rest), { nor } = grid(all), c = V(), q = V(), best = V(), keep = body.parts.map(q => q.hair ? null : []);
   for (let t = 0; t < all.count; t++) { if (LOOSE.test(body.bones[all.bone[t]].name)) continue; const o = t * 9; c.set((all.at[o] + all.at[o + 3] + all.at[o + 6]) / 3, (all.at[o + 1] + all.at[o + 4] + all.at[o + 7]) / 3, (all.at[o + 2] + all.at[o + 5] + all.at[o + 8]) / 3); let d = 9; for (const l of lines) { l.closestPointToPoint(c, true, q); const e = q.distanceTo(c); if (e < d) { d = e; best.copy(q); } } c.sub(best).normalize(); if (c.x * nor[t * 3] + c.y * nor[t * 3 + 1] + c.z * nor[t * 3 + 2] > -0.2) keep[all.part[t]].push(all.from[t]); }
-  const out = surface(body, rest, keep), g = grid(out), names = body.bones.map(b => b.name), side = names.map(n => /L\d*$/.test(n) ? 1 : /R\d*$/.test(n) ? 2 : 0), arm = names.map(n => /^(upperArm|lowerArm|elbow|hand|finger|thumb|cuff|shoulder)/.test(n)), fore = names.map(n => ARM.test(n)), hand = names.map(n => HAND.test(n)), same = (a, b) => arm[a] === arm[b] && (!arm[a] || fore[a] === fore[b]) && (!side[a] || !side[b] || side[a] === side[b]);      // an arm doesn't cover the trunk, nor one leg the other; and a bent arm may well leave a wide sleeve
+  const out = surface(body, rest, keep), g = grid(out), names = body.bones.map(b => b.name.replace(/_(half|swing|mid)$/, '')), side = names.map(n => /L\d*$/.test(n) ? 1 : /R\d*$/.test(n) ? 2 : 0), arm = names.map(n => /^(upperArm|lowerArm|elbow|hand|finger|thumb|cuff|shoulder)/.test(n)), fore = names.map(n => ARM.test(n)), hand = names.map(n => HAND.test(n)), same = (a, b) => arm[a] === arm[b] && (!arm[a] || fore[a] === fore[b]) && (!side[a] || !side[b] || side[a] === side[b]);      // an arm doesn't cover the trunk, nor one leg the other; and a bent arm may well leave a wide sleeve
   body.parts.forEach((q, i) => {                                             // over: which part covers a point (+1), 0 for none
     q.over = new Uint16Array(q.n); q.inside = new Float32Array(q.n); const P = rest[i];
     for (let v = 0; v < q.n; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; if (q.hair) { const r = g.near(x, y, z, 0.04, () => true); q.inside[v] = r && r.d < 0 ? -r.d : 0; continue; } if (!q.skin || hand[q.main[v]] || LOOSE.test(names[q.main[v]])) continue; const r = g.near(x, y, z, 0.06, t => out.part[t] !== i && same(q.main[v], out.bone[t]) && !(q.skin && body.parts[out.part[t]].skin)); if (r && r.d < -0.0004) q.over[v] = out.part[r.t] + 1; }
