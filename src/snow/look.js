@@ -26,7 +26,7 @@ let shape; function ballShape() {
 const round = (r, x, y, z) => new THREE.Vector3(x, y, z).normalize().multiplyScalar(r);
 
 // Many small shapes as one: put(geometry, colour) with positions in the snowman's own frame.
-function joiner() {
+export function joiner() {
   const pos = [], nor = [], col = [], idx = [], c = new THREE.Color();
   return { put(g, hex) { const base = pos.length / 3, p = g.attributes.position; if (!g.index) g.setIndex([...Array(p.count).keys()]); for (let i = 0; i < p.count; i++) { c.setHex(typeof hex === 'function' ? hex(i, g) : hex); col.push(c.r * BRIGHT, c.g * BRIGHT, c.b * BRIGHT); } pos.push(...p.array); nor.push(...g.attributes.normal.array); for (const i of g.index.array) idx.push(base + i); },
     done() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('grain', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setIndex(idx); return g; } };

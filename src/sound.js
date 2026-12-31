@@ -39,9 +39,9 @@ export function createSound(world) {
   const set = { ...usual };
   // Whoever had turned all small sounds down keeps that for the ones that now have a slider of their own.
   { const s = readData('sound'); if (typeof s?.small === 'number') for (const k of ['water', 'flame', 'ball']) s[k] ??= s.small; for (const k in usual) if (typeof s?.[k] === typeof usual[k]) set[k] = typeof usual[k] === 'number' ? Math.min(1, Math.max(0, s[k])) : s[k]; set.snow = snowOf(set.snow).id; }
-  let blow = 1, burn = 1, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, trod = [], held = {}, wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
-  // blow: how hard the wind blows. burn: how high the fire burns
-  const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
+  let blow = 1, burn = 1, camp = null, ways = null, ctx = null, main, air = null, wind = null, level = 'high', beds = {}, clips = {}, files = new Map(), last = 0, foot = 0, trod = [], held = {}, wait = 0, flows = [], talkers = new Set(), pet = { at: null, loud: 0 }, count = {};
+  // blow: how hard the wind blows. burn: how high the fire burns. camp: where the one in the snow house burns, or null
+  const s = { set, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, camp: at => { camp = at; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
   const music = s.music = createMusic({ song: set.song, chosen: id => { set.song = id; write('sound', set); s.told?.(); } });
   // The doorways are looked for in a quiet moment, so that the first touch does not wait for them.
   const find = () => ways ??= createWays(world); (globalThis.requestIdleCallback ?? (f => setTimeout(f, 800)))(find);
@@ -125,7 +125,7 @@ export function createSound(world) {
     music.step(dt, set);
     if ((wait -= dt) > 0) return; wait = 0.1;
     const ear = [x, eye, z], now = ctx.currentTime, w = windAt(ear); air.ears(ear, yaw); main.gain.setTargetAtTime(set.on ? 1 : 0, now, 0.15);
-    beds.fire.set(FIRE, set.fire * 2.2 * burn); wind.gain.gain.setTargetAtTime(Math.min(1.6, w.gain * set.wind * blow), now, 0.35); wind.tone.frequency.setTargetAtTime(w.tone, now, 0.35);
+    { const near = camp && Math.hypot(camp[0] - x, camp[2] - z) < 7; beds.fire.set(near ? camp : FIRE, set.fire * (near ? 1.5 : 2.2 * burn)); } wind.gain.gain.setTargetAtTime(Math.min(1.6, w.gain * set.wind * blow), now, 0.35); wind.tone.frequency.setTargetAtTime(w.tone, now, 0.35);
     if (flows.length || beds.water) { let most = null, top = 0; for (const f of flows) { const g = air.heard(f.at, 1.8).gain * f.much; if (g > top) { top = g; most = f; } } if (most || beds.water) later('water', 6, 1.8).set(most?.at ?? null, most ? most.much * 0.81 * set.water : 0); }
     for (const one of talkers) one.move();
     if (pet.at || beds.purr) later('purr', 7.8, 0.8).set(pet.at, pet.loud * 0.74 * set.small);
