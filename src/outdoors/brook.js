@@ -11,29 +11,29 @@ import { WIDE, DEEP, POOL, POND, LEVELS, TOP } from './map.js';
 import { near, along } from './land.js';
 import { ripple } from './ripple.js';
 import { outside, FOG, haze, WIND } from './outside.js';
-import { NEW, SHADE, SHADE_AT, shadeParts } from './shade.js';
+import { SHADE, SHADE_AT, shadeParts } from './shade.js';
 import { clamp, mix, smoothstep } from '../maths.js';
 
 const ACROSS = [-1.3, -0.95, -0.6, 0, 0.6, 0.95, 1.3], RINGS = 9, ROUND = 44;     // where the corners lie across, as shares of WIDE; the pool and the pond as rings
 export const FOOT = [34, -25.75];                                          // where the waterfall lands
 
-const vertex = `attribute vec4 flow; attribute vec4 more; varying vec3 at; varying vec4 f, g; varying float far; ${NEW ? `varying vec4 vTrees, vPeople; ${WIND} ${SHADE} ${SHADE_AT}` : ''}
-  void main(){ vec4 p = modelMatrix * vec4(position, 1.0), e = viewMatrix * p; at = p.xyz; ${NEW ? 'vTrees = inTrees(at, 0.3); vPeople = inPeople(at);' : ''} f = flow; g = more; far = -e.z; gl_Position = projectionMatrix * e; }`;
-// Trial: ice and water have the shade of trees and people on them. What the light is here takes the place of what it is in the open. lumThere: the light in the open, for the far wood that the water mirrors; the water itself goes half the way, so that it stays one water.
+const vertex = `attribute vec4 flow; attribute vec4 more; varying vec3 at; varying vec4 f, g; varying float far; varying vec4 vTrees, vPeople; ${WIND} ${SHADE} ${SHADE_AT}
+  void main(){ vec4 p = modelMatrix * vec4(position, 1.0), e = viewMatrix * p; at = p.xyz; vTrees = inTrees(at, 0.3); vPeople = inPeople(at); f = flow; g = more; far = -e.z; gl_Position = projectionMatrix * e; }`;
+// Ice and water have the shade of trees and people on them. What the light is here takes the place of what it is in the open. lumThere: the light in the open, for the far wood that the water mirrors; the water itself goes half the way, so that it stays one water.
 const DIMMED = `varying vec4 vTrees, vPeople; ${SHADE} uniform vec3 shady; uniform float sunny; vec3 lumHere, sunHere, lumThere; void shadeIt(){ float on = 1.0 - kept(vTrees, vPeople); lumThere = lum; lumHere = mix(shady, lum, mix(1.0, on, sunny)); sunHere = sun * on; }
 #define lum lumHere
 #define sun sunHere
 `;
-const pixel = `varying vec3 at; varying vec4 f, g; varying float far; uniform float time, ice; uniform sampler2D ripple; uniform vec3 lum, sun, sunAt, deep, wood, snow, low, mid, high, glow; uniform vec2 way; ${FOG} ${NEW ? DIMMED : ''}
-  void main(){ ${NEW ? 'shadeIt();' : ''}
+const pixel = `varying vec3 at; varying vec4 f, g; varying float far; uniform float time, ice; uniform sampler2D ripple; uniform vec3 lum, sun, sunAt, deep, wood, snow, low, mid, high, glow; uniform vec2 way; ${FOG} ${DIMMED}
+  void main(){ shadeIt();
     vec2 p = vec2(f.y, f.x - time); vec4 a = texture2D(ripple, p * vec2(0.62, 0.36)), b = texture2D(ripple, p * vec2(0.37, 0.61) + vec2(0.31, 0.04 * time));
     vec2 s = (a.xy + b.xy - 1.0) * g.y; vec3 n = normalize(vec3(-s.x, 1.0, -s.y)), v = normalize(cameraPosition - at);
     float c = max(dot(n, v), 0.03), mirror = 0.02 + 0.98 * pow(1.0 - c, 5.0), veil = 1.0 - exp(-2.5 * max(f.z, 0.0) / max(v.y, 0.35));
     vec3 r = reflect(-v, n); r.y = abs(r.y); vec2 w = normalize(r.xz + 1e-4);
     float tops = 0.27 + 0.10 * sin(w.x * 9.0 + at.x * 0.6) + 0.07 * sin(w.y * 19.0 - at.z * 0.8);                                                        // how high the trees stand against the sky
     vec3 sky = mix(mix(low, mid, smoothstep(0.0, 0.35, r.y)), high, smoothstep(0.25, 0.95, r.y)) + glow * pow(max(dot(w, way), 0.0), 5.0) * exp(-r.y * 7.0);
-    vec3 back = mix(wood * ${NEW ? 'lumThere' : 'lum'}, sky, smoothstep(tops - 0.12, tops + 0.12, r.y)) + sun * 1.6 * pow(max(dot(r, sunAt), 0.0), 220.0);
-    vec3 c0 = deep * ${NEW ? 'mix(lum, lumThere, 0.5)' : 'lum'} * veil * (1.0 - mirror) + back * mirror + sun * 0.10 * a.a * b.a * (1.0 - veil) * smoothstep(0.0, 0.08, f.z); float alpha = 1.0 - (1.0 - veil) * (1.0 - mirror);
+    vec3 back = mix(wood * lumThere, sky, smoothstep(tops - 0.12, tops + 0.12, r.y)) + sun * 1.6 * pow(max(dot(r, sunAt), 0.0), 220.0);
+    vec3 c0 = deep * mix(lum, lumThere, 0.5) * veil * (1.0 - mirror) + back * mirror + sun * 0.10 * a.a * b.a * (1.0 - veil) * smoothstep(0.0, 0.08, f.z); float alpha = 1.0 - (1.0 - veil) * (1.0 - mirror);
     float edge = min(g.x * (0.52 + 0.4 * smoothstep(0.06, 0.0, f.z)), 0.52), foam = smoothstep(1.0 - edge, 1.12 - edge, 0.55 * (a.z + b.z)); c0 = mix(c0, lum * 0.92, foam); alpha = mix(alpha, 1.0, foam);
     if (ice > 0.0) { float q = f.w + 0.35 * (texture2D(ripple, at.xz * 0.23).z - 0.5) + 0.10 * (texture2D(ripple, at.xz * 0.9).z - 0.5) + g.x, on = 1.0 - smoothstep(ice - 0.012, ice + 0.012, q), rim = smoothstep(ice - 0.10, ice - 0.02, q); 
       vec3 lid = snow * lum * (1.0 - 0.28 * rim * vec3(1.0, 0.75, 0.45));
@@ -78,7 +78,7 @@ export function createWater({ land, scene, air }) {
     }
   }
   const g = new THREE.BufferGeometry(); for (const [k, list, n] of [['position', pos, 3], ['flow', flow, 4], ['more', more, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(list, n)); g.setIndex([...idx, ...pools]);
-  const three = () => ({ value: new THREE.Vector3() }), u = { time: outside.time, lum: outside.lum, sun: outside.sun, sunAt: outside.sunAt, ripple: { value: ripple() }, ice: { value: 0 }, deep: three(), wood: three(), snow: three(), low: air.low, mid: air.mid, high: air.high, glow: air.glow, way: air.way, ...NEW && { ...shadeParts, wind: outside.wind, shady: outside.shady, sunny: outside.sunny }, ...haze(scene) };
+  const three = () => ({ value: new THREE.Vector3() }), u = { time: outside.time, lum: outside.lum, sun: outside.sun, sunAt: outside.sunAt, ripple: { value: ripple() }, ice: { value: 0 }, deep: three(), wood: three(), snow: three(), low: air.low, mid: air.mid, high: air.high, glow: air.glow, way: air.way, ...shadeParts, wind: outside.wind, shady: outside.shady, sunny: outside.sunny, ...haze(scene) };
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: pixel, transparent: true, premultipliedAlpha: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 0 })); mesh.name = 'outdoor-water'; mesh.renderOrder = 1;
   // Where the ice of the pond bears somebody: all of it but where the brook runs in and out.
   const bears = (x, z) => u.ice.value > 0 && round(POND, x, z) < 1.02 && mouth(x, z) < 0.3;

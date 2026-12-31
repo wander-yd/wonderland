@@ -1,5 +1,5 @@
 // 樹影和人影：太陽出來時，屋外每樣東西都查同一張影子圖，所以影子會落在雪、石頭、橋、冰和人身上，也跟着風動。
-// Shade outside, a trial (?light=new). Whatever stands in the sun is drawn flat, the way the sun sees it, onto a picture that lies on the land; everything outside looks its own place up in it.
+// Shade outside. Whatever stands in the sun is drawn flat, the way the sun sees it, onto a picture that lies on the land; everything outside looks its own place up in it.
 // The trees are drawn once for each place of the sun, people for every picture, in a tenth of the corners they have. The shade of a crown swings with the same gust as the crown itself.
 // It has to be cheap: the corners of a surface work out where to look (SHADE_AT), a pixel only reads each picture once (SHADE). Between the corners of a flat piece the place runs straight, so nothing is lost by it.
 //
@@ -14,8 +14,6 @@ import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { SUNS } from '../sky/sun.js';
 
-// A trial has an address of its own, so that old and new can be looked at side by side.
-export const NEW = new URLSearchParams(globalThis.location?.search ?? '').get('light') === 'new';
 // 可以改：SIZE 是樹影圖有多細；SOFT 是影子邊緣多柔（0 每處一樣清楚，1 像真的太陽）；SHIVER 是葉影在風裏抖多遠（公尺）。SPOT 是葉縫漏下來的光點多大（公尺），LET 是光點多亮（0 沒有，1 和太陽下一樣），GROUPS 是光點聚成多大的一群（公尺）。
 const SIZE = 2048, SOFT = 0.7, SHIVER = 0.06, SPOT = 0.52, LET = 0.95, GROUPS = 2.6, ROUND = 0.0093;          // ROUND: how wide the sun is, seen from here (half a degree): one metre from the leaf the edge of its shade is 9 mm wide, ten metres away 9 cm
 const BASE = GROUND_Y - 3, TALL = 24, SWING = 0.6, WHO = 768, LONG = 22, WIDE = 14, UP = 6, CLOSE = 0.02, ROUGH = 128;      // metres: heights are told from BASE up to TALL above it; how far a crown swings at most; how far the picture of the people reaches along the light and across it; ROUGH: how many points the small picture for the corners has. The pictures themselves lie at the height of the ground round the house, or a low sun would push them sideways, off the land
@@ -66,7 +64,7 @@ const GAPS = `vec3 some(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103
 const flatly = `vec2 q = p.xz - (p.y - ${f(GROUND_Y)}) * slant;`, HIGHEST = { side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };      // of all that lies over one place the highest counts, so no depth is needed
 
 // Several shapes on the same bones as one, in fewer corners: those closer together than CLOSE become one, if the same bone carries them. Without that the two legs would grow together, and a web would be drawn out between them at every step.
-function few(list) {
+export function few(list) {
   const seen = new Map(), P = [], J = [], W = [], I = [], had = new Set(), part = v => Math.round(v / CLOSE) + 512, held = (j, w, v) => { let c = 0; for (let i = 1; i < 4; i++) if (w.getComponent(v, i) > w.getComponent(v, c)) c = i; return j.getComponent(v, c); };
   for (const g of list) {
     const { position: p, skinIndex: j, skinWeight: w } = g.attributes, to = new Int32Array(p.count).fill(-1), n = g.index?.count ?? p.count;

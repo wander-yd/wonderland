@@ -33,6 +33,8 @@ export function t(zh, values = {}) {
   return text.replace(/\{(\w+)\}/g, (all, k) => k in values ? values[k] : all);
 }
 // Rooms carry their English name with them (layout.js).
+// The same in every language there is, the Chinese first.
+export const inAll = zh => [zh, ...Object.values(LANGUAGES).flatMap(l => l.words?.[zh] ?? [])];
 export const roomName = r => now === 'en' ? r.en : t(r.zh);
 
 export function say(element, zh, where = 'textContent') { language.follow(() => { if (where === 'textContent') element.textContent = t(zh); else element.setAttribute(where, t(zh)); }); return element; }

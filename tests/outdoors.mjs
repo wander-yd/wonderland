@@ -18,7 +18,7 @@ for (const [x, z, w, d] of LEVEL) for (let i = 0; i <= 8; i++) for (let j = 0; j
 
 // Every tree stands on a trunk without a gap: once three of the four kinds hung in the air. And plants out of sight are not drawn, but come back.
 { const { grow } = await import('../src/outdoors/trees.js'), { createSparse } = await import('../src/detail.js');
-  for (const k of [0, 1, 2, 3]) { const p = grow(k).wood.attributes.position, spans = []; for (let i = 0; i < p.count; i += 3) { const y = [0, 1, 2].map(c => p.getY(i + c)); spans.push([Math.min(...y), Math.max(...y)]); } let up = 0; assert(spans.some(q => q[0] < 0), `tree ${k} does not reach the ground`); for (const [a, b] of spans.sort((q, r) => q[0] - r[0])) { if (a > up + 0.002) break; up = Math.max(up, b); } assert(up > 0.5, `tree ${k} has a gap at ${up.toFixed(2)} of its height`); }
+  for (const k of [0, 1, 2, 3]) { for (const shape of ["wood", "plainWood"]) { const p = grow(k)[shape].attributes.position, spans = []; for (let i = 0; i < p.count; i += 3) { const y = [0, 1, 2].map(c => p.getY(i + c)); spans.push([Math.min(...y), Math.max(...y)]); } let up = 0; assert(spans.some(q => q[0] < 0), `tree ${k} does not reach the ground`); for (const [a, b] of spans.sort((q, r) => q[0] - r[0])) { if (a > up + 0.002) break; up = Math.max(up, b); } assert(up > 0.5, `tree ${k} has a gap at ${up.toFixed(2)} of its height`); } }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, -5, 0, 0, 0, 5, 0]), 4)); g.setAttribute('own', new THREE.InstancedBufferAttribute(new Float32Array([1, 0, 0, -99, 2, 0, 0, -99]), 4)); const lens = new THREE.PerspectiveCamera(50, 1, 0.1, 50), some = createSparse(g, ['at', 'own'], 1);
   lens.updateMatrixWorld(); some.update(lens); assert.deepEqual([g.instanceCount, g.attributes.own.getX(0)], [1, 1]); some.set('own', 1, 3, 7); lens.rotation.y = Math.PI; lens.updateMatrixWorld(); some.update(lens); assert.deepEqual([g.instanceCount, g.attributes.own.getX(0), g.attributes.own.getW(0)], [1, 2, 7]); }
 
@@ -47,3 +47,9 @@ while (tried < 1500) {
 }
 for (const [name, w] of Object.entries(through)) if (w) faults.push(`${name}: ${w.toFixed(1)} s through water`);
 assert.deepEqual(faults, []); console.log(`outdoors: every path can be walked both ways, ${tried} places tried, a step may be ${BODY.step} m`);
+
+// Which outdoors is opened: the address first, then what was chosen, then plain ground in power-saving mode only.
+{ const { createYard } = await import('../src/outdoors/choice.js'), m = new Map(), store = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }; let again = 0;
+  const yard = (mode, wish = null) => createYard({ mode }, wish, { store, again: () => again++ });
+  assert.equal(yard('auto').now, 'new'); assert.equal(yard('save').now, 'plain'); assert.equal(yard('auto', 'off').now, 'plain'); assert.equal(yard('save', 'autumn').now, 'new');
+  yard('auto').choose('new'); assert.equal(again, 0); yard('auto').choose('plain'); assert.equal(again, 1); assert.equal(yard('high').now, 'plain'); yard('high').choose('new'); assert.equal(yard('save').now, 'new'); }

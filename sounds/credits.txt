@@ -25,6 +25,15 @@ snow-deep     "fotsteg i djupsnö 1" by Ryding, https://freesound.org/s/94322/, 
 brook         "Creek 01 (loop)" by VKProduktion, https://freesound.org/s/215709/, CC0 1.0
 fall          "Waterfall 01 (loop)" by VKProduktion, https://freesound.org/s/215712/, CC0 1.0
               Both by way of FSD50K. Changed for Wonderland: cut into loops, high part softened
+wade          "Wading in a shallow river" by macdaddyno1, https://freesound.org/s/321594/, CC0 1.0
+leaves        "Walking through leaves" by markbolden, https://freesound.org/s/421791/, CC0 1.0
+rustle        "Rustling leaves" by Kinoton, https://freesound.org/s/347557/, CC0 1.0
+shed          "pulsa i djupsnö 1" by Ryding, https://freesound.org/s/94370/, CC0 1.0 (somebody in very deep snow, played slower)
+              These four by way of FSD50K. Changed for Wonderland: cut into pieces, softened
+flush         "toiletflush01mono" by klangfabrik, https://freesound.org/s/31542/, CC0 1.0
+match         "Striking a match" by Henrythetrain, https://freesound.org/s/175627/, CC0 1.0
+puff          "Blowing Out Candle_softer" by tlcolbe, https://freesound.org/s/406646/, CC0 1.0
+              These three also by way of FSD50K. Changed for Wonderland: cut and softened
 snow-made     worked out for Wonderland by program, without anyone's recordings
 
 IN music/ (whole songs, made equally loud and smaller)
