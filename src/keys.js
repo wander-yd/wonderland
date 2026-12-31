@@ -7,6 +7,7 @@ export const KEYS = {
   run: ['ShiftLeft', 'ShiftRight'], jump: ['Space'], crouch: ['KeyX'], prone: ['KeyZ'],
   // As Lumo in the air, run goes down as well as crouch, and ahead twice goes faster (src/input.js).
   use: ['KeyF'],                                                        // whatever is in front of you (src/use.js)
+  quilt: ['KeyT'],                                                      // the blanket, while you lie in bed (src/quilt.js)
   tool: ['KeyR'],                                                       // the next way to use the shovel (src/snow/shovel.js)
   turnLeft: ['KeyQ'], turnRight: ['KeyE'], view: ['KeyV'], plan: ['KeyM'], names: ['KeyN'],
   wave: ['Digit1', 'Numpad1'], talk: ['Digit2', 'Numpad2'], hug: ['Digit3', 'Numpad3'], along: ['Digit4', 'Numpad4'], hand: ['KeyG'],

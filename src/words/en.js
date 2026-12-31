@@ -8,7 +8,7 @@ export default {
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
   // On the desktop, in the Windows app
-  '把 Daisy 放到桌面': 'Daisy on the desktop', '木屋可以關掉。在角色上按右鍵，可以叫回家。': 'You can close the house. Right-click them to send them home.', '{who} 回家': '{who}, come home', '打開木屋': 'Open the house',
+  '把 Daisy 放到桌面': 'Daisy on the desktop', '把 Lotus 放到桌面': 'Lotus on the desktop', '木屋可以關掉。在角色上按右鍵，可以叫回家。': 'You can close the house. Right-click them to send them home.', '{who} 回家': '{who}, come home', '打開木屋': 'Open the house',
 
   // Seats
   '沙發': 'sofa', '書房的沙發': 'book room sofa', '窗邊': 'by the window', '迴廊窗邊': 'balcony window', '床': 'bed', '自己的位子': 'your own place', '書桌前': 'at the desk',
@@ -90,7 +90,7 @@ export default {
   '每秒最多 60 格，清楚和順暢各半。': 'Up to 60 frames a second. A balance of sharp and smooth.', '最清楚，也最耗電。': 'The sharpest, and uses the most power.', '逐項調，馬上看到分別。': 'Set each item yourself and see the difference right away.',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
-  '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '踩雪的聲音': 'Steps in snow', '踩雪的高音': 'High tones of the snow', '粉粉的': 'Powdery', '真雪': 'Real snow', '深雪': 'Deep snow', '算出來的': 'Calculated', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
+  '開啟聲音': 'Sound on', '柴火': 'Fire', '風聲': 'Wind', '腳步': 'Footsteps', '踩雪的聲音': 'Steps in snow', '踩雪和小聲音的高音': 'High tones of snow and small sounds', '水和沖水': 'Water and flushing', '火柴和蠟燭': 'Matches and candles', '玩雪': 'Playing in the snow', '粉粉的': 'Powdery', '真雪': 'Real snow', '深雪': 'Deep snow', '算出來的': 'Calculated', '柴火錄音：{who}，{licence}，經剪輯': 'Fire recording: {who}, {licence}, edited',
 
   // What everyone does, and what you do with them
   '揮手': 'Wave', '點頭': 'Nod', '笑': 'Laugh', '伸懶腰': 'Stretch', '打呵欠': 'Yawn', '想事情': 'Think', '撥頭髮': 'Touch hair', '輕輕搖擺': 'Sway gently', '看書': 'Read', '喝熱飲': 'Hot drink', '靜靜看著': 'Gaze', '暖手': 'Warm hands',
@@ -138,7 +138,7 @@ export default {
   '跑步': 'Run', '左手拖遠一點': 'Drag further on the left',
   '轉視角': 'Look around', '按住滑鼠拖曳': 'Hold and drag the mouse', '右手拖曳': 'Drag on the right', '拉近、拉遠': 'Zoom in and out', '滾輪，朝滑鼠指的地方': 'Mouse wheel, towards the pointer', '右邊用兩指，朝手指中間': 'Two fingers on the right, towards the middle of them',
 
-  '坐下、躺下': 'Sit or lie down',
+  '坐下、躺下': 'Sit or lie down', '蓋上、掀開被子': 'Blanket on or off', '躺在床上時；也可以點被子': 'While you lie in bed; or click the blanket', '掀開被子': 'Fold the blanket back', '蓋上被子': 'Pull the blanket up',
   '換房間佈置': 'Change a room’s look',
   '換衣服': 'Change clothes',
 

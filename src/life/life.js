@@ -373,10 +373,10 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     const by = idOf(id), near = all.filter(r => here(r) && r.id !== id && couldSee({ ...r }, by, SPOKEN)); for (const r of near) attention.speaks(r.id, by, secs);
     const s = by !== 'you' && byId(id); if (s && here(s)) { const to = [spoke, 'you', ...near.map(r => r.id)].find(q => q && q !== by && couldSee(s, q, SPOKEN)); if (to) attention.tells(id, to, secs); } spoke = by;
   }
-  // Whom you have in front of you for a moment, close enough to feel it.
+  // Whom you have in front of you for a moment, close enough to feel it. player.looks: where you look, when that is not where your body faces.
   let faced = null, facedFor = 0, looksAt = 0;
   function regard(dt) {
-    let best = null, most = 0.94; if (!gone()) for (const r of all) { if (!here(r)) continue; const p = where(r), x = p.x - player.x, z = p.z - player.z, d = Math.hypot(x, z); if (d > CLOSE || d < 0.2 || Math.abs(p.y - player.y) > 1.2) continue; const c = (x * Math.sin(player.facing) + z * Math.cos(player.facing)) / d; if (c > most) { most = c; best = r; } }
+    const to = player.looks ?? player.facing; let best = null, most = 0.94; if (!gone()) for (const r of all) { if (!here(r)) continue; const p = where(r), x = p.x - player.x, z = p.z - player.z, d = Math.hypot(x, z); if (d > CLOSE || d < 0.2 || Math.abs(p.y - player.y) > 1.2) continue; const c = (x * Math.sin(to) + z * Math.cos(to)) / d; if (c > most) { most = c; best = r; } }
     if (best?.id !== faced) { faced = best?.id ?? null; facedFor = 0; attention.you(null); } else if (faced) { facedFor += dt; if (facedFor > 0.7 && attention.at('you') !== faced && player.speed < 0.6 && couldSee(best, 'you', CLOSE)) attention.you(faced); }
   }
   function visible(r) {
@@ -451,7 +451,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     nav, all, habits, made, get near() { return near && { id: near.id, zh: near.zh }; }, get talking() { return chat?.id ?? null; }, get busy() { return !!hugging || petting.on; }, petting,
     out: id => !!byId(id)?.abroad, seated: id => { const r = byId(id); return r && here(r) ? seated(r) : undefined; }, watch: id => { const r = byId(id); return r && !r.abroad && r.home() && attention.time ? gaze(r) : undefined; }, attention,
     // What you look at while you are with someone.
-    get eyes() { const r = chat ?? hugging?.r; if (!r) { if (petting.eyes) return petting.eyes; const on = !rest.up && watching(rest.seat); return on ? tvAt.set(...(rest.seat.above?.() ?? on.at)) : null; } if ( hugging?.on && cast.who !== 'lumo') return null; return headOf(r.home()?.motion, life.at ??= new THREE.Vector3()); },
+    get eyes() { const r = chat ?? hugging?.r; if (!r) { if (petting.eyes ?? hands.eyes) return petting.eyes ?? hands.eyes; const on = !rest.up && watching(rest.seat); return on ? tvAt.set(...(rest.seat.above?.() ?? on.at)) : null; } if ( hugging?.on && cast.who !== 'lumo') return null; return headOf(r.home()?.motion, life.at ??= new THREE.Vector3()); },
     can: { get hug() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo' && !!mine() && size() > 1.25 && size() < 1.85; }, get stroke() { return !!near && (near.id === 'lumo' ? !!mine() : cast.who === 'lumo'); }, get chat() { return !!near && near.id !== 'lumo' && cast.who !== 'lumo'; }, get wave() { return !!mine(); }, get hand() { return !!near && (near.id === 'lumo' || !!mine() || cast.who === 'lumo'); }, get carry() { return !!mine() && (hands.tie ? !hands.tie.r : near?.id === 'lumo'); } },
     wave() {
       const a = begin(); if (!a) return false; a.play('wave'); const e = eyesOf();
