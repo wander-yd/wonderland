@@ -2,7 +2,7 @@
 // The picture and sound pages of the menu.
 import { t } from './words.js';
 import { BRIGHT } from './bright.js';
-import { SONGS } from './hearing/music.js';
+import { addOwnSongs } from './hearing/own-songs.js';
 import { YARDS } from './outdoors/choice.js';
 import { SNOWS } from './hearing/steps.js';
 
@@ -28,7 +28,8 @@ export function addSettings({ menu, quality, yard, sound, size, bright }) {
   add({ is: 'snow-steps', kind: 'slider', zh: '踩雪和小聲音的高音', when: () => sound.set.on, get: () => sound.set.crisp * 100, set: v => { sound.change('crisp', v / 100); sound.trySnow(); } });
   // Music with the sound off would be a switch that does nothing, so it brings the sound with it.
   add({ is: 'play', kind: 'switch', zh: '放音樂', short: '音樂', icon: 'note', get: () => sound.set.on && sound.music.on, set: v => { if (v && !sound.set.on) sound.change('on', true); v ? sound.music.play() : sound.music.stop(); } });
-  add({ is: 'song', kind: 'list', zh: '唱片', options: () => SONGS.map(({ id, zh, own }) => [id, zh, own]), get: () => sound.music.song, set: id => { if (!sound.set.on) sound.change('on', true); sound.music.play(id); } });
+  add({ is: 'song', kind: 'list', zh: '唱片', options: () => sound.music.songs().map(({ id, zh, own }) => [id, zh, own]), get: () => sound.music.song, set: id => { if (!sound.set.on) sound.change('on', true); sound.music.play(id); } });
+  addOwnSongs({ menu, music: sound.music, own: sound.own, on: () => { if (!sound.set.on) sound.change('on', true); } });
   add({ is: 'sound-from', kind: 'text', html: () => t('柴火錄音：{who}，{licence}，經剪輯', { who: '<a href="https://freesound.org/people/dobroide/sounds/120644/">dobroide</a>', licence: '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>' }) });
   return { frame(seconds) { if (!menu.isOpen || seconds > 0.5) return; drawn++; since += seconds; if (since >= 1) { fps = Math.round(drawn / since); drawn = since = 0; speed(); } } };
 }
