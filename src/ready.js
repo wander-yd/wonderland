@@ -29,6 +29,13 @@ async function meet(renderer, thing) {
   for (const p of all) { await turn(); p.getUniforms(); p.getAttributes(); }
 }
 
+// Asks for the programs of all that is in the scene so far, while the page goes on making the rest: the card's own process translates them meanwhile, which costs the page nothing.
+// Call it as soon as something is complete. What changes its material afterwards is translated twice; tools/start.cjs counts.
+export function ahead(renderer, scene, lens) {
+  // Asking the card for its messages about every program takes long, and there is only something to read while working on one: ?check shows them.
+  renderer.debug.checkShaderErrors = location.search.includes('check'); renderer.compile(scene, lens);
+}
+
 // Draws every single thing once, also what is hidden or out of view. Only one point of the screen is filled, so it is quick.
 export function drawAll(renderer, scene, lens) {
   const hidden = [], culled = [];
@@ -37,16 +44,14 @@ export function drawAll(renderer, scene, lens) {
   try { renderer.render(scene, lens); } finally { renderer.setScissorTest(false); for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true; }
 }
 
-// people: promises of those who should be there from the start. One who fails to come does not hold up the rest.
+// people: promises of those who should be there from the start. One who fails to come does not hold up the rest. Whoever gives their figure (a group of three.js) is translated at once, while the others are still on their way.
 // progress: hears a share from 0 to 1.
 export async function getReady({ renderer, scene, lens, people = [], progress = () => {} }) {
   let done = 0, steps = people.length + 3; const step = () => progress(Math.min(1, ++done / steps));
-  // Asking the card for its messages about every program takes long, and there is only something to read while working on one: ?check shows them.
-  renderer.debug.checkShaderErrors = location.search.includes('check');
-  // The house first: its programs are translated in the background while the characters are still on their way.
-  const house = renderer.compileAsync(scene, lens), arrived = Promise.allSettled(people.map(p => Promise.resolve(p).finally(step)));
-  await Promise.all([paintAll(breathe).then(step), atMost(PEOPLE, arrived)]);
-  await atMost(PROGRAMS, Promise.all([house, renderer.compileAsync(scene, lens)])); step();
+  ahead(renderer, scene, lens);
+  const come = p => Promise.resolve(p).then(who => { if (who?.isObject3D) renderer.compile(who, lens, scene); }).finally(step);
+  await Promise.all([paintAll(breathe).then(step), atMost(PEOPLE, Promise.allSettled(people.map(come)))]);
+  await atMost(PROGRAMS, renderer.compileAsync(scene, lens)); step();
   await upload(renderer, scene, breathe);
   drawAll(renderer, scene, lens); step();
 }
