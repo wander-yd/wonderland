@@ -1,6 +1,7 @@
 // 遊戲室的佈置：桌遊室。
 // One way the game room can look: a room for board games. A round table with a game laid out, a wall of boxes, and chess by the window.
 import { gameKit, lights, corner, down, no } from './kit.js';
+import { darts } from './darts.js';
 export { floor } from './kit.js';
 export const id = 'tabletop', zh = '桌遊室';
 const TABLE = [2.55, 2.55], R = 0.68, OFF = 0.86, CHAIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], CHESS = [0.46, 2.4];
@@ -66,7 +67,7 @@ export function props(T, k) {
   // dartboard in the north-west corner, and a framed butterfly by the lamp
   { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), ring = (r0, r1, a, b) => { for (let i = 0; i < 20; i++) { g.fillStyle = i % 2 ? a : b; g.beginPath(); const p = (i - 0.5) * Math.PI / 10, q = p + Math.PI / 10; g.arc(256, 256, r1, p, q); g.arc(256, 256, r0, q, p, true); g.fill(); } }; g.fillStyle = '#17130f'; g.beginPath(); g.arc(256, 256, 255, 0, 7); g.fill(); ring(20, 200, '#e2cfa4', '#26201b'); ring(108, 122, '#a8342e', '#3a6a48'); ring(188, 202, '#a8342e', '#3a6a48'); for (const [r, k] of [[22, '#3a6a48'], [10, '#a8342e']]) { g.fillStyle = k; g.beginPath(); g.arc(256, 256, r, 0, 7); g.fill(); }
     g.fillStyle = '#e8dcc0'; g.font = 'bold 30px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5].forEach((n, i) => { const a = i * Math.PI / 10 - Math.PI / 2; g.fillText(n, 256 + Math.cos(a) * 228, 256 + Math.sin(a) * 228); });
-    const w = cyl(0.85, 1.58, 0.145, 0.3, 0.3, 0.03, mat(0x3a2517)); w.rotation.x = Math.PI / 2; w.position.y = 1.62; add(new T.CircleGeometry(0.24, 48), mat(0xffffff, { map: tex(c) }), 0.85, 1.62, 0.163); for (const [a, b] of [[0.03, 0.05], [-0.08, 0.1], [0.05, -0.07]]) { const q = cyl(0.85 + a, 1.62 + b, 0.2, 0.004, 0.004, 0.09, br); q.rotation.x = Math.PI / 2 - 0.12; q.position.y = 1.62 + b; box(0.85 + a, 1.6 + b, 0.25, 0.002, 0.03, 0.03, mat(0xa8342e)); } }
+    const w = cyl(0.85, 1.58, 0.145, 0.3, 0.3, 0.03, mat(0x3a2517)); w.rotation.x = Math.PI / 2; w.position.y = 1.62; add(new T.CircleGeometry(0.24, 48), mat(0xffffff, { map: tex(c) }), 0.85, 1.62, 0.163); darts(T, k, { board: [0.85, 1.62, 0.163], shelf: [0.19, 1.12, 1.08] }); }
   { const g = corner(T, G, 0.128, 4.25, 1), f = new T.Mesh(new T.BoxGeometry(0.5, 0.5, 0.025), mat(0x3a2517)), p = new T.Mesh(new T.PlaneGeometry(0.43, 0.43), mat(0xffffff, { map: tex(k.butterfly(384, '#e9dfc8')) })); f.position.set(0, 1.65, 0.014); p.position.set(0, 1.65, 0.028); g.add(f, p); }
   L.done();
 }
