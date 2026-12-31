@@ -68,7 +68,7 @@ export function createGrip(fingers, size) {
     for (let roll = -75; roll <= 75; roll += 15) for (let k = 0; k <= 10; k += 2) for (let l = 0; l <= 10; l += 2) for (let m = 0; m <= 10; m += 5) {
       const t = [k / 10, l / 10, m / 10]; let bad = Math.abs(roll) * 0.00002; a.copy(joints[0]);
       for (let i = 0; i < 3; i++) { z.copy(a).addScaledVector(thumb(s, i, t[i], roll, dir), long[i]); for (const c of [0.5, 0.95]) { p.copy(a).lerp(z, c); const r = out(p) - thick[i]; bad += r < 0 ? -r * 6 : i ? r * (i === 2 ? 1 : 0.5) : 0; if (i) for (const [o, w] of others) bad += Math.max(0, w + thick[i] - p.distanceTo(o)) * 3; } a.copy(z); }
-      bad += side * Math.max(0, z.sub(joints[3]).dot(b)); if (bad < least) { least = bad; best = [t, roll]; }
+      bad += side * (Math.max(0, z.sub(joints[3]).dot(b)) + 0.006 * thumb(s, 0, t[0], roll, dir).angleTo(fingers.sides[s].ways[0])); if (bad < least) { least = bad; best = [t, roll]; }
     }
     return best;
   }

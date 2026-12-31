@@ -21,7 +21,7 @@ export const PLACE = { x: 17.412, y: 0.942, z: 1.15, turn: 9 }, WORK = { x: 0, z
 // ALONG: where the fingers point, PALM: what the palm looks at. FROM: how far the wrist stays behind the middle of the handle, and OUT how far the handle stays below the palm, on a hand of 9.5 cm from wrist to middle knuckle.
 export const HOLD = { along: [0.64, -0.09, 0.76], palm: [0.28, -0.85, -0.41], from: [0.092], out: 0.010, hand: 0.095, middle: [0, 0.0286, 0.158] };
 // How the left hand lies on the vegetable, in the directions of the work: where the fingers point, what the palm looks at. BACK: how far the wrist stays behind it, on the same hand of 9.5 cm.
-export const REST = { along: [0.62, -0.40, -0.68], palm: [0.1, -0.95, 0.25], back: 0.112, beside: 0.074 }, TWIST = 130, ELBOW = [0.85, -0.5, -0.3];
+export const REST = { along: [0.78, -0.40, -0.47], palm: [0.1, -0.95, 0.25], back: 0.112, beside: 0.088, elbow: [0.85, -0.5, -0.3] }, TWIST = 130, ELBOW = [0.85, -0.5, -0.3];
 // 可以改：REST.beside 左手離刀多遠（公尺）；ROLL 右手最多可以繞着刀柄轉多少，讓手腕直一點。
 const ROLL = 0.5;
 
@@ -48,7 +48,7 @@ export function createCutting({ scene, stone, player, rest, motion }) {
     const mid = V(...HOLD.middle).applyMatrix4(own), R = { on: 'world', to: mid.addScaledVector(along, -HOLD.from[0] * k).addScaledVector(face, -0.0135 - HOLD.out * k), elbow: ELBOW, twist: TWIST, wrist: [0, 0, 0], face: face.toArray(), along: along.toArray(), holds: { shape: 'knife', at: table.tool.matrixWorld } };
     // the left hand: over the vegetable, the fingertips on its far side, away from the blade
     table.work.updateWorldMatrix(true, false); const w = table.work.matrixWorld, v = cut.vegs[cut.veg], x = cut.x - REST.beside, y = v.middle(clamp(x, v.a, v.b)); veg.copy(w).multiply(new THREE.Matrix4().makeTranslation(x, y, v.across?.() ?? 0)); const r = Math.max(v.radius(clamp(x, v.a, v.b)), v.radius(clamp(x - 0.035, v.a, v.b))); veg.scale(V(1, 1, 1).setScalar(r / 0.0195)); const to = (a, b, c) => V(a, b, c).transformDirection(w), l = to(...REST.along), n = to(...REST.palm); n.addScaledVector(l, -n.dot(l)).normalize();
-    const L = { on: 'world', to: V().setFromMatrixPosition(veg).addScaledVector(l, -REST.back * k).addScaledVector(n, -(r + 0.0245 + 0.15 * hand)), elbow: ELBOW, twist: TWIST, wrist: [0, 0, 0], face: n.toArray(), along: l.toArray(), holds: { shape: 'veg', at: veg } };
+    const L = { on: 'world', to: V().setFromMatrixPosition(veg).addScaledVector(l, -REST.back * k).addScaledVector(n, -(r + 0.0245 + 0.15 * hand)), elbow: REST.elbow, twist: TWIST, wrist: [0, 0, 0], face: n.toArray(), along: l.toArray(), holds: { shape: 'veg', at: veg } };
     // what an arm lacks, the back bends
     const lack = Math.max(...[['L', L], ['R', R]].map(([e, h]) => arms[e].at.distanceTo(h.to) - arms[e].long * 0.955)); bend = clamp(bend + clamp(lack, -0.03, 0.03) * dt * 260, 4, 34);
     linked = a; a.link = { L, R, chest: [bend, 0, 0], head: [clamp(32 - bend * 0.4, 12, 32), 0, 0] };
@@ -77,6 +77,7 @@ export function createCutting({ scene, stone, player, rest, motion }) {
     if (cut) {
       for (const i of cut.vegs.keys()) if (i >= cut.veg && !(cut.last && i === cut.veg)) { const v = cut.vegs[i], b = i === cut.veg ? cut.end : v.b, r = v.radius((v.a + b) / 2); if (b - v.a > 0.002) shade.add({ ...on((v.a + b) / 2, v.across?.() ?? 0), turn: t, a: (b - v.a) / 2 * (v.across ? 0.8 : 1), b: r * (v.across ? 0.6 : 0.80), high: 0.004, dark: v.across ? 0.5 : 0.72 }); }
       for (const { b, m } of table.pieces()) { const v = cut.vegs[b.veg], r = v.radius((b.x0 + b.x1) / 2), wide = (b.x1 - b.x0) / 2 + r * Math.sin(Math.min(1.57, b.turn)) * 0.9; shade.add({ ...on(m.position.x + wide - (b.x1 - b.x0), v.across?.() ?? 0), turn: t, a: wide, b: r * (v.across ? 0.6 : 0.82), high: 0.003, dark: v.across ? 0.16 : 0.50 }); }
+      if (linked) { const q = on(cut.x - REST.beside - 0.004, -0.014), h = desk.worldToLocal(V().copy(linked.link.R.to)); shade.add({ ...q, turn: t, a: 0.040, b: 0.040, high: 0.016, dark: 0.55 }); shade.add({ x: h.x, z: h.z, turn: t + Math.PI / 2, a: 0.055, b: 0.030, high: 0.05, dark: 0.35 }); }      // and the hands
       shade.add({ ...on(tool.position.x + 0.004, tool.position.z), turn: t + Math.PI / 2, a: 0.10, b: 0.002, high: Math.max(0.004, tool.position.y * 0.6 + 0.012), dark: 0.5 });
     } else { const mid = V(0, 0.026, 0).applyQuaternion(tool.quaternion).add(tool.position), far = V(0, 0.0286, 0.17).applyQuaternion(tool.quaternion).add(tool.position), turn = Math.atan2(-(far.z - mid.z), far.x - mid.x) + t; shade.add({ ...on(mid.x, mid.z), turn, a: 0.10, b: 0.021, high: 0.004, dark: 0.62 }); shade.add({ ...on(far.x, far.z), turn, a: 0.058, b: 0.012, high: 0.004, dark: 0.62 }); }
     shade.end();
