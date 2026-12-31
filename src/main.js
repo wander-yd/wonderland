@@ -2,6 +2,7 @@
 // Joins everything: builds the house, brings in the characters, adds the menu, and draws one picture after another.
 // step(dt) moves the world on by dt seconds, frame() is one picture. window.wonderland opens all of it to the console.
 import { steady } from './steady.js';
+import { pictures } from './face/seen.js';
 import * as THREE from 'three';
 import { buildWorld, roomAt } from './world.js';
 import { thicken } from './bumps.js';
@@ -175,7 +176,7 @@ const menu = createMenu({
   },
 });
 addEventListener('resize', () => { sized.anew(); quality.moved(); resize(); });
-let drawnAt = 0, sound = null;
+let drawnAt = 0, stays = 0, sound = null;
 const mirrors = createMirrors({ scene, world, renderer, tracer, house, snow: forest.snow, sharp, touch: matchMedia('(pointer:coarse)').matches, trees: (...a) => trees.update(...a) });
 quality.follow(level => mirrors.detail(level));
 // What is heard and how light it is somewhere, for the water.
@@ -195,7 +196,7 @@ for (const r of rooms) dressRoom(r);
 await sky.go(true); const outdoors = wild?.open({ scene, forest, drawn, world, sharp, sky, lens, people: () => [...shadowed()].filter(o => o.group), blow: v => sound?.blow(v), told: (name, at) => sound?.at(name, at), renderer, snowy: () => ({ balls: snow.look.group, hills: snow.hills.group }) });
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
 if (outdoors) quality.follow(level => outdoors.detail(level)); ahead(renderer, scene, lens);
-quality.watch(now => { trees.reach(now.view); outdoors?.wood.reach(now.view); if (now.res !== drawnAt) { if (quality.mode !== 'auto') sized.anew(); drawnAt = now.res; resize(); } });
+quality.watch(now => { trees.reach(now.view); outdoors?.wood.reach(now.view); if (quality.lasting !== stays) { stays = quality.lasting; sized.anew(); } if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
 
 const setZoom = () => { const back = observe?.back; if (back) { back.zoom = back.zoom ? 0 : 3.4; return; } if (observe?.on) return; camera.plain(); camera.zoom = camera.zoom ? 0 : 3.4; menu.refresh(); };
 const plan = createPlan($('map'), () => menu.refresh());
@@ -360,7 +361,7 @@ const picture = (lens, draw, behind) => { unseen.hide(lens, behind); try { draw(
 // Whoever is in the picture, or in a mirror, for the shadows at their feet.
 function* shadowed() { for (const { id, figure: b } of crew.list) if (b?.group.visible) yield id === 'lumo' ? { group: b.group, small: true } : b; if (self && !crew.by(cast.who) && self.visible) yield cast.now.here?.her ?? { group: self }; yield* snow.shadows(); }
 function draw() {
-  mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
+  pictures.n++; mirrors.photograph(lens, empty); baths.photograph(empty, side => trees.update(side), () => trees.update(lens, glass));
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
   if (glass.on) { if (self && !own) self.visible = true; picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own && !headless) self.visible = false; }
   if (headless) withoutHead(headless);

@@ -42,7 +42,8 @@ export function createAuto(count, { at = 0, closed = -1 } = {}) {
       good = 0; if (++bad < 2) return false;
       // Three steps down without any gain: something else holds the speed, such as a phone's low power mode. Give the picture back.
       if (tried.length === 3 && t > tried[0].t * 0.92) { a.given = true; return go(tried[0].at); }
-      if (a.at === count - 1) { bad = 0; a.sure++; return false; }
+      // Slow on the last step as well. If the way here brought nothing, it goes back; if it did, this is the best there is.
+      if (a.at === count - 1) { bad = 0; if (tried.length && t > tried[0].t * 0.92) { a.given = true; return go(tried[0].at); } if (tried.length) a.sure++; return false; }
       closed = Math.max(closed, tried.up ?? -1); tried.up = undefined;
       if (tried.length === 3) tried.shift();
       tried.push({ at: a.at, t }); return go(Math.min(count - 1, Math.max(a.at, from) + 1));
@@ -89,6 +90,8 @@ export function createEase(count) {
 export function createQuality({ dpr = () => globalThis.devicePixelRatio || 1, store, touch = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches, today = () => Math.floor(Date.now() / 864e5) } = {}) {
   const q = { mode: 'auto', custom: null, ahead: null }, watchers = new Set(), followers = new Set(), beats = [1000 / 60]; let auto, steps, ease, soft, sharp, level, coming = null, beat = 0, shown = 0, next = 0, known = '';
   const top = () => Math.min(dpr(), 2);
+  // The resolution that stays: without the softer one of a walk.
+  Object.defineProperty(q, 'lasting', { get: () => q.mode === 'auto' ? steps[auto.at].res : q.now.res });
   q.range = () => ({ min: 0.5, max: Math.max(1, top()) });
   const mend = c => { const p = preset('even', dpr()), pick = (l, k) => l.includes(c?.[k]) ? c[k] : p[k], r = q.range(); return { res: Number.isFinite(c?.res) ? Math.min(r.max, Math.max(r.min, c.res)) : p.res, rate: pick(RATES, 'rate'), view: pick(VIEWS, 'view'), people: pick(LEVELS, 'people') }; };
   const start = from => { sharp = dpr(); steps = ladder(sharp, touch() ? FINGER : 0); auto = createAuto(steps.length, from?.()); known = ''; soft = steps.filter(s => s.view === 'far').map(s => s.res); ease = createEase(soft.length); };
@@ -117,7 +120,7 @@ export function createQuality({ dpr = () => globalThis.devicePixelRatio || 1, st
   q.due = now => {
     const past = now - beat; beat = now; if (past > 3 && past < 100) { beats.push(past); if (beats.length > 24) beats.shift(); }
     const { rate } = q.now; if (!rate) { next = shown = now; return true; }
-    const gap = 1000 / rate, one = Math.min(...beats), n = Math.round(gap / one), whole = Math.abs(gap / one - n) < 0.06 * n;
+    const gap = 1000 / rate, one = Math.min(...beats), auto = q.mode === 'auto', n = auto ? Math.max(1, Math.floor(gap / one * 1.06)) : Math.round(gap / one), whole = auto || Math.abs(gap / one - n) < 0.06 * n;      // the automatic mode is always even: 90 pictures on a screen of 90, 72 on one of 144
     if (whole ? now - shown < (n - 0.5) * one : now < next - 2) return false;
     next = Math.max(next + gap, now + gap / 2); shown = now; return true;
   };

@@ -132,7 +132,7 @@ export async function createFace(fig, who) {
     // A painted face is drawn at most 24 times a second, as in a film, and not at all while nobody sees it: each drawing is sent to the graphics card, which a phone and a slow laptop feel. Pieces send nothing and may move with every picture.
     update(dt, o) {
       const s = moves.update(dt, o); if (!face.slow) return show(s);
-      if ((wait -= dt) > 0) return; wait = Math.max(0, wait + 1 / (low ? 16 : 24)); const tall = face.seen.take(); if (tall) show(s, tall); else { face.rest(); wait = 0; }      // looked at again, it is painted with the very next picture
+      if ((wait -= dt) > 0) return; wait = Math.max(0, wait + 1 / (low ? 16 : 24)); const tall = face.seen.take(); if (tall) show(s, tall); else { face.rest(); through.show(0, s); wait = 0; }      // looked at again, it is painted with the very next picture
     },
     dispose() { face.dispose(); through.dispose(); },
   };
