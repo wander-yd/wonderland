@@ -4,6 +4,7 @@
 //   const bed = bedOf(near, seat)      near: from src/people/under.js
 //     bed.H, bed.height(x, z)          metres over the floor; -9 where there is nothing
 //     bed.walls                        hard things that stand up beside it, [{ x or z, side, top }]: the free space is on the side `side`
+//     bed.edges                        where the mattress ends, the same way, without a top
 //     bed.pillow                       { x, z } the middle of the nearest pillow, or null;  bed.flat: how high the mattress is
 export const CELL = 0.01, NX = 161, NZ = 231, X0 = -0.8, Z0 = -0.45, N = NX * NZ;      // the grid: 1.6 m across, 2.3 m long, from 45 cm behind the seat's middle on
 const SOFT = /^(wool|linen|fur|cloth|cushion|pillow|felt|plush|cotton|silk|velvet)/;
@@ -37,7 +38,7 @@ export function bedOf(near, seat) {
     if (Math.max(h0, h1, h2) < from || Math.min(h0, h1, h2) > to) continue; const long = Math.max(Math.hypot(a1 - a0, h1 - h0, b1 - b0), Math.hypot(a2 - a1, h2 - h1, b2 - b1), Math.hypot(a0 - a2, h0 - h2, b0 - b2)), n = Math.min(400, Math.ceil(long / (WALL * 0.8)));
     for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) { const s = i / n, t = j / n, h = h0 + (h1 - h0) * s + (h2 - h0) * t; if (h < from || h > to) continue; const a = Math.floor((a0 + (a1 - a0) * s + (a2 - a0) * t) / WALL + WX / 2), b = Math.floor((b0 + (b1 - b0) * s + (b2 - b0) * t - MID) / WALL + WZ / 2); if (a >= 0 && b >= 0 && a < WX && b < WZ && h > high[b * WX + a]) high[b * WX + a] = h; }
   }
-  const bed = { seat, H, flat, height: (x, z) => outside(x, z) ? -9 : read(H, x, z), walls: wallsOf(high), pillow: null }; bed.pillow = pillowIn(bed); return bed;
+  const bed = { seat, H, flat, height: (x, z) => outside(x, z) ? -9 : read(H, x, z), walls: wallsOf(high), edges: edgesOf(H, flat), pillow: null }; bed.pillow = pillowIn(bed); return bed;
 }
 const MID = 0.7;                                     // the middle of the bed, seen from the seat's
 
@@ -53,6 +54,13 @@ function wallsOf(high) {
   f = find(b, cx - c, -1, -1, across); if (f) out.push({ x: X(f.n) + WALL / 2, side: 1, top: f.top }); f = find(b, cx + c, 1, WX, across); if (f) out.push({ x: X(f.n) - WALL / 2, side: -1, top: f.top });
   return out;
 }
+// Where the mattress ends at both sides and at the foot, as wallsOf gives them: nobody sleeps with a foot over the edge.
+function edgesOf(H, flat) {
+  const on = (x, z) => Math.abs(read(H, x, z) - flat) < 0.12, out = [], end = (rows, most, at) => { const d = rows.map(r => { let n = 0; while (n < most && at(r, n)) n += 0.01; return n; }).sort((a, b) => a - b), n = d[Math.floor(d.length * 0.3)]; return n < most - 0.02 && n > 0.2 ? n : null; };
+  const rows = []; for (let z = 0.5; z < 1.3; z += 0.05) rows.push(z); const cols = []; for (let x = -0.3; x <= 0.3; x += 0.05) cols.push(x);
+  for (const side of [-1, 1]) { const n = end(rows, 0.79, (z, n) => on(side * n, z)); if (n) out.push({ x: side * n, side: -side }); }
+  const n = end(cols, 1.1, (x, n) => on(x, 0.7 + n)); if (n) out.push({ z: 0.7 + n, side: -1 }); return out;
+}
 // The middle of the pillow that is nearest to the middle of the seat, so that a head doesn't lie between two of them. Two that touch are told apart by their width: one is seldom wider than 75 cm.
 function pillowIn({ height, flat }) {
   const cols = []; for (let x = -0.6; x <= 0.6; x += 0.02) { let n = 0, sum = 0; for (let z = Z0; z < 0.35; z += 0.02) { const h = height(x, z); if (h > flat + 0.045 && h < flat + 0.3) { n++; sum += z; } } if (n > 6) cols.push([x, sum / n]); }
@@ -63,6 +71,6 @@ function pillowIn({ height, flat }) {
 
 // The same bed for somebody drawn k times as big, in their own metres.
 export function resizedBed(bed, k) {
-  const far = w => ({ ...w, top: w.top / k, ...w.x !== undefined ? { x: w.x / k } : { z: w.z / k } });
-  return { ...bed, k, real: bed, flat: bed.flat / k, height: (x, z) => bed.height(x * k, z * k) / k, walls: bed.walls.map(far), pillow: bed.pillow && { x: bed.pillow.x / k, z: bed.pillow.z / k } };
+  const far = w => ({ ...w, top: (w.top ?? 0) / k, ...w.x !== undefined ? { x: w.x / k } : { z: w.z / k } });
+  return { ...bed, k, real: bed, flat: bed.flat / k, height: (x, z) => bed.height(x * k, z * k) / k, walls: bed.walls.map(far), edges: bed.edges.map(far), pillow: bed.pillow && { x: bed.pillow.x / k, z: bed.pillow.z / k } };
 }

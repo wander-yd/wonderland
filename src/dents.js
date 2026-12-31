@@ -20,10 +20,10 @@ export function createDents({ scene, rooms }) {
   const on = new Map();                                // motion => { dent, meshes, undo, job, k, main }
 
   // How the surface goes down at a place of the world, and the shade on it.
-  function shapeOf({ bed, H, shade, size = 1 }) {
-    const { seat } = bed, f = frameOf(seat), D = new Float32Array(N); for (let k = 0; k < N; k++) if (bed.H[k] > -8) D[k] = Math.max(0, bed.H[k] - H[k]); const s = 1 / size, y = seat.y * size;
-    const at = (x, z) => [f.x(x * s, z * s), f.z(x * s, z * s)], over = (x, z) => { const [u, v] = at(x, z); return outside(u, v) ? null : [u, v]; };
-    return { x: seat.x * size, z: seat.z * size, y, D, drop(x, h, z) { const p = over(x, z); if (!p) return 0; const d = read(D, ...p); if (!d) return 0; const top = highest(bed.H, ...p) * size; return top < 0 ? 0 : d * size * smooth((h - y - (top - 0.1)) / 0.09); }, shade(x, z) { const p = over(x, z); return p ? read(shade, ...p) : 1; }, near(x, h, z) { const p = over(x, z); if (!p) return false; const top = highest(bed.H, ...p) * size; return top > 0 && h - y > top - 0.14 && h - y < top + 0.05; } };
+  function shapeOf({ bed, H, shade }) {
+    const { seat } = bed, f = frameOf(seat), D = new Float32Array(N); for (let k = 0; k < N; k++) if (bed.H[k] > -8) D[k] = Math.max(0, bed.H[k] - H[k]); const { y } = seat;
+    const over = (x, z) => { const u = f.x(x, z), v = f.z(x, z); return outside(u, v) ? null : [u, v]; };
+    return { x: seat.x, z: seat.z, y, drop(x, h, z) { const p = over(x, z); if (!p) return 0; const d = read(D, ...p); if (!d) return 0; const top = highest(bed.H, ...p); return top < 0 ? 0 : d * smooth((h - y - (top - 0.1)) / 0.09); }, shade(x, z) { const p = over(x, z); return p ? read(shade, ...p) : 1; }, near(x, h, z) { const p = over(x, z); if (!p) return false; const top = highest(bed.H, ...p); return top > 0 && h - y > top - 0.14 && h - y < top + 0.05; } };
   }
   const highest = (H, u, v) => Math.max(read(H, u, v), read(H, u + 0.01, v), read(H, u, v + 0.01));
 
@@ -84,7 +84,7 @@ export function createDents({ scene, rooms }) {
   }
   function drop(who) { const one = on.get(who); if (one.shown) swap(one, false); else for (const { mesh } of one.meshes) mesh.geometry.dispose(); on.delete(who); }
   // The room whose bed this is, in the look it has now: the one with something soft of its own under them.
-  function roomOf({ bed: { seat }, size = 1 }) { const x = seat.x * size, z = seat.z * size, y = seat.y * size, sin = Math.sin(seat.facing), cos = Math.cos(seat.facing); return rooms.find(({ room: { shapes, blocks } }) => shapes && has(shapes, x + sin * 0.7, y + seat.h * size, z + cos * 0.7)); }
+  function roomOf({ bed: { seat } }) { const { x, y, z } = seat, sin = Math.sin(seat.facing), cos = Math.cos(seat.facing); return rooms.find(({ room: { shapes, blocks } }) => shapes && has(shapes, x + sin * 0.7, y + seat.h, z + cos * 0.7)); }
   const has = (shapes, x, y, z) => Object.entries(shapes.groups).some(([mat, { pos, idx }]) => { if (HARD.test(mat)) return false; for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3; if (Math.min(pos[a], pos[b], pos[c]) > x || Math.max(pos[a], pos[b], pos[c]) < x || Math.min(pos[a + 2], pos[b + 2], pos[c + 2]) > z || Math.max(pos[a + 2], pos[b + 2], pos[c + 2]) < z) continue; if (Math.abs(pos[a + 1] - y) < 0.3) return true; } return false; });
 
   return {

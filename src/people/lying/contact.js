@@ -23,10 +23,15 @@ export function skinsOf(group) {
     out.push({ name: m.name, get pos() { return m.geometry.attributes.position.array; }, get nor() { return m.geometry.attributes.normal.array; }, get idx() { return m.geometry.index.array; }, get who() { return m.userData.follows ??= follows(m); } });
   }); return out;
 }
+// How far a skirt or a coat from the closet covers the legs: 0 nothing, 1 down to the ankles.
+export function skirtOf(group, at) {
+  let long = 0; group.traverse(m => { const l = m.isSkinnedMesh && m.visible && m.geometry.attributes.loose?.array; if (l) for (let i = 0; i < l.length; i += 3) long = Math.max(long, l[i]); }); return long / (at.hips.y - at.footL.y);
+}
 // Which bone of ours each point follows: the one with the largest share, if it has at least two fifths. Small bones count for the one they hang from.
 function follows(m) {
-  const { skinIndex: I, skinWeight: W } = m.geometry.attributes, own = m.skeleton.bones.map(b => { for (let x = b; x; x = x.parent) if (NAMES.includes(x.name)) return x.name; return null; }), sum = {};
+  const { skinIndex: I, skinWeight: W } = m.geometry.attributes, hangs = m.geometry.attributes.loose, own = m.skeleton.bones.map(b => { for (let x = b; x; x = x.parent) if (NAMES.includes(x.name)) return x.name; return null; }), sum = {};
   return Array.from({ length: I.count }, (_, v) => {
+    if (hangs?.getX(v) > 0.02) return null;          // a skirt holds nobody up
     let best = null; for (const n in sum) delete sum[n]; for (let k = 0; k < 4; k++) { const n = own[I.getComponent(v, k)], w = W.getComponent(v, k); if (n && w > 0) { sum[n] = (sum[n] ?? 0) + w; if (!best || sum[n] > sum[best]) best = n; } }
     return best && sum[best] >= 0.4 ? best : null;
   });

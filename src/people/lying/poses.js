@@ -20,10 +20,12 @@ function one(name, at) {
   for (const n of NAMES) W[n] = Q().fromArray(turns[JOINTS.indexOf(joint(n))]).normalize().multiply(own[n]);
   return W;
 }
-export function poseOf({ pose, legs = null, arms = null }, at) {
+// narrow: how much of the bend of the legs a long skirt takes away, 0 to 1.
+export function poseOf({ pose, legs = null, arms = null }, at, narrow = 0) {
   const W = one(pose, at);
   for (const s of arms ? 'LR' : '') { if (!arms[s]) continue; const other = one(arms[s], at), into = W.chest.clone().multiply(other.chest.clone().invert()); for (const n of NAMES) if (/^(shoulder|upperArm|lowerArm|hand)/.test(n) && sideOf(n) === s) W[n] = into.clone().multiply(other[n]); }
   if (legs) { const other = one(legs[0], at), mine = W.hips.clone().invert(), its = other.hips.clone().invert(); for (const n of NAMES) if (/^(upperLeg|lowerLeg|foot|toe)/.test(n)) W[n] = W.hips.clone().multiply(mine.clone().multiply(W[n]).slerp(its.clone().multiply(other[n]), legs[1])); }
+  if (narrow) { const mine = W.hips.clone().invert(); for (const n of NAMES) if (/^(upperLeg|lowerLeg|foot|toe)/.test(n)) W[n] = W.hips.clone().multiply(mine.clone().multiply(W[n]).slerp(Q(), narrow)); }
   return W;
 }
 // The same, lying the other way round: left and right change places.

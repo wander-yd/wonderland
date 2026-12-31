@@ -4,21 +4,21 @@ import { N, NX, NZ, X0, Z0, CELL, read, outside, paint } from './bed.js';
 import { turnsOf, go } from './still.js';
 
 // 可以改：DARK 是身體旁邊的影子多深（近的、遠的），0 是沒有影子。
-const DARK = [0.34, 0.3], MOST = 0.62, GAP = 0.004, SOFT = 70;
+const DARK = [0.34, 0.3], MOST = 0.62, GAP = 0.004, SOFT = 70, HEM = 0.04;      // HEM: metres from the edge of the mattress where cloth ends
 const LOOSE = /^(ink|hem|underhem|hair|inner|slit|braid|halo|glow|wing|flow|flat|ribbon|strap8|pink8|toy)/, HANGS = /^(skirt|hem|cuff)/;
 
 // place: { x, y, z, facing } of the bed in the world. mid: from the world into the frame of the bed, and back.
 export function frameOf(place) {
-  const s = Math.sin(place.facing), c = Math.cos(place.facing); return { x: (x, z) => (x - place.x) * c - (z - place.z) * s, z: (x, z) => (x - place.x) * s + (z - place.z) * c, y: place.y };
+  const s = Math.sin(place.facing), c = Math.cos(place.facing); return { x: (x, z) => (x - place.x) * c - (z - place.z) * s, z: (x, z) => (x - place.x) * s + (z - place.z) * c, y: place.y, sin: s, cos: c };
 }
 // Paints everything drawn of a figure into low and top. hangs: only what hangs loose (true), or only the rest (false).
 export function* bodyOn(maps, group, still, frame, flat, hangs) {
   const list = []; group.traverse(m => { if (m.isSkinnedMesh && m.visible && m.geometry.index && !LOOSE.test(m.name)) list.push(m); }); const { low, top } = maps, x = [0, 0, 0], y = [0, 0, 0], z = [0, 0, 0], put = (k, h) => { if (h < low[k] && h > flat - 0.25) low[k] = h; if (h > top[k]) top[k] = h; };
   for (const m of list) {
-    const loose = m.skeleton.bones.map(b => HANGS.test(b.name)), { position: P, skinIndex: I, skinWeight: W } = m.geometry.attributes, some = loose.includes(true); if (hangs && !some) continue;
+    const loose = m.skeleton.bones.map(b => HANGS.test(b.name)), { position: P, skinIndex: I, skinWeight: W } = m.geometry.attributes, hung = m.geometry.attributes.loose, some = loose.includes(true) || !!hung; if (hangs && !some) continue;
     // A lining is drawn a little further off than it is (push in src/people/figure.js, sink, far in the closet), so the bed keeps that much more away from it, and more still because it is looked at aslant.
-    const off = (m.userData.look?.push ?? 0) * 1.7, M = yield* turnsOf(m, still), q = new Float32Array(P.count * 3), hang = new Uint8Array(P.count); yield;
-    for (let i = 0; i < P.count; i++) { if (i % 4000 === 3999) yield; go(M, i, P.getX(i), P.getY(i), P.getZ(i), q, i * 3); const wx = q[i * 3], wz = q[i * 3 + 2]; q[i * 3] = frame.x(wx, wz); q[i * 3 + 1] -= frame.y + off; q[i * 3 + 2] = frame.z(wx, wz); if (some) { let w = 0; for (let k = 0; k < 4; k++) if (loose[I.getComponent(i, k)]) w += W.getComponent(i, k); if (w > 0.3) hang[i] = 1; } } yield;
+    const off = (m.userData.look?.push ?? 0) * 1.7, M = yield* turnsOf(m, still), q = new Float32Array(P.count * 3), hang = new Uint8Array(P.count), lies = still.lies.get(m); yield;
+    for (let i = 0; i < P.count; i++) { if (i % 4000 === 3999) yield; if (lies) for (let k = i * 3; k < i * 3 + 3; k++) q[k] = lies[k]; else go(M, i, P.getX(i), P.getY(i), P.getZ(i), q, i * 3); const wx = q[i * 3], wz = q[i * 3 + 2]; q[i * 3] = frame.x(wx, wz); q[i * 3 + 1] -= frame.y + off; q[i * 3 + 2] = frame.z(wx, wz); if (some) { let w = hung?.getX(i) > 0.02 ? 1 : 0; for (let k = 0; k < 4; k++) if (loose[I.getComponent(i, k)]) w += W.getComponent(i, k); if (w > 0.3) hang[i] = 1; } } yield;
     const ix = m.geometry.index.array; for (let t = 0; t < ix.length; t += 3) {
       if (t % 9000 === 8997) yield; const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (some && !!(hang[a] || hang[b] || hang[c]) !== hangs) continue;
       x[0] = q[a * 3]; y[0] = q[a * 3 + 1]; z[0] = q[a * 3 + 2]; x[1] = q[b * 3]; y[1] = q[b * 3 + 1]; z[1] = q[b * 3 + 2]; x[2] = q[c * 3]; y[2] = q[c * 3 + 1]; z[2] = q[c * 3 + 2]; paint(x, y, z, put, 0.01);
@@ -50,10 +50,12 @@ export function* shadeOf({ H: H0, flat }, H, low) {
 }
 
 // Heights of the pressed bed for what lies down on it, in the world. low: where the body is, for hair that lies beside it and under it.
-export function floorsOf(frame, H, low) {
+// edges: from bed.js. cloth.inside(p) keeps a skirt on the bed, so that it does not hang out under the blanket.
+export function floorsOf(frame, H, low, edges = []) {
   const under = (u, v) => { const i = Math.floor((u - X0) / CELL), j = Math.floor((v - Z0) / CELL); if (i < 0 || j < 0 || i > NX - 2 || j > NZ - 2) return null; const k = j * NX + i; return low[k] > 8 || low[k + 1] > 8 || low[k + NX] > 8 || low[k + NX + 1] > 8 ? null : read(low, u, v); };
   // Under the body cloth may go a little deeper: it lies between them and the bed, which gives way to it afterwards.
   const cloth = (x, z) => { const u = frame.x(x, z), v = frame.z(x, z); return frame.y + (outside(u, v) ? 0 : Math.max(0, read(H, u, v) - (under(u, v) === null ? 0 : 0.03))); };
+  cloth.inside = p => { for (const o of edges) { const over = ((o.x ?? o.z) - (o.x !== undefined ? frame.x(p.x, p.z) : frame.z(p.x, p.z))) * o.side + HEM; if (over <= 0) continue; const l = Math.min(over, 0.03) * o.side, [x, z] = o.x !== undefined ? [frame.cos, -frame.sin] : [frame.sin, frame.cos]; p.x += x * l; p.z += z * l; } };
   return { cloth,
     hair: (x, z, y) => { const u = frame.x(x, z), v = frame.z(x, z); if (outside(u, v)) return frame.y; const l = under(u, v), s = Math.max(0, read(H, u, v)); return frame.y + (l === null ? s : y - frame.y > l + 0.02 ? -9 : Math.min(l - 0.03, s - 0.01)); },
     pinned: (x, y, z) => { const l = under(frame.x(x, z), frame.z(x, z)); return l !== null && y - frame.y < l + 0.035; } };

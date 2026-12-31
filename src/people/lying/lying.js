@@ -2,7 +2,7 @@
 // Lying down. motion.js brings somebody onto the bed; from there on this takes over: a real person's pose, let down with the weight of this body on what is drawn there (settle.js). Worked out once
 // for a person, a bed and what they wear, a few milliseconds a picture on the way down, and kept. Afterwards only breathing moves.
 //
-//   motion.lie = createLying(motion, { lies, skins })      lies: which recording to begin from (measures.js, or USUAL in poses.js). skins(): what is drawn of them, standing, as in contact.js
+//   motion.lie = createLying(motion, { lies, skins })      lies: which recording to begin from (measures.js, or USUAL in poses.js). skirt(): how far one covers the legs, contact.js. skins(): what is drawn of them, standing, as in contact.js
 //   motion.lie.apply(seat, dt)       after the pose of motion.js. seat.place is the seat before resting.js moved it
 //   motion.lie.strike()              puts them at once into the pose they will end in, for who wants to look at it before they are there (dressed.js)
 //   motion.lie.fingers(dt)           after that: hands that hold nothing are half open, as anybody's are who lets go
@@ -21,9 +21,10 @@ import { createGrip } from '../../life/grip.js';
 
 // 可以改：LET 是躺下後幾秒鬆開來，SLOW 是一次呼吸幾秒，HIGH 是呼吸時胸口升多高（公尺）。
 const LET = 1.1, SLOW = 4.6, HIGH = 0.006;
+const NARROW = 0.5;                                  // nobody pulls up the knees all the way in a skirt that reaches the ankles
 const FROM = 0.45, UP = [0.62, 0.95], MANY = 12;     // from which share of lying down on; between which shares of getting up it lets go; how many beds are remembered
 
-export function createLying(motion, { lies = USUAL, skins }) {
+export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
   const { group, bones, at } = motion.rig, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), known = new Map(), qf = Q(), q = Q(), q2 = Q(), p = V(), here = V(), Y = new THREE.Vector3(0, 1, 0);
   let job = null, wanted = null, body = null, worn = null, t = 0, air = 0, grip = null, bent = 0;
   const open = { L: 0, R: 0 }, up = V(), OPEN = 0.75; const own = NAMES.filter(n => bones[n]), keyOf = (seat, bed) => `${seat.x.toFixed(2)},${seat.z.toFixed(2)},${seat.facing.toFixed(2)},${seat.h.toFixed(2)},${bed.flat.toFixed(3)}`;
@@ -32,7 +33,7 @@ export function createLying(motion, { lies = USUAL, skins }) {
     const list = skins(), now = list.map(s => `${s.name}${s.pos.length}`).join(); if (now !== worn) { known.clear(); body = null; }
     if (!body) { body = yield* contactOf(list, at); worn = now; }
     if (known.has(key)) return known.get(key);
-    const out = yield* settle(body, poseOf(lies, at), bed, { over: bed.pillow ?? { x: 0, z: 0 } });
+    const out = yield* settle(body, poseOf(lies, at, NARROW * smooth(skirt(), 0.6, 0.85)), bed, { over: bed.pillow ?? { x: 0, z: 0 } });
     if (known.size >= MANY) known.delete(known.keys().next().value); known.set(key, Object.assign(out, { bed, key, breath: breathOf(out) })); return out;
   }
   // The ribs move away from the bed, whichever way they lie, while the head and all that rests on the bed stay.

@@ -27,7 +27,7 @@ function turnOf(A, q, n = 12) {
 // The outside of the body with its clothes, which keeps hair out.
 export function* bodyFor(group, still) {
   const box = [-1e3, -1e3, -1e3, 1e3, 1e3, 1e3], tris = [], list = []; group.traverse(m => { if (m.isSkinnedMesh && m.visible && !NOBODY.test(m.name)) list.push(m); });
-  for (const m of list) { const mm = yield* turnsOf(m, still), P = m.geometry.attributes.position, Y = new Float32Array(P.count * 3), ix = m.geometry.index.array; yield; for (let i = 0; i < P.count; i++) go(mm, i, P.getX(i), P.getY(i), P.getZ(i), Y, i * 3); yield; for (let i = 0; i < ix.length; i++) { if (i % 24000 === 23997) yield; const a = ix[i] * 3; tris.push(Y[a], Y[a + 1], Y[a + 2]); } yield; }
+  for (const m of list) { const mm = yield* turnsOf(m, still), P = m.geometry.attributes.position, Y = new Float32Array(P.count * 3), ix = m.geometry.index.array; const lies = still.lies.get(m); yield; if (lies) Y.set(lies); else for (let i = 0; i < P.count; i++) go(mm, i, P.getX(i), P.getY(i), P.getZ(i), Y, i * 3); yield; for (let i = 0; i < ix.length; i++) { if (i % 24000 === 23997) yield; const a = ix[i] * 3; tris.push(Y[a], Y[a + 1], Y[a + 2]); } yield; }
   return yield* solidOf(tris, box);
 }
 
@@ -137,8 +137,9 @@ export function* createStrands({ group, at, bones: rig }, { gap = 0.045, reach =
       return out;
     }
   }
-  function show(list, w) {
-    for (const { m, p, n, P, N, from, to } of list) for (const [A, a, b] of [[m.geometry.attributes.position, p, P], [m.geometry.attributes.normal, n, N]]) { const o = A.array; for (let i = from; i < to; i++) o[i] = a[i] + (b[i] - a[i]) * w; A.clearUpdateRanges(); A.addUpdateRange(from, to - from); A.needsUpdate = true; }
-  }
-  return { settle, show, get size() { return { bones: K, tufts: tufts.length, links: links.length / 4, points: count }; } };
+  return { settle, show: showShapes, get size() { return { bones: K, tufts: tufts.length, links: links.length / 4, points: count }; } };
+}
+// Points and normals between as modelled (p, n) and as they lie (P, N).
+export function showShapes(list, w) {
+  for (const { m, p, n, P, N, from, to } of list) for (const [A, a, b] of [[m.geometry.attributes.position, p, P], [m.geometry.attributes.normal, n, N]]) { const o = A.array; for (let i = from; i < to; i++) o[i] = a[i] + (b[i] - a[i]) * w; A.clearUpdateRanges(); A.addUpdateRange(from, to - from); A.needsUpdate = true; }
 }

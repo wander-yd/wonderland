@@ -9,7 +9,7 @@ import * as THREE from 'three';
 export function stillOf(group) {
   const all = new Map(); group.updateMatrixWorld(true); group.traverse(o => { if (o.isBone || o === group) all.set(o, o.matrixWorld.clone()); });
   const at = b => all.get(b) ?? b.matrixWorld;
-  const still = { at, spot: (b, out) => out.setFromMatrixPosition(at(b)), turn: (b, out = new THREE.Quaternion()) => { at(b).decompose(new THREE.Vector3(), out, new THREE.Vector3()); return out; }, known: new Map(), put(b, m) { all.set(b, m); still.known.clear(); }, size: new THREE.Vector3().setFromMatrixScale(group.matrixWorld).x };
+  const still = { at, spot: (b, out) => out.setFromMatrixPosition(at(b)), turn: (b, out = new THREE.Quaternion()) => { at(b).decompose(new THREE.Vector3(), out, new THREE.Vector3()); return out; }, known: new Map(), lies: new Map(), put(b, m) { all.set(b, m); still.known.clear(); }, size: new THREE.Vector3().setFromMatrixScale(group.matrixWorld).x };
   return still;
 }
 

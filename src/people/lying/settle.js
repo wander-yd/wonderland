@@ -11,6 +11,7 @@ import { NAMES, NEXT, TREE, HOLD, WEIGHT, plain, sideOf } from './tree.js';
 
 // 可以改：SOFT 是床多硬（越大陷得越淺），RUB 是布多不滑，ROUNDS 是算幾次（太少姿勢還沒停穩）。
 const SOFT = 45000, RUB = 0.7, ROUNDS = 1000, SLICE = 6;
+const INSIDE = 0.07;                                 // metres from the edge of the mattress that they keep, asleep or not
 const LIMB = 2500, TRUNK = 1500;                     // how hard limbs push each other away, and an arm and the trunk, newtons for a metre
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 
@@ -42,6 +43,7 @@ export function* settle(body, turns, bed, { over = null, rounds = ROUNDS } = {})
     for (let n = 0; n < samples.length; n++) {
       const s = samples[n], i = where[n]; x.copy(s.p).applyQuaternion(W[i]).add(X[i]);
       for (const o of bed.walls ?? []) { const across = o.x !== undefined, e = (across ? o.x - x.x : o.z - x.z) * o.side; if (e <= 0 || e > 0.35 || x.y > o.top) continue; const k = SOFT * 3 * s.a; push(i, x, f.set(across ? k * e * o.side : 0, 0, across ? 0 : k * e * o.side), k); carry(i, x, k); }
+      for (const o of bed.edges ?? []) { const across = o.x !== undefined, e = (across ? o.x - x.x : o.z - x.z) * o.side + INSIDE; if (e <= 0) continue; const k = SOFT * 0.5 * s.a, h = k * Math.min(e, 0.12) * o.side; push(i, x, f.set(across ? h : 0, 0, across ? 0 : h), k); carry(i, x, k); }
       const d = s.deep = bed.height(x.x, x.z) - x.y; if (d <= 0) { s.stay = false; continue; }
       const k = SOFT * s.a * Math.max(0.15, -w.copy(s.n).applyQuaternion(W[i]).y) * (1 + (d / 0.05) ** 2); if (!s.stay) { s.stay = true; s.x = x.x; s.z = x.z; }
       const tx = s.x - x.x, tz = s.z - x.z, side = k * 0.6, pull = side * Math.hypot(tx, tz), most = RUB * k * d, u = pull > most ? most / pull : 1; if (u < 1) { s.x = x.x + tx * u; s.z = x.z + tz * u; }      // it sticks to the sheet, and slides when it is pulled too hard
