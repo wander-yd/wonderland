@@ -138,7 +138,7 @@
 | `small/cloth` | [Ryding 的錄音](https://freesound.org/s/97171/)，剪短、調柔和 | CC0 1.0 |
 | `small/throw` | [deleted_user_6479820 的錄音](https://freesound.org/s/390388/)，剪短、調柔和 | CC0 1.0 |
 | `small/match` | [miekyj 的錄音](https://freesound.org/s/326463/)，剪短、調柔和 | CC0 1.0 |
-| `small/brook`、`small/fall` | VKProduktion 的錄音 [Creek 01](https://freesound.org/s/215709/) 和 [Waterfall 01](https://freesound.org/s/215712/)，經 FSD50K 取得，剪成循環，高音調柔 | CC0 1.0 |
+| `small/brook`、`small/fall` | jaava73 的[小溪](https://freesound.org/s/43152/)和 VKProduktion 的 [Waterfall 01](https://freesound.org/s/215712/)，經 FSD50K 取得，剪成循環，高音調柔 | CC0 1.0 |
 | `small/wade`、`small/leaves`、`small/rustle`、`small/shed` | macdaddyno1 的[踩水](https://freesound.org/s/321594/)、markbolden 的[走過落葉](https://freesound.org/s/421791/)、Kinoton 的[搖動的樹叢](https://freesound.org/s/347557/)、Ryding 的[深雪](https://freesound.org/s/94370/)，經 FSD50K 取得，剪成幾段、調柔和 | CC0 1.0 |
 | `small/puff` | [tlcolbe 的錄音](https://freesound.org/s/406646/)，剪短、調柔和 | CC0 1.0 |
 | `small/flush` | [klangfabrik 的錄音](https://freesound.org/s/31542/)，剪短、調柔和 | CC0 1.0 |

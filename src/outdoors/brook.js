@@ -4,7 +4,7 @@
 // So it runs exactly as fast as the water, stretches by itself where the brook is quick, and never tears.
 // Reflections: the colours of the sky by the hour, below a line of tree tops. Ice grows from the banks: one number, `ice`.
 //
-//   water.flow(x, z)    { fx, fz, y } on the water, or null        water.way: the middle of the brook by seconds, for whatever swims on it
+//   water.lid(x, z)     whether ice or snow lies on the water there       water.flow(x, z)    { fx, fz, y } on the water, or null        water.way: the middle of the brook by seconds, for whatever swims on it
 import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { WIDE, DEEP, POOL, POND, LEVELS, TOP } from './map.js';
@@ -90,9 +90,17 @@ export function createWater({ land, scene, air }) {
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vertex, fragmentShader: pixel, transparent: true, premultipliedAlpha: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 0 })); mesh.name = 'outdoor-water'; mesh.renderOrder = 1;
   // Where the ice of the pond bears somebody: all of it but where the brook runs in and out.
   const bears = (x, z) => u.ice.value > 0 && round(POND, x, z) < 1.02 && mouth(x, z) < 0.3;
+  // Whether the picture shows ice or snow at this place instead of water. The same sum as in the shader above, so what looks like snow is snow to a foot too: no wading, no splashes, no wet clothes.
+  const spots = u.ripple.value.image, blue = (a, b) => { const n = spots.width, at = v => { const p = (v - Math.floor(v)) * n - 0.5, i = Math.floor(p); return [(i + n) % n, (i + 1) % n, p - i]; }, [i, i2, s] = at(a), [j, j2, t] = at(b), get = (i, j) => spots.data[(j * n + i) * 4 + 2] / 255; return mix(mix(get(i, j), get(i2, j), s), mix(get(i, j2), get(i2, j2), s), t); };
+  const iced = (x, z) => {
+    const w = u.ice.value > 0 && land.water(x, z); if (!w) return false; const r = Math.hypot(x - FOOT[0], z - FOOT[1]), quick = w.what === 'brook' ? clamp((land.speed(LEVELS, w.s) - 0.35) / 0.55) * (1 - 0.35 * (1 - w.share)) : 0;
+    const share = w.what === 'pool' ? Math.max(clamp(w.share) * 2.2, mouth(x, z)) : w.what === 'pond' ? Math.max(w.share * 0.12, mouth(x, z)) : Math.max(w.share, still(x, z)), white = w.what === 'pool' ? Math.max(0, 0.95 - r * 0.75) : quick;
+    return share + 0.35 * (blue(x * 0.23, z * 0.23) - 0.5) + 0.10 * (blue(x * 0.9, z * 0.9) - 0.5) + white < u.ice.value;
+  };
+  const lid = (x, z) => bears(x, z) || iced(x, z);
   return {
-    mesh, way, u, bears,
+    mesh, way, u, bears, lid,
     dress(name) { const w = WATER[name]; u.ice.value = w.ice; for (const k of ['deep', 'wood', 'snow']) u[k].value.set(...w[k]); },
-    flow(x, z) { const w = bears(x, z) ? null : land.water(x, z); return w && { fx: w.fx, fz: w.fz, y: GROUND_Y + w.level, deep: w.deep, share: w.share, what: w.what }; },
+    flow(x, z) { const w = lid(x, z) ? null : land.water(x, z); return w && { fx: w.fx, fz: w.fz, y: GROUND_Y + w.level, deep: w.deep, share: w.share, what: w.what }; },
   };
 }
