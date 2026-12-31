@@ -62,6 +62,10 @@ for (const [id, way] of [['fire', 'sleep'], ['rug', 'lie']]) {
 // On a seat he comes to you.
 { const s = seats.find(s => s.pose === 'sit' && s.f === 0 && !s.taken && !s.shut && !s.tv && Math.hypot(s.at[0] - 9.3, s.at[1] - 7.6) < 3); put(s.at[0] + Math.sin(s.facing) * 0.6, s.at[1] + Math.cos(s.facing) * 0.6, s.facing); rest.sit(s); run(1.5); Object.assign(me, { x: player.x + Math.sin(s.facing) * 1.2, y: 1.3, z: player.z + Math.cos(s.facing) * 1.2, down: 0 }); lumo.mind.start('hover'); assert(petting.begin() && run(6, () => stroke.hand?.touch > 0.9), 'no hand on him from a seat'); run(1); const g = gap(); assert(g > -15 && g < 40, `seated: ${g.toFixed(0)} mm`); rest.stand(); run(0.3); assert(!petting.on); run(1.5); }
 
+// A fingertip counts further beside him than the mouse, and no finger walks you off while it is on, or in the moment after it ended by itself: you may just be going on.
+{ put(12.6, 9.2, 1.57, 0.7); camera.zoom = 4; run(0.1); assert(!petting.stays); hide.move(); const s = screen([0, 0.17, 0]), out = f => { for (let i = 0; i < 400; i++) if (!stroke.over(s[0] - i, s[1], f)) return i; return 400; }; const far = out(true) - out(false); assert(far > 3 && far <= 40, `a finger reaches ${far} points further than the mouse`);
+  assert(petting.begin(false) && run(8, () => stroke.on)); assert(petting.stays); assert(run(20, () => !petting.on), 'it never ends by itself'); assert(petting.stays, 'a finger just after it walks'); run(2); assert(!petting.stays); assert(petting.begin()); run(1); petting.end(); assert(!petting.stays, 'after the button you may walk at once'); }
+
 // Anything, in any order.
 put(12.6, 9.2, 1.57, 0.7); for (let i = 0; i < 160; i++) {
   const k = Math.floor(random() * 11), v = Math.floor(random() * P.count), s = screen([P.getX(v), P.getY(v), P.getZ(v)]); go = { x: 0, z: 0 };
