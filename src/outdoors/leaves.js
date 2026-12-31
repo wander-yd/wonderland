@@ -8,7 +8,7 @@ import { shadeParts } from './shade.js';
 // 可以改：FALLING 是空中有幾片，FLOATING 是溪上有幾片，KICKS 乘 EACH 是腳邊踢起來的。
 const FALLING = 140, FLOATING = 46, KICKS = 8, EACH = 10, NEAR = 12;      // NEAR: from how many trees round the camera leaves fall
 const SHAPE = { pos: [0, 0, -1, 0.55, 0.14, 0.05, 0, 0, 1, -0.55, 0.14, 0.05], idx: [0, 2, 1, 0, 3, 2] };
-const COLOURS = 'vec3 tint(float k){ return mix(mix(vec3(0.72, 0.42, 0.06), vec3(0.62, 0.16, 0.03), smoothstep(0.25, 0.6, k)), vec3(0.50, 0.42, 0.10), step(0.82, k)); }';
+const COLOURS = 'vec3 tint(float k){ return mix(mix(vec3(0.72, 0.42, 0.06), vec3(0.60, 0.30, 0.05), smoothstep(0.25, 0.6, k)), vec3(0.50, 0.42, 0.10), step(0.82, k)); }';
 const SPIN = 'mat3 about(vec3 a, float t){ float c = cos(t), s = sin(t), q = 1.0 - c; return mat3(c + a.x*a.x*q, a.y*a.x*q + a.z*s, a.z*a.x*q - a.y*s, a.x*a.y*q - a.z*s, c + a.y*a.y*q, a.z*a.y*q + a.x*s, a.x*a.z*q + a.y*s, a.y*a.z*q - a.x*s, c + a.z*a.z*q); }';
 
 export function createLeaves({ scene, leafy, water, picture }) {

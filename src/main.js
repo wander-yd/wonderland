@@ -17,6 +17,7 @@ import { createTracer, sources } from './light.js';
 import { fire, lamps as hanging } from './layout.js';
 import { createRooms } from './rooms.js';
 import { createCovers } from './covers.js';
+import { createDents } from './dents.js';
 import { createQuilt } from './quilt.js';
 import { createStandIn } from './standin.js';
 import { read } from './kept.js';
@@ -72,6 +73,7 @@ import { within, box } from './reach.js';
 import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
 import { createYard } from './outdoors/choice.js';
+import { grain } from './outdoors/grain.js';
 import { createCrew } from './people/crew.js';
 import { pictureOf, EVERYBODY, cutOf } from './people/all.js';
 import { createCast } from './cast.js';
@@ -111,9 +113,12 @@ import { ahead, getReady, bringIn } from './ready.js';
 import { arrived } from './times.js';
 import { news } from './news.js';
 import { reopen } from './picture.js';
+import { createReading } from './reading/page.js';
 import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
+// Your own books. Made first, so that it hears every key before anybody else does.
+const reading = createReading({ panel: $('reading'), heard: name => heard(name, [player.x, player.y + 1, player.z]), leave: () => { view.inert = false; view.focus({ preventScroll: true }); }, opened: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); beside.open(null); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); view.inert = true; } });
 arrived('files'); say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' });
 view.addEventListener('webglcontextlost', reopen);
@@ -125,7 +130,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(DUSK, 16, 62);
-const world = buildWorld(), house = buildHouse(world), yard = createYard(quality, new URLSearchParams(location.search).get('outdoors')), wild = yard.now === 'plain' ? null : await import('./outdoors/outdoors.js'); wild?.prepare(world); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
+const world = buildWorld(), house = buildHouse(world), yard = createYard(quality, new URLSearchParams(location.search).get('outdoors')), wild = yard.now === 'plain' ? null : await import('./outdoors/outdoors.js'); wild?.prepare(world, yard.season); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
 const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy()), drawn = drawHouse(house, sharp);
 const glows = drawGlows({ glows: house.glows, strings: [] }), bulb = dimmer(drawn.group, house.groups, house.marks);
 scene.add(drawn.group, glows, flames.group, forest.group);
@@ -136,7 +141,7 @@ const looks = createRooms({ scene, world, house, drawn, tracer, sharp, wish }), 
 const moving = createMoving([{ moves: house.moves, group: drawn.group }, { moves: house.kitchen.fixed.moves, group: kitchen.meshes.fixed }]);
 const nooks = createInside({ scene, sharp, dress: group => sky.dress(group, 'nooks', 'nooks') });
 const lamps = createLamps({ parts: { nooks: nooks.lamps, house: drawn.mix, festive: festive.lamps, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); air.lamp(s, on); }, changed: () => { repaint(); menu.refresh(); } });
-style.start(wish.get('paint')); await festive.open(); await looks.open(lamps);
+style.start(wish.get('paint')); grain.start(wish.get('grain')); await festive.open(); await looks.open(lamps);
 await lamps.start();
 const figure = createStandIn(); scene.add(figure);
 const grounded = createGrounded(world), tracks = createTracks(); scene.add(grounded.mesh, tracks.mesh);
@@ -149,7 +154,7 @@ const rest = createRest(world, player, camera, matchMedia('(prefers-reduced-moti
 createSpot({ player, camera, rest, map: $('map'), still, away: () => !!cast?.now?.bodiless });
 const input = createInput(view, camera, $('stick')), above = createAbove(() => [drawn.group, ...festive.shown, ...Object.values(kitchen.meshes), ...rooms.map(r => r.room.group)], AREA, FINE), drawMap = createMap($('map'), { above, yard: wild?.yard, label: $('whois'), people: () => alive && names.plan.now !== 'nobody' ? life.everyone() : [], named: () => names.plan.now === 'names' });
 // Names over the heads, and who is on the plan. N goes through the choices for the heads.
-const names = createNames({ box: $('names'), view, lens, world, player, people: () => life.everyone(), head: (id, v) => cast.list().find(p => p.id === id)?.body?.visible && beside.who !== id && !(id === 'lumo' && life.petting.on) ? life.head(id, v) : null, off: () => photo.on || !!posing?.on || !!stage?.focus, over: () => observe?.on ? observe.from : null });
+const names = createNames({ box: $('names'), view, lens, world, player, people: () => life.everyone(), head: (id, v) => cast.list().find(p => p.id === id)?.body?.visible && beside.who !== id && id !== life.stroked ? life.head(id, v) : null, off: () => photo.on || !!posing?.on || !!stage?.focus, over: () => observe?.on ? observe.from : null });
 
 const trees = createTrees(forest.group.children.filter(o => o.isInstancedMesh), scene.fog);
 const resize = () => { renderer.setDrawingBufferSize(innerWidth, innerHeight, quality.now.res); lens.aspect = innerWidth / innerHeight; camera.fov = lens.aspect < 1 ? 76 : 62;
@@ -291,13 +296,14 @@ const here = () => cast.list().flatMap(p => {
 // Pointing at things (point.js). What is in reach is listed here with what a click does; anything new joins with point.add().
 // What can be lit up: everything in the scene but the people and what is outdoors.
 const hint = createHint({ scene, roots: () => { const not = new Set([figure, grounded.mesh, forest.group, ...cast.list().map(p => p.body)]); return scene.children.filter(o => !not.has(o)); } });
-const quiet = () => !watch.on && !observe?.on && !looks.turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden;
+const quiet = () => !watch.on && !reading.on && !observe?.on && !looks.turning && !menu.isOpen && !photo.on && !posing?.on && $('keys').hidden;
 const point = createPoint({ view, lens, world, label: $('aim'), hint, free: () => quiet() && !life.petting.on });
 input.grab = { move: life.petting.move, up: life.petting.up, down: (x, y, e) => alive && quiet() && !(e.button > 0) && life.petting.down(x, y, e.pointerType !== 'mouse') }; input.tried = prompts.again;
 point.add(sitting.spots); point.add(signs(looks, player, { within, box }));
 point.first.push(snow.tap);
 const doings = createDoings({ play: sound.at, purr: sound.purr, pet: () => cast.who === 'lumo' ? null : crew.by('lumo').home?.mind.me ?? null, people: () => [{ id: 'you', you: true, acts: actsOf(cast.now?.here?.motion), at: player, seat: rest.seat }, ...life.doers()] });
-const things = createThings({ env: { menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, curtains, stove, tv, watch, screens: tvLook, wardrobe, closet, snow, night: () => sky.shown.light[1] < 0.35 }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
+// Your own books, from the low table by the fire.
+const things = createThings({ env: { reading, menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, curtains, stove, tv, watch, screens: tvLook, wardrobe, closet, snow, night: () => sky.shown.light[1] < 0.35 }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
 // Whoever of the others warms themselves while the fire is low puts a log on.
 let look = 0; function tend(dt) { if (!alive || !hearth.low || (look -= dt) > 0) return; look = 4; const pile = things.all.find(q => q.id === 'fire'); for (const who of life.hands()) if (who.acts()?.name === 'warm' && Math.hypot(who.body.x - fire.pile[0], who.body.z - fire.pile[2]) < 1.38) return things.use(pile, { id: 'log' }, who); }
 point.add(() => life.around().map(q => ({ id: 'who:' + q.id, zh: '互動', word: true, box: q.box, use: () => { if (beside.who === q.id) beside.open(null); else if (life.pick(q.id)) { lifePage.update(); beside.open(q.id); } } })));
@@ -312,7 +318,7 @@ const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posin
 menu.add({ place: 'stage', on: (page, part) => SHOWS[part], kind: 'pick', zh: '看哪裏', options: [['front', '正面'], ['back', '背面'], ['face', '近看']], get: () => stage.on ? stage.what === 'hair' ? 'face' : stage.what : null, set: what => stage.open(true, what, menu.part === 'moves' || menu.part === 'live') });
 
 // Whoever sits or lies somewhere, for the blankets of the beds.
-const covers = createCovers({ scene, rooms }), inBed = () => [{ rest, who: cast.now?.here, bare: quilt.bare }, ...life.all.filter(r => r.abroad).map(r => ({ rest: r.rest, who: r.home() }))]; quality.follow(level => covers.detail(level));
+const covers = createCovers({ scene, rooms }), dents = createDents({ scene, rooms }), inBed = () => [{ rest, who: cast.now?.here, bare: quilt.bare }, ...life.all.filter(r => r.abroad).map(r => ({ rest: r.rest, who: r.home() }))]; quality.follow(level => covers.detail(level));
 const quilt = createQuilt({ button: $('quilt'), prompts, rest, covers, sound: () => sound.sit(rest.seat), free: () => !posing?.on && !photo.on && !beside.who, done: () => view.focus() }); point.add(quilt.spots);
 const veiled = createVeil(thin.value);
 let facing = 0, time = 0, last = 0, walked = 0, place = '', painting = true;
@@ -342,7 +348,7 @@ function step(dt) {
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
   camera.posed = !rest.seat && !player.flight && !!cast.now.here?.motion?.hold; camera.skull = first || camera.posed ? skull(cast.now.here, player) : null; snow.after(dt, sky.fallen); weathered.update(dt, cast.list().map(p => p.here?.her ?? p.here).filter(f => f?.soak)); grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
-  clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); sound.camp(snow.fire.on ? snow.fire.at : null); stove.step(dt, spot); curtains.step(dt); blinds.step(); levers.step(); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]); covers.update(dt, player, inBed());
+  clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); sound.camp(snow.fire.on ? snow.fire.at : null); stove.step(dt, spot); curtains.step(dt); blinds.step(); levers.step(); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]); const abed = inBed(); covers.update(dt, player, abed); dents.update(abed);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !observe.on && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
   outside(observe.cut); trees.lift(observe.above ? Math.max(0, lens.position.y - 4) * 1.6 : 0); observe.draw(); clear.step(dt); lifePage.update(); drawnActs.step(); beside.step(!menu.isOpen && !photo.on && !posing.on); use.step(dt); quilt.step(); prompts.step(dt); bar.step(); moveButtons.step(); for (const r of rooms) r.room.update(quick ? 0 : time, r.id !== 'game' || spot.y < 1.9 && spot.x < 11); fridge.update(dt, player, quick); tv.update({ here: !!tvLook(), far: spot.y > 1.9 ? Infinity : Math.hypot(spot.x - 4.9, spot.z - 1.5), sound: sound.set.on }); taps.update(dt, player); baths.update(dt, player, rest, renderer.domElement.height); sound.water(running(baths, taps)); if (outdoors) sound.outside(outdoors.sounds(spot.x, spot.z)); doings.step(dt); sound.music.turn(dt, moving); sound.update(dt, { x: spot.x, y: spot.y, z: spot.z, eye: observe.on ? lens.position.y : camera.y + camera.eye, yaw: camera.yaw, walked: cast.now.lost ? walked : 0, speed: player.speed });
@@ -366,17 +372,17 @@ function draw() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  if (watch.arrived && now - last < 30) return;      // the room hardly moves while you watch: half the pictures, and the video gets the rest
+  if ((watch.arrived || reading.on) && now - last < 30) return;      // the room hardly moves while you watch: half the pictures, and the video gets the rest
   if (!quality.due(now)) return;
   const raw = (now - last) / 1000; last = now; pace(raw * 1000);
   const dt = Math.min(0.1, Math.max(0, raw));
-  quality.frame(raw, painting || watch.on, clear.moving); settings.frame(raw);                // painting says nothing about the speed
-  step(dt); draw();
+  quality.frame(raw, painting || watch.on || reading.on, clear.moving); settings.frame(raw);                // painting says nothing about the speed
+  step(dt); if (!reading.covers) draw();
   painting = keepPainting(breathe);
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { outdoors, quilt, observe, snow, covers, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { reading, outdoors, quilt, observe, snow, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });

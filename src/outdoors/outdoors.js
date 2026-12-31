@@ -23,13 +23,12 @@ import { contact } from '../grounded.js';
 import { outdoors, seats, FLOOR_Y } from '../layout.js';
 import { BOUNDS, LEVELS, PLACES, POND } from './map.js';
 
-const SEASON = new URLSearchParams(location.search).get('outdoors') === 'autumn' ? 'autumn' : 'winter';
-let laid = null; const FAR = 34;                                          // metres of forest beyond the last path
+let laid = null, season = 'winter'; const FAR = 34;                                          // metres of forest beyond the last path
 
-export const land = () => laid, yard = (canvas, pad, k) => outsidePlan(laid, canvas, pad, k, SEASON !== 'autumn');
+export const land = () => laid, yard = (canvas, pad, k) => outsidePlan(laid, canvas, pad, k, season === 'winter');
 // Before the forest is drawn: trees keep away from water, paths and cliff, and stand as high as the ground.
-export function prepare(world) {
-  const land = laid = createLand(); shape.up = land.y; shape.shaded = true; const old = new Set(world.trees.map(t => `${t.x - t.h * 0.13},${t.z - t.h * 0.13}`)), stays = b => !(b.kind === 'hidden' && old.has(`${b.x0},${b.z0}`)); for (const k of ['blocks', 'solids', 'camBlocks']) world[k] = world[k].filter(stays);
+export function prepare(world, year = 'winter') {
+  season = year;   const land = laid = createLand(); shape.up = land.y; shape.shaded = true; const old = new Set(world.trees.map(t => `${t.x - t.h * 0.13},${t.z - t.h * 0.13}`)), stays = b => !(b.kind === 'hidden' && old.has(`${b.x0},${b.z0}`)); for (const k of ['blocks', 'solids', 'camBlocks']) world[k] = world[k].filter(stays);
   let s = 20261230; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296), [x0, z0, x1, z1] = BOUNDS, trees = [], far = [], cells = new Map(), key = (x, z) => Math.floor(x / 3) + ',' + Math.floor(z / 3);
   const close = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of cells.get(key(x + i * 3, z + j * 3)) ?? []) if (Math.hypot(t.x - x, t.z - z) < r) return true; return false; };
   for (let i = 0; i < 12000; i++) {
@@ -59,7 +58,7 @@ const inSun = { value: 0.55 }, INSIDE = 'step(0.0, p.x) * step(p.x, 18.0) * step
 Object.assign(contact, { head: `uniform float inSun; ${WIND} ${SHADE} ${SHADE_AT}`, here: `mix(1.0, inSun, shadeOn * (1.0 - ${INSIDE}) * (1.0 - keptTrees(inStill(p, 1.5))))`, parts: { ...shadeParts, time: outside.time, wind: outside.wind, inSun } });
 // told(name, at): a small sound at a place. people(): the figures in the picture, as for the prints in the snow. snowy(): { balls, hills }, the groups of what is made of snow (src/snow), for their shade.
 export function open({ scene, forest, drawn, world, sharp, sky, lens, people, blow, told, renderer, snowy }) {
-  const land = laid, took = {}, timed = (name, f) => { const t = performance.now(), r = f(); took[name] = Math.round(performance.now() - t); return r; }, snow = drawn.group.children.find(m => m.name === 'snow'), ground = timed('ground', () => createGround({ land, trees: [...world.trees, ...world.leafy, { x: outdoors.snowman[0], z: outdoors.snowman[1], h: 2.4 }], sharp, old: snow, season: SEASON }));
+  const land = laid, took = {}, timed = (name, f) => { const t = performance.now(), r = f(); took[name] = Math.round(performance.now() - t); return r; }, snow = drawn.group.children.find(m => m.name === 'snow'), ground = timed('ground', () => createGround({ land, trees: [...world.trees, ...world.leafy, { x: outdoors.snowman[0], z: outdoors.snowman[1], h: 2.4 }], leafy: world.leafy, sharp, old: snow, season }));
   // The old ground is the last part of the snow on the house: its triangles go.
   { const p = snow.geometry.attributes.position, idx = snow.geometry.index.array; let base = 0; while (!(p.getX(base) === -110 && p.getZ(base) === -110)) base++; snow.geometry.setIndex(Array.from(idx).filter((_, i) => idx[i - i % 3] < base)); }
   shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft; shape.wet = (x, z) => { const w = water.lid(x, z) ? null : land.water(x, z); return w ? GROUND_Y + w.level : null; };
@@ -85,7 +84,7 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
     },
     // glass: the mirror that is on, if any: what it shows is drawn as well.
     step(dt, glass = null) {
-      stepOutside(dt, sky, sky.shown.wind ?? 1); blow?.((sky.shown.wind ?? 1) * (0.55 + 0.9 * gust(lens.position.x, lens.position.z)));      // the same gust that bends the grass is heard
+      stepOutside(dt, sky, sky.shown.wind ?? 1, shape.snowy); ground.lift(outside.lift); blow?.((sky.shown.wind ?? 1) * (0.55 + 0.9 * gust(lens.position.x, lens.position.z)));      // the same gust that bends the grass is heard
       const here = [...people()]; splash.walk(here, water); touch(here); shadow(here); plants.step(lens, (x, y, z) => told?.(shape.snowy ? 'shed' : 'rustle', [x, y, z]), glass); { const near = here.reduce((a, b) => Math.min(a, b.group.position.distanceTo(lens.position)), 9); wood.step(lens, near < 0.8 ? 0 : Math.min(2.8, near * 0.8), glass); } leaves.step(lens, here, (x, z) => land.trail(x, z, 2).d > 0.9 && !water.flow(x, z) && land.free(x, z) > 0.1);
       const y = ground.top(lens.position.x, lens.position.z) + 0.25; if (lens.position.y < y && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)) { lens.position.y = y; lens.updateMatrixWorld(); }
     } };
@@ -94,5 +93,5 @@ export function open({ scene, forest, drawn, world, sharp, sky, lens, people, bl
     const [near] = here.map(b => b.group.position).sort((a, b) => a.distanceToSquared(lens.position) - b.distanceToSquared(lens.position)), on = outside.sunny.value * (near && (near.x < 0 || near.x > 18 || near.z < 0 || near.z > 12) ? 1 : 0);
     renderer.getDrawingBufferSize(size); shade.step(on ? here : [], near ?? lens.position, daylight, snowy?.()); shade.look(lens, forest.air, size); glints.step(lens, size.y); contact.ink.value.set(0.012 + 0.06 * on, 0.006 + 0.09 * on, 0.004 + 0.18 * on);
   }
-  all.dress(SEASON); return all;
+  all.dress(season); return all;
 }

@@ -48,6 +48,7 @@ const GROUPS = [
     { what: '擁抱、摸摸', keys: 'hug', touch: '@heart', not: 'lumo' },
     { what: '摸摸', keys: 'hug', touch: '@heart', only: 'lumo' },
     { what: '摸 Lumo', keys: '@mouse', touch: '@tap', note: '按住 Lumo 拖動，手就跟着毛走；走開就結束', tapNote: '按住 Lumo 拖動，手就跟着毛走；右下角「不摸了」結束', not: 'lumo' },
+    { what: '摸頭、玩頭髮', keys: '@mouse', touch: '@pat', note: '走近後點「摸摸頭」，再按住頭髮拖動；走開就結束', tapNote: '走近後點「摸摸頭」，再按住頭髮拖動；右下角「不摸了」結束', not: 'lumo' },
     { what: '跟我來', keys: 'along', touch: '@steps', note: '再按一次就不用跟了' },
     { what: '做表情', keys: 'smile – plain', note: '微笑、驚訝、難過、生氣、自然' },
     { what: '牽手、放手', keys: 'hand', touch: '@hand' },

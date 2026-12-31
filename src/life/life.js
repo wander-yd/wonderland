@@ -325,7 +325,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // Comes to within your arm's length and stays there while you pat their head and play with their hair (pat.js), then steps back. Whoever sits within your reach stays seated.
   function* patted(r) {
-    r.state = 'you'; r.look = 'you'; const now = patting = { r, x: player.x, z: player.z, ready: false }, body = cast.now.here.motion, stay = () => patting === now && (petting.on || Math.hypot(player.x - now.x, player.z - now.z) < 0.35); let who = null;
+    r.state = 'you'; r.look = 'you'; const now = patting = { r, x: player.x, z: player.z, ready: false }, body = cast.now.here.motion, stay = () => patting === now && (rest.seat || petting.on || Math.hypot(player.x - now.x, player.z - now.z) < 0.35); let who = null;
+    for (; rest.seat; now.x = player.x, now.z = player.z) { yield; if (!stay() || !rest.up) return; }      // you get up first
     // How far apart: so that the arm goes up to the head a little bent, closer for whoever is taller.
     const tall = r.home().motion.rig.at.head.y + 0.12 - body.rig.at.upperArmL.y, arm = (body.arms.L.u.length() + body.arms.L.l.length()) * 0.92, far = clamp(Math.sqrt(Math.max(0, arm * arm - tall * tall)) + 0.06, NEXT, 0.48), sits = () => seated(r) && !lies(r) && (!r.abroad || r.rest.share === 1);
     const slide = function* (to, v) { for (let t = 0; t < 3 && stay(); t += r.dt) { const d = flat(r.body, player), by = clamp(to - d, -v * r.dt, v * r.dt), a = towards(player, r.body); r.body.x = player.x + Math.sin(a) * (d + by); r.body.z = player.z + Math.cos(a) * (d + by); if (Math.abs(to - d) < 0.01) return; yield; } };
@@ -541,7 +542,9 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       if (cast.who === 'lumo') return ask(r, close(r, 0.6, 'pat', { with: () => ({ at: (life.at2 ??= new THREE.Vector3()).copy(pet().group.position).setY(pet().group.position.y + 0.17) }) })); if (!life.can.hug) return; begin(); ask(r, close(r, 0.3 * (size() + 1.5) / 3, 'hug', {}));
     },
     // Your hand on the head of whoever is near, and in their hair. Again to stop.
-    pat() { if (petting.on || patting) return life.hug(); if (!life.can.pat || life.busy) return; const r = byId(near.id); letGo(); endChat(); begin(); if (player.moves.stance !== 'stand') player.moves.take('stand'); ask(r, patted(r)); },
+    pat() { if (petting.on || patting) return life.hug(); if (!life.can.pat || life.busy) return; const r = byId(near.id); letGo(); endChat(); begin(); if (rest.seat) rest.stand(); if (player.moves.stance !== 'stand') player.moves.take('stand'); ask(r, patted(r)); },
+    // Who your hand is on, Lumo too: their name is not in the way then.
+    get stroked() { return petting.on ? patting?.r.id ?? 'lumo' : null; },
     // One of the movements, done by you. Again, or walking off, ends it.
     gesture(name) { const a = begin(); if (!a) return; petting.end(); if (yours === name && a.busy) { a.stop(); yours = null; return; } if (hands.tie && (hands.tie.kind === 'carry' ? name !== 'nod' : both(name))) letGo(); endChat(); yours = name; if (name === 'wave') life.wave(); else if (name.startsWith('m:')) { const c = motions()?.get(name.slice(2)); if (c) a.play2(motions().player(c.id, { loop: !!c.loop })); } else a.play(name); },
     get doing() { return mine()?.busy ? yours : null; },
