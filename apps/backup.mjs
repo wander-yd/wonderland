@@ -26,7 +26,8 @@ if (kind === 'windows') {
   // Another app of a slow emulator may ask to be waited for, right over the picker.
   const tap = async (re, k) => { let xml = ''; for (let i = 0; i < 30; i++) { await wait(2000); xml = screen(); const late = / isn.t responding"/.test(xml) && find(xml, /^Wait$/), at = late || find(xml, re); if (at && !late) picture(k); if (at) adb('shell', 'input', 'tap', ...at.map(String)); if (at && !late) { for (let j = 0; j < 8; j++) { await wait(1000); if (!picker()) return; } } } picture(k); throw new Error(`could not tap ${re}: ` + [...xml.matchAll(/ text="([^"]+)"/g)].map(m => m[1]).join(' | ')); };
   await press('存成一個檔案'); await tap(/^save$/i, 'save'); console.log(await said(DONE));
-  const at = adb('shell', 'find', '/sdcard', '-name', '*.wonderland', '-size', '+0').trim().split('\n').at(-1); if (!at) throw new Error('no file on the phone'); adb('pull', at, '/tmp/out.wonderland'); await sound(new Blob([readFileSync('/tmp/out.wonderland')]));
+  // /sdcard is a link: without the last stroke find looks at the link alone. Folders it may not read are no fault.
+  const at = adb('shell', "find /sdcard/ -name '*.wonderland' -size +0 2>/dev/null; true").trim().split('\n').at(-1); if (!at) throw new Error('no file on the phone'); adb('pull', at, '/tmp/out.wonderland'); await sound(new Blob([readFileSync('/tmp/out.wonderland')]));
   // Going back out of the picker is no fault, and the button works again.
   await press('存成一個檔案'); for (let i = 0; i < 30 && !picker(); i++) await wait(1000); await wait(3000); for (let i = 0; i < 5 && picker(); i++) { adb('shell', 'input', 'keyevent', 'BACK'); await wait(2000); } console.log(await said(/^(沒有存|Not saved)$/));
   // Everything in it is here already: so it could be read to the end.
