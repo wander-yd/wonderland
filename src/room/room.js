@@ -38,12 +38,12 @@ export function createRoom({ id, at, sign, dark: isDark, scene, world, house, dr
     const main = drawShapes(shapes, sharp, look.light.own, `${at}/${look.id}`), glows = drawGlows(shapes); group.add(main, small.group, glows, drawShadows(shadowsOf(blocks, world.blocks)));
     if (was) { scene.remove(was.group); was.group.traverse(o => { o.geometry?.dispose(); if (o.userData.shared) return; for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); } }); }
     const put = furnish(blocks);
-    on = { look, group, small, play, main, glows, shapes, blocks: swap(furniture, was?.blocks, blocks), seats: swap(seats, was?.seats, upstairs(look.seats)), lamps: swap(sources, was?.lamps, upstairs(look.lamps).map(asSource)) };
+    on = { look, group, small, uses: kit.uses, play, main, glows, shapes, blocks: swap(furniture, was?.blocks, blocks), seats: swap(seats, was?.seats, upstairs(look.seats)), lamps: swap(sources, was?.lamps, upstairs(look.lamps).map(asSource)) };
     for (const k in put) swap(world[k], was?.put[k], put[k]);
     const more = thicken(world, shapes); for (const k in more) put[k] = [...put[k], ...more[k]]; on.put = put;
     walls.set(id, shapes.occluders); stops(tracer, house); lit ||= !look.unlit; shine(); scene.add(group); frame.show(look);
   }
-  return { wear, lamps, tiles: frame.tiles, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get group() { return on?.group; }, get main() { return on?.main; }, get look() { return on?.look; }, get moves() { return on?.shapes.moves; }, get shapes() { return on?.shapes; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
+  return { wear, lamps, tiles: frame.tiles, daylight(k) { dayDim = k; if (on && !lit) shine(); }, get group() { return on?.group; }, get main() { return on?.main; }, get look() { return on?.look; }, get moves() { return on?.shapes.moves; }, get uses() { return on?.uses ?? []; }, get shapes() { return on?.shapes; }, update(t, seen = true) { on?.small.move(t); if (seen) on?.play?.(t); } };   // props() may return what plays on its screens
 }
 
 // Three small butterflies in a frame. The one that glows is how the room looks now.

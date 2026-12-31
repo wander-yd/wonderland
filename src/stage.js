@@ -19,7 +19,7 @@ export function createStage({ world, player, camera, rest, lens, cast, input, fr
   const focus = () => { if (!on || rest.seat) return null; const [middle] = part(); return { x: player.x, y: player.y, z: player.z, eye: camera.tall * (flying() ? 1 : middle) }; };
   // How far away the camera has to be for that to fit.
   function far() {
-    const [w, h] = free(), half = Math.tan(camera.fov * Math.PI / 360), reach = camera.tall * (flying() ? 0.34 : part()[1]), room = h - 20;
+    const [w, h] = free(), half = Math.tan(camera.fov * Math.PI / 360), reach = camera.tall * (flying() ? 0.34 : part()[1]), room = h - (w < 600 ? 72 : 20);      // on a phone the round buttons are over the picture
     return Math.max(0.6, reach / half / Math.max(0.15, room / innerHeight), reach * SIDE / half / (w / innerHeight));
   }
   // The clearest side to look from, with no wall and no furniture between, and nobody standing in it, as near as possible to where you face.

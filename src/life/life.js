@@ -147,14 +147,23 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   // Home again, and down on their own place.
   function* back(r) {
-    r.state = 'home'; r.look = undefined; if (!r.abroad) { if (r.home().risen) r.home().rise(false); return; } yield* up(r);      // called back while they are still getting up there: down again
-    const door = () => r.home().door; let ok = false;
-    for (let i = 0; i < 4 && !ok; i++) { const d = door(); if (!d) return; ok = yield* walk(r, d, { near: 0.3, exact: true }); if (!ok) yield* wait(r, 3); }
+    if (!r.abroad) { r.state = 'home'; r.look = undefined; if (r.home().risen) r.home().rise(false); return; } yield* up(r);      // called back while they are still getting up there: down again
+    // Somebody else sits there: something else first. Nobody is ever sent away from it.
+    for (let mine = false; !mine;) {
+      while (sitter(r)) { if (habits.now(r.id).follow >= 95 && reachable()) return; if (random() < 0.4) yield* rests(r); else yield* visit(r, any(['window', 'stroll', 'fire'])); r.state = 'free'; yield* wait(r, 3); }
+      mine = yield* goHome(r);
+    }
+  }
+  const ownOf = r => r.place?.seat ?? r.home()?.chair ?? null, sitter = r => { const s = ownOf(r); return !!s && (rest.seat === s || !!s.taken && s.taken !== r.id); };
+  function* goHome(r) {
+    r.state = 'home'; r.look = undefined; const door = () => r.home().door; let ok = false;
+    for (let i = 0; i < 4 && !ok; i++) { const d = door(); if (!d) return true; if (sitter(r)) return false; ok = (yield* walk(r, d, { near: 0.3, exact: true, until: () => sitter(r) })) && !sitter(r); if (!ok && !sitter(r)) yield* wait(r, 3); }
     const taken = far => world.people.some(q => q.on && q.id !== r.id && flat(q, door()) < far && Math.abs(q.y - door().y) < 1);
     for (let t = 0; t < 20 && taken(0.85); t += r.dt) yield;       // somebody is standing there: wait a little
     if (!ok) for (let t = 0; r.seen && t < 40; t += r.dt) yield;
+    if (sitter(r)) return false;
     const d = door(); if (ok) { yield* facing(r, d.facing); const { x, z } = r.body, far = flat(r.body, d); for (let t = 0; t < 1; t = Math.min(1, t + r.dt / Math.max(0.05, far / 0.5))) { r.body.x = mix(x, d.x, t); r.body.z = mix(z, d.z, t); yield; } }
-    for (let t = 0; t < 8 && taken(0.66); t += r.dt) yield; Object.assign(r.body, d); settle(r, false);
+    for (let t = 0; t < 8 && taken(0.66); t += r.dt) yield; if (sitter(r)) return false; Object.assign(r.body, d); settle(r, false); return true;
   }
   function settle(r, drop = true) {
     if (drop) answers.forget(r); if (r.rest.seat) r.rest.seat.taken = null; Object.assign(r.rest, { seat: null, share: 0, up: false }); if (r.spot) r.spot.by = null; r.spot = null; r.face = null; r.go.x = r.go.z = 0; r.body.through = false; r.person.on = false; r.look = undefined;
@@ -194,8 +203,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
       return true;
     } finally { p.by = null; r.spot = null; r.look = undefined; }
   }
-  function* rests(r) {                              // sits down somewhere that is nobody's
-    const list = freeSeats(s => s.f === floorOf(r.body.x, r.body.y, r.body.z)).sort((a, b) => Math.hypot(a.at[0] - r.body.x, a.at[1] - r.body.z) - Math.hypot(b.at[0] - r.body.x, b.at[1] - r.body.z)).slice(0, 4); if (!list.length || !(yield* sitOn(r, any(list)))) return;
+  function* rests(r) {                              // sits down somewhere
+    const list = freeSeats(s => s.whose !== r.id && s.f === floorOf(r.body.x, r.body.y, r.body.z)).sort((a, b) => Math.hypot(a.at[0] - r.body.x, a.at[1] - r.body.z) - Math.hypot(b.at[0] - r.body.x, b.at[1] - r.body.z)).slice(0, 4); if (!list.length || !(yield* sitOn(r, any(list)))) return;
     for (let i = 0; i < 2 + random() * 2; i++) yield* small(r); yield* up(r);
   }
   function* games(r) {                              // to the game room, for a good while. Whoever is there already has company
@@ -203,7 +212,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
   }
   function* own(r) {                                // to their own room: one seat or the bed, and now and then another after it
     let was = null; for (let i = 0, n = random() < 0.5 ? 2 : 1; i < n; i++) {
-      const list = seats.filter(s => s !== was && !s.pad && !s.taken && s !== rest.seat && roomAt(s.at[0], FLOOR_Y[s.f] + 0.5, s.at[1]).id === ROOM[r.id] && !(s.pose === 'lie' && rest.seat?.pose === 'lie')); if (!list.length) return i > 0;      // the bed stays yours while you lie in it
+      const list = seats.filter(s => s !== was && !s.pad && s.whose !== r.id && !s.taken && s !== rest.seat && roomAt(s.at[0], FLOOR_Y[s.f] + 0.5, s.at[1]).id === ROOM[r.id] && !(s.pose === 'lie' && rest.seat?.pose === 'lie')); if (!list.length) return i > 0;      // the bed stays yours while you lie in it
       was = any(list); if (!(yield* stay(r, [was], between(60, 140)))) return i > 0;
     } return true;
   }

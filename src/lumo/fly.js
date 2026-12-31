@@ -4,7 +4,7 @@
 // player.flight.alt is how high his paws are, and lift how far that is above the floor.
 import { roofY, SIZE, lamps, slabs, FLOOR_Y, outdoors } from '../layout.js';
 import { tightOf, DRAWN } from './tight.js';
-import { lift } from '../land.js';
+import { landY, lift } from '../land.js';
 
 export const BEAM = 0.18;                          // how far the beams hang below the floor above
 export const HOVER = 0.85, TALL = 0.42;           // how high his paws are when he takes off, and his height with the gills
@@ -25,7 +25,7 @@ const AHEAD = 1.5;
 const UP = 0.1;                                    // how far he steps up from one cushion to the next
 
 // A pine is a thin trunk with branches further up, as src/forest.js draws it; for people it is one post (src/world.js).
-const pines = world => (world.trees ?? []).flatMap(({ x, z, h }) => { const low = h * 0.11 - 0.15, box = (r, y0, y1) => ({ kind: 'pine', x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0, y1 }); return [box(h * 0.022, -0.12, low), box(h * 0.13, low, 4)]; });
+const pines = world => (world.trees ?? []).flatMap(({ x, z, h }) => { const base = landY(x, z), low = base - 0.03 + h * 0.11, box = (r, y0, y1) => ({ kind: 'pine', x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0, y1 }); return [box(h * 0.022, base, low), box(h * 0.13, low, 4 + lift(x, z))]; });
 
 export function createFlight(p, world) {
   const f = { alt: 0, lift: HOVER, vy: 0, land: false, lying: false, rise: 0, rest: 0, slope: 0, under: 0 };

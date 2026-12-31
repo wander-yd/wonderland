@@ -16,6 +16,7 @@ export const SNOWS = [
 // 可以改：level 是多大聲。tone 是最高的音（Hz），越小越悶、越柔和。
 const FLOORS = {
   wood: { file: 'steps-soft', level: 3, tone: 5000, parts: HARD },
+  stone: { file: 'steps-soft', level: 2.2, tone: 2400, parts: HARD },
   soft: { file: 'steps-soft', level: 1.6, tone: 700, parts: HARD },
 };
 // Snow in the hands is the same snow as under the feet, so whoever chooses another snow hears it here too. Pieces of a step, one after the other; loud: against a step. A dull thud from src/small-sounds.js goes with what bursts.

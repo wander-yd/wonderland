@@ -70,7 +70,7 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
     const l = r.left, a = acts(r), { act, more, book } = l; let ok = true; r.look = undefined; r.face = null;
     if (l.spot || l.seat && r.rest.seat !== l.seat) {
       yield* up(r); r.state = 'walk'; if (l.seat) ok = seats.includes(l.seat) && (yield* sitOn(r, l.seat)); else { ok = yield* walk(r, l.spot, { exact: true }); if (ok) yield* facing(r, l.spot.facing); }
-    } else if (!l.seat) { yield* back(r); for (let t = 0; r.home().seated && r.home().share < 1 && t < 4; t += r.dt) yield; }
+    } else if (!l.seat) { yield* back(r); ok = !r.abroad; for (let t = 0; ok && r.home().seated && r.home().share < 1 && t < 4; t += r.dt) yield; }
     r.state = 'idle'; if (!ok) return forget(r);        // somebody else sits there now
     if (act === 'read') {
       const long = more + some(AGO); r.look = null; if (book && laid.has(r.id)) yield* lays(r, book, true, () => laid.take(r.id)); a.play('read', { long }); yield* wait(r, long - more);
@@ -106,16 +106,16 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
   function* goesTo(r) {
     const from = { x: player.x, z: player.z }, start = attention.time, lost = () => r.since > 1.5 || Math.abs(where(r).y - player.y) > 1 || flat(player, from) > 5 || attention.time - start > PATIENT; let looked = false, there = false;
     while (!there && !lost()) {
-      if (there = close(r) && seated(r)) break; const seat = seatBy(); if (seat) { yield* up(r); if (yield* sitOn(r, seat)) { r.state = 'comes'; return true; } } if (there = close(r) && (!!rest.seat || seen(where(r)))) break;
-      const { x, y, z, facing } = player, p = rest.seat ? null : yield* placeBy(r), moved = () => flat(player, { x, z }) > 0.9 || Math.abs(turn(player.facing - facing)) > 0.9 || !!seatBy();
+      if (there = close(r) && seated(r)) break; const seat = seatBy(r); if (seat) { yield* up(r); if (yield* sitOn(r, seat)) { r.state = 'comes'; return true; } } if (there = close(r) && (!!rest.seat || seen(where(r)))) break;
+      const { x, y, z, facing } = player, p = rest.seat ? null : yield* placeBy(r), moved = () => flat(player, { x, z }) > 0.9 || Math.abs(turn(player.facing - facing)) > 0.9 || !!seatBy(r);
       if (!p && close(r)) { there = true; break; }
       const stop = () => { if (!looked && by(r, 2.8)) { looked = true; looks(r, 'meets:you', [1.6, 2.6]); } return lost() || moved() || by(r, NEXT + 0.05) && (!p || seen(where(r))); };
       yield* up(r); r.state = 'comes'; if (!(yield* walk(r, p ?? { x, y, z }, { near: p ? 0.25 : NEXT, pace: () => clamp(0.8 + flat(r.body, player) * 0.16, 1, 1.6), until: stop }))) break; there = !moved() && !lost(); yield;
     }
     r.state = 'comes'; if (there) return true; if (!lost()) return false; looks(r, 'off:you', [1.4, 2.4]); yield* wait(r, some([1, 1.8])); return false;
   }
-  // The free seat closest to you once you have sat down, if there is one to sit together on.
-  const seatBy = () => { const far = s => Math.hypot(s.at[0] - player.x, s.at[1] - player.z); return rest.seat && rest.share === 1 ? freeSeats(s => Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && far(s) < NEAR).sort((a, b) => far(a) - far(b))[0] : null; };
+  // The free seat closest to you once you have sat down, if there is one to sit together on. Not their own: from there they go back in another way.
+  const seatBy = r => { const far = s => Math.hypot(s.at[0] - player.x, s.at[1] - player.z); return rest.seat && rest.share === 1 ? freeSeats(s => s.whose !== r.id && Math.abs(FLOOR_Y[s.f] - player.y) < 0.5 && far(s) < NEAR).sort((a, b) => far(a) - far(b))[0] : null; };
   // Stands with you or sits near you, as long as you stay and no longer than a while. Returns whether you are still there at the end.
   function* company(r, first) {
     const a = acts(r), cup = a.carried, there = () => by(r, seated(r) ? NEAR + 0.8 : NEAR); let secs = some(rest.seat && seated(r) ? SITS : STAYS), next = some(NOW);
@@ -124,13 +124,13 @@ export function createAnswers({ world, nav, player, rest, cast, habits, random, 
     // Then half turned away, to where you look yourself, with a look at you now and then: face to face without a word would be staring.
     const glance = () => { next = some(NOW); looks(r, 'by:you', [1.4, 2.6], { why: 'looks' }); };
     // While you sit down they wait, and then they sit down too, with another look at you.
-    const waits = () => !!rest.seat && !seated(r) && (rest.share < 1 || !!seatBy()), half = () => (Math.sign(turn(player.facing - towards(where(r), player))) || 1) * HALF; let aside = half(), goes = 0, held = null; r.face = () => { const to = towards(where(r), player) + (waits() || goes > SOON ? 0 : aside); return held = held === null || Math.abs(turn(to - held)) > FOLLOW ? to : held; };
+    const waits = () => !!rest.seat && !seated(r) && (rest.share < 1 || !!seatBy(r)), half = () => (Math.sign(turn(player.facing - towards(where(r), player))) || 1) * HALF; let aside = half(), goes = 0, held = null; r.face = () => { const to = towards(where(r), player) + (waits() || goes > SOON ? 0 : aside); return held = held === null || Math.abs(turn(to - held)) > FOLLOW ? to : held; };
     for (let t = MEETS; t < secs && there(); t += r.dt) {
       // You set off: they look and turn after you at once, and not only when you are out of reach.
       const went = goes > SOON; goes = !rest.seat && player.speed > 0.6 ? goes + r.dt : 0; if (went && !goes) aside = half(); else if (!went && goes > SOON) glance();
       if ((next -= r.dt) < 0) glance();
       if (cup && !a.busy) a.play('drink', { long: Infinity, carried: true }); else if (cup && a.carried && t < secs - 6 && !waits()) a.play('drink');
-      if (!seated(r) && !a.sips && seatBy()) { r.face = null; carries(a); if (yield* sitOn(r, seatBy())) { secs = some(SITS); t = 0; glance(); } r.state = 'comes'; }
+      if (!seated(r) && !a.sips && seatBy(r)) { r.face = null; carries(a); if (yield* sitOn(r, seatBy(r))) { secs = some(SITS); t = 0; glance(); } r.state = 'comes'; }
       yield;
     }
     return there();
