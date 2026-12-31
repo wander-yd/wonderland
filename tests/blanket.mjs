@@ -52,7 +52,8 @@ for (const p of PEOPLE) for (const height of [0.6, 1.2, 1.6, 2.1]) {
   if (part !== null && turn++ % 4 !== part) continue; const look = await import('../src/bedroom/maps.js'), put = wear(world, look), shapes = shapesOf(look), main = drawn(shapes), scene = new THREE.Scene(), covers = createCovers({ scene, rooms: [{ room: { shapes, main, look } }] }), s = upstairs(look.seats).find(s => s.pose === 'lie'), y = FLOOR_Y[s.f];
   const her = await p.make(() => 0, 0, { outfit: p.outfit }); her.place(0, 0, 0, 0); const model = her.motion.rig.group; model.updateMatrixWorld(true); const fig = createFigure({ scene: model, vrm: null, bones: findBones(model), clips: [] }, world, { height }), here = { x: s.at[0], y, z: s.at[1], facing: s.facing }, rest = { seat: s, share: 0, up: false, from: { ...here, z: here.z - 0.5 } };
   for (let i = 0; i < 330; i++) { rest.share = Math.min(1, i / 60); fig.update(DT, here, rest); fig.group.updateMatrixWorld(true); covers.update(DT, here, [{ rest, who: fig }]); }
-  const mesh = scene.getObjectByName('blanket'), where = `${p.id} as an uploaded model, ${height} m`; assert(mesh, `${where}: no blanket`); covered(where, covers.beds[0], y, mesh, fig.group); n++; takeOff(world, put);
+  const mesh = scene.getObjectByName('blanket'), where = `${p.id} as an uploaded model, ${height} m`; assert(mesh, `${where}: no blanket`); const hair = new Set(); fig.bones.head.traverse(b => { if (b.isBone && b !== fig.bones.head) hair.add(b); }); covered(where, covers.beds[0], y, mesh, fig.group, hair);      // their hair is as loose as ours, which is left out above
+  n++; takeOff(world, put);
 }
 assert(!faults.length, `a blanket does not cover:\n  ${faults.join('\n  ')}`);
 console.log(`blanket: ${n} times somebody gets under it, nothing comes through by more than ${(most * 1000).toFixed(0)} mm`);

@@ -7,3 +7,5 @@ export function mark(m, bit, on) {
   const mine = m.stencilWrite ? m.stencilWriteMask : 0;
   Object.assign(m, { stencilWrite: true, stencilWriteMask: mine | bit, stencilRef: m.stencilRef & ~bit | (on ? bit : 0), stencilZPass: THREE.ReplaceStencilOp });
 }
+// The material leaves this mark alone again.
+export function unmark(m, bit) { m.stencilWriteMask &= ~bit; m.stencilRef &= ~bit; if (!m.stencilWriteMask) m.stencilWrite = false; }

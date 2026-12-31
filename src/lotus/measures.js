@@ -16,6 +16,8 @@ export default {
   hair: { zh: '黑長直', tint: { main: '#30303c', ends: true }, chains: { back: [5, 3], lock: 2, wisp: 3 } },
   // 可以改：用哪幾段真人錄影坐下（sit）和起身（rise），名字在 src/people/sittings.js；數字是錄影裡的人一開始離椅子的方向轉了幾度。pace 是快慢，1 是原本的速度，0.8 就慢一點。
   sits: { sit: ['sit0-143a', 'sit80-113'], rise: 'rise-143a', pace: { rise: 0.85 } },
+  // 可以改：躺下時用哪一種真人姿勢（src/people/lying/recordings.js 裏的名字），腿和手可以換成別的姿勢的。
+  lying: { pose: 'b1', legs: ['b9', 0.75], arms: { R: 'b3', L: 'b7' } },
   // The outfit whose shoulders are one skin with the body, the file that holds them and what it was made of: tools/shoulders.mjs.
   joined: { outfit: 'uniform', file: new URL('./shoulder.bin', import.meta.url).href, from: ['./six/her.json', './six/uniform.json'].map(f => new URL(f, import.meta.url).href) },
   hand: { parts: ['skin'], long: 0.1206,

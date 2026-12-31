@@ -39,6 +39,7 @@ const GROUPS = [
     { what: '從上面看全屋', keys: 'observe', touch: '@eye @observe', note: '再按一次回到自己那裏；點一個人可以跟著看或變成對方', tapNote: '再點一次回到自己那裏；點一個人可以跟著看或變成對方' },
     { what: '觀察時飛高、飛低', keys: 'jump run', touch: '@jump @sink', note: '按住' },
     { what: '在選單裏選', pad: '#cross #A #B', padNote: '前一個是按下去，後一個是回去' },
+    { what: '看書時翻頁', pad: '#LB #RB', padNote: '或十字鍵左右' },
     { what: '用鍵盤轉視角', keys: 'turnLeft turnRight' },
     { what: '平面圖', keys: 'plan', touch: '@eye @map', note: '指到小圓臉，看是誰、在做什麼', tapNote: '點小圓臉，看是誰、在做什麼' },
     { what: '頭上的名字', keys: 'names', note: '一直、走近時、不顯示' },

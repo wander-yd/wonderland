@@ -1,5 +1,5 @@
-# Signs the APK and publishes both apps on GitHub Releases, only after Andrew has approved that run on GitHub.
-# The key is a secret of the environment "release": GitHub hands it out only after that approval, and only to a run of main. Never take the approval away.
+# Signs the APK and publishes both apps on GitHub Releases, once the website with the same commit is online and `visit` was green.
+# The key is a secret of the environment "release": GitHub hands it out only to a run of main. Andrew switched the approval of each run off on 2026-12-31; if it is on again, only Andrew approves. An AI never changes that environment.
 name: release
 run-name: Wonderland ${{ inputs.version }}
 on:

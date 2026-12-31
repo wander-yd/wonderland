@@ -10,7 +10,7 @@
 //   snow.shovel              the shovel (src/snow/shovel.js), snow.field what is heaped
 //   snow.pace(run)          how fast you may go now, or undefined
 import * as THREE from 'three';
-import { landY } from '../land.js';
+import { landY, shape } from '../land.js';
 import { snowTop } from '../house.js';
 import { actsOf } from '../life/acts.js';
 import { SPEED } from '../moves.js';
@@ -29,6 +29,9 @@ import { createCampfire, sees } from './campfire.js';
 import { createSite } from './site.js';
 import { createShovel } from './shovel.js';
 
+// A season without snow: nothing of snow is there and nothing can be made, and what was built in winter stays kept, untouched, until the snow is back.
+const AWAY = { getItem: () => null, setItem() {}, removeItem() {} };
+
 // 可以改：LONG 是每個動作幾秒：make 捏、lift 抱起、down 放下、stack 疊、toss 丟。
 export const LONG = { make: 1.25, lift: 0.95, down: 0.75, stack: 0.8, toss: 0.62 };
 // 可以改：推雪球每秒走幾公尺，小的時候和最大的時候。LOW 是雪球多小（半徑，公尺）就要蹲下來推。
@@ -37,6 +40,7 @@ const GRIP = 0.42, BEND = 52, FREE = 0.42, NEAR = 0.95, THROW = 14, LOOSE = 0.2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), glide = (t, a, b) => smooth(t, a, b);
 
 export function createSnow({ scene, house, drawn, flakes, world, player, rest, motion, self = motion, bare = () => false, heard = () => {}, others = function* () {}, tip = () => {}, free = () => true, own = () => false, pressed = () => false, store }) {
+  const thawed = !shape.snowy; if (thawed) store = AWAY;
   const light = createSnowLight(drawn, house.land), stuff = shaded(createSnowMaterial(), 0.5), look = createLook({ light, material: stuff }), field = createField({ ground: snowTop }), site = createSite({ field, world, store }), trail = createTrail(), puff = createPuff(flakes); scene.add(look.group, trail.mesh, puff.mesh);
   let now = null, last = { x: player.x, z: player.z }, down = false, creak = 0, linked = null; const told = new Set(), once = (id, ...text) => { if (!told.has(id)) { told.add(id); tip(...text); } };
   const balls = createBalls({ world, store, told(what, b, at, hit) {
@@ -90,7 +94,7 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
   // The two hands on the shovel, and the back bent with it. null: they let go.
   function both(to, bend = 0) { const m = me(), a = m && actsOf(m); if (!to || !a) return unlink(); linked = a; a.link = { ...to, chest: [bend, 0, 0], head: [clamp(8 - bend * 0.2, 0, 10), 0, 0] }; }
   const shovel = createShovel({ field, site, light, material: stuff, puff, heard, tip, others, balls, you: { player, out, into, body, foot, here, idle, bare, above: onSnow, hands: both, shoulders, closer: (...a) => closer(...a), farther: (...a) => farther(...a) } }); 
-  const fire = createCampfire({ field, site, light, material: stuff, world, heard, you: { player, out, idle } }), hills = createHills({ field, light, material: stuff, fire }); camp.sees = p => sees(field, p); scene.add(shovel.group, fire.group, hills.group);
+  const fire = createCampfire({ field, site, light, material: stuff, world, heard, you: { player, out, idle } }), hills = createHills({ field, light, material: stuff, fire }); camp.sees = p => sees(field, p); scene.add(shovel.group, fire.group, hills.group); if (thawed) shovel.group.visible = false;
   // Lets go of everything at once: somebody takes your hand, you sit down, or you become somebody else.
   // The ball goes down in front of you, or where it was last, or where it was taken up. Only one that fits nowhere bursts.
   function leave(gone = now?.who !== self()) { shovel.put(); const b = balls.held; if (b) { const p = [!gone && here() && spot(b.r), [b.x, b.z], b.home].find(p => p && balls.free(...p, Math.max(b.r, FIRM), b)); if (p) balls.down(...p); else { balls.gone(b); puff.burst([b.x, b.y, b.z], b.r); heard('splat', [b.x, b.y, b.z]); balls.save(); } } if (now?.kind === 'push') { trail.end(now.b); balls.release(now.b); } rest0(); }
@@ -172,10 +176,11 @@ export function createSnow({ scene, house, drawn, flakes, world, player, rest, m
     for (const b of world.solids) if (b.y1 > landY(b.x0, b.z0)) met([b.x0, b.y0, b.z0, b.x1, b.y1, b.z1]); for (const q of world.people ?? []) if (q.on && q.id !== 'you') met([q.x - 0.2, q.y + 0.2, q.z - 0.2, q.x + 0.2, q.y + 1.5, q.z + 0.2]);
     if (d[1] < -0.02) { let s = (landY(player.x, player.z) + 0.05 - o[1]) / d[1]; for (let i = 0; i < 6; i++) s = (landY(o[0] + d[0] * s, o[2] + d[2] * s) + 0.05 - o[1]) / d[1]; if (s > 0) far = Math.min(far, s); } const s = Math.min(far, past + THROW); return o.map((v, i) => v + d[i] * s);
   }
-  function tap(o, d, on = null) { if (on && !String(on.id).startsWith('who:') && !shovel.held) return false; if (shovel.tap(o, d)) return true; const b = balls.held; if (now?.kind !== 'hold' || b.r > TOSS) return false; const to = target(o, d); begin('toss', { b, to }); face({ x: to[0], z: to[2] }); return true; }
+  function tap(o, d, on = null) { if (thawed) return false; if (on && !String(on.id).startsWith('who:') && !shovel.held) return false; if (shovel.tap(o, d)) return true; const b = balls.held; if (now?.kind !== 'hold' || b.r > TOSS) return false; const to = target(o, d); begin('toss', { b, to }); face({ x: to[0], z: to[2] }); return true; }
 
   let sure = 0, dressed = 0; const ms = () => performance.now();
   function offers() {
+    if (thawed) return [];
     if (shovel.held) return idle() ? shovel.offers() : []; if (!idle() || now && now.kind !== 'hold') return []; const b = balls.held, item = (id, zh, icon, at, use) => ({ id, zh, icon, at, use }), ahead = d => out(0, 0.5, d), can = b ? [] : [...shovel.offers(), ...fire.offers()];
     if (b) {
       for (const on of balls.list) if (on !== b && (!on.man || on === on.man.balls[0]) && flat(on) < on.r + b.r + NEAR && (on.man?.balls.length ?? 1) < 3) can.push(item('stack' + on.id, '疊上去', 'snow', [on.x, on.y, on.z], () => DO.stack(on)));

@@ -7,7 +7,7 @@
 //   palms.update(seat, dt, still)       every picture, before the arms. still: the legs have arrived
 //   palms.on(s)                         how much this hand lies on something, 0 to 1
 //   palms.spot(s)                       where its wrist is then, seen from the figure, and palms.turned(s) which way the hand is turned
-//   palms.far(s)                        (x, y, z) => how far a point is from what lies under this hand, for the fingers (src/life/grip.js)
+//   palms.far(s)                        (x, y, z) => how far a point is from what lies under this hand, for the fingers (src/live/grip.js)
 //   palms.forget()                      other clothes
 import * as THREE from 'three';
 import { clamp, glide, D } from '../maths.js';

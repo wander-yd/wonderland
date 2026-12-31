@@ -15,7 +15,8 @@ export const kindOf = id => /054c|sony|playstation|dualshock|dualsense/i.test(id
 export function nextTo(at, all, [dx, dy]) { let best = -1, least = Infinity; all.forEach(([x, y], i) => { const ahead = (x - at[0]) * dx + (y - at[1]) * dy, aside = Math.abs((x - at[0]) * dy) + Math.abs((y - at[1]) * dx), cost = ahead + aside * 2.5; if (ahead > 4 && cost < least) { least = cost; best = i; } }); return best; }
 
 // send(name, down): presses or lets go of a key. boxes(): what is open and has buttons, the uppermost first, or null. small(): whether that is the little menu beside somebody, which the button that opened it shuts as well. back(): one step out of it. shut(): all of it.
-export function createGamepad({ input, camera, send, boxes = () => null, small = () => false, back = () => {}, shut = () => {}, pads = () => navigator.getGamepads?.() ?? [], target = globalThis }) {
+// book(): what you read, or null: { boxes, leaf, wake }. The sticks rest meanwhile. leaf(by) turns a page, and is missing where there is none to turn; wake() shows the buttons, if they are away.
+export function createGamepad({ input, camera, send, boxes = () => null, book = () => null, small = () => false, back = () => {}, shut = () => {}, pads = () => navigator.getGamepads?.() ?? [], target = globalThis }) {
   const names = Object.entries(PADS); let there = 0, was = [], held = new Set(), fast = false, wait = 0;
   target.addEventListener('gamepadconnected', () => { there++; }); target.addEventListener('gamepaddisconnected', () => { there = Math.max(0, there - 1); letGo(); });
   // A hand on the keyboard, the mouse or the screen: the picture shows keys again.
@@ -32,15 +33,17 @@ export function createGamepad({ input, camera, send, boxes = () => null, small =
     get on() { return there > 0; },
     step(dt) {
       if (!there) return; const p = [...pads()].find(p => p?.connected && p.axes.length >= 2 && (p.mapping === 'standard' || p.buttons.length >= 10)); if (!p || globalThis.document?.hidden) { if (held.size || input.pad.some(v => v)) letGo(); return; }
-      const down = p.buttons.map(b => b.pressed || b.value > 0.5), hit = n => down[n] && !was[n], walk = stickOf(p.axes[0], p.axes[1]), look = stickOf(p.axes[2], p.axes[3]);
+      const down = p.buttons.map(b => b.pressed || b.value > 0.5), hit = n => down[n] && !was[n], read = book(), walk = read ? [0, 0] : stickOf(p.axes[0], p.axes[1]), look = read ? [0, 0] : stickOf(p.axes[2], p.axes[3]);
       if (down.some(Boolean) || walk.some(v => v) || look.some(v => v)) hands(kindOf(p.id)); if (walk.some(v => v)) input.used = true;
       input.pad = walk; if (hit(STICK)) fast = !fast; if (!walk.some(v => v)) fast = false; input.padRuns = fast;
       // Gently near the middle, for small turns.
       if (look.some(v => v)) { const k = Math.hypot(...look); camera.look(look[0] * k * LOOK[0] * dt, look[1] * k * LOOK[1] * dt); }
-      const open = boxes();
+      const open = read?.boxes ?? boxes();
       if (open) {
         for (const n of held) { send(n, false); held.delete(n); }
-        const cross = Object.keys(CROSS).find(n => down[n]); if (!cross) wait = 0; else if (hit(cross)) { go(open, CROSS[cross]); wait = HELD; } else if ((wait -= dt) <= 0) { go(open, CROSS[cross]); wait = AGAIN; }
+        const inside = open.some(b => b.contains(document.activeElement)), leaf = !read?.leaf ? 0 : (hit(RB) ? 1 : 0) - (hit(LB) ? 1 : 0) || (inside ? 0 : (hit(15) ? 1 : 0) - (hit(14) ? 1 : 0)); if (leaf) read.leaf(leaf);
+        const cross = Object.keys(CROSS).find(n => down[n] && (inside || !read?.leaf || !CROSS[n][0])); if (read && (cross || hit(0))) read.wake();
+         if (!cross) wait = 0; else if (hit(cross)) { go(open, CROSS[cross]); wait = HELD; } else if ((wait -= dt) <= 0) { go(open, CROSS[cross]); wait = AGAIN; }
         if (hit(0)) { const e = document.activeElement; if (open.some(b => b.contains(e))) e.click(); else go(open, [0, 1]); } if (hit(1) || hit(PADS.use) && small()) back(); if (hit(PADS.menu)) shut();
       } else {
         const by = (down[RB] ? 1 : 0) - (down[LB] ? 1 : 0); if (by) camera.zoomBy(-by * ZOOM * dt);

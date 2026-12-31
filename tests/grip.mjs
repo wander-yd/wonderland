@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 import { PEOPLE } from '../tools/contact.mjs';
-const { actsOf } = await import('../src/life/acts.js'), { FAR } = await import('../src/life/grip.js'), { fingersOf } = await import('../src/live/fingers.js'), { sizesOf } = await import('../src/people/gesture.js'), ground = Object.assign(() => 0, { wall: () => false });
+const { actsOf } = await import('../src/life/acts.js'), { FAR } = await import('../src/live/grip.js'), { fingersOf } = await import('../src/live/fingers.js'), { sizesOf } = await import('../src/people/gesture.js'), ground = Object.assign(() => 0, { wall: () => false });
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), NEAR = 0.008;      // metres from the skin: hands and thing keep moving a little
 let n = 0, spent = 0, plain = 0;
 for (const p of PEOPLE) {
