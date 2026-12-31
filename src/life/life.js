@@ -373,10 +373,10 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     const by = idOf(id), near = all.filter(r => here(r) && r.id !== id && couldSee({ ...r }, by, SPOKEN)); for (const r of near) attention.speaks(r.id, by, secs);
     const s = by !== 'you' && byId(id); if (s && here(s)) { const to = [spoke, 'you', ...near.map(r => r.id)].find(q => q && q !== by && couldSee(s, q, SPOKEN)); if (to) attention.tells(id, to, secs); } spoke = by;
   }
-  // Whom you have in front of you for a moment, close enough to feel it.
+  // Whom you have in front of you for a moment, close enough to feel it. player.looks: where you look, when that is not where your body faces.
   let faced = null, facedFor = 0, looksAt = 0;
   function regard(dt) {
-    let best = null, most = 0.94; if (!gone()) for (const r of all) { if (!here(r)) continue; const p = where(r), x = p.x - player.x, z = p.z - player.z, d = Math.hypot(x, z); if (d > CLOSE || d < 0.2 || Math.abs(p.y - player.y) > 1.2) continue; const c = (x * Math.sin(player.facing) + z * Math.cos(player.facing)) / d; if (c > most) { most = c; best = r; } }
+    const to = player.looks ?? player.facing; let best = null, most = 0.94; if (!gone()) for (const r of all) { if (!here(r)) continue; const p = where(r), x = p.x - player.x, z = p.z - player.z, d = Math.hypot(x, z); if (d > CLOSE || d < 0.2 || Math.abs(p.y - player.y) > 1.2) continue; const c = (x * Math.sin(to) + z * Math.cos(to)) / d; if (c > most) { most = c; best = r; } }
     if (best?.id !== faced) { faced = best?.id ?? null; facedFor = 0; attention.you(null); } else if (faced) { facedFor += dt; if (facedFor > 0.7 && attention.at('you') !== faced && player.speed < 0.6 && couldSee(best, 'you', CLOSE)) attention.you(faced); }
   }
   function visible(r) {
