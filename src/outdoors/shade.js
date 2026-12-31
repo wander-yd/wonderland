@@ -26,7 +26,7 @@ const v2 = () => ({ value: new THREE.Vector2() }), v3 = () => ({ value: new THRE
 export const shadeParts = { shadeOf: { value: null }, shadeWho: { value: null }, shadeLow: { value: null }, shadeBox: v4(), whoBox: v4(), whoAt: v3(), slant: v2(), fine: { value: 0.03 }, shadeOn: { value: 0 } };
 export const SHADE = `uniform sampler2D shadeOf, shadeWho; uniform float shadeOn;
   float keptTrees(vec4 t){ if (shadeOn < 0.01) return 0.0; vec4 a = textureLod(shadeOf, t.xy, t.z); return shadeOn * a.r * smoothstep(-0.010, 0.002, a.g / max(a.r, 0.02) - t.w); }      // the picture tells heights in steps of 9 cm, so what stands right on the ground has to count even if it seems to lie a little below. Things that are in the picture themselves look from half a metre higher up instead (off)
-  float keptPeople(vec4 w){ if (shadeOn < 0.01 || w.w > 1.5) return 0.0; vec4 b = textureLod(shadeWho, w.xy, w.z); return shadeOn * b.r * smoothstep(-0.02, 0.0, b.g / max(b.r, 0.02) - w.w); }
+  float keptPeople(vec4 w){ if (shadeOn < 0.01 || w.w > 1.5) return 0.0; vec4 b = textureLod(shadeWho, w.xy, w.z); return shadeOn * b.r * smoothstep(-0.006, 0.002, b.g / max(b.r, 0.02) - w.w); }
   float kept(vec4 t, vec4 w){ return max(keptTrees(t), keptPeople(w)); }
   float keptOn(vec4 t, vec4 w){ if (shadeOn < 0.01) return 0.0; vec4 a = textureLod(shadeOf, t.xy, t.z); return max(shadeOn * a.a * clamp((a.g / max(a.r, 0.02) - t.w) * ${f(TALL, 1)}, 0.0, 1.0), keptPeople(w)); }`;
 // Each answer: x, y the place in the picture; z how soft; w how high the place itself lies. Beyond the land the picture of the trees goes on as in a mirror, so its shade never ends in a line; where that of the people ends, w is far above everything.
@@ -127,7 +127,7 @@ export function createShade({ renderer, trees, box, floor }) {
     if (last) { smaller(p.all); rough.material.uniforms.all.value = p.all.texture; quiet(renderer, p.low, () => renderer.render(lows, lens)); p.fine.dispose(); p.fine = null; p.whole = true; }
   }
   // Snow that is heaped up, such as a snow house, stands still but changes under the shovel. When it does, the parts of each picture that its shade reaches are drawn again. What of it lies lower than the ground (LEAST) is left out: round a heap its shape goes on as a flat sheet under the snow.
-  const LEAST = floor(15, 16), heap = stuff(false, true, LEAST); let heaped = [], reach = new THREE.Box3();
+  const LEAST = floor(15, 16), heap = stuff(false, true, LEAST + 0.06); let heaped = [], reach = new THREE.Box3();
   function heaps(group) {
     const now = group?.children ?? []; if (now.length === heaped.length && now.every((o, i) => o.geometry === heaped[i].geometry)) return; const whole = new THREE.Box3().copy(reach); reach.makeEmpty(); lay.remove(...heaped);
     heaped = now.map(o => { const m = new THREE.Mesh(o.geometry, heap); m.frustumCulled = false; m.name = 'firm'; o.geometry.computeBoundingBox(); reach.union(o.geometry.boundingBox); return m; }); if (heaped.length) lay.add(...heaped); whole.union(reach); const { min, max } = whole;

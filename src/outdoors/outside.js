@@ -46,7 +46,7 @@ function open(sky = 1, sun = 1) {
 }
 // The material of everything solid out here that is not the ground: rocks, foam, leaves. Its light comes from which way a side faces; what looks up wears the season (snow, moss).
 // soft, off: for the trial of light outside: how soft the shade on it is, no shade at all if null; and how many metres higher, towards the sun, it looks itself up, so that a thing that throws shade itself does not stand in its own; it also gets the smoother edges (keptOn).
-// In the shade a side has the same light as one that faces away from the sun, so no edge shows on it; what looks up takes the blue of the open sky, white things all of it, stone and wood half.
+// In the shade a side has a little more light than one that faces away from the sun (it sees the bright snow); what looks up takes the blue of the open sky, white things all of it, stone and wood half.
 // move: GLSL that may change vec3 p (the place), vec3 n (the way it faces) and vec3 c (the colour), all in the world. parts: more uniforms. head: more GLSL before main.
 export function solid(scene, { move = '', head = '', parts = {}, cover = null, cut = '', side = THREE.FrontSide, soft = 0.3, off = 0 } = {}) {
   const shade = NEW && soft !== null;
@@ -59,7 +59,7 @@ export function solid(scene, { move = '', head = '', parts = {}, cover = null, c
       vC = c; vN = n; ${shade ? `vTrees = inTrees(p + ${off.toFixed(2)} * vec3(slant.x, 1.0, slant.y), ${soft.toFixed(2)}); vPeople = inPeople(p);` : ''} vec4 e = viewMatrix * vec4(p, 1.0); far = -e.z; gl_Position = projectionMatrix * e; }`,
     fragmentShader: `varying vec3 vC, vN; varying float far; ${shade ? `varying vec4 vTrees, vPeople; ${SHADE}` : ''} uniform vec3 lum, dim, shady, sunAt${cover ? ', cover' : ''}; uniform float sunny${cover ? ', from' : ''}; ${FOG}
       ${cut} void main(){ ${cut && 'thinned();'} vec3 n = normalize(gl_FrontFacing ? vN : -vN), c = vC; ${cover ? 'c = mix(c, cover, smoothstep(from, from + 0.08, n.y));' : ''}
-        float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0), sunny), 0.0, 1.0); c *= ${shade ? `mix(mix(dim, lum, k), mix(mix(dim, lum, 0.22), shady, smoothstep(0.2, 0.9, n.y) * (0.5 + 0.5 * smoothstep(0.4, 0.8, c.r))), sunny * ${off ? 'keptOn' : 'kept'}(vTrees, vPeople))` : 'mix(dim, lum, k)'};
+        float k = clamp(mix(0.5 + 0.5 * n.y, 0.22 + 1.0 * max(dot(n, sunAt), 0.0), sunny), 0.0, 1.0); c *= ${shade ? `mix(mix(dim, lum, k), mix(mix(dim, lum, 0.32), shady * (0.7 + 0.3 * n.y * n.y), smoothstep(0.2, 0.9, n.y) * (0.5 + 0.5 * smoothstep(0.4, 0.8, c.r))), sunny * ${off ? 'keptOn' : 'kept'}(vTrees, vPeople))` : 'mix(dim, lum, k)'};
         gl_FragColor = vec4(mix(c, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

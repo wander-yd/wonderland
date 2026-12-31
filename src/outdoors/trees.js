@@ -66,7 +66,8 @@ function boughs(kind) {
 function sided(s) {
   Object.assign(s.uniforms, shadeParts, hazeParts, { time: outside.time, wind: outside.wind, sunAt: outside.sunAt, sunny: outside.sunny });
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform vec3 sunAt; uniform float sunny; varying vec3 vHaze; ${WIND} ${SHADE} ${SHADE_AT}\n${HAZE_AT}`).replace('float white =', `mat4 whole = modelMatrix * instanceMatrix; vec3 here = (whole * vec4(position, 1.0)).xyz, off = here - (whole * vec4(0.0, position.y, 0.0, 1.0)).xyz, face = normalize(vec3(off.x, 0.45 * length(off.xz) + 0.02, off.z)); vHaze = hazeAt(here);
-    vec3 sided = mix(vec3(1.0), mix(vec3(0.50, 0.60, 0.80), vec3(1.42, 1.24, 0.98), smoothstep(-0.25, 0.75, dot(face, sunAt)) * (1.0 - 0.6 * keptTrees(inStill(here, 3.0) + vec4(0.0, 0.0, 0.0, 0.024)))), sunny);
+    float noon = smoothstep(0.4, 0.55, sunAt.y);      // a high sun is white, and the open sky lights the other side as well
+    vec3 sided = mix(vec3(1.0), mix(mix(vec3(0.50, 0.60, 0.80), vec3(0.62, 0.69, 0.80), noon), mix(vec3(1.42, 1.24, 0.98), vec3(1.25, 1.24, 1.21), noon), smoothstep(-0.25, 0.75, dot(face, sunAt)) * (1.0 - 0.6 * keptTrees(inStill(here, 3.0) + vec4(0.0, 0.0, 0.0, 0.024)))), sunny);
     float white =`).replace('vColor.rgb = mix(vColor.rgb,', 'vColor.rgb = sided * mix(vColor.rgb,');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHaze;').replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, vHaze, smoothstep(fogNear, fogFar, vFogDepth));');
 }

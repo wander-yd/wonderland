@@ -23,7 +23,7 @@ export const GIVE = `uniform vec4 push[${PUSHERS}], pushed[${PUSHED}];
 const given = scene => ({ time: outside.time, wind: outside.wind, push: outside.push, pushed: outside.pushed, lum: outside.lum, dim: outside.dim, sunny: outside.sunny, late: outside.late, ...NEW && shadeParts, ...haze(scene) });
 // The light on a plant: the open sky, less what the trees take, and the sun if no tree stands before it. shade: x, y: the sun of the morning and of noon gets here; w: share of the sky.
 // at: where it stands. Only the trial of light outside asks for it: the shade of trees and people falls on plants too.
-export const LIT = 'uniform vec3 lum, dim; uniform float sunny, late; ' + (NEW ? SHADE + SHADE_AT : '') + `vec3 lit(vec4 shade, vec3 at){ return mix(dim * 1.45, lum, mix(1.0, ${NEW ? '1.0 - 0.75 * kept(inStill(at, 2.0), inPeople(at))' : 'mix(shade.x, shade.y, late)'}, sunny)) * shade.w; }`;
+export const LIT = 'uniform vec3 lum, dim; uniform float sunny, late; ' + (NEW ? SHADE + SHADE_AT : '') + `vec3 lit(vec4 shade, vec3 at){ return mix(dim * 1.45, lum, mix(1.0, ${NEW ? '1.0 - 0.92 * kept(inStill(at, 2.0), inPeople(at))' : 'mix(shade.x, shade.y, late)'}, sunny)) * shade.w; }`;
 const flat = scene => ({ side: THREE.DoubleSide, fragmentShader: `varying vec3 vC; varying float far; ${FOG} void main(){ gl_FragColor = vec4(mix(vC, fogColor, smoothstep(fogNear, fogFar, far)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
