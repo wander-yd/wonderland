@@ -55,7 +55,7 @@ export function props(THREE, kit) {
   cyl(0.42, y0 + 0.05, 9.14, 0.008, 0.007, 0.62, mat(0x5a8a4e)); flower(0.42, 1.14, 9.14, 1.15); cyl(0.4, y0 + 0.05, 8.96, 0.007, 0.006, 0.55, mat(0x5a8a4e)); const bud = ball(0.4, 1.1, 8.96, 0.028, 0.05, 0.028, mat(0xf0a5bc)); bud.name = 'b';
   // food for them: a pinch over the open side of the tank, which sinks slowly while they come up to it
   const FOOD = [0.52, 9.38], flake = mat(0xc9793a, { emissive: 0xc9793a, emissiveIntensity: 0.3 }), flakes = [0, 1, 2].map(i => part(FOOD[0], wy, FOOD[1], () => { for (let n = 0; n < 7; n++) { const a = n * 2.4 + i, r = 0.012 + 0.011 * ((n * 5 + i * 3) % 7); box(Math.min(x1 - 0.02, FOOD[0] + Math.cos(a) * r), wy + 0.012 * Math.sin(n * 3 + i), FOOD[1] + Math.sin(a) * r, 0.01, 0.0025, 0.008, flake); } }));
-  const meal = use({ id: 'fish', icon: 'fish', zh: () => '餵魚', at: [0.56, 1.0, FOOD[1]], size: [0.12, 0.2, 0.5], steps: 1, long: 15, stay: 1.1, sound: () => null, later: [[0.25, 'crumbs']],
+  const meal = use({ id: 'fish', icon: 'fish', zh: () => '餵魚', at: [0.56, 1.0, FOOD[1]], size: [0.12, 0.2, 0.5], steps: 1, long: 15, stay: 1.1, sound: () => null,
     hand: t => [FOOD[0] + 0.02, wy + 0.17 + 0.006 * Math.sin(t * 34) * (t > 0 && t < 0.9 ? 1 : 0), FOOD[1]],
     run(t, n) { flakes.forEach((q, i) => { const s = t - 0.1 - i * 0.22, fall = Math.min(1, Math.max(0, s / 0.22)) ** 2; q.visible = n > 0 && s > 0 && t < 6.5 + i * 2.2; q.position.y = F + wy + 0.15 * (1 - fall) + 0.004 - (s > 0.22 ? 0.022 * (s - 0.22) : 0); }); } });
   // small fish; each one swims its own stretch of the tank

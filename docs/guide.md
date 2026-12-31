@@ -384,7 +384,7 @@ export default ({ fridge }) => {
 ```js
 const { box, mat, part, use } = kit, at = [2.4, 0.76, 9.5];
 const cover = part(...at, () => box(...at, 0.2, 0.01, 0.28, mat(0x6b3a3a)));          // part：會動的一塊，at 是它轉動的中心
-use({ id: 'my-book', icon: 'book', zh: n => n ? '合上書' : '打開書', at, steps: 2, long: 0.8, sound: () => 'leaf',
+use({ id: 'my-book', icon: 'book', zh: n => n ? '合上書' : '打開書', at, steps: 2, long: 0.8, sound: () => 'page',
   run: (t, n) => { const k = Math.min(1, t / 0.8); cover.rotation.z = 2.8 * (n === 1 ? k : 1 - k); } });          // t：碰到之後幾秒，n：第幾次
 ```
 

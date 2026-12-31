@@ -121,7 +121,7 @@ export function props(THREE, k) {
        } }); sheet.rotation.order = 'YXZ'; let shows = '0,0', carries = '0,0';
     const show = (left, right) => { if (shows === (shows = left + ',' + right)) return; drawPages(c.getContext('2d'), left, right); picture.needsUpdate = true; };
     const carry = (under, top) => { if (carries === (carries = under + ',' + top)) return; drawPages(c2.getContext('2d'), under, top); both.needsUpdate = true; };
-    use({ id: 'notebook', icon: 'book', zh: n => n === PAGES - 1 ? '翻回第一頁' : '翻一頁', at: [14.45, 0.77, 11.4], size: [0.17, 0.05, 0.13], steps: PAGES, long: 1.6, stay: 1.5, grip: 0.7, palm: () => 'down', sound: () => null, later: [[0.3, 'leaf']],
+    use({ id: 'notebook', icon: 'book', zh: n => n === PAGES - 1 ? '翻回第一頁' : '翻一頁', at: [14.45, 0.77, 11.4], size: [0.17, 0.05, 0.13], steps: PAGES, long: 1.6, stay: 1.5, grip: 0.7, palm: () => 'down', sound: () => null, later: [[0.3, 'page']],
       hand: t => { const a = Math.PI * smooth(t, 0.2, 1.45); return [14.45 - Math.cos(a) * 0.165, 0.775 + Math.sin(a) * 0.165, 11.33]; },
       run(t, n) { const now = n % PAGES, was = (n + PAGES - 1) % PAGES, a = smooth(t, 0.2, 1.45); sheet.visible = n > 0 && t < 1.55; carry(now, was); sheet.rotation.set(0, 0.1, -Math.PI * a); show(t < 1.5 && n ? was : now, now); } });
     roll(14.2, 0.757, 11.34, 0.005, 0.15, [Math.PI / 2, 0, 0.5], plum); cup(14.82, 0.75, 11.42, mat(0xc08a57)); cyl(14.82, 0.79, 11.42, 0.036, 0.036, 0.002, mat(0x3c2a22));
