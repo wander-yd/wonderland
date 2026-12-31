@@ -362,7 +362,7 @@ Space jumps, higher while you hold it (0.63 m for a tap, up to 1.05 m; `JUMP` an
 - From other code: `wonderland.motions` has `list`, `get`, `follow` and `player(id, { loop })`, which gives something to put in `motion.act`. `wonderland.pose.release(id)` lets go of someone.
 - Tests: `node tests/pose.mjs`, and `node tools/posing.cjs [folder]` in a browser with mouse and touch.
 
-Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. A release is deployed by hand from `main`, only when Andrew asks.
+Nothing deploys to Vercel by itself, not even a merge to `main` (`vercel.json` turns it off), because the free plan allows 100 deployments a day. The thread that runs the merge queue deploys each release, at most 5 versions a day (AGENTS.md).
 
 The website, the APK and the EXE share one version number: `version` in `package.json`. A new feature raises the middle number, a small fix the last. [CHANGELOG.md](CHANGELOG.md) says what is new in each.
 
@@ -372,10 +372,10 @@ The website, the APK and the EXE share one version number: `version` in `package
 
 1. Raise `version` in `package.json` (1.2.0; the last two parts stay below 100). A phone refuses an APK whose number did not go up.
 2. `apps/release.sh main <folder>` makes `Wonderland-<version>-unsigned.apk` and `Wonderland-<version>.exe`.
-3. Only when Andrew says so: deploy the website.
-4. Run the `release` workflow on `main` with the version and its final commit. It checks that the `apps` workflow passed on that commit, builds both again and then waits for Andrew, who approves it on GitHub (Review deployments > release > Approve and deploy). Only then does it sign the APK with the key of version 1.0 and publish both files. Nobody but Andrew approves, no AI either.
+3. When every test has passed: deploy the website, then run the workflow `visit` with the final commit. It opens the house online with an older visitor's saves (`tools/visit.cjs`); if that fails, the version before goes back online.
+4. Run the `release` workflow on `main` with the version and its final commit. It checks that the `apps` workflow passed on that commit, builds both again, signs the APK with the key of version 1.0 and publishes both files. Andrew switched the approval of each run off on 2026-12-31. If they switch it on again (the environment `release` in the settings on GitHub), a run waits for them, and no AI approves it.
 
-The key is in two places: on Andrew's laptop, and as a secret of the environment `release`, which hands it out only after that approval and only to a run of `main` (Andrew's decision, 2026-12-31). Never copy it anywhere else, never print it, never take the approval away. Without that key phones refuse the update. By hand on the laptop it is signed with `apps/android/Sign.java`.
+The key is in two places: on Andrew's laptop, and as a secret of the environment `release`, which hands it out only to a run of `main` (Andrew's decision, 2026-12-31). Keep the one on the laptop: what is stored on GitHub can't be read back. Never copy it anywhere else, never print it, never change that environment. Without that key phones refuse the update. By hand on the laptop it is signed with `apps/android/Sign.java`.
 
 - Both apps ask GitHub at the start (up to three times if there is no network yet) for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself can only reach what YouTube's player needs (`Tube` in `Program.cs` and `TUBE` in `HouseActivity.java`, the same list), and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
 - `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.
