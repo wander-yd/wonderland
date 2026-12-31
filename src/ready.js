@@ -7,7 +7,7 @@
 // while you already walk around, a little in every frame, and show once they are complete (bringIn).
 import * as THREE from 'three';
 import { paintAll } from './painting.js';
-import { breathe, nextPicture, turn, soaked } from './turns.js';
+import { breathe, drawn, nextPicture, turn, soaked } from './turns.js';
 
 // 可以改：載入畫面最多等多久，15000 是 15 秒。
 const PEOPLE = 15000, PROGRAMS = 15000;              // the longest to wait, in milliseconds: better a stutter than no house
@@ -67,4 +67,16 @@ export async function bringIn({ renderer, scene, lens }, person, dressed, figure
     await dressed; await soaked(); const g = hide(); await figure().finish?.ready;
     await atMost(PROGRAMS, renderer.compileAsync(g, lens, scene)); await upload(renderer, g, nextPicture); await meet(renderer, g);
   } finally { for (const g of [...wings.children]) scene.add(g); scene.remove(wings); }
+}
+
+// Another level of detail while you play: asks for the programs it needs while the present ones go on being drawn, one after another, and each only when the card has finished the one before. The change itself then needs none.
+// Left to the change, dozens of them are asked for in one picture, and everything stands still until the card has them all.
+// wanted: false once the change is off again. Whoever comes in meanwhile is taken along.
+export async function prepare({ renderer, scene, lens }, level, wanted = () => true) {
+  const done = new Set(), next = () => { let found = null; scene.traverse(o => { if (!found) for (const m of [o.material].flat()) if (m?.userData.early && !done.has(m)) { found = [m, o]; break; } }); return found; };
+  for (let one; (one = next());) {
+    const [m, o] = one, { ready, take } = m.userData.early; done.add(m); await ready(level); await drawn(); if (!wanted()) return; if (!o.parent) continue;
+    take(level, () => renderer.compile(o, lens, scene));
+    for (const p of renderer.properties.get(m).programs?.values() ?? []) { for (const end = performance.now() + 3000; !p.isReady() && performance.now() < end;) await drawn(); p.getUniforms(); p.getAttributes(); }
+  }
 }

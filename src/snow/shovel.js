@@ -121,7 +121,7 @@ export function createShovel({ field, site, light, material, you, puff, heard = 
   function put(back = false) {
     if (!held) return; held = false; now = null; shown = null; hands(null); const p = !back && here() ? out(-0.5, 0, 0.12) : null; if (p && you.above(p[0], p[2]) && !(field.value(p[0], foot() + 0.6, p[2]) > 0)) stuck = [p[0], p[2], player.facing]; rescue(); site.more.shovel = stuck.map(v => +v.toFixed(2)); site.save(); plant(); heard('crunch', [stuck[0], 0, stuck[1]]);
   }
-  function take() { held = true; ready = false; shown = null; late = 0; heard('crunch', [stuck[0], 0, stuck[1]]); once('how', '按住 F 一直堆，按 R 換動作：堆雪、拍平、挖', '按住右下角一直堆，下面可以換動作：堆雪、拍平、挖'); }
+  function take() { held = true; ready = false; shown = null; late = 0; heard('crunch', [stuck[0], 0, stuck[1]]); once('how', '按住 {use} 一直堆，按 {tool} 換動作：堆雪、拍平、挖', '按住右下角一直堆，下面可以換動作：堆雪、拍平、挖'); }
   const api = {
     group, take, put, tap, stroke, get held() { return held; }, get busy() { return !!now; }, get way() { return way; }, get stuck() { return stuck; },
     choose(to) { if (!WAYS[to]) return; way = to; late = 0; if (to === 'dig') once('dig', '先挖一個門走進去，在裏面挖不會挖破屋頂', '先挖一個門走進去，在裏面挖不會挖破屋頂'); }, next() { const all = Object.keys(WAYS); api.choose(all[(all.indexOf(way) + 1) % all.length]); },

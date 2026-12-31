@@ -20,20 +20,24 @@ jobs:
       - uses: actions/cache@v4      # the Android library: Maven Central refuses now and then
         with: { path: ~/.cache/wonderland, key: android-all-14 }
       - run: sudo apt-get update -q && sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange dotnet-sdk-8.0
-      - name: Build both, and an older APK to update from
+      - name: Build both, and the last published version to update from
         run: |
+          new=$(jq -r .version package.json)
+          last=$({ git ls-remote --tags origin | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "v$new"; echo "v$new"; } | sort -Vu | grep -xB1 "v$new" | head -1)
+          [ "$last" != "v$new" ] || { echo '::error::no earlier version is published'; exit 1; }
+          echo "updating from $last to v$new"; git fetch -q --depth 1 origin "refs/tags/$last:refs/tags/$last"
           DEBUG_APK=1 apps/release.sh HEAD out
-          DEBUG_APK=1 VERSION=1.0.1 apps/release.sh HEAD old
+          DEBUG_APK=1 apps/release.sh "$last" old
           keytool -genkeypair -keystore test.p12 -storepass testing -alias t -keyalg RSA -dname CN=test
           apksigner sign --ks test.p12 --ks-pass pass:testing --out out/new.apk out/*-unsigned.apk
           apksigner sign --ks test.p12 --ks-pass pass:testing --out out/old.apk old/*-unsigned.apk
-          mv out/Wonderland-*.exe out/Wonderland.exe
+          mv out/Wonderland-*.exe out/Wonderland.exe; mv old/Wonderland-*.exe out/Before.exe
       - uses: actions/cache/save@v4      # not an artifact: those can be downloaded by anyone, and nothing is published from here
         with: { path: out, key: 'apps-${{ github.run_id }}-${{ github.run_attempt }}', enableCrossOsArchive: true }
   android:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.commit }}' }
@@ -88,7 +92,7 @@ jobs:
   windows:
     needs: build
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
@@ -104,8 +108,8 @@ jobs:
           $env:WONDERLAND_BROWSER = '--remote-debugging-port=9333 --enable-unsafe-swiftshader'
           $env:RELEASES = $env:WONDERLAND_RELEASES = 'https://github.com/cli/cli/releases/latest'      # always has a version far above ours
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
-          foreach ($turn in 'first', 'again') {
-            $p = Start-Process out\Wonderland.exe -PassThru
+          foreach ($turn in 'before', 'updated', 'again') {      # the last published version first, then the new one with the same folder
+            $p = Start-Process $(if ($turn -eq 'before') { 'out\Before.exe' } else { 'out\Wonderland.exe' }) -PassThru
             node apps/check.mjs 9333 "pictures/windows-$turn.png" $turn; $code = $LASTEXITCODE
             $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$pwd\pictures\windows-$turn-screen.png")
@@ -117,6 +121,7 @@ jobs:
               Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Select-Object -First 1 | Format-List CommandLine
               exit $code
             }
+            if ($turn -eq 'before') { [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(20000)) { throw 'the last version does not close' }; Start-Sleep 5; continue }
             # Without a graphics card the house takes the whole processor, and nothing else gets on: starting the exe once more took over 20 s.
             Get-Process Wonderland, msedgewebview2 -ErrorAction SilentlyContinue | ForEach-Object { try { $_.PriorityClass = 'BelowNormal' } catch { } }
             [System.Windows.Forms.SendKeys]::SendWait('{F11}'); Start-Sleep 3

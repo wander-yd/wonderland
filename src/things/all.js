@@ -4,6 +4,7 @@ import tv from './tv.js';
 import fridge from './fridge.js';
 import cupboard from './cupboard.js';
 import stove from './stove.js';
+import board from './board.js';
 import closet from './closet.js';
 import bath from './bath.js';
 import lamp from './lamp.js';
@@ -16,5 +17,6 @@ import curtain from './curtain.js';
 import snow from './snow.js';
 import little from './little.js';
 import book from './book.js';
+import carry from './carry.js';
 
-export const THINGS = [tv, fridge, stove, cupboard, closet, bath, basin, toilet, lamp, fire, candle, record, curtain, snow, little, book];
+export const THINGS = [tv, fridge, stove, board, cupboard, closet, bath, basin, toilet, lamp, fire, candle, record, curtain, snow, little, book, carry];

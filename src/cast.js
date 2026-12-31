@@ -37,7 +37,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
 
   function guest(p, figure) {
     if (figure.eye) p.eye = figure.eye;
-    figure.group.visible = false; scene.add(figure.group); figure.motion?.onStep?.(() => stepped()); quality.follow(level => figure.detail?.(level));
+    figure.group.visible = false; scene.add(figure.group); figure.motion?.onStep?.(at => stepped(at)); quality.follow(level => figure.detail?.(level));
     return { figure, get motion() { return figure.motion; }, away() { figure.group.visible = false; }, spot: () => null, play(dt, { player, rest, seen, felt, eye }) { figure.update(dt, player, rest, felt, eye); figure.group.visible = seen; }, gone() { scene.remove(figure.group); } };
   }
   const arrive = p => p.ready ??= (p.load ? p.load().then(f => guest(p, f)) : p.come ? p.come() : p.home).then(h => { p.here = h; p.id === who ? h.away(true) : h.away(false); changed(); return h; });

@@ -133,7 +133,8 @@ namespace Wonderland {
       shell.Pages.Serve(c);
       c.WebMessageReceived += (s, e) => shell.Heard(e.WebMessageAsJson);      // src/desk/send.js
       c.ProcessFailed += (s, e) => { if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) c.Reload(); if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke(new Action(Close)); };
-      web.KeyDown += (s, e) => { if (e.KeyCode == Keys.F11) { e.Handled = true; Full(); } };
+      web.KeyDown += (s, e) => { if (e.KeyCode == Keys.F11) { e.Handled = true; if (c.ContainsFullScreenElement) c.ExecuteScriptAsync("document.exitFullscreen()"); else Full(); } };
+      c.ContainsFullScreenElementChanged += (s, e) => { if (c.ContainsFullScreenElement != full) Full(); };      // the page asks: the switch in the menu (src/screen.js), or a video
       c.Navigate(Pages.Home + "index.html");
       web.Focus();
     }

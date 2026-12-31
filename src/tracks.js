@@ -37,7 +37,7 @@ export function createTracks() {
         vec3 c = (1.0 - ${DEEP.toFixed(2)} * in0 * vec3(1.0, 0.86, 0.66)) * (1.0 + 0.34 * (toward - in0)); if (left < 0.02 || in0 + toward < 0.01) discard;      // leaving out the empty part of the sheets is what makes hundreds of them cheap
         gl_FragColor = vec4(0.5 * mix(vec3(1.0), c, left), 1.0);
       }` }));
-  mesh.name = 'tracks'; mesh.frustumCulled = false; mesh.renderOrder = 0.5; mesh.visible = false; mesh.userData.noHint = true;
+  mesh.name = 'tracks'; mesh.frustumCulled = false; mesh.renderOrder = 1.05; mesh.visible = false; mesh.userData.noHint = true;
   let next = 0, many = 0; const was = new WeakMap();
 
   function press(x, z, way) {
@@ -54,7 +54,7 @@ export function createTracks() {
       fallen.value = snow; if (!shape.snowy) { mesh.visible = false; return; }
       for (const { motion } of people) {
         const feet = motion?.feet; if (!feet) continue; let up = was.get(motion); if (!up) was.set(motion, up = {});
-        for (const s in feet) { const { trod = 0, at } = feet[s], landed = up[s] !== undefined && trod !== up[s]; up[s] = trod; if (!landed || at.y > landY(at.x, at.z) + 0.03) continue; const [dx, dz] = turn(0, SOLE, at.yaw); press(at.x + dx, at.z + dz, at.yaw); }      // counted, not looked at: jumping in a run, a foot is down and up again within one picture
+        for (const s in feet) { const { trod = 0, at } = feet[s], landed = up[s] !== undefined && trod !== up[s]; up[s] = trod; if (!landed || at.y > landY(at.x, at.z) + 0.03 || shape.slip?.(at.x, at.z, at.y)) continue; const [dx, dz] = turn(0, SOLE, at.yaw); press(at.x + dx, at.z + dz, at.yaw); }      // counted, not looked at: jumping in a run, a foot is down and up again within one picture
       }
     },
   };

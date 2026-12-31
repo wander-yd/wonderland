@@ -21,7 +21,7 @@ import { more } from '../around.js';
 import { daylight } from '../materials.js';
 import { contact } from '../grounded.js';
 import { outdoors, seats, FLOOR_Y } from '../layout.js';
-import { BOUNDS, LEVELS, PLACES, POND } from './map.js';
+import { BOUNDS, LEVELS, PLACES, POND, SKYBED } from './map.js';
 
 let laid = null, season = 'winter'; const FAR = 34;                                          // metres of forest beyond the last path
 
@@ -39,6 +39,8 @@ export function prepare(world, year = 'winter') {
   for (const t of trees) t.y = land.y(t.x, t.z); const [bx, bz, br] = PLACES.birch; trees.forEach((t, i) => { const n = Math.hypot(t.x - bx, (t.z - bz) * 0.7) / br; t.birch = n < 1 && i % 6 > 0; t.leafy = t.birch || i % 5 < 2; }); world.leafy = trees.filter(t => t.leafy); world.trees = trees.filter(t => !t.leafy); world.farTrees = far;
   // Half a trunk to sit on. A seat belongs to a floor, so each of these is a floor of its own, as high as the ground there.
   for (const [x, z, facing] of PLACES.seats) { FLOOR_Y.push(GROUND_Y + land.y(x, z)); seats.push({ f: FLOOR_Y.length - 1, at: [x, z], h: 0.46, facing, look: [x + Math.sin(facing) * 6, GROUND_Y + land.y(x, z) + 0.9, z + Math.cos(facing) * 6], pose: 'sit', zh: '木頭' }); }
+  // The bed of planks under the stars. sky: you look up from it through your own eyes, and stay awake.
+  { const [x, z, facing] = PLACES.sky, y = GROUND_Y + land.y(x, z), at = [x - Math.sin(facing) * 0.78, z - Math.cos(facing) * 0.78]; FLOOR_Y.push(y); seats.push({ f: FLOOR_Y.length - 1, at, h: SKYBED, facing, look: [x + Math.sin(facing) * 6, y + 9, z + Math.cos(facing) * 6], above: () => [x + Math.sin(facing) * 4, y + 9, z + Math.cos(facing) * 4], pose: 'lie', reach: 2.6, sky: true, zh: '看星星的木台' }); }
   for (const t of trees) { const r = t.h * (world.leafy.includes(t) ? 0.05 : 0.13), b = { kind: 'hidden', x0: t.x - r, z0: t.z - r, x1: t.x + r, z1: t.z + r, y0: GROUND_Y + t.y, y1: 4 + t.y, yA: 4 + t.y, yB: 4 + t.y, solid: true, cam: false, alongX: true, tree: !world.leafy.includes(t) }; world.blocks.push(b); world.solids.push(b); }
 }
 
@@ -56,13 +58,18 @@ more.add = s => { Object.assign(s.uniforms, shadeParts, { time: outside.time, wi
 // In the sun people have a shade of their own, so the dark spot under their feet is weaker there; in the shade of a tree it stays as it was, or they would seem to float.
 const inSun = { value: 0.55 }, INSIDE = 'step(0.0, p.x) * step(p.x, 18.0) * step(0.0, p.z) * step(p.z, 12.0)';
 Object.assign(contact, { head: `uniform float inSun; ${WIND} ${SHADE} ${SHADE_AT}`, here: `mix(1.0, inSun, shadeOn * (1.0 - ${INSIDE}) * (1.0 - keptTrees(inStill(p, 1.5))))`, parts: { ...shadeParts, time: outside.time, wind: outside.wind, inSun } });
+// What feet find out here: the ground, the snow on it, and the ice.
+// Ice at the banks carries whoever steps on it: once feet went through what looked like snow and walked on the bed below. Asked every time, since only winter has ice.
+export function treads({ ground, water, land }) {
+  const onIce = (x, z) => ground.wet(x, z) < 0.6 ? water.tread(x, z) : null, firm = (x, z) => { const y = ground.firm(x, z), ice = onIce(x, z); return ice !== null && ice > y ? ice : y; };
+  shape.up = (x, z) => firm(x, z) - GROUND_Y; shape.top = (x, z) => Math.max(ground.top(x, z), onIce(x, z) ?? -99); shape.soft = (x, z) => onIce(x, z) === null ? ground.soft(x, z) : 0; shape.lid = (x, z) => onIce(x, z) !== null; shape.wet = (x, z) => { const w = water.lid(x, z) ? null : land.water(x, z); return w ? GROUND_Y + w.level : null; };
+}
 // told(name, at): a small sound at a place. people(): the figures in the picture, as for the prints in the snow. snowy(): { balls, hills }, the groups of what is made of snow (src/snow), for their shade.
 export function open({ scene, forest, drawn, world, sharp, sky, lens, people, blow, told, renderer, snowy }) {
   const land = laid, took = {}, timed = (name, f) => { const t = performance.now(), r = f(); took[name] = Math.round(performance.now() - t); return r; }, snow = drawn.group.children.find(m => m.name === 'snow'), ground = timed('ground', () => createGround({ land, trees: [...world.trees, ...world.leafy, { x: outdoors.snowman[0], z: outdoors.snowman[1], h: 2.4 }], leafy: world.leafy, sharp, old: snow, season }));
   // The old ground is the last part of the snow on the house: its triangles go.
   { const p = snow.geometry.attributes.position, idx = snow.geometry.index.array; let base = 0; while (!(p.getX(base) === -110 && p.getZ(base) === -110)) base++; snow.geometry.setIndex(Array.from(idx).filter((_, i) => idx[i - i % 3] < base)); }
-  shape.up = (x, z) => ground.firm(x, z) - GROUND_Y; shape.top = ground.top; shape.soft = ground.soft; shape.wet = (x, z) => { const w = water.lid(x, z) ? null : land.water(x, z); return w ? GROUND_Y + w.level : null; };
-  const water = timed('water', () => createWater({ land, scene, air: forest.air })), splash = createSplash({ scene }), ways = timed('ways', () => createCrossings({ land, ground, scene })), rocks = timed('rocks', () => createRocks({ land, scene, clear: ways.near })), fall = createFall({ scene }), picture = landPicture(ground), plants = timed('plants', () => createPlants({ scene, land, ground, picture, clear: (x, z, by) => ways.near(x, z, by) || rocks.list.some(r => Math.hypot(r.x - x, r.z - z) < r.size * 1.05 + by * 0.5) })), touch = createTouch(), wood = timed('wood', () => createWood({ scene, leafy: world.leafy, far: world.farTrees, pines: forest.group.children.filter(o => o.isInstancedMesh), cover: rocks.cover, fog: scene.fog })), leaves = createLeaves({ scene, leafy: world.leafy, water, picture });
+  const water = timed('water', () => createWater({ land, scene, air: forest.air })); treads({ ground, water, land }); const splash = createSplash({ scene }), ways = timed('ways', () => createCrossings({ land, ground, scene })), rocks = timed('rocks', () => createRocks({ land, scene, clear: ways.near })), fall = createFall({ scene }), picture = landPicture(ground), plants = timed('plants', () => createPlants({ scene, land, ground, picture, clear: (x, z, by) => ways.near(x, z, by) || rocks.list.some(r => Math.hypot(r.x - x, r.z - z) < r.size * 1.05 + by * 0.5) })), touch = createTouch(), wood = timed('wood', () => createWood({ scene, leafy: world.leafy, far: world.farTrees, pines: forest.group.children.filter(o => o.isInstancedMesh), cover: rocks.cover, fog: scene.fog })), leaves = createLeaves({ scene, leafy: world.leafy, water, picture });
   stones(world, rocks.list, ground); ways.put(world); { const [x, z, a, b] = POND, y = GROUND_Y + LEVELS.at(-1)[1] + 0.01; world.surfaces.push({ x0: x - a * 1.03, x1: x + a * 1.03, z0: z - b * 1.03, z1: z + b * 1.03, y, on: water.bears }); shape.slip = (px, pz, py) => Math.abs(py - y) < 0.06 && water.bears(px, pz); }      // the frozen pond
   shape.under = (x, y, z) => shape.slip(x, z, y) ? 'stone' : ways.kind(x, y, z) ?? (wades(x, y, z) ? 'water' : shape.snowy || y > ground.firm(x, z) + 0.07 || x > 0 && x < 18 && z > 0 && z < 12 ? null : 'leaves');
   const { X0, Z0, NX, NZ, CELL } = ground.net, of = name => wood.group.children.filter(o => o.name === name && !o.userData.span?.some(v => !isFinite(v))).map(mesh => ({ mesh, loose: name === 'outdoor-leaves' })), size = new THREE.Vector2(), snowman = forest.group.children.filter(o => o.isMesh && !o.isInstancedMesh && o.material.isMeshBasicMaterial);
