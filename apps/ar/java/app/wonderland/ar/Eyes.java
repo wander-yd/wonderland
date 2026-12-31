@@ -1,9 +1,11 @@
 package app.wonderland.ar;
 
 import android.app.Activity;
+import android.media.Image;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
+import android.util.Base64;
 import com.google.ar.core.Anchor;
 import com.google.ar.core.Camera;
 import com.google.ar.core.Config;
@@ -19,9 +21,11 @@ import com.google.ar.core.Session;
 import com.google.ar.core.Trackable;
 import com.google.ar.core.TrackingState;
 import com.google.ar.core.exceptions.CameraNotAvailableException;
+import com.google.ar.core.exceptions.NotYetAvailableException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.nio.ShortBuffer;
 import java.util.Arrays;
 import java.util.Locale;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -41,11 +45,15 @@ class Eyes implements GLSurfaceView.Renderer {
     // PATIENCE: after so many seconds without one, NEAR is enough, for somebody who sits. STEP: this much higher than the lowest plane is not the floor. EDGE: how far a floor goes on past what ARCore has seen of it. FAR: how far away it may be. WAITING: how many pictures the page may work on at once.
     static final float LOW = 0.8f, NEAR = 0.3f, PATIENCE = 4, STEP = 0.25f, EDGE = 1f, FAR = 6f;
     static final int WAITING = 2, KEPT = WAITING + 2;
+    // How far away things are goes to the page as one byte for each spot, finer close by: byte = 254 * log(metres / NIGH) / log(REACH / NIGH), 255: not known. WIDEST: no more spots than this in a row. The page has the same two numbers (src/ar/behind.js).
+    static final float NIGH = 0.2f, REACH = 12;
+    static final int WIDEST = 160;
 
     private final Activity activity;
     private final Page page;
     volatile Session session;
     volatile boolean tapped;
+    volatile boolean deep;                     // the page wants to know how far away things are, and the phone can tell
     volatile int torch = -1;                   // 1: on, 0: off, -1: nothing to change
     private Session bound;
     private Anchor anchor;
@@ -58,6 +66,11 @@ class Eyes implements GLSurfaceView.Renderer {
     private float floor = Float.NaN;           // how high the floor lies, NaN: not known yet. whole: from a plane. under: the plane in the middle of the screen now
     private boolean whole;
     private Plane under;
+    private long lastDeep;
+    private byte[] far = new byte[0];
+    private short[] row = new short[0];
+    private static final byte[] BYTES = new byte[65536];
+    static { for (int mm = 0; mm < 65536; mm++) BYTES[mm] = (byte) (mm == 0 || mm >= REACH * 1000 ? 255 : Math.max(0, Math.min(254, Math.round(254 * Math.log(mm / 1000f / NIGH) / Math.log(REACH / NIGH))))); }
     private long since, lastTime, looking;
     private final float[] m = new float[16], p = new float[16], light = new float[4];
     private final FloatBuffer corners = floats(-1, -1, 1, -1, -1, 1, 1, 1), plain = floats(0, 0, 1, 0, 0, 1, 1, 1), uv = floats(0, 0, 0, 0, 0, 0, 0, 0);
@@ -74,7 +87,7 @@ class Eyes implements GLSurfaceView.Renderer {
     synchronized void drawn(int n) { seen = Math.max(seen, n); for (int i = 0; i < WAITING; i++) if (asked[i] != 0 && asked[i] <= n) asked[i] = 0; }
 
     /** Forgets the spot and everything that is under way. Only while nothing is drawn. */
-    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
+    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = lastDeep = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -174,10 +187,33 @@ class Eyes implements GLSurfaceView.Renderer {
                 if (whole && Math.abs(at[1] - floor) < 0.15f) at[1] = floor;      // her feet follow what is learnt about the floor later
                 list(b, "at", at);
             }
+            if (deep) deep(b, f);
             LightEstimate l = f.getLightEstimate();
             if (l.getState() == LightEstimate.State.VALID) { l.getColorCorrection(light, 0); list(b, "light", light); }
         }
         return b.append(",\"puts\":").append(puts).append('}').toString();
+    }
+
+    // How far away everything in the picture is, so that the page can hide the character behind it. cut: where the corners of the screen lie in it (lower left, lower right, upper left, upper right).
+    private void deep(StringBuilder b, Frame f) {
+        try (Image image = f.acquireDepthImage16Bits()) {
+            float[] cut = new float[8];
+            for (int i = 0; i < 8; i++) cut[i] = uv.get(i);
+            list(b, "cut", cut);
+            if (image.getTimestamp() == lastDeep) return;
+            lastDeep = image.getTimestamp();
+            int w = image.getWidth(), h = image.getHeight(), step = (w + WIDEST - 1) / WIDEST, W = w / step, H = h / step, stride = image.getPlanes()[0].getRowStride() / 2;
+            ShortBuffer in = image.getPlanes()[0].getBuffer().order(ByteOrder.nativeOrder()).asShortBuffer();
+            if (far.length != W * H) far = new byte[W * H];
+            if (row.length < w) row = new short[w];
+            for (int y = 0; y < H; y++) {
+                in.position(y * step * stride);
+                in.get(row, 0, w);
+                for (int x = 0; x < W; x++) far[y * W + x] = BYTES[row[x * step] & 0xffff];
+            }
+            b.append(",\"wide\":").append(W).append(",\"far\":\"").append(Base64.encodeToString(far, Base64.NO_WRAP)).append('"');
+        } catch (NotYetAvailableException wait) { /* it needs a few pictures, and the phone has to move */
+        } catch (RuntimeException none) { deep = false; }      // the character stays in front of everything then, and the rest goes on
     }
 
     // How high the floor lies. ARCore sees it only now and then, so what it said last is kept: the ring must not come and go with every picture.

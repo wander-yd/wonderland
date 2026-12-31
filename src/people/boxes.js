@@ -55,7 +55,7 @@ export function createBoxes({ group, bones, at }) {
     // The boxes as lines, seen through the body.
     shape() {
       if (lines) return lines; lines = new THREE.Group(); lines.visible = false; const cube = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
-      for (const b of all) { b.line = new THREE.LineSegments(cube, new THREE.LineBasicMaterial({ color: 0x7fdcff, transparent: true, opacity: 0.8, depthTest: false, toneMapped: false })); b.line.matrixAutoUpdate = false; b.line.frustumCulled = false; b.line.renderOrder = 9; lines.add(b.line); } return lines;
+      for (const b of all) { b.line = new THREE.LineSegments(cube, new THREE.LineBasicMaterial({ color: 0x7fdcff, transparent: true, opacity: 0.8, depthTest: false, toneMapped: false })); b.line.matrixAutoUpdate = false; b.line.frustumCulled = false; b.line.renderOrder = 1001; lines.add(b.line); } return lines;
     },
     get shown() { return !!lines?.visible; },
     show(on) { boxes.shape().visible = on; },

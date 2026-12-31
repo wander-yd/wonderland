@@ -40,6 +40,7 @@ public class ArActivity extends Activity implements Eyes.Page {
     private GLSurfaceView glass;
     private Eyes eyes;
     private Session session;
+    private volatile boolean deep, can;        // deep: the page wants to know how far away things are. can: this phone can tell
     private boolean wanted, front, ask;        // wanted: the page wants AR. front: the app is in front. ask: Google's AR may still offer to install itself
 
     @Override
@@ -77,6 +78,7 @@ public class ArActivity extends Activity implements Eyes.Page {
         @JavascriptInterface public String version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException never) { return ""; } }
         @JavascriptInterface public boolean torch() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH); }
         @JavascriptInterface public void shine(boolean on) { eyes.torch = on ? 1 : 0; }
+        @JavascriptInterface public void deep(boolean on) { deep = on; eyes.deep = on && can; }
         @JavascriptInterface public void put() { eyes.tapped = true; }
     }
 
@@ -84,10 +86,10 @@ public class ArActivity extends Activity implements Eyes.Page {
     private void begin() {
         if (!wanted || !front || session != null) return;
         try {
-            ArCoreApk.Availability can = ArCoreApk.getInstance().checkAvailability(this);
-            if (can.isTransient()) { web.postDelayed(new Runnable() { @Override public void run() { begin(); } }, 200); return; }
-            if (can == ArCoreApk.Availability.UNSUPPORTED_DEVICE_NOT_CAPABLE) { fail("never", ""); return; }
-            if (can == ArCoreApk.Availability.SUPPORTED_NOT_INSTALLED || can == ArCoreApk.Availability.SUPPORTED_APK_TOO_OLD) say("install", "");
+            ArCoreApk.Availability may = ArCoreApk.getInstance().checkAvailability(this);
+            if (may.isTransient()) { web.postDelayed(new Runnable() { @Override public void run() { begin(); } }, 200); return; }
+            if (may == ArCoreApk.Availability.UNSUPPORTED_DEVICE_NOT_CAPABLE) { fail("never", ""); return; }
+            if (may == ArCoreApk.Availability.SUPPORTED_NOT_INSTALLED || may == ArCoreApk.Availability.SUPPORTED_APK_TOO_OLD) say("install", "");
             if (ArCoreApk.getInstance().requestInstall(this, ask) == ArCoreApk.InstallStatus.INSTALL_REQUESTED) { ask = false; return; }      // onResume comes back here
             if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[] {Manifest.permission.CAMERA}, 1); return; }
             Session s = new Session(this);
@@ -97,8 +99,9 @@ public class ArActivity extends Activity implements Eyes.Page {
             c.setLightEstimationMode(Config.LightEstimationMode.AMBIENT_INTENSITY);
             c.setUpdateMode(Config.UpdateMode.LATEST_CAMERA_IMAGE);
             c.setFocusMode(Config.FocusMode.FIXED);           // Google: better for finding the way. A focus that hunts in a dim room blurs what ARCore looks for
-            boolean deep = s.isDepthModeSupported(Config.DepthMode.AUTOMATIC);
-            if (deep) c.setDepthMode(Config.DepthMode.AUTOMATIC);      // finds a plain floor before ARCore is sure of a whole plane
+            can = s.isDepthModeSupported(Config.DepthMode.AUTOMATIC);
+            eyes.deep = deep && can;
+            if (can) c.setDepthMode(Config.DepthMode.AUTOMATIC);      // finds a plain floor before ARCore is sure of a whole plane, and what stands before the character
             s.configure(c);
             session = s;
             eyes.clear();
@@ -106,7 +109,7 @@ public class ArActivity extends Activity implements Eyes.Page {
             eyes.session = s;
             glass.setVisibility(View.VISIBLE);
             glass.onResume();
-            say("on", seen + (deep ? " D" : ""));
+            say("on", seen + (can ? " D" : ""));
         } catch (UnavailableUserDeclinedInstallationException no) { fail("declined", "");
         } catch (UnavailableDeviceNotCompatibleException no) { fail("never", "");
         } catch (Exception e) { fail("failed", e.getClass().getSimpleName() + " " + e.getMessage()); }
