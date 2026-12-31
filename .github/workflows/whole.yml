@@ -1,0 +1,24 @@
+# Every test and every browser check of the house, on twelve machines at once. Run it on the final commit of a version, before it goes out.
+name: whole
+on:
+  workflow_dispatch:
+    inputs:
+      commit: { description: 'Commit to check (empty: this branch)', required: false }
+permissions:
+  contents: read
+jobs:
+  part:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.commit || github.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The browser
+        run: npm install --prefix "$HOME/pw" playwright@1.63.0 && "$HOME/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - run: node tools/whole.mjs ${{ matrix.part }}/12
+        env: { NODE_PATH: '/home/runner/pw/node_modules' }

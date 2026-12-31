@@ -7,7 +7,8 @@
 //   balls.push(ball, body, dt)    rolls it on in front of somebody. Says whether it could move
 //   balls.step(dt)       those that fly
 // told(what, ball, at): 'grown' while rolling, 'splat' where one bursts, 'moved' when something stands somewhere else.
-import { GROUND_Y, roomAt } from '../world.js';
+import { roomAt } from '../world.js';
+import { landY, shape } from '../land.js';
 import { snowTop } from '../house.js';
 import { outdoors } from '../layout.js';
 import { readData, write } from '../kept.js';
@@ -21,7 +22,7 @@ export const MOST = 24, SPEED = 10;
 export const DRESS = ['裝上眼睛和嘴巴', '插上胡蘿蔔鼻子', '按上鈕扣', '插上樹枝手', '圍上圍巾'];
 const PULL = 9.8, STEER = 2.6, SINK = 0.82, ROUND = [[0.70, 0.27], [0.47, 0.47], [0.27, 0.70]];      // STEER: how fast a ball comes round when one turns. SINK: how much of two radii lies between two stacked balls. ROUND: three blocks that make a round one, in shares of the radius: a square one would shut in whoever stands at its corner
 export const deep = r => 0.02 + 0.09 * r;                                // how far a ball sinks into the snow
-export const onSnow = (x, z) => ['forest', 'petyard'].includes(roomAt(x, 0, z).id) && !outdoors.porches.some(([a, b, w, d]) => x > a - 0.15 && x < a + w + 0.15 && z > b - 0.15 && z < b + d + 0.15) && (x < -0.6 || x > 18.6 || z < -0.6 || z > 12.6);
+export const onSnow = (x, z) => ['forest', 'petyard'].includes(roomAt(x, 0, z).id) && !outdoors.porches.some(([a, b, w, d]) => x > a - 0.15 && x < a + w + 0.15 && z > b - 0.15 && z < b + d + 0.15) && (x < -0.6 || x > 18.6 || z < -0.6 || z > 12.6) && shape.snowy && shape.wet?.(x, z) == null;
 export const lies = (x, z, r) => snowTop(x, z) + r - deep(r);
 
 export function createBalls({ world, told = () => {}, store }) {
@@ -30,7 +31,7 @@ export function createBalls({ world, told = () => {}, store }) {
   // What is big enough stands in the way. A ball or a whole snowman.
   function block(o, on) {
     if (o.block) { for (const b of o.block) drop(world.solids, b); o.block = null; world.stamp = (world.stamp ?? 0) + 1; } const low = o.balls ? o.balls[0] : o, top = o.balls ? o.balls.at(-1) : o; if (!on || low.r < 0.15) return;
-    o.block = ROUND.map(([a, b]) => ({ kind: 'snow', x0: low.x - low.r * a, x1: low.x + low.r * a, z0: low.z - low.r * b, z1: low.z + low.r * b, y0: GROUND_Y - 0.1, y1: top.y + top.r * 0.9, solid: true, cam: !!o.balls })); world.solids.push(...o.block); world.stamp = (world.stamp ?? 0) + 1;
+    o.block = ROUND.map(([a, b]) => ({ kind: 'snow', x0: low.x - low.r * a, x1: low.x + low.r * a, z0: low.z - low.r * b, z1: low.z + low.r * b, y0: landY(low.x, low.z) - 0.1, y1: top.y + top.r * 0.9, solid: true, cam: !!o.balls })); world.solids.push(...o.block); world.stamp = (world.stamp ?? 0) + 1;
   }
   const ball = (x, z, r) => ({ id: ++serial, x, y: lies(x, z, r), z, r, turned: [0, 0, 0, 1], man: null, block: null });
   // Whether a ball fits here: on the snow, nothing in it, nobody in it. me: whose hands it is in.
@@ -38,7 +39,7 @@ export function createBalls({ world, told = () => {}, store }) {
     const [a, b, c, d] = outdoors.bounds; if (x < a + r || x > c - r || z < b + r || z > d - r || !onSnow(x, z)) return false; const w = r * 0.8, y = snowTop(x, z);
     if (world.solids.some(o => !not?.block?.includes(o) && x + w > o.x0 && x - w < o.x1 && z + w > o.z0 && z - w < o.z1 && o.y1 > y + 0.03 && o.y0 < y + 2 * r)) return false;
     if (list.some(o => o !== not && o !== held && Math.hypot(o.x - x, o.z - z) < (o.r + r) * 0.9)) return false;
-    return !world.people?.some(q => q.on && q.id !== me && Math.abs(q.y - GROUND_Y) < 1 && Math.hypot(q.x - x, q.z - z) < r + 0.18);
+    return !world.people?.some(q => q.on && q.id !== me && Math.abs(q.y - landY(q.x, q.z)) < 1 && Math.hypot(q.x - x, q.z - z) < r + 0.18);
   }
   const rolls = (b, dx, dz) => {                                         // turns it as the way it went asks for
     const far = Math.hypot(dx, dz); if (far < 1e-6) return; const a = far / b.r / 2, s = Math.sin(a) / far, [x, y, z, w] = [dz * s, 0, -dx * s, Math.cos(a)], [X, Y, Z, W] = b.turned;
@@ -90,7 +91,7 @@ export function createBalls({ world, told = () => {}, store }) {
         for (let i = 0; i < n && !hit; i++) {
           b.v[1] -= PULL * h; b.x += b.v[0] * h; b.y += b.v[1] * h; b.z += b.v[2] * h; const { x, y, z } = b, r = b.r * 0.7;
           const who = world.people?.find(q => q.on && q.id !== 'you' && y > q.y - 0.1 && y < q.y + 1.75 && Math.hypot(x - q.x, z - q.z) < 0.24 + r); if (who) hit = who.id;
-          else if (world.solids.some(o => x + r > o.x0 && x - r < o.x1 && z + r > o.z0 && z - r < o.z1 && y + r > o.y0 && y - r < o.y1) || y - r < (onSnow(x, z) ? snowTop(x, z) : world.surfaces.some(s => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && y - r < s.y && y > s.y - 0.4) ? 99 : GROUND_Y)) hit = 'thing';
+          else if (world.solids.some(o => x + r > o.x0 && x - r < o.x1 && z + r > o.z0 && z - r < o.z1 && y + r > o.y0 && y - r < o.y1) || y - r < (onSnow(x, z) ? snowTop(x, z) : world.surfaces.some(s => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && y - r < s.y && y > s.y - 0.4) ? 99 : landY(x, z))) hit = 'thing';
         }
         rolls(b, b.v[0] * dt * 0.4, b.v[2] * dt * 0.4); if (hit || (b.left -= dt) < 0) { drop(flying, b); drop(list, b); told('splat', b, [b.x, b.y, b.z], hit); }
       }

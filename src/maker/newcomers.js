@@ -1,10 +1,9 @@
 // 新增的人物：取名字、選從誰開始捏、扮演、改名和刪掉。只有扮演的時候才在屋裏。
-// New people on the page 你是誰: a name, whom they start from, and from then on everything of 外形 and 衣服 is theirs. The four who live here stay as they are.
+// New people on the page 更多人物: a name, whom they start from, and from then on everything of 外形 and 衣服 is theirs. The four who live here stay as they are.
 // They are only in the house while you are them, like an uploaded model, so they need no place, habits or room. What is kept of them is in made.js.
 import { createHome } from '../people/home.js';
 import { PEOPLE, person, pictureOf } from '../people/all.js';
 import { t, say } from '../words.js';
-import { sliding } from '../menu.js';
 import { roomAt } from '../world.js';
 import { note, recall, missing } from '../wardrobe/pieces.js';
 import { kept as clothesOf, keep as dress } from '../wardrobe/page.js';
@@ -71,11 +70,11 @@ export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps,
   async function back() { const { e, look, wears, looks, pictures } = lost.pop(); shape(e.id, look); if (wears) dress(e.id, wears); for (const [k, p] of pictures) snaps.put(k, p); for (const s of looks) saved.put(s); made.put(e); await cast.play(e.id); }
 
   // ---- the rows, under the cards of everybody
-  const row = item => menu.add({ tab: 'walk', order: -1, ...item }), mine = () => !!made.get(cast.who), button = (zh, run, className = '') => say(el('button', { type: 'button', className, onclick: run }), zh);
+  const row = item => menu.add({ is: 'new-person', ...item }), mine = () => !!made.get(cast.who), button = (zh, run, className = '') => say(el('button', { type: 'button', className, onclick: run }), zh);
   row({ kind: 'own', when: () => form, build(act) {
     const name = typing('人物的名字', { enter: () => go.focus() }), code = typing('有造型代碼的話，貼在這裏', { long: 9000 }), note = el('p'), hint = say(el('p'), '這位現在的樣子就是起點，原本那位不會變。'); code.addEventListener('input', () => act(() => { says = ''; }));
     const cards = el('div', { className: 'cards tall' }), inputs = PEOPLE.map(p => { const i = el('input', { type: 'radio', name: 'start-from', value: p.id, onchange: () => act(() => { from = p.id; }) }); cards.append(el('label', {}, i, el('img', { src: pictureOf(p.id), alt: '', draggable: false }), el('span', { textContent: p.zh }))); return i; });
-    const go = button('做出來', () => act(async () => { if (busy) return; busy = true; go.setAttribute('aria-disabled', true); try { await create(name.value, code.value.trim()); if (!form) name.value = code.value = ''; } finally { busy = false; go.removeAttribute('aria-disabled'); } }), 'main'), start = el('fieldset', {}, say(el('legend'), '從誰開始'), sliding(cards));
+    const go = button('做出來', () => act(async () => { if (busy) return; busy = true; go.setAttribute('aria-disabled', true); try { await create(name.value, code.value.trim()); if (!form) name.value = code.value = ''; } finally { busy = false; go.removeAttribute('aria-disabled'); } }), 'main'), start = el('fieldset', {}, say(el('legend'), '從誰開始'), cards);
     note.setAttribute('role', 'alert');
     return [el('div', { className: 'whole newcomer starts' }, start, el('div', { className: 'row' }, name, go, button('取消', () => act(() => { form = false; says = ''; }))), note, hint, code), () => { for (const i of inputs) i.checked = i.value === from; start.hidden = hint.hidden = !!code.value.trim(); note.textContent = says ? t(says) : ''; note.hidden = !says; }];
   } });
@@ -83,7 +82,7 @@ export function addNewcomers({ menu, cast, env, quality, maker, wardrobe, snaps,
   // Your own new person: another name, or away with them.
   row({ kind: 'own', when: () => !form && mine(), build(act) {
     const name = typing('人物的名字', { leave: () => act(() => { const zh = nameFrom(name.value), e = made.get(cast.who); if (zh && e) made.put({ ...e, name: zh }); name.value = made.get(cast.who)?.name ?? ''; }) });
-    return [el('div', { className: 'whole newcomer' }, el('div', { className: 'row' }, name, button('捏外形', () => menu.show('look')), button('換衣服', () => menu.show('wear')), button('刪掉這個人物', () => act(remove)))), () => { if (document.activeElement !== name) name.value = made.get(cast.who)?.name ?? ''; }];
+    return [el('div', { className: 'whole newcomer' }, el('div', { className: 'row' }, name, button('捏外形', () => menu.show('body')), button('換衣服', () => menu.show('clothes')), button('刪掉這個人物', () => act(remove)))), () => { if (document.activeElement !== name) name.value = made.get(cast.who)?.name ?? ''; }];
   } });
   row({ kind: 'own', when: () => !form && lost.length > 0, build(act) { const b = el('button', { type: 'button', onclick: () => act(back) }); return [b, () => { b.textContent = lost.length ? t('救回「{name}」', { name: lost.at(-1).e.name }) : ''; }]; } });
 

@@ -34,10 +34,10 @@ const GROUPS = [
   ['看', [
     { what: '拉近、拉遠', keys: '@wheel', touch: '@pinch', note: '滾輪，朝滑鼠指的地方', tapNote: '右邊用兩指，朝手指中間' },
     { what: '第一人稱', keys: 'view', touch: '@eye', note: '再按一次回到後面' },
-    { what: '從上面看全屋', keys: 'observe', touch: '@observe', note: '再按一次回到自己那裏；點一個人可以跟著看或變成對方', tapNote: '再點一次回到自己那裏；點一個人可以跟著看或變成對方' },
+    { what: '從上面看全屋', keys: 'observe', touch: '@eye @observe', note: '再按一次回到自己那裏；點一個人可以跟著看或變成對方', tapNote: '再點一次回到自己那裏；點一個人可以跟著看或變成對方' },
     { what: '觀察時飛高、飛低', keys: 'jump run', touch: '@jump @sink', note: '按住' },
     { what: '用鍵盤轉視角', keys: 'turnLeft turnRight' },
-    { what: '平面圖', keys: 'plan', touch: '@map', note: '指到小圓臉，看是誰、在做什麼', tapNote: '點小圓臉，看是誰、在做什麼' },
+    { what: '平面圖', keys: 'plan', touch: '@eye @map', note: '指到小圓臉，看是誰、在做什麼', tapNote: '點小圓臉，看是誰、在做什麼' },
     { what: '頭上的名字', keys: 'names', note: '一直、走近時、不顯示' },
   ]],
   ['和別人', [
@@ -80,12 +80,6 @@ const GROUPS = [
     { what: '這裏怪怪的', keys: 'odd', note: '存一張圖，之後能重現這個畫面' },
   ]],
 ];
-// What is only a page of the menu: a button that goes there. [name, page, drawing]
-const PAGES = [
-  ['換角色', 'walk', 'person'], ['上傳你的模型', 'walk', 'person'], ['大家的日常', 'home', 'people'], ['對話和前綴', 'chat', 'chat'], ['動作和姿勢', 'acts', 'dance'], ['做表情', 'mood', 'dance'], ['換衣服', 'clothes', 'hanger'],
-  ['改外形', 'body', 'pencil'], ['換房間佈置', 'room-lotus', 'house'], ['換時間和天氣', 'sky', 'house'], ['調整亮度', 'picture', 'sliders'], ['誰的名字和小圓臉要出現', 'general', 'sliders'], ['畫面上的按鈕', 'general', 'sliders'],
-];
-
 const make = (tag, className, ...kids) => { const e = document.createElement(tag); e.className = className; e.append(...kids); return e; };
 const cap = key => { if (key[0] === '@') return make('span', 'cap pic', icon(key.slice(1))); const zh = KEYS[key] ? capOf(key) : key; return make('kbd', zh.length > 1 ? 'cap wide' : 'cap', t(zh)); };
 
@@ -98,16 +92,15 @@ export function addGuide({ menu, hint, sheet, who = () => null, free = () => tru
   const first = () => make('div', 'first', ...FIRST.map(row => { const e = make('div', 'card', caps(row), name(row)); if (press(row) === 'ahead left back right') e.classList.add('cross'); return e; }));
   const groups = () => GROUPS.map(([zh, rows]) => make('section', 'group', make('h3', '', t(zh)), ...rows.filter(fits).map(row => make('div', 'way', name(row), caps(row)))));
 
-  menu.add({ tab: 'guide', kind: 'own', build() {
+  menu.add({ is: 'guide', kind: 'own', build() {
     const box = make('div', 'guide'); let drawn = '';
     return [box, () => {
       const now = [touch, who(), language.now].join(); if (now === drawn) return; drawn = now;
-      const pages = make('section', 'group', make('h3', '', t('在選單裏')), make('div', 'pages', ...PAGES.map(([zh, page, pic]) => { const b = make('button', '', icon(pic), make('span', '', t(zh))); b.type = 'button'; b.addEventListener('click', () => menu.show(page)); return b; })));
-      box.replaceChildren(first(), ...(touch ? [] : [make('p', 'ask', cap('?'), t('走動時按一下，所有按鍵就會出現在畫面上'))]), ...groups(), pages);
+      box.replaceChildren(first(), ...(touch ? [] : [make('p', 'ask', cap('?'), t('走動時按一下，所有按鍵就會出現在畫面上'))]), ...groups());
     }];
   } });
   // It starts on what this device has; the other list is one tap away, for a tablet with a keyboard.
-  menu.add({ tab: 'guide', kind: 'pick', zh: '你用的是', options: [[false, '鍵盤'], [true, '觸控']], get: () => touch, set: v => { touch = v; } });
+  menu.add({ is: 'guide-for', kind: 'pick', quiet: true, zh: '你用的是', options: [[false, '鍵盤'], [true, '觸控']], get: () => touch, set: v => { touch = v; } });
 
   // Every key over the picture. You can go on walking; "?", Esc or a click on it puts it away.
   sheet.hidden = true; const show = on => { if (on === !sheet.hidden) return; const was = touch; touch = false; if (on) sheet.replaceChildren(make('div', 'all', first(), ...groups())); touch = was; sheet.hidden = !on; };

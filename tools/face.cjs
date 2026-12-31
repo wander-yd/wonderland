@@ -21,7 +21,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
   // The keys, the row in the menu, and that it lasts through a new figure.
   const feel = () => p.evaluate(() => her().face?.feel ?? null); await p.keyboard.press('5'); assert.equal(await feel(), 'smile'); await p.keyboard.press('5'); assert.equal(await feel(), null); await p.keyboard.press('7'); assert.equal(await feel(), 'sad');
   await p.evaluate(() => wonderland.cast.now.here.remake({ legs: 1.02 })); assert.equal(await feel(), 'sad', 'a new figure forgets it'); await p.keyboard.press('9'); assert.equal(await feel(), null);
-  assert(await p.evaluate(() => { wonderland.menu.open(true); wonderland.menu.show('mood'); return [...document.querySelectorAll('#page-mood button')].some(b => b.textContent === '驚訝' && b.closest('fieldset,.many')); }));
+  assert(await p.evaluate(() => { wonderland.menu.open(true); wonderland.menu.show('mood'); return [...document.querySelectorAll('#page-mood :is(button,label)')].some(b => b.textContent.trim() === '驚訝' && b.closest('fieldset')); }));
   // A camera moves lids, irises and mouth, and lets go again (src/live/page.js).
   const driven = await p.evaluate(() => { const { face } = her(); face.drive = { shutL: 1, shutR: 0, open: 0.6, lookX: 0.5 }; for (let i = 0; i < 40; i++) face.update(1 / 60, { calm: true }); const s = { ...face.now }; face.drive = null; for (let i = 0; i < 90; i++) face.update(1 / 60, { calm: true }); return [s.shutL, s.shutR, s.open, s.lookX, face.now.open]; }); [1, 0, 0.6, 0.5, 0].forEach((v, i) => assert(Math.abs(driven[i] - v) < 0.03, `${who}: the camera gives ${driven}`));
   // Other clothes keep what the face shows, also where they come with another figure.

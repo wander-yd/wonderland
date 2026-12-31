@@ -92,7 +92,7 @@ export async function remove(id) { delete OUTFITS[id]; rows.delete(id); opened.d
 async function wornAs(id, slot) { const row = rows.get(id); row.slot = slot; await store.change(row); list(row, await store.made(id)); }
 
 // The rows for it in the menu. now: whose clothes are shown, get and put: what they wear. part: the slot that is open, show: opens another. homes: everyone who may be wearing it.
-export function addBrought({ menu, tab, when, now, get, put, part, show, homes }) {
+export function addBrought({ menu, when, now, get, put, part, show, homes }) {
   let busy = false, says = null; const say = (zh, values) => { says = zh && [zh, values]; menu.refresh(); }, on = () => { const id = change(get(now()))[part()]; return when() && mine(id) ? id : null; };
   async function open(files) {
     if (busy || !files.length) return; busy = true; const who = now(); say('正在打開「{name}」…', { name: nameOf(files[0]) });
@@ -104,10 +104,9 @@ export function addBrought({ menu, tab, when, now, get, put, part, show, homes }
   async function move(id, slot) { for (const [who, h] of homes()) if (h.wears?.[part()] === id) await put(who, change(h.wears, part(), null)); for (const [, h] of homes()) h.her?.closet?.drop(id); await wornAs(id, slot); await put(now(), change(get(now()), slot, id)); show(slot); }
   const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true, multiple: true, id: 'bring' }); if (!matchMedia('(pointer:coarse)').matches) input.accept = '.glb,.vrm,.fbx,.zip,.unitypackage,.png,.jpg,.jpeg,.webp';
   input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; open(files); }); document.body.append(input);
-  const row = item => menu.add({ tab, ...item, when: () => when() && (item.when?.() ?? true) });
-  row({ kind: 'button', zh: '匯入衣服', run: () => { if (!busy) input.click(); } });
-  row({ kind: 'text', when: () => !!says, get: () => says ? t(...says) : '' });
-  row({ kind: 'text', when: () => !says, get: () => '可用 .fbx、.glb、.vrm、.zip 或 .unitypackage，貼圖可以一起選。衣服只存在這個瀏覽器，不會傳到網上。' });
-  row({ kind: 'pick', zh: '這件衣服穿在', when: () => { const id = on(); return !!id && Object.keys(OUTFITS[id].slots).length === 1; }, options: SLOTS.map(s => [s.id, s.zh]), get: part, set: slot => move(on(), slot) });
-  row({ kind: 'button', zh: '移除這件衣服', when: () => !!on(), run: () => takeOut(on()).catch(e => console.warn(e)) });
+  const row = item => menu.add({ ...item, when: () => when() && (item.when?.() ?? true) });
+  row({ is: 'bring', kind: 'button', zh: '匯入衣服', run: () => { if (!busy) input.click(); } });
+  row({ is: 'bring-note', kind: 'text', get: () => t(...says ? says : ['VRM、GLB、FBX、ZIP 或 UnityPackage。只留在這個瀏覽器裏，不會傳出去。']) });
+  row({ is: 'brought-slot', kind: 'list', quiet: true, zh: '這件衣服穿在', when: () => { const id = on(); return !!id && Object.keys(OUTFITS[id].slots).length === 1; }, options: SLOTS.map(s => [s.id, s.zh]), get: part, set: slot => move(on(), slot) });
+  row({ is: 'brought-remove', kind: 'button', zh: '移除這件衣服', when: () => !!on(), run: () => takeOut(on()).catch(e => console.warn(e)) });
 }

@@ -52,7 +52,8 @@ export function createAbove(roots, area, K) {
   const shown = () => { const list = [], see = o => { if (!o.visible) return; if (solid(o)) list.push(o); o.children.forEach(see); }; roots().forEach(see); return list; };
   function* paint(list) {
     const pieces = list.map(o => { o.updateWorldMatrix(true, false); const { position, color } = o.geometry.attributes, plain = o.matrixWorld.elements.every((v, i) => v === (i % 5 ? 0 : 1)); return { pos: position.array, col: o.material.vertexColors && color?.itemSize === 3 && color.array, idx: o.geometry.index?.array, tone: toneOf(o.material), at: plain ? null : o.matrixWorld.elements }; });
-    const out = []; for (let f = 0; f < FLOOR_Y.length; f++) out.push(yield* painting(pieces, f, area, K)); return out;
+    const out = [];                                                 // the two floors of the house: FLOOR_Y also has one for every trunk outdoors that can be sat on
+    for (const f of [0, 1]) out.push(yield* painting(pieces, f, area, K)); return out;
   }
   return { step(ms) {
     const now = performance.now();

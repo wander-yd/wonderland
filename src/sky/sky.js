@@ -1,6 +1,7 @@
 // 選了哪個時間和天氣，並讓天空、霧、雪和光跟着變。
 // The time of day and the weather: what you chose, and everything that follows from it. The numbers are in times.js.
 //
+//   sky.time              the time of day it is now, by name, also by the clock
 //   sky.now               { time, weather }, as chosen. time 'clock' goes by the clock of this device
 //   sky.choose({ time })  changes one or both, and keeps them
 //   sky.dress(name, group, part)  the daylight on shapes made by drawShapes. name: a file in light/
@@ -9,7 +10,7 @@
 // Daylight is worked out ahead of time too (tools/day.mjs), but how much of it there is, is one number for the whole house.
 // So a change costs nothing but the first loading, and at dusk nothing is loaded at all.
 import * as THREE from 'three';
-import { TIMES, WEATHERS, USUAL, atHour, mixed, between } from './times.js';
+import { TIMES, WEATHERS, USUAL, atHour, nameAt, mixed, between } from './times.js';
 import { SUNS, unpack } from './sun.js';
 import { daylight } from '../materials.js';
 import { turn } from '../turns.js';
@@ -59,7 +60,7 @@ export function createSky({ scene, blinds = null, forest, trees, wish = {}, quic
     from = shown; to = want; share = 0; dim(want.dim); loud(want.wind);
   }
   return {
-    now, go,
+    now, go, get time() { return now.time === 'clock' ? nameAt(hour()) : now.time; },
     async dress(group, name, part) { dressed.set(group, [name, part]); if (asked) await asked.catch(() => {}); if (lit) await wear(group, name, part).catch(e => console.warn(e)); },
     undress(group) { dressed.delete(group); blinds?.drop(group); },
     async choose(o) { Object.assign(now, good({ ...now, ...o })); write('sky', now); await go(); },

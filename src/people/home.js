@@ -28,9 +28,11 @@ export const kept = (name, first = true) => { const v = read(name); return v == 
 
 export async function createHome(person, env) {
   const { scene, lens, tracer, world, player, stepped = () => {}, calm = 1, look = null } = env, { id, light: L } = person, KEY = `${id}-sits`;
-  const real = world && groundOf(world), out = () => h.mine || h.abroad, shapes = new Map(), ownSeat = createOwnSeat();
+  const real = world && groundOf(world), out = () => h.mine || h.abroad, shapes = new Map(), ownSeat = createOwnSeat(id);
   const sum = new THREE.Color(), light = new THREE.Color(), own = new THREE.Color(...L.own), felt = createFelt(), to = new THREE.Vector3(), who = new THREE.Vector3(), view = new THREE.Frustum(), m = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), person.ball.r);
+  const offer = on => { if (person.placeIn) { ownSeat.move(h.place); ownSeat(on ? h.place : null); } };      // their seat upstairs, for anybody while they are not on it. Downstairs createPlace does it
   const h = {
+    get chair() { return ownSeat.now; },              // that seat
     // her: their figure. sits: whether they sit when at home. mine: you are them. risen: got up from their place. abroad: about the house, where drive() says. wait: until the light is measured again. busy: seconds they go on moving while nobody sees them.
     her: null, look, place: null, floor: 0, sits: kept(KEY), mine: false, risen: false, abroad: false, wait: 0, busy: 0, lit: false, level: 'high', world, calm, seating: world && createSeating(world),
     // At home they stand on the floor of their place. While you are them, or they are about the house, they walk on the real one.
@@ -60,7 +62,7 @@ export async function createHome(person, env) {
     free() {},                                          // on: you can walk where they were
     // At their place, at once. look: their room has another look now.
     settle(look) {
-      if (look) { const p = person.placeIn(look); h.place = p ? { ...p, x: p.at[0], z: p.at[1], y: FLOOR_Y[1] + (p.y ?? 0) } : null; } h.free(out()); if (person.placeIn) ownSeat(h.mine ? h.place : null); if (out()) return;
+      if (look) { const p = person.placeIn(look); h.place = p ? { ...p, x: p.at[0], z: p.at[1], y: FLOOR_Y[1] + (p.y ?? 0) } : null; } h.free(out()); offer(out()); if (out()) return;
       h.hide(); if (!h.place) return; h.floor = h.place.y; h.arrange(); h.her.already(); soak(120, () => h.her.update(1 / 60));
     },
     arrange() { const { x, y, z, facing } = h.door; h.her.place(x, y, z, facing); if (h.sits && !h.risen) h.sitDown(); },
@@ -68,13 +70,13 @@ export async function createHome(person, env) {
 
     // ---- going about the house on their own (src/life). rise(): they stand up, or sit down again. roam(true): from here on drive() says where they are.
     rise(on = true) { h.risen = on; h.busy = 4; if (on) h.her.stand(); else if (h.sits && h.place) h.sitDown() || h.her.again(); },
-    roam(on) { h.abroad = on; h.wait = Math.min(h.wait, 0.1); h.free(on); if (!on && h.place) { h.floor = h.place.y; h.rise(false); } return { ...h.her.body }; },
+    roam(on) { h.abroad = on; h.wait = Math.min(h.wait, 0.1); h.free(on); offer(on); if (!on && h.place) { h.floor = h.place.y; h.rise(false); } return { ...h.her.body }; },
     // While nobody looks they are only moved. Up as well: they have to know, or they sit down on that seat again at home.
     drive(dt, now) { if (now.seen) return h.play(dt, { ...now, alone: true }); const { x, y, z, facing } = now.player; if (h.her.seated && !now.rest.seat) h.her.place(x, y, z, facing); Object.assign(h.her.body, { x, y, z, facing }); h.group.visible = false; },
     // You become them, or they go back to their place.
     away(on) { if (!on) h.ownFace(); h.mine = on; h.risen = h.abroad = false; h.settle(); if (on) h.hide(); },
     // You leave them where they are, sitting or standing, and they go on by themselves.
-    stay() { h.ownFace(); h.mine = false; h.risen = h.abroad = true; if (person.placeIn) ownSeat(null); h.free(true); },
+    stay() { h.ownFace(); h.mine = false; h.risen = h.abroad = true; offer(true); h.free(true); },
     // now: { player, rest, seen, who, felt, eye, alone }. alone: they walk by themselves, you are someone else.
     play(dt, now) {
       const { player, rest, seen, who = null } = now, given = L.given && !now.alone && now.felt; h.floor = player.y; h.wait = Math.min(h.wait, 0.12); h.her.update(dt, who, { player, seating: h.seating(rest) });

@@ -1,6 +1,8 @@
 // Metachan 房間的佈置：星軌。
 // The orrery room: after Eise Eisinga's living room, a blue ceiling with golden orbits.
 import { curtainShapes } from '../curtains/cloth.js';
+import { smooth } from '../maths.js';
+import { lookThrough } from './telescope.js';
 import { shapeKit, no } from '../room/kit.js';
 import { F, ZC, Z0, Z1, roof, quad, lining, cross, daybed, pouf, round, torus, tube } from './parts.js';
 export const id = 'orbit', zh = '星軌';
@@ -36,8 +38,15 @@ export function build(s) {
   pouf(k, 3.05, 6.85, 0.21, 0.45, 0xe5d6b4, s);
   pouf(k, 3.75, 7.72, 0.25, 0.44, 0xe5d6b4, s);
 }
+// The skin of the celestial globe: the net of its circles and figures of joined stars, so that one sees it turn.
+function heavens() {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1024; c.height = 512; g.fillStyle = '#2b4a86'; g.fillRect(0, 0, 1024, 512); g.strokeStyle = 'rgba(220,190,110,.4)'; g.lineWidth = 2;
+  for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(i * 85.33, 0); g.lineTo(i * 85.33, 512); g.stroke(); } for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(0, i * 85.33); g.lineTo(1024, i * 85.33); g.stroke(); } g.strokeStyle = '#e6c878'; g.lineWidth = 5; g.beginPath(); for (let x = 0; x <= 1024; x += 16) g.lineTo(x, 256 + 66 * Math.sin(x / 163)); g.stroke();
+  const figures = [[[60, 150], [105, 165], [140, 190], [180, 200], [190, 245], [245, 250], [255, 205], [180, 200]], [[330, 300], [365, 340], [350, 390], [420, 380], [410, 320], [330, 300]], [[480, 130], [515, 175], [550, 135], [590, 180], [625, 140]], [[660, 330], [710, 310], [750, 345], [800, 335], [840, 380], [815, 410]], [[850, 120], [900, 170], [955, 160], [900, 170], [890, 235]]];
+  for (const f of figures) { g.strokeStyle = 'rgba(240,226,180,.85)'; g.lineWidth = 4; g.beginPath(); f.forEach(p => g.lineTo(...p)); g.stroke(); g.fillStyle = '#fff6d8'; for (const [x, y] of f) { g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); } } return c;
+}
 export function props(T, k) {
-  const { mat, add, cyl, ball, box, tex, G } = k, gold = mat(0xdcb055, { roughness: 0.35 }), F3 = 3;
+  const { mat, add, cyl, ball, box, tex, G, part, use } = k, gold = mat(0xdcb055, { roughness: 0.35 }), F3 = 3;
   // painted ceiling: seen from below, orbits centred over the rug
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1068; const g = c.getContext('2d'), X0 = 0.12, X1 = 5.03, sx = 2048 / (X1 - X0), sy = 1068 / (Z1 - Z0), cx = (3.0 - X0) * sx, cy = 534;
   g.fillStyle = '#23417a'; g.fillRect(0, 0, 2048, 1068); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${20 + i % 40},${50 + i % 30},${120 + i % 40},.10)`; g.fillRect((i * 769) % 2048, (i * 431) % 1068, 60, 12); }
@@ -60,11 +69,13 @@ export function props(T, k) {
   });
   // telescope
   const br = mat(0xc99a45, { roughness: 0.3 }), wd = mat(0x6e4b30), tx = 2.05, tz = 5.92; for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.4; tube(T, k, [[tx, 1.05, tz], [tx + Math.cos(a) * 0.13, 0.52, tz + Math.sin(a) * 0.13], [tx + Math.cos(a) * 0.25, 0.01, tz + Math.sin(a) * 0.25]], 0.014, wd, 6); }
-  const t = new T.Group(), part = (r, len, x, q) => { const n = new T.Mesh(new T.CylinderGeometry(r, r, len, 28), q); n.rotation.z = Math.PI / 2; n.position.x = x; n.updateMatrix(); return n; }; const holder = [part(0.045, 0.5, -0.12, mat(0xf3ead8)), part(0.052, 0.05, -0.38, br), part(0.034, 0.3, 0.26, br), part(0.022, 0.1, 0.44, br)];
-  t.position.set(tx, F3 + 1.13, tz); t.rotation.set(0, -0.35, -0.42); t.add(...holder); G.add(t); ball(tx, 1.08, tz, 0.035, 0.035, 0.035, br);
+  const t = new T.Group(), tubeOf = (r, len, x, q) => { const n = new T.Mesh(new T.CylinderGeometry(r, r, len, 28), q); n.rotation.z = Math.PI / 2; n.position.x = x; n.updateMatrix(); return n; }; const holder = [tubeOf(0.045, 0.5, -0.12, mat(0xf3ead8)), tubeOf(0.052, 0.05, -0.38, br), tubeOf(0.034, 0.3, 0.26, br), tubeOf(0.022, 0.1, 0.44, br)];
+  t.position.set(tx, F3 + 1.13, tz); t.rotation.set(0, -0.35, -0.42); t.add(...holder); G.add(t); lookThrough(k, { at: [2.3, 1.0, 6.02], eye: [2.45, 0.95, 6.06] }); ball(tx, 1.08, tz, 0.035, 0.035, 0.035, br);
   // on the table: lamp, celestial globe, books
   cyl(1.85, 0.78, 7.94, 0.07, 0.06, 0.02, br); cyl(1.85, 0.8, 7.94, 0.01, 0.01, 0.25, br); add(new T.CylinderGeometry(0.075, 0.13, 0.17, 32, 1, true), new T.MeshBasicMaterial({ color: new T.Color(1.6, 1.15, 0.65), side: T.DoubleSide }), 1.85, 1.12, 7.94);
-  cyl(2.75, 0.78, 7.93, 0.075, 0.03, 0.05, wd); ball(2.75, 0.97, 7.93, 0.125, 0.125, 0.125, mat(0x2b4a86)); const q = torus(T, k, 2.75, 0.97, 7.93, 0.15, 0.006, br); q.rotation.set(0, 0.5, 0); torus(T, k, 2.75, 0.97, 7.93, 0.15, 0.006, br);
-  for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 1 - 2 * (i + 0.5) / 26, r = Math.sqrt(1 - y * y); ball(2.75 + Math.cos(a) * r * 0.125, 0.97 + y * 0.125, 7.93 + Math.sin(a) * r * 0.125, 0.005, 0.005, 0.005, gold); }
+  cyl(2.75, 0.78, 7.93, 0.075, 0.03, 0.05, wd); const globe = part(2.75, 0.97, 7.93, () => { ball(2.75, 0.97, 7.93, 0.125, 0.125, 0.125, mat(0xffffff, { map: tex(heavens()) })); stars(); }, true); const q = torus(T, k, 2.75, 0.97, 7.93, 0.15, 0.006, br); q.rotation.set(0, 0.5, 0); torus(T, k, 2.75, 0.97, 7.93, 0.15, 0.006, br);
+  function stars() { for (let i = 0; i < 26; i++) { const a = i * 2.4, y = 1 - 2 * (i + 0.5) / 26, r = Math.sqrt(1 - y * y); ball(2.75 + Math.cos(a) * r * 0.125, 0.97 + y * 0.125, 7.93 + Math.sin(a) * r * 0.125, 0.005, 0.005, 0.005, gold); } }
+  // A push, and it goes round slower and slower: two and a half times in all.
+  use({ id: 'globe', icon: 'globe', zh: () => '轉星球儀', at: [2.75, 0.97, 7.93], size: 0.15, steps: 1, long: 9, stay: 0.3, sound: () => 'slide', hand: t => [2.75 - 0.1 + 0.18 * smooth(t, 0, 0.3), 0.99, 7.93 - 0.13], run: t => { globe.rotation.y = 15.708 * (1 - (1 - t / 9) ** 3); } });
   [[0xe8dcc0], [0x7c2f2a], [0xb98f45]].forEach(([col], i) => { const b = box(2.28, 0.78 + i * 0.035, 7.93, 0.28, 0.033, 0.2, mat(col)); b.rotation.y = i * 0.13 - 0.1; });
 }
