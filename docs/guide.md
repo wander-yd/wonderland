@@ -163,6 +163,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 注意 `src/daisy/` 是 Daisy 的**房間**，Daisy 本人在 `src/daisy-home/`。
 
+**試用中的新頭**（`src/people/newer.js`）：Daisy 有一個照大頭像重做的新頭，放在 `src/daisy-new/`，只有頭的部分（`head.json` 和貼圖），身體和衣服仍用原本的。換成 Daisy 之後，在 選單 > 外形 > 我的造型 > 模型 選「新的（試用）」才會看到，網址加 `?new=daisy` 可以只看這一次；標準一直是「原本的」。捏過臉、頭髮或膚色的 Daisy 用捏出來的頭，這一行也不會出現。想給別人試一個新頭：做一個沒有 `person.js` 的資料夾，在 `NEWER` 加一行，在那位角色的 `person.js` 寫 `versions`，再跑 `tools/face-layers.py`、`tools/face-parts.py`、`tools/lids.py`、`tools/folds.sh` 和 `npm run pack`；`node tests/newer.mjs` 會檢查。
+
 ## 你：走路、跳、坐下、鏡頭
 
 - `src/keys.js` 是全部按鍵的清單。想換原本的按鍵，改這裏一行就好，按鍵說明和畫面上的小標籤會跟着變。只想自己用別的鍵，不用改檔案：選單 > 設定 > 一般 > 換按鍵。
@@ -342,6 +344,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - 新人物用的是原本某一位的檔案，只在你扮演的時候出現，不住在屋裏。`newcomers.js` 是「更多人物」頁裏新增、改名和刪掉的部分。
 - 有些東西只屬於原本那位，例如 Wander 的長髮片。寫在那位的 `measures.js` 的 `mark`，從那位開始捏的新人物就不會有。
 - `saves.js` 是「我的造型」頁，`history.js` 是復原和重做，`snap.js` 替每個造型拍小照片，`creator.js` 把它們接起來。
+- `version.js` 是同一位角色的新舊模型：在那位角色的 `person.js` 寫 `versions`，第一個是所有人看到的標準，其他的只給在 外形 > 我的造型 > 模型 選了它的人看。現在 Daisy 有新的頭（見上面「試用中的新頭」），Wander 有整個新模型，檔案在 `src/wander-new/`，骨架和原本的一樣，所以動作、表情和衣櫃都能用。
 - 造型代碼（`WL1.` 開頭的一串字）就是一個造型，可以貼給別人。自己匯入的衣服不在裏面。
 
 衣服（`src/wardrobe/`）是另一條：

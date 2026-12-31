@@ -27,7 +27,7 @@ for (const [name, to] of Object.entries(HEADS)) { const m = createMoves(random);
 
 // Faces cut out of the own picture (src/face/parts.js, tools/face-parts.py).
 const { MUCH, muchOf, createParts } = await import('../src/face/parts.js'), SRC = new URL('../src/', import.meta.url), CUT = new URL('face/cut/', SRC), names = Object.keys(MUCH), at = (u, f) => readFileSync(new URL(f, u));
-const own = Object.fromEntries([...String(at(SRC, '../tools/face-parts.py')).match(/^WHO = .*/m)[0].matchAll(/'(\w+)': \('([^']+)'/g)].map(m => [m[1], m[2]])), sizeOf = b => { const kind = b.toString('latin1', 12, 16), v = b.readUInt32LE(21); return kind === 'VP8X' ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : kind === 'VP8L' ? [1 + (v & 0x3fff), 1 + (v >> 14 & 0x3fff)] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
+const own = Object.fromEntries([...String(at(SRC, '../tools/face-parts.py')).match(/^WHO = .*/m)[0].matchAll(/'([\w-]+)': \('([^']+)'/g)].map(m => [m[1], m[2]])), sizeOf = b => { const kind = b.toString('latin1', 12, 16), v = b.readUInt32LE(21); return kind === 'VP8X' ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : kind === 'VP8L' ? [1 + (v & 0x3fff), 1 + (v >> 14 & 0x3fff)] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
 assert.deepEqual(Object.keys(own).sort(), [...names].sort(), 'MUCH in src/face/parts.js and WHO in tools/face-parts.py name different people'); assert.deepEqual(readdirSync(CUT).sort(), names.flatMap(w => [`${w}.json`, `${w}.webp`]).sort());
 for (const who of names) {
   const d = JSON.parse(at(CUT, `${who}.json`)), [W, H] = d.size, hash = createHash('sha256'), say = t => `${who}: ${t}`;

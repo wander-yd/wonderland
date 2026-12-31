@@ -10,6 +10,7 @@ export const ALSO = {
   '微笑': '開心 笑 happy', '難過': '哭 傷心 cry unhappy', '生氣': '嬲 mad', '大笑': '開心 哈哈', '驚訝': '嚇 wow shock',
   '擺姿勢': '姿勢 關節 自己擺 joints posing', '調整動作': '速度 循環 motion', '我的動作': '自己的 動畫 animation', '鏡頭動捕': '動捕 鏡頭 攝影機 mocap webcam', '換常用動作': '常用 釘選 pin favourite favorite', '自己做': 'custom',
   // clothes and looks
+  '模型': '新旺德 新 Daisy 新臉 新頭髮 新模型 舊模型 新造型 試用 new wander model trial',
   '整套': '換衣服 換裝 衣服 clothes outfit dress 換衫 著衫', '單件': '衣服 配搭 clothes', '部位': '衣服 配搭', '顏色': '衣服顏色 color colour dye', '花紋': '圖案 格子 條紋 圓點 print', '匯入衣服': '上傳衣服 upload clothes booth', '調整這件': '大小 太大 太小 衣服太大 衣服太小 袖長 fit size',
   '頭飾': '帽子 髮飾 hat', '頸飾': '耳機 圍巾 項鏈 scarf headphones necklace', '外套': '大衣 jacket coat', '上衣': '襯衫 毛衣 T恤 shirt sweater 換上衣 換衫', '下身': '褲子 裙子 褲 裙 trousers pants skirt 換褲', '襪子': '襪', '鞋子': '鞋 換鞋 靴子 boots', '翅膀': 'wing',
   '我的造型': '造型 存起來 儲存 save outfit 存檔', '用代碼加入': '代碼 分享 share code', '髮型': '頭髮 頭发 頭發 剪髮 hair haircut', '髮色': '染髮 頭髮顏色 hair dye color colour', '調整頭髮': '頭髮長度 剪短 cut', '眼睛': '眼 瞳色 眼睛顏色 瞳孔 eye', '嘴巴': '嘴 lips', '臉型': '臉 捏臉 下巴 chin', '調整臉': '眼睛大小 下巴 五官', '膚色': '皮膚', '身高': '高 矮 長高 tall', '體型': '胖 瘦 fat thin', '素體': '身體',

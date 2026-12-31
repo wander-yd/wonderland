@@ -9,6 +9,7 @@ const EYES = {
   'wander/shut.webp': [1024, 1223, 72, 392, 880, 280],
   'lotus/shut.webp': [1536, 1707, 104, 528, 1328, 752],
   'daisy-home/shut.webp': [1536, 1536, 216, 880, 1104, 248],
+  'daisy-new/shut.webp': [1536, 1536, 232, 920, 1072, 192],
   'metachan/shut.webp': [1280, 1422, 88, 520, 1104, 464],
 };
 

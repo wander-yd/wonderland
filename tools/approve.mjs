@@ -1,5 +1,6 @@
 // node tools/approve.mjs <who> <gate> <message> "<what was shown>" : writes down that the owner said yes to a character's look. Without arguments: who still needs one.
 // Gates: body, head, hair, finished. message: the id or link of the owner's own message. No names, quotes or anything else private: this file is public.
+// A head on trial (src/people/newer.js) has a folder without a person.js and is not counted here: nobody sees it who didn't choose it. When it becomes the standard its files move to the character's folder, and then it needs its yes.
 // tests/approved.mjs fails while a character's model differs from the one the owner said yes to, so a changed look can't slip in unseen.
 import { readFileSync, writeFileSync, existsSync, globSync } from 'node:fs';
 import { createHash } from 'node:crypto';
