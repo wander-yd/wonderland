@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import '../tests/setup/bare.mjs';
 console.warn = () => {};                                                      // no pictures here, so no moving face
-const THREE = await import('three'), { OUTFITS } = await import('../src/wardrobe/wearers.js'), { ACTS, actsOf } = await import('../src/life/acts.js'), { POSES: READY, MOTIONS, solve } = await import('../src/pose/presets.js'), { createStudio } = await import('../src/pose/studio.js');
+const THREE = await import('three'), { OUTFITS } = await import('../src/wardrobe/wearers.js'), { ACTS, actsOf } = await import('../src/life/acts.js'), { POSES: READY, MOTIONS, solve } = await import('../src/pose/presets.js'), { createStudio } = await import('../src/pose/studio.js'), { fingersOf } = await import('../src/live/fingers.js');
 if (!globalThis.fetch?.disk) { globalThis.fetch = Object.assign(async u => { const b = readFileSync(new URL(u)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }, { disk: true }); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture(); }
 const V = (...a) => new THREE.Vector3(...a);
 export const MAKE = Object.fromEntries((await import('../src/people/all.js')).PEOPLE.map(p => [p.id, outfit => p.make(() => 0, 1, { outfit })]));
@@ -17,7 +17,7 @@ export const KINDS = ['hand', 'arm', 'hair', 'skin'], FILE = new URL('../tests/c
 
 // ---- the poses: { sit, crouch, prone, air, speed, act, ready }
 export const POSES = { stand: {}, walk: { speed: 1.4 }, run: { speed: 4 }, crouch: { crouch: 1 }, prone: { prone: 1 }, jump: { air: true }, sit: { sit: true }, kneel: { sit: true, h: 0.09, kneel: true } };
-for (const a in ACTS) if (!/^(hug|pat|draw|doze)$/.test(a)) POSES[a] = { act: a };      // those four need somebody or something to reach for, or only close the eyes
+for (const a in ACTS) if (!/^(hug|pat|draw|doze|reach|blow)$/.test(a)) POSES[a] = { act: a };      // those six need somebody or something to reach for, or only close the eyes
 for (const a of ['wave', 'think', 'read', 'drink', 'laugh', 'yawn', 'stretch', 'hair', 'play', 'snack', 'cheer', 'warm']) POSES['sit+' + a] = { sit: true, act: a };
 for (const p of READY) if (p.in !== 'lumo') POSES['ready:' + (p.in === 'sit' ? 'sit-' : '') + p.id] = { sit: p.in === 'sit', ready: p };
 for (const m of MOTIONS) if (m.in !== 'lumo') m.keys.forEach((k, i) => { POSES[`motion:${m.id}${i + 1}`] = { sit: m.in === 'sit', ready: k }; });
@@ -25,7 +25,9 @@ for (const m of MOTIONS) if (m.in !== 'lumo') m.keys.forEach((k, i) => { POSES[`
 // ---- somebody to pose
 let luck = 1; Math.random = () => (luck = luck * 16807 % 2147483647) / 2147483647;      // chance that is the same every time
 export async function person(who, outfit) {
-  const her = await MAKE[who](outfit), player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, studio = createStudio({ people: () => [{ id: who, motion: her.motion }] }); let was = null;
+  // The joints of the fingers come later, and change which point follows which bone: before anything is looked at they have to be there, or the hands are measured with straight fingers.
+  const her = await MAKE[who](outfit); for (let i = 0; i < 400 && her.motion.rig.hand && !fingersOf(her.motion); i++) await new Promise(r => setTimeout(r, 5));
+  const player = { x: 0, y: 0, z: 0, facing: 0, speed: 0, vx: 0, vz: 0 }, studio = createStudio({ people: () => [{ id: who, motion: her.motion }] }); let was = null;
   function run(n, p) {
     const v = p.speed ?? 0; for (let i = 0; i < n; i++) {
       player.speed = player.vz = v; player.z += v / 60; if (p.air) player.y = 0.35 * Math.sin(Math.PI * Math.min(1, (i + 1) / n / 1.6)); studio.step(1 / 60);
@@ -44,7 +46,7 @@ export async function person(who, outfit) {
 }
 
 // ---- what is worn, as points and triangles
-const ARM = /^(lowerArm|elbow|hand|finger|thumb|cuff)/, HAND = /^(hand|finger|thumb)/, HAIR = /^(hair|front|flow|braid|scalp|inner)$/, HEAD = /^(face|ear|flat|slit|halo|glow|ink|hem|underhem|gloss|metal|gold|silver|stroke|leather|strap|lace|button|badge|toy|wing|tape|ribbon|bow|bag|pink)/, OWN_SKIN = /^(body|skin|hands?|leg|net|neck)$/;
+const ARM = /^(lowerArm|elbow|hand|finger|thumb|cuff)/, HAND = /^(hand|finger|thumb)/, HAIR = /^(hair|front|flow|braid|scalp|inner|sidehair|fronthair|hairline|bangs)$/, HEAD = /^(face|ear|flat|slit|halo|glow|ink|hem|underhem|gloss|metal|gold|silver|stroke|leather|strap|lace|button|badge|toy|wing|tape|ribbon|bow|bag|pink|sprout|bloom|legvine|legbloom)/, OWN_SKIN = /^(body|skin|hands?|leg|net|neck)$/;
 const LOOSE = /^(wing|tail|head|ext|ear|hair)/;                              // what is worn on the head or hangs behind is no cover
 const CELL = 0.03, FAR = 0.09;
 export function gather(her) {

@@ -12,6 +12,7 @@
 | Lotus | `src/lotus/six/*.json`，貼圖在 `src/lotus/` | `src/lotus/lotus.js` |
 | Daisy | `src/daisy-home/*.json` 和 `.webp` | `src/daisy-home/daisy.js` |
 | Metachan | `src/metachan/*.json` 和 `.webp` | `src/metachan/metachan.js` |
+| Coco | `src/coco/*.json` 和 `.webp` | `src/coco/coco.js` |
 | Lumo | `src/lumo/lumo.json`、`eye.png`、`lid.png`、`mouth.png` | `src/lumo/visit.js` |
 | 三個素體 | `src/bases/a`、`b`、`c` | `src/maker/heads.js` |
 | 捏角色用的五官 | `src/maker/faces/` | `src/maker/heads.js` |
@@ -97,6 +98,7 @@
 | Wander | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型。後來改到素體二上 |
 | Lotus，包括制服和禮服 | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
 | Metachan | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
+| Coco | 專案自製，照設計圖量出尺寸。身體的起伏參考了 AI 從設計圖算出來的立體草稿。雙手由外來模型改來 | 手：**VRM1_Constraint_Twist_Sample v1.0.1**，© 2022 pixiv Inc.，見下面 |
 | Lumo | 專案自製，照設計圖量出尺寸 | 沒有找到外來模型 |
 | Daisy | 從 VRoid 範例模型改來。頭髮、靴子和外套是自製的，頭部後來重做 | **千駄ヶ谷 篠（Sendagaya Shino）**，pixiv 的 VRoid Project，見下面 |
 | 三個素體 | 專案自製，照設計圖量出尺寸 | 沒有外來模型 |
@@ -104,6 +106,8 @@
 捏角色裏多出來的髮型、眼睛和嘴巴，來自標明 CC0 的 VRoid 範例模型，或照 nonemo 的 Modular Characters Asset Pack（CC0）重新做的，或是我們自己畫的。VRoid 其他的部件不能放進公開的捏角色。每一個的來源和條件列在 [src/maker/CREDITS.md](../src/maker/CREDITS.md)。
 
 **千駄ヶ谷 篠。** VRoid 的[官方說明](https://vroid.pixiv.help/hc/en-us/articles/360013482714-Sendagaya-Shino)寫明是 CC0，可以自由修改和使用，也請大家在常識範圍內使用。模型檔裏的標示則是「Other」，附的條件是任何人可用、可商用、可修改、可再散布、不用署名。兩種寫法都准許這裏的用法。
+
+**Coco 的手。** 改自 [vrm-specification](https://github.com/vrm-c/vrm-specification) 的範例模型 VRM1_Constraint_Twist_Sample，照 [VRM Public License 1.0](https://vrm.dev/licenses/1.0/) 使用。檔案裏寫明任何人可用、可商用、可修改後再散布、不用署名，但不准用在反社會或仇恨的用途。
 
 **角色的設計不是開放素材。** 上表只說 3D 模型怎麼做的。設計圖主要是用 Gemini 產生的，有的造型參考了既有作品。這個專案沒有授權任何人取用這些角色設計。
 

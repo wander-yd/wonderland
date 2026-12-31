@@ -15,4 +15,4 @@ export const ARM = [[0, 0.036, 0.040, 0.042], [0.5, 0.030, 0.034, 0.034], [1, 0.
 export const LEG = [[0, 0.030, 0.027, 0.030, 0.036], [0.4, 0.040, 0.029, 0.024, 0.052], [0.7, 0.047, 0.033, 0.030, 0.058], [1, 0.041, 0.038, 0.046, 0.044], [1.5, 0.055, 0.050, 0.067, 0.048], [2, 0.063, 0.060, 0.075, 0.068]];
 export const wider = (rows, k) => rows.map(([a, ...r]) => [a, ...r.map(v => v * k)]);
 export const PERSON = { face: 'face', portrait: 'face', ear: 'face', neck: 'skin', skin: 'skin', hair: 'hair' };
-export const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit']), onHead = b => /^(head|neck|hair|ahoge)/.test(b), hand = b => /^(hand|finger|thumb|lowerArm)/.test(b);
+export const HEAD = new Set(['face', 'ear', 'hair', 'inner', 'slit', 'bangs', 'sidehair', 'fronthair', 'hairline']), onHead = b => /^(head|neck|hair|ahoge)/.test(b), hand = b => /^(hand|finger|thumb|lowerArm)/.test(b);
