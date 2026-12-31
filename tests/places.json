@@ -39,7 +39,7 @@
   "voice": [ "voice-who", "voice-which", "voice-how", "voice-hear", "voice-own", "voice-make", "voice-drop", "voice-model" ],
   "guide": [ "guide-for", "guide" ],
   "keys": [ "key-set", "key-note", "key-change", "key-reset" ],
-  "other": [ "plan-people", "odd", "go-home" ],
+  "other": [ "plan-people", "odd", "go-home", "speed-test" ],
   "motionmore": [ "motion-name", "motion-order", "motion-how", "motion-drop" ]
  },
  "over": [

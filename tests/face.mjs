@@ -45,3 +45,13 @@ for (const who of names) {
   }
 }
 console.log('face: blinks, expressions, talking and one eye alone are fine, and so are the pieces of ' + names.join(', '));
+
+// How large a painted face has to be, and when nobody sees it (src/face/seen.js).
+{ const { SHARES, sheetFor, tallIn, createSeen, pictures } = await import('../src/face/seen.js'), T = await import('three'), WHOLE = 1223;
+  assert.equal(SHARES.at(-1), 1, 'close by it is as fine as it was drawn'); assert.equal(sheetFor(9999, WHOLE), 1); assert.equal(sheetFor(1, WHOLE), SHARES[0]);
+  for (let px = 1; px < 1500; px += 7) assert(sheetFor(px, WHOLE) * WHOLE >= Math.min(px, WHOLE), `${px} points high, painted with fewer`);
+  let now = 1, turns = 0; for (let i = 0; i < 400; i++) { const k = sheetFor(WHOLE / 2 + (i % 2 ? 6 : -6), WHOLE, now); if (k !== now) turns++; now = k; } assert(turns <= 1, `changes its size ${turns} times on the spot`);
+  const lens = new T.PerspectiveCamera(60, 0.5, 0.1, 100), head = new T.Matrix4().makeTranslation(0, 1.5, 0), tall = (x, y, z, to = [0, 1.5, 0]) => { lens.position.set(x, y, z); lens.lookAt(...to); lens.updateMatrixWorld(); return tallIn(head, lens, 0.25, 1300); };
+  assert(tall(0, 1.5, 1) > 200 && tall(0, 1.5, 4) < 80 && tall(0.9, 1.5, 0.3) > 0, 'from in front and from the side'); assert.equal(tall(0, 1.5, -2), 0, 'from behind'); assert.equal(tall(0, 1.5, 2, [0, 1.5, 9]), 0, 'behind the camera'); assert.equal(tall(0, 1.5, 2, [5, 1.5, 2]), 0, 'beside the picture');
+  const geometry = new T.PlaneGeometry(0.2, 0.25), face = Object.assign(new T.Mesh(geometry), { isSkinnedMesh: true, name: 'face' }), group = new T.Group(); group.add(face); const seen = createSeen({ group, bones: { head: { matrixWorld: head } } }), look = z => { tall(0, 1.5, z); pictures.n++; face.onBeforeRender({ getCurrentViewport: v => v.set(0, 0, 650, 1300) }, null, lens); };
+  assert.equal(seen.take(), Infinity, 'only time has passed: nobody can tell'); look(1); const near = seen.take(); assert(near > 200 && near < 9999); look(-1); assert.equal(seen.take(), 0, 'a picture was made, and nobody saw it'); }
