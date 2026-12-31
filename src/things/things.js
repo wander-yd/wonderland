@@ -7,7 +7,7 @@
 //     text(it)       what using it does now, in Chinese (src/words translates it)
 //     icon           its picture on a touch screen (src/icons.js)
 //     use(it, who, k)    k: at which of the points, when a hand touches several
-//     reset()        puts it back the way it was at first (選單 > 房間 > 燈和裝飾 > 全部放回原位)
+//     reset()        puts it back the way it was at first (選單 > 房子 > 佈置 > 全部放回原位)
 //     step(dt)       once a picture, for what goes on by itself
 //     hand(it, who)  where a hand touches it: [x, y, z], or several such points for one after the other; nothing when it needs no hand. The hand goes there first and use() comes at the touch (touch.js)
 //     stay           how many seconds the hand stays on it: for what it takes along, like a door. hand() then gives a list that is kept up to date

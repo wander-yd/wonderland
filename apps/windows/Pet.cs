@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Web.Script.Serialization;
@@ -29,6 +30,7 @@ namespace Wonderland {
     // 0x80000 layered, 0x80 not among the windows of Alt+Tab, 0x8 always on top, 0x8000000 never takes the keyboard.
     protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x80000 | 0x80 | 0x8 | 0x8000000; return p; } }
     protected override bool ShowWithoutActivation => true;
+    internal bool Seen => drawn && !over; internal int Middle => at.X + w / 2;
 
     internal async void Begin() {
       try {
@@ -49,7 +51,7 @@ namespace Wonderland {
     // A screen with another scale needs a picture of another size: then the page begins again, and says "here" once more.
     void Area() {
       if (w > 0 && Pixels != made) { made = Pixels; page.CoreWebView2.Reload(); return; }
-      var a = screen.WorkingArea; made = Pixels; Send($"{{\"kind\":\"screen\",\"left\":{a.Left},\"right\":{a.Right},\"floor\":{a.Bottom},\"scale\":{N(made)}{(drawn ? ",\"at\":" + (at.X + w / 2) : "")}}}");
+      var a = screen.WorkingArea; made = Pixels; Send($"{{\"kind\":\"screen\",\"left\":{a.Left},\"right\":{a.Right},\"floor\":{a.Bottom},\"scale\":{N(made)}{(drawn ? ",\"at\":" + Middle : shell.Others(this).Any() ? ",\"at\":" + (shell.Others(this).Average() > (a.Left + a.Right) / 2 ? shell.Others(this).Min() - (int)(1.3 * made) : shell.Others(this).Max() + (int)(1.3 * made)) : "")}}}");
     }
 
     readonly JavaScriptSerializer read = new JavaScriptSerializer();
@@ -70,7 +72,7 @@ namespace Wonderland {
     void Next(int wait) { clock.Stop(); if (away || over) return; clock.Interval = Math.Max(1, pressed && dragged ? Math.Min(wait, 15) : wait); clock.Start(); }
     void Tick() {
       clock.Stop(); if (asked || away || over) return; asked = true; var dt = since.Elapsed.TotalSeconds; since.Restart(); var c = Cursor.Position;
-      Send($"{{\"kind\":\"tick\",\"dt\":{N(dt)},\"mouse\":[{c.X},{c.Y}]}}");
+      Send($"{{\"kind\":\"tick\",\"dt\":{N(dt)},\"mouse\":[{c.X},{c.Y}],\"others\":[{string.Join(",", shell.Others(this))}]}}");
     }
     void Wake() { if (!asked) Next(1); }      // something happened: don't wait for the next slow picture
 
