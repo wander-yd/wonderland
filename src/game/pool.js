@@ -6,7 +6,7 @@ import { smooth, clamp } from '../maths.js';
 // 可以改：SPEED 是白球出桿時每秒幾公尺，SLOW 是球每秒慢下來多少，DRAG 是越快的球慢得越多，BOUNCE 是碰到邊之後剩下多少速度。
 const SPEED = 6.4, SLOW = 0.2, BOUNCE = 0.72;
 // 可以改：NEARLY 是差多少弧度以內就幫忙對準最近的球，0 是完全不幫。
-const NEARLY = 0.2;
+const NEARLY = 0.3;
 const DRAG = 0.34, R = 0.0286, HIT = 0.97, POCKET = 0.062, STEP = 1 / 240, EVERY = 4, MOST = 11;       // metres and seconds. EVERY: how many steps to one picture that is kept
 const COLOURS = [0xf4efe2, 0xd9a52e, 0x2f4f8f, 0xc9382c, 0x6b3f86, 0xc96a2c, 0x2f7a4a, 0x7a2430, 0x1f1f1f, 0xe0b84a, 0x3f6fae];
 
@@ -65,9 +65,9 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
 
   // The shot as it stands now: the line through the white ball, from where the player was before they fetched the cue.
   function line(who) {
-    const [bx, bz] = shot.ball, [hx, hz] = shot.home; let a = Math.atan2(bx - hx, bz - hz), T; for (let i = 0; i < 4; i++) { T = [bx + Math.cos(a) * RIGHT, bz - Math.sin(a) * RIGHT]; a = Math.atan2(T[0] - hx, T[1] - hz); }
+    const [bx, bz] = shot.ball, [hx, hz] = shot.home; let a = Math.atan2(bx - hx, bz - hz);
     // Nearly at a ball counts as at it, as anybody would aim.
-    const off = balls.slice(1).filter(Boolean).map(p => { const d = Math.atan2(p[0] - bx, p[1] - bz) - a; return Math.atan2(Math.sin(d), Math.cos(d)); }).sort((p, q) => Math.abs(p) - Math.abs(q))[0]; if (Math.abs(off ?? 9) < NEARLY) { a += off; T = [bx + Math.cos(a) * RIGHT, bz - Math.sin(a) * RIGHT]; }
+    const off = balls.slice(1).filter(Boolean).map(p => { const d = Math.atan2(p[0] - bx, p[1] - bz) - a; return Math.atan2(Math.sin(d), Math.cos(d)); }).sort((p, q) => Math.abs(p) - Math.abs(q))[0]; if (Math.abs(off ?? 9) < NEARLY) a += off; const T = [bx + Math.cos(a) * RIGHT, bz - Math.sin(a) * RIGHT];
     const dx = Math.sin(a), dz = Math.cos(a), reach = Math.min(...[dx > 0 ? (bx - field[0]) / dx : dx < 0 ? (bx - field[2]) / dx : 9, dz > 0 ? (bz - field[1]) / dz : dz < 0 ? (bz - field[3]) / dz : 9]), rise = clamp(Math.atan2(h - felt - R + 0.024, Math.max(0.05, reach)), 0.045, 0.32);
     return { x: dx, z: dz, rise, at: [T[0], felt + R, T[1]], away: Math.hypot(T[0] - who.body.x, T[1] - who.body.z) };
   }
@@ -84,7 +84,7 @@ export function pool(THREE, kit, { table: { r: [X, Z, W, D], h }, rail = 0.13, f
   const game = use({
     id: 'pool', icon: 'cue', zh: () => '打一球', at: [first[0][0], felt + R, first[0][1]], size: [0.09, 0.09, 0.09], steps: 1, near: 1.2, long: SHOT + 1, stay: DONE - 0.05, grip: 0.8, side: 'R', deep: 1.95, sound: () => 'latch',
     where: () => [balls[0][0], felt + R, balls[0][1]], busy: () => !!racking,
-    aim(who) { const near = cues.map(c => { const s = clamp((who.body.z - c.butt.z) * c.way.z, 0.12, 1.0); return { c, s, far: Math.hypot(who.body.x - c.butt.x, who.body.z - c.butt.z - c.way.z * s) }; }).sort((a, b) => a.far - b.far)[0]; shot = { who, cue: near.c, grip: near.s, ball: [...balls[0]], home: [who.body.x, who.body.z], played: null, hold: () => clamp(CUE + TIP - shot.l.away + 0.02, 0.1, 0.72) }; shot.l = line(who); const { x, z } = shot.l, [hx, hz] = shot.home; let far = shot.l.away; while (far > 0.72 && !who.body.blocked(hx + x * (shot.l.away - far + 0.02), hz + z * (shot.l.away - far + 0.02), who.body.y)) far -= 0.02; shot.spot = [hx + x * (shot.l.away - far), hz + z * (shot.l.away - far)]; },      // spot: as near as the table lets them, on the line they had chosen
+    aim(who) { const near = cues.map(c => { const s = clamp((who.body.z - c.butt.z) * c.way.z, 0.12, 1.0); return { c, s, far: Math.hypot(who.body.x - c.butt.x, who.body.z - c.butt.z - c.way.z * s) }; }).sort((a, b) => a.far - b.far)[0]; shot = { who, cue: near.c, grip: near.s, ball: [...balls[0]], home: [who.body.x, who.body.z], played: null, hold: () => clamp(CUE + TIP - shot.l.away + 0.02, 0.1, 0.72) }; shot.l = line(who); const { x, z, at } = shot.l; let far = 0.72; while (far < 1.6 && who.body.blocked(at[0] - x * far, at[2] - z * far, who.body.y)) far += 0.02; shot.spot = [at[0] - x * far, at[2] - z * far]; },      // spot: as near behind the ball as the table lets them, a little to the left, so that the cue is at their right
     start() { shot.on = true; },
     hand(t) { if (!shot) return [first[0][0], h, first[0][1]]; cueAt(t); const k = smooth(t, TAKES, LINE) * (1 - smooth(t, LAY, DONE)); return spot(shot.grip + (shot.hold() - shot.grip) * k); },
     palm: t => t > 0.35 && t < LAY + 0.15 ? 'in' : 'down',
