@@ -7,7 +7,7 @@ on:
 permissions: { contents: read }
 jobs:
   windows:
-    strategy: { fail-fast: false, matrix: { part: [ahead, remember, remember-chrome] } }
+    strategy: { fail-fast: false, matrix: { part: [remember] } }
     runs-on: windows-2025
     timeout-minutes: 55
     steps:
@@ -23,11 +23,4 @@ jobs:
           git fetch -q origin e9d948cfffd63263734d9fff7d5efe738cb8e1f2 2>/dev/null || git fetch -q origin claude/project-thread-2d35r8
           git worktree add -q ../live e9d948cf; cd research
           export ARGS='--use-angle=d3d11-warp'
-          if [ $PART = ahead ]; then node instrument.mjs ../../live ../../marked; node variants.mjs ../../marked size-read-once-floats size-read-once-floats-few; F=../../size-read-once-floats-few
-            PAIRS=1 node dump.cjs msedge $F few.json; PAIRS=1 node dump.cjs msedge ../../size-read-once-floats all.json
-            echo; echo '#### few, alone'; RUNS=2 LINKS=1 node trace.cjs msedge $F
-            echo; echo '#### few, with a helper'; AHEAD=few.json RUNS=3 LINKS=1 node trace.cjs msedge $F
-            echo; echo '#### all, with a helper'; AHEAD=all.json RUNS=3 LINKS=1 node trace.cjs msedge ../../size-read-once-floats
-            echo; echo '#### few, alone, again'; RUNS=1 node trace.cjs msedge $F; fi
-          if [ $PART = remember ]; then PAIRS=1 node dump.cjs msedge ../../live programs.json; node remember.cjs msedge parallel,sync block,sync noext,sync nopoll,sync worker,sync workerpoll,sync worker-beside500,sync; fi
-          if [ $PART = remember-chrome ]; then PAIRS=1 node dump.cjs chrome ../../live programs.json; node remember.cjs chrome sync,sync parallel,sync block,sync noext,sync worker,sync; fi
+          PAIRS=1 node dump.cjs msedge ../../live programs.json; node remember.cjs msedge parallel,sync each,sync breathe,sync raf,sync back,sync few4,sync few8,sync block,sync

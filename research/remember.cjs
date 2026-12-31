@@ -12,6 +12,11 @@ const page = async mode => {
   for (const x of list) { const t = performance.now(), p = make(x); P.push(p); if (sync) { status(p); slow.push(performance.now() - t > 6 ? '-' : '+'); }
     open.add(p); while (open.size >= room) { for (const q of open) if (!ext || gl.getProgramParameter(q, ext.COMPLETION_STATUS_KHR)) { status(q); open.delete(q); } if (open.size >= room) await wait(1); } }
   if (/nopoll/.test(mode)) await wait(9000);
+  // each: asked for its result as soon as it says it is done. breathe, raf: waited for one after the other, with a moment for the page or a whole picture in between.
+  if (/each/.test(mode)) while (open.size) { for (const q of open) if (gl.getProgramParameter(q, ext.COMPLETION_STATUS_KHR)) { status(q); open.delete(q); } if (open.size) await wait(5); }
+  if (/breathe/.test(mode)) for (const p of P) { status(p); await wait(0); }
+  if (/raf/.test(mode)) for (const p of P) { status(p); await new Promise(requestAnimationFrame); }
+  if (/back/.test(mode)) for (const p of P.slice().reverse()) { status(p); await new Promise(requestAnimationFrame); }
   if (!ext || /block|nopoll|noext/.test(mode)) P.forEach(status); else while (!P.every(p => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR))) await wait(5); const ready = performance.now() - t1;
   if (/status/.test(mode)) P.forEach(status);
   if (/spread/.test(mode)) for (const p of P) { status(p); await wait(25); }
