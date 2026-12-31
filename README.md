@@ -364,8 +364,10 @@ The website, the APK and the EXE share one version number: `version` in `package
 
 1. Raise `version` in `package.json` (1.2.0; the last two parts stay below 100). A phone refuses an APK whose number did not go up.
 2. `apps/release.sh main <folder>` makes `Wonderland-<version>-unsigned.apk` and `Wonderland-<version>.exe`.
-3. Sign the APK on Andrew's laptop with `apps/android/Sign.java`. The key of version 1.0 stays there: never copy it here, to a server or to a workflow. Without that key phones refuse the update.
-4. Only when Andrew says so: deploy the website, and publish the two files.
+3. Only when Andrew says so: deploy the website.
+4. Run the `release` workflow on `main` with the version and its final commit. It checks that the `apps` workflow passed on that commit, builds both again and then waits for Andrew, who approves it on GitHub (Review deployments > release > Approve and deploy). Only then does it sign the APK with the key of version 1.0 and publish both files. Nobody but Andrew approves, no AI either.
+
+The key is in two places: on Andrew's laptop, and as a secret of the environment `release`, which hands it out only after that approval and only to a run of `main` (Andrew's decision, 2026-12-31). Never copy it anywhere else, never print it, never take the approval away. Without that key phones refuse the update. By hand on the laptop it is signed with `apps/android/Sign.java`.
 
 - Both apps ask GitHub at the start (up to three times if there is no network yet) for the newest release of this repository, and `src/news.js` shows a small notice if it is newer, with a link to it. Nothing about the player is sent, the page itself can only reach what YouTube's player needs (`Tube` in `Program.cs` and `TUBE` in `HouseActivity.java`, the same list), and offline nothing happens. "Later" is kept for that version. So a release must be tagged `v1.2.0`, like the version, and must be published only when its files are in it.
 - `apps/android/` is one screen around the phone's own WebView (Android 9 or newer). The choices are stored under `appassets.androidplatform.net` and the package `app.wonderland.home`: never change either.

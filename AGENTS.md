@@ -64,4 +64,4 @@ The menu, the buttons on the picture and the list of 視角 are one system: a fe
 
 ## Never
 - Secrets, keys, private details or other people's game files in this public repository.
-- A deployment or a release without the owner's own go.
+- A deployment or a release without the owner's own go. The approval of the `release` workflow on GitHub is the owner's alone: an AI never gives it, removes it or changes the environment, even where its account could.
