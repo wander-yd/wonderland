@@ -152,7 +152,7 @@ export function createCovers({ scene, rooms }) {
     const close = (to, back = PUSH) => { if (b.open === to) return true; b.open = to > b.open ? Math.min(to, b.open + (1 - b.small) * dt / PULL) : Math.max(to, b.open - (1 - b.small) * dt / back); dirty = true; return b.open === to; };
     if (b.state !== 'opening' && (moving || !same)) { b.state = 'opening'; }
     if (b.state === 'opening') {
-      if (close(b.small)) { tuck(b, null); b.people = []; if (!moving) { b.people = lying; if (!lying.length) { b.lie(b.long); b.state = 'closing'; } else { b.reading = read(b); b.state = 'reading'; } dirty = true; } }
+      if (close(b.small)) { tuck(b, null); b.people = []; if (!moving && lying.every(p => p.motion.laid?.ready ?? true)) { b.people = lying; if (!lying.length) { b.lie(b.long); b.state = 'closing'; } else { b.reading = read(b); b.state = 'reading'; } dirty = true; } }
     } else if (b.state === 'reading') {
       if (b.reading.next().done) { b.rim = Math.min(...b.people.map(p => neckOf(b, p))) - BELOW; b.cloth.lay(b.rim, b.high, null, b.relief.foot()); b.small = clamp((b.reach - b.rim + OPEN) / b.reach, 0.05, 0.5); b.open = b.small; b.pose = poseOf(b); b.left = ROUNDS; b.state = 'covering'; dirty = true; }
     } else if (b.state === 'covering') {

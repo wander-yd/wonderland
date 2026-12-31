@@ -83,7 +83,9 @@ export function createSprings(fig, chains) {
     for (let k = 0; k < share; k++) { time += h; for (const b of live) once(b, k); last = h; }
   }
   // guard: what keeps long hair out of arms and laps (guard.js), or null.
-  return { update, reset() { fresh = true; }, all, set guard(g) { guard = g; }, set wet(k) { wet = k; },      // wet: 0 to 1, wet hair is heavy and slow
+  // They have been held still for a while: they go on from the way they hang now.
+  const wake = () => { shot++; for (const b of live) { place(b); b.now.copy(b.axis).applyQuaternion(b.turn.copy(pq).multiply(b.bone.quaternion)).multiplyScalar(b.long).add(root); b.was.copy(b.now); b.root.copy(root); b.pace.set(0, 0, 0); } last = STEP; };
+  return { update, wake, reset() { fresh = true; }, all, set guard(g) { guard = g; }, set wet(k) { wet = k; },      // wet: 0 to 1, wet hair is heavy and slow
     // What lies under a blanket is put away, because it swings wherever it likes: under(point) says whether the place where a bone begins does. null brings all of it back.
     tuck(under) { for (const b of all) { const k = under?.(v.setFromMatrixPosition(b.bone.matrixWorld)) ? 0.001 : 1; if (b.bone.scale.x !== k) { b.bone.scale.setScalar(k); b.bone.updateMatrix(); } } },
     // Which chains still move: a test on the chain, or null for all. The others go back to how they were modeled.
