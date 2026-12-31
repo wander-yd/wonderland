@@ -3,6 +3,7 @@
 // It asks the same questions as the player's own body (src/player.js), so whatever stops you stops them. No drawing here, so the tests can use it.
 import { createPlayer, BODY, reach } from '../player.js';
 import { outdoors, SIZE } from '../layout.js';
+import { clamp } from '../maths.js';
 
 const G = 0.15, ROOM = BODY.half + 0.01, EASY = 0.4, MOST = 26000;      // metres: the grid, what they keep from walls at the least, and what they like to keep
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -31,6 +32,12 @@ export function createNav(world) {
     floor: (x, z, y) => feet.floorAt(x, z, y),
     // Whether one can stand here, with a little room to spare.
     free(x, y, z, r = ROOM) { fresh(); const f = feet.floorAt(x, z, y); return Math.abs(f - y) < 0.3 && !tight(x, z, f, r); },
+    // For somebody at p who wants to go on by dx, dz and stands against the edge of something: the way along it, { x, z, pace }, or null where nothing holds them. A body moves along one axis at a time, so it is held until it is past the edge altogether.
+    beside(p, dx, dz) {
+      const free = (x, z) => nav.free(p.x + x, p.y, p.z + z, BODY.half), sx = Math.sign(dx), sz = Math.sign(dz), pace = v => clamp(Math.abs(v) * 8, 0.08, 0.3);
+      if (Math.abs(dz) >= Math.abs(dx)) return Math.abs(dx) > 0.001 && !free(0, sz * 0.02) && free(sx * 0.01, 0) ? { x: sx, z: 0, pace: pace(dx) } : null;
+      return Math.abs(dz) > 0.001 && !free(sx * 0.02, 0) && free(0, sz * 0.01) ? { x: 0, z: sz, pace: pace(dz) } : null;
+    },
     // Whether nothing is in the way straight from a to b.
     open: (a, b) => { fresh(); return straight(a, b, []); },
     // The spots to walk through one after another, the last of them at `to`, or null. near: it is enough to come this close. avoid: people who stand about, { x, y, z, r }.
