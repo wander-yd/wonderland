@@ -44,7 +44,7 @@ function fit(clip, { at }, flip) {
 
 // How long somebody's hand is, and where their chin is as seen from the head joint, read from what is drawn. Somebody without a face of their own gets Wander's, at their size.
 const sizes = new WeakMap();
-function sizesOf(rig, size) {
+export function sizesOf(rig, size) {
   if (sizes.has(rig)) return sizes.get(rig); const { group, bones, at } = rig, p = V(), out = { hand: 0, chin: null };
   group.traverse(({ isSkinnedMesh, name, geometry, skeleton }) => {
     if (!isSkinnedMesh) return; const { position, skinIndex, skinWeight } = geometry.attributes, hand = skeleton.bones.indexOf(bones.handR), middle = [];

@@ -31,6 +31,8 @@ export function createNav(world) {
     floor: (x, z, y) => feet.floorAt(x, z, y),
     // Whether one can stand here, with a little room to spare.
     free(x, y, z, r = ROOM) { fresh(); const f = feet.floorAt(x, z, y); return Math.abs(f - y) < 0.3 && !tight(x, z, f, r); },
+    // Whether nothing is in the way straight from a to b.
+    open: (a, b) => { fresh(); return straight(a, b, []); },
     // The spots to walk through one after another, the last of them at `to`, or null. near: it is enough to come this close. avoid: people who stand about, { x, y, z, r }.
     way(from, to, { near = 0.25, avoid = [], most = MOST } = {}) {
       fresh(); const start = [], a = { x: from.x, y: from.y, z: from.z }, end = { x: to.x, y: to.y, z: to.z }; avoid = avoid.filter(q => Math.hypot(q.x - a.x, q.z - a.z) > q.r);
