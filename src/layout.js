@@ -190,15 +190,16 @@ function seatOn({ f, r: [x, z, w, d], h, k, face }) {
   if (k === 'bench') return [-0.27, 0.27].map(q => sit([mid[0] + 0.04, mid[1] + q], E, h, '玄關長凳'));
   return [];
 }
+// 可以改：soft 是坐下去有多軟，1 是沙發；沒寫就是硬的，不會彈。
 export const seats = [
-  ...[6.95, 7.7, 8.45].map(z => ({ f: 0, at: [11.02, z], h: 0.47, facing: W, look: HEARTH, pose: 'sit', zh: '沙發' })),
-  ...[8.87, 9.53].map(x => ({ f: 0, at: [x, 6.14], h: 0.47, facing: S, look: HEARTH, pose: 'sit', zh: '沙發' })),
-  ...[8.87, 9.53].map(x => ({ f: 0, at: [x, 9.26], h: 0.47, facing: N, look: HEARTH, pose: 'sit', zh: '沙發' })),
-  { f: 0, at: [2.85, 9.72], h: 0.47, facing: S, look: [2.5, 1.35, 12], pose: 'sit', zh: '書房的沙發' },
+  ...[6.95, 7.7, 8.45].map(z => ({ f: 0, at: [11.02, z], h: 0.47, facing: W, look: HEARTH, pose: 'sit', soft: 1, zh: '沙發' })),
+  ...[8.87, 9.53].map(x => ({ f: 0, at: [x, 6.14], h: 0.47, facing: S, look: HEARTH, pose: 'sit', soft: 1, zh: '沙發' })),
+  ...[8.87, 9.53].map(x => ({ f: 0, at: [x, 9.26], h: 0.47, facing: N, look: HEARTH, pose: 'sit', soft: 1, zh: '沙發' })),
+  { f: 0, at: [2.85, 9.72], h: 0.47, facing: S, look: [2.5, 1.35, 12], pose: 'sit', soft: 1, zh: '書房的沙發' },
   { f: 0, at: [13.95, 11.52], h: 0.48, facing: E, look: [15.4, 1.15, 13.4], pose: 'sit', zh: '窗邊' },
   { f: 0, at: [16.05, 11.52], h: 0.48, facing: W, look: [14.6, 1.15, 13.4], pose: 'sit', zh: '窗邊' },
   { f: 1, at: [5.8, 11.55], h: 0.45, facing: N, look: [10.5, 3.9, 6.8], pose: 'sit', zh: '迴廊窗邊' },
-  ...[14.45, 15.55].map(x => ({ f: 1, at: [x, 3.98], h: 0.47, facing: N, look: [15, 4.3, 0], pose: 'sit', zh: '沙發' })),
+  ...[14.45, 15.55].map(x => ({ f: 1, at: [x, 3.98], h: 0.47, facing: N, look: [15, 4.3, 0], pose: 'sit', soft: 1, zh: '沙發' })),
   // on every chair, stool and bench of the list above, so that moving one there moves its seat too
   ...furniture.flatMap(seatOn),
   // in the bathtubs, with your back against the end away from the tap; along: your legs lie along the seat. tub: the id of the bathtub

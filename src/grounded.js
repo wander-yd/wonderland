@@ -31,7 +31,7 @@ export function createGrounded(world) {
       bones.hips.getWorldPosition(hip); bones.head.getWorldPosition(ahead).sub(hip); const lies = ahead.y < 0.32, facing = Math.atan2(ahead.x, ahead.z), y = ground(hip.x, hip.z, at.y + 0.05), high = hip.y - y;
       const down = Math.min(1, Math.max(0, (0.80 - high) / 0.22));                 // 0 standing, 1 sitting
       if (down < 1) lay(hip.x + dx, y + RUG, hip.z + dz, 0.36, 0.36, 0, 0.55 * (1 - down) / (1 + 3 * Math.max(0, high - 1.05)));
-      if (down > 0) lay(hip.x + dx * 0.5, Math.max(y + RUG, hip.y - HIP), hip.z + dz * 0.5, lies ? 0.34 : 0.30, lies ? 0.8 : 0.34, lies ? facing : 0, 0.75 * down);
+      if (down > 0) lay(hip.x + dx * 0.5, Math.max(y + RUG, group.userData.seatTop ?? -9, hip.y - HIP - (group.userData.sunk ?? 0)), hip.z + dz * 0.5, lies ? 0.34 : 0.30, lies ? 0.8 : 0.34, lies ? facing : 0, 0.75 * down);
       if (!lies) for (const s of ['L', 'R']) {
         const foot = bones['foot' + s], toe = bones['toe' + s] ?? foot; foot.getWorldPosition(spot); toe.getWorldPosition(ahead); const x = (spot.x + ahead.x) / 2, z = (spot.z + ahead.z) / 2, low = Math.min(spot.y - 0.11, ahead.y - 0.05), under = ground(x, z, low + 0.05), up = Math.max(0, low - under);
         lay(x + dx * 0.3, under + RUG, z + dz * 0.3, 0.095 + 0.15 * up, 0.19 + 0.15 * up, Math.atan2(ahead.x - spot.x, ahead.z - spot.z), 0.8 / (1 + 14 * up));

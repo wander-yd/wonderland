@@ -5,7 +5,7 @@ import { daisyKit, herThings, no, WINE, CRIMSON, WALNUT as dk, WALNUT2 as md, BR
 export const id = 'boxbed', zh = '窗邊簾子床';
 export const blocks = [{ r: [0.13, 0.13, 1.2, 2.63], h: 0.58 }, { r: [0.13, 2.76, 1.2, 0.76], h: 2.34 }, { r: [2.0, 0.16, 1.35, 0.55], h: 0.75 }, { r: [2.35, 0.75, 0.42, 0.42], h: 0.5 }, { r: [2.52, 2.57, 0.92, 0.9], h: 0.5, back: 's' }];
 export const seats = [
-  { at: [0.68, 0.5], h: 0.6, facing: 0, look: [-2, 4.35, 2.4], pose: 'lie', zh: '簾子床' }, { at: [2.98, 2.92], h: 0.5, facing: Math.PI, look: [2.5, 4.35, -1], pose: 'sit', zh: '扶手椅' },
+  { at: [0.68, 0.5], h: 0.6, facing: 0, look: [-2, 4.35, 2.4], pose: 'lie', zh: '簾子床' }, { at: [2.98, 2.92], h: 0.5, facing: Math.PI, look: [2.5, 4.35, -1], pose: 'sit', soft: 0.8, zh: '扶手椅' },
   { at: [2.57, 0.97], h: 0.51, facing: Math.PI, look: [2.5, 4.3, -1], pose: 'sit', zh: '書桌前' },
 ];
 const W = [1, 0.64, 0.34];

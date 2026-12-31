@@ -11,7 +11,7 @@ export const blocks = down([
 ]);
 export const seats = down([
   ...PLACES.map(z => ({ at: [CX, z], h: 0.5, facing: Math.PI / 2, look: [4.78, 1.1, z], pose: 'sit', zh: '電競椅' })),
-  ...[1.6, 2.4].map(x => ({ at: [x, 2.4], h: 0.47, facing: 0, look: [TV[0], 1.7, 5.2], pose: 'sit', zh: '沙發' })), { at: [0.7, 3.8], h: 0.4, facing: 0.6, look: [TV[0], 1.7, 5.2], pose: 'sit', zh: '懶骨頭' },
+  ...[1.6, 2.4].map(x => ({ at: [x, 2.4], h: 0.47, facing: 0, look: [TV[0], 1.7, 5.2], pose: 'sit', soft: 1, zh: '沙發' })), { at: [0.7, 3.8], h: 0.4, facing: 0.6, look: [TV[0], 1.7, 5.2], pose: 'sit', soft: 1.3, zh: '懶骨頭' },
 ]);
 const CY = [0.42, 0.8, 1], VI = [0.66, 0.46, 1], WARM = [1, 0.74, 0.5];
 export const lamps = down([

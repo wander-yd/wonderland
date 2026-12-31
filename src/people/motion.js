@@ -240,6 +240,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     pel.set(Math.sin(w - 0.3) * mix(0.024, 0.01, st.run) * st.amp, hipH + st.hip, at.hips.z + 0.02 * st.run);
     if (!seat || k < 1) pel.x += Math.sin(st.time * 0.47) * 0.006 * calm * (1 - st.amp);
     if (seat) pel.set(pel.x * (1 - k), mix(pel.y, sit.y, smooth(seat.share, 0.1, 0.95)), mix(pel.z, sit.z, k));
+    pel.y += api.bounce?.(seat, dt) ?? 0;      // soft seats (bounce.js)
 
     if (seat?.pose === 'kneel') for (const [s, j] of SIDES) { const p = ankles[s].p, r = reach * mix(0.996, 0.975, smooth(k, 0, 0.12)), hx = p.x - pel.x - j * legTop.x, hz = p.z - pel.z - legTop.z; pel.y = Math.min(pel.y, p.y + Math.sqrt(Math.max(0.05, r * r - hx * hx - hz * hz)) - legTop.y); }      // no leg is pulled straight on the way down
     if (!seat) pel.z -= (0.1 * cr + 0.25 * Math.min(0.3, st.give)) * size;

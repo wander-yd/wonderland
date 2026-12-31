@@ -176,6 +176,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - 牽着手時，床先是用來並肩坐的：`src/bedside.js` 按每張床的大小和旁邊的空地，自己找出床邊的兩個位子，還有躺着的人旁邊的位子，所以新的床不用另外寫。坐在床邊按 F 就躺下，走開就起身。`APART` 是兩個人隔多遠。
 - 坐下和起身的動作是真人錄下來的，在 `src/people/sittings.js`，由 `src/people/sitting.js` 播放。誰用哪幾段、快或慢，改 `src/<誰>/measures.js` 的 `sits`。矮凳、床、上傳的模型和自己捏的角色照舊用算的。
+- 軟的座位會彈：`src/people/bounce.js`。哪個座位是軟的，寫在座位那一行的 `soft`（沙發 1，懶骨頭 1.3，扶手椅 0.8；拿掉這個字就不彈）。彈多快、多久靜下來、沉多深，改檔案最上面的數字。新的沙發沒寫 `soft`，`tests/bounce.mjs` 會提醒。
 - 坐好以後，手放在腿上哪裏由 `src/people/palms.js` 決定：它先看清楚腿和衣服真正的高低，再把手掌貼上去，所以換衣服、改粗大腿都不用重調。每人喜歡放哪裏，改 `src/<誰>/` 裏 `MANNER` 的這幾個數字：`lapAlong` 是大腿上多遠（0 是臀部，1 是膝蓋），`lapIn` 是往中間靠多少（超過 0.5 會兩手交疊），`lapTurn` 是手指往內轉幾度，`lapUneven` 是兩手差多少。改完跑 `node tests/palms.mjs`。
 - 舉起手臂時，袖子和身體連成一塊、鎖骨也跟着抬，由 `src/people/shoulder.js` 負責，現在只有 Wander 和 Lotus 穿自己的衣服時有。要動多少是先算好的，存在 `src/<誰>/shoulder.bin`。**改了他們的模型以後，跑一次 `node tools/shoulders.mjs wander`（或 `lotus`），約半分鐘**，再跑 `node tests/shoulder.mjs`。鎖骨分到幾成、從幾度開始，是 `shoulder.js` 的 `SHARE` 和 `FROM`，改了也要重跑。裏面的衣服從外套背後穿出來，就在 `measures.js` 的 `joined` 加 `under: { shirt: 'jacket' }` 這樣的一行。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
@@ -231,6 +232,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 | `all.js` | 屋裏住了誰的名單 |
 | `figure.js` | 把模型檔變成畫面上的人 |
 | `body.js` | 站、坐下、起身、跟着你走 |
+| `bounce.js` | 坐到軟的座位上，沉下去再彈回來 |
 | `look.js` | 頭轉向走近的人、眨眼 |
 | `home.js` | 你不是這位角色時，在家裏怎麼過 |
 | `crew.js` | 把每個人請進屋子，先來近的 |
