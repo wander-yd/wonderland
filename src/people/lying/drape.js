@@ -8,12 +8,12 @@ import * as THREE from 'three';
 import { smooth, smoothstep } from '../../maths.js';
 import { turnsOf, go, back } from './still.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), ONE = V(1, 1, 1), ROUNDS = 90, BEND = 50;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), ONE = V(1, 1, 1), ROUNDS = 90, BEND = 50, WAYS = 32;
 // 可以改：WRIST 是寬袖在手腕和中間最多折多少（弧度）。KEEP 是裙子、厚下擺留住原本形狀多少。
 const WRIST = [0.8, 0.9], KEEP = { skirt: 0.012, hem: 0.1 };
 
 export function* drape({ bones, at, tips, group }, still, floor, shapes = []) {
-  const size = at.head.y / 1.45, done = [], m = new THREE.Matrix4(), v = V(), q = Q(), spot = n => still.spot(bones[n], V());
+  let trunk = null; const size = at.head.y / 1.45, done = [], m = new THREE.Matrix4(), v = V(), q = Q(), spot = n => still.spot(bones[n], V());
   const put = (bone, position, quaternion) => { done.push({ bone, position, quaternion }); still.put(bone, new THREE.Matrix4().multiplyMatrices(still.at(bone.parent), m.compose(position, quaternion, ONE))); };
   const skirt = []; for (let c = 0; bones[`skirt${c}_1`]; c++) { const col = []; for (let i = 1; bones[`skirt${c}_${i}`]; i++) col.push(`skirt${c}_${i}`); skirt.push(col); } const hem = []; for (let c = 0; bones['hem' + c]; c++) hem.push('hem' + c);
   const legs = []; for (const s of 'LR') { legs.push(['upperLeg', 'lowerLeg', 0.078, 0.058], ['lowerLeg', 'foot', 0.056, 0.046]); if (bones['toe' + s]) legs.push(['foot', 'toe', 0.046, 0.04]); }
@@ -28,6 +28,21 @@ export function* drape({ bones, at, tips, group }, still, floor, shapes = []) {
     const names = legs.map(([a], i) => a + (i < legs.length / 2 ? 'L' : 'R')), ends = legs.map(([, b], i) => b + (i < legs.length / 2 ? 'L' : 'R'));
     for (const o of list) { const { position: X, skinIndex: I, skinWeight: W } = o.geometry.attributes, which = o.skeleton.bones.map(b => names.indexOf(b.name)); for (let i = 0; i < X.count; i += 2) { if (i % 4000 === 3998) yield; const c = which[I.getX(i)]; if (!(c >= 0) || W.getX(i) < 0.6 || o.geometry.attributes.loose?.getX(i) > 0) continue; const from = at[names[c]], way = v.copy(at[ends[c]]).sub(from), l = way.lengthSq(), x = X.getX(i) - from.x, y = X.getY(i) - from.y, z = X.getZ(i) - from.z, t = (x * way.x + y * way.y + z * way.z) / l; if (t < 0.05 || t > 0.95) continue; far[c][t < 0.5 ? 0 : 1].push(Math.hypot(x - way.x * t, y - way.y * t, z - way.z * t)); } yield; }
     caps.forEach((c, i) => { const [p, q] = far[i].map(l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.9)]); if (p > c.r0 * 0.6) c.r0 = Math.min(p, c.r0 * 1.5); if (q > c.r1 * 0.6) c.r1 = Math.min(q, c.r1 * 1.5); });
+  }
+
+  // The belly and what is tucked in: whatever stands inside the skirt stays inside when they lie. For each direction and height how far it reaches from the middle of the hips, as they lie.
+  function* belly(rest) {
+    const C = rest.length, top = rest[0][0].y, low = -0.02 * size, H = still.at(bones.hips).clone().invert(), turn = (x, z, n) => (Math.atan2(x, z) / Math.PI / 2 * n + n) % n, most = new Map(), o = [0, 0, 0], list = [];
+    group.traverse(o => { if (o.isSkinnedMesh && o.visible && !/^(ink|hair|inner)$/.test(o.name)) list.push(o); });
+    for (const mesh of list) {
+      const { position: X, skinIndex: I, skinWeight: W } = mesh.geometry.attributes, trunk = mesh.skeleton.bones.map(b => /^(hips|spine)$/.test(b.name)), hangs = mesh.skeleton.bones.map(b => /^(skirt|hem)/.test(b.name)); let used = false; for (let i = 0; i < X.count && !used; i += 7) for (let k = 0; k < 4; k++) if (W.getComponent(i, k) > 0.1 && hangs[I.getComponent(i, k)]) used = true; if (used) continue; const mm = yield* turnsOf(mesh, still);
+      for (let i = 0; i < X.count; i++) {
+        if (i % 3000 === 2999) yield; const x = X.getX(i) - at.hips.x, y = X.getY(i) - at.hips.y, z = X.getZ(i) - at.hips.z; if (y > top || y < low) continue; let w = 0; for (let k = 0; k < 4; k++) if (trunk[I.getComponent(i, k)]) w += W.getComponent(i, k); if (w < 0.6) continue;
+        const u = turn(x, z, C), c = Math.floor(u) % C, f = u - Math.floor(u), wide = col => { let j = 1; while (j < col.length - 1 && col[j].y > y) j++; const a = col[j - 1], b = col[j], t = Math.min(1, Math.max(0, (a.y - y) / (a.y - b.y || 1))); return Math.hypot(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); }; if (Math.hypot(x, z) > wide(rest[c]) * (1 - f) + wide(rest[(c + 1) % C]) * f) continue;
+        go(mm, i, X.getX(i), X.getY(i), X.getZ(i), o, 0); v.set(...o).applyMatrix4(H); const k = Math.floor(turn(v.x, v.z, WAYS)) + WAYS * Math.round(v.y / 0.02); most.set(k, Math.max(most.get(k) ?? 0, Math.hypot(v.x, v.z)));
+      }
+    }
+    return p => { const n = Math.hypot(p.x, p.z), c = Math.floor(turn(p.x, p.z, WAYS)), y = Math.round(p.y / 0.02); let far = 0; for (const dy of [-1, 0, 1]) far = Math.max(far, most.get(c + WAYS * (y + dy)) ?? 0); return far > n ? far / (n || 1) : 1; };
   }
 
   // Knots in the world: they fall, keep their distances, and stay out of the legs, the hips and the bed.
@@ -46,7 +61,8 @@ export function* drape({ bones, at, tips, group }, still, floor, shapes = []) {
         if (middles) for (const [a, b] of links) if (free[a] || free[b]) { mid.copy(P[a]).add(P[b]).multiplyScalar(0.5); out(mid, thin * 0.8, o => { if (free[a]) P[a].add(o); if (free[b]) P[b].add(o); mid.add(o); }); }      // between two knots the cloth is straight, so its middle stays out of the legs as well
         for (let i = 0; i < P.length; i++) {
           if (!free[i]) continue; const p = P[i]; out(p, thin, o => p.add(o));
-          v.copy(p).sub(hip).applyQuaternion(hipIn); const e = (Math.abs(v.x) / (0.135 * size + thin)) ** 2.6 + (Math.abs(v.y + 0.02 * size) / (0.115 * size)) ** 2.6 + (Math.abs(v.z) / ((v.z > 0 ? 0.085 : 0.115) * size + thin)) ** 2.6; if (e < 1 && e > 1e-6) { const s = e ** (-1 / 2.6); v.x *= s; v.z *= s; p.copy(v.applyQuaternion(hipQ).add(hip)); }      // the hips as a rounded box
+          v.copy(p).sub(hip).applyQuaternion(hipIn); const e = (Math.abs(v.x) / (0.135 * size + thin)) ** 2.6 + (Math.abs(v.y + 0.02 * size) / (0.115 * size)) ** 2.6 + (Math.abs(v.z) / ((v.z > 0 ? 0.085 : 0.115) * size + thin)) ** 2.6; if (e < 1 && e > 1e-6) { const s = e ** (-1 / 2.6); v.x *= s; v.z *= s; p.copy(v).applyQuaternion(hipQ).add(hip); }      // the hips as a rounded box
+          if (trunk) { const s = trunk(v); if (s > 1) { v.x *= s; v.z *= s; p.copy(v).applyQuaternion(hipQ).add(hip); } }
           floor.inside?.(p); const y = floor(p.x, p.z) + 0.006; if (p.y < y) p.y = y;
         }
       }
@@ -68,7 +84,7 @@ export function* drape({ bones, at, tips, group }, still, floor, shapes = []) {
   // The skirt of their own clothes has bones.
   function* own() {
     const rest = skirt.map(col => { const p = col.map(b => at[b].clone().sub(at.hips)); return [p[0].clone().addScaledVector(p[1]?.clone().sub(p[0]) ?? V(0, -0.1, 0), -1.1), ...p]; });
-    const { now, turn } = yield* net(rest, (c, i) => spot(skirt[c][i - 1])); for (let c = 0; c < skirt.length; c++) for (let i = 1; i < rest[0].length; i++) put(bones[skirt[c][i - 1]], now[c][i].clone(), turn[c][i]);
+    trunk = yield* belly(rest); const { now, turn } = yield* net(rest, (c, i) => spot(skirt[c][i - 1])); trunk = null; for (let c = 0; c < skirt.length; c++) for (let i = 1; i < rest[0].length; i++) put(bones[skirt[c][i - 1]], now[c][i].clone(), turn[c][i]);
   }
   // Skirts and long coats from the closet have none: they are skinned to the legs, and `loose` (src/wardrobe/sway.js) says how far a point hangs below the hips. All of them together get one net, as wide as the
   // outermost is, and every point goes with the four knots round it. Written back into the frame it was made in, like hair (hair.js).
