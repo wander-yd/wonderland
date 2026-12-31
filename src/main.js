@@ -74,6 +74,7 @@ import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
 import { createYard } from './outdoors/choice.js';
 import { grain } from './outdoors/grain.js';
+import { newer } from './people/newer.js';
 import { createCrew } from './people/crew.js';
 import { pictureOf, EVERYBODY, cutOf } from './people/all.js';
 import { createCast } from './cast.js';
@@ -141,7 +142,7 @@ const looks = createRooms({ scene, world, house, drawn, tracer, sharp, wish }), 
 const moving = createMoving([{ moves: house.moves, group: drawn.group }, { moves: house.kitchen.fixed.moves, group: kitchen.meshes.fixed }]);
 const nooks = createInside({ scene, sharp, dress: group => sky.dress(group, 'nooks', 'nooks') });
 const lamps = createLamps({ parts: { nooks: nooks.lamps, house: drawn.mix, festive: festive.lamps, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); air.lamp(s, on); }, changed: () => { repaint(); menu.refresh(); } });
-style.start(wish.get('paint')); grain.start(wish.get('grain')); await festive.open(); await looks.open(lamps);
+style.start(wish.get('paint')); grain.start(wish.get('grain')); newer.start(wish.get('new')); await festive.open(); await looks.open(lamps);
 await lamps.start();
 const figure = createStandIn(); scene.add(figure);
 const grounded = createGrounded(world), tracks = createTracks(); scene.add(grounded.mesh, tracks.mesh);

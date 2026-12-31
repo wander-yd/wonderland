@@ -161,6 +161,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 注意 `src/daisy/` 是 Daisy 的**房間**，Daisy 本人在 `src/daisy-home/`。
 
+**試用中的新頭**（`src/people/newer.js`）：Daisy 有一個照大頭像重做的新頭，放在 `src/daisy-new/`，只有頭的部分（`head.json` 和貼圖），身體和衣服仍用原本的。在 選單 > 設定 > 畫面 > 「Daisy 的臉和頭髮」選「新的」才會看到，網址加 `?new=daisy` 可以只看這一次；標準一直是「原本」。捏過臉、頭髮或膚色的 Daisy 用捏出來的頭，這一行也不會出現。想給別人試一個新頭：做一個沒有 `person.js` 的資料夾，在 `NEWER` 加一行，再跑 `tools/face-layers.py`、`tools/face-parts.py`、`tools/lids.py`、`tools/folds.sh` 和 `npm run pack`；`node tests/newer.mjs` 會檢查。
+
 ## 你：走路、跳、坐下、鏡頭
 
 - `src/keys.js` 是全部按鍵的清單。想換按鍵，改這裏一行就好，按鍵說明和畫面上的小標籤會跟着變。

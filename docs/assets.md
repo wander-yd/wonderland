@@ -11,6 +11,7 @@
 | Wander | `src/wander/wander.json` 和同資料夾的 `.webp` | `src/wander/wander.js` |
 | Lotus | `src/lotus/six/*.json`，貼圖在 `src/lotus/` | `src/lotus/lotus.js` |
 | Daisy | `src/daisy-home/*.json` 和 `.webp` | `src/daisy-home/daisy.js` |
+| Daisy 試用中的新頭 | `src/daisy-new/head.json` 和 `.webp` | `src/people/newer.js` |
 | Metachan | `src/metachan/*.json` 和 `.webp` | `src/metachan/metachan.js` |
 | Coco | `src/coco/*.json` 和 `.webp` | `src/coco/coco.js` |
 | Lumo | `src/lumo/lumo.json`、`eye.png`、`lid.png`、`mouth.png` | `src/lumo/visit.js` |

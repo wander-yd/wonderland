@@ -13,7 +13,7 @@ import { clamp, mix, smooth } from '../maths.js';
 
 const N = 32, KINDS = ['lash', 'shut', 'fold', 'shutfold', 'low', 'brow', 'iris', 'light', 'white', 'lip'], NONE = [0, 0, 1, 1];
 // 可以改：每個人動得多大，1 和 Wander 一樣。lid 上眼皮，squint 下眼皮，look 眼珠，brow 眉毛，mouth 嘴巴，hatch 臉很紅時頰上的斜線（0 是不畫，自己的臉圖已經有了）。
-export const MUCH = { lotus: { squint: 0.25, look: 1.4 }, metachan: { squint: 0.25, look: 1.4, hatch: 0 }, daisy: { look: 1.4, brow: 0.8, mouth: 0.7 } };
+export const MUCH = { lotus: { squint: 0.25, look: 1.4 }, metachan: { squint: 0.25, look: 1.4, hatch: 0 }, daisy: { look: 1.4, brow: 0.8, mouth: 0.7 }, 'daisy-new': { look: 1.4, brow: 0.8, mouth: 0.7 } };
 
 // How much somebody moves, with the ones above for everything their line leaves out.
 export const muchOf = who => ({ lid: 1, squint: 1, look: 1, brow: 1, mouth: 1, hatch: 1, ...MUCH[who] });

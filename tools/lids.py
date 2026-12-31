@@ -1,7 +1,7 @@
 # python3 tools/lids.py : for src/lids.js, where each picture with closed eyes differs from the open one. Needs Pillow and numpy.
 import numpy as np
 from PIL import Image, ImageFilter
-for who in ['wander', 'lotus', 'daisy-home', 'metachan']:
+for who in ['wander', 'lotus', 'daisy-home', 'daisy-new', 'metachan']:
     a, b = [Image.open(f'src/{who}/{n}.webp').convert('RGB') for n in ('face', 'shut')]
     far = lambda a, b: abs(np.asarray(a).astype(int) - np.asarray(b)).max(2)
     # Clear differences, and faint ones that cover an area, such as redder cheeks. The rest is only from saving the pictures.

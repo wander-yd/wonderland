@@ -131,9 +131,9 @@ export function createFinish(fig, who) {
     m.customProgramCacheKey = () => step ? `${key} ${made}` : key;
   }
   for (const n in fig.lines) if (INK[own[n]]) ink(fig.lines[n], own[n]);
-  fig.group.traverse(o => { const look = o.userData.look; if (o.isSkinnedMesh && look && !look.alpha) put(o, own[o.name], look.edge ?? 0, o.name === bends); });
+  fig.group.traverse(o => { const look = o.userData.look; if (o.isSkinnedMesh && look && !look.alpha) put(o, look.made ?? own[o.name], look.edge ?? 0, o.name === bends); });
   // The folds arrive a little later, so nobody waits for them. A part whose points have changed since goes without.
-  let asked = false, ready = null; const folds = () => { if (asked || who === 'lumo') return; asked = true; ready = read(who).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); };
+  let asked = false, ready = null; const folds = () => { if (asked || who === 'lumo') return; asked = true; ready = Promise.all([who, ...fig.folds ?? []].map(read)).then(list => Object.assign({}, ...list)).then(all => { for (const one of mine) { const { geometry: g, name } = one.mesh, open = one.mesh.userData.look && all[`${name} ${g.attributes.position.count}`]; if (!open) continue; g.setAttribute('open', new THREE.BufferAttribute(open, 1, true)); one.open = true; if (step > 2) one.m.needsUpdate = true; } }); };
   function set(to) { if (to === step) return; step = to; if (step > 2) folds(); for (const { m, frays } of mine) { if (frays) fray(m, step > 0); m.needsUpdate = true; } }
   return { soaked: soaked.soaked, wets: soaked, get step() { return step; }, get ready() { return ready; }, set, detail: level => set(STEP[level] ?? 3),
     // Clothes from the closet. part: the piece as the outfit describes it, id: the outfit.
