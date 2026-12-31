@@ -5,6 +5,7 @@
 import { FLOOR_Y } from '../layout.js';
 import { FROM, STEP, LONG } from './resting.js';
 import { bedOf } from './lying/bed.js';
+import { lapOf } from './seated/heights.js';
 import { piece } from '../turns.js';
 
 const RUN = 64;      // triangles looked at together: a run that is nowhere near the seat is left out at once
@@ -49,9 +50,10 @@ export function createUnder(world) {
   const fresh = () => { const now = (world.drawn ?? []).flatMap(d => [d.groups, d.without]); if (now.length !== had.length || now.some((d, i) => d !== had[i])) { known.clear(); works.clear(); had = now; } }, keyOf = (seat, kind = '') => kind + [seat.x ?? seat.at[0], seat.z ?? seat.at[1], seat.y ?? FLOOR_Y[seat.f], seat.h, seat.facing].map(v => v.toFixed(2)).join();
   const kept = (seat, make) => { fresh(); const key = keyOf(seat); if (!known.has(key)) { if (known.size > 40) known.clear(); known.set(key, make(seat)); } return known.get(key); };
   // under.bed(seat): the same over the whole width, with what is hard beside it (src/people/lying/bed.js). That takes longer, so it is done in pieces: null until it is ready.
-  function bed(seat) {
-    fresh(); const key = keyOf(seat, 'bed'), had = known.get(key); if (had) return had; let work = works.get(key); if (!work) works.set(key, work = { out: null, job: function* () { work.out = yield* bedOf(near, seat); }() });
+  // under.lap(seat): how high the furniture round somebody who sits there is, and what stands behind them (src/people/seated/heights.js). In pieces, too.
+  function piecewise(seat, kind, make) {
+    fresh(); const key = keyOf(seat, kind), had = known.get(key); if (had) return had; let work = works.get(key); if (!work) works.set(key, work = { out: null, job: function* () { work.out = yield* make(near, seat); }() });
     if (!piece(work.job)) return null; works.delete(key); if (known.size > 40) known.clear(); known.set(key, work.out); return work.out;
   }
-  return Object.assign(seat => kept(seat, look), { bed });
+  return Object.assign(seat => kept(seat, look), { bed: seat => piecewise(seat, 'bed', bedOf), lap: seat => piecewise(seat, 'lap', lapOf), near });
 }

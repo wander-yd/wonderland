@@ -6,6 +6,7 @@
 //   const him = createBody(fig, { ..., face });      with a moving face (src/face/face.js) instead of eyelids alone
 //   her.early = dt => {}      after the pose and the clothes, before anything hangs from it: wings
 //   her.cloth = dt => {}      skirts and hems
+//   her.lies = () => {}       what of the sleeves is different once the arms lie on the lap (seated/)
 //   her.springs = createSprings(...); her.reset = () => skirt.reset();
 //   her.update(dt, who, drive)
 //     who: a point to look at, or null. drive: { player, seating } while you are them: player { x, y, z, facing, vx, vz, wx, wz, moves, aim }, seating as src/place.js gives it. aim: where they turn to on the spot, for their feet, if somebody knows.
@@ -19,12 +20,14 @@ import { createLying } from './lying/lying.js';
 import { createDressed } from './lying/dressed.js';
 import { momentOf } from './lying/still.js';
 import { skinsOf, skirtOf } from './lying/contact.js';
+import { createPosture } from './seated/posture.js';
+import { createSeated } from './seated/seated.js';
 import { clamp, glide, turn, D } from '../maths.js';
 
 // long: how many seconds sitting down takes where no recording of it fits. seat: what a seat has unless it says otherwise. lap(seat): changes the seat you take as them, like kneeling on low ones.
 // takes(seat): hears of the seat, every picture while you are them, and once when they sit down by themselves. sleeps: the eyes close after a while of lying down.
-export function createBody(fig, { motion, hand = null, gestures = null, sits = null, lies, knees, closet, calm = 1, long = 1.2, seat: usual = {}, step = s => s.step ?? 0.36, lap = null, takes = null, face = null, sleeps = false, gaze: how, blink }) {
-  motion.rig.hand = hand; motion.gestures = gestures; motion.clip = sits && createClips(motion, sits); motion.lie = createLying(motion, { lies, skins: () => skinsOf(fig.group), skirt: () => skirtOf(fig.group, fig.at) }); const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
+export function createBody(fig, { motion, hand = null, gestures = null, sits = null, lies, seated = null, knees, closet, calm = 1, long = 1.2, seat: usual = {}, step = s => s.step ?? 0.36, lap = null, takes = null, face = null, sleeps = false, gaze: how, blink }) {
+  motion.rig.hand = hand; motion.gestures = gestures; motion.clip = sits && createClips(motion, sits); motion.lie = createLying(motion, { lies, skins: () => skinsOf(fig.group), skirt: () => skirtOf(fig.group, fig.at) }); motion.posture = seated && createPosture(motion, seated); const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
   // The head joins in with an expression, the neck does a third of it. Not while somebody poses it, a camera moves it, or it lies on a pillow.
   const join = ([y, x, z], much) => { for (const [o, k] of [[bones.neck, 0.3 * D * much], [bones.head, 0.7 * D * much]]) { o.rotation.x += x * k; o.rotation.y += y * k; o.rotation.z += z * k; } };
   const fitted = createFit(motion);      // lying and half lying they fit themselves to what is really there (resting.js)
@@ -35,8 +38,14 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
   // Them as they will lie, with everything that hangs as it was modelled.
   const moment = () => { const still = momentOf(group, () => { motion.lie.strike(); knees.update(); for (const o of hanging) { o.quaternion.identity(); o.position.subVectors(fig.at[o.name], fig.at[o.parent.name]); } for (const o of swings()) o.quaternion.identity(); }); knees.update(); return still; };
   const laid = createDressed(fig, { tape: lies?.tape, moment, swings }); motion.laid = laid;
+  // Them as they will sit, for their hands (seated/seated.js): there, with trunk and limbs as pose() puts them, and skirt and hem over that.
+  const sitting = (seat, there, pose) => {
+    const was = [b.seat, b.share, b.up, motion.clip], from = group.position.clone(), turned = group.quaternion.clone(); [b.seat, b.share, b.up, motion.clip] = [{ ...seat, up: false }, 1, false, null]; group.position.copy(there.position); group.quaternion.copy(there.quaternion);
+    const still = momentOf(group, () => { pose(); knees.update(); b.cloth?.(0); b.lies?.(); }); [b.seat, b.share, b.up, motion.clip] = was; group.position.copy(from); group.quaternion.copy(turned); knees.update(); group.updateMatrixWorld(true); return still;
+  };
+  motion.palms = motion.posture && createSeated(fig, motion, { moment: sitting, meshes: () => group.children.filter(o => o.isSkinnedMesh), names: mesh => mesh.skeleton.bones.map(o => o.name) });
   const b = {
-    body, gaze, motion, laid, seat: null, share: 0, up: false, level: 'high', springs: null, early: null, cloth: null, reset() {}, inv: new THREE.Matrix4(),      // inv: from the world into the chest, for hair that keeps clear of it
+    body, gaze, motion, laid, seat: null, share: 0, up: false, level: 'high', springs: null, early: null, cloth: null, lies: null, reset() {}, inv: new THREE.Matrix4(),      // inv: from the world into the chest, for hair that keeps clear of it
     get seated() { return !!b.seat; }, get leaving() { return b.up; },
     // The player's own walking and sitting move them.
     follow({ player, seating }, dt) {
@@ -56,10 +65,10 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
       }
       const { seat, share, up } = b;
       motion.update(dt, body, seat && { ...seat, share, up }, calm); motion.lie.fingers(dt); gaze.still = motion.lie.w > 0.3; gaze.look(dt, who, motion.clip?.running ? group.rotation.y : body.facing, b.level === 'low'); if (face && !motion.hold && !motion.live?.head) join(face.head, seat?.pose === 'lie' ? 1 - share : 1); knees.update(); closet.update(dt, seat ? clamp(share * 1.5, 0, 1) : 0, calm, motion.lie.wings); b.early?.(dt); group.updateMatrixWorld(true);
-      if (!laid.holds) { b.cloth?.(dt); group.updateMatrixWorld(true); }
+      if (!laid.holds) { b.cloth?.(dt); motion.palms?.lap(); group.updateMatrixWorld(true); }
       if (b.soak) { b.springs.wet = b.soak.heavy; if (closet.sway) closet.sway.wet = b.soak.heavy; }      // wet hair and cloth are heavy
       b.inv.copy(bones.chest.matrixWorld).invert(); if (!laid.holds) b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null });
-      settle(dt); group.updateMatrixWorld(true);
+      settle(dt); group.updateMatrixWorld(true); motion.palms?.shade(+(b.level !== 'low'));
       lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.beside && share === 1 ? lying + dt : 0; const { act } = motion, closed = lying > 2.5 || !!act?.shut;
       if (face) face.update(dt, { shut: closed, talk: act?.name === 'talk', look: gaze.eyes, act: act?.name, calm: !calm }); else eyes(dt, closed);
     },
@@ -72,7 +81,7 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
     stand(to) { if (!b.seat || b.up) return false; if (to) b.seat.from = { ...to }; b.up = true; return true; },
     again() { if (b.seat) { b.up = false; motion.state.rising = false; } },      // sits back down when asked halfway up
     already() { if (b.seat && !b.up) b.share = 1; },      // sits there from the start, without the way down
-    place(x, y, z, facing) { Object.assign(body, { x, y, z, facing }); b.seat = null; b.share = 0; motion.stand(body); b.springs.reset(); b.reset(); },
+    place(x, y, z, facing) { Object.assign(body, { x, y, z, facing }); b.seat = null; b.share = 0; motion.palms?.update(null); motion.stand(body); b.springs.reset(); b.reset(); },
   };
   return b;
 }

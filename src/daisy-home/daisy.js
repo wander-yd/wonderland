@@ -24,7 +24,7 @@ export async function createDaisy(ground = () => 0, calm = 1, { shape = null } =
   const pieces = Object.fromEntries(await Promise.all(['base', ...new Set(Object.values(OUTFITS).flatMap(o => o.pieces))].map(read))), made = await make('daisy', Object.values(pieces), shape), M = sized(made.manner(MANNER), made.k); if (made.k !== 1) for (const n in pieces) resize(pieces[n], made.k);
   const fig = await buildFigure(pieces, base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }, { back: 'clip' }), { group, bones, at } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, M), hem = createHem(fig);
   fig.wear(OUTFITS.hoodie.pieces); const closet = dressUp(fig, 'daisy', 'hoodie', made.fit, motion); let outfit = 'hoodie';
-  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, motion, knees, closet, calm, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
+  const her = createBody(fig, { hand: measured.hand, gestures: recorded, sits: measured.sits, lies: measured.lying, seated: measured.seated, motion, knees, closet, calm, long: 1.2, seat: { wide: 0.46, front: 0.2 }, step: () => 0.36, gaze: { most: 54, neck: 0.34, chest: 0.14 } });      // when the head can't turn far enough the chest helps a little
 
   // Ribbons stay off the floor and lie on the seat; the braid stays in the hood; the ends of her hair stay outside her neck.
   const onto = (p, i) => {

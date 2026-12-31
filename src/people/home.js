@@ -36,7 +36,7 @@ export async function createHome(person, env) {
     // her: their figure. sits: whether they sit when at home. mine: you are them. risen: got up from their place. abroad: about the house, where drive() says. wait: until the light is measured again. busy: seconds they go on moving while nobody sees them.
     her: null, look, place: null, floor: 0, sits: kept(KEY), mine: false, risen: false, abroad: false, wait: 0, busy: 0, lit: false, level: 'high', world, calm, seating: world && createSeating(world),
     // At home they stand on the floor of their place. While you are them, or they are about the house, they walk on the real one.
-    ground: Object.assign((x, z, y) => out() ? real(x, z, y) : h.floor, { wall: (x, z, y) => out() && real.wall(x, z, y), near: (x, z, y) => real?.near(x, z, y) ?? null, under: s => real?.under(s) ?? null, bed: s => real?.bed(s) ?? null, tread: (x, z, y) => out() ? real.tread(x, z, y) : undefined, soft: (x, z, y) => out() ? real.soft(x, z, y) : 0 }),
+    ground: Object.assign((x, z, y) => out() ? real(x, z, y) : h.floor, { wall: (x, z, y) => out() && real.wall(x, z, y), near: (x, z, y) => real?.near(x, z, y) ?? null, under: s => real?.under(s) ?? null, bed: s => real?.bed(s) ?? null, lap: s => real?.lap(s), tread: (x, z, y) => out() ? real.tread(x, z, y) : undefined, soft: (x, z, y) => out() ? real.soft(x, z, y) : 0 }),
     get him() { return h.her; }, get group() { return h.her.group; }, get motion() { return h.her.motion; }, get tall() { return h.her.tall; }, get share() { return h.her.share; }, get wears() { return h.her.closet.wears; }, get shine() { return light; }, get seated() { return h.sits; }, get up() { return !h.her.seated; },      // shine: the light they are drawn in now
     hairBox: () => hairBox(h.her), wear: v => h.her.wear(v),
 
@@ -68,8 +68,8 @@ export async function createHome(person, env) {
     // ---- going about the house on their own (src/life). rise(): they stand up, or sit down again. roam(true): from here on drive() says where they are.
     rise(on = true) { h.risen = on; h.busy = 4; if (on) h.her.stand(); else if (h.sits && h.place) h.sitDown() || h.her.again(); },
     roam(on) { h.abroad = on; h.wait = Math.min(h.wait, 0.1); h.free(on); offer(on); if (!on && h.place) { h.floor = h.place.y; h.rise(false); } return { ...h.her.body }; },
-    // While nobody looks they are only moved. Up as well: they have to know, or they sit down on that seat again at home.
-    drive(dt, now) { if (now.seen) return h.play(dt, { ...now, alone: true }); const { x, y, z, facing } = now.player; if (h.her.seated && !now.rest.seat) h.her.place(x, y, z, facing); Object.assign(h.her.body, { x, y, z, facing }); h.group.visible = false; },
+    // While nobody looks they are only moved, once their hands lie still where they sit. Up as well: they have to know, or they sit down on that seat again at home.
+    drive(dt, now) { if (now.seen || now.rest.seat && h.her.motion.palms?.settled === false) return h.play(dt, { ...now, alone: true }); const { x, y, z, facing } = now.player; if (h.her.seated && !now.rest.seat) h.her.place(x, y, z, facing); Object.assign(h.her.body, { x, y, z, facing }); h.group.visible = false; },
     // You become them, or they go back to their place.
     away(on) { h.mine = on; h.risen = h.abroad = false; h.settle(); if (on) h.hide(); },
     // You leave them where they are, sitting or standing, and they go on by themselves.
@@ -94,7 +94,7 @@ export async function createHome(person, env) {
       if (!h.place || h.abroad) return; h.busy -= dt; h.before(dt);
       // Drawn only when they could be seen: in the picture, and not behind a wall or a floor.
       const [x, z] = person.ball.at ?? [h.her.body.x, h.her.body.z]; ball.center.set(x, h.floor + person.ball.up, z); lens.updateMatrixWorld(); view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-      h.group.visible = inSight(world, lens, view, glass, ball); if (!h.group.visible && h.busy < 0) return;
+      h.group.visible = inSight(world, lens, view, glass, ball); if (!h.group.visible && h.busy < 0 && !h.her.motion.palms?.open) return;      // whoever has just sat down goes on until their hands lie still, so that they do by the time you come in
       h.her.update(dt, watch !== undefined ? watch : person.sees(roomAt(player.x, player.y + 0.5, player.z), player) ? who.set(player.x, player.y + eyes, player.z) : null); if (h.group.visible) h.feel(dt);
     },
   };

@@ -48,7 +48,7 @@ export async function buildFigure(model, base, blink = null, { back = null } = {
         .replace('#include <color_fragment>', `#include <color_fragment>\nvec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; diffuseColor.rgb *= mix(tint, vec3(1.0), smoothstep(${edge.toFixed(3)}, ${(edge + (k.soft ?? 0.06)).toFixed(3)}, dot(N, sun)));` +
           (k.rim ? `\ndiffuseColor.rgb += rim * smoothstep(0.02, 0.08, diffuseColor.r) * smoothstep(0.62, 0.80, 1.0 - abs(dot(N, normalize(vE)))) * smoothstep(-0.15, 0.45, N.y + 0.35 * dot(N, sun));` : '') +      // a thin warm light along the upper edges
           (k.shine ? `\ndiffuseColor.rgb += (diffuseColor.rgb + 0.03) * smoothstep(0.35, 0.55, pow(max(dot(N, normalize(sun + vE)), 0.0), ${k.shine.toFixed(1)})) * ${(k.gloss ?? 0.8).toFixed(2)};` : ''));
-      bathe(s, sun, { face: ['face', 'portrait', 'ear', 'flat'].includes(p.name) });
+      bathe(s, sun, { face: ['face', 'portrait', 'ear', 'flat'].includes(p.name), rests: true });
     };
     m.customProgramCacheKey = () => 'tone' + JSON.stringify(k);
     const mesh = attach(g, m, p.name), entry = { p, mesh, ink: [] }; shown.push(entry); if (lids && p.map === blink.from) { lids.put(m); skins.push(m); }
@@ -63,7 +63,7 @@ export async function buildFigure(model, base, blink = null, { back = null } = {
   const o = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false });
   o.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float width${back ? ', back' : ''};`).replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * width * ${REACH};`);
-    if (back) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + BACK[back]); inked(s, sun);
+    if (back) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + BACK[back]); inked(s, sun, { rests: true });
   };
   o.customProgramCacheKey = () => 'ink, ' + (back ?? 'plain'); attach(line, o, 'ink');
   const wear = on => { const all = []; for (const { p, mesh, ink } of shown) { mesh.visible = (p.piece === names[0] || on.includes(p.piece)) && !(p.under ?? []).some(n => on.includes(n)); if (mesh.visible) for (const i of ink) all.push(i); } line.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1)); };

@@ -6,6 +6,7 @@
 //   keep     which parts of the model stay on under other clothes: a part => true, false, or a test (bone, x, y, z) of its points. Head, hair, hands, and what belongs to the person
 //   reach    where the hands rest over thick clothes, by outfit (src/wardrobe/reach.js). lies: the same for their own outfit while it hangs from its own bones
 //   lying    how they lie: { pose, legs, arms } from src/people/lying/poses.js, and tape: long ribbons that fall with them (src/people/lying/hair.js)
+//   seated   how they sit: for each kind of seat the recordings to try, from src/people/seated/recordings.js (src/people/seated/posture.js). round: how far a back may bend
 //   finish   what each part is made of, by its name (src/finish/finish.js)
 //   head     files, art, shut: the model, its folder and the picture with closed eyes. chin, crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture (src/maker/heads.js)
 //   mark     parts that are this character's own mark, which a new person built on them does not have (src/maker/newcomers.js). Not all have some

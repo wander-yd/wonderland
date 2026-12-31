@@ -20,5 +20,8 @@ export default {
   // 可以改：躺下時用哪一種真人姿勢（src/people/lying/recordings.js 裏的名字），腿和手可以換成別的姿勢的。
   // tape: 躺下時落在床上的長帶子，掛在哪根骨頭上（carry）。
   lying: { pose: 'b3', tape: { names: /^flow$/, carry: 'chest', gap: 0.035, join: 0.12 } },
+  // 可以改：坐著時照哪一個真人的樣子（src/people/seated/recordings.js 裏的名字），每種座位一排：sit 椅子和沙發，pad 大靠墊，bag 懶骨頭，bench 窗邊長椅，tub 浴缸，low 地上的坐墊。
+  // 第一個管身體和腿，手也先照它；手放不好就依序試後面的手勢。~sL、~sR 是兩腿一起斜向左、右。round：上背最多比下背多彎幾度，太大就像駝背。
+  seated: { round: 9, sit: ['between', 'up2', '23_09@1.3', '23_01@0.7', '14_28@5.1', '14_28@14.5', '13_05@32.9', 'forward', '14_36@4.2', 'forward2'], pad: ['13_04@34.4', '14_30@19.1', 'up2', '22_03@0.8', 'between'], bag: ['thighs', '23_09@1.3', 'between', '14_27@16.9'], bench: ['19_12@7.9', 'up', '22_03@0.8', 'up2', '14_29@4.7', '14_27@16.9', '14_32@4.5'], tub: ['22_03@0.8', 'up2', '19_12@7.9', 'slouch', '23_01@0.7', '18_12@5.4', 'elbows'], low: ['14_27@6.0', 'up2', '19_12@7.9', 'forward2'] },
   hand: () => import('../live/hand-shape.js').then(m => m.default),
 };

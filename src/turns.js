@@ -10,7 +10,9 @@ const drawn = () => new Promise(k => { let done = false; const go = () => { if (
 
 export const turn = () => performance.now() - since < share ? undefined : gentle ? drawn() : breathe();
 // From now on the picture comes first: a few milliseconds of each frame.
-export const gently = () => { gentle = true; share = LEAST; };
+export const gently = () => { gentle = true; loading = false; share = LEAST; };
+// While the house is still on its way in, whatever can wait does: enter() at the very beginning, until gently(). Tests never enter.
+let loading = false; export const enter = () => { loading = true; }, entering = () => loading;
 // Hears how long each picture took, in milliseconds. A slow device draws few of them, and the others would take minutes to arrive a few milliseconds at a time: there they get a third, and half where it is only a few pictures a second anyway.
 export function pace(ms) {
   if (!gentle) return; times.push(ms); if (times.length > 3) times.shift(); const usual = Math.min(...times);

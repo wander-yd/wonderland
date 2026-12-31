@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import { clamp } from '../maths.js';
 export const WAYS = 16;
-const PARTS = 5, SLICES = 9, LOW = -0.2, HIGH = 1.2, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const SLICES = 9, LOW = -0.2, HIGH = 1.2;                                     // how the tubes round the bones are measured: so many rings, from where to where along the bone (1 is its whole length), WAYS points in each
+const PARTS = 5, TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const TUBES = [['hips', 'spine'], ['spine', 'chest'], ['chest', 'neck'], ['upperLegL', 'lowerLegL'], ['lowerLegL', 'footL'], ['upperLegR', 'lowerLegR'], ['lowerLegR', 'footR']], ARM = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff)/;
 export const FREE = /^(neck|head|wing|tail|ext|hair|back|lock|wisp|bob|braid|ribbon|foot|toe)/;
 const LINES = /^(ink|hem|underhem|halo|glow|wing)$/;                               // outlines and wings are not something to lean on
@@ -85,9 +86,10 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   // Once a frame, when everything else has had its say. Returns whether an arm was moved.
   // laid(s): for a hand that lies on the lap already (palms.js), how far a point is from what is under it. That hand stays there, only the elbow gives way.
   // going: somebody sits down or gets up. sitting.js takes the hands over the thighs then, and a skirt spreads too wide to push elbows by it.
+  // rests(s): how far this arm has come to rest by its own weight (seated/seated.js), 0 to 1. Then it lies on what is really there, and nothing here moves it.
   // room: how much further than touching the arms keep off, in metres.
   // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing; of somebody seated only the elbow of a laid arm keeps out of them. on(s): whether that arm may be moved, not one whose hand somebody holds. Hair wants to know where they are in any case (hair).
-  function apply(dt, on = () => true, seated = false, near = null, room = 0, laid = () => null, going = false) {
+  function apply(dt, on = () => true, seated = false, near = null, room = 0, laid = () => null, going = false, rests = () => 0) {
     thick = room > 0; if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
     if (near?.length) { const { position: g, rotation: r } = group; place.x = g.x; place.y = g.y; place.z = g.z; place.s = Math.sin(r.y); place.c = Math.cos(r.y); } else near = null;
     const ease = 1 - Math.exp(-dt * 16); let any = false;
@@ -97,7 +99,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
       const line3 = limbs[s]; line3[0].copy(S); line3[1].copy(E); line3[2].copy(H); if (!on(s)) continue;
       // Two tries when something is touched: up from the lap, and the shortest way out. The one that changes the pose less counts, and the last choice is kept unless the other is clearly better.
       const under = laid(s), l1 = S.distanceTo(E), l2 = E.distanceTo(H); let least = Infinity, chosen = now.lift; now.toHand.set(0, 0, 0); now.toElbow.set(0, 0, 0);
-      for (const up of seated ? [true] : [now.lift, !now.lift]) {
+      const free = 1 - rests(s); if (free) for (const up of seated ? [true] : [now.lift, !now.lift]) {
         lift = up; E2.copy(E); H2.copy(H); let moved = false, left = 0;
         for (let r = 0; r <= ROUNDS; r++) {
           let most = 0.001, u = 0; for (const [k, on] of POINTS) {
@@ -110,7 +112,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
         }
         if (!moved) break; E2.sub(E).clampLength(0, 0.25 * size); H2.sub(H).clampLength(0, 0.25 * size); const cost = E2.length() + H2.length() + 8 * left + (up === now.lift ? 0 : 0.05 * size); if (cost < least) { least = cost; chosen = up; now.toHand.copy(H2); now.toElbow.copy(E2); }
       }
-      now.lift = chosen; lift = true; H2.copy(now.toHand); E2.copy(now.toElbow);
+      now.lift = chosen; lift = true; H2.copy(now.toHand).multiplyScalar(free); E2.copy(now.toElbow).multiplyScalar(free);
       now.hand.lerp(H2, ease); now.elbow.lerp(E2, ease); if (now.hand.lengthSq() + now.elbow.lengthSq() < 1e-7) continue; any = true;
       E2.copy(E).add(now.elbow); H2.copy(H).add(now.hand); joint(S, E2, H2, l1, l2); line3[1].copy(E2); line3[2].copy(H2); hm.decompose(s3, hq, w);      // the hand itself keeps the way it points
       turn(up, sm, v.copy(E).sub(S), out.copy(E2).sub(S)); um.multiplyMatrices(sm, up.matrix); lm.multiplyMatrices(um, lo.matrix); hm.multiplyMatrices(lm, ha.matrix); H.setFromMatrixPosition(hm); turn(lo, um, v.copy(H).sub(E2), out.copy(H2).sub(E2)); lm.multiplyMatrices(um, lo.matrix); lm.decompose(s3, q, w); ha.quaternion.copy(q.invert().multiply(hq));

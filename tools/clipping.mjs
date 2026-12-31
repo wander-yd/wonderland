@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import '../tests/setup/bare.mjs';
 console.warn = () => {};                                                      // no pictures here, so no moving face
-const THREE = await import('three'), { OUTFITS } = await import('../src/wardrobe/wearers.js'), { ACTS, actsOf } = await import('../src/life/acts.js'), { POSES: READY, MOTIONS, solve } = await import('../src/pose/presets.js'), { createStudio } = await import('../src/pose/studio.js');
+const THREE = await import('three'), { OUTFITS } = await import('../src/wardrobe/wearers.js'), { ACTS, actsOf } = await import('../src/life/acts.js'), { POSES: READY, MOTIONS, solve } = await import('../src/pose/presets.js'), { createStudio } = await import('../src/pose/studio.js'), { PRESSED } = await import('../tests/setup/drawn.mjs');
 if (!globalThis.fetch?.disk) { globalThis.fetch = Object.assign(async u => { const b = readFileSync(new URL(u)); return { ok: true, json: async () => JSON.parse(b), arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; }, { disk: true }); THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture(); }
 const V = (...a) => new THREE.Vector3(...a);
 export const MAKE = Object.fromEntries((await import('../src/people/all.js')).PEOPLE.map(p => [p.id, outfit => p.make(() => 0, 1, { outfit })]));
@@ -53,14 +53,15 @@ export function gather(her) {
   for (const mesh of list) {
     const { position: p, skinIndex: j, skinWeight: w } = mesh.geometry.attributes, idx = mesh.geometry.index.array, used = [...new Set(idx)], to = new Map(used.map((v, i) => [v, i])), n = used.length, pos = new Float32Array(n * 3), J = new Uint16Array(n * 4), W = new Float32Array(n * 4), main = new Uint16Array(n);
     used.forEach((v, i) => { let most = -1, sum = 0; for (let c = 0; c < 3; c++) pos[i * 3 + c] = p.getComponent(v, c); for (let c = 0; c < 4; c++) { const a = w.getComponent(v, c); J[i * 4 + c] = j.getComponent(v, c); W[i * 4 + c] = a; sum += a; if (a > most) { most = a; main[i] = J[i * 4 + c]; } } for (let c = 0; c < 4; c++) W[i * 4 + c] /= sum || 1; });
-    const { userData: u } = mesh; out.push({ mesh, name: mesh.name, n, bind: pos, J, W, main, idx: Uint32Array.from(idx, v => to.get(v)), far: (u.far ?? u.look?.push ?? u.look?.sink ?? 0) + (u.deep?.value ?? 0), hair: HAIR.test(mesh.name) && !u.slot, skin: OWN_SKIN.test(mesh.name) && !u.slot || !!u.zone || !!u.skin });
+    const { userData: u } = mesh; out.push({ mesh, name: mesh.name, n, bind: pos, J, W, main, used, idx: Uint32Array.from(idx, v => to.get(v)), far: (u.far ?? u.look?.push ?? u.look?.sink ?? 0) + (u.deep?.value ?? 0), hair: HAIR.test(mesh.name) && !u.slot, skin: OWN_SKIN.test(mesh.name) && !u.slot || !!u.zone || !!u.skin });
   }
-  return { parts: out, bones, skeleton: list[0].skeleton };
+  return { parts: out, bones, skeleton: list[0].skeleton, flat: () => her.motion.palms?.flat ?? 0 };
 }
 const mat = new THREE.Matrix4();
-export function placed({ parts, bones, skeleton }) {                                // where all points are now
+export function placed({ parts, bones, skeleton, flat }) {                          // where all points are now, sleeves and palms on a lap pressed flat as they are drawn
+  const now = flat?.() ?? 0;
   const M = bones.map((b, i) => mat.multiplyMatrices(b.matrixWorld, skeleton.boneInverses[i]).elements.slice());
-  return parts.map(({ n, bind, J, W }) => { const P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const x = bind[i * 3], y = bind[i * 3 + 1], z = bind[i * 3 + 2]; let a = 0, b = 0, c = 0; for (let k = i * 4; k < i * 4 + 4; k++) { const w = W[k]; if (!w) continue; const m = M[J[k]]; a += w * (m[0] * x + m[4] * y + m[8] * z + m[12]); b += w * (m[1] * x + m[5] * y + m[9] * z + m[13]); c += w * (m[2] * x + m[6] * y + m[10] * z + m[14]); } P[i * 3] = a; P[i * 3 + 1] = b; P[i * 3 + 2] = c; } return P; });
+  return parts.map(({ n, bind, J, W, mesh, used }) => { const P = new Float32Array(n * 3), press = now && mesh.geometry.attributes.pressed, k0 = PRESSED * now; for (let i = 0; i < n; i++) { let x = bind[i * 3], y = bind[i * 3 + 1], z = bind[i * 3 + 2]; if (press) { const o = used[i]; x += press.getX(o) * k0; y += press.getY(o) * k0; z += press.getZ(o) * k0; } let a = 0, b = 0, c = 0; for (let k = i * 4; k < i * 4 + 4; k++) { const w = W[k]; if (!w) continue; const m = M[J[k]]; a += w * (m[0] * x + m[4] * y + m[8] * z + m[12]); b += w * (m[1] * x + m[5] * y + m[9] * z + m[13]); c += w * (m[2] * x + m[6] * y + m[10] * z + m[14]); } P[i * 3] = a; P[i * 3 + 1] = b; P[i * 3 + 2] = c; } return P; });
 }
 // Triangles by the boxes of space they touch. near() finds the closest one that a test allows: { d: signed distance, over its outer side positive, tri }.
 export function grid(tris) {                                                       // tris: { count, at: Float32Array(9 each) }

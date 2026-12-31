@@ -1,8 +1,8 @@
 // node tests/palms.mjs [who,..] : whoever sits has their hands on their lap, in everything they can wear, and not in the air above it.
-// Measured against what is drawn, not against the map src/people/palms.js makes: how far it is from the skin of each hand straight down to the nearest cloth or leg.
+// Measured against what is drawn, not against the map that src/people/seated/ makes: how far it is from the skin of each hand straight down to the nearest cloth or leg.
 import assert from 'node:assert/strict';
 import { person, outfitsOf, MAKE } from '../tools/clipping.mjs';
-const THREE = await import('three');
+const THREE = await import('three'), { drawnAt } = await import('./setup/drawn.mjs');
 const NEAR = 0.025, FLAT = 0.055, STILL = 0.005;                   // metres: the closest part of a hand, most of it (a wide cuff may hold it up a little), how far it may drift
 const LINES = /^(ink|hem|underhem|halo|glow|wing)$/, SKIN = /^(body|hands?|skin|gloves?)$/, v = new THREE.Vector3(), at = b => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
 
@@ -11,7 +11,7 @@ function gaps(her) {
   her.group.traverse(m => {
     if (!m.isSkinnedMesh || !m.visible || LINES.test(m.name) || m.material.side === THREE.BackSide || m.material.transparent || !m.geometry.index) return;
     const { skinIndex: J, skinWeight: W, position } = m.geometry.attributes, names = m.skeleton.bones.map(b => { for (let o = b; o?.isBone; o = o.parent) { const n = /^(hand|finger|thumb|lowerArm|upperArm|shoulder|cuff|head|neck)/.exec(o.name); if (n) return n[1] + o.name.replace(/\d+$/, '').at(-1); } return ''; }), P = Array(position.count), main = [];
-    const ix = m.geometry.index.array; for (const i of ix) if (!P[i]) { let b = 0; for (let c = 1; c < 4; c++) if (W.getComponent(i, c) > W.getComponent(i, b)) b = c; main[i] = names[J.getComponent(i, b)]; P[i] = m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).toArray(); if (SKIN.test(m.name) && /^(hand|finger|thumb)/.test(main[i])) hand[main[i].at(-1)].push(P[i]); }
+    const ix = m.geometry.index.array; for (const i of ix) if (!P[i]) { let b = 0; for (let c = 1; c < 4; c++) if (W.getComponent(i, c) > W.getComponent(i, b)) b = c; main[i] = names[J.getComponent(i, b)]; P[i] = drawnAt(m, i, v, her.motion.palms.flat).applyMatrix4(m.matrixWorld).toArray(); if (SKIN.test(m.name) && /^(hand|finger|thumb)/.test(main[i])) hand[main[i].at(-1)].push(P[i]); }
     for (let i = 0; i < ix.length; i += 3) tris.push([ix[i], ix[i + 1], ix[i + 2]].map(k => P[k]).concat([ix[i], ix[i + 1], ix[i + 2]].map(k => main[k]).find(Boolean) ?? ''));
   });
   const out = {}; for (const s of 'LR') {

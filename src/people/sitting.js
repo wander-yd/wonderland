@@ -20,7 +20,8 @@ const HANDS = [0.42, 0.9], CLEAR = 0.05;
 // 可以改：腳跟離椅子前緣至少幾公尺。
 const HEEL = 0.07;
 const Q = () => new THREE.Quaternion(), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), SIDES = ['L', 'R'];
-const OF = { hips: 'Hips', spine: 'Spine2', chest: 'Chest', neck: 'Neck2', head: 'Head' };
+// Our joints, and what they are called in the recordings.
+export const OF = { hips: 'Hips', spine: 'Spine2', chest: 'Chest', neck: 'Neck2', head: 'Head' };
 for (const [s, S] of [['L', 'Left'], ['R', 'Right']]) Object.assign(OF, { ['shoulder' + s]: S + 'Shoulder', ['upperArm' + s]: S + 'Arm', ['lowerArm' + s]: S + 'ForeArm', ['hand' + s]: S + 'Hand', ['upperLeg' + s]: S + 'Leg', ['lowerLeg' + s]: S + 'Shin', ['foot' + s]: S + 'Foot', ['toe' + s]: S + 'ToeBase' });
 export const JOINTS = Object.values(OF), RATE = 15;
 const NAMES = Object.keys(OF), ARM = /^(upperArm|lowerArm|hand)/, NEXT = { upperArm: 'lowerArm', lowerArm: 'hand', upperLeg: 'lowerLeg', lowerLeg: 'foot' };
@@ -77,11 +78,11 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
   const pick = ({ facing, from }) => { const off = turn(from.facing - facing) / D, far = c => Math.abs(c.turn - off); return ways.reduce((a, b) => far(b) < far(a) ? b : a).name; };
   const suits = s => s && s.pose === 'sit' && !s.along && s.h >= 0.35;
   function begin(seat) {
-    const g = ghost(), { x, y, z, facing, from } = seat; Object.assign(g.manner, motion.manner); g.palms = null;
+    const g = ghost(), { x, y, z, facing, from } = seat; Object.assign(g.manner, motion.manner); g.palms = null; g.posture = motion.posture?.fixed(g) ?? null;
     const clip = of(seat.up ? rise : pick(seat));
     // The other end, and also this one when they aren't there any more: somebody who changes their mind halfway, or whom one becomes in the middle.
-    const at = seat.up ? 1 - seat.share : seat.share, stands = () => { g.stand(from); for (let i = 0; i < (seat.up ? 20 : 1); i++) g.update(0.05, from, null, 0); return read(g.rig, seat); }, sits = () => { g.stand(from); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); if (motion.palms) { g.palms = motion.palms.known(seat, g.rig); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); } return read(g.rig, seat); }, here = at < 0.04;
-    const a = here ? read(rig, seat) : seat.up ? sits() : stands(), b = seat.up ? stands() : sits(); return { up: !!seat.up, tip: { L: 0, R: 0 }, clip, start: less(a, clip.at(0)), end: less(b, clip.at(1)), soft: before && seat.share > 0.02 && seat.share < 0.98 ? 1 : 0 };
+    const at = seat.up ? 1 - seat.share : seat.share, stands = () => { g.stand(from); for (let i = 0; i < (seat.up ? 20 : 1); i++) g.update(0.05, from, null, 0); return read(g.rig, seat); }, sits = () => { g.stand(from); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); if (motion.palms) { g.palms = motion.palms.known(); g.update(1e-4, { x, y, z, facing }, { ...seat, up: false, share: 1 }, 0); } return read(g.rig, seat); }, here = at < 0.04;
+    const a = here ? read(rig, seat) : seat.up ? sits() : stands(), b = seat.up ? stands() : sits(); return { up: !!seat.up, sits, tip: { L: 0, R: 0 }, clip, start: less(a, clip.at(0)), end: less(b, clip.at(1)), soft: before && seat.share > 0.02 && seat.share < 0.98 ? 1 : 0 };
   }
   // On the way to the lap a hand goes over the thigh, not through it, and over the seat, not into it. Only the arm bends for that; the hand keeps its direction.
   // by, o: from the frame of the seat into that of the figure. share: how much of it counts.
@@ -112,6 +113,8 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
     // On the way down or up: the hands aren't on the lap yet.
     get running() { return !!run; },
     get busy() { return !!run && (run.up ? run.t > 0.12 : run.t < 0.92); },
+    // It is known better by now where the arms go at the end (seated/seated.js). Returns whether that was in time: later the hands are already on their way to where they were told before.
+    renew() { if (!run || run.up || run.t >= HANDS[0]) return false; run.end = less(run.sits(), run.clip.at(1)); return true; },
     // How long it takes them, for whoever moves them there. { seat, up }: the seat as motion.js gets it, and whether they get up from it. 0: not from a recording.
     seconds({ seat, up: rising }) { if (!suits(seat)) return 0; return of(rising ? rise : pick(seat)).seconds / (rising ? up : down); },
     // After motion.js has set the bones as it always does. Those are kept at both ends, so nothing jumps.
@@ -167,7 +170,7 @@ export function createClips(motion, { sit, rise, pace: { sit: down = 1, rise: up
 }
 
 // The same bones once more, on their own.
-function bonesOf({ bones, at }) {
+export function bonesOf({ bones, at }) {
   const group = new THREE.Group(), out = {}; for (const n of NAMES) { out[n] = new THREE.Bone(); out[n].name = n; const up = bones[n].parent.name; out[n].position.copy(at[n]).sub(at[up] ?? V()); (out[up] ?? group).add(out[n]); }
   return { group, bones: out, at };
 }

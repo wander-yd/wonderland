@@ -12,7 +12,7 @@ import { createWatch } from './game/tube.js';
 import { drawForest, DUSK } from './forest.js';
 import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
-import { breathe, gently, pace } from './turns.js';
+import { breathe, enter, gently, pace } from './turns.js';
 import { createTracer, sources } from './light.js';
 import { fire, lamps as hanging } from './layout.js';
 import { createRooms } from './rooms.js';
@@ -115,7 +115,7 @@ import { reopen } from './picture.js';
 import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
-arrived('files'); say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
+arrived('files'); enter(); say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' });
 view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).

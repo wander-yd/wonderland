@@ -23,7 +23,7 @@ export const groundOf = world => {
     return beside;
   };
   // How high everything drawn under a seat is, for whoever lies on it (src/people/under.js).
-  world.under ??= createUnder(world); ground.under = seat => world.under(seat); ground.bed = seat => world.under.bed(seat);
+  world.under ??= createUnder(world); ground.under = seat => world.under(seat); ground.bed = seat => world.under.bed(seat); ground.lap = seat => world.under.lap(seat);
   // How far the snow comes up over the ground that feet stand on.
   ground.soft = (x, z, y) => { const land = landY(x, z); return y < land + 0.02 ? Math.max(0, (shape.soft ? land + shape.soft(x, z) : snowY(x, z)) - Math.max(y, land)) : 0; };
   // The stair at this spot, or nothing.

@@ -12,15 +12,15 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THR
 // 可以改：WRIST 是寬袖在手腕和中間最多折多少（弧度）。KEEP 是裙子、厚下擺留住原本形狀多少。
 const WRIST = [0.8, 0.9], KEEP = { skirt: 0.012, hem: 0.1 };
 
-export function* drape({ bones, at, tips, group }, still, floor, shapes = []) {
+export function* drape({ bones, at, tips, group }, still, floor, shapes = [], { seated = false, own: ownToo = true, worn: wornToo = true } = {}) {
   const size = at.head.y / 1.45, done = [], m = new THREE.Matrix4(), v = V(), q = Q(), spot = n => still.spot(bones[n], V());
   const put = (bone, position, quaternion) => { done.push({ bone, position, quaternion }); still.put(bone, new THREE.Matrix4().multiplyMatrices(still.at(bone.parent), m.compose(position, quaternion, ONE))); };
   const skirt = []; for (let c = 0; bones[`skirt${c}_1`]; c++) { const col = []; for (let i = 1; bones[`skirt${c}_${i}`]; i++) col.push(`skirt${c}_${i}`); skirt.push(col); } const hem = []; for (let c = 0; bones['hem' + c]; c++) hem.push('hem' + c);
   const legs = []; for (const s of 'LR') { legs.push(['upperLeg', 'lowerLeg', 0.078, 0.058], ['lowerLeg', 'foot', 0.056, 0.046]); if (bones['toe' + s]) legs.push(['foot', 'toe', 0.046, 0.04]); }
   const caps = legs.map(([a, b, r0, r1], i) => { const s = i < legs.length / 2 ? 'L' : 'R', from = spot(a + s), way = spot(b + s).sub(from); const up = at[a + s].clone().sub(at.hips).applyMatrix4(still.at(bones.hips)), down = at[b + s].clone().sub(at.hips).applyMatrix4(still.at(bones.hips)).sub(up); return { from: from.clone(), way: way.clone(), first: [up, down], last: [from, way], long: way.lengthSq(), r0: r0 * size, r1: r1 * size }; }), hip = spot('hips'), hipQ = still.turn(bones.hips), hipIn = hipQ.clone().invert();
   const cloths = []; group.traverse(o => { if (o.isSkinnedMesh && o.visible && o.geometry.attributes.loose && !/^(hem|underhem|ink)$/.test(o.name) && o.geometry.attributes.loose.array.some((l, i) => i % 3 === 0 && l > 0.05)) cloths.push(o); });
-  if (skirt.length > 2 || hem.length > 2 || cloths.length) yield* measure();
-  yield; for (const s of 'LR') cuff('cuff' + s + '0', 'cuff' + s + '1'); yield; if (skirt.length > 2) yield* own(); if (cloths.length) yield* worn(); if (hem.length > 2) yield* ring(); return done;
+  if (skirt.length > 2 && ownToo || hem.length > 2 && !seated || cloths.length && wornToo) yield* measure();
+  yield; if (!seated) for (const s of 'LR') cuff('cuff' + s + '0', 'cuff' + s + '1'); yield; if (skirt.length > 2 && ownToo) yield* own(); if (cloths.length && wornToo) yield* worn(); if (hem.length > 2 && !seated) yield* ring(); return done;
 
   // How thick each piece of a leg is with what is worn on it, near its upper and near its lower end: nine points of ten lie within.
   function* measure() {
@@ -68,7 +68,7 @@ export function* drape({ bones, at, tips, group }, still, floor, shapes = []) {
   // The skirt of their own clothes has bones.
   function* own() {
     const rest = skirt.map(col => { const p = col.map(b => at[b].clone().sub(at.hips)); return [p[0].clone().addScaledVector(p[1]?.clone().sub(p[0]) ?? V(0, -0.1, 0), -1.1), ...p]; });
-    const { now, turn } = yield* net(rest, (c, i) => spot(skirt[c][i - 1])); for (let c = 0; c < skirt.length; c++) for (let i = 1; i < rest[0].length; i++) put(bones[skirt[c][i - 1]], now[c][i].clone(), turn[c][i]);
+    const { now, turn } = yield* net(rest, (c, i) => spot(skirt[c][i - 1]), seated); for (let c = 0; c < skirt.length; c++) for (let i = 1; i < rest[0].length; i++) put(bones[skirt[c][i - 1]], now[c][i].clone(), turn[c][i]);
   }
   // Skirts and long coats from the closet have none: they are skinned to the legs, and `loose` (src/wardrobe/sway.js) says how far a point hangs below the hips. All of them together get one net, as wide as the
   // outermost is, and every point goes with the four knots round it. Written back into the frame it was made in, like hair (hair.js).
@@ -99,7 +99,7 @@ export function* drape({ bones, at, tips, group }, still, floor, shapes = []) {
     const C = hem.length, P = [], free = [], links = [], long = hem.map(n => tips[n]?.clone().sub(at[n])); if (long.some(l => !l)) return;
     hem.forEach((n, c) => { P.push(spot(n), long[c].clone().applyMatrix4(still.at(bones[n]))); free.push(false, true); });
     hem.forEach((n, c) => { const d = (c + 1) % C; links.push([2 * c, 2 * c + 1, long[c].length(), 0.97], [2 * c + 1, 2 * d + 1, tips[n].distanceTo(tips[hem[d]]) * 1.02, 0.35]); });
-    yield* relax(P, free, links, KEEP.hem, 0.01, false);      // a thick hem keeps most of its shape
+    yield* relax(P, free, links, KEEP.hem, 0.01, false, !seated);      // a thick hem keeps most of its shape
     hem.forEach((n, c) => { const b = bones[n], way = P[2 * c + 1].sub(P[2 * c]).normalize().applyQuaternion(still.turn(b.parent, q).invert()); put(b, b.position.clone(), Q().setFromUnitVectors(long[c].clone().normalize(), way)); });
   }
   // The two bones of a cuff and the furthest point of their cloth.
