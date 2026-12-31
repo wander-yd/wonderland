@@ -20,7 +20,7 @@ export default {
   lying: { pose: 'b1', legs: ['b9', 0.75], arms: { R: 'b3', L: 'b7' } },
   // 可以改：坐著時照哪一個真人的樣子（src/people/seated/recordings.js 裏的名字），每種座位一排：sit 椅子和沙發，pad 大靠墊，bag 懶骨頭，bench 窗邊長椅，tub 浴缸，low 地上的坐墊。
   // 第一個管身體和腿，手也先照它；手放不好就依序試後面的手勢。~sL、~sR 是兩腿一起斜向左、右。round：上背最多比下背多彎幾度，太大就像駝背。
-  seated: { round: 6, sit: ['folded~sR', 'back2~sR', 'folded', '23_01@0.7', '14_28@14.5', '22_19@0.9', '114_06@1.1'], pad: ['easy', '19_12@7.9', 'knees', 'back2', '114_06@1.1'], bag: ['22_19@0.9', 'between', 'forward', 'forward2'], bench: ['19_12@7.9', 'knees', 'back', 'back2', '114_06@1.1', 'between', 'folded', '111_11@0.4'], tub: ['14_27@16.9', '19_12@7.9', 'back-right', '22_03@0.8', '14_36@4.2', 'clasp', 'beside', '14_31@4.2'], low: ['forward', 'easy', '13_03@16.6', 'knees'] },
+  seated: { round: 6, falls: true, sit: ['folded~sR', 'back2~sR', 'folded', '23_01@0.7', '14_28@14.5', '22_19@0.9', '114_06@1.1'], pad: ['easy', '19_12@7.9', 'knees', 'back2', '114_06@1.1'], bag: ['22_19@0.9', 'between', 'forward', 'forward2'], bench: ['19_12@7.9', 'knees', 'back', 'back2', '114_06@1.1', 'between', 'folded', '111_11@0.4'], tub: ['14_27@16.9', '19_12@7.9', 'back-right', '22_03@0.8', '14_36@4.2', 'clasp', 'beside', '14_31@4.2'], low: ['forward', 'easy', '13_03@16.6', 'knees'] },
   // The outfit whose shoulders are one skin with the body, the file that holds them and what it was made of: tools/shoulders.mjs.
   joined: { outfit: 'uniform', file: new URL('./shoulder.bin', import.meta.url).href, from: ['./six/her.json', './six/uniform.json'].map(f => new URL(f, import.meta.url).href) },
   hand: { parts: ['skin'], long: 0.1206,

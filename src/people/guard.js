@@ -17,7 +17,7 @@ const MANE = /^(hair|back|lock|wisp|bob|braid)/, ROWS = 10, TIPPED = -1.6, STEPS
 // skins: the meshes that are worn now, modelled in a frame where joint n stands at at[n].
 export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   const tubes = TUBES.filter(([a, b]) => at[a] && at[b]).map(([name, next]) => { const axis = at[next].clone().sub(at[name]), long = axis.length(); return { name, bone: bones[name], axis: axis.normalize(), long, wide: new Float32Array((SLICES + 1) * WAYS), bent: name.startsWith('upperLeg') ? new Float32Array((SLICES + 1) * WAYS) : null, widest: 0, along: row => (row / SLICES * (HIGH - LOW) + LOW) * long, m: new THREE.Matrix4(), inv: new THREE.Matrix4() }; });
-  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, bell = { ...sleeve }, cover = { L: [0, 0], R: [0, 0] }, along = { L: [], R: [] }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }, mane = new Float32Array(ROWS), soles = new Float32Array(STEPS + 1), flap = { long: 0 }; let ready = false, thick = false;
+  const of = Object.fromEntries(tubes.map(t => [t.name, t])), v = V(), w = V(), out = V(), sleeve = { L: 0.035 * size, R: 0.035 * size }, upper = { ...sleeve }, bell = { ...sleeve }, cover = { L: [0, 0], R: [0, 0] }, along = { L: [], R: [] }, girth = { side: 0, deep: 0 }, skull = { back: 0.1 * size }, mane = new Float32Array(ROWS), soles = new Float32Array(STEPS + 1), flap = { long: 0 }; let ready = false, thick = false, sat = false;      // sat: long hair keeps a little further from sleeves and lap, where cloth stands off
   const parent = { spine: of.hips, chest: of.spine, upperLegL: of.hips, upperLegR: of.hips, lowerLegL: of.upperLegL, lowerLegR: of.upperLegR };
 
   // A wide skirt lies lower on a lap than it stands round a leg. So the thighs have a second shape, measured with every corner where it goes when both legs bend to sit.
@@ -94,7 +94,7 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   // room: how much further than touching the arms keep off, in metres.
   // seated: hands lie on the lap, so up is the only way there. near: the boxes beside them in the room, or nothing; of somebody seated only the elbow of a laid arm keeps out of them. on(s): whether that arm may be moved, not one whose hand somebody holds. Hair wants to know where they are in any case (hair).
   function apply(dt, on = () => true, seated = false, near = null, room = 0, laid = () => null, going = false, rests = () => 0) {
-    thick = room > 0; if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
+    thick = room > 0 || seated; sat = seated; if (!ready) return false; stale = true; for (const t of tubes) { t.bone.updateMatrix(); if (parent[t.name]) t.m.multiplyMatrices(parent[t.name].m, t.bone.matrix); else t.m.copy(t.bone.matrix); t.inv.copy(t.m).invert(); t.lies = t.name.startsWith('upperLeg') ? 1 - Math.abs(v.copy(t.axis).transformDirection(t.m).y) : 0; }
     if (near?.length) { const { position: g, rotation: r } = group; place.x = g.x; place.y = g.y; place.z = g.z; place.s = Math.sin(r.y); place.c = Math.cos(r.y); } else near = null;
     const ease = 1 - Math.exp(-dt * 16); let any = false;
     for (const s of 'LR') {
@@ -128,8 +128,8 @@ export function createGuard({ group, bones, at }, size = at.hips.y / 0.92) {
   // Returns whether it had to move.
   function hair(point) {
     if (!ready) return false; if (stale) { stale = false; home.copy(group.matrixWorld); back.copy(home).invert(); } h.copy(point).applyMatrix4(back); let hit = false;
-    for (const s of 'LR') { const [a, b, c] = limbs[s]; for (const [p, q, r] of [[a, b, thick ? cover[s][0] : upper[s]], [b, c, thick ? cover[s][1] : sleeve[s]]]) { const x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, k = clamp(((h.x - p.x) * x + (h.y - p.y) * y + (h.z - p.z) * z) / (x * x + y * y + z * z), 0, 1); f.set(h.x - p.x - x * k, h.y - p.y - y * k, h.z - p.z - z * k); const R = r + 0.012 * size, d2 = f.lengthSq(); if (d2 < R * R && d2 > 1e-12) { h.addScaledVector(f, R / Math.sqrt(d2) - 1); hit = true; } } }
-    for (const t of legs) { const d = push(t, h, 0.01 * size, f); t.hit = d > 0; if (d > 0) { h.addScaledVector(f, d); hit = true; } }
+    for (const s of 'LR') { const [a, b, c] = limbs[s]; for (const [p, q, r] of [[a, b, thick ? cover[s][0] : upper[s]], [b, c, thick ? cover[s][1] : sleeve[s]]]) { const x = q.x - p.x, y = q.y - p.y, z = q.z - p.z, k = clamp(((h.x - p.x) * x + (h.y - p.y) * y + (h.z - p.z) * z) / (x * x + y * y + z * z), 0, 1); f.set(h.x - p.x - x * k, h.y - p.y - y * k, h.z - p.z - z * k); const R = r + (sat ? 0.026 : 0.012) * size, d2 = f.lengthSq(); if (d2 < R * R && d2 > 1e-12) { h.addScaledVector(f, R / Math.sqrt(d2) - 1); hit = true; } } }
+    for (const t of legs) { const d = push(t, h, (sat ? 0.024 : 0.01) * size, f); t.hit = d > 0; if (d > 0) { h.addScaledVector(f, d); hit = true; } }
     if (hit) point.copy(h).applyMatrix4(home); return hit;
   }
   // skull.back: how far the head with its hair reaches behind its joint. rear: the same for a bone of the trunk, this share of the way along it.

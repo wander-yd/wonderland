@@ -119,6 +119,7 @@ export function createPosture(motion, lists, { much = 1 } = {}) {
   const add = (n, c, k) => { r.set(a[c], a[c + 1], a[c + 2]).multiplyScalar(k * D); const l = r.length(); if (l > 1e-6) bones[n].quaternion.multiply(q.setFromAxisAngle(r.divideScalar(l), l)); };
 
   const me = {
+    falls: !!lists.falls,
     get sits() { return S.now && full ? S : null; }, get part() { return S.now && !full ? S : null; }, get front() { return S.now && place && !place.table ? place.front : null; }, get rise() { return S.now ? rise : 0; }, get key() { return S.now ? `${S.now.name} ${S.now.z.toFixed(2)} ${S.now.lean.toFixed(0)}` : ''; },
     get arms() { return S.now ? [...new Set((lists[kind] ?? lists.sit).map(n => n.split('~')[0]))] : []; },
     wants(name) { const { q } = of(name); return Object.fromEntries(SIDES.map(s => [s, { shoulder: Q().slerp(q['shoulder' + s], COLLAR), upperArm: q['upperArm' + s], lowerArm: q['lowerArm' + s], hand: q['hand' + s] }])); },

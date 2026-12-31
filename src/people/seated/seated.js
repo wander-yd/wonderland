@@ -38,9 +38,9 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THR
 let whose = null, since = 0;      // one person at a time, so that several who sit down together don't add up
 
 export function createSeated(fig, motion, { moment, meshes, names }) {
-  const { rig, size } = motion, { bones, at } = rig, what = { meshes, names }, arms = createArms(motion, what), grid = createGrid(motion, what), hands = createHands(motion, arms, grid), judge = createJudge(motion, what), pressed = createPressed(grid, what), shade = createShade(fig, motion), { flat } = resting(fig.sun);
-  // Only a skirt that has bones of its own and ends above the knee falls. Long ones hang well from the knees already, and clothes from the closet are skinned to the legs: falling only crumples them. Nor when she kneels: then the thighs slope, and a skirt that falls slides up on them.
-  let rows = 0; while (bones[`skirt0_${rows + 1}`]) rows++; const short = rows && at[`skirt0_${rows}`].y > at.lowerLegL.y, cuffs = Object.keys(bones).filter(n => n.startsWith('cuff')).map(n => bones[n]);
+  const { rig, size } = motion, { bones, at } = rig, what = { meshes, names }, arms = createArms(motion, what), grid = createGrid(motion, what), hands = createHands(motion, arms, grid), judge = createJudge(motion, what), pressed = createPressed(grid, what, arms.within), shade = createShade(fig, motion), { flat } = resting(fig.sun);
+  // Only for who says so (falls in seated, measures.js), and only a skirt that has bones of its own and ends above the knee falls. Long ones hang well from the knees already, and clothes from the closet are skinned to the legs: falling only crumples them. Nor when she kneels: then the thighs slope, and a skirt that falls slides up on them.
+  let rows = 0; while (bones[`skirt0_${rows + 1}`]) rows++; const short = motion.posture.falls && rows && at[`skirt0_${rows}`].y > at.lowerLegL.y, cuffs = Object.keys(bones).filter(n => n.startsWith('cuff')).map(n => bones[n]);
   const hand = () => ({ goal: null, from: null, k: 1, spot: V(), turned: Q(), pole: V(), shoulder: Q(), away: 0 }), shown = { L: hand(), R: hand() }, known = [], hipsAt = V(), hips = V(), p = V(), me = {};
   let place = null, sewn = false, first = null, soon = null, now = null, used = null, job = null, waited = 0, here = 1, rest = 0, press = 0, fallen = 0, quiet = 0, lone = null, grip = null, ghost = null;      // now: what came out for this seat, soon: the best until then. used: what is shown of that, if anything yet. rest, press: how far arms and cloth have come down
 
@@ -69,7 +69,7 @@ export function createSeated(fig, motion, { moment, meshes, names }) {
     const add = function* (s, arm, map) { return yield* grid.read(map.slice(), lying({ [s]: arm }, { [s]: map }), n => ARM.test(n) && last(n) === s); };      // the lower one, for the hand that lies on it
     // Everything that is needed for showing it. Where one hand lies on the other, `alone` is worked out only when the lower one is busy.
     const whole = function* (best) {
-      const cloth = yield* pressed.work(lying({ L: best.L, R: best.R }, best.maps), best.maps, map), [under, over] = best.order;
+      const cloth = yield* pressed.work(lying({ L: best.L, R: best.R }, best.maps), best.maps, map, tubes), [under, over] = best.order;
       return { ...best, skirt, cloth, two: best.maps[over] !== best.maps[under], alone: null, job: null, far: Object.fromEntries(SIDES.map(s => [s, farOf(best.maps[s])])) };
     };
     let best = null, given = null; const tried = []; for (const name of names) {

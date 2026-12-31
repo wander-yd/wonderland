@@ -9,6 +9,7 @@
 //     limit: the arm that says how far a hand may be rolled over. tie: where the other hand holds this wrist. hold: how much of the pose the joints keep. keep: they have let go already. stuck: the skin stays where it is
 //     out: { wrist, elbow, root, turn, pole, local, deep }: places, how the hand is turned, which way the elbow points from the line shoulder to wrist, the turns from joint to joint, how deep the arm is in what stands behind
 //   arms.reach(s, chest, want)      { wrist, elbow, root, turn, pole } of an arm in just that pose
+//   arms.within(tubes, x, y, z, out)      how deep a place is in the trunk, and which way is out
 //   const points = yield* arms.skin(s)      the points that stand for its surface; arms.forget(): other clothes
 import * as THREE from 'three';
 import { SLICES, LOW, HIGH, WAYS } from '../guard.js';
@@ -127,5 +128,7 @@ export function createArms(motion, { meshes, names }) {
   // Which way the elbow points tells motion.js how to draw the same arm.
   function drawn(x, w) { const root = V().fromArray(x, 3), elbow = V().fromArray(x, 6), wrist = V().fromArray(x, 9), way = wrist.clone().sub(root).normalize(), pole = elbow.clone().sub(root); return { root, elbow, wrist, pole: pole.addScaledVector(way, -pole.dot(way)).normalize(), turn: Q().fromArray(w, 12) }; }
   function reach(s, chest, want) { const q = Q().setFromRotationMatrix(chest), p = V().setFromMatrixPosition(chest), x = [], w = []; CHAIN.forEach((n, i) => { p.add(offs[s][i].clone().applyQuaternion(q)); q.multiply(want[n]); p.toArray(x, i * 3); q.toArray(w, i * 4); }); return drawn(x, w); }
-  return { settle, reach, skin, forget() { made = {}; } };
+  // out: where to write which way leads out of the trunk
+  const within = (tubes, x, y, z, out) => { const d = trunk(tubes, x, y, z); if (d) { out[0] = tx; out[1] = ty; out[2] = tz; } return d; };
+  return { settle, reach, skin, within, forget() { made = {}; } };
 }

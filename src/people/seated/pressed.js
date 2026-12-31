@@ -3,8 +3,8 @@
 // and takes the cloth round it along, so that nothing is torn; all layers and the outline at the same place go together. Straps and buttons under a hand are pressed down.
 // Worked out once, a few milliseconds a picture, for the place where the arms will lie (seated.js). The materials add it before the bones move them (resting() in src/around.js).
 //
-//   const pressed = createPressed(grid, { meshes, names })        heights.js. meshes(): what is worn. names(mesh): the joint each of its bones is
-//     const list = yield* pressed.work(still, maps, lap)        still: them as they will sit, arms and all (lying/still.js). maps: { L, R }, what lies under each arm; lap: the same without the arms
+//   const pressed = createPressed(grid, { meshes, names }, within)        heights.js. within: arms.js. meshes(): what is worn. names(mesh): the joint each of its bones is
+//     const list = yield* pressed.work(still, maps, lap, tubes)   still: them as they will sit, arms and all (lying/still.js). maps: { L, R }, what lies under each arm; lap: the same without the arms. tubes: the trunk
 //     pressed.show(list)                                        puts it on what they wear. How much of it counts says the uniform `lap` in src/around.js
 import * as THREE from 'three';
 import { smooth } from '../../maths.js';
@@ -12,12 +12,12 @@ import { PRESSED as MOST } from '../../around.js';
 import { NONE } from './heights.js';
 
 // 可以改：GAP 是壓平後離腿多遠（公尺），FLAT 是袖子最多壓多深，TIP 是手掌和手指最多壓多深，SQUASH 是手下面的小東西最多壓低多少。SOFT 是旁邊的布跟著走多遠（次數，越大越圓順）。
-const GAP = 0.004, FLAT = 0.05, TIP = 0.014, SQUASH = 0.03, SOFT = 14;
+const GAP = 0.004, FLAT = 0.1, TIP = 0.014, SQUASH = 0.03, SOFT = 14;
 const NEAR = 0.012;                       // what is sewn on goes with the cloth this near to it, metres. MOST is the largest move that fits into the numbers for the graphics card
 const ARM = /^(lowerArm|elbow|hand|finger|thumb|cuff)/, PALM = /^(hand|finger|thumb)/, LAP = /^(hips|upperLeg|lowerLeg|knee|skirt)/, LIMB = /^(shoulder|upperArm|lowerArm|elbow|hand|finger|thumb|cuff)/, FREE = /^(neck|head|wing|tail|ext|hair|back|lock|wisp|bob|braid|ribbon|foot|toe)/;
 const HANGING = /^(toy|charm|metal|gloss|gold|silver|bag|flow)$/, BARE = /^(skin|hands?|body|nail)/, NOT = /^(hair|fringe|halo|glow|wing|face|ear|flat|inner)$/, side = n => /([LR])\d*(_\w+)?$/.exec(n)?.[1];
 
-export function createPressed(grid, { meshes, names }) {
+export function createPressed(grid, { meshes, names }, within) {
   const { cols, rows, cell, x: x0, z: z0 } = grid; let net = null, worn = '', shown = null;
 
   // Every place of the arms once, whichever meshes meet there, and who its neighbours are. For what they wear now; it stays until that changes.
@@ -50,14 +50,15 @@ export function createPressed(grid, { meshes, names }) {
     for (let r = 1; r < rows - 1; r++) for (let c = 1; c < cols - 1; c++) { const k = r * cols + c; if (arm[k] > -1) for (const d of [0, 1, -1, cols, -cols]) if (all[k + d] < lap[k + d] + 0.004) out[k + d] = 1; } return out;
   }
 
-  function* work(still, maps, lap) {
+  function* work(still, maps, lap, tubes = []) {
     const list = meshes().filter(m => m.visible && !NOT.test(m.name)), name = list.map(m => m.geometry.uuid).join(); if (name !== worn) { net = yield* build(list); worn = name; }
     const { n, share, bare, lap: legs, uses, links, of } = net, X = new Float64Array(n * 3), D = new Float64Array(n * 3), E = new Float64Array(n * 3), high = { L: grid.high(maps.L), R: grid.high(maps.R) }, turns = new Map(of.map(({ m }) => [m, grid.turns(m, still)])), over = yield* covered(still, lap), moved = [], known = new Uint8Array(n), wake = i => { if (!known[i]) { known[i] = 1; moved.push(i); } };
     for (let i = 0; i < n; i++) { if (i % 4000 === 3999) yield; const [m, j] = uses[i]; grid.spot(turns.get(m), m.geometry.attributes, j, X, i * 3); }
     // Straps, buttons and pockets under a hand or a sleeve: down to what they lie on.
     for (let i = 0; i < n; i++) if (legs[i]) { const c = Math.round((X[i * 3] - x0) / cell), r = Math.round((X[i * 3 + 2] - z0) / cell); if (c < 2 || r < 2 || c > cols - 3 || r > rows - 3 || !over[r * cols + c]) continue; let top = NONE; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) top = Math.max(top, lap[(r + a) * cols + c + b]); const up = X[i * 3 + 1] - top - 0.001; if (up > 0.0025 && up < SQUASH) { D[i * 3 + 1] = -up; wake(i); } } yield;
     // One point out of what it lies on.
-    const g = 0.02, push = i => {
+    const g = 0.02, way = [0, 0, 0], push = i => {
+      if (!legs[i] && bare[i] < 2 && Math.abs(share[i]) >= 0.02) { const d = within(tubes, X[i * 3] + D[i * 3], X[i * 3 + 1] + D[i * 3 + 1], X[i * 3 + 2] + D[i * 3 + 2], way), f = d * (1 - smooth(d, FLAT * 0.7, FLAT)) * smooth(Math.abs(share[i]), 0, 0.6); if (f > 0) { for (let c = 0; c < 3; c++) D[i * 3 + c] += way[c] * f; wake(i); } }      // a sleeve against the belly
       if (legs[i] || Math.abs(share[i]) < 0.02) return; const H = share[i] > 0 ? high.L : high.R, x = X[i * 3] + D[i * 3], y = X[i * 3 + 1] + D[i * 3 + 1], z = X[i * 3 + 2] + D[i * 3 + 2], h = H(x, z); let d = h + GAP - y; if (h < -1 || d <= 0) return;
       const was = H(X[i * 3], X[i * 3 + 2]) + GAP - X[i * 3 + 1], low = h - 0.2, gx = (Math.max(H(x + g, z), low) - Math.max(H(x - g, z), low)) / (2 * g), gz = (Math.max(H(x, z + g), low) - Math.max(H(x, z - g), low)) / (2 * g), l2 = 1 + gx * gx + gz * gz, steep = smooth(Math.sqrt(l2 - 1), 1.2, 3), tip = bare[i] === 2, most = tip ? TIP : FLAT, deep = Math.max(was, d) * (1 - steep) + d / Math.sqrt(l2) * steep, f = (1 - smooth(deep, most * 0.7, most)) * smooth(Math.abs(share[i]), 0, 0.6); if (f <= 0) return; if (!tip) d -= Math.min(0.08 * d, 0.0035);
       D[i * 3] += -gx * d / l2 * steep * f; D[i * 3 + 1] += d * f * (1 - steep + steep / l2); D[i * 3 + 2] += -gz * d / l2 * steep * f; wake(i);

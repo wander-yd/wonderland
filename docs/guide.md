@@ -474,6 +474,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 - 每種房間有自己的回音：廚房和浴室響一點，書房和臥室悶一點。畫質在最省的時候沒有回音。
 - 加一首歌：檔案放進 `sounds/music`，在 `src/hearing/music.js` 的 `SONGS` 加一行，名字翻成英文寫進 `src/words/en.js`，來源寫進 `sounds/credits.txt`。
 - 玩家自己的歌：選單 > 房子 > 音樂 的「加入自己的歌」，程式在 `src/hearing/own-songs.js`。檔案存在那個瀏覽器裏，不會傳出去，所以網站、APK 和 EXE 各存各的。加進來時會量一次，調到和木屋的唱片一樣大聲：可以改 `AIM`。自己的歌只和自己的歌輪流放。
+- 玩家自己的書：客廳茶几上的書（`src/things/book.js`），程式在 `src/reading/`。書存在那個瀏覽器裏，不會傳出去。一開始就在的「古文小集」是 `src/reading/trial.json`，照樣加一篇就多一章；只放沒有版權的文字。頁面的樣子在 `index.html` 的「Your own books」。改了之後跑 `node tools/reading.cjs 資料夾`，它會在電腦和手機大小的畫面翻一遍，留下圖片。
 - 加一種小聲音：檔案放進 `sounds/small`，在 `src/hearing/recorded.js` 加一行，之後任何地方都可以用 `sound.at('名字', [x, y, z])`。
 - 加一種踩雪聲：檔案放進 `sounds/small`，在 `src/hearing/steps.js` 的 `SNOWS` 加一行。角色走路一秒三步，所以每一塊要短，開頭要輕，不要有尖的高音。`node tools/sound.cjs` 會量，太尖、太大聲或一開始就很響都會報錯。
 - 新聲音會不會刺耳，不用等人聽：`node tools/ear.mjs 名字` 會說它比踩一步大聲幾倍、有多尖、`level` 該寫多少。太大聲或太尖，`node tests/harsh.mjs`（算出來的）和 `node tools/sound.cjs`（錄音）會報錯。`of` 是它跟着哪一條音量：`water`、`flame`、`ball`，不寫就是小聲音。
