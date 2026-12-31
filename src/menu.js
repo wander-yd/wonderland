@@ -38,7 +38,7 @@ export function sliding(line) {
 const listOf = item => (typeof item.options === 'function' ? item.options() : item.options).map(o => Array.isArray(o) ? { id: o[0], zh: o[1], own: o[2] } : o), called = o => o.own ? o.zh : t(o.zh);
 // Words side by side or in a grid, one of them chosen.
 function words(item, act, name, className, done = () => {}) {
-  const row = make('div', { className }), box = make('fieldset', { className: item.place || item.bare ? 'bare' : '' }, say(make('legend'), item.zh), row); let was = '', ids = [], inputs = [];
+  const row = make('div', { className: className + (item.small ? ' small' : '') }), box = make('fieldset', { className: item.place || item.bare ? 'bare' : '' }, say(make('legend'), item.zh), row); let was = '', ids = [], inputs = [];
   return [box, () => {
     const all = listOf(item), now = JSON.stringify(all.map(o => [o.id, called(o)])), v = item.get?.();
     if (now !== was) { was = now; ids = all.map(o => o.id); inputs = all.map(o => make('input', { type: 'radio', name, value: String(o.id), onchange: () => act(() => item.set(o.id)), onclick: e => { if (e.detail) done(); }, onkeydown: e => { if (e.code === 'Enter') { e.preventDefault(); done(); } } })); row.replaceChildren(...all.map((o, i) => make('label', {}, inputs[i], make('span', { textContent: called(o) })))); }
@@ -84,7 +84,8 @@ for (const id in BEHIND) PAGES[id].part = PAGES[PAGES[id].up].part;
 // changed(open, page, part): called when the menu opens or shuts, and when another page is shown. moved(): when it covers more or less of the picture.
 // also(): [{ zh, run }], what can be found by name besides the rows: the buttons on the picture.
 export function createMenu({ panel, button, changed = () => {}, moved = () => {}, also = () => [] }) {
-  const rows = [], pages = {}, chips = {}, tabs = {}, last = {}, went = []; let at = 'top', from = null, choosing = null;      // from: where a tool was opened, { page } or { page: null } for the house. choosing: { item, read } while all choices of a list are open
+  const rows = [], pages = {}, chips = {}, tabs = {}, last = {}, went = []; const came = {}, upOf = id => came[id] ?? PAGES[id].up;      // a page behind two others goes back to the one it was opened from
+  let at = 'top', from = null, choosing = null;      // from: where a tool was opened, { page } or { page: null } for the house. choosing: { item, read } while all choices of a list are open
   const bar = make('div', { className: 'tabs' }), chip = make('div', { className: 'chips' }), status = make('div', { className: 'status' }), sorry = make('p', { className: 'sorry', hidden: true }), none = make('p', { className: 'none', hidden: true }), stage = make('div', { id: 'stage' });
   const shut = make('button', { type: 'button', className: 'shut', onclick: () => tool() ? menu.back() : menu.open(false) }), body = make('div', { className: 'body' }, sorry, none), seek = say(say(make('input', { type: 'text', className: 'find', autocomplete: 'off', spellcheck: false, enterKeyHint: 'search' }), '找……', 'placeholder'), '找東西', 'aria-label');
   panel.tabIndex = -1; bar.setAttribute('role', 'tablist'); chip.setAttribute('role', 'tablist'); for (const e of [sorry, status]) e.setAttribute('role', 'status');
@@ -112,7 +113,7 @@ export function createMenu({ panel, button, changed = () => {}, moved = () => {}
       const mine = spots.map(([id, i]) => { const row = make(id); put(row, id, i); show(row); return row; }); return () => mine.forEach(r => r.page === at && r.read());
     },
     refresh() {
-      const held = panel.contains(document.activeElement) ? document.activeElement : null, { part, up } = PAGES[at], empty = !seen(at);
+      const held = panel.contains(document.activeElement) ? document.activeElement : null, { part } = PAGES[at], up = upOf(at), empty = !seen(at);
       if (empty && up) return menu.show(up); if (empty && tool()) return menu.back();
       for (const r of rows) show(r); for (const id in chips) { chips[id].hidden = PAGES[id].part !== part; chips[id].classList.toggle('off', !chips[id].hidden && !seen(id)); }
       none.hidden = !empty || !!choosing || !found.hidden; if (!none.hidden) none.textContent = t(menu.why(at, part) || '這一頁現在用不了。'); choosing?.read(); if (menu.isOpen) rise();
@@ -121,7 +122,7 @@ export function createMenu({ panel, button, changed = () => {}, moved = () => {}
     },
     // A page, a part, which opens where it was left, or a tool.
     show(id) {
-      id = PAGES[id] ? id : last[id] ?? Object.keys((PARTS[id] ?? TOOLS[id])?.[2] ?? {})[0]; if (!id) return; const { part, up } = PAGES[id], other = id !== at; if (part in TOOLS && !tool()) from = { page: menu.isOpen ? at : null };
+      id = PAGES[id] ? id : last[id] ?? Object.keys((PARTS[id] ?? TOOLS[id])?.[2] ?? {})[0]; if (!id) return; if (PAGES[id].up && id !== at && PAGES[at].rows.includes('>' + id)) { came[id] = at; const b = pages[id].querySelector(':scope > .back'); if (b) b.lastChild.textContent = t(PAGES[at].zh); } const { part } = PAGES[id], up = upOf(id), other = id !== at; if (part in TOOLS && !tool()) from = { page: menu.isOpen ? at : null };
       at = id; if (!(part in TOOLS)) last[part] = up && PAGES[up].part === part ? up : id; choosing = null; seek.value = ''; look();
       for (const [all, now] of [[tabs, part], [chips, up ?? id]]) for (const k in all) { all[k].setAttribute('aria-selected', k === now); all[k].tabIndex = k === now ? 0 : -1; } if (tabs[part]) tabs[part].setAttribute('aria-controls', 'page-' + id);
       panel.classList.toggle('tool', part in TOOLS); panel.dataset.part = part; seek.hidden = part !== 'top'; chip.hidden = part === 'top'; shut.replaceChildren(part in TOOLS ? t('完成') : icon('close')); shut.setAttribute('aria-label', t(part in TOOLS ? '完成' : '關閉'));
@@ -138,7 +139,7 @@ export function createMenu({ panel, button, changed = () => {}, moved = () => {}
     back() {
       if (seek.value) { seek.value = ''; look(); menu.refresh(); seek.focus({ preventScroll: true }); return true; }
       if (choosing) { const { opener } = choosing; choosing = null; look(); menu.refresh(); opener?.focus({ preventScroll: true }); return true; }
-      const { up } = PAGES[at], was = at; if (up) { menu.show(up); (pages[up].querySelector(`[data-to="${was}"]`) ?? chips[up])?.focus({ preventScroll: true }); return true; }
+      const up = upOf(at), was = at; if (up) { menu.show(up); (pages[up].querySelector(`[data-to="${was}"]`) ?? chips[up])?.focus({ preventScroll: true }); return true; }
       if (tool()) { const { part } = PAGES[at], page = from?.page; if (page) { menu.show(page); pages[page].querySelector(`[data-to="${part}"]`)?.focus({ preventScroll: true }); } else menu.open(false); return true; } return false;
     },
     open(on = true) {

@@ -221,4 +221,6 @@ export default {
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
   '貼著身體': 'On the body', '前面': 'In front', '中間': 'Middle', '後面': 'Behind',
   '放鬆': 'Relaxed', '握拳': 'Fist', '指': 'Point', '比耶': 'Peace', '讚': 'Thumbs up',
+  '姿勢的名字': 'Name of the pose', '腳': 'Foot', '細調': 'Fine tuning', '托下巴': 'Hand on chin', '腦後': 'Behind head', '舉高': 'Raised', '平舉': 'Out to the side', '背後': 'Behind back', '垂下': 'Down', '放平': 'Flat', '踮腳': 'On toes', '翹腳尖': 'Toes up', '內八': 'Toes in', '外八': 'Toes out', '擺正': 'Straight', '抬頭': 'Look up', '低頭': 'Look down', '向左轉': 'Turn left', '向右轉': 'Turn right', '歪頭': 'Tilted', '站': 'Stand',
+  '指前方': 'Point ahead',
 };

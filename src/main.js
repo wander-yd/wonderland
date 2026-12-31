@@ -157,7 +157,7 @@ const menu = createMenu({
   changed(on, page, part) {
     if (newcomers?.forming && !(on && page === 'people')) newcomers.open(false); resize(); if (on) { talking?.box.open(false); guide.done(); guide.close(); views.open(false); } pull.off(); const pose = on && part === 'posing', loose = part === 'moves' || part === 'live', show = on && SHOWS[part]; if (!show) stage?.open(false);
     if ((pose || show) && observe?.on) observe.toggle();                    // what is about yourself needs you there
-    if ((pose || show && !loose) && player.moves.stance !== 'stand') player.moves.take('stand'); posing?.open(pose); if (pose && page !== 'part') posing.work(page === 'pose' ? 'pose' : 'move'); resize();
+    if ((pose || show && !loose) && player.moves.stance !== 'stand') player.moves.take('stand'); posing?.open(pose); if (pose && page !== 'finely') posing.work(page === 'pose' ? 'pose' : 'move'); resize();
     // Your movements are for walking about too, so there the camera comes back to you as soon as you walk.
     if (show) stage?.open(true, NEAR[page] ?? 'front', loose); if (on && part === 'rooms' && entered !== part) { housePage.at(looks.here?.id); menu.refresh(); } entered = on ? part : ''; if (show) menu.refresh(); if (!on) view.focus({ preventScroll: true });
   },
@@ -268,8 +268,9 @@ talking = addTalk({ sound, find: $, menu, cast, life, lens, world, player, camer
 // Posing by hand, and motions made of poses. here: who can be posed now: you, and whoever is close by. A pose ends when spot changes.
 const here = () => cast.list().flatMap(p => {
   const you = p.id === cast.who, one = crew.by(p.id), motion = one ? one.motion : you ? p.here?.figure?.motion ?? p.here?.motion : null; if (!motion || !you && one?.away) return [];
-  if (you) return [{ id: p.id, zh: p.zh, own: !!(p.load || p.come), motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air || Math.abs(player.vy) > 0.1 ? 'walks' : player.moves.stance }];
-  const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!one.home.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, motion, seated, spot: 'home' + seated }] : [];
+  const face = () => (one ? one.home.her?.face : p.here?.her?.face) ?? null;
+  if (you) return [{ id: p.id, zh: p.zh, face, own: !!(p.load || p.come), motion, you, seated: !!rest.seat, spot: rest.seat && !rest.up ? rest.seat : player.speed > 0.3 || player.moves.air || Math.abs(player.vy) > 0.1 ? 'walks' : player.moves.stance }];
+  const at = motion.rig?.group.position, seated = life.seated(p.id) ?? !!one.home.seated; return at && Math.hypot(at.x - player.x, at.z - player.z) < 7 && Math.abs(at.y - player.y) < 1.8 ? [{ id: p.id, zh: p.zh, face, motion, seated, spot: 'home' + seated }] : [];
 });
 // Pointing at things (point.js). What is in reach is listed here with what a click does; anything new joins with point.add().
 // What can be lit up: everything in the scene but the people and what is outdoors.

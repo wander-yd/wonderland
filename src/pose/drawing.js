@@ -17,3 +17,14 @@ export function drawPose(body, from = 0.45, holds = '') {
   if (holds) { const [r, l] = [at('handR'), at('handL')], x = (r[0] + l[0]) / 2, y = (r[1] + l[1]) / 2, w = size * 0.1; svg.append(make('path', { d: holds === 'cup' ? `M${n(x - w / 2)} ${n(y - w * 0.7)}h${n(w)}v${n(w)}h${n(-w)}z` : `M${n(x)} ${n(y)}l${n(-w)} ${n(-w * 0.35)}v${n(-w)}l${n(w)} ${n(w * 0.35)}l${n(w)} ${n(-w * 0.35)}v${n(w)}z`, fill: 'var(--tint)', stroke: 'none' })); }
   svg.append(make('circle', { cx: n(top[0]), cy: n(top[1]), r: n(size * (lumo ? 0.13 : 0.078)), fill: 'currentColor' })); return svg;
 }
+
+// The arms alone, larger, with the rest of the figure pale. sides: 'L', 'R' or 'LR', the arms that are drawn strongly.
+export function drawArms(body, sides, from = 0.35) {
+  const c = Math.cos(from), s = Math.sin(from), H = body.at.head.y, at = n => [body.P[n].x * c - body.P[n].z * s, -body.P[n].y], f = v => v.toFixed(3);
+  const make = (tag, set) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in set) e.setAttribute(k, set[k]); return e; };
+  const line = (names, opacity = 1) => make('path', { d: 'M' + names.map(n => at(n).map(f).join(' ')).join('L'), fill: 'none', stroke: 'currentColor', opacity, 'stroke-width': f(H * 0.062), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  const svg = make('svg', { viewBox: [-H * 0.42, -H * 1.38, H * 0.84, H * 0.86].map(f).join(' '), 'aria-hidden': 'true' }), top = at('head');
+  svg.append(line(['hips', 'chest', 'neck'], 0.35), line(['upperLegR', 'lowerLegR'], 0.35), line(['upperLegL', 'lowerLegL'], 0.35), make('circle', { cx: f(top[0]), cy: f(top[1] - H * 0.07), r: f(H * 0.088), fill: 'currentColor', opacity: 0.35 }));
+  for (const j of 'RL') svg.append(line(['upperArm' + j, 'lowerArm' + j, 'hand' + j], sides.includes(j) ? 1 : 0.35));
+  return svg;
+}

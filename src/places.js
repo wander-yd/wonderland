@@ -54,14 +54,14 @@ export const BEHIND = {
   signs: ['每個人的前綴', 'signs', 'usual', 'lines-forget'],
   voice: ['每個人的聲音', 'voice-who', 'voice-which', 'voice-how', 'voice-hear', 'voice-own', 'voice-make', 'voice-drop', 'voice-model'],
   guide: ['所有按鍵', 'guide-for', 'guide'],
+  finely: ['細調', 'posed-part', 'posed-both', 'posed-by', 'pose-tools'],
   other: ['其他', 'plan-people', 'odd', 'go-home'],
 };
 // Ways of working with their own pages. They all have the same frame: 完成 at the top right ends them, and so does Esc.
 export const TOOLS = {
   posing: ['擺姿勢', 'joints', {
-    pose: ['姿勢', 'pose-sorry', 'posed', 'pose-ready', 'pose-kept', 'pose-end'],
-    part: ['部位', 'pose-sorry', 'posed-part', 'posed-both', 'posed-by', 'pose-tools'],
-    motion: ['動作', 'pose-sorry', 'motions', 'motion-play', 'motion-keys', 'motion-time', '>motionmore', 'motions-ready'],
+    pose: ['姿勢', 'pose-sorry', 'posed', 'pose-of', 'pose-save', 'pose-kept', 'pose-name', 'pose-ready', 'pose-hand', 'pose-arm', 'pose-foot', 'pose-head', 'pose-feel', '>finely', 'pose-end'],
+    motion: ['動作', 'pose-sorry', 'motions', 'motion-play', 'motion-keys', 'motion-time', '>motionmore', '>finely', 'motions-ready'],
   }],
   live: ['鏡頭動捕', 'camera', { live: ['鏡頭動捕', 'live', 'live-view', 'live-parts'] }],
 };
