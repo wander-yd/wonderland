@@ -12,7 +12,7 @@ export function createHand(cut, { metres = 0.0007 } = {}) {
   // run: how far the hand has gone down without turning back, in strokes; back: how far up since then; base: how many cuts were made, or were certain, when it began to go down; over: the knife has done the cut of this stroke by itself, so what is left of the stroke does not begin the next one.
   const s = { cut, way: 'pull', metres, down: false, x: 0, y: 0, x0: 0, y0: 0, t0: 0, t: 0, far: 0, owed: 0, speed: 0, up: false, run: 0, back: 0, base: 0, over: false };
   const begin = () => { s.run = 0; s.back = 0; s.base = s.cut.due(); s.over = false; };
-  // A whole stroke of the hand is always one cut. If the knife was still busy with the one before, it does this one by itself. So no stroke is lost, none counts twice, and the knife never stops half way under a hand that has done all.
+  // A whole stroke of the hand is always one cut. If the knife was still busy with the one before, it does this one by itself. So up to four strokes a second none is lost, none counts twice, and the knife never stops half way under a hand that has done all.
   const lost = part => s.way === 'pull' && s.run > part * s.cut.need() && s.cut.due() <= s.base;
   return Object.assign(s, {
     press(x, y, t) { Object.assign(s, { down: true, x, y, x0: x, y0: y, t0: t, t, far: 0, owed: 0, speed: 0, up: false }); begin(); s.cut.hold(true); },

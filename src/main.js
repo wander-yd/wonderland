@@ -247,7 +247,7 @@ addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.target.type === 'text') return; const key = keyOf(e); if (key === 'odd') return odd.press();
   if (key === 'photo') return photo.toggle(); if (photo.on && (key === 'pose' || key === 'people')) photo.set(false);
   if (key === 'pose') pickPose(); if (key === 'people') pickWho(); if (posing.on) return;
-  if (key === 'jump' && work.on) return e.target.closest?.('button,input') || work.tap();
+  if (key === 'jump' && work.on) return e.target.closest?.('button,input') || photo.on || work.tap();
   if (MOVES.includes(key) && !(e.code === 'Space' && e.target.closest?.('button,input'))) moveButtons.move(key); DOES[key]?.();
 });
 looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dressed: dressRoom, done: () => menu.refresh(),
@@ -255,7 +255,7 @@ looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dresse
 // Snowballs and snowmen. Not while you hold somebody's hand, pose, or look into the menu's mirror.
 const snow = createSnow({ scene, house, drawn: drawn.group, flakes: forest.snow, world, player, rest, motion: () => cast.now?.here?.motion ?? null, self: () => observe?.on ? 'nobody' : cast.who, bare: () => photo.on, heard, others: () => life.hands(), own: () => !camera.zoom, pressed: () => input.on('use') || use.down, tip: (...text) => { if (!still) guide.tip(...text); }, free: () => !life.busy && !life.holding && !posing?.on && !capture.live.active });
 const cutting = createCutting({ scene, stone: kitchen.meshes.fixed.children.find(m => m.name === 'k-marble'), player, rest, motion: () => cast.now?.here?.motion ?? null, springs: () => { const h = cast.now?.here; return (h?.figure ?? h?.her ?? h)?.springs ?? null; }, told: (...a) => chops.on(...a) });
-const chops = createHeard({ play: (...a) => sound.at(...a), at: [PLACE.x, PLACE.y, PLACE.z] }), work = createWork({ cutting, player, rest, camera, lens, tip: (...a) => { if (!still) guide.tip(...a); }, may: () => !life.busy && !life.holding && !snow.busy && !snow.shovel.held && !posing?.on && !observe?.on && !stage?.on && !capture.live.active && !!cast.now?.here?.motion?.solve });
+const chops = createHeard({ play: (...a) => sound.at(...a), at: [PLACE.x, PLACE.y, PLACE.z] }), work = createWork({ cutting, player, rest, camera, lens, self: () => cast.who, tip: (...a) => { if (!still) guide.tip(...a); }, may: () => !life.busy && !life.holding && !snow.busy && !snow.shovel.held && !posing?.on && !observe?.on && !stage?.on && !capture.live.active && !!cast.now?.here?.motion?.solve });
 quality.follow(level => snow.hills.detail(level));
 const bars = [[$('shovel'), snow.shovel, SHOVEL], [$('knife'), { get held() { return work.on; }, get way() { return work.way; }, choose: work.choose }, KNIFE]].map(([box, tool, ways]) => createBar({ box, tool, ways, focus: () => view.focus(), free: () => !observe?.on }));
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };

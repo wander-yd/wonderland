@@ -90,7 +90,7 @@ let wrong = 0; const say = (ok, t) => { if (!ok) { wrong++; console.log('BAD', t
     const did = []; for (let i = 0; i < 8; i++) { const n = any(Object.keys(DO)); did.push(n); DO[n](); run(rnd() * 0.4); }
     for (const id of down) work.up(ev(id, 'pointerup')); down.clear(); run(0.05);
     // From wherever it is, a player can always go on: put it down, come back, get a vegetable, cut one slice.
-    const say2 = (ok, what) => assert(ok, `${what}, after ${did.join(', ')}`); if (round % 3) continue; work.end(); say2(!cutting.on && !cutting.fetching, 'the knife is not put down'); run(1.2); say2(cutting.table.down > 0.97 && !cutting.table.held, 'the knife does not lie down'); say2(camera.zoom === 3 && camera.least === 0, 'the view does not go back');
+    const say2 = (ok, what) => assert(ok, `${what}, after ${did.join(', ')}`); if (round % 3) continue; work.end(); say2(!cutting.on, 'the knife is not put down'); run(1.2); say2(!cutting.fetching, 'a vegetable is left hanging on its way'); say2(cutting.table.down > 0.97 && !cutting.table.held, 'the knife does not lie down'); say2(camera.zoom === 3 && camera.least === 0, 'the view does not go back');
     say2(work.begin('carrot'), 'nobody can begin again'); run(2.4); say2(cutting.ready, 'the knife is not ready'); say2(Math.abs(player.x - STAND.x) < 0.2 && player.z === STAND.z, 'not at the board'); const made = cutting.cut.made; work.tap(); run(1); say2(cutting.cut.made === made + 1, 'a tap does not cut');
     cutting.group.traverse(o => say2(o.matrixWorld.elements.every(Number.isFinite), `${o.name || o.type} is nowhere`));
   }

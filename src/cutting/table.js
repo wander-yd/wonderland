@@ -9,8 +9,8 @@ import { piece } from './shapes.js';
 import { pose } from './cut.js';
 import { vegetable, mesh, greens, board, knife } from './look.js';
 
-// 可以改：LYING 刀放下來時躺在哪裏（從砧板中間量，公尺；turn 是斜幾度；over 是移過去時舉多高）；PICK 拿起或放下要幾秒；FADE 換一份菜時，舊的幾秒淡掉；LEFT 切到一半離開時，刀口還留著多開（1 是刀在裏面時那麼開）。
-export const LYING = { x: -0.040, z: -0.105, turn: 4, over: 0.095 }; const PICK = 0.55, FADE = 0.35, LEFT = 0.38;
+// 可以改：LYING 刀放下來時躺在哪裏（從砧板中間量，公尺；turn 是斜幾度；over 是移過去時舉多高）；PICK 拿起或放下要幾秒；FADE 換一份菜時，舊的幾秒淡掉；QUICK 走開時放下刀要幾秒；LEFT 切到一半離開時，刀口還留著多開（1 是刀在裏面時那麼開）。
+export const LYING = { x: -0.040, z: -0.105, turn: 4, over: 0.095 }; const PICK = 0.55, FADE = 0.35, LEFT = 0.38, QUICK = 0.2;
 
 export function createTable({ laid = () => {}, fresh = m => m } = {}) {
   const group = new THREE.Group(), work = new THREE.Group(), tool = knife(), lying = new THREE.Quaternion(), place = new THREE.Vector3(), up = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
@@ -28,7 +28,7 @@ export function createTable({ laid = () => {}, fresh = m => m } = {}) {
   function fade(dt) { for (const g of [...going]) { g.left -= dt; for (const m of g.mats) { m.transparent = true; m.opacity = clamp(g.left / FADE); m.depthWrite = g.left > FADE / 2; } if (g.left <= 0) { away(g.all, g.mats); going.splice(going.indexOf(g), 1); } } return going.length > 0; }
   function away(all, mats) { all.traverse(o => o.isMesh && o.geometry.dispose()); all.removeFromParent(); for (const m of mats) { m.userData.off?.(); m.dispose(); } }
   return {
-    group, work, tool, held: false, get all() { return all; }, get down() { return down; }, upright: up,
+    group, work, tool, held: false, quick: false, get all() { return all; }, get down() { return down; }, upright: up,
     pieces: () => pieces, wood,
     // Nothing but the knife, lying behind on the board.
     clear() { spot(); if (all) { forget(ready); away(all, mats); } cut = all = open = ready = null; mats = []; pieces = []; down = 1; tool.quaternion.copy(lying); tool.position.copy(place); },
@@ -53,7 +53,7 @@ export function createTable({ laid = () => {}, fresh = m => m } = {}) {
       for (const { b, m } of pieces) { const w = cut.where(b); m.position.set(b.x1 + 0.0011 + w.push, w.y + 0.0003, b.aside * w.k); m.rotation.set(0, b.twist * w.k, -Math.max(0.045 * (1 - w.k), w.turn), 'YXZ'); if (cut.time - b.born < b.falls + 0.5) moves = true; }
       if (cut.shove !== cut.pushed) moves = true;
       // the knife: in use, or lying behind once everything is cut
-      const lies = !this.held || cut.at === 'done' && cut.time - (cut.slices.at(-1)?.born ?? 0) > 0.6; if (lies ? down < 1 : down > 0) { down = clamp(down + (lies ? dt : -dt) / PICK); moves = true; if (down === 1) laid(); }
+      const lies = !this.held || cut.at === 'done' && cut.time - (cut.slices.at(-1)?.born ?? 0) > 0.6; if (lies ? down < 1 : down > 0) { down = clamp(down + (lies ? dt : -dt) / (lies && this.quick ? QUICK : PICK)); moves = true; if (down === 1) laid(); }
       const p = pose(cut.q), k = smooth(down); up.setFromAxisAngle(X, -p.steep); tool.quaternion.copy(up).slerp(lying, k); tool.position.set(mix(cut.x + 0.0012, place.x, k), mix(p.up, place.y, k) + LYING.over * Math.sin(Math.PI * k), mix(p.slide, place.z, k)); if (cut.x !== x || cut.q !== q) moves = true; x = cut.x; q = cut.q;
       return moves;
     },
