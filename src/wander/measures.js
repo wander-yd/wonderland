@@ -17,5 +17,7 @@ export default {
   hair: { zh: '蓬鬆短髮', tint: { second: '#a99bb5', gain: 1.5, streak: ([, g, b]) => smoothstep(0.08, 0.3, (b - g) / (b + 1e-4)) }, chains: { solo: ['hairF', 'hairB', 'hairL', 'hairR'], ahoge: 1 } },
   // 可以改：用哪幾段真人錄影坐下（sit）和起身（rise），名字在 src/people/sittings.js；數字是錄影裡的人一開始離椅子的方向轉了幾度。pace 是快慢，1 是原本的速度，0.8 就慢一點。
   sits: { sit: ['sit0-13', 'sit80-14', 'sit95-14', 'sit130-14'], rise: 'rise-13' },
+  // The outfit whose shoulders are one skin with the body, the file that holds them and what it was made of: tools/shoulders.mjs.
+  joined: { outfit: 'jacket', under: { shirt: 'jacket' }, file: new URL('./shoulder.bin', import.meta.url).href, from: ['./wander.json'].map(f => new URL(f, import.meta.url).href) },
   hand: () => import('../live/hand-shape.js').then(m => m.default),
 };

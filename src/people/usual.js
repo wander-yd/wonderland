@@ -7,6 +7,7 @@
 //   reach    where the hands rest over thick clothes, by outfit (src/wardrobe/reach.js). lies: the same for their own outfit while it hangs from its own bones
 //   finish   what each part is made of, by its name (src/finish/finish.js)
 //   head     files, art, shut: the model, its folder and the picture with closed eyes. chin, crown: heights. half: half the width above the ears. back, front: how deep. skin: the face's skin colour in its picture (src/maker/heads.js)
+//   joined   shoulders on which sleeve and body are one skin (src/people/shoulder.js, made by tools/shoulders.mjs). outfit: only in this one. file: where they are. from: the models they were made of. under: { shirt: 'jacket' }, what never shows beneath the back of what, so it can't come out there. Not all have it
 //   mark     parts that are this character's own mark, which a new person built on them does not have (src/maker/newcomers.js). Not all have some
 //   hand     where the joints of the fingers are, the left hand hanging, in metres from the wrist: joints, three a finger from the thumb to the little one, and tips. parts: the parts of the model that are the hand. long: how far
 //            down its furthest point is. Or a function that loads a file which also says what every point follows (src/live/hand-shape.js). Used by src/live/fingers.js

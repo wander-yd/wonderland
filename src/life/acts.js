@@ -174,13 +174,16 @@ function createActs(motion) {
           h.flat += ((a.face ? 1 : 0) - h.flat) * f; if (a.face) { h.face.lerp(v.set(...a.face), f).normalize(); h.along.lerp(v.set(...a.along), f).normalize(); }
         }
         h.w += ((a ? 1 : 0) - h.w) * (1 - Math.exp(-dt * rate * 0.8)); if (h.w < 0.004) { h.w = a ? h.w : 0; if (!a) continue; }
-        const sh = bones['shoulder' + s], up = bones['upperArm' + s], lo = bones['lowerArm' + s], ha = bones['hand' + s], three = [up, lo, ha]; three.forEach((b, i) => was[i].copy(b.quaternion));
-        const high = clamp((h.to.y - away[s].y) / long, 0, 1); sh.rotation.z += j * 14 * D * high * h.w; sh.updateMatrix();       // the shoulder comes along when the hand goes up
-        const inv = m.copy(sh.matrix).invert(), target = h.to.clone().add(v.copy(miss[s]).applyQuaternion(cq)).applyMatrix4(inv), pole = h.elbow.clone().transformDirection(inv);
-        solve(up, lo, arms[s], target, V(0, 0, -1), pole); const wrist = new THREE.Quaternion().setFromEuler(e.set(h.wrist[0] * D, h.wrist[1] * j * D, h.wrist[2] * j * D)), cup = a?.lip && level(s, sh, up, lo, wrist); q.setFromAxisAngle(axis[s], j * mix(h.twist, cup ? cup.roll * j : 0, cup ? a.lip : 0) * 0.5 * D); lo.quaternion.multiply(q);
-        ha.quaternion.copy(q).multiply(wrist); if (cup) cup.bend(ha, a.lip);
-        if (h.flat > 0.01) ha.quaternion.slerp(lying(s, j, h, sh, up, lo), h.flat);
-        three.forEach((b, i) => { b.quaternion.copy(was[i].slerp(b.quaternion, smooth(h.w))); });
+        const sh = bones['shoulder' + s], up = bones['upperArm' + s], lo = bones['lowerArm' + s], ha = bones['hand' + s], three = [up, lo, ha]; const joined = motion.shoulder?.on ? motion.shoulder : null; joined?.lower(s); three.forEach((b, i) => was[i].copy(b.quaternion));
+        const high = clamp((h.to.y - away[s].y) / long, 0, 1); if (!joined) sh.rotation.z += j * 14 * D * high * h.w;       // the shoulder comes along when the hand goes up
+        const place = () => {
+          sh.updateMatrix(); const inv = m.copy(sh.matrix).invert(), target = h.to.clone().add(v.copy(miss[s]).applyQuaternion(cq)).applyMatrix4(inv), pole = h.elbow.clone().transformDirection(inv);
+          solve(up, lo, arms[s], target, V(0, 0, -1), pole); const wrist = new THREE.Quaternion().setFromEuler(e.set(h.wrist[0] * D, h.wrist[1] * j * D, h.wrist[2] * j * D)), cup = a?.lip && level(s, sh, up, lo, wrist); q.setFromAxisAngle(axis[s], j * mix(h.twist, cup ? cup.roll * j : 0, cup ? a.lip : 0) * 0.5 * D); lo.quaternion.multiply(q);
+          ha.quaternion.copy(q).multiply(wrist); if (cup) cup.bend(ha, a.lip);
+          if (h.flat > 0.01) ha.quaternion.slerp(lying(s, j, h, sh, up, lo), h.flat);
+          three.forEach((b, i) => { b.quaternion.copy(q2.copy(was[i]).slerp(b.quaternion, smooth(h.w))); });
+        };
+        place(); const tilt = joined?.raise(s); if (tilt) { was[0].premultiply(tilt); place(); }      // the collar bone takes its share, then the hand goes to its goal once more
       }
       l?.by?.apply(rig, dt); ajar = p.open ?? 1; by = p.keeps ?? 'L'; laid = p.laid ?? 0; hold(p.holds); holds = p.holds; reach(p, dt); asked = p;
     },
