@@ -376,6 +376,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/desk/` 是桌面上的 Daisy 和 Lotus，只有 Windows 程式有，兩位可以同時在。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關；要多一位，在 `send.js` 的 `ROWS` 加一行，穿裙子的在 `person.js` 寫 `skirt: true`，就會跪坐。真正的視窗在 `apps/windows/Pet.cs`。
 - `src/ar/ar.js` 是在你的房間裡看角色（試用，Android 手機程式，不用 Chrome）。最上面的 `WHO` 是誰，`BRIGHT` 和 `SUN` 是身上的光。手機程式在 `apps/ar/`：`Eyes.java` 顯示鏡頭畫面、找地板，角色由網頁畫在上面。
 - `src/ar/behind.js` 讓家具擋住 AR 裡的角色：`MARGIN` 是要近多少才擋，`SOFT` 和 `BLUR` 是邊緣多柔和，`STILL` 和 `EASE` 防止邊緣抖。畫面上的「關掉遮擋」可以比較。
+- `src/ar/hand.js` 讓你用真的手摸 AR 裡的角色：`PALM` 是你的手腕到中指根多長（公尺），還沒碰到就有反應就改小，要伸過頭才有反應就改大；`TOUCH` 和 `LEAVE` 是多近算碰到、多遠算放開，`GUESS` 是手移動時往前猜多少。認手的是 `apps/ar/java/.../Hands.java`，全部在手機裡算，畫面不會傳出去。
 - `src/life/touched.js` 是被摸的反應：`ANSWERS` 是每個動作的樣子和長短；誰被摸哪裏做什麼，寫在各人 `person.js` 的 `touch`，沒寫就用 `USUAL`。`src/people/boxes.js` 量出每個人的碰撞箱（頭、身體、手、腳），換衣服會重新量。現在只有 AR 用，木屋和桌面也可以用同一份。改完跑 `node tests/touched.mjs`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 - `src/life/attention.js` 決定誰看誰、看多久、什麼時候移開視線：有人說話就看說話的人，有人走近或坐下會注意到一次，坐着時偶爾看看你或彼此。想改看多久、隔多久，數字都在檔案開頭。看多遠、看多側面在 `life.js` 的 `SPOKEN`、`CLOSE`、`SIDE`；頭和上半身轉多少在 `src/people/look.js`。

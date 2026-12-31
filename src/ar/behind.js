@@ -27,15 +27,15 @@ export function createBehind() {
   let map = null, waits = null, known = 0, age = 0; const p = new THREE.Vector3(), q = new THREE.Vector3(), then = new THREE.Matrix4(), from = new THREE.Vector3(), been = [];
   const m = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, transparent: true, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { map: { value: null }, texel: { value: new THREE.Vector2() }, u0: { value: new THREE.Vector2() }, ux: { value: new THREE.Vector2() }, uy: { value: new THREE.Vector2() }, part: { value: new THREE.Vector4() }, back: { value: new THREE.Matrix4() }, turn: { value: new THREE.Matrix3() }, eye: { value: new THREE.Vector3() }, spot: { value: new THREE.Vector2() }, then: { value: then }, from: { value: from } },
+    uniforms: { map: { value: null }, texel: { value: new THREE.Vector2() }, u0: { value: new THREE.Vector2() }, ux: { value: new THREE.Vector2() }, uy: { value: new THREE.Vector2() }, part: { value: new THREE.Vector4() }, back: { value: new THREE.Matrix4() }, turn: { value: new THREE.Matrix3() }, eye: { value: new THREE.Vector3() }, spot: { value: new THREE.Vector2() }, then: { value: then }, from: { value: from }, skip: { value: -1 } },
     vertexShader: 'varying vec2 at; uniform vec4 part; void main() { at = mix(part.xy, part.zw, position.xy); gl_Position = vec4(at, 0.0, 1.0); }',
-    fragmentShader: `precision highp float; varying vec2 at; uniform sampler2D map; uniform vec2 texel, u0, ux, uy, spot; uniform mat4 back, then; uniform mat3 turn; uniform vec3 eye, from;
+    fragmentShader: `precision highp float; varying vec2 at; uniform sampler2D map; uniform float skip; uniform vec2 texel, u0, ux, uy, spot; uniform mat4 back, then; uniform mat3 turn; uniform vec3 eye, from;
       void main() {
         vec4 v = back * vec4(at, 1.0, 1.0); vec3 way = turn * (v.xyz / -v.z);      // one metre along the axis of the camera, as the phone measures
         vec2 to = spot - eye.xz; float flat2 = length(to), t = 1000.0, along = dot(way.xz, to / max(flat2, 0.001)); if (along > 0.001) t = flat2 / along; if (way.y < -0.001) t = min(t, -eye.y / way.y);
         if (t > 999.0) discard; vec3 spot3 = eye + way * t; vec4 old = then * vec4(spot3, 1.0); if (old.w < 0.1) discard; vec2 o = old.xy / old.w; if (max(abs(o.x), abs(o.y)) > 1.0) discard;
         float edge = ${STEPS.toFixed(4)} * log(max(0.01, old.w - ${MARGIN.toFixed(3)} - ${LOOSE.toFixed(4)} * old.w) / ${NIGH.toFixed(3)}); vec2 uv = u0 + ux * (o.x * 0.5 + 0.5) + uy * (o.y * 0.5 + 0.5); float hid = 0.0, near = 255.0;
-        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float b = texture2D(map, uv + vec2(float(x), float(y)) * texel * ${BLUR.toFixed(2)}).r * 255.0; near = min(near, b); hid += (1.0 - smoothstep(edge - ${SOFT.toFixed(1)}, edge, b)) * (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) / 16.0; }
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float b = texture2D(map, uv + vec2(float(x), float(y)) * texel * ${BLUR.toFixed(2)}).r * 255.0; if (b < skip) b = 255.0; near = min(near, b); hid += (1.0 - smoothstep(edge - ${SOFT.toFixed(1)}, edge, b)) * (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0) / 16.0; }
         if (hid < 0.02) discard; float high = mix(from.y, spot3.y, ${NIGH.toFixed(3)} * exp(near / ${STEPS.toFixed(4)}) / old.w);      // how high that thing is over the floor
         gl_FragColor = vec4(0.0, 0.0, 0.0, smoothstep(0.15, 0.85, hid) * smoothstep(${(LOW * 0.6).toFixed(3)}, ${LOW.toFixed(3)}, high));
       }`,
@@ -43,6 +43,8 @@ export function createBehind() {
   const g = new THREE.PlaneGeometry(1, 1).translate(0.5, 0.5, 0), mesh = new THREE.Mesh(g, m), u = m.uniforms; mesh.frustumCulled = false; mesh.renderOrder = 999; mesh.visible = false;
   const behind = {
     mesh, on: true,
+    // Nothing nearer than this hides, metres: your own hand is not furniture, and hand.js cuts it out much finer.
+    ignore(m) { u.skip.value = m > NIGH ? byteOf(m) : -1; },
     get ready() { return !!map; }, get known() { return known; },      // known: how much of the picture has a distance, 0 to 1
     learn({ now: time = 0, cut, wide, far, late = 0 }, camera) {
       // The cameras of the last half second: distances that are late belong to one of them.
@@ -68,7 +70,7 @@ export function createBehind() {
     hides(point) {
       if (!mesh.visible) return false; const e = then.elements, t = e[3] * point.x + e[7] * point.y + e[11] * point.z + e[15]; p.copy(point).applyMatrix4(then); if (t < 0.1 || Math.max(Math.abs(p.x), Math.abs(p.y)) > 1) return false;
       const { u0, ux, uy } = u, a = p.x * 0.5 + 0.5, b = p.y * 0.5 + 0.5, at = (k, n) => Math.min(n - 1, Math.max(0, Math.floor((u0.value[k] + ux.value[k] * a + uy.value[k] * b) * n))), { width, height, data } = map.image, v = data[at('y', height) * width + at('x', width)], d = metresOf(v);
-      return v < 255 && v < byteOf(t - MARGIN - LOOSE * t) && q.copy(from).lerp(point, d / t).y > LOW;
+      return v < 255 && v >= u.skip.value && v < byteOf(t - MARGIN - LOOSE * t) && q.copy(from).lerp(point, d / t).y > LOW;
     },
     forget() { map?.dispose(); map = u.map.value = null; age = been.length = 0; mesh.visible = false; },
   };

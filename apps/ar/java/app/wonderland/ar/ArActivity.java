@@ -83,6 +83,7 @@ public class ArActivity extends Activity implements Eyes.Page {
         @JavascriptInterface public void deep(boolean on) { deep = on; eyes.deep = on && can; }
         @JavascriptInterface public boolean measures() { return can; }
         @JavascriptInterface public void hands(boolean on) { eyes.hands.on = on; }
+        @JavascriptInterface public void otherHand() { eyes.hands.again = true; }
         @JavascriptInterface public String handless() { return eyes.hands.why; }
         // Only for apps/ar/check.mjs, and only in a debug build.
         @JavascriptInterface public String tryHand() throws Exception {

@@ -28,6 +28,8 @@
 | 站着的揮手、說話、想事情、伸懶腰 | `src/<誰>/gestures.js`，來源見下面「動作」 | `src/people/gesture.js` |
 | 坐下、起身 | `src/people/sittings.js`，來源見下面「動作」 | `src/people/sitting.js`，誰用哪一段在 `src/<誰>/measures.js` 的 `sits` |
 | 其他動作 | 沒有動作檔，用程式算 | `src/people/motion.js`、`src/life/acts.js`、`src/pose/presets.js` |
+| AR 試用認手的模型 | 不在這裏，`apps/ar/build.sh` 打包時從 Google 下載（MediaPipe Hand Landmarker，Apache 2.0） | `apps/ar/java/.../Hands.java` |
+| 測試認手的照片 | `apps/ar/hand.jpg`，來自 MediaPipe 的測試圖（Apache 2.0），只進測試版 | `apps/ar/check.mjs` |
 | 字型 | 沒有字型檔，用電腦或手機裏的 | `index.html` 的 `font` |
 
 ## 怎麼換

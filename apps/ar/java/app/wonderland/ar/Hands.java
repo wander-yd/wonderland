@@ -25,15 +25,18 @@ import java.util.concurrent.Executors;
  */
 class Hands {
     // Change these to taste. HIGH: how many rows of the picture it looks at. ROOM: how much more than the screen shows it sees on each side, as a share of the screen, so that a hand that comes in is found sooner.
-    // REST: milliseconds from one look to the next at least, while there is a hand, and while there is none.
+    // REST: milliseconds of rest after a look that found a hand, IDLE: after one that didn't, LONG: when there has been none for 5 seconds. BAD: so many failures in a row, and it stops trying until AR is opened again.
     static final int HIGH = 320;
     static final float ROOM = 0.25f;
-    static final int REST = 45, IDLE = 160;
+    static final int REST = 12, IDLE = 130, LONG = 300, BAD = 20;
 
     private final Context context;
     private final ExecutorService own = Executors.newSingleThreadExecutor();
     volatile boolean on;
-    volatile String why = "";                 // what went wrong, or nothing
+    volatile String why = "";                 // what went wrong last, or nothing
+    volatile boolean again;                    // the hand it follows is of no use, a stranger's perhaps: look for another one
+    private volatile int bad;
+    private long lastSeen;
     private volatile boolean busy;
     private volatile String found;             // for the page: the newest that it hasn't had
     private volatile long of, next;            // of: when the camera took that picture
@@ -48,7 +51,7 @@ class Hands {
     /** Takes a copy of this picture to look at, if there is time for one. */
     void offer(Frame f, float aspect) {
         long now = System.nanoTime() / 1000000;
-        if (!on || busy || now < next || !why.isEmpty()) return;
+        if (!on || busy || now < next || bad >= BAD) return;
         try (Image image = f.acquireCameraImage()) {
             Image.Plane[] p = image.getPlanes();
             y = copy(p[0].getBuffer(), y);
@@ -58,10 +61,10 @@ class Hands {
             final int w = image.getWidth(), h = image.getHeight(), row = p[0].getRowStride(), row2 = p[1].getRowStride(), step2 = p[1].getPixelStride();
             final long time = image.getTimestamp();
             busy = true;
-            final int W = Math.round(HIGH * aspect * (1 + 2 * ROOM));
+            final int W = Math.round(HIGH * aspect * (1 + 2 * ROOM) / 4) * 4;      // MediaPipe takes only rows of a multiple of 4 bytes
             own.execute(new Runnable() { @Override public void run() { look(w, h, row, row2, step2, W, time); } });
         } catch (NotYetAvailableException wait) { /* the next one */
-        } catch (RuntimeException e) { why = String.valueOf(e.getMessage()); }
+        } catch (RuntimeException e) { failed(e); }
     }
 
     /** What was found since the last time, as the page reads it, or null. now: when the camera took the picture that this goes with. */
@@ -73,8 +76,9 @@ class Hands {
     }
 
     void stop() {
-        on = false;
+        on = again = false;
         found = null;
+        bad = 0;
         own.execute(new Runnable() { @Override public void run() { if (finder != null) finder.close(); finder = null; } });
     }
 
@@ -109,12 +113,18 @@ class Hands {
             rgb.rewind();
             HandLandmarkerResult hands = find(rgb, W, HIGH);
             tell(hands, time, (System.nanoTime() - began) / 1000000);
-        } catch (RuntimeException | LinkageError e) { why = e.getClass().getSimpleName() + " " + e.getMessage(); }
+            bad = 0;
+        } catch (RuntimeException | LinkageError e) { failed(e); }
         busy = false;
     }
 
+    // ARCore has moments without a free picture, so one failure is nothing.
+    private void failed(Throwable e) { bad++; why = e.getClass().getSimpleName() + " " + e.getMessage(); next = System.nanoTime() / 1000000 + IDLE; }
+
     /** Only from its own thread. */
     private HandLandmarkerResult find(ByteBuffer picture, int w, int h) {
+        if (again && finder != null) { finder.close(); finder = null; }
+        again = false;
         if (finder == null) finder = HandLandmarker.createFromOptions(context, HandLandmarker.HandLandmarkerOptions.builder().setBaseOptions(BaseOptions.builder().setModelAssetPath("hand.task").build()).setRunningMode(RunningMode.VIDEO).setNumHands(1).build());
         MPImage image = new ByteBufferImageBuilder(picture, w, h, MPImage.IMAGE_FORMAT_RGB).build();
         clock = Math.max(clock + 1, System.nanoTime() / 1000000);
@@ -134,7 +144,9 @@ class Hands {
             for (int i = 0; i < solid.size(); i++) b.append(i == 0 ? "" : ",").append(whole(solid.get(i).x())).append(',').append(whole(solid.get(i).y())).append(',').append(whole(solid.get(i).z()));
             b.append(']');
         }
-        next = System.nanoTime() / 1000000 - ms + Math.max(ms, some ? REST : IDLE);
+        long now = System.nanoTime() / 1000000;
+        if (some || lastSeen == 0) lastSeen = now;
+        next = now + (some ? REST : now - lastSeen < 5000 ? IDLE : LONG);
         of = time;
         if (on) found = b.toString();
     }
@@ -143,12 +155,13 @@ class Hands {
     private static byte clip(int v) { return (byte) (v < 0 ? 0 : v > 255 ? 255 : v); }
 
     /** For the check on an emulator, whose room has no hands: looks at a picture in colours, and gives back what it tells the page. */
-    String look(final int[] colours, final int w, final int h) throws Exception {
+    String look(final int[] colours, final int wide, final int h) throws Exception {
         return own.submit(new java.util.concurrent.Callable<String>() {
             @Override
             public String call() {
+                int w = wide / 4 * 4;
                 ByteBuffer all = ByteBuffer.allocateDirect(w * h * 3);
-                for (int c : colours) all.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c);
+                for (int i = 0; i < wide * h; i++) if (i % wide < w) all.put((byte) (colours[i] >> 16)).put((byte) (colours[i] >> 8)).put((byte) colours[i]);
                 all.rewind();
                 try { boolean was = on; on = true; long began = System.nanoTime(); tell(find(all, w, h), 0, 0); on = was; return (System.nanoTime() - began) / 1000000 + " ms" + take(0); } catch (RuntimeException | LinkageError e) { return "NOT RIGHT " + e; }
             }
