@@ -5,27 +5,27 @@
 //   stand(people, aspect, free)             where the lens stands so that they all are: { from, to, fov }, or null. With no place for all of them, those who sit furthest away are left out
 import { clamp, D } from '../maths.js';
 
-// 可以改：SIDE 是小窗佔畫面多寬（手機橫放或電腦），SLIM 和 BROAD 是它最窄、最寬幾點；TALL 是畫面寬是高的幾倍以下，小窗就放到影片下面；GAP 是兩個畫面中間留幾點。
-const SIDE = 0.215, SLIM = 168, BROAD = 460, TALL = 1.15, GAP = 4, SHAPE = 16 / 9, HAIR = 2, LEAST = 200;
+// 可以改：SIDE 是小窗佔畫面多寬（手機橫放或電腦），SLIM 和 BROAD 是它最窄、最寬幾點；TALL 是畫面寬是高的幾倍以下，小窗就放到影片下面；DEEP 是小窗在下面時，高最多是寬的幾倍（再高只會多畫沙發，手機比較累）；GAP 是兩個畫面中間留幾點。
+const SIDE = 0.215, SLIM = 168, BROAD = 460, TALL = 1.15, DEEP = 1.3, GAP = 4, SHAPE = 16 / 9, HAIR = 2, LEAST = 200;
 // 可以改：FOV 是小窗的鏡頭看多寬（角度）；NEAR、FAR 是離大家最近、最遠幾公尺；HIGH 是比坐墊高多少公尺；TURNS 是可以從正面往旁邊轉幾度。
-const FOV = 44, NEAR = 1.5, FAR = 3.6, HIGH = 1.15, TURNS = [0, 12, -12, 24, -24, 36, -36, 48, -48, 58, -58];
+const FOV = 44, NEAR = 1.5, FAR = 3.9, HIGH = 1.15, TURNS = [0, 12, -12, 24, -24, 36, -36, 48, -48, 58, -58];
 
 // row: how many points the row with the link needs at the bottom. edges: [left, top, right, bottom], what the device keeps for itself (camera hole, round corners).
 export function layout([W, H], { row = 0, edges: [l, t, r, b] = [0, 0, 0, 0], ended = false } = {}) {
   // Upright, the player keeps a hair's breadth from both sides: where it hides the whole width of the picture, Chrome cuts as much off the picture's other end.
   const w = W - l - r - (W / H < TALL ? 2 * HAIR : 0), h = H - t - (row ? Math.max(row, b) : 0); if (ended) return { tube: null, sofa: [0, 0, W, H] };
-  if (W / H < TALL) { const high = w / SHAPE, y = t + high + GAP; return high < LEAST || h - high - GAP < 120 ? null : { tube: [l + HAIR, t, w, high], sofa: [0, y, W, H - y - (row ? Math.max(row, b) : 0)] }; }
+  if (W / H < TALL) { const high = w / SHAPE, y = t + high + GAP; return high < LEAST || h - high - GAP < 120 ? null : { tube: [l + HAIR, t, w, high], sofa: [0, y, W, Math.min(W * DEEP, H - y - (row ? Math.max(row, b) : 0))] }; }
   const side = clamp(W * SIDE, SLIM, BROAD), high = Math.min(h, (w - side - GAP) / SHAPE), wide = high * SHAPE; if (high < LEAST) return null;
-  return { tube: [l, t + (h - high) / 2, wide, high], sofa: [l + wide + GAP, 0, W - l - wide - GAP, t + h] };
+  const y = t + (h - high) / 2; return { tube: [l, y, wide, high], sofa: [l + wide + GAP, y, W - l - wide - GAP, high] };
 }
 
-// body: { x, y, z }, seat: { facing, h, pose, flat }, tall: metres. In front of the hips is where the knees are.
+// body: { x, y, z }, seat: { facing, h, pose, flat }, tall: metres. In front of the hips is where the knees are; the back goes over as far as the seat leans.
 // 可以改：WIDE 是身體中間往左右各留幾公尺，手肘和抱着的 Lumo 才不會被切掉。
 const WIDE = 0.34;
-export function points({ x, y, z }, { facing, h = 0, pose, flat }, tall = 1.65) {
+export function points({ x, y, z }, { facing, h = 0, pose, flat, lean = 0 }, tall = 1.65) {
   const s = Math.sin(facing), c = Math.cos(facing), k = tall / 1.65, at = (ahead, up, side = 0) => [x + (s * ahead + c * side) * k, y + h + up * k, z + (c * ahead - s * side) * k];
-  const lies = pose === 'lie' || flat, least = lies ? [at(-0.85, 0.25), at(0, 0.3)] : [at(-0.12, 0.9), at(-0.05, 0.5, 0.17), at(-0.05, 0.5, -0.17)];
-  return lies ? { least, head: at(-0.75, 0.2), all: [at(-0.85, 0.25), at(0, 0.3, WIDE), at(0, 0.3, -WIDE), at(0.5, 0.1)] } : { least, head: at(-0.12, 0.72), all: [at(-0.12, 0.9), at(0.1, 0.3, WIDE), at(0.1, 0.3, -WIDE), at(0.45, 0.45)] };
+  const back = (t, side) => at(-Math.sin(lean * D) * t, 0.12 + Math.cos(lean * D) * t, side), lies = pose === 'lie' || flat, least = lies ? [at(-0.85, 0.25), at(0, 0.3)] : [back(0.8), back(0.62, 0.14), back(0.62, -0.14), back(0.4, 0.2), back(0.4, -0.2)];
+  return lies ? { least, head: at(-0.75, 0.2), all: [at(-0.85, 0.25), at(0, 0.3, WIDE), at(0, 0.3, -WIDE), at(0.5, 0.1)] } : { least, head: back(0.65), all: [...least, at(0.1, 0.3, WIDE), at(0.1, 0.3, -WIDE), at(0.45, 0.45)] };
 }
 
 // people: the first is you, each as points() says, with `facing`. free(from, to): whether nothing is in between and the lens is inside the room.
@@ -38,7 +38,7 @@ export function stand(people, aspect, free = () => true, tight = false) {
     const see = p => { const q = p.map((n, i) => n - from[i]), z = q[0] * f[0] + q[1] * f[1] + q[2] * f[2], on = w => (q[0] * w[0] + q[1] * w[1] + q[2] * w[2]) / z / half; return [on(side) / aspect, on(up), z]; };
     if (!all.every(p => { const [x, y, z] = see(p); return z > 0.4 && Math.abs(x) < 0.94 && Math.abs(y) < 0.86; })) continue; if (!free(from, mid)) break;
     const heads = people.map(p => see(p.head)); let hides = 0; for (let i = 0; i < heads.length; i++) for (let j = 0; j < i; j++) hides += Math.max(0, 0.26 / half / Math.min(heads[i][2], heads[j][2]) - Math.abs(heads[i][0] - heads[j][0]) * aspect);
-    const cost = far + Math.abs(turn) * 0.012 + hides * 3 + (heads.some(h => h[2] < heads[0][2] - 0.1) ? 0.4 : 0); if (!best || cost < best.cost) best = { cost, from, to: mid, fov: FOV }; break;
+    const cost = far + turn * turn * 6e-4 + hides * 3 + (heads.some(h => h[2] < heads[0][2] - 0.1) ? 0.4 : 0); if (!best || cost < best.cost) best = { cost, from, to: mid, fov: FOV }; break;
   }
   return best ?? (!tight ? stand(people, aspect, free, true) : people.length > 1 ? stand(people.slice(0, -1), aspect, free) : null);
 }
