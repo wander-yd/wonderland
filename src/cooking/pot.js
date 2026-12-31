@@ -55,6 +55,7 @@ export function createPot({ scene, light, lit = () => null }) {
   function shine() { tool.updateWorldMatrix(true, true); for (const m of tool.children) light.lay(m.geometry, m.matrixWorld, () => 0.95); for (const p of pieces) if (p.t >= 1) { p.m.updateWorldMatrix(true, false); light.lay(p.m.geometry, p.m.matrixWorld, () => 0.62); } }
   const pot = {
     group, tool, pieces, get spin() { return spin; }, get turned() { return turned; }, shine,
+    show(yes) { group.visible = tool.visible = yes; },
     lift(k) { open = k; wall.visible = soup.visible = inside.visible = k > 0; },
     add(list) {
       const mats = new Map(); for (const { mesh: m, veg } of list) {

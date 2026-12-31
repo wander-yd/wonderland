@@ -9,6 +9,6 @@ const edge = body => [POT.x - 0.25, 1, clamp(body.z, POT.z - 0.08, POT.z + 0.14)
 
 export default ({ cook }) => ({
   id: 'pot', icon: 'pot', text: () => '煮湯', use: () => cook.begin(),
-  near: ({ you, body }) => you && cook.may() && cook.near(0.6) ? [{ it: 'pot', at: edge(body) }] : [],
+  near: ({ you, body }) => you && cook.may() && cook.near(0.6) ? [{ it: 'pot', at: edge(body), work: cook.near(0.3) }] : [],
   spots: ({ you }) => !you || !cook.may() || !cook.near(1.6) ? [] : [{ id: 'pot', it: 'pot', box: box([POT.x, POT.y + 0.08, POT.z], 0.13, 0.09) }],
 });

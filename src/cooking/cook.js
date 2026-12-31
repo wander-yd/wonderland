@@ -11,11 +11,12 @@ import { fingersOf } from '../live/fingers.js';
 import { createEyes } from '../cutting/view.js';
 import { createSleeves } from '../cutting/sleeves.js';
 import { PLACE } from '../cutting/cutting.js';
+import { createPatience } from '../cutting/heard.js';
 import { burners } from '../kitchen/kitchen.js';
 import { POT, DEEP, LADLE } from './pot.js';
 
 // 可以改：STAND 站在哪裏；SIDE 拿砧板上的菜時往旁邊站多遠（z，公尺），OVER 是把菜放進鍋子時；DOWN 往下看多少（弧度）。
-const STAND = { x: 17.06, z: 1.72, facing: Math.PI / 2 }, SIDE = 1.42, OVER = 1.62, DOWN = 0.90;
+export const STAND = { x: 17.06, z: 1.72, facing: Math.PI / 2 }, SIDE = 1.42, OVER = 1.62, DOWN = 0.90;
 // 可以改：每個動作幾秒：COME 走過來；GRAB 手伸過去；CARRY 拿着移動；DROP 放開後停一下；AWAY 沒人在旁邊幾秒後，鍋子洗乾淨、蓋回去。
 const COME = 0.45, GRAB = 0.42, CARRY = 0.62, DROP = 0.34, AWAY = 90;
 // 可以改：WIDE 湯勺最多離鍋子中間多遠（公尺）；ROUND 按一下空白鍵時，攪一圈要幾秒，RING 那一圈有多大。
@@ -24,10 +25,14 @@ const [, , , SPARE] = burners, LID = [SPARE.at[0] - POT.x, -0.121, SPARE.at[2] -
 const HOLD = { up: 0.215, from: 0.092, out: 0.008, hand: 0.095 }, ELBOW = [0.85, -0.5, -0.3], TWIST = 130, ACROSS = 1.0;
 const ease = k => { k = clamp(k); return k * k * (3 - 2 * k); };
 
-export function createCook({ pot, cutting, stove, moving, player, rest, camera, lens, motion, self = () => null, springs = () => null, may = () => true, stands = () => true, heard = () => {} }) {
+export function createCook({ pot, cutting, stove, moving, player, rest, camera, lens, motion, self = () => null, springs = () => null, may = () => true, stands = () => true, heard = () => {}, play = () => {} }) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), eyes = createEyes({ camera, may: () => may() }), ray = new THREE.Raycaster(), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(POT.y + DEEP)), at = V(), fingers = new Map();
   const lying = new THREE.Matrix4().makeBasis(V(0, -1, 0), V(-1, 0, 0), V(0, 0, -1)).setPosition(17.555, 0.924 + 0.0350, 1.85), dipped = new THREE.Matrix4(), now = lying.clone(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), p0 = V(), p1 = V(), one = V(1, 1, 1);
-  let on = false, me = null, came = null, side = STAND.z, plan = [], t = 0, off = 0, held = 0, linked = null, sleeves = null, whose = null, bag = null, spot = V(0.03, 0, 0), want = V(0.03, 0, 0), auto = 0, angle = 0, load = null, alone = 0, bend = 6;
+  let on = false, me = null, came = null, side = STAND.z, plan = [], t = 0, off = 0, held = 0, linked = null, sleeves = null, whose = null, bag = null, spot = V(0.03, 0, 0), want = V(0.03, 0, 0), auto = 0, angle = 0, load = null, alone = 0, bend = 6, quick = false, back = false;
+  // What is heard of the soup, softer when it goes on and on.
+  const patience = createPatience(), rim = [POT.x, POT.y + DEEP, POT.z]; let time = 0, quiet = 0, way = 0; const last = spot.clone();
+  pot.plop = p => { if (time < quiet) return; quiet = time + 0.07; play('plop', rim, 0.6 + 0.1 * (p.i % 5)); };
+  function swish(dt) { time += dt; const d = Math.hypot(spot.x - last.x, spot.z - last.z); last.copy(spot); if (held < 0.95) return void (way = 0.10); way += d; if (way > 0.19 && d > dt * 0.05) { way = 0; play('stir', rim, clamp(0.45 + d / dt * 1.6, 0.45, 1) * patience.heard(time)); } }
   pot.tool.matrixAutoUpdate = false; pot.tool.matrix.copy(lying); pot.tool.updateMatrixWorld(true);
   // The lid lies on the pot or on the free burner. In between it is carried in a low arc.
   const cover = k => { off = k; const s = ease(k); moving.get('lid').shift(LID[0] * s, LID[1] * s ** 2 + 0.10 * Math.sin(Math.PI * s), LID[2] * s); pot.lift(k); };
@@ -77,7 +82,7 @@ export function createCook({ pot, cutting, stove, moving, player, rest, camera, 
     may: () => !on && !cutting.on && !rest.seat && !player.moves.air && !player.flight && stands() && may(), near: far => Math.hypot(player.x - STAND.x, player.z - STAND.z) < far && player.y < 0.5,
     begin() { if (!it.may() || player.moves.stance !== 'stand' && !player.moves.take('stand')) return false; on = true; me = self(); plan = todo(); t = 0; came = { t: 0, x: player.x, z: player.z, facing: player.facing }; side = STAND.z; auto = 0; want.set(0.03, 0, 0); spot.copy(want); if (!pot.pieces.length) pot.lift(off); eyes.begin({ ahead: () => STAND.facing + Math.PI, pitch: DOWN }); const fire = stove.list.find(q => q.carries === 'pot'); if (fire && !fire.on) stove.toggle(fire, true); return true; },
     // What was begun gets finished at once: the pieces fall in, the lid lies down.
-    end(walks = false, gone = false) { if (!on) return; on = false; plan = []; fingers.clear(); auto = 0; if (off > 0 && off < 1) cover(1); if (load) { const all = [...load.over ? [] : load.got ?? [], ...load.rest ?? []]; if (all.length) pot.add(all); load = null; } if (walks || gone) { held = Math.min(held, gone ? 0 : 0.6); } if (gone) { free(); dress(null); } eyes.end(walks, gone); },
+    end(walks = false, gone = false) { if (!on) return; on = false; plan = []; fingers.clear(); auto = 0; if (off > 0 && off < 1) cover(1); if (load) { const all = [...load.over ? [] : load.got ?? [], ...load.rest ?? []]; if (all.length) pot.add(all); load = null; } quick = walks; if (gone) { if (held > 0) { held = 0; between(0); } free(); dress(null); } eyes.end(walks, gone); },
     down(x, y, e) { if (!on || e.button > 0) return false; const p = aim(x, y), stirs = it.ready && p && p.length() < 0.15 && ![...fingers.values()].some(f => f.stirs); fingers.set(e.pointerId, { stirs, x, y }); if (stirs) { auto = 0; want.copy(p).clampLength(0, WIDE); } return true; },
     move(x, y, e) { const f = fingers.get(e.pointerId); if (!f) return; if (e.pointerType === 'mouse' && !e.buttons) return void fingers.delete(e.pointerId); if (f.stirs) { const p = aim(x, y); if (p) want.copy(p).clampLength(0, WIDE); } else { eyes.turned(); camera.look((x - f.x) * 0.005, (y - f.y) * 0.004); } f.x = x; f.y = y; },
     up(e) { fingers.delete(e.pointerId); },
@@ -90,8 +95,10 @@ export function createCook({ pot, cutting, stove, moving, player, rest, camera, 
         came.t += dt; t += dt; const k = ease(came.t / COME), away = turn(came.facing - STAND.facing), aimed = plan[0] !== 'load' ? STAND.z : load?.got && load.t > 0 ? OVER : SIDE; side += clamp(aimed - side, -dt * 0.9, dt * 0.9); Object.assign(player, { x: came.x + (place() - came.x) * k, z: came.z + (side - came.z) * k, facing: STAND.facing + away * (1 - k), vx: 0, vz: 0 });
         if (k === 1 || plan[0] !== 'load') STEPS[plan[0]]?.(dt);
         if (it.ready) { if (auto > 0) { const d = Math.min(auto, dt * Math.PI * 2 / ROUND); auto -= d; angle += d; want.set(Math.cos(angle) * RING, 0, Math.sin(angle) * RING); } spot.lerp(want, 1 - Math.exp(-dt * 16)); between(1); }
-      } else if (held > 0) { held = Math.max(0, held - dt / (CARRY * 0.8)); between(held); if (held === 0) heard('wood', [17.4, 0.93, 1.85]); }
-      pot.stir(spot.x, spot.z, held > 0.92, dt); const far = Math.hypot(player.x - POT.x, player.z - POT.z), fire = stove.list.find(q => q.carries === 'pot'); if (off > 0 && !on && far > 5) { if ((alone += dt) > AWAY) { alone = 0; pot.empty(); cover(0); } } else alone = 0;
+      } else if (held > 0) { held = Math.max(0, held - dt / (quick ? 0.26 : CARRY * 0.8)); between(held); if (held === 0) heard('wood', [17.4, 0.93, 1.85]); }
+      // Somebody lights the burner under the lid: it goes home to the pot first.
+      const under = stove.list.find(q => q.id === SPARE.id); if (!on && off === 1 && under?.on && stands()) { back = true; heard('lid', SPARE.at.slice()); } if (back) { if (on) back = false; else { cover(Math.max(0, off - dt / CARRY)); if (off === 0) { back = false; heard('lid', KNOB.toArray()); } } }
+      pot.show(stands()); swish(dt); pot.stir(spot.x, spot.z, held > 0.92, dt); const far = Math.hypot(player.x - POT.x, player.z - POT.z), fire = stove.list.find(q => q.carries === 'pot'); if (off > 0 && !on && far > 5) { if ((alone += dt) > AWAY) { alone = 0; pot.empty(); cover(0); } } else alone = 0;
       pot.step(dt, { heat: fire?.heat ?? 0, near: far < 9 });
       if (on || linked) { if (on) dress(body()); hold(dt); if (!on && !linked) dress(null); }
     },

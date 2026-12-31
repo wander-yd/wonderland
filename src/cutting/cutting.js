@@ -88,8 +88,8 @@ export function createCutting({ scene, stone, player, rest, motion, springs = ()
   // Whose sleeves are up. Clothes and people can be changed in the menu meanwhile.
   let hurry = false, sleeves = null, whose = null, bag = null; const roll = m => { if (m && !fingersOf(m)) return; if (m) fingersOf(m).fit(); if (m?.rig !== whose) { sleeves?.down(); bag?.tuck(null); whose = m?.rig ?? null; bag = whose && springs(); sleeves = whose && createSleeves(whose); } sleeves?.up(); bag?.tuck(() => false); };      // tuck: a bag on the shoulder would hang in front of the hands
   const it = {
-    // Slices for the pot, once all is cut: how many lie there, and taking them.
-    get slices() { return it.over && !on && !fetch ? table.pieces().filter(({ b }) => !b.last || kind !== 'carrot').length : 0; }, give: () => { lamps = ''; return table.give(); },
+    // Slices for the pot: how many lie there, and taking them. What is not cut yet stays and can be cut later.
+    get slices() { return cut && !on && !fetch ? table.pieces().filter(({ b }) => !b.last || kind !== 'carrot').length : 0; }, give: () => { lamps = ''; return table.give(); },
     group, table, light, basket: willow, get round() { return round; }, get cut() { return cut; }, get on() { return on; }, get kind() { return kind; }, get fetching() { return !!fetch; }, place,
     get ready() { return on && !!cut && !fetch && table.held && table.down === 0; }, get over() { return !!cut && !!cut.last && (cut.at === 'done' || cut.at === 'rising'); }, get idle() { return on && !fetch && cut?.at === 'done' && table.down === 1; },
     begin(what = kind) { if (on || rest.seat) return false; on = true; hurry = table.quick = false; came = { t: 0, x: player.x, z: player.z, facing: player.facing }; bend = round = grab = 0; if (!cut || it.over) it.take(what); return true; },
