@@ -59,7 +59,7 @@ export default {
   '全部關燈': 'All lights off',
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
   '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
-  '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '霧': 'Fog',
+  '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '多雲': 'Cloudy', '風大': 'Windy', '霧': 'Fog',
   '畫風': 'Painting style', '柔光': 'Soft light', '油畫筆觸': 'Brush strokes',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
@@ -97,7 +97,7 @@ export default {
   '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
-  '屋外': 'Outdoors', '小溪和森林': 'Forest', '簡單平地': 'Plain',
+  '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
@@ -114,7 +114,7 @@ export default {
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
   '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
   '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
-  '活動量': 'Activity', '四處看看': 'Look around', '在屋裡走走': 'Walk about', '到窗邊看雪': 'Watch the snow', '去壁爐取暖': 'Warm up by the fire', '找其他人聊天': 'Chat with others', '跟你打招呼': 'Greet you',
+  '活動量': 'Activity', '四處看看': 'Look around', '在屋裡走走': 'Walk about', '到窗邊看風景': 'Look out of the window', '去壁爐取暖': 'Warm up by the fire', '找其他人聊天': 'Chat with others', '跟你打招呼': 'Greet you',
   '睡覺': 'Sleep', '趴著和坐著': 'Lie and sit', '飛來飛去': 'Fly around', '來找你': 'Visit you', '全部角色都用這個模式': 'Use this mode for everyone', '請大家回自己的位子': 'Ask everyone back to their places',
 
   // Walking, and your own model

@@ -90,13 +90,20 @@ flowchart LR
 - 右上角的地圖不用自己畫：`src/above.js` 直接從房子的形狀畫，加了傢俱、換了佈置，地圖會自己跟着變。從多高切開看是 `CUT`，深色亮多少是 `BRIGHT`。`tests/above.mjs` 會檢查每件傢俱都看得到。
 - 每個人連衣服實際有多寬，由 `src/people/guard.js` 從模型量出來（`girth`）。比 `BODY.half` 寬的人會離牆遠一點，窄的地方就走中間；離開的速度是 `src/player.js` 的 `GIVE`，寫 0 就不讓開。
 - 躺的地方由 `src/people/resting.js` 對好：`src/people/under.js` 量出床墊和枕頭畫得多高，每個人的背和頭就貼上去，不用一個個調。新的床只要把 `pose: 'lie'` 的座位放在枕頭附近。枕頭要在座位的中線上，靠枕不要放在脖子的位置。陷進去多深、脖子最多彎幾度，在 `resting.js` 開頭改。玩家上傳的人形模型也用同一個方法：身高和頭的大小從模型量出來，不用設定。
+- 躺的姿勢從真人躺下的動作開始（`src/people/lying/recordings.js`），再讓身體的重量把它壓進床和枕頭，所以每張床、每個人都不一樣，不用一個個擺。全部在 `src/people/lying/`：
+  - 誰用哪一種姿勢：`src/<誰>/measures.js` 的 `lying`，例如 `{ pose: 'b7' }`；腿和手可以借別的姿勢，像 Lotus 那樣寫。沒寫的人和上傳的模型用 `poses.js` 的 `USUAL`。
+  - 床有多硬、布有多滑：`settle.js`。關節有多鬆：`tree.js` 的 `HOLD`。幾秒放鬆下來、呼吸多深：`lying.js`。
+  - 頭髮（`hair.js`）、裙子和下擺（`drape.js`）落下來一次就停住，所以躺著不會拖慢畫面。衣櫃裡的裙子和大衣不用另外設定。
+  - 床陷下去的樣子由 `src/dents.js` 畫；旁邊的影子多深改 `press.js` 的 `DARK`。
+  - 兩個人面對面躺在同一張床上：`pair.js` 決定各躺在哪裡（`NEAR` 是兩個人離多近），`poses.js` 的 `ARMS` 是手臂往哪裡放，`lying.js` 的 `FACE` 是臉離正中間多遠。改完跑 `node tests/onebed.mjs`。
+  - 改完跑 `node tests/lying.mjs`。
 - 躺下時會鑽進被子裡，由 `src/covers.js` 負責，布本身在 `src/cloth.js`。新的床要能蓋被子，只要在房間的樣式裡用 `cover(床面高度, () => { puff(...); })` 把被子包起來，不用替每個人調。被子有多厚、多鬆、垂多低，改 `src/cloth.js` 上面標了「可以改」的數字。被子上不要放書或杯子，因為被子會動。 要不要蓋由 `src/quilt.js` 管：按 T、右下角的按鈕，或點被子；不蓋時被子摺在腳邊。
 - `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
 - `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。
 
 另外幾個檔案：
 
-- `src/outdoors/` 是新的屋外（山坡、小溪、瀑布、池塘、小路、橋、樹和花），平常看到的是冬天。初秋還沒做完，網址加 `?outdoors=autumn` 才會打開；加 `?outdoors=off`，或在 選單 > 設定 > 畫面 > 屋外 選「簡單平地」，是以前平平的雪地，給不夠順的電腦用（`choice.js`；省電模式一開始就用它）。想改路、水、橋、花、可以坐的木頭在哪裏，改 `map.js`，其他會自己跟上；改完執行 `node tests/outdoors.mjs`，它會把每條路來回走一遍。草和花的顏色在 `plants.js`，樹在 `trees.js`，水在 `brook.js`，瀑布在 `fall.js`。石頭和石壁在 `rocks.js`：`MASS`、`BED` 是一片岩壁多寬、一層多高，`SNOW` 是平台上的雪多厚，`COVER` 是顏色；石頭怎樣一刀一刀削出來在 `carve.js`。樹和人的影子在 `shade.js`，跟着太陽的方向走，也隨風動；要影子邊緣更柔或葉縫的光點更大，改那裏的 `SOFT`、`SPOT`，改完執行 `node tests/shade.mjs`。
+- `src/outdoors/` 是新的屋外（山坡、小溪、瀑布、池塘、小路、橋、樹和花），平常看到的是冬天。在 選單 > 設定 > 畫面 > 屋外 可以選「初秋」（網址加 `?outdoors=autumn` 也行）：雪收起來，草地和葉子的顏色在 `ground.js` 的 `LOOK.autumn` 和 `trees.js` 的 `TINTS`，黃昏和晚上草地提亮多少是 `outside.js` 的 `DIM`；你堆的雪人和雪屋留着，選回冬天就回來。選「簡單平地」（或 `?outdoors=off`）是以前平平的雪地，給不夠順的電腦用（`choice.js`；省電模式一開始就用它）。想改路、水、橋、花、可以坐的木頭在哪裏，改 `map.js`，其他會自己跟上；改完執行 `node tests/outdoors.mjs`，它會把每條路來回走一遍。草和花的顏色在 `plants.js`，樹在 `trees.js`，水在 `brook.js`，瀑布在 `fall.js`。石頭和石壁在 `rocks.js`：`MASS`、`BED` 是一片岩壁多寬、一層多高，`SNOW` 是平台上的雪多厚，`COVER` 是顏色；石頭怎樣一刀一刀削出來在 `carve.js`。石頭和樹皮的紋路在 `grain.js`（選單 > 設定 > 畫面 > 石頭和樹皮，或網址加 `?grain=photo`）：`SIZE` 是紋路多粗，`MUCH` 是多明顯。樹和人的影子在 `shade.js`，跟着太陽的方向走，也隨風動；要影子邊緣更柔或葉縫的光點更大，改那裏的 `SOFT`、`SPOT`，改完執行 `node tests/shade.mjs`。
 - `src/land.js` 說屋外的地面有多高，平常是平的。腳、鏡頭、樹、腳印和 Lumo 都問它，以後要有山坡只改這裏。
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子大部分沒有貼圖檔。只有地板和桌子這類木頭用實拍的木紋，圖在 `src/wood/`，由 `src/materials.js` 的 `PHOTO` 決定；圖只管紋路，顏色仍然由屋子決定。載入不到圖，就用算式畫的。
 - `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
@@ -295,9 +302,11 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 `src/slim.js` 讓描邊在解析度低的時候（例如手機省電）不會閃。比一個像素還細的線，跑動時會斷成一段一段地跳，所以改成畫一個像素寬，再按比例變淡。想改就改 `LEAST`：越大越穩，但線會變糊。新的描邊都要經過 `finely()`；`node tools/flicker.cjs` 會量每個角色的描邊有多不穩。
 
-`src/face/` 是會動的臉，現在只有 Wander 有。`wander.js` 把眉毛、眼睛、嘴一筆一筆畫在畫布上；`face.js` 決定每一筆現在在哪裏；`through.js` 讓被瀏海擋住的眉眼在做表情時淡淡透出來。`fringe.js` 是頭髮落在臉上的影子，每位角色都有：把臉前面的頭髮再畫一次，往下、往背光的一邊移一點，只畫在看得見臉的地方。
+`src/face/` 是會動的臉，Wander、Lotus、Daisy 和 Metachan 都有。`face.js` 決定眉毛、眼皮、眼珠和嘴現在在哪裏。畫的方法有兩種：`parts.js` 把 Lotus、Daisy、Metachan 自己的臉圖拆成一塊塊，由顯示卡邊移動邊拼回去；`wander.js` 是較早的做法，把 Wander 的臉一筆一筆畫在畫布上。`through.js` 讓被瀏海擋住的眉眼在做表情時淡淡透出來。`fringe.js` 是頭髮落在臉上的影子，每位角色都有：把臉前面的頭髮再畫一次，往下、往背光的一邊移一點，只畫在看得見臉的地方。
 
-- 平時用的是原本那張臉的圖，甚麼都不畫，所以不花電腦的力氣。有表情、眨眼或說話時才畫，而且只畫有動的那一半（眉眼，或嘴）。
+- 平時用的是原本那張臉的圖，甚麼都不畫，所以不花電腦的力氣。有表情、眨眼或說話時才動，而且只動有變化的那一半（眉眼，或嘴）。
+- 每個人動得多大，在 `parts.js` 的 `MUCH`：1 和 Wander 一樣，Daisy 的嘴是 0.7，所以張得小一點。臉上的線條和顏色不在這裏，那是從各人自己的 `face.webp` 拆出來的。
+- 改了 `face.webp`，或改了 `src/maker/faces/` 裏的五官，要再跑 `python3 tools/face-parts.py lotus`（換成那個人的名字），不然動起來的還是舊的臉。忘了跑，`node tests/face.mjs` 會提醒。
 - 一個表情是 `FEELINGS` 裏的一行數字，例如 `lift` 是嘴角、`browL` 是左眉、`blush` 是臉紅。想要更誇張就把數字加大，想要新表情就加一行，再到 `HEADS` 加一行頭的動作、到 `page.js` 的 `FEEL` 加一個按鈕、到 `src/words/en.js` 加英文。
 - 每一部分像裝了彈簧：`HOW` 的三個數字是多快、晃不晃、晚多久開始。眉毛先動、嘴跟上、臉紅最慢，所以看起來不會像換圖片。
 - 透出來的部分是把臉再畫一次，稍微靠前，只畫在頭髮的位置上。手或帽子擋在前面時不會透，鏡子裏和低畫質時也沒有。
@@ -375,7 +384,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/pose/person.js` 規定關節能轉多少，`library.js` 把玩家做的存在瀏覽器裏。
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
 - 站着的揮手、說話、想事情和伸懶腰是真人錄下來的，每個人的在 `src/<誰>/gestures.js`，由 `src/people/gesture.js` 播放。坐着、手被牽着，或衣服讓手舉不高時，改用 `acts.js` 算出來的版本。左右對調的機會是 `acts.js` 的 `FLIP`，說話每一段中間停多久是 `PAUSE`。`gestures.js` 是產生出來的，不要手改：`node tools/gestures.mjs <誰> <資料夾>`。
-- `src/life/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
+- `src/live/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
 - 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、怎麼結束；手指不會讓你走開），`src/life/stroke.js` 管手怎麼貼着他走，`src/life/palm.js` 是手掌、手肘和手指怎麼貼平（抱他時也用），`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
 - 抱 Lumo：`src/life/hold.js`。他貼着胸口的位置、怎麼躺、兩隻手按在哪裏，都是這個檔案最上面的數字。
 - 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
@@ -549,7 +558,8 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | Wander、Daisy 平常坐哪裏 | 角色資料夾的 `person.js` | `place` | |
 | Lotus、Metachan 在房間裏的位置 | 該佈置檔 | `lotus` 或 `metachan` | |
 | 走路的樣子，所有人 | `src/people/motion.js` | | |
-| Wander 表情的誇張程度 | `src/face/face.js` | `FEELINGS`，頭的動作在 `HEADS` | |
+| 表情的誇張程度（所有人） | `src/face/face.js` | `FEELINGS`，頭的動作在 `HEADS` | |
+| Lotus、Daisy、Metachan 各自動得多大 | `src/face/parts.js` | `MUCH`，1 和 Wander 一樣 | |
 | 表情變得多快、晃多少、誰先誰後 | `src/face/face.js` | `HOW` | |
 | 眉眼透出瀏海有多清楚 | `src/face/through.js` | `CLEAR`，0 是不透出來 | |
 | 頭髮在臉上的影子 | `src/face/fringe.js` | `COLOUR` 是深淺和顏色，`DOWN` 是多長，`ASIDE` 是往旁邊多少 | |
@@ -599,7 +609,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 手勢多常左右對調、說話停多久 | `src/life/acts.js` | `FLIP`、`PAUSE` | |
 | 手掌慢多少跟上、說話時掌心轉多少 | `src/people/gesture.js` | `LAG`、`BEND`、`ROLL` | |
-| 空手時每根手指彎幾度 | `src/life/grip.js` | `HANG` 垂着、`OPENED` 舉着、`WIDE` 拇指 | |
+| 空手時每根手指彎幾度 | `src/live/grip.js` | `HANG` 垂着、`OPENED` 舉着、`WIDE` 拇指 | |
 | 摸下巴時手肘和手掌的位置 | `src/people/gesture.js` | `OUT`、`TILT` | 改完跑 `node tests/gestures.mjs` |
 | 選單的部分、頁和順序 | `src/places.js` | `PARTS`、`BEHIND` | |
 | 打字找得到的別名 | `src/words/also.js` | | |

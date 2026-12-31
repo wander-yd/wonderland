@@ -30,7 +30,7 @@ function own(h) {
   const all = new Set(), closet = new Map(), shapeFor = id => OUTFITS.some(o => o.id === id) ? id : PLAIN, figure = id => closet.get(id) ?? closet.set(id, make(id).catch(e => { closet.delete(id); throw e; })).get(id);
   const dressed = async id => { const l = await figure(shapeFor(id)); return await l.wear(id) ? l : null; };
   async function make(outfit) { const its = h.look, l = await createLotus(h.ground, h.calm, { outfit, shape: its }); l.look = its; all.add(l); return h.add(l); }
-  const put = l => { h.her = l; h.detail(h.level); };
+  const put = l => { if (h.her?.face && l.face && l !== h.her) l.face.feel = h.her.face.feel; h.her = l; h.detail(h.level); };       // an expression lasts through a change of clothes
   return {
     first: () => dressed(wears).catch(e => { if (wears === PLAIN) throw e; wears = PLAIN; return dressed(wears); }),
     get wears() { return wears; },
