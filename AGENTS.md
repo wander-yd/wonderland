@@ -27,6 +27,23 @@ A walkable 3D house in plain JavaScript modules and three.js. No build step, no 
 - What the owner finds becomes a check or a thing to look at for every character, not only a repair.
 - Sheets and the measuring programs stay out of this repository. They belong to the owner's own skill for making characters from sheets. If you can't reach it, ask the owner for it first; don't judge by eye instead.
 
+## Something new in the interface
+The menu, the buttons on the picture and the list of 視角 are one system: a feature says WHAT it is (`menu.add({ is: … })` in its own file), `src/places.js` says WHERE. Don't repair a page for one feature; if the system doesn't fit, change the system and its check.
+1. **Is it needed?** If it can be done at the thing itself (`src/things/`, F or a click), or something that is there can take it in, there is no new entry.
+2. **Say what it is**: one `menu.add`, with a short name in both languages and, in `src/words/also.js`, the words the owner would use for it.
+3. **Place it**, the first yes wins: one thing or person within reach: at the thing. A way of working with its own tools: `TOOLS`. Changes you, how you move, or the house: that part. Set once and forgotten: 設定. Fine adjustment goes behind a row with › (`BEHIND`). One line in the pull request: "Place: 房子 > 音樂, list. Why: …".
+4. **Take a kind** from the top of `src/menu.js`, no others. What can grow is never `pick`; it is `list`, `words` or `pictures`. No sentences on a page, but for what can't be undone, went wrong, is owed (credits), or where a file goes. What somebody can't use now has a `when`; the page says why (`menu.why`).
+5. **Limits** (`LIMITS`): 6 parts, 4 pages a part, 4 choices side by side, 4 round buttons (the flag 這裏怪怪的 stands apart), 3 rows on 常用, nothing slides sideways, 44 px to press, letters of 13 px (12 under a small picture), names of pages 4 characters or 9 English letters. What has a place keeps it. Raising a limit, moving something, or anything new on 常用 or on the picture needs the owner's yes first.
+6. **Check**: `node tests/interface.mjs` (part of `npm test`), then `node tools/interface.cjs <folder>` and look at the pictures it leaves.
+7. **Show the owner** old beside new when a page looks different, or 常用, the round buttons or the prompts change. One more row on a page is only reported.
+8. What the owner corrects becomes a line here and a check in `tools/interface.cjs`, for everything there is.
+
+## A new sound
+- Measure it before anybody has to hear it. `tests/harsh.mjs` and `tools/sound.cjs` fail when one is much louder than a step or hisses; `node tools/ear.mjs <name>` says which `level` fits. Don't raise the limits to get past them.
+- Noise worked out by a formula hisses. Take a recording first (free licence, source in `sounds/credits.txt`), and give what is worked out a `top`.
+- What is heard again and again needs several pieces, never the same twice in a row (`src/hearing/steps.js`).
+- Give it `of` when one of the sliders fits. The owner judges by ear: old next to new on a page to listen to.
+
 ## Files
 - The first line of every file in `src` says in Traditional Chinese what it does; notes in English below. Above a number that is safe to change: `// 可以改：…`, saying what it does. Keep both when code moves. Use `//` for Chinese, not `/* */`.
 - `*-light.js`, `*-off.js` and `*.bin` are generated. Never edit them: `npm run bake`, `npm run pack`. So are `src/<who>/gestures.js`: `node tools/gestures.mjs`, and `src/people/sittings.js`: `node tools/sittings.mjs`.
@@ -37,7 +54,7 @@ A walkable 3D house in plain JavaScript modules and three.js. No build step, no 
 - `npm test` (about four minutes). While fixing, run only the test that failed: `node tests/<name>.mjs`.
 - A change that should not be seen: `node tools/same.cjs /tmp/before . people,homes` (chapters are listed when you run it without arguments).
 - A change that can be seen: look at pictures of before and after next to each other.
-- Browser checks: `node tools/menu.cjs`, `posing.cjs`, `wardrobe.cjs`, `point.cjs`, `hint.cjs`, `talk.cjs`, `observe.cjs`, `tube.cjs`; `inside.cjs` after new clothes or a new body.
+- Browser checks: `node tools/interface.cjs`, `menu.cjs`, `posing.cjs`, `wardrobe.cjs`, `point.cjs`, `hint.cjs`, `talk.cjs`, `observe.cjs`, `tube.cjs`; `inside.cjs` after new clothes or a new body.
 - `tests/clipping.json` and `tests/contact.json` hold reference numbers. If one of those tests fails, find the cause; don't save new numbers to make it pass.
 - Fix faults by their cause, with a test that finds all of the same kind.
 
