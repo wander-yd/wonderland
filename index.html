@@ -79,7 +79,7 @@ header{display:flex;align-items:center;gap:8px;min-width:0;height:54px;padding:8
 #stage{display:none;align-items:center;gap:6px}.menu #stage:has(>:not([hidden])){position:fixed;z-index:1;display:flex;left:50%;translate:-50% 0;bottom:calc(var(--tray) + 8px)}@media(min-width:900px){.menu #stage:has(>:not([hidden])){left:calc(50% - 372px);translate:none}}
 .undo,#stage .pick{display:flex;gap:2px;padding:3px;border-radius:26px;background:rgba(36,31,27,.72)}#stage .undo button{display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:22px;background:none}.undo .icon{width:22px;height:22px}.undo [aria-disabled=true]{opacity:.35;cursor:default}#stage .pick span{min-height:44px;min-width:60px;padding:0 14px;border-radius:22px}
 .newcomer{display:grid;gap:10px}.newcomer textarea{font:12px/1.4 monospace;width:100%;padding:10px 12px;border:1px solid #fff5;border-radius:10px;background:#0004;color:inherit;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text}.newcomer .row button{min-width:0;max-width:100%;overflow-wrap:anywhere}.newcomer .row [type=text]{flex:1 1 170px;width:auto;min-width:0}
-.menu #acts{bottom:calc(var(--tray) + 12px)}html:lang(en) .line span,html:lang(en) :is(.inline,.beside)>legend{width:6.3em;flex-basis:6.3em}@media(max-width:600px){.menu:has(#stage>:not([hidden])) #acts{bottom:calc(var(--tray) + 68px)}}
+.menu #quilt{display:none}.menu #acts{bottom:calc(var(--tray) + 12px)}html:lang(en) .line span,html:lang(en) :is(.inline,.beside)>legend{width:6.3em;flex-basis:6.3em}@media(max-width:600px){.menu:has(#stage>:not([hidden])) #acts{bottom:calc(var(--tray) + 68px)}}
 /* A line that slides, only in the box where you write (src/talk) */
 .slide{position:relative;min-width:0}.strip{display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain;padding:3px}.strip::-webkit-scrollbar{display:none}
 .to-right .strip{mask-image:linear-gradient(90deg,#000 calc(100% - 44px),#0002)}.to-left .strip{mask-image:linear-gradient(-90deg,#000 calc(100% - 44px),#0002)}.to-left.to-right .strip{mask-image:linear-gradient(90deg,#0002,#000 44px calc(100% - 44px),#0002)}.end .icon{width:18px;height:18px}.end.back{left:-4px}.end.next{right:-4px}
@@ -200,7 +200,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;margin-bottom:
 <section id="menu" data-t-label="選單" hidden></section>
 <div id="veil"></div>
 <div id="aim" aria-hidden="true"></div>
-<div id="acts"><button id="letgo" hidden><span></span><kbd></kbd></button><button id="use" hidden><span></span><kbd data-key="use"></kbd></button></div>
+<div id="acts"><button id="letgo" hidden><span></span><kbd></kbd></button><button id="quilt" hidden><span></span><kbd data-key="quilt"></kbd></button><button id="use" hidden><span></span><kbd data-key="use"></kbd></button></div>
 <div id="shovel" hidden></div>
 <div id="beside" hidden><div id="meet" hidden><button id="wave" data-icon="wave" hidden><span></span><kbd data-key="wave"></kbd></button><button id="talk" data-icon="chat" hidden><span></span><kbd data-key="talk"></kbd></button><button id="hug" data-icon="heart" hidden><span></span><kbd data-key="hug"></kbd></button><button id="along" data-icon="steps" hidden><span></span><kbd data-key="along"></kbd></button><button id="hand" data-icon="hand" hidden><span></span><kbd data-key="hand"></kbd></button></div></div>
 <div id="someone" hidden><button data-do="along" data-icon="eye"><span></span></button><button data-do="become" data-icon="person"><span></span></button></div>

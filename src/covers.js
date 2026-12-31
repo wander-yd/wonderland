@@ -3,7 +3,8 @@
 // swapped for a cloth (src/cloth.js) in the same colours and the same light: pushed down to the foot, laid over the body once, pulled up to the neck. Then it lies still.
 //
 //   const covers = createCovers({ scene, rooms })      rooms: from createRooms(), each with r.room
-//   covers.update(dt, player, people)                  people: [{ rest: { seat, share, up }, who }]   who: their figure or home, with motion and maybe her.springs
+//   covers.update(dt, player, people)                  people: [{ rest: { seat, share, up }, who, bare }]   who: their figure or home, with motion and maybe her.springs. bare: they want it folded back at their feet
+//   covers.over(seat)                                  the box round the blanket of the bed under this seat, or null
 //   covers.detail(level)                               fewer threads on 'low'
 import * as THREE from 'three';
 import { createCloth, createRelief, THICK } from './cloth.js';
@@ -12,6 +13,7 @@ import { FLOOR_Y } from './layout.js';
 
 // 可以改：被子拉到脖子下面多少（公尺）；拉上來和退回去要幾秒；退到腳邊時還蓋着床尾多少（公尺）。
 export const BELOW = 0.05, PULL = 1.3, PUSH = 0.35, OPEN = 0.1;
+const BACK = 0.9;                                    // seconds it takes when somebody who goes on lying there folds it back
 const FAR = 9;                                       // metres: from there on a bed is left as it is
 const READ = 1500, ROUNDS = 60, FIRST = 14;          // points of the body looked at in one picture, rounds of falling, and how many of them before it is pulled up
 const STEP = { high: 0.027, medium: 0.03, low: 0.042 }, LAYER = 0.016, ROLL = 4, EDGE = 0.017;      // metres between two threads, between two layers when folded, and the rolled edge at the neck
@@ -147,7 +149,7 @@ export function createCovers({ scene, rooms }) {
     const lying = here.filter(p => p.rest.share === 1 && !p.rest.up), moving = here.some(p => p.rest.share < 1 || p.rest.up), same = lying.length === b.people.length && lying.every(p => b.people.some(q => q.motion === p.motion));
     if (b.state === 'away') { if (!here.length) { b.taking = null; return; } b.taking ??= b.take(); if (!b.taking.next().done) return; b.taking = null; b.state = 'opening'; draw(b); return; }
     let dirty = stale(b); if (dirty) for (const _ of lightOf(b));
-    const close = to => { if (b.open === to) return true; b.open = to > b.open ? Math.min(to, b.open + (1 - b.small) * dt / PULL) : Math.max(to, b.open - (1 - b.small) * dt / PUSH); dirty = true; return b.open === to; };
+    const close = (to, back = PUSH) => { if (b.open === to) return true; b.open = to > b.open ? Math.min(to, b.open + (1 - b.small) * dt / PULL) : Math.max(to, b.open - (1 - b.small) * dt / back); dirty = true; return b.open === to; };
     if (b.state !== 'opening' && (moving || !same)) { b.state = 'opening'; }
     if (b.state === 'opening') {
       if (close(b.small)) { tuck(b, null); b.people = []; if (!moving) { b.people = lying; if (!lying.length) { b.lie(b.long); b.state = 'closing'; } else { b.reading = read(b); b.state = 'reading'; } dirty = true; } }
@@ -155,8 +157,8 @@ export function createCovers({ scene, rooms }) {
       if (b.reading.next().done) { b.rim = Math.min(...b.people.map(p => neckOf(b, p))) - BELOW; b.cloth.lay(b.rim, b.high, null, b.relief.foot()); b.small = clamp((b.reach - b.rim + OPEN) / b.reach, 0.05, 0.5); b.open = b.small; b.pose = poseOf(b); b.left = ROUNDS; b.state = 'covering'; dirty = true; }
     } else if (b.state === 'covering') {
       if (b.left) { b.cloth.fall(b.high, b.left < 15 ? 0.5 : 0.9); b.left--; dirty = true; }
-      if (ROUNDS - b.left >= FIRST) close(1);
-      tuck(b, Math.min(b.rim, frontOf(b))); if (!b.left && b.open === 1) { // turned over, or an arm somewhere else: it falls once more
+      const to = here.some(p => p.bare) ? b.small : 1; if (ROUNDS - b.left >= FIRST) close(to, BACK);
+      tuck(b, Math.min(b.rim, frontOf(b))); if (!b.left && b.open === to) { // turned over, or an arm somewhere else: it falls once more
         const now = poseOf(b); if (b.again) { if (b.again.next().done) { b.again = null; b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
       }
     } else if (b.state === 'closing' && close(1)) return giveBack(b);
@@ -165,11 +167,12 @@ export function createCovers({ scene, rooms }) {
 
   return {
     detail(l) { level = l; },
+    over(seat) { const b = seat.pose === 'lie' && !seat.pad ? bedOf(seat) : null; return b && (b.around ??= [0, 1, 2, 3, 4, 5].map(i => i < 3 ? Math.min(...b.pieces.map(p => p.box[0][i])) : Math.max(...b.pieces.map(p => p.box[1][i - 3])))); },
     // For tests: what each bed is doing.
     get beds() { return [...new Set(beds.values())]; },
     update(dt, player, people) {
       const by = new Map();
-      for (const { rest, who } of people) { const s = rest.seat; if (s?.pose !== 'lie' || s.pad || !who?.motion?.rig) continue; const b = bedOf(s); if (!b) continue; if (!by.has(b)) by.set(b, []); by.get(b).push({ rest, motion: who.motion, bones: (who.figure ?? who.her ?? who).bones ?? who.motion.rig.bones, body: who.figure?.group ?? who.her?.group ?? who.group ?? who.motion.rig.group, springs: who.her?.springs ?? who.springs }); }
+      for (const { rest, who, bare } of people) { const s = rest.seat; if (s?.pose !== 'lie' || s.pad || !who?.motion?.rig) continue; const b = bedOf(s); if (!b) continue; if (!by.has(b)) by.set(b, []); by.get(b).push({ rest, bare, motion: who.motion, bones: (who.figure ?? who.her ?? who).bones ?? who.motion.rig.bones, body: who.figure?.group ?? who.her?.group ?? who.group ?? who.motion.rig.group, springs: who.her?.springs ?? who.springs }); }
       for (const b of new Set([...beds.values(), ...by.keys()])) {
         if (!rooms.some(r => r.room.main === b.main)) { if (b.mesh) { scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh = null; for (const p of b.people) p.springs?.tuck?.(null); } for (const [k, o] of beds) if (o === b) beds.delete(k); continue; }      // the room has another look now
         if (Math.abs(player.y - b.y) > 2 || Math.hypot(player.x - b.pieces[0].box[0][0], player.z - b.pieces[0].box[0][2]) > FAR) { giveBack(b); continue; }

@@ -28,8 +28,8 @@ for (const high of [0.1, 0.75, 1.45]) {
   const { player, c, run } = make(); for (let i = 0; i < 40; i++) c.zoomBy(notch, [700, 700]); run(); player.speed = 1.2; run(120); assert.equal(c.close, 1); assert.deepEqual([...c.aim, ...c.turned].map(Math.abs), [0, 0, 0, 0, 0]);
   player.speed = 0; for (let i = 0; i < 40; i++) c.zoomBy(notch, [700, 700]); c.update(1 / 60, { x: 10, y: 0, z: 8, eye: 1.2 }); assert.equal(c.close, 1);
 }
-// Through your own eyes it enlarges, and only going out from there leads behind you.
-{ const { c, cam, run } = make(); c.zoom = 0; c.zoomBy(notch, [600, 400]); run(); assert.equal(c.zoom, 0); assert(cam.fov < 58); c.zoomBy(-notch); assert.equal(c.zoom, 0); c.zoomBy(-notch); assert.equal(c.zoom, NEAR); }
+// Through your own eyes it enlarges, and going out again never leads behind you: that is for V and the eye button.
+{ const { c, cam, run } = make(); c.zoom = 0; c.zoomBy(notch, [600, 400]); run(); assert.equal(c.zoom, 0); assert(cam.fov < 58); for (let i = 0; i < 20; i++) c.zoomBy(-notch, [600, 400]); run(); assert.equal(c.zoom, 0, 'going out ends first person'); assert.equal(c.close, 1); assert.equal(cam.fov, 62); }
 // With the menu open the middle of the picture is higher; what is pointed at still stays.
 { const { cam, player, c, run } = make(); cam.setViewOffset(W, H, 0, 150, W, H); run(); const thing = [player.x, 0.75, player.z]; for (let i = 0; i < 25; i++) { const at = page(cam, thing); c.zoomBy(notch, at); run(30); const now = page(cam, thing); assert(Math.hypot(now[0] - at[0], now[1] - at[1]) < 12, 'it drifts while the menu is open'); } }
 // Never inside a wall, wherever one points.
