@@ -90,7 +90,7 @@ flowchart LR
 - 右上角的地圖不用自己畫：`src/above.js` 直接從房子的形狀畫，加了傢俱、換了佈置，地圖會自己跟着變。從多高切開看是 `CUT`，深色亮多少是 `BRIGHT`。`tests/above.mjs` 會檢查每件傢俱都看得到。
 - 每個人連衣服實際有多寬，由 `src/people/guard.js` 從模型量出來（`girth`）。比 `BODY.half` 寬的人會離牆遠一點，窄的地方就走中間；離開的速度是 `src/player.js` 的 `GIVE`，寫 0 就不讓開。
 - 躺的地方由 `src/people/resting.js` 對好：`src/people/under.js` 量出床墊和枕頭畫得多高，每個人的背和頭就貼上去，不用一個個調。新的床只要把 `pose: 'lie'` 的座位放在枕頭附近。枕頭要在座位的中線上，靠枕不要放在脖子的位置。陷進去多深、脖子最多彎幾度，在 `resting.js` 開頭改。玩家上傳的人形模型也用同一個方法：身高和頭的大小從模型量出來，不用設定。
-- 躺下時會鑽進被子裡，由 `src/covers.js` 負責，布本身在 `src/cloth.js`。新的床要能蓋被子，只要在房間的樣式裡用 `cover(床面高度, () => { puff(...); })` 把被子包起來，不用替每個人調。被子有多厚、多鬆、垂多低，改 `src/cloth.js` 上面標了「可以改」的數字。被子上不要放書或杯子，因為被子會動。
+- 躺下時會鑽進被子裡，由 `src/covers.js` 負責，布本身在 `src/cloth.js`。新的床要能蓋被子，只要在房間的樣式裡用 `cover(床面高度, () => { puff(...); })` 把被子包起來，不用替每個人調。被子有多厚、多鬆、垂多低，改 `src/cloth.js` 上面標了「可以改」的數字。被子上不要放書或杯子，因為被子會動。 要不要蓋由 `src/quilt.js` 管：按 T、右下角的按鈕，或點被子；不蓋時被子摺在腳邊。
 - `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
 - `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。
 
@@ -164,7 +164,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - 坐下和起身的動作是真人錄下來的，在 `src/people/sittings.js`，由 `src/people/sitting.js` 播放。誰用哪幾段、快或慢，改 `src/<誰>/measures.js` 的 `sits`。矮凳、床、上傳的模型和自己捏的角色照舊用算的。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
 - `src/observe/` 是觀察模式（O 鍵或望遠鏡按鈕）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
-- `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛往前多少是 `src/camera.js` 的 `FORE`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
+- `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛比頭的關節高多少、往前多少是這裏的 `EYES`。轉多遠身體才跟着轉（`NECK`）、坐着最多轉多遠（`SEATED`）、抱抱時離別人的頭多遠（`HEAD`），都在 `src/camera.js`。測試是 `tests/eyes.mjs`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
 - `src/camera.js` 是鏡頭（`NEAR`、`FAR`、`CLOSE` 是可以多近、多遠、再放大幾倍），`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。 你擺了坐在或躺在地上的姿勢時，鏡頭會跟着頭放低，最多放低多少是 `DEEP`。
 - `src/input.js` 讀手機上的手指：左半邊的手指要滑超過 `SLACK` 才開始走，抖一下不會動；坐着時滑畫面只會轉視角，要起身按按鈕。`tests/thumb.mjs` 會檢查。
 - `src/odd.js` 是「這裏怪怪的」按鈕（B 鍵或旗子）：存一張圖，圖底下的灰色方格記着鏡頭、衣服、外形、房間、燈和每個關節。圖可以縮小，不能裁掉底下。說過的話不會放進去。`node tools/replay.cjs 圖片` 會重現同一個畫面，新舊並排給你看。最上面的 `LONG`、`CELL` 是圖片和方格的大小。
@@ -223,7 +223,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 2. **素體**，只穿簡單的底衣，手腳擺成設計圖的角度。**先看一次。**
 3. **光頭和臉**，先看灰色、沒有上色的樣子，正面、斜面、側面都要看。正面對，不代表臉有立體感。頭髮會蓋住的地方也要看：兩隻耳朵、後頸、下巴底下。**第二次看。**
 4. **頭髮**，先做一整團，外形對了才分髮束。**第三次看。**
-5. **衣服和鞋子**，一件一件加，每加一件就量裙襬、襪口這些高度。
+5. **衣服和鞋子**，一件一件加，每加一件就量裙襬、襪口這些高度。大件的（外套、裙子）加好以後，擺成主人喜歡的那張圖的姿勢，疊起來再比一次，做法在下面。
 6. **成品，還不會動。** 正面、側面、背面全部重新量一次。**第四次看**，可以了才做動作和放進屋子。
 
 前一步沒有點頭，不做下一步。這樣身材錯了，不用連衣服和動作一起重做。
@@ -239,6 +239,21 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 
 **改舊角色也是同一個順序**：先改身體，點頭了才改衣服。改完和自己的上一版比，不然會一點點變胖：兩版都用 `--hide` 藏起背包、絲帶和頭髮，加 `--arm=20`，再把上一版的 `flat.png` 當成設計圖，用 `proportions.py` 比。
 
+**擺成參考圖的姿勢，疊起來比**：素體做好、每加一件大衣服之後都做一次。設計圖通常站得很直，主人喜歡的卻常常是另一張有動作的圖，直接比分不出「姿勢不同」和「做錯了」。
+
+1. 寫一個姿勢檔，從臀部往外，一步一步來。`move` 是移動幾公尺，`turn` 是轉幾度，`aim` 是下一個關節在這個關節的哪個方向。三個數字是：往角色的左邊、往上、往前。
+
+   ```json
+   [["hips", "move", [0.03, 0, 0]], ["spine", "turn", [0, 0, 5]], ["upperArmR", "aim", "lowerArmR", [-0.25, -0.9, 0.3]]]
+   ```
+
+2. `node tools/turnaround.cjs /tmp/看 模型/base.json,模型/jacket.json --turn=-35 --pose=姿勢.json`，`--turn` 是那張圖從哪個角度畫。第一格就是那個角度。
+3. 用 `proportions.py` 疊起來，只比這一格：`--view posed=...`、`--order posed,side,back`、`--render-view posed=0,0,900,1600`。用頭頂和腳底對齊，不要用寬度對齊，不然胖瘦的差別會不見。
+4. 看着疊好的圖改姿勢，兩三次就夠。剩下的差別都往同一邊歪，就可以停。
+5. 疊上去就消失的，只是姿勢不同。還留着的，太寬、太長、太短，才是要改的。上一版也擺同一個姿勢放在旁邊。
+
+手掌和袖子彎的地方不用管，裙子在這個工具裏也不會跟着腿動。圖本身也可能畫錯，那就寫出來，不要照抄。
+
 換了身體或頭，還要看坐下、跪下和走路，每一套衣服都看。改頭骨時，五官要跟着移。
 
 主人說「先這樣」時，記下原因：是喜歡，還是暫時將就。以後檢查到那裏有不同，要再問一次，不能只列出來。
@@ -250,7 +265,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 node tools/turnaround.cjs /tmp/看 模型/base.json,模型/shoes.json --hide=hair --arm=6.5
 ```
 
-它存四張圖：`flat.png` 是黑色剪影，拿來量；`look.png` 是平常的樣子；`clay.png` 是灰色的，沒有上色和描邊，轉五個角度；`depth.png` 記下每一點有多遠，用來找下顎線，因為輪廓裏看不到下顎線。只看頭就加 `--low=1.2 --tall=0.42`，意思是從 1.2 公尺高開始，畫 0.42 公尺，想看斜面就加 `--turn=35`，整個人轉 35 度。只看頭的時候還會多三張從下巴底下看的 `below-1.png` 到 `below-3.png`。
+它存四張圖：`flat.png` 是黑色剪影，拿來量；`look.png` 是平常的樣子；`clay.png` 是灰色的，沒有上色和描邊，轉五個角度；`depth.png` 記下每一點有多遠，用來找下顎線，因為輪廓裏看不到下顎線。只看頭就加 `--low=1.2 --tall=0.42`，意思是從 1.2 公尺高開始，畫 0.42 公尺，想看斜面就加 `--turn=35`，整個人轉 35 度。`--pose=檔案` 擺姿勢，寫法在上面。只看頭的時候還會多三張從下巴底下看的 `below-1.png` 到 `below-3.png`。
 
 `--hide` 藏起零件，`--arm` 和 `--legs` 把手腳往外轉幾度，要和設計圖一樣。這個工具要有 Playwright。
 
@@ -354,11 +369,12 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
 - 站着的揮手、說話、想事情和伸懶腰是真人錄下來的，每個人的在 `src/<誰>/gestures.js`，由 `src/people/gesture.js` 播放。坐着、手被牽着，或衣服讓手舉不高時，改用 `acts.js` 算出來的版本。左右對調的機會是 `acts.js` 的 `FLIP`，說話每一段中間停多久是 `PAUSE`。`gestures.js` 是產生出來的，不要手改：`node tools/gestures.mjs <誰> <資料夾>`。
 - `src/life/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
-- 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、走開就結束），`src/life/stroke.js` 管手怎麼貼着他走，`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
+- 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、走開就結束），`src/life/stroke.js` 管手怎麼貼着他走，`src/life/palm.js` 是手掌、手肘和手指怎麼貼平（抱他時也用），`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
+- 抱 Lumo：`src/life/hold.js`。他貼着胸口的位置、怎麼躺、兩隻手按在哪裏，都是這個檔案最上面的數字。
 - 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
 - 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
-- `src/desk/` 是桌面上的 Daisy，只有 Windows 程式有。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關。真正的視窗在 `apps/windows/Pet.cs`。
+- `src/desk/` 是桌面上的 Daisy 和 Lotus，只有 Windows 程式有，兩位可以同時在。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關；要多一位，在 `send.js` 的 `ROWS` 加一行，穿裙子的在 `person.js` 寫 `skirt: true`，就會跪坐。真正的視窗在 `apps/windows/Pet.cs`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 - `src/life/attention.js` 決定誰看誰、看多久、什麼時候移開視線：有人說話就看說話的人，有人走近或坐下會注意到一次，坐着時偶爾看看你或彼此。想改看多久、隔多久，數字都在檔案開頭。看多遠、看多側面在 `life.js` 的 `SPOKEN`、`CLOSE`、`SIDE`；頭和上半身轉多少在 `src/people/look.js`。
 
@@ -509,6 +525,7 @@ menu.add({ tab: 'picture', kind: 'switch', zh: '我的開關', get: () => on, se
 | Lumo 飛和走的速度 | `src/lumo/fly.js` | `PACE`，每秒幾公尺 | |
 | Lumo 起步多慢、放手後滑多遠 | `src/lumo/fly.js` | `FEEL`，數字越小越飄 | |
 | 離 Lumo 多近能摸、摸時鏡頭多遠、按 3 後摸幾下 | `src/life/petting.js` | `NEAR`、`ZOOM`、`STROKES` | |
+| 抱 Lumo 時他在胸前哪裏、頭抬多高、手按在哪裏 | `src/life/hold.js` | `AT`、`TURN`、`SAT`、`HANDS` | 改完跑 `hands` |
 | 蹲在 Lumo 旁邊離多遠 | `src/life/petting.js` | `BESIDE`、`PAST` | 改完跑 `stroke` |
 | 多慢算慢慢摸、摸多久他才放鬆 | `src/lumo/petted.js` | `SLOW`、`QUICK`、`CALM` | |
 | Lumo 喜歡被摸哪裏 | `src/lumo/petted.js` | `LIKES` | |
