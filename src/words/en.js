@@ -33,6 +33,7 @@ export default {
   '浴缸': 'bathtub', '放水': 'Run a bath', '拔塞子': 'Pull the plug', '塞上塞子': 'Put the plug in', '開水': 'Turn on the tap', '關水': 'Turn off the tap', '馬桶': 'toilet', '掀起馬桶蓋': 'Lift the lid', '蓋上馬桶蓋': 'Close the lid', '沖水': 'Flush', '壁爐上的蠟燭': 'candles on the mantel', '茶几上的蠟燭': 'candles on the coffee table', '餐桌上的蠟燭': 'candles on the dining table',
   '廚房的櫃子和抽屜': 'Kitchen cupboards and drawers', '焗爐也可以；想開下面的抽屜，蹲下或直接點它': 'The oven too. For a lower drawer, crouch or click it', '爐火': 'The stove', '每個爐頭都能開；水壺燒滾會響': 'Every burner works; the kettle whistles when it boils',
   '窗簾和床簾': 'Curtains and bed curtains', '走到窗邊；拉上後陽光照不進來': 'Walk up to the window; closed, they keep the sun out', '拉上窗簾': 'Close the curtains', '拉開窗簾': 'Open the curtains', '拉上床簾': 'Close the bed curtains', '拉開床簾': 'Open the bed curtains', '打開櫃子': 'Open the cupboard', '關上櫃子': 'Close the cupboard', '拉開抽屜': 'Open the drawer', '推回抽屜': 'Close the drawer', '打開焗爐': 'Open the oven', '關上焗爐': 'Close the oven', '開火': 'Turn on the stove', '關火': 'Turn off the stove',
+  '加入自己的歌': 'Add your own songs', '移除這首歌': 'Remove this song', '只留在這個瀏覽器裏，不會傳出去。': 'They stay in this browser and are not sent anywhere.', '正在加入第 {n} 首，共 {all} 首…': 'Adding song {n} of {all}…', '「{name}」打不開，這個瀏覽器播不了它': '“{name}” can’t be opened: this browser can’t play it', '有 {n} 個檔案打不開，這個瀏覽器播不了它們': '{n} files can’t be opened: this browser can’t play them', '這些歌這次存不住，關閉頁面後要再加一次': 'These songs can’t be kept this time. After closing the page you will have to add them again.', '沒加成，請再試一次': 'That didn’t work. Please try again.', '這首歌放不出來': 'This song can’t be played',
   '唱片音量': 'Record volume', '放唱片': 'Play a record', '停下唱片': 'Stop the record', '唱片': 'Record', '小聲音': 'Small sounds', '背景音量': 'Background music',
   '輕輕的鋼琴': 'Quiet piano', '大提琴和鋼琴': 'Cello and piano', '木吉他': 'Acoustic guitar', '巴哈，詠嘆調': 'Bach, Aria', '吉他一': 'Guitar one', '吉他二': 'Guitar two',
   '點火': 'Light the fire', '滅火': 'Put out the fire', '加柴': 'Add a log', '點蠟燭': 'Light the candles', '吹熄蠟燭': 'Blow out the candles', '全部放回原位': 'Put everything back',
@@ -52,7 +53,7 @@ export default {
   '全部關燈': 'All lights off',
   '寵物角的燈': 'pet corner light', '書房吊燈': 'book room light', '桌燈': 'table lamp', '廁所燈': 'toilet light', '小前室的燈': 'lobby light', '儲物間的燈': 'storage light', '樓梯下的燈': 'light under the stairs', '廚房燈': 'kitchen lights', '餐桌吊燈': 'dining light',
   '走廊燈': 'landing light', '迴廊壁燈': 'balcony wall lamps', '浴室燈': 'bathroom light', '吊燈': 'ceiling light', '衣帽間的燈': 'dressing room light', '門口的燈': 'door light', '雪地提燈': 'lanterns in the snow',
-  '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '霧': 'Fog',
+  '時間': 'Time of day', '早上': 'Morning', '白天': 'Day', '黃昏': 'Dusk', '晚上': 'Night', '跟著時鐘': 'By the clock', '天氣': 'Weather', '晴': 'Clear', '小雪': 'Light snow', '大雪': 'Heavy snow', '多雲': 'Cloudy', '風大': 'Windy', '霧': 'Fog',
   '畫風': 'Painting style', '柔光': 'Soft light', '油畫筆觸': 'Brush strokes',
   '裝飾': 'Decorations', '平時': 'Everyday', '聖誕': 'Christmas',
   '遊戲室': 'Game room', '撞球室': 'Pool table', '電子遊樂場': 'Arcade', '電競房': 'Gaming den', '桌遊室': 'Board game room', '沒畫完的地圖': 'Unfinished map', '木屋臥室': 'Cabin bedroom',
@@ -90,7 +91,7 @@ export default {
   '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
-  '屋外': 'Outdoors', '小溪和森林': 'Forest', '簡單平地': 'Plain',
+  '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
   '現在每秒 {fps} 格，畫面 {size} 點': 'Now {fps} frames a second, {size} pixels', '現在正在量速度，畫面 {size} 點': 'Measuring the speed, {size} pixels',
@@ -107,7 +108,7 @@ export default {
   '誰的日常': 'Whose day', '日常模式': 'Way of living', '自己的個性': 'Own nature', '安靜': 'Quiet', '活潑': 'Lively', '跟著你': 'Follow you',
   '照每個角色自己的習慣過日子。': 'Each spends the day by their own habits.', '留在自己的位子上，只有小動作。': 'Stays in their own place, with small movements only.', '常常起身走動、聊天，小動作也多。': 'Often gets up, walks about and chats, with many small movements.',
   '你去哪裡就跟到哪裡，你坐下也會找位子坐。': 'Goes where you go, and finds a seat when you sit down.', '自己決定做哪些事、做多少。拉動時會先做一次給你看。': 'You decide what they do and how much. Moving a slider shows you the movement once.',
-  '活動量': 'Activity', '四處看看': 'Look around', '在屋裡走走': 'Walk about', '到窗邊看雪': 'Watch the snow', '去壁爐取暖': 'Warm up by the fire', '找其他人聊天': 'Chat with others', '跟你打招呼': 'Greet you',
+  '活動量': 'Activity', '四處看看': 'Look around', '在屋裡走走': 'Walk about', '到窗邊看風景': 'Look out of the window', '去壁爐取暖': 'Warm up by the fire', '找其他人聊天': 'Chat with others', '跟你打招呼': 'Greet you',
   '睡覺': 'Sleep', '趴著和坐著': 'Lie and sit', '飛來飛去': 'Fly around', '來找你': 'Visit you', '全部角色都用這個模式': 'Use this mode for everyone', '請大家回自己的位子': 'Ask everyone back to their places',
 
   // Walking, and your own model
@@ -228,4 +229,15 @@ export default {
   '＋ 新人物': '+ New person', '回到改之前的「{name}」': 'Back to “{name}” before the change', '這個造型有些匯入的衣服或圖案不在這個瀏覽器裏，所以沒有用上。': 'Some imported clothes or patterns of this look are not in this browser, so they were left out.', '已複製「{name}」存好的樣子，後來的改動不在代碼裏。': 'Copied “{name}” as it was saved. What you changed since is not in the code.', '已複製「{name}」的代碼。匯入的衣服和自己的圖案不在代碼裏，別人收到時會少了這些。': 'Copied the code of “{name}”. Imported clothes and your own patterns are not in it, so others will get it without them.', '人物的名字': 'Name of the person', '做出來': 'Create', '從誰開始': 'Start from',
   '新人物 {n}': 'Person {n}', '有造型代碼的話，貼在這裏': 'If you have a look code, paste it here', '這位現在的樣子就是起點，原本那位不會變。': 'They start out looking just like the one you choose, who stays as they are.',
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
+  // your own books, src/reading
+  '這本書太大了': 'This book is too large', '這個檔案不是 EPUB，或沒有下載完': 'This file is no EPUB, or was not downloaded completely', '這個檔案壞了，請重新下載': 'This file is damaged, please download it again', '書裏有一個檔案打不開': 'A part of this book can’t be opened',
+  '這本書的目錄壞了': 'The contents of this book are damaged', '這一章太長，打不開': 'This chapter is too long to open', '書裏少了一個檔案': 'A part of this book is missing', '這個檔案不是 EPUB': 'This file is no EPUB',
+  '這本書有防拷，打不開': 'This book is copy-protected and can’t be opened', '這本書裏沒有可以讀的內容': 'There is nothing to read in this book', '行距': 'Lines', '窄': 'Tight',
+  '寬': 'Wide', '紙': 'Paper', '米黃': 'Cream', '白': 'White',
+  '深色': 'Dark', '書頁': 'Page', '看得見屋子': 'In the room', '佔滿畫面': 'Full screen',
+  '加入 EPUB': 'Add an EPUB', '我的書': 'My books', '目錄': 'Contents', '字和紙': 'Text',
+  '回到剛才': 'Back', '合上': 'Close', '古文小集': 'A few old texts', '張岱、陶淵明、蘇軾等': 'Zhang Dai, Tao Yuanming, Su Shi and others',
+  '這一章打不開': 'This chapter can’t be opened', '移除': 'Remove', '移除「{name}」': 'Remove “{name}”', '已移除「{name}」': '“{name}” removed',
+  '還原': 'Undo', '正在打開「{name}」': 'Opening “{name}”', '這本書打不開': 'this book can’t be opened', '「{name}」：{why}': '“{name}”: {why}',
+  '這些書這次存不住，關閉頁面後要再加一次': 'These books can’t be kept this time. Add them again after closing the page', '小': 'Smaller', '大': 'Larger', '字': 'Size',
 };
