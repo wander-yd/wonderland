@@ -25,16 +25,30 @@ export function layArm(body, mover, tile, side, rest) {
   for (const n of names) if (rest) body.q[n].copy(rest[n]); else body.q[n].identity(); body.paste(body.copy());
   const at = tile.both?.[side] ?? tile.at; if (at) { mover.arm(side, ...at); for (const [n, q] of trunk) body.q[n].copy(q); body.paste(body.copy()); }
 }
-// Turns the feet of one or both sides as a card says. standing: the figure stands on its legs.
+// Turns the feet of one or both sides as a card says. standing: the figure is not on a seat.
+// Only somebody on straight legs rises and settles with their feet. On a seat, kneeling or on the floor the hips stay, and a foot that
+// would go into the floor is lifted instead.
 export function layFoot(body, mover, tile, sides, standing) {
-  const size = body.at.hips.y / 0.92, flat = s => body.P['foot' + s].y < body.at['foot' + s].y + 0.12 * size;
-  for (const s of sides) {
-    const id = 'foot' + s, [turn, tip] = body.sliders(id);
-    // A heel can only come up when the foot has room under it.
-    if (tile.up && sides.length === 1 && body.P[id].y < body.at[id].y + 0.05 * size) { const p = body.point(id); p.y += 0.09 * size; body.drag(id, body.copy(), p); }
-    if (!tile.up && standing && flat(s)) { const p = body.point(id); p.y = body.at[id].y; body.drag(id, body.copy(), p); }
-    tip.set(Math.max(tip.min, Math.min(tip.max, tile.x))); turn.set(tile.y);
+  const size = body.at.hips.y / 0.92, straight = standing && body.P.hips.y > 0.85 * body.at.hips.y, low = Math.min(0, body.low()), start = body.copy(), flat = s => body.P['foot' + s].y < body.at['foot' + s].y + 0.12 * size;
+  const turn = (s, k) => { const [around, tip] = body.sliders('foot' + s); tip.set(Math.max(tip.min, Math.min(tip.max, tile.x * k))); around.set(tile.y * k); };
+  const raise = (s, by) => { const id = 'foot' + s, p = body.point(id); p.y += by; body.drag(id, body.copy(), p); };
+  if (straight) {
+    for (const s of sides) {
+      // A heel can only come up when the foot has room under it.
+      if (tile.up && sides.length === 1 && body.P['foot' + s].y < body.at['foot' + s].y + 0.05 * size) raise(s, 0.09 * size);
+      if (!tile.up && flat(s)) raise(s, body.at['foot' + s].y - body.P['foot' + s].y);
+      turn(s, 1);
+    }
+    mover.toes(); return void body.ground();
   }
-  mover.toes(); body.ground();
+  // Turning a foot down raises the whole body off the floor by itself (person.js): the hips go back where they were, and the foot comes up.
+  // Where it can't come up enough, as under somebody who sits on their heels, the foot turns less.
+  const settle = () => { body.hip.copy(start.hip); body.paste(body.copy()); };
+  for (const k of [1, 0.75, 0.5, 0.25, 0]) {
+    body.paste(start); for (const s of sides) turn(s, k); mover.toes(); settle();
+    for (let i = 0; i < 4 && body.low() < low - 0.01; i++) { const by = low - body.low(); for (const s of sides) { raise(s, by); turn(s, k); } mover.toes(); settle(); }
+    if (body.low() >= low - 0.02) return;
+  }
+  body.paste(start);
 }
 export function layHead(body, tile) { const s = body.sliders('head'); tile.v.forEach((v, i) => s[i].set(v)); }

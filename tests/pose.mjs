@@ -150,3 +150,35 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
     }
   }
   console.log(`ready arm, foot and head poses: ${count} tried, over the floor and within limits`); }
+
+// A foot tile turns the foot. It moves the hips only of somebody who stands on straight legs: on a seat, kneeling or on the floor they stay, and nothing is pushed into the floor.
+{ const { FEET, layFoot } = await import('../src/pose/parts.js'), { createMover } = await import('../src/pose/mover.js'), { POSES, solve } = await import('../src/pose/presets.js'), wrong = [];
+  for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+    const [at] = joints(file), b = createPerson(at), H = at.hips.y, mover = createMover({ body: b, other: createPerson(at), places: {}, lens: null, group: null }), sit = createPerson(at);
+    sit.hip.y = H * 0.55; sit.paste(sit.copy()); for (const s of 'LR') { sit.drag('knee' + s, sit.copy(), V(at['upperLeg' + s].x, H * 0.53, 0.5)); sit.sliders('knee' + s)[0].set(85); } const start = sit.copy();
+    for (const pose of POSES) if (pose.in !== 'lumo') for (const tile of FEET) for (const sides of [['L'], ['R'], ['L', 'R']]) {
+      const seat = pose.in === 'sit'; solve(b, pose, seat ? { start } : {}); if (!seat && b.P.hips.y > H * 0.85) continue;
+      const hips = b.P.hips.clone(), low = Math.min(0, b.low()); layFoot(b, mover, tile, sides, !seat);
+      if (b.P.hips.distanceTo(hips) > 0.005) wrong.push(`${name} ${pose.id} ${tile.id} ${sides.join('')}: hips move ${(b.P.hips.distanceTo(hips) * 100).toFixed(1)} cm`); else if (b.low() < low - 0.025) wrong.push(`${name} ${pose.id} ${tile.id} ${sides.join('')}: ${((low - b.low()) * 100).toFixed(1)} cm into the floor`);
+    }
+  }
+  assert(!wrong.length, `${wrong.length} foot tiles move the body or go through the floor:\n${wrong.slice(0, 30).join('\n')}`); console.log('foot tiles: the hips stay where the legs are not straight'); }
+
+// The view of the whole figure, on a floor of the house wherever one can stand: asked for from the front, the back or a side, the camera
+// goes to a place where no wall or post is in front of them and it is not held nearer than it should be, if there is such a place.
+{ const { createView } = await import('../src/pose/view.js'), { buildWorld } = await import('../src/world.js'), { clearShare } = await import('../src/camera.js'), world = buildWorld(), [at] = joints('wander/wander.json'), b = createPerson(at);
+  globalThis.innerWidth = 390; globalThis.innerHeight = 780; const wrong = []; let asked = 0;
+  const camera = { fov: 76, yaw: 0, pitch: 0, zoom: 0, close: 1 }, lens = new THREE.PerspectiveCamera(76, 0.5, 0.06, 150), group = new THREE.Group(), view = createView({ camera, lens, world, room: () => ({ x: 0, y: 0, w: 390, h: 420 }), figure: () => ({ body: b, group, kind: 'person', size: 1 }) });
+  const stands = (x, y, z) => !world.solids.some(o => x > o.x0 - 0.3 && x < o.x1 + 0.3 && z > o.z0 - 0.3 && z < o.z1 + 0.3 && y + 0.3 < o.y1 && y + 1.6 > o.y0);
+  // Whether the hips and the head can be seen from a place, and the camera is not held much nearer than asked.
+  const good = (yaw, pitch, far, spot) => { const to = [spot.x + Math.sin(yaw) * Math.cos(pitch) * far, spot.y + Math.sin(pitch) * far, spot.z + Math.cos(yaw) * Math.cos(pitch) * far];
+    if (clearShare(world, spot.toArray(), to) < 0.8) return false; return ['hips', 'head'].every(n => { const p = b.P[n].clone().applyMatrix4(group.matrixWorld).toArray(); return clearShare(world, p, to, world.blocks.filter(o => o.kind !== 'hidden' && o.kind !== 'someone' && !(p[0] > o.x0 - 0.2 && p[0] < o.x1 + 0.2 && p[2] > o.z0 - 0.2 && p[2] < o.z1 + 0.2))) > 0.98; }); };
+  for (const [x, z] of [[10, 3], [7, 9], ...Array.from({ length: 60 }, () => [some(1, 17), some(1, 11)])]) {
+    if (!stands(x, 0, z)) continue; group.position.set(x, 0, z); group.rotation.y = 0; group.updateMatrixWorld(true);
+    for (const [what, round] of [['behind', Math.PI], ['the front', 0], ['the left', Math.PI / 2], ['the right', -Math.PI / 2]]) {
+      camera.yaw = 0; camera.pitch = 0.1; camera.close = 1; view.open(); view.step(1); view.turn(round); for (let i = 0; i < 300; i++) view.step(1 / 30); asked++;
+      const t = view.focus, spot = V(t.x, t.y + t.eye, t.z); if (good(camera.yaw, camera.pitch, camera.zoom, spot)) continue;
+      if (Array.from({ length: 36 }, (_, i) => i * Math.PI / 18).some(yaw => good(yaw, 0.1, camera.zoom, spot))) wrong.push(`at ${x.toFixed(1)}, ${z.toFixed(1)} from ${what}`);
+    }
+  }
+  assert(!wrong.length, `${wrong.length} of ${asked} views have something in the way:\n${wrong.slice(0, 20).join('\n')}`); console.log(`views: ${asked} asked for, each with a free look where there is one`); }

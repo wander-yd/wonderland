@@ -28,7 +28,7 @@ const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.crea
 // room(): the part of the picture that the menu leaves free, { x, y, w, h } in pixels.
 export function addPosing({ menu, view, lens, camera, input, world, people, who, room, level = () => 'high' }) {
   const library = createLibrary(), { poses, motions } = library, grips = createGrips({ view, lens });
-  let on = false, id = null, part = null, both = false, mode = 'pose', from = null, before = null, sorry = false, motionId = null, keyAt = 0, sure = null;
+  let on = false, id = null, part = null, both = false, mode = 'pose', from = null, before = null, sorry = false, motionId = null, sure = null;
   const studio = createStudio({ people, changed: () => queueMicrotask(() => menu.refresh()) }), spots = new Map(), someone = () => people().find(p => p.id === id), h = () => id && studio.held(id), body = () => h()?.body, kind = () => body()?.joints.includes('tail1') ? 'lumo' : 'person';
   const V = new THREE.Vector3(), inv = new THREE.Matrix4(), seated = () => !!someone()?.seated;
 
@@ -86,7 +86,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   // A hand that was pulled and has no shape yet hangs relaxed, not stiff as it was modelled.
   function eased(now, p) { if (!/^hand/.test(p) || !fingersOf(now.motion)) return; for (const c of both ? 'LR' : p.at(-1)) if (!now.hands?.[c]) now.hands = { L: null, R: null, ...now.hands, [c]: 'easy' }; }
   // Left and right together: the other side comes along at once.
-  function together(v) { both = v; const now = h(), l = limbOf(part ?? ''); if (v && now && human() && /^(hand|foot)/.test(l)) change(now => { studio.note(now); const s = l.at(-1); now.body.apart = true; now.body.twin(s, l); if (l.startsWith('hand') && now.hands) now.hands = { ...now.hands, [s === 'L' ? 'R' : 'L']: now.hands[s] }; if (l.startsWith('hand') && now.own.has(s)) now.own.add(s === 'L' ? 'R' : 'L'); const st = l.startsWith('hand') && now.stick?.['hand' + s]; if (st) { now.stick = { ...now.stick, ...mirror({ ['hand' + s]: st }) }; now.stuckOn = null; } else if (l.startsWith('hand')) unstick(now, s === 'L' ? 'R' : 'L'); })(); else menu.refresh(); }
+  function together(v) { both = v; const now = h(), l = limbOf(part ?? ''); if (v && now && human() && /^(hand|foot)/.test(l)) change(now => { const s = l.at(-1); now.body.apart = true; now.body.twin(s, l); if (l.startsWith('hand') && now.hands) now.hands = { ...now.hands, [s === 'L' ? 'R' : 'L']: now.hands[s] }; if (l.startsWith('hand') && now.own.has(s)) now.own.add(s === 'L' ? 'R' : 'L'); const st = l.startsWith('hand') && now.stick?.['hand' + s]; if (st) { now.stick = { ...now.stick, ...mirror({ ['hand' + s]: st }) }; now.stuckOn = null; } else if (l.startsWith('hand')) unstick(now, s === 'L' ? 'R' : 'L'); })(); else menu.refresh(); }
   // The hand or foot that the small view from the side is about.
   const aside = createAside({ view, lens, camera, room, turn: yaw => { sight.turn(yaw); menu.refresh(); }, figure, limb: () => { const l = limbOf(part ?? ''); return on && human() && /^(hand|foot)/.test(l) && !sight.closeBy && mode === 'pose' && !h()?.player && menu.isOpen ? l : null; } });
   // --- who is posed, and from where you look ---
@@ -103,18 +103,30 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   function choose(next) {
     taking.cancel(); if (id && id !== next) letGo(); id = next; const p = someone(), now = p && studio.take(id); sorry = !now; if (now) spots.set(id, [p.spot, !!p.you]);
     if (now) sight.open();
+    if (mode === 'move') match();
     handles();
   }
   // Someone you only looked at goes on with what they were doing.
   function letGo() { const now = h(); if (now && !now.back.length && !now.player) studio.release(id); }
   // --- changes ---
-  const key = () => mode === 'move' ? motions.get(motionId)?.keys[keyAt] : null;
+  // Which picture of which motion the pose on them is, or none. shot goes into the history with the pose, so that 復原 back past the choice
+  // of a picture leaves that picture alone.
+  let bound = null, shots = 0;
+  const cur = () => bound && bound.motion === motionId && h()?.shot === bound.shot ? bound.at : null, bind = (now, at) => { bound = { motion: motionId, at, shot: now.shot = ++shots }; };
+  // Coming to the motions with somebody who already stands like one of the pictures: that one is chosen. Nobody is moved.
+  function match() { const m = motions.get(motionId), now = h(); if (!m || !now || cur() !== null) return; const said = p => JSON.stringify([p.q, seated() ? 0 : p.hip]), here = said(motions.key(now.body.pose)), at = m.keys.findIndex(k => said(k) === here); if (at >= 0) bind(now, at); }
+  const key = () => mode === 'move' && cur() !== null ? motions.get(motionId)?.keys[cur()] : null;
   // In a motion, whatever you change belongs to the picture that is chosen.
-  function edited() { const m = motions.get(motionId), now = h(); if (key() && now && m.kind === kind()) motions.put({ ...m, keys: m.keys.with(keyAt, motions.key(now.body.pose, { go: key().go, stay: key().stay })) }); menu.refresh(); }
-  const change = f => () => { if (taking.cancel()) return; const now = h(); if (!now) return; studio.stop(id); f(now); edited(); };
-  const keyed = f => { const m = motions.get(motionId); if (m && key()) motions.put(f(m)); };
-  function pick(i) { const m = motions.get(motionId), now = h(); if (!m) return; keyAt = Math.max(0, Math.min(m.keys.length - 1, i)); if (now && key() && m.kind === kind()) { studio.stop(id); now.back.push(now.state); now.stick = null; now.body.pose = key(); if (seated()) now.body.hip.copy(now.nature?.hipWas ?? now.body.hip); now.body.paste(now.body.copy()); } menu.refresh(); }
-  function start() { const now = h(); if (!now) return; const n = motions.all().length + 1, m = { id: newId('motion'), name: t('動作 {n}', { n }), kind: kind(), pose: seated() ? 'sit' : 'stand', loop: true, speed: 1, keys: [motions.key(now.body.pose)] }; motions.put(m); motionId = m.id; keyAt = 0; }
+  function edited() { const m = motions.get(motionId), now = h(); if (key() && now && m.kind === kind()) motions.put({ ...m, keys: m.keys.with(cur(), motions.key(now.body.pose, { go: key().go, stay: key().stay })) }); menu.refresh(); }
+  // One step: from the history, or (change) a new change that goes into it. Afterwards the view makes room for what has become of them.
+  const step = f => () => { if (taking.cancel()) return; const now = h(); if (!now) return; studio.stop(id); const at = ['head', 'hips'].map(n => now.body.P[n]?.clone()); f(now); edited(); if (at[0] && h() === now) sight.fitAgain(at.some((p, i) => p.distanceTo(now.body.P[['head', 'hips'][i]]) > 0.12 * now.body.at.hips.y)); };
+  const change = f => step(now => studio.edit(now, f));
+  const keyed = f => { const m = motions.get(motionId); if (m && key()) motions.put(f(m, cur())); };
+  function pick(i) {
+    const m = motions.get(motionId), now = h(); if (!m || !now || m.kind !== kind() || !m.keys.length) return menu.refresh(); const at = Math.max(0, Math.min(m.keys.length - 1, i)), again = cur() === at; studio.stop(id);
+    studio.edit(now, () => { now.stick = null; now.body.pose = m.keys[at]; if (seated()) now.body.hip.copy(now.nature?.hipWas ?? now.body.hip); now.body.paste(now.body.copy()); if (!again) bind(now, at); }); menu.refresh();
+  }
+  function start() { const now = h(); if (!now) return; const n = motions.all().length + 1, m = { id: newId('motion'), name: t('動作 {n}', { n }), kind: kind(), pose: seated() ? 'sit' : 'stand', loop: true, speed: 1, keys: [motions.key(now.body.pose)] }; motions.put(m); motionId = m.id; bind(now, 0); }
   function play() { const m = motions.get(motionId), now = h(); if (!m || !now) return; if (now.player) studio.stop(id); else { if (!now.back.length) now.back.push(now.state); studio.play(id, m); } }
 
   // --- the page ---
@@ -122,16 +134,16 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   const button = (zh, run, set = {}) => say(make('button', { type: 'button', onclick: run, ...set }), zh);
   menu.add({ is: 'pose-sorry', kind: 'text', when: () => sorry, get: () => '這個模型沒有人的骨架，所以不能擺姿勢。' });
   // The page 動作 works on a motion, 姿勢 on one pose; 部位 goes on with whichever it was.
-  function work(v) { if (v === mode) return; mode = v; const now = h(); if (now) studio.stop(id); if (mode === 'move') { const mine = motions.all().filter(m => m.kind === kind()); if (!mine.some(m => m.id === motionId)) motionId = mine[0]?.id ?? null; if (motionId) pick(keyAt); } }
+  function work(v) { if (v === mode) return; mode = v; const now = h(); if (now) studio.stop(id); if (mode === 'move') { const mine = motions.all().filter(m => m.kind === kind()); if (!mine.some(m => m.id === motionId)) motionId = mine[0]?.id ?? null; match(); } }
   // Undo and redo are over the picture, where they are for clothes and looks as well.
   menu.add({ place: 'stage', on: (page, part) => part === 'posing', when: yes, kind: 'own', build(act) {
-    const make1 = (what, zh, f) => { const b = say(say(make('button', { type: 'button', onclick: () => act(change(f)) }, icon(what)), zh, 'aria-label'), zh, 'title'); return b; }, back = make1('undo', '復原', studio.undo), ahead = make1('redo', '重做', studio.redo);
+    const make1 = (what, zh, f) => { const b = say(say(make('button', { type: 'button', onclick: () => act(step(f)) }, icon(what)), zh, 'aria-label'), zh, 'title'); return b; }, back = make1('undo', '復原', studio.undo), ahead = make1('redo', '重做', studio.redo);
     return [make('div', { className: 'undo' }, back, ahead), () => { const now = h(); back.setAttribute('aria-disabled', !now?.back.length); ahead.setAttribute('aria-disabled', !now?.ahead.length); }];
   } });
   const over = addOverButtons({ menu, lens, sight, now: h, part: () => part, both: () => both, together, human, studio, change, edited, mine: byHand, mode: () => mode, shown: yes,
     use: () => tools(taking.canvas), pulling: () => taking.cancel(), stop: () => studio.stop(id), stuckNow, unstick, held });
   row('pose-tools', act => {
-    const tools = [button('左右翻轉', () => act(change(now => { studio.note(now); now.body.flip(); now.stick = mirror(now.stick); now.stuckOn = null; }))), button('貼地', () => act(change(now => { studio.note(now); now.body.ground?.(); }))), button('重設', () => act(change(studio.reset)))];
+    const tools = [button('左右翻轉', () => act(change(studio.flip))), button('貼地', () => act(change(now => now.body.ground?.()))), button('重設', () => act(change(studio.reset)))];
     return [make('div', { className: 'row' }, ...tools), () => { const now = h(); tools[1].hidden = !now?.body.ground || seated(); }];
   }, yes);
 
@@ -146,9 +158,9 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   }
 
   function layWhole(now, p, pose) {
-    const stayed = now.stick, b = now.body, leaves = human() && ABOUT_LEGS.includes(p.id), mine = leaves ? [...now.own] : [], was = b.pose;
-    if (leaves) { const names = mine.flatMap(o => o === 'head' ? ['neck', 'head'] : ['shoulder', 'upperArm', 'lowerArm', 'hand'].map(n => n + o)); const q = { ...pose.q }; for (const n of names) if (was.q[n]) q[n] = was.q[n]; else delete q[n]; studio.lay(now, { ...pose, q }, seated()); now.stick = stayed; unstick(now, [...'LR'].filter(c => !mine.includes(c))); }
-    else { studio.lay(now, pose, seated()); now.own.clear(); }
+    const stayed = now.stick, hands = now.hands, feel = now.feel, own = new Set(now.own), b = now.body, leaves = human() && ABOUT_LEGS.includes(p.id), mine = leaves ? [...now.own] : [], was = b.pose;
+    if (leaves) { const names = mine.flatMap(o => o === 'head' ? ['neck', 'head'] : ['shoulder', 'upperArm', 'lowerArm', 'hand'].map(n => n + o)); const q = { ...pose.q }; for (const n of names) if (was.q[n]) q[n] = was.q[n]; else delete q[n]; studio.lay(now, { ...pose, q }, seated()); Object.assign(now, { hands, feel, own, stick: stayed }); unstick(now, [...'LR'].filter(c => !mine.includes(c))); }
+    else studio.lay(now, pose, seated());
   }
   // Ready ones, worked out on whoever is posed. Seated people get those for a seat.
   const how = () => { const n = h()?.nature; return seated() ? { start: n ? { hip: n.hipWas.clone(), q: Object.fromEntries(Object.entries(n.was).map(([k, q]) => [k, q.clone()])) } : body().copy() } : {}; };
@@ -157,7 +169,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   const only = p => kind() === 'lumo' ? p.in === 'lumo' : seated() ? p.in === 'sit' : p.in === 'stand' || p.in === 'floor';
   const presets = when => row('pose-ready', act => {
     const grid = make('div', { className: 'stills' }), box = make('fieldset', { className: 'whole' }, say(make('legend'), '現成的姿勢'), grid); let was = null, key = '';
-    return [box, () => { const now = JSON.stringify([id, seated(), language.now]); if (!body() || body().at === was && now === key) return; was = body().at; key = now; const start = how(); grid.replaceChildren(...[...standing(), ...POSES.filter(only)].map(p => { const pose = { ...(p.pose ?? trial(b => solve(b, p, start))), sit: seated() }; return still(pose, { text: t(p.zh), run: () => act(change(now => layWhole(now, p, pose))) }); })); for (const b of grid.querySelectorAll('.still')) b.removeAttribute('aria-pressed'); }];
+    return [box, () => { const now = JSON.stringify([id, seated(), language.now, !!h()?.nature]); if (!body() || body().at === was && now === key) return; was = body().at; key = now; const start = how(); grid.replaceChildren(...[...standing(), ...POSES.filter(only)].map(p => { const pose = { ...(p.pose ?? trial(b => solve(b, p, start))), sit: seated() }; return still(pose, { text: t(p.zh), run: () => act(change(now => layWhole(now, p, pose))) }); })); for (const b of grid.querySelectorAll('.still')) b.removeAttribute('aria-pressed'); }];
   }, () => when() && !!body());
   // A ready motion becomes one of your own, so it can be changed. Taking it again gives back the one you have, unless that was changed.
   function take(p) {
@@ -176,20 +188,21 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     const pickOne = make('div', { className: 'row' }), box = make('fieldset', {}, say(make('legend'), '我的動作'), pickOne);
     return [box, () => pickOne.replaceChildren(...motions.all().filter(m => m.kind === kind()).map(m => make('button', { type: 'button', textContent: m.name || '…', className: m.id === motionId ? 'main' : '', onclick: () => act(() => { motionId = m.id; pick(0); }) })), make('button', { type: 'button', textContent: t('＋ 新動作'), onclick: () => act(start) }))];
   }, moving);
-  const chosen = () => moving() && !!motions.get(motionId);
+  const chosen = () => moving() && !!body() && !!motions.get(motionId);
   row('motion-name', act => { const i = make('input', { type: 'text', maxLength: 30, onchange: () => act(() => motions.put({ ...motions.get(motionId), name: i.value.trim() || t('動作') })) }); say(i, '動作的名字', 'aria-label'); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter') i.blur(); }); return [i, () => { if (document.activeElement !== i) i.value = motions.get(motionId).name; }]; }, chosen);
   row('motion-play', act => { const go = make('button', { type: 'button', className: 'main', onclick: () => act(play) }); return [make('div', { className: 'row' }, go), () => { go.textContent = h()?.player ? t('■ 停止') : t('▶ 播放（{seconds} 秒）', { seconds: lengthOf(motions.get(motionId)).toFixed(1) }); }]; }, chosen);
   row('motion-keys', act => {
     const strip = make('div', { className: 'stills' }), box = make('fieldset', { className: 'whole' }, say(make('legend'), '一格一格的姿勢'), strip); let was = '';
     return [box, () => {
-      const m = motions.get(motionId), now = JSON.stringify([m.keys, keyAt, language.now]); if (now === was) return; was = now;
-      strip.replaceChildren(...m.keys.map((k, i) => still(k, { on: i === keyAt, text: `${i + 1}`, run: () => act(() => pick(i)) })), make('div', {}, make('button', { type: 'button', className: 'still', style: 'aspect-ratio:4/5;font-size:28px', textContent: '＋', ariaLabel: t('加一格'), onclick: () => act(add) }))); strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const m = motions.get(motionId), now = JSON.stringify([m.keys, cur(), language.now]); if (now === was) return; was = now;
+      strip.replaceChildren(...m.keys.map((k, i) => still(k, { on: i === cur(), text: `${i + 1}`, run: () => act(() => pick(i)) })), make('div', {}, make('button', { type: 'button', className: 'still', style: 'aspect-ratio:4/5;font-size:28px', textContent: '＋', ariaLabel: t('加一格'), onclick: () => act(add) }))); strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }];
   }, chosen);
-  function add() { const m = motions.get(motionId), now = h(); if (!now) return; studio.stop(id); motions.put({ ...m, keys: m.keys.toSpliced(keyAt + 1, 0, motions.key(now.body.pose, { go: key()?.go ?? 0.6, stay: key()?.stay ?? 0.2 })) }); keyAt = Math.min(keyAt + 1, motions.get(motionId).keys.length - 1); }
-  const swap = by => { const m = motions.get(motionId), j = keyAt + by; if (!m.keys[j]) return; const keys = [...m.keys]; [keys[keyAt], keys[j]] = [keys[j], keys[keyAt]]; motions.put({ ...m, keys }); keyAt = j; };
-  row('motion-order', act => { const tools = [button('往前移', () => act(() => swap(-1))), button('往後移', () => act(() => swap(1))), button('刪除這格', () => act(() => { const m = motions.get(motionId); motions.put({ ...m, keys: m.keys.toSpliced(keyAt, 1) }); pick(keyAt); }))]; return [make('div', { className: 'row' }, ...tools), () => { const n = motions.get(motionId).keys.length; tools[0].disabled = !keyAt; tools[1].disabled = keyAt >= n - 1; tools[2].disabled = n < 2; }]; }, chosen);
-  const seconds = v => () => t('{seconds} 秒', { seconds: v().toFixed(1) }), time = (what, zh) => menu.add({ is: 'motion-time', kind: 'slider', zh, when: () => chosen() && !!key(), range: () => [...LIMITS[what], 0.1], show: seconds(() => key()?.[what] ?? 0), get: () => key()?.[what] ?? 0, set: v => keyed(m => ({ ...m, keys: m.keys.with(keyAt, { ...key(), [what]: v }) })) });
+  // A new picture after the chosen one, or at the end.
+  function add() { const m = motions.get(motionId), now = h(); if (!now) return; studio.stop(id); const at = (cur() ?? m.keys.length - 1) + 1; motions.put({ ...m, keys: m.keys.toSpliced(at, 0, motions.key(now.body.pose, { go: key()?.go ?? 0.6, stay: key()?.stay ?? 0.2 })) }); bind(now, at); }
+  const swap = by => { const m = motions.get(motionId), i = cur(), j = i + by; if (i === null || !m.keys[j]) return; const keys = [...m.keys]; [keys[i], keys[j]] = [keys[j], keys[i]]; motions.put({ ...m, keys }); bound.at = j; };
+  row('motion-order', act => { const tools = [button('往前移', () => act(() => swap(-1))), button('往後移', () => act(() => swap(1))), button('刪除這格', () => act(() => { const m = motions.get(motionId); const i = cur(); motions.put({ ...m, keys: m.keys.toSpliced(i, 1) }); bound = null; pick(i); }))]; return [make('div', { className: 'row' }, ...tools), () => { const n = motions.get(motionId).keys.length, i = cur(); tools[0].disabled = !i; tools[1].disabled = i === null || i >= n - 1; tools[2].disabled = i === null || n < 2; }]; }, chosen);
+  const seconds = v => () => t('{seconds} 秒', { seconds: v().toFixed(1) }), time = (what, zh) => menu.add({ is: 'motion-time', kind: 'slider', zh, when: () => chosen() && !!key(), range: () => [...LIMITS[what], 0.1], show: seconds(() => key()?.[what] ?? 0), get: () => key()?.[what] ?? 0, set: v => keyed((m, i) => ({ ...m, keys: m.keys.with(i, { ...key(), [what]: v }) })) });
   time('go', '換到這格'); time('stay', '停留');
   menu.add({ is: 'motion-how', kind: 'slider', zh: '速度', when: chosen, range: () => [...LIMITS.speed, 0.05], show: () => Math.round(motions.get(motionId).speed * 100) + '%', get: () => motions.get(motionId).speed, set(v) { motions.put({ ...motions.get(motionId), speed: v }); again(); } });
   menu.add({ is: 'motion-how', kind: 'switch', zh: '循環', when: chosen, get: () => motions.get(motionId).loop, set(v) { motions.put({ ...motions.get(motionId), loop: v }); again(); } });
@@ -204,14 +217,14 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     const box = make('div', { className: 'whole sliders' }); let shape = '', lines = [];
     return [box, () => {
       if (!human()) part = grips.picked ?? part; const list = body()?.sliders(part) ?? [], now = JSON.stringify([list.map(s => [s.zh, s.min, s.max]), language.now]);
-      if (now !== shape) { shape = now; lines = list.map((s, i) => { const input = make('input', { type: 'range', min: s.min, max: s.max, step: 1, oninput: () => act(() => { const now = h(); if (!now) return; studio.stop(id); studio.note(now, part + s.key); now.body.sliders(part)[i].set(+input.value, both); byHand(now, part); if (/^(hand|elbow)/.test(part)) held(now, both ? 'LR' : part.at(-1)); edited(); }) }), value = make('output'); return { input, value, line: make('label', { className: 'line' }, make('span', { textContent: t(s.zh) }), input, value) }; }); box.replaceChildren(...lines.map(l => l.line)); }
+      if (now !== shape) { shape = now; lines = list.map((s, i) => { const input = make('input', { type: 'range', min: s.min, max: s.max, step: 1, oninput: () => act(() => { const now = h(); if (!now) return; studio.stop(id); studio.edit(now, () => { now.body.sliders(part)[i].set(+input.value, both); byHand(now, part); if (/^(hand|elbow)/.test(part)) held(now, both ? 'LR' : part.at(-1)); }, part + s.key); edited(); }) }), value = make('output'); return { input, value, line: make('label', { className: 'line' }, make('span', { textContent: t(s.zh) }), input, value) }; }); box.replaceChildren(...lines.map(l => l.line)); }
       list.forEach((s, i) => { const v = Math.round(s.get()), { input, value } = lines[i]; if (document.activeElement !== input || !input.matches(':active')) input.value = v; value.textContent = v + '°'; input.setAttribute('aria-valuetext', value.textContent); });
     }];
   }, () => yes() && !!body());
 
   // Saved poses have names: 姿勢 1, 姿勢 2, ... by themselves. named: the one whose name the box changes, the last saved or used.
   let named = null;
-  const keep = () => { const now = h(); if (!now) return; const n = 1 + Math.max(0, ...poses.list().map(p => +(/(\d+)$/.exec(p.name ?? '')?.[1] ?? 0))); named = poses.add(now.body.pose, { kind: kind(), sit: seated(), name: t('姿勢 {n}', { n }), ...(now.hands && { hands: now.hands }), ...(now.feel && { feel: now.feel }), ...(now.stick && { stick: structuredClone(now.stick) }) }).id; };
+  const keep = () => { const now = h(); if (!now) return; const n = 1 + Math.max(0, ...poses.list().map(p => +(/(\d+)$/.exec(p.name ?? '')?.[1] ?? 0))); named = poses.add(now.body.pose, { kind: kind(), sit: seated(), name: t('姿勢 {n}', { n }), ...(now.hands && { hands: now.hands }), ...(now.feel && { feel: now.feel }), ...(now.own.size && { own: [...now.own] }), ...(now.stick && { stick: structuredClone(now.stick) }) }).id; };
   row('pose-save', act => { const full = say(make('p', { className: 'sorry', hidden: true }), '瀏覽器存不下，關掉網頁後就會不見。'), b = button('儲存現在的姿勢', () => act(() => { keep(); full.hidden = !!read('poses')?.includes(named); })); return [make('div', { className: 'whole' }, make('div', { className: 'row' }, b), full), () => {}]; }, () => yes() && (!human() || part === 'hips'));
   row('pose-kept', act => {
     const grid = make('div', { className: 'stills' }), back = make('button', { type: 'button', onclick: () => act(() => { if (lost) poses.put(lost); lost = null; }) }), box = make('fieldset', { className: 'whole' }, say(make('legend'), '存好的姿勢'), grid, back); let was = '', lost = null;
@@ -221,7 +234,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   row('motion-drop', act => { const b = make('button', { type: 'button', onclick: () => act(() => { if (sure !== motionId) { sure = motionId; setTimeout(() => { sure = null; menu.refresh(); }, 4000); return; } studio.stop(id); motions.remove(motionId); motionId = motions.all().find(m => m.kind === kind())?.id ?? null; sure = null; if (motionId) pick(0); }) }); return [make('div', { className: 'row' }, b), () => { b.textContent = t(sure === motionId ? '再按一次就刪除' : '刪除這個動作'); }]; }, chosen);
   menu.add({ is: 'pose-end', kind: 'button', zh: '放開，回到平常的樣子', when: () => yes() && !!h(), run() { const now = id; menu.open(false); studio.release(now); } });
 
-  addEventListener('keydown', e => { if (!on || e.target.type === 'text' || !(e.ctrlKey || e.metaKey) || e.code !== 'KeyZ') return; e.preventDefault(); change(e.shiftKey ? studio.redo : studio.undo)(); });
+  addEventListener('keydown', e => { if (!on || e.target.type === 'text' || !(e.ctrlKey || e.metaKey) || e.code !== 'KeyZ') return; e.preventDefault(); step(e.shiftKey ? studio.redo : studio.undo)(); });
   let shown = null, playing = false, fingered = false;
 
   // --- for the pages with drawn figures (figures.js): ready poses on you, without the handles ---
@@ -237,8 +250,8 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     // own: a preset pose, a preset motion with keys, or { pose } that was saved.
     wear(name, own) {
       const you = me(), id = you.id, now = studio.take(id); if (!now) return; studio.stop(id); const sit = !!you.seated, b = studio.bodyFor(now.rig), n = now.nature;
-      const start = sit ? { start: n ? { hip: n.hipWas.clone(), q: Object.fromEntries(Object.entries(n.was).map(([k, q]) => [k, q.clone()])) } : now.body.copy() } : {}; spots.set(id, [you.spot, true]); worn = name; now.hands = now.feel = now.stick = null;
-      if (own.keys) studio.play(id, { id: name, loop: own.loop !== false, speed: 1, pose: sit ? 'sit' : 'stand', keys: solveMotion(b, own, start).map(({ pose, ...k }) => motions.key(pose, k)) }); else studio.lay(now, own.pose ?? { ...solve(b, own, start), sit }, sit);
+      const start = sit ? { start: n ? { hip: n.hipWas.clone(), q: Object.fromEntries(Object.entries(n.was).map(([k, q]) => [k, q.clone()])) } : now.body.copy() } : {}; spots.set(id, [you.spot, true]); worn = name;
+      if (own.keys) { studio.edit(now, () => { now.hands = now.feel = now.stick = null; }); studio.play(id, { id: name, loop: own.loop !== false, speed: 1, pose: sit ? 'sit' : 'stand', keys: solveMotion(b, own, start).map(({ pose, ...k }) => motions.key(pose, k)) }); } else studio.edit(now, () => studio.lay(now, own.pose ?? { ...solve(b, own, start), sit }, sit));
     },
     drop() { worn = ''; studio.release(who()); },
   };
