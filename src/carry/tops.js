@@ -1,7 +1,7 @@
 // 東西可以放在哪裏：桌面、櫃面、架子上，平的、放得下、上面沒有別的東西。
 // Where something can be put down: worked out from what is drawn, so that every table, shelf and window sill counts, new ones too.
 //
-//   const tops = createTops({ drawn, meshes, seats })      drawn(): the shapes of the house, [{ groups }]; meshes(): what is drawn besides, as three.js objects; seats: where people sit, nothing is put there
+//   const tops = createTops({ drawn, meshes, seats })      drawn(): the shapes of the house, [{ groups }]; meshes(): what is drawn besides, as three.js objects; seats: where people sit, and other places that stay free: { f: floor, h: height, at: [x, z] }
 //   tops.find(body, { long, wide, high }, taken)    the best free place in front of somebody: [x, y, z, ry], or null. taken(x, y, z): whether something loose is there
 //   tops.holds(x, y, z, r)                          whether there is still something flat under this point
 //   tops.version()                                  another number when the furniture has changed

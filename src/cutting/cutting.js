@@ -19,6 +19,8 @@ import { createSleeves } from './sleeves.js';
 
 // 可以改：PLACE 砧板中間在哪裏（公尺）和斜幾度；WORK 菜和刀在砧板上的位置和斜度；BASKET 籃子在哪裏、斜幾度；STAND 人站在哪裏、面向哪裏。
 export const PLACE = { x: 17.412, y: 0.942, z: 1.15, turn: 9 }, WORK = { x: 0, z: 0.022, turn: 37 }, BASKET = { x: 17.60, z: 0.87, turn: -10 }, STAND = { x: 17.095, z: 0.99, facing: Math.PI / 2 };
+// Kept free for the vegetables: nothing that is carried about is put down on the board or in the basket (src/carry/tops.js).
+export const WORKING = [PLACE, BASKET].map(({ x, z }) => ({ f: 0, h: PLACE.y, at: [x, z] }));
 // How the right hand holds the knife, in the knife's own directions (to the point, to its back, to its right side), from recordings of real people cutting: TACO, Liu et al. 2024 (docs/assets.md), with the hand turned 15 degrees further across the handle: our fingers bend straight, and only so do they close round it.
 // ALONG: where the fingers point, PALM: what the palm looks at. FROM: how far the wrist stays behind the middle of the handle, and OUT how far the handle stays below the palm, on a hand of 9.5 cm from wrist to middle knuckle.
 export const HOLD = { along: [0.64, -0.09, 0.76], palm: [0.28, -0.85, -0.41], from: [0.092], out: 0.010, hand: 0.095, middle: [0, 0.0286, 0.158] };

@@ -112,7 +112,7 @@ import { createGrounded } from './grounded.js';
 import { createTracks } from './tracks.js';
 import { createSnow } from './snow/snow.js';
 import { createBar } from './snow/bar.js';
-import { createCutting, PLACE } from './cutting/cutting.js';
+import { createCutting, PLACE, WORKING } from './cutting/cutting.js';
 import { createWork } from './cutting/work.js';
 import { createHeard } from './cutting/heard.js';
 import { WAYS as KNIFE } from './cutting/hand.js';
@@ -269,7 +269,7 @@ const snow = createSnow({ scene, house, drawn: drawn.group, flakes: forest.snow,
 const cutting = createCutting({ scene, stone: kitchen.meshes.fixed.children.find(m => m.name === 'k-marble'), player, rest, motion: () => cast.now?.here?.motion ?? null, springs: () => { const h = cast.now?.here; return (h?.figure ?? h?.her ?? h)?.springs ?? null; }, told: (...a) => chops.on(...a) });
 const chops = createHeard({ play: (...a) => sound.at(...a), at: [PLACE.x, PLACE.y, PLACE.z] }), work = createWork({ cutting, player, rest, camera, lens, self: () => cast.who, tip: (...a) => { if (!still) guide.tip(...a); }, may: () => !life.busy && !life.holding && !snow.busy && !snow.shovel.held && !carry.held && !posing?.on && !observe?.on && !stage?.on && !capture.live.active && !!cast.now?.here?.motion?.solve });
 // Cups, books and fruit that you take along. Not while your hands are needed for something else.
-const carry = createCarry({ scene, moving, sets: [house.kitchen.small], tops: createTops({ seats, drawn: () => [...world.drawn, house.kitchen.small], meshes: () => [...festive.shown, ...rooms.map(r => r.room.group)] }), lit: p => lit(p).clone(), seen: () => kitchen.meshes.small.visible, tip: (...text) => { if (!still) guide.tip(...text); },
+const carry = createCarry({ scene, moving, sets: [house.kitchen.small], tops: createTops({ seats: [...seats, ...WORKING], drawn: () => [...world.drawn, house.kitchen.small], meshes: () => [...festive.shown, ...rooms.map(r => r.room.group)] }), lit: p => lit(p).clone(), seen: () => kitchen.meshes.small.visible, tip: (...text) => { if (!still) guide.tip(...text); },
   me: () => { const { motion } = cast.now?.here ?? {}; return motion && { motion, acts: actsOf(motion), free: !life.busy && !life.holding && !work.on && !posing?.on && !player.flight && player.moves.stance !== 'prone' && (!rest.seat || rest.seat.pose === 'sit') && !observe?.on }; } });
 quality.follow(level => snow.hills.detail(level));
 const bars = [[$('shovel'), snow.shovel, SHOVEL], [$('knife'), { get held() { return work.on; }, get way() { return work.way; }, choose: work.choose }, KNIFE]].map(([box, tool, ways]) => createBar({ box, tool, ways, focus: () => view.focus(), free: () => !observe?.on }));
