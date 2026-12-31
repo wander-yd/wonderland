@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GROUND_Y } from '../land.js';
 import { solid } from './outside.js';
 import { near } from './land.js';
-import { CROSSINGS, STEPS, WIDE, PLACES } from './map.js';
+import { CROSSINGS, STEPS, WIDE, PLACES, SKYBED } from './map.js';
 import { clamp, mix } from '../maths.js';
 
 // 可以改：顏色 [紅, 綠, 藍]，0 到 1。TOPS 最後一組是整座橋和石階在那個季節變暗多少。WOOD 是木板，BARK 是獨木橋的樹皮，STONE 是石板和石階。SNOW、MOSS 是扶手上面積的東西。
@@ -118,12 +118,21 @@ export function createCrossings({ land, ground, scene }) {
     slab(plain, oblong(x, z, dx, dz, long, 0.4, 0.02), y, 0.05, WOOD.map(c => c * 1.25), 0.05); slab(plain, oblong(x, z, dx, dz, long - 0.02, 0.33, 0.01), y - 0.05, 0.1, BARK); heap(x + dx * 0.66 - fx * 0.05, z + dz * 0.66 - fz * 0.05, dx, dz, 0.42, 0.26, y, 0.06); heap(x - dx * 0.7, z - dz * 0.7, dx, dz, 0.3, 0.3, y, 0.05);
     for (const u of [-0.65, -0.33, 0, 0.33, 0.65]) stop(x + dx * u, z + dz * u, 0.17, y - 0.5, y); return { x, z };
   });
+  // The bed of planks to look at the stars from: six boards on two beams, a woollen blanket and two pillows.
+  const [bx, bz, bt] = PLACES.sky; {
+    const dx = Math.sin(bt), dz = Math.cos(bt), y = GROUND_Y + land.y(bx, bz) + SKYBED, top = y - 0.06, go = (u, v) => [bx + dx * u - dz * v, bz + dz * u + dx * v];
+    for (const u of [-0.7, 0.7]) slab(plain, oblong(...go(u, 0), -dz, dx, 1.5, 0.16, 0.01), top - 0.05, 0.7, BARK);
+    for (let i = 0; i < 6; i++) slab(plain, oblong(...go(0, (i - 2.5) * 0.28), dx, dz, 2.24, 0.265, 0.008), top + off(0.004), 0.05, WOOD.map(c => c * 1.25), 0.03);
+    slab(plain, oblong(...go(0.02, 0), dx, dz, 1.98, 1.24, 0.012), y - 0.012, 0.05, [0.13, 0.165, 0.20], 0.06); for (const [u, wide] of [[0.93, 0.07], [0.8, 0.035]]) slab(plain, oblong(...go(u, 0), dx, dz, wide, 1.24, 0.006), y - 0.006, 0.02, [0.42, 0.38, 0.31]);
+    for (const v of [-0.3, 0.3]) slab(plain, oblong(...go(-0.8, v), dx, dz, 0.32, 0.5, 0.012), y + 0.045, 0.08, [0.44, 0.40, 0.33], 0.22);
+    heap(...go(1.0, -0.62), dx, dz, 0.3, 0.32, top, 0.06); heap(...go(-1.0, 0.72), dx, dz, 0.3, 0.2, top, 0.05); for (const u of [-0.85, -0.42, 0, 0.42, 0.85]) for (const v of [-0.55, -0.18, 0.18, 0.55]) stop(...go(u, v), 0.24, y - 0.5, y);
+  }
   const group = new THREE.Group(), tint = { value: new THREE.Vector3(1, 1, 1) }, tone = { head: 'uniform vec3 tint;', move: 'c *= tint;', parts: { tint }, off: 0.5, grain: ['stone', '0.6 * step(color.r, color.b * 1.1)'] }, cover = { colour: { value: new THREE.Vector3() }, from: { value: 2 } }; let heaps; group.name = 'outdoor-crossings';
   for (const [name, { pos, col }, material] of [['outdoor-crossings', plain, solid(scene, tone)], ['outdoor-rails', capped, solid(scene, { ...tone, cover })], ['outdoor-heaps', white, solid(scene, { off: 0.5 })]]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, material); m.name = name; if (name === 'outdoor-heaps') heaps = m; m.renderOrder = 0.3; group.add(m); }
   return {
     group, decks, blocks, stairs, dress(name) { cover.colour.value.set(...TOPS[name][0]); cover.from.value = TOPS[name][1]; tint.value.set(...TOPS[name][2]); heaps.visible = name === 'winter'; },
     put(world) { world.surfaces.push(...decks); world.solids.push(...blocks); },
-    near: (x, z, more = 0.5) => [...benches.map(b => Math.hypot(b.x - x, b.z - z) < 0.9 + more), ...lying.map(q => { const [ax, az] = q.go(0), u = (x - ax) * q.dx + (z - az) * q.dz, v = (z - az) * q.dx - (x - ax) * q.dz; return u > -0.2 && u < q.long + 0.2 && Math.abs(v) < 0.4 + more; })].some(Boolean) || spans.some(q => { const [ax, az] = q.go(0), u = (x - ax) * q.dx + (z - az) * q.dz, v = (z - az) * q.dx - (x - ax) * q.dz; return u > -more && u < q.long + more && Math.abs(v) < (q.slim ? 0.35 : 0.95) + more; }) || stairs.some(q => { const n = near(q.line, x, z, 1.6); return n.d < 1.1 + more * 0.5 && n.s > q.a - 0.3 && n.s < q.b + 0.3; }),
+    near: (x, z, more = 0.5) => [Math.hypot(bx - x, bz - z) < 1.3 + more, ...benches.map(b => Math.hypot(b.x - x, b.z - z) < 0.9 + more), ...lying.map(q => { const [ax, az] = q.go(0), u = (x - ax) * q.dx + (z - az) * q.dz, v = (z - az) * q.dx - (x - ax) * q.dz; return u > -0.2 && u < q.long + 0.2 && Math.abs(v) < 0.4 + more; })].some(Boolean) || spans.some(q => { const [ax, az] = q.go(0), u = (x - ax) * q.dx + (z - az) * q.dz, v = (z - az) * q.dx - (x - ax) * q.dz; return u > -more && u < q.long + more && Math.abs(v) < (q.slim ? 0.35 : 0.95) + more; }) || stairs.some(q => { const n = near(q.line, x, z, 1.6); return n.d < 1.1 + more * 0.5 && n.s > q.a - 0.3 && n.s < q.b + 0.3; }),
     kind(x, y, z) { let best = null; for (const d of decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1 && Math.abs(d.y - y) < 0.12 && d.on(x, z) && (!best || d.y > best.y)) best = d; return best?.kind ?? null; },
   };
 }

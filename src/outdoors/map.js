@@ -37,11 +37,14 @@ export const CROSSINGS = [
 export const PLACES = {
   logs: [{ a: [-23.6, 13.2], b: [-20.6, 16.2], high: [0, 0] }, { a: [-16.6, -14.4], b: [-13.2, -17], high: [0, 0.95] }],
   seats: [[38.9, -18.4, 3.9], [29.4, -32.4, 0.3], [29.2, 40.3, 2.5], [-14.6, 20.8, 2.6]],
+  sky: [20, -32, 0],                                                                   // a wide low bed of planks on the high ground, to lie on and look at the stars; your feet point south, over the house
   climb: [[14.7, -22.3, 0.42], [14.4, -23.1, 0.72], [13.5, -23.5, 1.12], [12.4, -23.1, 0.7], [12.7, -22.2, 0.4], [42.5, 2.3, 0.42], [43.1, 1.7, 0.68], [42.7, 0.8, 0.45], [43.9, 1.1, 0.9], [44, 2.2, 0.5], [-13.5, -16.9, 0.92], [-12.7, -17.3, 0.5]],
   grass: [[42.8, 9.6, 2.2], [-24, -5.6, 1.6], [25.9, 13.6, 1.1]], birch: [-21, -4, 13],
   flowers: [[4.6, 17.6, 0.9, 9], [9.4, 21.6, 1, 8], [-1.5, -8.2, 1, 9], [25.4, 0.6, 0.8, 6], [-13.4, 6.4, 1, 9], [-8.4, 24.6, 1.2, 9], [38.4, 13.6, 1, 7], [28.6, -11.8, 0.9, 7], [35.4, -13.2, 0.9, 7], [30.6, 36.8, 1, 7], [-3, -26.6, 1.2, 8], [11.6, -14.4, 0.9, 6]],
 };
+// 可以改：看星星的木台有多高，公尺。
+export const SKYBED = 0.36;
 // What no tree may stand on: [x, z, how far round].
-PLACES.free = [...PLACES.logs.map(({ a, b }) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 2.8]), ...PLACES.seats.map(([x, z, t]) => [x + Math.sin(t) * 0.8, z + Math.cos(t) * 0.8, 2]), [13.5, -22.8, 2.6], [43.2, 1.5, 2.2], ...PLACES.grass];
+PLACES.free = [...PLACES.logs.map(({ a, b }) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 2.8]), ...PLACES.seats.map(([x, z, t]) => [x + Math.sin(t) * 0.8, z + Math.cos(t) * 0.8, 2]), [13.5, -22.8, 2.6], [43.2, 1.5, 2.2], [PLACES.sky[0], PLACES.sky[1], 4.5], ...PLACES.grass];
 // Stone steps where a path is steeper than one likes to walk.
 export const STEPS = [{ path: 'over', from: [42.1, -16.8], to: [42.3, -25.7] }, { path: 'over', from: [9.4, -26.4], to: [20.8, -28.6] }];

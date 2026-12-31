@@ -33,8 +33,9 @@ export function feel(tracer, p, sum, dir, side = null) {
   for (const n of ['morning', 'noon']) { const s = shown[n], d = SUNS[n]; if (s[0] < 0.01 || !free(d)) continue; c.forEach((k, i) => { sum[k] += s[i] * 0.5; }); if (dir) { dir.x += d[0] * s[1]; dir.y += d[1] * s[1]; dir.z += d[2] * s[1]; } sun(d, s); }
 }
 
+// night: which stars stand there (stars.js); without it the usual ones.
 // forest: from drawForest. trees: from createTrees. changed(): the house looks different now. dim(k): how bright small things are with the lamps off.
-export function createSky({ scene, blinds = null, forest, trees, wish = {}, quick = false, changed = () => {}, dim = () => {}, loud = () => {} }) {
+export function createSky({ scene, blinds = null, forest, trees, wish = {}, quick = false, changed = () => {}, dim = () => {}, loud = () => {}, night = { level: v => { forest.air.stars.value = v; } } }) {
   const now = good({ ...recall(), ...Object.fromEntries(Object.entries(wish).filter(([, v]) => v)) }), dressed = new Map(); let from = null, to = null, share = 1, minute = 0, lit = false, asked = null, fallen = 0;
   const hour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   const goal = () => mixed(now.time === 'clock' ? atHour(hour()) : TIMES[now.time], WEATHERS[now.weather]);
@@ -42,7 +43,7 @@ export function createSky({ scene, blinds = null, forest, trees, wish = {}, quic
   function show() {
     const s = shown, f = forest.air;
     daylight.sky.value.set(...s.light.map((v, i) => v - DUSK[i])); put(daylight.morning, s.morning); put(daylight.noon, s.noon); put(daylight.pane, s.out);
-    for (const k of ['low', 'mid', 'high', 'glow', 'way', 'disc', 'at']) put(f[k], s[k]); f.stars.value = s.stars;
+    for (const k of ['low', 'mid', 'high', 'glow', 'way', 'disc', 'at']) put(f[k], s[k]); night.level(s.stars);
     scene.fog.color.setRGB(...s.haze); trees.haze(s.near, s.far); forest.tint(s.out);
     put(forest.snow.flake, s.flake); forest.snow.size.value = s.size; forest.fall(s.flakes);
   }

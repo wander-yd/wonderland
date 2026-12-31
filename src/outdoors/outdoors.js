@@ -21,7 +21,7 @@ import { more } from '../around.js';
 import { daylight } from '../materials.js';
 import { contact } from '../grounded.js';
 import { outdoors, seats, FLOOR_Y } from '../layout.js';
-import { BOUNDS, LEVELS, PLACES, POND } from './map.js';
+import { BOUNDS, LEVELS, PLACES, POND, SKYBED } from './map.js';
 
 let laid = null, season = 'winter'; const FAR = 34;                                          // metres of forest beyond the last path
 
@@ -39,6 +39,8 @@ export function prepare(world, year = 'winter') {
   for (const t of trees) t.y = land.y(t.x, t.z); const [bx, bz, br] = PLACES.birch; trees.forEach((t, i) => { const n = Math.hypot(t.x - bx, (t.z - bz) * 0.7) / br; t.birch = n < 1 && i % 6 > 0; t.leafy = t.birch || i % 5 < 2; }); world.leafy = trees.filter(t => t.leafy); world.trees = trees.filter(t => !t.leafy); world.farTrees = far;
   // Half a trunk to sit on. A seat belongs to a floor, so each of these is a floor of its own, as high as the ground there.
   for (const [x, z, facing] of PLACES.seats) { FLOOR_Y.push(GROUND_Y + land.y(x, z)); seats.push({ f: FLOOR_Y.length - 1, at: [x, z], h: 0.46, facing, look: [x + Math.sin(facing) * 6, GROUND_Y + land.y(x, z) + 0.9, z + Math.cos(facing) * 6], pose: 'sit', zh: '木頭' }); }
+  // The bed of planks under the stars. sky: you look up from it through your own eyes, and stay awake.
+  { const [x, z, facing] = PLACES.sky, y = GROUND_Y + land.y(x, z), at = [x - Math.sin(facing) * 0.78, z - Math.cos(facing) * 0.78]; FLOOR_Y.push(y); seats.push({ f: FLOOR_Y.length - 1, at, h: SKYBED, facing, look: [x + Math.sin(facing) * 6, y + 9, z + Math.cos(facing) * 6], above: () => [x + Math.sin(facing) * 4, y + 9, z + Math.cos(facing) * 4], pose: 'lie', reach: 2.6, sky: true, zh: '看星星的木台' }); }
   for (const t of trees) { const r = t.h * (world.leafy.includes(t) ? 0.05 : 0.13), b = { kind: 'hidden', x0: t.x - r, z0: t.z - r, x1: t.x + r, z1: t.z + r, y0: GROUND_Y + t.y, y1: 4 + t.y, yA: 4 + t.y, yB: 4 + t.y, solid: true, cam: false, alongX: true, tree: !world.leafy.includes(t) }; world.blocks.push(b); world.solids.push(b); }
 }
 
