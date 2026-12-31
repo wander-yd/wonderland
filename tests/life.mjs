@@ -45,6 +45,15 @@ for (let t = 0; t < 1500; t += 1 / 20) {
 for (const r of others()) assert(seen[r.id].size >= 5, `${r.id} only did ${[...seen[r.id]]}`); console.log(`25 busy minutes: away from home ${(away / n / 3 * 100).toFixed(0)}% of the time; ${others().map(r => `${r.id}: ${[...seen[r.id]].join(' ')}`).join('; ')}`); assert(talksSeen > 100, 'nobody talked ' + talksSeen);
 go = { x: 0, z: 0 }; for (const id in HABITS) habits.choose(id, 'calm'); put(16, 0, 10); life.home(); assert(run(90, () => others().every(r => !r.abroad)), 'not everyone is home: ' + others().filter(r => r.abroad).map(r => r.id + ' ' + r.state)); run(5); assert(seats.every(s => !s.taken) && SPOTS.every(p => !p.by) && world.solids.includes(daisysPlace.block)); for (const id of ['lotus', 'daisy', 'metachan']) assert(!homes[id].up, `${id} does not sit down again`);
 
+// Their own seats: anybody may sit there while they are up. They do something else until it is free, and nobody ends up on top of anybody.
+for (const id of ['daisy', 'lotus', 'metachan']) {
+  const r = by(id), seat = () => r.place?.seat ?? homes[id].chair; assert(!seats.includes(seat()), `${id} sits there, and it is offered all the same`);
+  habits.choose(id, 'busy'); assert(run(400, () => r.abroad && Math.hypot(r.body.x - seat().at[0], r.body.z - seat().at[1]) > 1.2), `${id} stays at home`); const s = seat(); assert(seats.includes(s) && s.whose === id, `${id}'s seat is free, but nobody can take it`);
+  habits.choose(id, 'calm'); put(s.at[0] + Math.sin(s.facing) * 0.7, FLOOR_Y[s.f], s.at[1] + Math.cos(s.facing) * 0.7); assert(rest.sit(s), `you can't sit on ${id}'s seat`); life.home(); run(60, () => { assert(r.abroad, `${id} sits down on top of you`); return false; });
+  rest.leave(); put(16, 0, 10); assert(run(240, () => !r.abroad), `${id} does not come home once the seat is free: ${r.state}`); assert(!seats.includes(s));
+}
+assert(run(90, () => others().every(r => !r.abroad))); run(5); assert(seats.every(s => !s.taken)); console.log('their own seats: yours too while they are up, and theirs again when you go');
+
 // The television: they go there by themselves, half lie down, play what is a game and put the controller away for a film, and leave when they had enough.
 if (tv) {
   far.fov = 100; far.far = 60; far.position.set(12, 2.4, 6); far.lookAt(2, 0.6, 2); far.updateProjectionMatrix(); far.updateMatrixWorld(true);

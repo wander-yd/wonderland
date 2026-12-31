@@ -9,6 +9,7 @@
 import { PEOPLE, EVERYBODY } from './all.js';
 import LUMO from '../lumo/person.js';
 import { createPlace } from '../place.js';
+import { FLOOR_Y } from '../layout.js';
 import { floorOf } from '../land.js';
 import { holdSoak, crawling } from '../turns.js';
 
@@ -41,11 +42,11 @@ export function createCrew({ env, cast, quality, menu, rooms, look, quick, still
   for (const one of list) cast.add({ id: one.id, zh: one.zh, eye: one.person.eye, up: one.person.up, flies: one.person.flies, home: one.ready, place: one.place });
 
   const by = id => list.find(o => o.id === id), lumo = by('lumo');
-  const inTheWay = ({ place }) => !!place && [player, ...world.people.filter(q => q.on)].some(({ x, y, z }) => y < place.block.y1 && x > place.block.x0 - 0.3 && x < place.block.x1 + 0.3 && z > place.block.z0 - 0.3 && z < place.block.z1 + 0.3);
+  const inTheWay = ({ place, home }) => { const seat = place?.seat ?? home?.chair; return !!seat && (!!seat.taken || Math.abs(player.y - FLOOR_Y[seat.f]) < 0.6 && Math.hypot(player.x - seat.at[0], player.z - seat.at[1]) < 0.35) || !!place && [player, ...world.people.filter(q => q.on)].some(({ x, y, z }) => y < place.block.y1 && x > place.block.x0 - 0.3 && x < place.block.x1 + 0.3 && z > place.block.z0 - 0.3 && z < place.block.z1 + 0.3); };
   return {
     list, by, open: () => open(), arrived(one) { one.out = false; one.next?.(); },
-    // away: outside the house, on the desktop (src/desk). Nobody sees them here; their seat stays theirs, but you can walk there.
-    // due: on the way in. They come when nobody stands in their place.
+    // away: outside the house, on the desktop (src/desk). Nobody sees them here; meanwhile anybody may sit on their seat.
+    // due: on the way in. They come when nobody stands or sits in their place.
     outside: id => !!by(id).away,
     away(id, on) {
       const one = by(id); one.due = !on && !!one.away; if (!on || one.away) return;

@@ -75,5 +75,6 @@ export function settle(THREE, G, lamps, fill, F = 3) {
     for (const q of f.children) if (q.material.map) k.add(new THREE.Mesh(ready(q), new THREE.MeshBasicMaterial({ map: q.material.map, vertexColors: true })));      // what has a picture on it stays by itself, and goes along
     movers.push(t => { f.userData.move(t); k.position.copy(f.position); k.rotation.copy(f.rotation); k.scale.copy(f.scale); k.visible = f.visible; }); out.add(k);
   }
-  return { group: out, move: t => { for (const f of movers) f(t); } };
+  const move = t => { for (const f of movers) f(t); }; move(0);      // in their places at once, not only from the first picture on
+  return { group: out, move };
 }
