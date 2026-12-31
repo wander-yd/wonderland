@@ -27,6 +27,8 @@ export function write(name, value, store) {
   const put = () => { const s = place(store); if (value === null) s.removeItem(FRONT + name); else s.setItem(FRONT + name, typeof value === 'string' ? value : JSON.stringify(value)); not.delete(name); return true; };
   try { return put(); } catch { try { const s = place(store); for (const n of SPARE) s.removeItem(FRONT + n); return put(); } catch { not.add(name); return false; } }
 }
+// How many names hold something that is not kept.
+export const missing = () => not.size;
 export const refused = test => [...not].some(n => test.test(n));
 // All that is kept, as text: { name: text }, without the names in `not`. For src/odd.js.
 export function everything(not = [], store) { const out = {}; try { const s = place(store); for (let i = 0; i < s.length; i++) { const k = s.key(i); if (k?.startsWith(FRONT) && !not.includes(k.slice(FRONT.length))) out[k.slice(FRONT.length)] = s.getItem(k); } } catch {} return out; }

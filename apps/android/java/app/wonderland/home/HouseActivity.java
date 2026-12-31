@@ -12,6 +12,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
 import android.util.Base64;
 import android.util.Log;
@@ -205,7 +206,10 @@ public class HouseActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         if (code == FILES) answerFiles(result == RESULT_OK ? picked(data) : null);
-        else if (code == SAVE) { if (out != null) out.chosen(result == RESULT_OK && data != null ? data.getData() : null); }
+        else if (code == SAVE) {
+            Uri file = result == RESULT_OK && data != null ? data.getData() : null;
+            if (out != null && out.asked) out.chosen(file); else dropEmpty(file);      // the page that asked is gone
+        }
         else super.onActivityResult(code, result, data);
     }
 
@@ -228,12 +232,23 @@ public class HouseActivity extends Activity {
     // A backup: a WebView can't download what the page made, so the page hands it over in pieces (src/backup/app.js) and you choose where it goes.
     // Only the house itself gets this line, not the player on the television: that is why it is no JavascriptInterface.
     private Out out;
+
+    // The picker makes the file before anything is in it. An empty one looks like a backup and is none.
+    private void dropEmpty(Uri file) {
+        if (file == null) return;
+        try (ParcelFileDescriptor f = getContentResolver().openFileDescriptor(file, "r")) {
+            if (f == null || f.getStatSize() != 0) return;
+        } catch (IOException | RuntimeException unknown) { return; }
+        try { DocumentsContract.deleteDocument(getContentResolver(), file); } catch (IOException | RuntimeException stays) { Log.w("Wonderland", "backup: " + stays); }
+    }
+
     private final class Out extends WebMessagePort.WebMessageCallback {
         private final WebMessagePort port;
         private final HandlerThread thread = new HandlerThread("backup");      // writing must not hold up the screen
         private final Handler work;
         private Uri place;
         private OutputStream to;
+        volatile boolean asked;
 
         Out(WebView view) {
             thread.start();
@@ -263,20 +278,23 @@ public class HouseActivity extends Activity {
 
         private void ask(final String name) {
             drop();
+            asked = true;
             runOnUiThread(new Runnable() { @Override public void run() {
                 Intent where = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name);
-                try { startActivityForResult(where, SAVE); } catch (ActivityNotFoundException none) { say("failed"); }
+                try { startActivityForResult(where, SAVE); } catch (ActivityNotFoundException none) { asked = false; say("failed"); }
             } });
         }
 
         void chosen(final Uri file) {
+            asked = false;
             work.post(new Runnable() { @Override public void run() {
                 if (file == null) { say("no"); return; }
-                place = file;
                 try {
-                    to = getContentResolver().openOutputStream(file);
-                    say(to == null ? "failed" : "ok");
-                } catch (IOException | RuntimeException e) { Log.w("Wonderland", "backup: " + e); drop(); say("failed"); }
+                    to = getContentResolver().openOutputStream(file, "wt");      // t: nothing stays of a longer one that is written over
+                    if (to == null) throw new IOException("the place gives no file");
+                    place = file;
+                    say("ok");
+                } catch (IOException | RuntimeException e) { Log.w("Wonderland", "backup: " + e); dropEmpty(file); say("failed"); }
             } });
         }
 

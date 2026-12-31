@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import { zip, unzip } from '../src/backup/zip.js';
 import { STORES, LISTS, HERE, pack, bring, sides, side, take, NotOurs, Newer } from '../src/backup/backup.js';
+import { unsaved } from '../src/guest/store.js';
 import { write, hush } from '../src/kept.js';
 
 // No database and no list of the house is left out.
@@ -17,7 +18,7 @@ const src = new URL('../src/', import.meta.url); for (const f of readdirSync(src
 // A device: what localStorage and the databases are in a browser, with room for so much.
 function device(room = 1e9, most = 1e9) {
   const kept = new Map(), dbs = {}; const store = { get length() { return kept.size; }, key: i => [...kept.keys()][i] ?? null, getItem: k => kept.get(k) ?? null, removeItem: k => kept.delete(k), setItem(k, v) { if ([...kept].reduce((n, [q, w]) => n + (q === k ? 0 : w.length), v.length) > room) throw new Error('full'); kept.set(k, String(v)); } };
-  const open = async name => { const d = dbs[name] ??= new Map(); return { all: async () => [...d.values()].map(x => structuredClone(x.row)), file: async id => { if (!d.get(id)?.file) throw new Error('gone'); return d.get(id).file; }, add: async (row, file) => { if (Object.values(dbs).reduce((n, q) => n + [...q.values()].reduce((m, x) => m + x.file.size, 0), file.size) > most) return false; d.set(row.id, { row, file }); return true; } }; };
+  const open = async name => { const d = dbs[name] ??= new Map(); return { all: async () => [...d.values()].map(x => structuredClone(x.row)), file: async id => { if (!d.get(id)?.file) throw new Error('gone'); return d.get(id).file; }, add: async (row, file) => { if (Object.values(dbs).reduce((n, q) => n + [...q.values()].reduce((m, x) => m + x.file.size, 0), file.size) > most) return false; d.set(row.id, { row, file }); return true; }, remove: async id => { d.delete(id); } }; };
   return { kept, dbs, store, open, own: { store, open }, put: (o) => { for (const [k, v] of Object.entries(o)) assert(write(k, v, store)); }, get: k => kept.get('wonderland:' + k) ?? null, list: n => JSON.parse(kept.get('wonderland:' + n)).list, now: () => Object.fromEntries([...kept].sort()) };
 }
 const L = (...list) => ({ v: 1, list }), song = Uint8Array.from({ length: 300000 }, (_, i) => i * 7 % 251), a = device();
@@ -31,7 +32,7 @@ const before = JSON.stringify(a.now()), { file, lost } = await pack(a.own); asse
 // On an empty device all of it is there, but for what belongs to the other screen. A second time brings nothing.
 { const b = device(), got = await bring(file, b.own); assert.deepEqual([got.full, got.other], [0, false]); for (const [k, v] of a.kept) { const n = k.slice(11); assert.equal(b.get(n), HERE.includes(n) ? null : v, n); }
   const { row, file: f } = b.dbs['wonderland-songs'].get('song-1'); assert.deepEqual(row, { id: 'song-1', name: '雪', level: 0.5, added: 1 }); assert.equal(f.name, '雪 1.mp3'); assert.equal(f.type, 'audio/mpeg'); assert.deepEqual(new Uint8Array(await f.arrayBuffer()), song); assert(!(b.dbs['wonderland-voices'].get('own-1').file instanceof File));
-  const now = b.now(); assert.deepEqual(await bring(file, b.own), { added: 0, full: 0, other: false }); assert.deepEqual(b.now(), now); assert.deepEqual(sides(b.store), []); }
+  const now = b.now(); assert.deepEqual(await bring(file, b.own), { added: 0, full: 0, left: 0, other: false }); assert.deepEqual(b.now(), now); assert.deepEqual(sides(b.store), []); }
 
 // On a device in use nothing is written over. What differs waits, and one can go there and back without losing what was changed in between.
 { const b = device(); b.put({ 'look:lotus': 'mine', sky: { time: 'day' }, brightness: '80', poses: L({ id: 'pose-9', hip: [1] }), motions: L({ id: 'motion-1', name: '揮手', keys: [2] }), made: L({ id: 'new-1', name: '小雪', from: 'daisy' }) }); await (await b.open('wonderland-songs')).add({ id: 'song-7', name: '雪', added: 5 }, new Blob([song]));
@@ -42,11 +43,23 @@ const before = JSON.stringify(a.now()), { file, lost } = await pack(a.own); asse
   b.put({ 'look:lotus': 'changed there' }); assert(take('here', b.store)); assert.equal(b.get('look:lotus'), 'mine'); assert(take(there, b.store)); assert.equal(b.get('look:lotus'), 'changed there'); assert(take('here', b.store));
   // Another file with other choices: each side keeps its own.
   const c = device(); c.put({ sky: { time: 'dusk' }, brightness: '50' }); assert(take(there, b.store)); await bring((await pack(c.own)).file, b.own); const third = sides(b.store).at(-1).id; assert.notEqual(third, there); assert(take(third, b.store)); assert.equal(b.get('brightness'), '50'); assert.equal(b.get('look:lotus'), 'changed there');
-  assert(take('here', b.store)); assert.deepEqual([b.get('brightness'), b.get('sky'), b.get('look:lotus')], ['80', '{"time":"day"}', 'mine']); for (const v of ['60', '70', '90']) { c.put({ brightness: v }); await bring((await pack(c.own)).file, b.own); assert(sides(b.store).length <= 3); assert.equal(sides(b.store)[0].id, 'here'); } }
+  assert(take('here', b.store)); assert.deepEqual([b.get('brightness'), b.get('sky'), b.get('look:lotus')], ['80', '{"time":"day"}', 'mine']); for (const v of ['60', '70', '90']) { c.put({ brightness: v }); await bring((await pack(c.own)).file, b.own); assert(sides(b.store).length <= 5); assert.equal(sides(b.store)[0].id, 'here'); }
+  assert(take(there, b.store)); assert.equal(b.get('look:lotus'), 'changed there', 'a side that was in use is never dropped'); }
 
 // No room: nothing here is lost, and it says how much stayed out.
 { const b = device(1e9, 1000), got = await bring(file, b.own); assert.equal(got.full, 1); assert.equal(b.dbs['wonderland-songs'].size, 0); assert.equal(b.get('wears:lotus'), 'coat'); }
-{ const b = device(); b.put({ 'look:lotus': 'mine', sky: 'x' }); await bring(file, b.own); const was = b.now(), there = sides(b.store).at(-1).id, small = { ...b.store, setItem(k, v) { if (k === 'wonderland:sky') throw 1; b.store.setItem(k, v); } }; assert.equal(take(there, small), false); assert.deepEqual(b.now(), was, 'half changed'); }
+{ const b = device(); b.put({ 'look:lotus': 'mine', sky: 'x' }); await bring(file, b.own); const was = b.now(), there = sides(b.store).at(-1).id, small = { ...b.store, setItem(k, v) { if (k === 'wonderland:sky' && v !== 'x') throw 1; b.store.setItem(k, v); } }; assert.equal(take(there, small), false); assert.deepEqual(b.now(), was, 'half changed'); }
+
+// Whatever the size of the storage: either all of it changes, or nothing does.
+{ const f = device(); f.put({ aa: 'f', bb: 'F'.repeat(900), cc: 'G'.repeat(900) }); const theirs = (await pack(f.own)).file; let no = 0, yes = 0;
+  for (let room = 4000; room < 9000; room += 50) { const b = device(room); b.put({ aa: '"'.repeat(1000), bb: 'b', cc: 'c' }); if (!(await bring(theirs, b.own)).other) continue; const was = b.now(); if (take(sides(b.store).at(-1).id, b.store)) { yes++; assert.equal(b.get('cc'), 'G'.repeat(900)); const there = b.now(); if (take('here', b.store)) assert.equal(b.get('aa'), '"'.repeat(1000)); else assert.deepEqual(b.now(), there); } else { no++; assert.deepEqual(b.now(), was, 'lost something at ' + room); } } assert(no && yes, `${no} ${yes}`); }
+// A backup made on one side holds the other one too.
+{ const b = device(); b.put({ 'look:lotus': 'mine' }); await bring(file, b.own); assert(take(sides(b.store).at(-1).id, b.store)); const c = device(), got = await bring((await pack(b.own)).file, c.own); assert(got.other); assert.equal(c.get('look:lotus'), a.get('look:lotus')); assert(take(sides(c.store).at(-1).id, c.store)); assert.equal(c.get('look:lotus'), 'mine'); }
+// Two songs that only look the same both come in, one that is here already keeps its id and stays chosen, and what differs is counted.
+{ const d = device(), S = 'wonderland-songs', s = await d.open(S), other = song.map(v => v ^ 1); await s.add({ id: 'song-a', name: '01', added: 1 }, new Blob([song])); await s.add({ id: 'song-b', name: '01', added: 2 }, new Blob([other])); d.put({ sound: { song: 'song-b' }, made: L({ id: 'new-1', name: '甲' }) }); const f = (await pack(d.own)).file, b = device(); assert.equal((await bring(f, b.own)).full, 0); assert.equal(b.dbs[S].size, 2);
+  const c = device(); c.put({ made: L({ id: 'new-1', name: '乙' }) }); await (await c.open(S)).add({ id: 'song-z', name: '01', added: 9 }, new Blob([other])); const got = await bring(f, c.own); assert.equal(got.left, 1); assert.equal(c.list('made')[0].name, '乙'); assert.equal(c.dbs[S].size, 2); assert.equal(c.get('sound'), '{"song":"song-z"}'); }
+// What found no room in the browser is not in the file, and that is said.
+{ unsaved.add('song-9'); assert.equal((await pack(device().own)).lost, 1); unsaved.clear(); }
 
 // Another file, a cut one, a changed one, one of a newer house: nothing is written.
 const all = new Uint8Array(await file.arrayBuffer()), turned = all.slice(); turned[turned.length >> 1] ^= 1; const none = async (f, kind) => { const b = device(); await assert.rejects(bring(f, b.own), kind); assert.equal(b.kept.size, 0); assert(!Object.values(b.dbs).some(d => d.size)); };

@@ -3,13 +3,13 @@
 // Songs and models can be large, so nothing is read as a whole: a file goes through in pieces, and what comes out is only a view into the zip.
 //
 //   await zip([[name, blob], …])     a Blob. Files are put in as they are, not made smaller
-//   await unzip(blob)                name -> { size, file(), whole() }. file(): a Blob. whole(): whether it is as it was put in
+//   await unzip(blob)                name -> { size, sum, file(), whole() }. sum: its CRC-32, as crc(blob) gives it. file(): a Blob. whole(): whether it is as it was put in
 export class Broken extends Error {}
 // 可以改：一個備份最大多少位元組。zip 的格式到 4 GB 為止。
 const MOST = 4e9;
 
 const TABLE = Uint32Array.from({ length: 256 }, (_, c) => { for (let k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xedb88320 : c >>> 1; return c; });
-async function crc(blob) { let r = ~0; const all = blob.stream().getReader(); for (;;) { const { done, value } = await all.read(); if (done) return ~r >>> 0; for (let i = 0; i < value.length; i++) r = r >>> 8 ^ TABLE[(r ^ value[i]) & 255]; } }
+export async function crc(blob) { let r = ~0; const all = blob.stream().getReader(); for (;;) { const { done, value } = await all.read(); if (done) return ~r >>> 0; for (let i = 0; i < value.length; i++) r = r >>> 8 ^ TABLE[(r ^ value[i]) & 255]; } }
 const bytes = (n, put) => { const b = new Uint8Array(n); put(new DataView(b.buffer)); return b; };
 
 export async function zip(files) {
@@ -35,7 +35,7 @@ export async function unzip(blob) {
       const h = await read(from, from + 30), first = from + 30 + h.getUint16(26, true) + h.getUint16(28, true); if (first + packed > blob.size) throw new Broken('cut off'); const raw = blob.slice(first, first + packed); if (how === 0) return raw; if (how !== 8) throw new Broken('packed in an unknown way');
       const out = [], r = raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(); let got = 0; for (;;) { const { done, value } = await r.read(); if (done) return new Blob(out); if ((got += value.length) > size) { r.cancel(); throw new Broken('larger than it says'); } out.push(value); }
     };
-    all.set(new TextDecoder().decode(new Uint8Array(v.buffer, at + 46, name)), { size, file, whole: async () => { const f = await file(); return f.size === size && await crc(f) === sum; } }); at += 46 + name + more;
+    all.set(new TextDecoder().decode(new Uint8Array(v.buffer, at + 46, name)), { size, sum, file, whole: async () => { const f = await file(); return f.size === size && await crc(f) === sum; } }); at += 46 + name + more;
   }
   return all;
 }
