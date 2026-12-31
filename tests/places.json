@@ -14,7 +14,7 @@
   "body": [ "body-part", "height", "shares", "body-reset", "base", "skin", "look-reset" ],
   "sky": [ "time", "clock", "weather", "lamps", "snow-flat" ],
   "decor": [ "room", "room-look", ">tv", "festive", "again" ],
-  "music": [ "play", "song", "music-loud", "own-song", "own-song-note", "own-song-remove" ],
+  "music": [ "play", "song", "own-song", "own-song-note", "own-song-remove", "music-loud" ],
   "home": [ "whose", "seated", "wings", "desk", "desk-note", "mode", ">habits", "mode-all", "to-places" ],
   "picture": [ "bright", "bright-plain", "painted", "quality", "yard", ">fine" ],
   "sound": [ "sound", "loud", ">steps", ">sounds", "sound-from" ],
