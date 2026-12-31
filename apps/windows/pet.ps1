@@ -67,8 +67,9 @@ $under = New-Object System.Windows.Forms.Form -Property @{ StartPosition = 'Manu
 Click 200 200; "under her: $([Win]::Name([Win]::WindowFromPoint((New-Object System.Drawing.Point 200, 200))))"; Check 'the window below counts clicks' ($script:hits -eq 1); $script:hits = 0
 [void](Map); $rows = $off | Where-Object { $_.Y -gt [Win]::At($pet).T + 30 -and $_.Y -lt $screen.WorkingArea.Bottom - 10 }; $empty = $rows[0]; Click $empty.X $empty.Y; Check "a click on an empty part ($empty) goes to the window below: $([Win]::Name([Win]::WindowFromPoint($empty)))" ($script:hits -eq 1); $script:hits = 0
 $q = Middle; Click $q.X $q.Y; Wait 1200; Check 'a click on her stays with her' ($script:hits -eq 0); Picture 'pet-wave'
-Wait 4000; $q = Middle; $r = [Win]::At($pet); [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; for ($i = 1; $i -le 20; $i++) { [void][Win]::SetCursorPos($q.X - 10 * $i, $q.Y - 10 * $i); Wait 60 }; Wait 1500; $s = [Win]::At($pet); Picture 'pet-held'
-"dragged by $($s.L - $r.L),$($s.T - $r.T)"; Check 'she follows the mouse' ([Math]::Abs($s.L - $r.L + 200) -le 12 -and [Math]::Abs($s.T - $r.T + 200) -le 12)
+# Away from the edge she is near: the mouse can't leave the screen.
+Wait 4000; $q = Middle; $r = [Win]::At($pet); $way = if ($q.X -lt 260) { 1 } else { -1 }; [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; for ($i = 1; $i -le 20; $i++) { [void][Win]::SetCursorPos($q.X + 10 * $way * $i, $q.Y - 10 * $i); Wait 60 }; Wait 1500; $s = [Win]::At($pet); Picture 'pet-held'
+"dragged by $($s.L - $r.L),$($s.T - $r.T)"; Check 'she follows the mouse' ([Math]::Abs($s.L - $r.L - 200 * $way) -le 12 -and [Math]::Abs($s.T - $r.T + 200) -le 12)
 Mouse 4; Until 'she is back on the taskbar' 10 { [Math]::Abs([Win]::At($pet).B - $r.B) -le 2 }
 
 # A window over the whole screen, then back.
