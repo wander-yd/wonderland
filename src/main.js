@@ -188,7 +188,7 @@ const sky = createSky({ scene, blinds, forest, trees, wish: { time: wish.get('ti
 sky.dress(drawn.group, 'house', 'house'); festive.daylit(sky.dress); for (const [part, group] of Object.entries(kitchen.daylit)) sky.dress(group, 'kitchen', part);
 const dressRoom = r => { if (r.dressed) sky.undress(r.dressed); r.dressed = r.room.main; curtains.hang(r.id, r.room.look.curtains, { moves: r.room.moves, group: r.dressed }); return sky.dress(r.dressed, `${r.at}-${r.room.look.id}`, 'own'); };
 for (const r of rooms) dressRoom(r);
-await sky.go(true); const outdoors = wild?.open({ scene, forest, drawn, world, sharp, sky, lens, people: () => [...shadowed()].filter(o => o.group), blow: v => sound?.blow(v), told: (name, at) => sound?.at(name, at) });
+await sky.go(true); const outdoors = wild?.open({ scene, forest, drawn, world, sharp, sky, lens, people: () => [...shadowed()].filter(o => o.group), blow: v => sound?.blow(v), told: (name, at) => sound?.at(name, at), renderer, snowy: () => ({ balls: snow.look.group, hills: snow.hills.group }) });
 quality.follow(level => { kitchen.detail(level !== 'low'); kitchen.relief(level === 'high'); air.detail(level !== 'low'); });
 if (outdoors) quality.follow(level => outdoors.detail(level));
 quality.watch(now => { trees.reach(now.view); outdoors?.wood.reach(now.view); if (now.res !== drawnAt) { drawnAt = now.res; resize(); } });
