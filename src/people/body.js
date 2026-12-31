@@ -25,6 +25,8 @@ import { clamp, glide, turn, D } from '../maths.js';
 // takes(seat): hears of the seat, every picture while you are them, and once when they sit down by themselves. sleeps: the eyes close after a while of lying down.
 // 可以改：躺著的人隔幾秒翻一次身（最少、最多）。只有沒被你扮演的人會自己翻身。
 const TURNS = [90, 240], wait = () => TURNS[0] + Math.random() * (TURNS[1] - TURNS[0]);
+// Whether they do it at all: the switch 躺久了會翻身 (src/life/page.js) sets it.
+export const turning = { on: true };
 export function createBody(fig, { motion, hand = null, gestures = null, sits = null, lies, knees, closet, calm = 1, long = 1.2, seat: usual = {}, step = s => s.step ?? 0.36, lap = null, takes = null, face = null, sleeps = false, gaze: how, blink }) {
   let still = 0, turnsAt = wait(); motion.rig.hand = hand; motion.gestures = gestures; motion.clip = sits && createClips(motion, sits); motion.lie = createLying(motion, { lies, skins: () => skinsOf(fig.group), skirt: () => skirtOf(fig.group, fig.at) }); const { group, bones } = fig, body = { x: 0, y: 0, z: 0, facing: 0 }, gaze = createGaze(fig, motion, how), eyes = createBlink(fig.shut, blink); let lying = 0;
   // The head joins in with an expression, the neck does a third of it. Not while somebody poses it, a camera moves it, or it lies on a pillow.
@@ -62,7 +64,7 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
       if (b.soak) { b.springs.wet = b.soak.heavy; if (closet.sway) closet.sway.wet = b.soak.heavy; }      // wet hair and cloth are heavy
       b.inv.copy(bones.chest.matrixWorld).invert(); if (!laid.holds) b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null });
       settle(dt); group.updateMatrixWorld(true);
-      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.beside && share === 1 ? lying + dt : 0; still = !drive && seat?.pose === 'lie' && !seat.tv && share === 1 ? still + dt : 0; if (still > turnsAt) { still = 0; turnsAt = wait(); motion.lie.turn(); }
+      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.beside && share === 1 ? lying + dt : 0; still = turning.on && !drive && seat?.pose === 'lie' && !seat.tv && share === 1 ? still + dt : 0; if (still > turnsAt) { still = 0; turnsAt = wait(); motion.lie.turn(); }
       const { act } = motion, closed = lying > 2.5 || !!act?.shut;
       if (face) face.update(dt, { shut: closed, talk: act?.name === 'talk', look: gaze.eyes, act: act?.name, calm: !calm }); else eyes(dt, closed);
     },

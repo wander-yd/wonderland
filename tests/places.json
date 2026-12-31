@@ -15,7 +15,7 @@
   "sky": [ "time", "clock", "weather", "lamps", "snow-flat" ],
   "decor": [ "room", "room-look", ">tv", "festive", "again" ],
   "music": [ "play", "song", "music-loud" ],
-  "home": [ "whose", "seated", "wings", "desk", "desk-note", "mode", ">habits", "mode-all", "to-places" ],
+  "home": [ "whose", "seated", "wings", "desk", "desk-note", "mode", ">habits", "mode-all", "turns-over", "to-places" ],
   "picture": [ "bright", "bright-plain", "painted", "quality", "yard", ">fine" ],
   "sound": [ "sound", "loud", ">steps", ">sounds", "sound-from" ],
   "chat": [ "aloud", "aloud-ask", "aloud-load", "aloud-note", "aloud-again", "bubbles", ">signs", ">voice" ],

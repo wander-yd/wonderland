@@ -3,6 +3,8 @@
 import { t, language } from '../words.js';
 import { icon } from '../icons.js';
 import { keyOf, capOf } from '../keys.js';
+import { choice } from '../kept.js';
+import { turning } from '../people/body.js';
 import { MODES, SMALL, TRIPS, YOU, LUMO, ROOM } from './habits.js';
 
 // people: [[id, name]]. life: life.js.
@@ -30,6 +32,8 @@ export function addLife({ menu, life, people, who, focus, prompts, posing = () =
   // Movements that were made by hand get a slider each, as they come.
   const rows = new Set(), follow = () => { for (const [id, name] of made()) if (!rows.has(id)) { rows.add(id); slider(id, name, () => person() && made().some(([k]) => k === id)); } };
   menu.add({ is: 'mode-all', kind: 'button', zh: '全部角色都用這個模式', run: () => { const m = habits.mode(one()); for (const [id] of people) habits.choose(id, m); menu.refresh(); } });
+  const over = choice('turns-over', ['on', 'off'], 'on'); turning.on = over.now === 'on';
+  menu.add({ is: 'turns-over', kind: 'switch', zh: '躺久了會翻身', get: () => turning.on, set: v => { over.choose(v ? 'on' : 'off'); turning.on = v; } });
   menu.add({ is: 'to-places', kind: 'button', zh: '請大家回自己的位子', run: () => life.home() });
   // about: whose day the page shows.
   return { get about() { return one(); }, update() { offer(); follow(); } };

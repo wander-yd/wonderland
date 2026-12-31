@@ -30,7 +30,7 @@ export const PARTS = {
     sky: ['光和天氣', 'time', 'clock', 'weather', 'lamps', 'snow-flat'],
     decor: ['佈置', 'room', 'room-look', '>tv', 'festive', 'again'],
     music: ['音樂', 'play', 'song', 'music-loud'],
-    home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
+    home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'turns-over', 'to-places'],
   }],
   settings: ['設定', 'sliders', {
     picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', '>fine'],

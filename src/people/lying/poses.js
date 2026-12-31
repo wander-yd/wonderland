@@ -1,7 +1,7 @@
 // 每個人用哪一種真人躺姿開始。
 // The pose a body begins to settle from: the turns of all bones in the frame of the bed (facing 0, the head end at -z), from recordings of real people.
 //
-//   const turns = poseOf(lies, at)      lies: { pose: 'b1', legs: ['b9', 0.75], arms: { L: 'b7', R: 'b3' } }, names from recordings.js; at: where the joints of this figure are, standing
+//   const turns = poseOf(lies, at)      lies: { pose: 'b1', legs: ['b9', 0.75], arms: { L: 'b7', R: 'b3' } }, names from recordings.js, also: [...] other ways of the same form, for turning over; at: where the joints of this figure are, standing
 import * as THREE from 'three';
 import recorded from './recordings.js';
 import { JOINTS } from '../sitting.js';
