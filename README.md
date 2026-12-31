@@ -44,6 +44,7 @@ A small walkable 3D house in a snowy forest at dusk, built with three.js. Sit by
 | `src/carry/` | 拿着走的杯子、書和水果，和它們可以放在哪裏 |
 | `src/snow/` | 玩雪：雪球、雪人、滾過的溝、散開的雪粉；鏟子、可以走進去的雪屋和裏面的火 |
 | `src/cutting/` | 在廚房切菜：砧板、刀、紅蘿蔔和蘑菇，手怎樣拿和扶，兩種切法，切的聲音 |
+| `src/cooking/` | 在爐子上煮湯：鍋子、湯、湯勺，手怎樣掀鍋蓋、放菜和攪 |
 | `src/kept.js` `src/maths.js` | 瀏覽器記住的東西；到處都用的小計算 |
 | `src/layout.js` | 屋子的平面圖：房間、牆、家具、座位、燈 |
 | `src/wander/` `src/lotus/` `src/daisy-home/` `src/metachan/` `src/lumo/` | 住在屋裏的五位角色 |

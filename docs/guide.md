@@ -207,6 +207,8 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 改完用 `node tests/hills.mjs` 檢查規則，用 `node tools/hills.cjs 資料夾 角色` 真的蓋一間並拍照。
 - `src/cutting/` 是在廚房切菜。`cut.js` 是刀的規則（碰到皮、切進去、切片倒下），`shapes.js` 是紅蘿蔔和蘑菇的形狀，`hand.js` 是兩種切法，`fingers.js` 決定哪根手指拿刀，`cutting.js` 把刀、菜和角色的兩隻手接起來，`work.js` 是你怎樣開始、看着哪裏、怎樣離開，`heard.js` 是聲音。刀先走，手跟着刀，所以不用一位一位調姿勢。這裏故意沒有分數、次數和速度，也不會叫你回來，請保持這樣。
   - 改完用 `node tests/cutting.mjs` 檢查規則，用 `node tools/cutting.cjs 角色` 量手離刀多遠，用 `node tools/knife.cjs 資料夾` 真的切一次並拍照。
+- `src/cooking/` 是在爐子上煮湯。`pot.js` 是鍋子裏面、湯、浮着的菜和湯勺，`cook.js` 是你怎樣掀鍋蓋、放菜、攪湯、離開。想改湯的顏色，改 `pot.js` 的 `BROTH` 和 `COLOURS`；想讓湯轉久一點，改 `CALM`；想改沒人在多久後收拾好，改 `cook.js` 的 `AWAY`。這裏也故意沒有煮好、煮焦和計時，請保留。
+  - 改完用 `node tests/cooking.mjs` 檢查規則，用 `node tools/soup.cjs 資料夾` 真的煮一次並拍照。
 - `src/cast.js` 管你現在是誰。換角色時誰都不會移動：你離開的角色留在原位繼續自己的一天，你從新角色原本的位置和姿勢接手。規則在 `src/life/life.js` 的 `take` 和 `stay`。
 
 ## 角色
@@ -572,7 +574,8 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 雪地上的腳印 | `src/tracks.js` | `DEEP` 是深淺，`FILL` 是要下多久的雪才蓋住，`MOST` 是最多留幾個 | |
 | 切片多厚、刀多重 | `src/cutting/cut.js` | `FEEL` | |
 | 手指要拉多長才切一刀，來回推最多多快 | `src/cutting/hand.js` | `WAY`、`SIDE`、`MOST`、`BACK` | |
-| 切菜時往下看多少、鏡頭移過去多久、多轉向砧板或籃子 | `src/cutting/work.js` | `DOWN`、`OVER`、`WIDE`、`NARROW` | `NARROW` 只管直拿的手機 |
+| 切菜時往下看多少、鏡頭移過去多久、多轉向砧板或籃子 | `src/cutting/work.js` 和 `view.js` | `DOWN`、`WIDE`、`NARROW`；`view.js` 的 `OVER` | `NARROW` 只管直拿的手機 |
+| 煮湯時站在哪裏、往下看多少、掀鍋蓋和放菜要幾秒 | `src/cooking/cook.js` | `STAND`、`DOWN`、`GRAB`、`CARRY` | |
 | 菜籃放在哪裏 | `src/cutting/cutting.js` | `BASKET` | 移了要用 `tools/cutting.cjs` 再量一次，左手要伸得進籃子 |
 | 拿菜、拿刀要幾秒，站在哪裏 | `src/cutting/cutting.js` | `GRAB`、`CARRY`、`PICK`、`COME`、`STAND` | 改了站的位置，要用 `tools/cutting.cjs` 再量一次手 |
 | 一直切時聲音變小多少 | `src/cutting/heard.js` | `QUIETER`、`LESS`、`REST` | |
