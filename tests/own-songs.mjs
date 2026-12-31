@@ -28,8 +28,8 @@ music.play('bach'); assert(el.src.endsWith('bach.mp3')); music.step(0.1, { music
 music.play(two); music.play('bach'); await tick(); assert(el.src.endsWith('bach.mp3')); music.play(two); music.stop(); await tick(); assert(el.paused && !music.on); 
 // Nothing plays while the page is hidden, also when the file comes only then.
 music.play(one); music.hush(true); await tick(); assert(el.paused); music.hush(false); assert(!el.paused);
-// Taken away: another one lies there and nothing plays. After the last one it is the first of the house.
-music.leave(one); await own.remove(one); assert(!music.on && el.paused); assert.equal(music.song, two); music.leave(two); await own.remove(two); assert.equal(music.song, SONGS[0].id); assert.equal(music.songs().length, SONGS.length);
+// Taken away: another one lies there and nothing plays. The first of the house lies there.
+music.leave(one); await own.remove(one); assert(!music.on && el.paused); assert.equal(music.song, SONGS[0].id, 'a second press must not take the next one too'); music.play(two); await tick(); el.on.error(); assert(!music.on); assert.equal(music.failed, two); music.leave(two); await own.remove(two); assert.equal(music.songs().length, SONGS.length);
 // A song from last time that is gone.
 const later = createMusic({ own, song: one }); await tick(); assert.equal(later.song, SONGS[0].id); assert.equal(createMusic({ song: one }).song, SONGS[0].id);
 console.log('own songs: kept, in turn, one loudness, gone when taken away');

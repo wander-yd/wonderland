@@ -20,6 +20,6 @@ const wav = (loud, s, hz = 22050) => { const n = s * hz, b = Buffer.alloc(44 + n
   // Closed and opened again.
   await come(); await p.waitForFunction(n => wonderland.sound.music.songs().length === n, many + 2); assert.equal((await music()).name, 'soft'); await p.evaluate(() => wonderland.sound.music.play()); await p.waitForTimeout(1200); assert((await music()).at > 0.4, 'not there any more');
   // Taken away, for good.
-  for (const left of [1, 0]) { await p.evaluate(() => wonderland.menu.rows.find(r => r.item.is === 'own-song-remove').el.click()); await p.waitForTimeout(300); const m = await music(); assert.equal(m.many, many + left); assert(!m.on); } assert(!await shows('own-song-remove')); await come(); await p.waitForTimeout(500); assert.equal((await music()).many, many);
+  for (const left of [1, 0]) { await p.evaluate(() => { const m = wonderland.sound.music; m.play(m.songs().at(-1).id); }); await p.evaluate(() => wonderland.menu.rows.find(r => r.item.is === 'own-song-remove').el.click()); await p.waitForTimeout(300); const m = await music(); assert.equal(m.many, many + left); assert(!m.on); } assert(!await shows('own-song-remove')); await come(); await p.waitForTimeout(500); assert.equal((await music()).many, many);
   assert.deepEqual(bad, []); console.log(`own songs: heard in the real house, turned to ${levels.map(l => l.toFixed(2)).join(' and ')}`); await b.close(); s.close();
 })().catch(e => { console.error(e); process.exit(1); });

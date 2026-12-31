@@ -10,10 +10,10 @@
 import { openStore } from '../guest/store.js';
 import { t } from '../words.js';
 
-// 可以改：AIM 是每首歌調到多大聲（木屋自己的唱片也是這麼大聲），MOST 是最多放大幾倍，LONG 是超過幾分鐘就不量，用 PLAIN 倍播放。
-const AIM = 0.058, MOST = 3, LONG = 30, PLAIN = 0.4, HZ = 8000;
+// 可以改：AIM 是每首歌調到多大聲（木屋自己的唱片也是這麼大聲），MOST 是最多放大幾倍，LONG 是超過幾分鐘、BIG 是超過多少 MB 就不量（手機的記憶體不夠），用 PLAIN 倍播放。
+const AIM = 0.058, MOST = 3, LONG = 10, BIG = 60, PLAIN = 0.4, HZ = 8000;
 export const isOwn = id => typeof id === 'string' && id.startsWith('song-');
-export const nameOf = file => file.replace(/\.[^.]*$/, '').replace(/[_\s]+/g, ' ').trim().slice(0, 40) || '♪';
+export const nameOf = file => file.replace(/\.[^.]*$/, '').replace(/[_\s]+/g, ' ').trim().slice(0, 30) || '♪';
 
 // How much louder or softer a song has to be. sides: its samples, left and right. What is nearly silent (a tenth of the usual) doesn't count.
 export function levelOf(sides, hz = HZ) {
@@ -26,7 +26,7 @@ async function look(file) {
   try {
     const el = new Audio(); el.preload = 'metadata';
     const long = await new Promise((ok, no) => { const late = setTimeout(() => no(new Error('no answer')), 15000); el.onloadedmetadata = () => { clearTimeout(late); ok(el.duration); }; el.onerror = () => { clearTimeout(late); no(el.error ?? new Error('no sound')); }; el.src = src; });
-    el.onerror = null; el.removeAttribute('src'); el.load(); if (!(long < LONG * 60)) return PLAIN;
+    el.onerror = null; el.removeAttribute('src'); el.load(); if (!(long < LONG * 60) || file.size > BIG * 1e6) return PLAIN;
     try { const b = await new OfflineAudioContext(1, 1, HZ).decodeAudioData(await file.arrayBuffer()); return levelOf(Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, i) => b.getChannelData(i))); } catch { return PLAIN; }
   } finally { URL.revokeObjectURL(src); }
 }
@@ -54,19 +54,20 @@ export function createOwnSongs({ open = () => openStore(undefined, 'wonderland-s
 
 // Its rows on the music page. on(): brings the sound with it when that is off.
 export function addOwnSongs({ menu, music, own, on }) {
-  let busy = false, says = null; const say = (zh, values) => { says = zh && [zh, values]; menu.refresh(); };
+  let busy = false, says = null, about = null; const say = (zh, values) => { says = zh && [zh, values]; about = music.song; menu.refresh(); };      // about: the song that lay there then. With another one the words are old
   async function open(files) {
-    if (busy || !files.length) return; busy = true;
+    if (busy || !files.length) return; busy = true; const was = music.song, playing = music.on;
     try {
       const { songs, wrong, kept } = await own.add(files, i => say('正在加入第 {n} 首，共 {all} 首…', { n: i + 1, all: files.length }));
-      if (songs.length) { on(); music.play(songs[0]); }
-      if (wrong.length) say(wrong.length === 1 ? '「{name}」打不開，這個瀏覽器播不了它' : '有 {n} 個檔案打不開，這個瀏覽器播不了它們', { name: wrong[0], n: wrong.length }); else say(kept ? null : '這個瀏覽器存不下全部的歌，關閉頁面後要再加一次');
-    } catch (e) { console.warn('The songs were not added:', e); say('這個檔案打不開，可能已損壞，請重新匯出再試'); } finally { busy = false; }
+      // Whoever chose something else meanwhile keeps it, and one that was taken away again doesn't play.
+      const first = own.list().find(s => songs.includes(s.id))?.id; if (first && music.song === was && music.on === playing) { on(); music.play(first); }
+      if (wrong.length) say(wrong.length === 1 ? '「{name}」打不開，這個瀏覽器播不了它' : '有 {n} 個檔案打不開，這個瀏覽器播不了它們', { name: wrong[0], n: wrong.length }); else say(kept ? null : '這些歌這次存不住，關閉頁面後要再加一次');
+    } catch (e) { console.warn('The songs were not added:', e); say('沒加成，請再試一次'); } finally { busy = false; }
   }
   const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true, multiple: true, accept: 'audio/*', id: 'own-songs' });
   input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; open(files); }); document.body.append(input);
   menu.add({ is: 'own-song', kind: 'button', zh: '加入自己的歌', run: () => { if (!busy) input.click(); } });
-  menu.add({ is: 'own-song-note', kind: 'text', get: () => t(...says ?? ['只留在這個瀏覽器裏，不會傳出去。']) });
+  menu.add({ is: 'own-song-note', kind: 'text', get: () => t(...(busy || about === music.song) && says || [isOwn(music.failed) && !music.on ? '這首歌放不出來' : '只留在這個瀏覽器裏，不會傳出去。']) });
   menu.add({ is: 'own-song-remove', kind: 'button', zh: '移除這首歌', when: () => isOwn(music.song), run: () => { const id = music.song; music.leave(id); own.remove(id).catch(e => console.warn(e)).finally(() => menu.refresh()); } });
   own.ready.then(() => menu.refresh()).catch(e => console.warn('No songs of your own:', e));
 }
