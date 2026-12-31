@@ -2,6 +2,7 @@
 // Shared by every way the room can look: furniture helpers, small-prop helpers,
 // and the light that falls on the props.
 // F: the floor of the room, 3 upstairs and 0 downstairs.
+import { LAMP } from '../light.js';
 export const no = { shade: false };
 export function shapeKit(s, F = 3) {
   const T = F + 0.12, box = (x0, y0, z0, x1, y1, z1, m, c, o) => s.box(x0, F + y0, z0, x1, F + y1, z1, m, c, o), puff = (x0, y0, z0, x1, y1, z1, m, c, k = 5, n = 12) => s.puff(x0, F + y0, z0, x1, F + y1, z1, m, c, k, n);
@@ -48,7 +49,7 @@ export function settle(THREE, G, lamps, fill, F = 3) {
     const g = mesh.geometry.clone(), P = g.attributes.position, Q = g.attributes.normal, col = new Float32Array(P.count * 3), M = mesh.matrixWorld; N.getNormalMatrix(M);
     for (let i = 0; i < P.count; i++) {
       p.fromBufferAttribute(P, i).applyMatrix4(M); n.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); const e = fill.map(v => v * (0.75 + 0.25 * n.y));
-      if (!moving) for (const l of lamps) { const d = [l.at[0] - p.x, l.at[1] + F - p.y, l.at[2] - p.z], r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, c = (d[0] * n.x + d[1] * n.y + d[2] * n.z) / Math.sqrt(r2 || 1); if (c > 0) for (let k = 0; k < 3; k++) e[k] += l.p * l.c[k] * c / (r2 + 0.25); }
+      if (!moving) for (const l of lamps) { const d = [l.at[0] - p.x, l.at[1] + F - p.y, l.at[2] - p.z], r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, c = (d[0] * n.x + d[1] * n.y + d[2] * n.z) / Math.sqrt(r2 || 1); if (c > 0) for (let k = 0; k < 3; k++) e[k] += l.p * (l.c ?? LAMP)[k] * c / (r2 + 0.25); }
       else for (let k = 0; k < 3; k++) e[k] += 0.7;
       const own = [m.color.r, m.color.g, m.color.b], glow = [m.emissive.r, m.emissive.g, m.emissive.b]; for (let k = 0; k < 3; k++) col[i * 3 + k] = own[k] * e[k] + glow[k] * m.emissiveIntensity;
     }

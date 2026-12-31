@@ -18,4 +18,13 @@ export const RECORDED = {
   leaves: { file: 'leaves', level: 0.048, many: 4, every: 0.7, long: 0.62 },
   rustle: { file: 'rustle', level: 0.038, top: 1700, many: 4, every: 1.05, long: 1 },
   shed: { file: 'shed', level: 0.121, many: 4, every: 0.95, long: 0.93 },
+  cue: { file: 'pool-cue', level: 0.6 },
+  ball: { file: 'pool-ball', level: 0.45 },
+  balls: { file: 'pool-break', level: 0.6 },
+  pocket: { file: 'pool-pocket', level: 0.6 },
+  dart: { file: 'dart', level: 0.6 },
+  stick: { file: 'stick', level: 0.5 },
+  plunger: { file: 'plunger', level: 0.6 },
+  claw: { file: 'claw', level: 0.35 },
+  chute: { file: 'chute', level: 0.5 },
 };

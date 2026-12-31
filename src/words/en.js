@@ -8,6 +8,7 @@ export default {
   'Wonderland 雪地木屋': 'Wonderland, a house in the snow', '可走動的房屋模型': 'A house you can walk through', '平面圖，北方在上': 'Floor plan, north is up',
   '換角色': 'Change character', '角色': 'Character', '視角': 'View', '選單': 'Menu', '一樓': 'Ground floor', '二樓': 'Upstairs', '戶外': 'Outdoors',
   '第一人稱': 'First person', '起身': 'Get up',
+  '打一球': 'Take a shot', '把球擺好': 'Rack the balls', '投飛鏢': 'Throw a dart', '拔下飛鏢': 'Pull the darts out', '玩一局': 'Play a round', '發一球': 'Shoot the ball', '夾娃娃': 'Try the claw', '拿出娃娃': 'Take the toy out', '把娃娃放回去': 'Put the toy back',
   '餵魚': 'Feed the fish', '倒茶': 'Pour tea', '下一步棋': 'Make a move', '把棋擺回去': 'Set the board up again', '切蛋糕': 'Cut the cake', '吃蛋糕': 'Eat the cake', '端上新蛋糕': 'Bring a new cake', '轉星球儀': 'Spin the globe', '看望遠鏡': 'Look through the telescope', '翻一頁': 'Turn the page', '翻回第一頁': 'Back to the first page', '看指南針': 'Look at the compass',
   '打開冰箱': 'Open the fridge', '關上冰箱': 'Close the fridge', '打開衣櫃': 'Open the closet', '沒換成，請再試一次': 'That didn’t work. Please try again',
 
