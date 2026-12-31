@@ -32,7 +32,7 @@ export function addMaker({ menu, cast, people, stage, frame, note = () => {}, do
 
   // The new figure is made a moment after the last touch, so that a slider can be dragged.
   async function show(id) { const ready = people.find(p => p[0] === id)[2]; waiting++; menu.refresh(); try { const h = await ready; await h.remake(looks.get(id)); cast.size(id, tallOf(id, looks.get(id))); if (id === now()) stage?.fit(); } catch (e) { console.warn(`${id} stays as they were:`, e); failed = true; } finally { waiting--; menu.refresh(); frame?.fit(); done(id); } }
-  // Another head that is being tried (src/people/newer.js) stands under Settings, for whoever you are. Where the player made a head of their own there is nothing to choose.
+  // Another head that is being tried (src/people/newer.js) stands below the looks you saved, for whoever you are. Where the player made a head of their own there is nothing to choose.
   for (const [id, { zh }] of Object.entries(NEWER)) {
     menu.add({ is: 'newer', kind: 'pick', zh, when: () => !newer.hidden(looks.get(id)), options: LOOKS, get: () => newer.now(id), set: to => { if (to === newer.now(id)) return; newer.choose(id, to); return show(id); } });
   }

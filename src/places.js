@@ -21,7 +21,7 @@ export const PARTS = {
     paint: ['顏色', 'paint-slot', 'cloth', 'second-cloth', 'print', 'print-own', 'print-note', '>pattern', 'paint-reset'],
   }],
   look: ['外形', 'pencil', {
-    saved: ['我的造型', 'looks', 'look', 'look-code'],
+    saved: ['我的造型', 'looks', 'look', 'look-code', 'newer'],
     hair: ['頭髮', 'hair', 'dye', 'second-dye', '>hairfit'],
     face: ['臉', 'face-part', 'eyes', 'mouth', 'face', '>facefit'],
     body: ['身體', 'body-part', 'height', 'shares', 'body-reset', 'base', 'skin', 'look-reset'],
@@ -33,7 +33,7 @@ export const PARTS = {
     home: ['大家', 'whose', 'seated', 'wings', 'desk', 'desk-note', 'mode', '>habits', 'mode-all', 'to-places'],
   }],
   settings: ['設定', 'sliders', {
-    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', 'newer', 'full', 'turn', '>fine'],
+    picture: ['畫面', 'bright', 'bright-plain', 'painted', 'quality', 'yard', 'grain', 'full', 'turn', '>fine'],
     sound: ['聲音', 'sound', 'loud', '>steps', '>sounds', 'sound-from'],
     chat: ['對話', 'aloud', 'aloud-ask', 'aloud-load', 'aloud-note', 'aloud-again', 'bubbles', '>signs', '>voice'],
     general: ['一般', 'language', 'heads', 'buttons', '>guide', '>keys', '>other'],
