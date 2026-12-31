@@ -65,7 +65,7 @@ flowchart LR
 
 1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
 2. `main.js` 蓋好屋子，請角色進來，加上選單。
-3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。
 4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
 
 `main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
@@ -103,7 +103,7 @@ flowchart LR
 
 另外幾個檔案：
 
-- `src/outdoors/` 是新的屋外（山坡、小溪、瀑布、池塘、小路、橋、樹和花），平常看到的是冬天。初秋還沒做完，網址加 `?outdoors=autumn` 才會打開；加 `?outdoors=off`，或在 選單 > 設定 > 畫面 > 屋外 選「簡單平地」，是以前平平的雪地，給不夠順的電腦用（`choice.js`；省電模式一開始就用它）。想改路、水、橋、花、可以坐的木頭在哪裏，改 `map.js`，其他會自己跟上；改完執行 `node tests/outdoors.mjs`，它會把每條路來回走一遍。草和花的顏色在 `plants.js`，樹在 `trees.js`，水在 `brook.js`。
+- `src/outdoors/` 是新的屋外（山坡、小溪、瀑布、池塘、小路、橋、樹和花），平常看到的是冬天。初秋還沒做完，網址加 `?outdoors=autumn` 才會打開；加 `?outdoors=off`，或在 選單 > 設定 > 畫面 > 屋外 選「簡單平地」，是以前平平的雪地，給不夠順的電腦用（`choice.js`；省電模式一開始就用它）。想改路、水、橋、花、可以坐的木頭在哪裏，改 `map.js`，其他會自己跟上；改完執行 `node tests/outdoors.mjs`，它會把每條路來回走一遍。草和花的顏色在 `plants.js`，樹在 `trees.js`，水在 `brook.js`。樹和人的影子在 `shade.js`，跟着太陽的方向走，也隨風動；要影子邊緣更柔或葉縫的光點更大，改那裏的 `SOFT`、`SPOT`，改完執行 `node tests/shade.mjs`。
 - `src/land.js` 說屋外的地面有多高，平常是平的。腳、鏡頭、樹、腳印和 Lumo 都問它，以後要有山坡只改這裏。
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子大部分沒有貼圖檔。只有地板和桌子這類木頭用實拍的木紋，圖在 `src/wood/`，由 `src/materials.js` 的 `PHOTO` 決定；圖只管紋路，顏色仍然由屋子決定。載入不到圖，就用算式畫的。
 - `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
@@ -170,11 +170,12 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
 - 坐下和起身的動作是真人錄下來的，在 `src/people/sittings.js`，由 `src/people/sitting.js` 播放。誰用哪幾段、快或慢，改 `src/<誰>/measures.js` 的 `sits`。矮凳、床、上傳的模型和自己捏的角色照舊用算的。
+- 坐好以後，手放在腿上哪裏由 `src/people/palms.js` 決定：它先看清楚腿和衣服真正的高低，再把手掌貼上去，所以換衣服、改粗大腿都不用重調。每人喜歡放哪裏，改 `src/<誰>/` 裏 `MANNER` 的這幾個數字：`lapAlong` 是大腿上多遠（0 是臀部，1 是膝蓋），`lapIn` 是往中間靠多少（超過 0.5 會兩手交疊），`lapTurn` 是手指往內轉幾度，`lapUneven` 是兩手差多少。改完跑 `node tests/palms.mjs`。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
 - `src/observe/` 是觀察模式（O 鍵，或右上角「視角」裏的「觀察模式」）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
 - `src/inside.js` 讓第一人稱看得到自己的身體：畫之前把頭縮成一點，鏡子裏的還是完整的。眼睛比頭的關節高多少、往前多少是這裏的 `EYES`。轉多遠身體才跟着轉（`NECK`）、坐着最多轉多遠（`SEATED`）、抱抱時離別人的頭多遠（`HEAD`），都在 `src/camera.js`。測試是 `tests/eyes.mjs`。加了新衣服，跑 `node tools/inside.cjs <資料夾> <角色>`，它會看每套衣服有沒有擋住畫面。
 - `src/camera.js` 是鏡頭（`NEAR`、`FAR`、`CLOSE` 是可以多近、多遠、再放大幾倍），`src/photo.js` 是攝影模式，`src/clear.js` 在你走動時把按鈕淡出。 你擺了坐在或躺在地上的姿勢時，鏡頭會跟着頭放低，最多放低多少是 `DEEP`。
-- `src/input.js` 讀手機上的手指：左半邊的手指要滑超過 `SLACK` 才開始走，抖一下不會動；坐着時滑畫面只會轉視角，要起身按按鈕。`tests/thumb.mjs` 會檢查。
+- `src/input.js` 讀手機上的手指：左半邊的手指要滑超過 `SLACK` 才開始走，抖一下不會動；在一個地方做事時（坐、躺、摸 Lumo），滑畫面只會轉視角，要結束就按右下角的按鈕；鍵盤照樣可以走。哪些事算在內，寫在 `src/main.js` 的 `input.stays`。`tests/thumb.mjs` 會檢查。
 - `src/odd.js` 是「這裏怪怪的」按鈕（B 鍵或旗子）：存一張圖，圖底下的灰色方格記着鏡頭、衣服、外形、房間、燈和每個關節。圖可以縮小，不能裁掉底下。說過的話不會放進去。`node tools/replay.cjs 圖片` 會重現同一個畫面，新舊並排給你看。最上面的 `LONG`、`CELL` 是圖片和方格的大小。
 - `src/map.js` 是右上角的小地圖，每個角色的小圓臉和外圈顏色在各自 `person.js` 的 `face`。`src/names.js` 有兩個互不影響的設定：「平面圖上的角色」（小圓臉和名字、小圓臉、不顯示）和「頭上名字」（一直、走近時、不顯示，N 鍵切換），最上面的數字是多近才出現、多遠開始變淡、字多大。`src/life/doing.js` 是「正在做什麼」的句子。
 - `src/point.js` 讓你用滑鼠或手指直接點東西：指到什麼就亮起來，點一下就用。`src/reach.js` 寫了哪些東西點得到、離多遠算近（`REACH`）。
@@ -190,7 +191,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
   - 錄音時請人念的句子在 `lines.js`。高低、快慢的範圍在 `voice.js` 的 `HIGH`、`FAST`。
   - 念得準要靠兩件事：把樣本說的話一起給模型，還有先換成簡體字。
 - `src/spot.js` 和 `src/save.js` 記住你上次站的地方。所有「記住」的東西都經過 `src/kept.js`，裏面有全部名字的清單。那些名字不要改，改了玩家存過的東西就找不到了。
-- `src/game/tube.js` 是電視上的 YouTube：鏡頭坐近電視，把 YouTube 自己的播放器剛好貼在銀幕上。想改坐多近，改 `FILL`；想改靠近的速度，改 `GLIDE`。YouTube 規定播放器前面不能有東西、離開就要停，所以這兩件事不要改掉。
+- `src/game/tube.js` 是電視上的 YouTube：鏡頭坐近電視，把 YouTube 自己的播放器剛好貼在銀幕上。想改坐多近，改 `FILL`；想改靠近的速度，改 `GLIDE`。YouTube 規定播放器前面不能有東西、離開就要停，所以這兩件事不要改掉。影片一開始播，下面貼連結的那一排就會收起來，畫面跟着變大；旁邊留兩個小按鈕（離開、換影片），按播放器旁邊的空位也能叫出或收起那一排。收起來要幾秒是 `TUCK`，小按鈕佔的寬度是 `CORNER`。
 - `src/things/` 是可以用的東西：電視、冰箱、櫃子和抽屜、爐火、衣櫃、窗簾和床簾、浴缸、水龍頭、馬桶、壁爐、蠟燭、燈，一樣一個檔案。各人房裏的小東西（餵魚、倒茶、下棋、切蛋糕、星球儀、望遠鏡、筆記本、指南針）寫在各自佈置的檔案裏，由 `little.js` 統一處理。加新的看下面的[加一樣可以用的東西](#加一樣可以用的東西)。
 - `src/snow/` 是玩雪。`balls.js` 是規則（多大、滾多快長大、能不能疊、丟多遠、記住什麼），`snow.js` 是你的動作和手放哪裏，`look.js` 是雪球和雪人的樣子，`trail.js` 是滾過的溝，`puff.js` 是散開的雪粉，`light.js` 讓雪球的顏色跟腳下的雪一樣。
   - 雪屋：`field.js` 是雪本身，記住空地上每 12.5 公分有沒有雪，堆、拍、挖都是改這些數字；`hills.js` 把它畫出來；`site.js` 讓它會擋路、能走進去、下次還在（存在 `hills` 這個名字下）；`shovel.js` 是鏟子和三個動作；`campfire.js` 是雪屋裏的火；`bar.js` 是下面那排按鈕。
@@ -328,7 +329,7 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `outfits.js` 是全部服裝的清單。六套是用程式裁的，五套原本是照某一位角色做的。
 - `tailor.js` 按穿的人的身材裁布，`paint.js` 畫花紋，`refit.js` 把別人的衣服改到合身。
 - `closet.js` 負責穿上去，`pieces.js` 處理混搭，`resize.js` 處理放大縮小。
-- `reach.js` 讓手不會陷進厚衣服：每位角色 `measures.js` 的 `reach` 裏，每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。改完跑 `node tests/reach.mjs`。
+- `reach.js` 讓手不會陷進厚衣服：每位角色 `measures.js` 的 `reach` 裏，每套衣服一行數字（公分），依次是坐下時手抬高多少、蹲下時手抬高多少、做手勢時離胸口多遠、手臂往外張幾度、兩手分開多少。手陷進衣服就把數字調大，手浮在空中就調小。坐好以後手放在腿上時不看這裏的數字，由 `src/people/palms.js` 自己量。改完跑 `node tests/reach.mjs`。
 - `under.js` 是打底的衣服，讓角色永遠不會沒穿。
 - `sway.js` 讓裙擺、外套下擺和寬袖慢一拍跟上身體，走路時布會繞在小腿外面。新衣服和匯入的衣服自動就會，褲子不會擺；坐下、蹲下時布不動。
 - `src/people/soak.js` 記住每個人濕到哪裏、身上有多少雪；`src/weathered.js` 看他們在浴缸、雪地還是火邊；`src/finish/soaked.js` 把濕和雪畫出來。新衣服和新頭髮自動就會，畫質最低時不畫。Lumo 也一樣，他的毛和鰓在 `soaked.js` 的 `fur`，邊緣的絨毛在 `src/lumo/fur.js`，毛往哪裏長在 `src/lumo/hairs.js`，滴水的尖毛在 `src/lumo/tufts.js`。
@@ -377,14 +378,16 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/life/acts.js` 是揮手、伸懶腰這些小動作。一隻手一次只聽一個動作：先是牽着的，再來是自製動作，最後才是小動作，`acts.owner(邊)` 會告訴你現在是誰。
 - 站着的揮手、說話、想事情和伸懶腰是真人錄下來的，每個人的在 `src/<誰>/gestures.js`，由 `src/people/gesture.js` 播放。坐着、手被牽着，或衣服讓手舉不高時，改用 `acts.js` 算出來的版本。左右對調的機會是 `acts.js` 的 `FLIP`，說話每一段中間停多久是 `PAUSE`。`gestures.js` 是產生出來的，不要手改：`node tools/gestures.mjs <誰> <資料夾>`。
 - `src/live/grip.js` 讓手指握住東西。沒有人手擺過這些手勢：每根手指慢慢彎，碰到就停，所以手大手小都合用。想加新東西：在 `acts.js` 的 `PROPS` 畫出來，再在 `grip.js` 的 `FAR` 寫它的簡單形狀。握筆的手勢是 `WRITE`。
-- 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、走開就結束），`src/life/stroke.js` 管手怎麼貼着他走，`src/life/palm.js` 是手掌、手肘和手指怎麼貼平（抱他時也用），`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
+- 摸 Lumo：`src/life/petting.js` 管前後（他過來或你蹲下、鏡頭、怎麼結束；手指不會讓你走開），`src/life/stroke.js` 管手怎麼貼着他走，`src/life/palm.js` 是手掌、手肘和手指怎麼貼平（抱他時也用），`src/lumo/hide.js` 是他簡化過的皮膚，`src/lumo/coat.js` 是毛被壓下再彈起來，`src/lumo/petted.js` 是他的反應。想改他喜歡被摸哪裏，改 `petted.js` 的 `LIKES`。
 - 抱 Lumo：`src/life/hold.js`。他貼着胸口的位置、怎麼躺、兩隻手按在哪裏，都是這個檔案最上面的數字。
 - 新角色要有手指，就在自己的 `measures.js` 加 `hand`：15 個關節和 5 個指尖離手腕多遠（公尺，左手）。沒有也可以，手會保持原樣。
 - 每位角色 `person.js` 的 `habits` 是習慣，0 是從不，100 是常常。每一項的意思在 `src/life/habits.js`。
 - 你玩別的角色時，Wander 會自己回房間：在書桌畫圖、在懶骨頭看書、上床睡覺。想改 Wander 在哪個位子做什麼，改 `src/bedroom/maps.js` 裏 `seats` 的 `does`，數字越大越常做。多常回去，是 `src/wander/person.js` 裏 `habits` 的 `room`。
 - `src/desk/` 是桌面上的 Daisy 和 Lotus，只有 Windows 程式有，兩位可以同時在。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關；要多一位，在 `send.js` 的 `ROWS` 加一行，穿裙子的在 `person.js` 寫 `skirt: true`，就會跪坐。真正的視窗在 `apps/windows/Pet.cs`。
-- `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
-- `src/life/attention.js` 決定誰看誰、看多久、什麼時候移開視線：有人說話就看說話的人，有人走近或坐下會注意到一次，坐着時偶爾看看你或彼此。想改看多久、隔多久，數字都在檔案開頭。看多遠、看多側面在 `life.js` 的 `SPOKEN`、`CLOSE`、`SIDE`；頭和上半身轉多少在 `src/people/look.js`。
+- `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。站着的人要走開時，先轉身再慢慢起步；轉彎多快、多久走到平常的速度、轉角放慢多少，數字在 `life.js` 的 `TURNS`、`AROUND`、`SETS`、`BEND`。
+- `src/life/attention.js` 決定誰看誰、看多久、什麼時候移開視線：有人說話就看說話的人，有人走近或坐下會注意到一次，坐着時偶爾看看你或彼此。想改看多久、隔多久，數字都在檔案開頭。看多遠、看多側面在 `life.js` 的 `SPOKEN`、`CLOSE`、`SIDE`；頭和上半身轉多少在 `src/people/look.js`，身體轉彎時頭會留在看着的人那邊。
+- `src/life/notice.js` 決定誰注意到發生了什麼事，回應有多大：沒注意到、看一眼、揮手或點頭、起身過來。一次最多一位起身。現在只有一種事情，就是你走進來。看幾秒、隔多久才算「又見面」、手上有事時還剩多少注意力，數字都在檔案開頭。
+- `src/life/answers.js` 是注意到之後做什麼：把書合起來放在身旁（`laid.js` 找放的地方，手的動作是 `acts.js` 的 `lay`），或拿着杯子走過來，陪你一下；你坐下，就坐到你旁邊；你走開，再回去原來的位子接着做。停在離你多近、陪你多久、隔多久看你一次，也都在檔案開頭。誰比較常起身，看 `person.js` 裏 `habits` 的 `greet`。
 
 這裏沒有接 AI，都是簡單的規則。
 
@@ -401,7 +404,7 @@ export default ({ fridge }) => {
 
 `near` 說手碰得到什麼、在哪裏（`at`），F 鍵靠它知道你面向哪一樣。括號裏的 `body` 和 `rest` 是正在用的那個人，不一定是你，這樣以後大家也能用。`text` 是按鈕上的字，`use` 是按了之後做什麼，`spots` 是滑鼠可以點的範圍，`hand` 是手碰哪裏，`stay` 是手跟着門停幾秒，`sound` 是碰到時的聲音。寫好後在 `src/things/all.js` 加一行，F 鍵、右下角的按鈕和滑鼠就都有了。
 
-想要手先伸過去，再加兩行：`hand` 是手碰哪一點（世界座標，也可以給幾點，一點接一點），`sound` 是碰到時的聲音，名字在 `src/small-sounds.js` 和 `src/hearing/recorded.js`。`use` 會等手碰到才跑。走開或馬上用別的東西，會立刻做完。伸手的動作本身是 `src/life/acts.js` 的 `reach`，換成別的動作不用改任何一樣東西。`reset` 是「全部放回原位」時要做的事。
+想要手先伸過去，再加兩行：`hand` 是手碰哪一點（世界座標，也可以給幾點，一點接一點），`sound` 是碰到時的聲音，名字在 `src/hearing/recorded.js`。`use` 會等手碰到才跑。走開或馬上用別的東西，會立刻做完。伸手的動作本身是 `src/life/acts.js` 的 `reach`，換成別的動作不用改任何一樣東西。`reset` 是「全部放回原位」時要做的事。
 
 **只屬於一個佈置的小東西**不用新檔案，直接寫在那個佈置的 `props()` 裏，畫完就說它能做什麼。例如一本可以翻開的書：
 
@@ -488,6 +491,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 雪有多大、霧有多濃、風有多響 | `src/sky/times.js` | `WEATHERS` | |
 | 跟著時鐘時，幾點是什麼時間 | `src/sky/times.js` | `HOURS` | |
 | 太陽從哪裏照進來 | `src/sky/sun.js` | `SUNS` | 要 |
+| 屋外影子的邊緣多柔、葉縫的光點多大 | `src/outdoors/shade.js` | `SOFT`、`SPOT`、`LET` | |
 | 浴缸放水、放掉要幾秒 | `src/bath/water.js` | `FILL` 和 `DRAIN` | |
 | 馬桶沖水幾秒 | `src/bath/toilets.js` | `FLUSH` 和 `REFILL` | |
 | 沒人的水龍頭多久自己關 | `src/bath/taps.js` | `FORGOT` | |
@@ -500,8 +504,8 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 窗簾掛在哪裏、多寬多長、拉開時剩多寬 | `src/layout.js` 的 `curtains`，或那個佈置的檔案 | `x`、`y`、`open` | 要 |
 | 窗簾的摺子多寬多深、什麼顏色 | `src/curtains/cloth.js` | `FOLD`、`DEEP`、`COLOURS` | 要 |
 | 手伸過去多快 | `src/things/touch.js` | `TOUCH`、`NEXT`、`STAY`、`LEAN`、`MOST` | |
-| 開關、倒茶、翻書、沖水、火柴這些錄音多大聲、多悶 | `src/hearing/recorded.js` | `level`、`top` | |
-| 算出來的小聲音多大聲、多悶 | `src/small-sounds.js` | `level`、`top` | |
+| 開關、水龍頭、門和抽屜、翻書、沖水、火柴這些錄音多大聲、多悶 | `src/hearing/recorded.js` | `level`、`top` | |
+| 玩雪時底下的悶響多大聲、多悶 | `src/small-sounds.js` | `level`、`top` | |
 | 捏雪、推雪球、砸到的聲音（用選中的踩雪聲） | `src/hearing/steps.js` | `HANDS` | |
 | 腳步聲：踩雪的種類、多大聲、多悶 | `src/hearing/steps.js` | `SNOWS`、`FLOORS`、`level`、`tone` | |
 | 聲音傳多遠、轉彎多悶、牆漏多少 | `src/hearing/ways.js` | `REACH`、`BEND`、`LEAK`、`SHUT` | |
@@ -576,7 +580,17 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 衣服的花紋 | `src/wardrobe/prints.js` | `PRINTS`，一行一種，`size` 是花紋多大（公尺） | 名字要在 `src/words/en.js` 加英文 |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 桌面上的角色走多快、每件事做多久、多久畫一張 | `src/desk/mind.js` | `PACE`、`STAY`、`SMALL`、`WAIT` | |
+| 手機上的角色（試用中）探頭歪多少、露出多少、出來站多久 | `src/desk/peek.js` | `LEAN`、`SHOWN`、`HIGH`、`STAYS`、`EVERY` | |
 | 桌面上的角色多大 | `apps/windows/Pet.cs` | `Metre` | 要重新做 EXE |
+| 你走進來時，他們多容易抬頭或起身 | `src/life/notice.js` | `SIZES`、`TAKEN`、`KINDS` | 改完跑 `node tests/notice.mjs` |
+| 走過來的人停多近、陪你多久 | `src/life/answers.js` | `NEXT`、`STAYS`、`SITS` | |
+| 他們跟你打招呼時點頭多深、多慢 | `src/life/answers.js` | `HELLO`、`SETTLE` | 改完跑 `node tests/notice.mjs` |
+| 陪你站時多常看你、身體轉開多少 | `src/life/answers.js` | `NOW`、`HALF`、`FOLLOW` | 改完跑 `node tests/notice.mjs` |
+| 走路和站着轉身多快、起步多慢 | `src/life/life.js` | `TURNS`、`FACES`、`AROUND`、`SETS`、`BEND` | 改完跑 `node tests/life.mjs` |
+| 起步時身體會不會往下沉 | `src/people/motion.js` | `SETS` | 改完跑 `node tests/steps.mjs` |
+| 停下和原地轉身時，一步要多久、腳抬多高 | `src/people/motion.js` | `PLACE`、`REST`、`RISE`、`PASS` | 改完跑 `node tests/steps.mjs` |
+| 放書、拿書、喝一口要幾秒 | `src/life/acts.js` | `SHUT`、`OVER`、`REACH`、`SIP` | 改完跑 `node tests/notice.mjs` |
+| 喝東西時手怎樣握着杯子 | `src/life/acts.js` | `ROLLS`、`BENDS`、`LEANS` | 改完跑 `node tests/grip.mjs` |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 手勢多常左右對調、說話停多久 | `src/life/acts.js` | `FLIP`、`PAUSE` | |
 | 手掌慢多少跟上、說話時掌心轉多少 | `src/people/gesture.js` | `LAG`、`BEND`、`ROLL` | |

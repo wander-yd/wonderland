@@ -8,7 +8,7 @@
 //   her.cloth = dt => {}      skirts and hems
 //   her.springs = createSprings(...); her.reset = () => skirt.reset();
 //   her.update(dt, who, drive)
-//     who: a point to look at, or null. drive: { player, seating } while you are them: player { x, y, z, facing, vx, vz, wx, wz, moves }, seating as src/place.js gives it.
+//     who: a point to look at, or null. drive: { player, seating } while you are them: player { x, y, z, facing, vx, vz, wx, wz, moves, aim }, seating as src/place.js gives it. aim: where they turn to on the spot, for their feet, if somebody knows.
 //   hand: where their finger joints are (measures.js). gestures: the ones recorded for them (gestures.js). sits: which recorded ways of sitting down and getting up they have (measures.js).
 //   her.sit(seat), her.stand(), her.again(), her.place(x, y, z, facing)
 import * as THREE from 'three';
@@ -41,7 +41,7 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
     // The player's own walking and sitting move them.
     follow({ player, seating }, dt) {
       if (Math.hypot(player.x - body.x, player.z - body.z) > 0.9 || Math.abs(player.y - body.y) > 1) { b.springs.reset(); b.reset(); }
-      const { x, y, z, facing, vx, vz, wx, wz, moves } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz, moves }); b.seat = seating; b.share = seating?.share ?? 0; b.up = !!seating?.up;
+      const { x, y, z, facing, vx, vz, wx, wz, moves, aim } = player; Object.assign(body, { x, y, z, facing, vx, vz, wx, wz, moves, aim }); b.seat = seating; b.share = seating?.share ?? 0; b.up = !!seating?.up;
       if (b.seat) { const s = b.seat, e = glide(b.share); b.seat = fitted(s, dt); body.x += (b.seat.x - s.x) * e; body.z += (b.seat.z - s.z) * e; }
       if (lap && b.seat) b.seat = lap(b.seat, body, b.share); if (b.seat) takes?.(b.seat);
     },

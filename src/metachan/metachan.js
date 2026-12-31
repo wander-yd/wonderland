@@ -15,7 +15,7 @@ import { make } from '../maker/make.js';
 import { hairChains } from '../maker/heads.js';
 import { D, clamp, glide } from '../maths.js';
 // 可以改：這位角色走路和坐下的樣子，只影響這一位。每個數字的意思寫在 src/people/motion.js 的 MANNER 上面。
-const MANNER = { casual: false, spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0, elbow: 7, swing: 0.6 };
+const MANNER = { casual: false, spread: 0.070, toesOut: 0.05, seatThick: 0.105, crouch: 0.0015, step: 0.03, rest: 0.7, pace: 1.5, lift: 0.0045, heel: 0.045, seatOut: 0.050, kneeOut: -0.1, lapOut: 0.085, lapUp: 0.125, lapOver: 0.008, lapAhead: 0.24, lapAlong: 0.55, lapIn: 0.85, lapTurn: 50, lapUneven: 0.02, palm: 75, handSit: 0, handOut: 6, handOver: 0, hang: 0, reachOut: 0.0, elbow: 7, swing: 0.6 };
 // 身高的比例：想要的高度除以模型原本的高度，兩個都連鞋底一起算。只想調自己看到的身高，用捏角色就好。
 export const TALL = 1.76 / 1.6;                               // 175 cm and the soles of her shoes, from the 160 cm she was modeled at
 // What she can wear. Every piece is a file of its own on the same skeleton as base.json. The layer the dress hides stays with her model (characters/metatron/moving), so the house needn't fetch it.
@@ -43,8 +43,8 @@ export async function createMetachan(ground = () => 0, calm = 1, { shape = null 
   const back = (n, count) => clear(0.012, Array.from({ length: count }, (_, i) => (at[n + (i + 1)] ?? tips[n + i]).z + 0.02));
   // The wide cuffs hang from the forearm, whichever way it points; on the lap they lie on the skirt. Over a raised arm they stay up, or they would cover her head.
   const cuff = k => p => {                                  // k: 1 for her left. On the lap a cuff falls over the outside of the thigh.
-    const { seat, share } = her; if (!seat || share < 0.3) return; const s0 = Math.sin(body.facing), c0 = Math.cos(body.facing), dx = p.x - body.x, dz = p.z - body.z, side = (dx * c0 - dz * s0) * k, ahead = dx * s0 + dz * c0, e = glide(clamp((share - 0.3) / 0.6, 0, 1)), top = seat.y + seat.h + 0.20;
-    if (ahead < 0.5 && p.y < top && side < 0.18) { const d = (0.18 - side) * e * Math.min(1, (top - p.y) / 0.05); p.x += c0 * d * k; p.z -= s0 * d * k; } if (p.y < seat.y + seat.h + 0.01 && ahead < 0.24 && side < (seat.wide ?? 0.5) / 2 + 0.01) p.y = seat.y + seat.h + 0.01;
+    const { seat, share } = her; if (!seat || share < 0.3) return; const s0 = Math.sin(body.facing), c0 = Math.cos(body.facing), dx = p.x - body.x, dz = p.z - body.z, side = (dx * c0 - dz * s0) * k, ahead = dx * s0 + dz * c0, e = glide(clamp((share - 0.3) / 0.6, 0, 1)), top = seat.y + seat.h + 0.24;
+    if (ahead < 0.5 && p.y < top && side < 0.27) { const d = (0.27 - side) * e * Math.min(1, (top - p.y) / 0.05); p.x += c0 * d * k; p.z -= s0 * d * k; } if (p.y < seat.y + seat.h + 0.01 && ahead < 0.24 && side < (seat.wide ?? 0.5) / 2 + 0.01) p.y = seat.y + seat.h + 0.01;
   };
   const springs = createSprings(fig, [
     ...(made.hair ? hairChains(made.hair, fig, { calm, room: roomIn(closet), seat: () => her.seat && { ...her.seat, share: her.share } }) : [...[0, 1, 2, 3, 4].map(c => ({ names: chain('back' + c, 4), part: 'back', hair: true, along: 0.7, stiff: 3.0, drag: 0.16, fall: 1.0, sway: 0.13 * calm, limit: 0.8, keep: back('back' + c, 4) })),

@@ -11,11 +11,12 @@ import * as L from '../layout.js';
 // 可以改：REACH 是離多遠會小一半（公尺），BEND 是轉彎會悶多少，LEAK 是牆漏過來多少，SHUT 是大門隔掉多少。
 const REACH = 2.6, BEND = 0.95, LEAK = 0.1, SHUT = 0.3;
 const CLEAR = 14000, MOST = 9000, LOW = 260, EAR = 1.3, CELL = 0.1, FAR = 6, STEPS = [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95];
-const within = ([a, b, w, d], x, z) => x >= a && x < a + w && z >= b && z < b + d;
+const within = (r, x, z) => x >= r[0] && x < r[0] + r[2] && z >= r[1] && z < r[1] + r[3];
 const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-const downstairs = (x, z) => L.rooms.find(r => r.f === 0 && within(r.r, x, z))?.id ?? 'out';
-const onFloor = (f, x, z) => !within([0, 0, L.SIZE.w, L.SIZE.d], x, z) ? 'out' : f && L.slabs.some(r => within(r, x, z)) ? L.rooms.find(r => r.f === 1 && within(r.r, x, z))?.id ?? 'out' : f && L.ceilings.some(c => within(c.r, x, z)) ? 'living' : downstairs(x, z);
+const HOUSE = [0, 0, L.SIZE.w, L.SIZE.d], ROOMS = [0, 1].map(f => L.rooms.filter(r => r.f === f));
+const roomOn = (f, x, z) => { for (const r of ROOMS[f]) if (within(r.r, x, z)) return r.id; }, downstairs = (x, z) => roomOn(0, x, z) ?? 'out';
+const onFloor = (f, x, z) => !within(HOUSE, x, z) ? 'out' : f && L.slabs.some(r => within(r, x, z)) ? roomOn(1, x, z) ?? 'out' : f && L.ceilings.some(c => within(c.r, x, z)) ? 'living' : downstairs(x, z);
 export const space = (x, y, z) => onFloor(y > 1.9 ? 1 : 0, x, z);
 
 // Every opening: { a, b: the rooms, p, q: its ends, shut: whether a front door is in it }.

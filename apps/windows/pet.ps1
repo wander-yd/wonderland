@@ -40,8 +40,8 @@ function Picture($name) {      # also into the log, small: whoever reads it ther
   $r = [Win]::At($pet); $w = [Math]::Min(420, $b.Width); $h = 320; $x = [Math]::Max(0, [Math]::Min($b.Width - $w, $r.L - 100)); $y = [Math]::Max(0, [Math]::Min($b.Height - $h, $r.T - 20))
   $c = $i.Clone((New-Object System.Drawing.Rectangle $x, $y, $w, $h), $i.PixelFormat); $m = New-Object System.IO.MemoryStream; $c.Save($m, [System.Drawing.Imaging.ImageFormat]::Jpeg); "PICTURE $name $([Convert]::ToBase64String($m.ToArray()))"
 }
-# Which points of the window take the mouse. '#' does, '.' lets it through.
-function Map { $r = [Win]::At($pet); $script:on = @(); $script:off = @(); for ($y = $r.T + 4; $y -lt $r.B; $y += 10) { $line = ''; for ($x = $r.L + 3; $x -lt $r.R; $x += 6) { $p = New-Object System.Drawing.Point $x, $y; if ([Win]::WindowFromPoint($p) -eq $pet) { $script:on += $p; $line += '#' } else { $script:off += $p; $line += '.' } }; $line } }
+# Which points of the window take the mouse. '#' does, '.' lets it through. She may stand half outside the screen: no mouse gets there.
+function Map { $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $r = [Win]::At($pet); $script:on = @(); $script:off = @(); for ($y = $r.T + 4; $y -lt $r.B; $y += 10) { $line = ''; for ($x = $r.L + 3; $x -lt $r.R; $x += 6) { $p = New-Object System.Drawing.Point $x, $y; if (-not $b.Contains($p)) { $line += ' ' } elseif ([Win]::WindowFromPoint($p) -eq $pet) { $script:on += $p; $line += '#' } else { $script:off += $p; $line += '.' } }; $line } }
 function Middle { [void](Map); $script:on[[int]($script:on.Count / 2)] }
 function CloseHouse { [Win]::Close([Win]::House($p.Id)); Until 'the house is closed' 20 { [Win]::House($p.Id) -eq [IntPtr]::Zero }; Wait 4000; if ($p.HasExited) { throw 'the app ended with the house' }; 'ok: the app goes on without the house' }
 
@@ -62,17 +62,19 @@ $screen = [System.Windows.Forms.Screen]::PrimaryScreen; $r = [Win]::At($pet); "w
 Map; Picture 'pet'
 $all = $on.Count + $off.Count; if ($on.Count -lt $all * 0.05 -or $on.Count -gt $all * 0.6) { throw "$($on.Count) of $all points take the mouse" }; "ok: $($on.Count) of $all points take the mouse"
 
-# Real clicks, on a window under her that counts them.
-$under = New-Object System.Windows.Forms.Form -Property @{ StartPosition = 'Manual'; Bounds = $screen.WorkingArea; Text = 'under her' }; $script:hits = 0; $under.Add_MouseDown({ $script:hits++ }); $under.Show(); $under.TopMost = $true; $under.TopMost = $false; $under.Activate(); Wait 1500      # over everything but her
+# Real clicks, on a window under her that counts them. It has no frame: a press on a frame's edge starts changing the size, and Windows then waits inside this script for the button that the script itself has to let go. Forever.
+$under = New-Object System.Windows.Forms.Form -Property @{ FormBorderStyle = 'None'; StartPosition = 'Manual'; Bounds = $screen.WorkingArea; Text = 'under her' }; $script:hits = 0; $under.Add_MouseDown({ $script:hits++ }); $under.Show(); $under.TopMost = $true; $under.TopMost = $false; $under.Activate(); Wait 1500      # over everything but her
 Click 200 200; "under her: $([Win]::Name([Win]::WindowFromPoint((New-Object System.Drawing.Point 200, 200))))"; Check 'the window below counts clicks' ($script:hits -eq 1); $script:hits = 0
+Click 0 300; Check 'also at the edge of the screen' ($script:hits -eq 1); $script:hits = 0
 [void](Map); $rows = $off | Where-Object { $_.Y -gt [Win]::At($pet).T + 30 -and $_.Y -lt $screen.WorkingArea.Bottom - 10 }; $empty = $rows[0]; Click $empty.X $empty.Y; Check "a click on an empty part ($empty) goes to the window below: $([Win]::Name([Win]::WindowFromPoint($empty)))" ($script:hits -eq 1); $script:hits = 0
 $q = Middle; Click $q.X $q.Y; Wait 1200; Check 'a click on her stays with her' ($script:hits -eq 0); Picture 'pet-wave'
-Wait 4000; $q = Middle; $r = [Win]::At($pet); [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; for ($i = 1; $i -le 20; $i++) { [void][Win]::SetCursorPos($q.X - 10 * $i, $q.Y - 10 * $i); Wait 60 }; Wait 1500; $s = [Win]::At($pet); Picture 'pet-held'
-"dragged by $($s.L - $r.L),$($s.T - $r.T)"; Check 'she follows the mouse' ([Math]::Abs($s.L - $r.L + 200) -le 12 -and [Math]::Abs($s.T - $r.T + 200) -le 12)
+# Away from the edge she is near: the mouse can't leave the screen.
+Wait 4000; $q = Middle; $r = [Win]::At($pet); $way = if ($q.X -lt 260) { 1 } else { -1 }; [void][Win]::SetCursorPos($q.X, $q.Y); Mouse 2; for ($i = 1; $i -le 20; $i++) { [void][Win]::SetCursorPos($q.X + 10 * $way * $i, $q.Y - 10 * $i); Wait 60 }; Wait 1500; $s = [Win]::At($pet); Picture 'pet-held'
+"dragged by $($s.L - $r.L),$($s.T - $r.T)"; Check 'she follows the mouse' ([Math]::Abs($s.L - $r.L - 200 * $way) -le 12 -and [Math]::Abs($s.T - $r.T + 200) -le 12)
 Mouse 4; Until 'she is back on the taskbar' 10 { [Math]::Abs([Win]::At($pet).B - $r.B) -le 2 }
 
 # A window over the whole screen, then back.
-$under.FormBorderStyle = 'None'; $under.Bounds = $screen.Bounds; $under.Activate(); $q = $under.PointToScreen((New-Object System.Drawing.Point 20, 20)); Click $q.X $q.Y
+$under.Bounds = $screen.Bounds; $under.Activate(); $q = $under.PointToScreen((New-Object System.Drawing.Point 20, 20)); Click $q.X $q.Y
 Until 'she hides from a full screen' 6 { [Win]::Pet($p.Id, $true) -eq [IntPtr]::Zero }
 $under.Close(); Until 'she comes back' 6 { [Win]::Pet($p.Id, $true) -ne [IntPtr]::Zero }
 

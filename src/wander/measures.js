@@ -16,7 +16,7 @@ export default {
   head: { files: ['wander/wander'], art: 'wander/', shut: 'shut.webp', chin: 1.4602, crown: 1.6766, half: 0.0604, back: -0.0714, front: 0.0879, skin: '#f1dccf' },
   hair: { zh: '蓬鬆短髮', tint: { second: '#a99bb5', gain: 1.5, streak: ([, g, b]) => smoothstep(0.08, 0.3, (b - g) / (b + 1e-4)) }, chains: { solo: ['hairF', 'hairB', 'hairL', 'hairR'], ahoge: 1 } },
   // 可以改：用哪幾段真人錄影坐下（sit）和起身（rise），名字在 src/people/sittings.js；數字是錄影裡的人一開始離椅子的方向轉了幾度。pace 是快慢，1 是原本的速度，0.8 就慢一點。
-  sits: { sit: ['sit0-143b', 'sit50-14', 'sit95-14', 'sit130-14'], rise: 'rise-111c' },
+  sits: { sit: ['sit0-13', 'sit80-14', 'sit95-14', 'sit130-14'], rise: 'rise-13' },
   // 可以改：躺下時用哪一種真人姿勢（src/people/lying/recordings.js 裏的名字），腿和手可以換成別的姿勢的。
   // tape: 躺下時落在床上的長帶子，掛在哪根骨頭上（carry）。
   lying: { pose: 'b3', tape: { names: /^flow$/, carry: 'chest', gap: 0.035, join: 0.12 } },

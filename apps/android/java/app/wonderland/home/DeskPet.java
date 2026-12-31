@@ -50,13 +50,13 @@ final class DeskPet {
     private WebView web;
     private TextView home;
     private final float metre;             // pixels of the screen for one metre
-    private int w, h, x, y, cut;
+    private int w, h, x, y, right;
     private boolean ready, away, over, full, dark, side, placed;
     boolean told;                        // has been told where somebody else is
 
     // The size of the picture in metres: WIDE and TALL of src/desk/phone.js, rounded as src/desk/pet.js does. The window needs it from the start:
     // a page that begins in a window of one point never shows its canvas later, although it draws.
-    private static final float WIDE = 1.3f, TALL = 1.85f;
+    private static final float WIDE = 1.0f, TALL = 1.12f;
     @SuppressLint("SetJavaScriptEnabled")
     DeskPet(Context app, String who, String name, float dpPerMetre, Host host) {
         this.who = who;
@@ -124,8 +124,9 @@ final class DeskPet {
             floor = size.y - (id == 0 ? 0 : context.getResources().getDimensionPixelSize(id));
         }
         // A phone on its side is for films and games. A tablet is often held that way.
+        right = all.right;
         side = all.width() > all.height() && context.getResources().getConfiguration().smallestScreenWidthDp < 600;
-        say(String.format(Locale.ROOT, "screen({left:%d,right:%d,floor:%d,scale:%.2f%s})", all.left, all.right, floor, metre, at == null ? "" : ",at:" + at));
+        say(String.format(Locale.ROOT, "screen({left:%d,right:%d,floor:%d,bottom:%d,scale:%.2f%s})", all.left, all.right, floor, all.bottom, metre, at == null ? "" : ",at:" + at));
         hide();
     }
 
@@ -150,11 +151,9 @@ final class DeskPet {
     private void put() {
         if (over || !ready || !placed) return;
         place.alpha = away ? 0 : 1;
-        place.height = h - cut;
         place.x = x;
-        place.y = y + cut;
+        place.y = y;
         if (away) place.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else place.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-        web.setTranslationY(-cut);
         windows.updateViewLayout(box, place);
     }
 
@@ -173,7 +172,6 @@ final class DeskPet {
     // Pressed for a while: a small button to send her home.
     private void askHome() {
         if (home != null || away) return;
-        say("click()");      // she stops and looks at you, instead of walking away from her button
         float d = context.getResources().getDisplayMetrics().density;
         home = new TextView(context);
         home.setText(name + " 回家");
@@ -188,8 +186,8 @@ final class DeskPet {
         home.measure(0, 0);
         WindowManager.LayoutParams p = window(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT);
         p.setTitle("Wonderland home");
-        p.x = Math.max(0, middle() - home.getMeasuredWidth() / 2);
-        p.y = Math.max(0, y + cut - home.getMeasuredHeight());
+        p.x = Math.max(0, Math.min(right - home.getMeasuredWidth(), middle() - home.getMeasuredWidth() / 2));
+        p.y = Math.max(0, y - home.getMeasuredHeight());
         windows.addView(home, p);
         main.postDelayed(forget, 4000);
     }
@@ -258,8 +256,8 @@ final class DeskPet {
                 put();
             } });
         }
-        @JavascriptInterface public void place(final int atX, final int atY, final int top) {
-            main.post(new Runnable() { @Override public void run() { x = atX; y = atY; cut = top; placed = true; put(); host.moved(DeskPet.this); } });
+        @JavascriptInterface public void place(final int atX, final int atY) {
+            main.post(new Runnable() { @Override public void run() { x = atX; y = atY; placed = true; put(); host.moved(DeskPet.this); } });
         }
         @JavascriptInterface public void failed(final String why) { main.post(new Runnable() { @Override public void run() { close(why); } }); }
         @JavascriptInterface public void cost(double each, double ms, double most) {
