@@ -52,7 +52,7 @@ def soft(a, r, long=1):                 # blurred; what leaves on the right come
 rnd = np.random.default_rng(7)
 def noise(r): n = soft(rnd.standard_normal((H, W)), r, 1.8); return n / n.std()
 a = 0.5 * soft(band, 8) + 0.5 * soft(band, 18)
-a *= np.clip(1 + 0.12 * noise(0.8) + 0.05 * noise(2) + 0.08 * noise(6) + 0.13 * noise(14) + 0.15 * noise(30), 0.3, 1.8) * (0.8 + 0.35 * np.cos(l / 2) ** 2)      # clouds of stars, and brighter towards the middle
+a *= np.clip(1 + 0.06 * noise(0.9) + 0.05 * noise(2) + 0.08 * noise(6) + 0.13 * noise(14) + 0.15 * noise(30), 0.3, 1.8) * (0.8 + 0.35 * np.cos(l / 2) ** 2)      # clouds of stars, and brighter towards the middle
 a *= np.clip((np.radians(WIDE) - np.abs(b)) / 0.12, 0, 1); a = np.clip(a / np.percentile(a, 99.7), 0, 1)
 Image.fromarray((a * 255).astype(np.uint8)).save('src/sky/pictures/milky.webp', quality=78, method=6)
 print(len(out), 'stars')
