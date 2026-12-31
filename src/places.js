@@ -6,6 +6,8 @@
 //   '>id'      a row that opens a page of BEHIND, or a tool of TOOLS
 // The same thing may stand in two places. Page ids are used by other files (menu.show('hair')), so don't rename them.
 
+import { way } from './pose/way.js';
+
 // 可以改：上限。改大之前先問 Andrew 或房子的主人。
 export const LIMITS = { parts: 6, pages: 4, side: 4, round: 4, top: 3, screens: 2 };
 
@@ -55,15 +57,24 @@ export const BEHIND = {
   signs: ['每個人的前綴', 'signs', 'usual', 'lines-forget'],
   voice: ['每個人的聲音', 'voice-who', 'voice-which', 'voice-how', 'voice-hear', 'voice-own', 'voice-make', 'voice-drop', 'voice-model'],
   guide: ['所有按鍵', 'guide-for', 'guide'],
-  finely: ['細調', 'posed-part', 'posed-both', 'posed-by', 'pose-tools'],
   other: ['其他', 'plan-people', 'odd', 'go-home'],
 };
+// 擺姿勢 has two ways, and src/pose/way.js says which one this visit uses: each has its own pages. The old one is as it was, with the switch.
+export const POSING = {
+  before: { behind: {}, pages: {
+    pose: ['姿勢', 'pose-sorry', 'posed', 'pose-ready', 'pose-kept', 'pose-end', 'pose-way-reload', 'pose-way'],
+    part: ['部位', 'pose-sorry', 'posed-part', 'posed-both', 'posed-by', 'pose-tools'],
+    motion: ['動作', 'pose-sorry', 'motions', 'motion-play', 'motion-keys', 'motion-time', '>motionmore', 'motions-ready'],
+  } },
+  new: { behind: { finely: ['細調', 'posed-part', 'posed-both', 'posed-by', 'pose-tools'] }, pages: {
+    pose: ['姿勢', 'pose-sorry', 'posed', 'pose-of', 'pose-save', 'pose-kept', 'pose-name', 'pose-ready', 'pose-hand', 'pose-arm', 'pose-foot', 'pose-head', 'pose-feel', '>finely', 'pose-end', 'pose-way-reload', 'pose-way'],
+    motion: ['動作', 'pose-sorry', 'motions', 'motion-play', 'motion-keys', 'motion-time', '>motionmore', '>finely', 'motions-ready'],
+  } },
+};
+Object.assign(BEHIND, POSING[way].behind);
 // Ways of working with their own pages. They all have the same frame: 完成 at the top right ends them, and so does Esc.
 export const TOOLS = {
-  posing: ['擺姿勢', 'joints', {
-    pose: ['姿勢', 'pose-sorry', 'posed', 'pose-of', 'pose-save', 'pose-kept', 'pose-name', 'pose-ready', 'pose-hand', 'pose-arm', 'pose-foot', 'pose-head', 'pose-feel', '>finely', 'pose-end'],
-    motion: ['動作', 'pose-sorry', 'motions', 'motion-play', 'motion-keys', 'motion-time', '>motionmore', '>finely', 'motions-ready'],
-  }],
+  posing: ['擺姿勢', 'joints', POSING[way].pages],
   live: ['鏡頭動捕', 'camera', { live: ['鏡頭動捕', 'live', 'live-view', 'live-parts'] }],
 };
 BEHIND.motionmore = ['調整動作', 'motion-name', 'motion-order', 'motion-how', 'motion-drop'];

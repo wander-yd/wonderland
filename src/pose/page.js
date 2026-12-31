@@ -19,7 +19,9 @@ import { icon } from '../icons.js';
 import { createStudio } from './studio.js';
 import { createLibrary, LIMITS, lengthOf } from './library.js';
 import { newId } from '../shelf.js';
+import { withMore } from './more.js';
 import { drawPose } from './drawing.js';
+import { ALSO, ALSO_NEW } from '../words/also.js';
 import { createPerson } from './person.js';
 import { POSES, MOTIONS, solve, solveMotion } from './presets.js';
 import { read } from '../kept.js';
@@ -27,7 +29,8 @@ const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.crea
 
 // room(): the part of the picture that the menu leaves free, { x, y, w, h } in pixels.
 export function addPosing({ menu, view, lens, camera, input, world, people, who, room, level = () => 'high' }) {
-  const library = createLibrary(), { poses, motions } = library, grips = createGrips({ view, lens });
+  const library = withMore(createLibrary()), { poses, motions } = library, grips = createGrips({ view, lens });
+  for (const [zh, words] of ALSO_NEW) ALSO[zh] = [ALSO[zh], words].filter(Boolean).join(' ');      // more words to find it by, for what only this way has
   let on = false, id = null, part = null, both = false, mode = 'pose', from = null, before = null, sorry = false, motionId = null, sure = null;
   const studio = createStudio({ people, changed: () => queueMicrotask(() => menu.refresh()) }), spots = new Map(), someone = () => people().find(p => p.id === id), h = () => id && studio.held(id), body = () => h()?.body, kind = () => body()?.joints.includes('tail1') ? 'lumo' : 'person';
   const V = new THREE.Vector3(), inv = new THREE.Matrix4(), seated = () => !!someone()?.seated;
@@ -259,7 +262,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     wearer,
     studio, library, get on() { return on; },
     // Where the camera looks while someone is posed, or null.
-    get focus() { return on ? sight.focus : null; },
+    get focus() { return on ? sight.focus : null; }, get close() { return on ? sight.focus : null; },      // close: the camera may come near (src/main.js)
     get part() { return part; }, work,
     open(now) {
       if (now === on) return; on = input.still = now; document.body.classList.toggle('posing', now); camera.least = now ? 0.8 : 0;

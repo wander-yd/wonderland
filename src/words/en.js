@@ -150,7 +150,7 @@ export default {
   '姿勢': 'Pose', '做什麼': 'What to do', '擺姿勢': 'Pose', '做動作': 'Motion', '擺誰': 'Who', '復原': 'Undo', '重做': 'Redo', '重設': 'Reset', '左右翻轉': 'Mirror', '貼地': 'To the floor', '左右同動': 'Move both sides',
   '部位': 'Part', '頭': 'Head', '上身': 'Upper body', '全身': 'Whole body', '左手': 'Left hand', '右手': 'Right hand', '左手肘': 'Left elbow', '右手肘': 'Right elbow', '左腳': 'Left foot', '右腳': 'Right foot', '左膝': 'Left knee', '右膝': 'Right knee',
   '左前腳': 'Left front paw', '右前腳': 'Right front paw', '左後腳': 'Left back paw', '右後腳': 'Right back paw', '尾巴中段': 'Middle of tail', '尾巴尖': 'Tip of tail',
-  '前後': 'Front/back', '轉向': 'Turn', '側傾': 'Tilt', '彎曲': 'Bend', '手肘方向': 'Elbow side', '膝蓋方向': 'Knee side',
+  '前後': 'Bend', '轉向': 'Turn', '側傾': 'Tilt', '彎曲': 'Bend', '手肘方向': 'Elbow side', '膝蓋方向': 'Knee side',
   '存好的姿勢': 'Saved poses', '儲存現在的姿勢': 'Save this pose', '擺這個姿勢': 'Use this pose', '刪除': 'Delete', '瀏覽器存不下，關掉網頁後就會不見。': 'Your browser can’t store this, so it will be gone when you close the page.',
   '我的動作': 'My motions', '＋ 新動作': '+ New motion', '動作 {n}': 'Motion {n}', '動作': 'Moves', '動作的名字': 'Name of the motion', '▶ 播放（{seconds} 秒）': '▶ Play ({seconds} s)', '■ 停止': '■ Stop', '一格一格的姿勢': 'Poses in order', '加一格': 'Add a pose', '往前移': 'Earlier', '往後移': 'Later', '刪除這格': 'Delete this one',
   '{seconds} 秒': '{seconds} s', '換到這格': 'Get here in', '停留': 'Hold for', '速度': 'Speed', '循環': 'Loop', '只動上半身': 'Upper body only', '再按一次就刪除': 'Press again to delete', '刪除這個動作': 'Delete this motion',
@@ -231,7 +231,7 @@ export default {
   '捏外形': 'Change looks', '刪掉這個人物': 'Delete this person',
   '貼著身體': 'On the body', '前面': 'In front', '中間': 'Middle', '後面': 'Behind',
   '放鬆': 'Relaxed', '握拳': 'Fist', '指': 'Point', '比耶': 'Peace', '讚': 'Thumbs up',
-  '姿勢的名字': 'Name of the pose', '腳': 'Foot', '細調': 'Fine tuning', '托下巴': 'Hand on chin', '腦後': 'Behind head', '舉高': 'Raised', '平舉': 'Out to the side', '背後': 'Behind back', '垂下': 'Down', '放平': 'Flat', '踮腳': 'On toes', '翹腳尖': 'Toes up', '內八': 'Toes in', '外八': 'Toes out', '擺正': 'Straight', '抬頭': 'Look up', '低頭': 'Look down', '向左轉': 'Turn left', '向右轉': 'Turn right', '歪頭': 'Tilted', '站': 'Stand',
+  '姿勢的名字': 'Name of the pose', '新的擺法': 'New posing', '重新打開網頁換過去': 'Reload to switch', '腳': 'Foot', '細調': 'Fine tuning', '托下巴': 'Hand on chin', '腦後': 'Behind head', '舉高': 'Raised', '平舉': 'Out to the side', '背後': 'Behind back', '垂下': 'Down', '放平': 'Flat', '踮腳': 'On toes', '翹腳尖': 'Toes up', '內八': 'Toes in', '外八': 'Toes out', '擺正': 'Straight', '抬頭': 'Look up', '低頭': 'Look down', '向左轉': 'Turn left', '向右轉': 'Turn right', '歪頭': 'Tilted', '站': 'Stand',
   '指前方': 'Point ahead',
   '轉': 'Turn', '同動': 'Both', '對調': 'Swap', '側面': 'Side',
   // your own books, src/reading

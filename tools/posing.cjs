@@ -1,4 +1,5 @@
-// node tools/posing.cjs [folder for pictures] : posing in the real house, in a browser, with a mouse and with a finger.
+// node tools/posing.cjs [folder for pictures] : posing in the real house, in a browser, with a mouse and with a finger. The new way (新的擺法 on); the switch itself;
+// then what a review found (posing-faults.cjs) and the old way (posing-before.cjs).
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 // What came with choosing a part: taps, pinching, the buttons over the picture, hand shapes, faces, a hand that stays, names, other people and a seat.
 async function more({ p, run, shot, spot, pull, press, choose, finger, cdp, touch, name, k }) {
@@ -60,12 +61,37 @@ async function more({ p, run, shot, spot, pull, press, choose, finger, cdp, touc
   await choose('pose-of', '全身'); await over('重設'); await run(60); assert(Math.abs((await body()).at.hips[1] - sat.at.hips[1]) < 0.03 && far((await body()).at.hips, sat.at.hips) < 0.12 && await p.evaluate(() => !!wonderland.rest.seat), `${name}: 重設 takes them off the seat`);
   await p.evaluate(() => { wonderland.menu.open(false); wonderland.rest.leave?.(); }); await run();
 }
+// The switch 新的擺法: off at first, and then nothing of the new way is loaded or listens. Turned on, a press loads the page again the new way.
+// A pose saved by either way opens in the other.
+async function switching(b, port, out, bad) {
+  const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, locale: 'zh-TW' }), p = await c.newPage(), asked = [];
+  p.on('pageerror', e => { console.error(e.stack); bad.push(e.message); }); p.on('request', r => asked.push(new URL(r.url()).pathname));
+  const ready = async () => { await p.waitForFunction('window.wonderland', null, { timeout: 40000 }); await p.evaluate(() => wonderland.wanderReady); }, run = (n = 40) => p.evaluate(n => { for (let i = 0; i < n; i++) wonderland.step(1 / 60); wonderland.draw(); }, n);
+  const open = async () => { await run(30); await p.evaluate(() => { wonderland.menu.open(true); wonderland.menu.show('posing'); }); await run(90); }, shot = async n => { if (out) { await run(5); await p.screenshot({ path: path.join(out, `switch-${n}.png`) }); } };
+  const NEW = /\/(pose\/(page|studio|person|take|touch|mover|view|aside|over|poses-page|parts|stick|places|places-data|hands|dial|more|drawing-parts)\.js|pose-pics\/)/;
+  const row = () => p.evaluate(() => { const page = document.querySelector('#menu .page:not([hidden])'), shown = [...page.children].filter(e => !e.hidden); return { last: shown.at(-1).dataset.is, on: page.querySelector('[data-is=pose-way] input').checked, reload: !page.querySelector('[data-is=pose-way-reload]').hidden }; });
+  const press = text => p.evaluate(text => { const e = [...document.querySelectorAll('#menu .page:not([hidden]) button, #menu .page:not([hidden]) label')].find(e => e.offsetParent && (e.getAttribute('aria-label') ?? e.textContent).trim() === text); if (!e) throw Error('no ' + text); (e.querySelector('input') ?? e).click(); }, text).then(() => run());
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('wonderland:poses') ?? '{"list":[]}').list), arms = () => p.evaluate(() => JSON.stringify(['upperArmL', 'upperArmR'].map(n => wonderland.posing.studio.held(wonderland.cast.who).body.q[n].toArray().map(v => Math.round(v * 50) / 50 + 0))));
+  const card = i => p.evaluate(i => [...document.querySelectorAll('#menu .page:not([hidden]) .stills .drop')].map(d => d.parentElement.querySelector('.still'))[i].click(), i).then(() => run(60));
+  await p.goto(`http://localhost:${port}/index.html?still`); await ready(); await open(); await shot('off');
+  assert.deepEqual(await row(), { last: 'pose-way', on: false, reload: false }, 'the switch is off at first, the last row of the first page'); assert.deepEqual(asked.filter(u => NEW.test(u)), [], 'loaded of the new way while the switch is off');
+  assert.equal(await p.evaluate(() => document.querySelectorAll('canvas.marks, canvas.from-side').length), 0);
+  await press('歡呼'); const cheer = await arms(); await press('儲存現在的姿勢'); const old = await saved();
+  await press('新的擺法'); assert((await row()).reload, 'no way to change over'); await shot('turned');
+  await Promise.all([p.waitForNavigation(), press('重新打開網頁換過去').catch(() => {})]); await ready(); await open();
+  assert.deepEqual(await row(), { last: 'pose-way', on: true, reload: false }); assert(asked.some(u => /\/pose\/take\.js/.test(u)), 'the new way did not come'); await shot('on');
+  await card(0); assert.equal(await arms(), cheer, 'a pose saved the old way opens differently'); assert.deepEqual(await saved(), old);
+  await press('歡呼'); const again = await arms(); await press('儲存現在的姿勢'); const both = await saved(); assert.deepEqual(Object.keys(both[1]).sort(), ['hip', 'id', 'kind', 'q', 'sit']);
+  await press('新的擺法'); await Promise.all([p.waitForNavigation(), press('重新打開網頁換過去').catch(() => {})]); await ready(); await open(); assert.equal((await row()).on, false);
+  await card(1); assert.equal(await arms(), again, 'a pose saved the new way opens differently'); assert.deepEqual(await saved(), both);
+  await c.close();
+}
 (async () => {
   const T = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm' }, out = process.argv[2], bad = []; if (out) fs.mkdirSync(out, { recursive: true });
   const s = http.createServer((q, a) => fs.readFile(path.join(__dirname, '..', q.url.split('?')[0]), (e, d) => { a.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(q.url.split('?')[0])] || 'application/octet-stream' }); a.end(d); })).listen(0);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   await Promise.all([[{ width: 1280, height: 800 }, false], [{ width: 390, height: 780 }, true]].map(async ([size, touch]) => {
-    const c = await b.newContext({ viewport: size, hasTouch: touch, isMobile: touch, locale: 'zh-TW' }), p = await c.newPage(), name = touch ? 'phone' : 'desk';
+    const c = await b.newContext({ viewport: size, hasTouch: touch, isMobile: touch, locale: 'zh-TW' }), p = await c.newPage(), name = touch ? 'phone' : 'desk'; await c.addInitScript(() => localStorage.setItem('wonderland:pose-way', 'new'));
     p.on('pageerror', e => { console.error(e.stack); bad.push(e.message); }); p.on('console', m => /error|warning/.test(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && bad.push(m.text().slice(0, 300))); p.on('response', r => r.status() >= 400 && !/favicon/.test(r.url()) && bad.push(r.status() + ' ' + r.url()));
     const asked = []; p.on('request', r => asked.push(r.url()));
     await p.goto(`http://localhost:${s.address().port}/index.html?still`); await p.waitForFunction('window.wonderland', null, { timeout: 40000 }); await p.evaluate(() => Promise.all(['homeReady', 'daisyReady', 'metachanReady', 'wanderReady', 'lumoReady'].map(k => wonderland[k])));
@@ -99,5 +125,7 @@ async function more({ p, run, shot, spot, pull, press, choose, finger, cdp, touc
     console.log(name, 'fine'); await c.close();
   }));
   await require('./posing-faults.cjs')(b, s.address().port, out, bad); console.log('faults: none');
+  await switching(b, s.address().port, out, bad); console.log('the switch: fine');
   assert.deepEqual(bad, []); console.log('no errors'); await b.close(); s.close();
+  require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'posing-before.cjs'), ...(out ? [path.join(out, 'before')] : [])], { stdio: 'inherit' });
 })().catch(e => { console.error(e); process.exit(1); });

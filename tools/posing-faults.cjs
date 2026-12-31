@@ -6,6 +6,7 @@ const LEGS = ['站', '弓步', '蹲下', '單膝跪', '跪坐', '坐在地上', 
 
 module.exports = async function faults(b, port, out, bad) {
   const c = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, locale: 'zh-TW' }), p = await c.newPage(), found = [];
+  await c.addInitScript(() => localStorage.setItem('wonderland:pose-way', 'new'));
   p.on('pageerror', e => { console.error(e.stack); bad.push(e.message); });
   await p.goto(`http://localhost:${port}/index.html?still`); await p.waitForFunction('window.wonderland', null, { timeout: 40000 }); await p.evaluate(() => wonderland.wanderReady);
   const choose = require('./choose.cjs')(p), run = (n = 3) => p.evaluate(n => { for (let i = 0; i < n; i++) wonderland.step(1 / 60); wonderland.draw(); }, n), shot = async n => { if (out) { await run(5); await p.screenshot({ path: path.join(out, `faults-${n}.png`) }); } };

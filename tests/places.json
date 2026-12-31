@@ -20,8 +20,9 @@
   "sound": [ "sound", "loud", ">steps", ">sounds", "sound-from" ],
   "chat": [ "aloud", "aloud-ask", "aloud-load", "aloud-note", "aloud-again", "bubbles", ">signs", ">voice" ],
   "general": [ "language", "heads", "buttons", ">guide", ">other" ],
-  "pose": [ "pose-sorry", "posed", "pose-of", "pose-save", "pose-kept", "pose-name", "pose-ready", "pose-hand", "pose-arm", "pose-foot", "pose-head", "pose-feel", ">finely", "pose-end" ],
-  "motion": [ "pose-sorry", "motions", "motion-play", "motion-keys", "motion-time", ">motionmore", ">finely", "motions-ready" ],
+  "pose": [ "pose-sorry", "posed", "pose-ready", "pose-kept", "pose-end", "pose-way-reload", "pose-way" ],
+  "part": [ "pose-sorry", "posed-part", "posed-both", "posed-by", "pose-tools" ],
+  "motion": [ "pose-sorry", "motions", "motion-play", "motion-keys", "motion-time", ">motionmore", "motions-ready" ],
   "live": [ "live", "live-view", "live-parts" ],
   "people": [ "everybody", "new-person", "upload", "upload-note", "guest-height", "guest-turn", "guest-remove" ],
   "pinned": [ "pins", "pin-choice" ],
@@ -37,9 +38,14 @@
   "signs": [ "signs", "usual", "lines-forget" ],
   "voice": [ "voice-who", "voice-which", "voice-how", "voice-hear", "voice-own", "voice-make", "voice-drop", "voice-model" ],
   "guide": [ "guide-for", "guide" ],
-  "finely": [ "posed-part", "posed-both", "posed-by", "pose-tools" ],
   "other": [ "plan-people", "odd", "go-home" ],
   "motionmore": [ "motion-name", "motion-order", "motion-how", "motion-drop" ]
+ },
+ "new": {
+  "pose": [ "pose-sorry", "posed", "pose-of", "pose-save", "pose-kept", "pose-name", "pose-ready", "pose-hand", "pose-arm", "pose-foot", "pose-head", "pose-feel", ">finely", "pose-end", "pose-way-reload", "pose-way" ],
+  "part": null,
+  "motion": [ "pose-sorry", "motions", "motion-play", "motion-keys", "motion-time", ">motionmore", ">finely", "motions-ready" ],
+  "finely": [ "posed-part", "posed-both", "posed-by", "pose-tools" ]
  },
  "over": [
   "main.js stage",
@@ -47,6 +53,7 @@
   "maker/history.js stage",
   "maker/newcomers.js status",
   "maker/page.js status",
+  "pose/before/page.js stage",
   "pose/over.js stage",
   "pose/page.js stage"
  ],

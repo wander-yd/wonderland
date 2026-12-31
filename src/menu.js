@@ -122,7 +122,7 @@ export function createMenu({ panel, button, changed = () => {}, moved = () => {}
     },
     // A page, a part, which opens where it was left, or a tool.
     show(id) {
-      id = PAGES[id] ? id : last[id] ?? Object.keys((PARTS[id] ?? TOOLS[id])?.[2] ?? {})[0]; if (!id) return; if (PAGES[id].up && id !== at && PAGES[at].rows.includes('>' + id)) { came[id] = at; const b = pages[id].querySelector(':scope > .back'); if (b) b.lastChild.textContent = t(PAGES[at].zh); } const { part } = PAGES[id], up = upOf(id), other = id !== at; if (part in TOOLS && !tool()) from = { page: menu.isOpen ? at : null };
+      id = PAGES[id] ? id : last[id] ?? Object.keys((PARTS[id] ?? TOOLS[id])?.[2] ?? {})[0]; if (!id) return; if (PAGES[id].up && id !== at && PAGES[at].rows.includes('>' + id)) came[id] = at; const { part } = PAGES[id], up = upOf(id), other = id !== at; if (part in TOOLS && !tool()) from = { page: menu.isOpen ? at : null };
       at = id; if (!(part in TOOLS)) last[part] = up && PAGES[up].part === part ? up : id; choosing = null; seek.value = ''; look();
       for (const [all, now] of [[tabs, part], [chips, up ?? id]]) for (const k in all) { all[k].setAttribute('aria-selected', k === now); all[k].tabIndex = k === now ? 0 : -1; } if (tabs[part]) tabs[part].setAttribute('aria-controls', 'page-' + id);
       panel.classList.toggle('tool', part in TOOLS); panel.dataset.part = part; seek.hidden = part !== 'top'; chip.hidden = part === 'top'; shut.replaceChildren(part in TOOLS ? t('完成') : icon('close')); shut.setAttribute('aria-label', t(part in TOOLS ? '完成' : '關閉'));

@@ -2,7 +2,7 @@
 // The page 姿勢: which part, and below it only what belongs to that part. src/pose/page.js keeps who is posed, undo, saving and motions.
 import { ARMS, FEET, HEADS, WHICH, layArm, layFoot, layHead } from './parts.js';
 import { SHAPES } from './hands.js';
-import { drawArms, drawHead } from './drawing.js';
+import { drawArms, drawHead } from './drawing-parts.js';
 import { FEEL } from '../face/page.js';
 import { limbOf } from './take.js';
 import { t, say, language } from '../words.js';

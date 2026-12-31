@@ -1,4 +1,4 @@
-// node tests/pose.mjs : posing by hand and motions, without drawing.
+// node tests/pose.mjs : the new way of posing by hand (src/pose/) and motions, without drawing. The old way: tests/pose-before.mjs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './setup/bare.mjs';
@@ -90,13 +90,27 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
   let motion = { rig: rigOf(), hold: null }; const studio = createStudio({ people: () => [{ id: 'wander', motion }] }), tick = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { studio.step(); for (const k in motion.rig.bones) motion.rig.bones[k].quaternion.identity(); motion.rig.bones.hips.position.copy(at.hips); motion.hold?.apply(motion.rig, dt); } }, arm = () => motion.rig.bones.upperArmR.quaternion.angleTo(new THREE.Quaternion());
   const h = studio.take('wander'); studio.note(h); h.body.pose = two; tick(90); const held = arm(); assert(held > 1); motion = { rig: rigOf(), hold: null }; tick(1); assert(Math.abs(arm() - held) < 0.02, 'a new figure forgets the pose'); assert(studio.undo(studio.held('wander'))); tick(120); assert(arm() < 0.02); studio.redo(studio.held('wander')); tick(90); studio.release('wander'); tick(60); assert(arm() < 1e-6 && !motion.hold && !studio.any); console.log('motions and holding: fine'); }
 
-// Saved poses keep their name, hand shapes and face. A wrong value is left out and the pose stays; what was saved before is read as before.
-{ const { readPose } = await import('../src/pose/library.js'), old = { id: 'a', kind: 'person', sit: false, hip: [0, 1, 0], q: { head: [0, 0, 0, 1] } };
-  assert.deepEqual(readPose(old), old, 'a pose from before is changed');
-  const more = { ...old, name: 'x', hands: { L: 'fist/half', R: null }, feel: 'smile' }; assert.deepEqual(readPose(more), more, 'name, hands or face are lost');
-  assert.deepEqual(readPose({ ...old, name: 5, hands: { L: 'claw', R: 7 }, feel: 'odd', stick: 3 }), old, 'a wrong value is kept or loses the pose');
-  assert.deepEqual(readPose({ ...old, hands: { L: 'open', R: 'no' } }).hands, { L: 'open', R: null }); assert.equal(readPose({ id: 'b' }), null);
-  console.log('saved poses: name, hands and face are kept, wrong ones left out'); }
+// The two ways of posing share what is saved. A saved pose is as it always was; what the new way adds stands in a list of its own (pose-more).
+{ const { withMore, readMore } = await import('../src/pose/more.js'), P = 'wonderland:poses', M = 'wonderland:pose-more', stored = k => JSON.parse(kept.get(k) ?? '{"list":[]}').list;
+  const pose = { hip: [0, 1, 0], q: { head: [0, 0.6, 0, 0.8] } }, extra = { name: '想一想', hands: { L: 'fist/half', R: null }, feel: 'smile', own: ['R'] };
+  kept.delete(P); kept.delete(M);
+  // Saved by the new way: the old way reads it, and finds only what it knows.
+  const made = withMore(createLibrary()).poses.add(pose, { kind: 'person', sit: false, ...extra }), old = createLibrary().poses;
+  assert.deepEqual(Object.keys(stored(P)[0]).sort(), ['hip', 'id', 'kind', 'q', 'sit'], 'the format of a saved pose has changed'); assert.deepEqual(stored(M), [{ id: made.id, ...extra }]);
+  assert.deepEqual(old.list(), stored(P)); assert.deepEqual(withMore(createLibrary()).poses.list(), [{ ...stored(P)[0], ...extra }], 'name, hands or face are lost');
+  // Saved by the old way, and everything saved before: the new way reads it as it is.
+  const before = old.add(pose, { kind: 'person', sit: false }), now = withMore(createLibrary()).poses; assert.deepEqual(now.get(before.id), before, 'a pose from before is changed');
+  // Renamed, deleted and brought back by the new way.
+  now.put({ ...now.get(made.id), name: 'y' }); assert.equal(now.get(made.id).name, 'y'); assert.deepEqual(now.get(made.id).hands, extra.hands); assert(!('name' in stored(P)[0]));
+  const lost = now.get(made.id); now.remove(made.id); assert.deepEqual(stored(M), [], 'what belonged to a deleted pose stays'); now.put(lost); assert.deepEqual(now.get(made.id), lost, 'a pose that is brought back has lost something');
+  // Deleted by the old way: its entry is dropped when the new way is next used. One that only a newer version can read keeps its entry.
+  createLibrary().poses.remove(made.id); assert.equal(stored(M).length, 1); withMore(createLibrary()); assert.deepEqual(stored(M), [], 'an entry without its pose stays');
+  kept.set(P, JSON.stringify({ v: 1, list: [{ id: 'newer', shape: 'unknown' }] })); kept.set(M, JSON.stringify({ v: 1, list: [{ id: 'newer', name: 'z' }, { id: 'gone', name: 'w' }] })); withMore(createLibrary()); assert.deepEqual(stored(M).map(m => m.id), ['newer']);
+  // Wrong contents do no harm.
+  assert.deepEqual(readMore({ id: 'a', name: 5, hands: { L: 'claw', R: 7 }, feel: 'odd', stick: 3, own: 'x', hip: 'no' }), { id: 'a' }); assert.equal(readMore({ name: 'a' }), null); assert.deepEqual(readMore({ id: 'a', hands: { L: 'open', R: 'no' } }).hands, { L: 'open', R: null });
+  for (const wrong of ['nonsense', '{"list":7}', '{"v":1,"list":[null,7,"a",{"id":null}]}']) { kept.set(P, JSON.stringify({ v: 1, list: [{ id: 'a', kind: 'person', sit: false, ...pose }] })); kept.set(M, wrong); assert.deepEqual(withMore(createLibrary()).poses.list().map(p => p.id), ['a'], wrong); }
+  kept.delete(P); kept.delete(M);
+  console.log('saved poses: the same format in both ways; names, hands and faces beside them'); }
 
 // Undo and redo hold the hands and the face with the pose, and another figure under the same name takes all of it over.
 { const { createStudio } = await import('../src/pose/studio.js'), [at] = joints('wander/wander.json'), figure = () => ({ rig: { at, bones: Object.fromEntries(createPerson(at).joints.map(n => [n, Object.assign(new THREE.Object3D(), { name: n })]).concat([['upperArmL', new THREE.Object3D()]])) } });

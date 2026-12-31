@@ -13,6 +13,8 @@ const TURNS = { hand: [0, 70, -70], foot: [0, 26, -24], head: [0, 16, -16] }, SA
 
 export function addOverButtons({ menu, lens, sight, now, part, both, together, human, studio, change, edited, mine, mode, shown, use, pulling, stop, stuckNow, unstick, held }) {
   let said = null, behind = false, drawn = '', redraw = () => {};
+  // 前後 on the sliders means bending, and keeps that English word; here it means nearer or further.
+  const depth = () => language.now === 'en' ? 'Front/back' : t('前後');
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const chosen = () => limbOf(part() ?? ''), sort = () => /^(hand|foot)/.test(chosen()) ? chosen().slice(0, 4) : chosen() === 'head' ? 'head' : 'body';
   const turning = () => now().body.sliders(chosen())[sort() === 'head' ? 2 : 0];
@@ -29,8 +31,8 @@ export function addOverButtons({ menu, lens, sight, now, part, both, together, h
   }
   menu.add({ place: 'stage', on: (page, p) => p === 'posing', when: () => shown() && human() && !!now() && !now().player, kind: 'own', build(act) {
     const box = document.createElement('div'); box.className = 'over';
-    const make = (zh, draw, run) => { const b = document.createElement('button'), word = document.createElement('span'); b.type = 'button'; b.append(icon(draw), word); if (run) b.addEventListener('click', () => act(run)); box.append(b); b.say = next => { const said = t(next); if (word.textContent !== said) { word.textContent = said; b.setAttribute('aria-label', said); b.title = said; } }; b.say(zh); return b; };
-    const deep = make('前後', 'deep'), twist = make('轉', 'twist'), tilt = make('歪頭', 'twist'), near = make('近看', 'closer', () => sight.near(sight.closeBy ? null : chosen())), pair = make('同動', 'together', () => together(!both()));
+    const make = (zh, draw, run) => { const b = document.createElement('button'), word = document.createElement('span'); b.type = 'button'; b.append(icon(draw), word); if (run) b.addEventListener('click', () => act(run)); box.append(b); b.say = next => { const said = typeof next === 'function' ? next() : t(next); if (word.textContent !== said) { word.textContent = said; b.setAttribute('aria-label', said); b.title = said; } }; b.say(zh); return b; };
+    const deep = make(depth, 'deep'), twist = make('轉', 'twist'), tilt = make('歪頭', 'twist'), near = make('近看', 'closer', () => sight.near(sight.closeBy ? null : chosen())), pair = make('同動', 'together', () => together(!both()));
     const round = make('背面', 'round', () => sight.turn((now().rig.group.rotation.y) + (sight.behind ? 0 : Math.PI)));
     const swap = make('對調', 'swap', change(studio.flip));
     const again = make('重設', 'again', change(studio.reset));
@@ -51,7 +53,7 @@ export function addOverButtons({ menu, lens, sight, now, part, both, together, h
       if (!now()) return; const k = sort(), limb = k === 'hand' || k === 'foot', whole = k === 'body', pose = mode() === 'pose'; drawn = mode();
       deep.hidden = !limb; twist.hidden = !limb; tilt.hidden = k !== 'head'; near.hidden = whole; pair.hidden = !limb; round.hidden = !whole; swap.hidden = again.hidden = !whole || !pose;
       near.setAttribute('aria-pressed', !!sight.closeBy); pair.setAttribute('aria-pressed', both());
-      deep.say('前後'); twist.say('轉'); tilt.say('歪頭'); near.say('近看'); pair.say('同動'); behind = sight.behind; round.say(behind ? '正面' : '背面'); swap.say('對調'); again.say('重設');
+      deep.say(depth); twist.say('轉'); tilt.say('歪頭'); near.say('近看'); pair.say('同動'); behind = sight.behind; round.say(behind ? '正面' : '背面'); swap.say('對調'); again.say('重設');
     };
     language.follow(redraw);
     return [box, redraw];

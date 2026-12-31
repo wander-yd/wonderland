@@ -8,7 +8,7 @@
 //   refused(test)       whether something is not kept as it is now, among the names that pass
 //
 // The names below are what players' browsers already hold. Never rename one: what was kept under it would be lost.
-//   v1 where you were · who · quality · outdoors (new: winter, autumn or plain) · grain (of stone and bark outside) · brightness · buttons · sound · sky · decor · lamps-off · painting · baths · tv · hint · language · later (news) · odd (the button for faults) · life (habits) · live (capture) · poses · motions
+//   v1 where you were · who · quality · outdoors (new: winter, autumn or plain) · grain (of stone and bark outside) · brightness · buttons · sound · sky · decor · lamps-off · painting · baths · tv · hint · language · later (news) · odd (the button for faults) · life (habits) · live (capture) · poses · motions · pose-more (names, hands and faces of saved poses) · pose-way (which way of posing)
 //   chat (tags, who speaks) · chat-lines (what was said) · voices (whether lines are read aloud, whose voice is whose and how it sounds)
 //   snow (balls and snowmen outside) · hills (heaped snow, a snow house, where the shovel stands) · lids (of the toilets) · hearth (whether the fire burns, how much wood) · cupboards (which ones of the kitchen stand open) · curtains (which ones are drawn) · little (small things in the rooms: how far each one is)
 //   reading (letters and paper of the open book; the books themselves are in IndexedDB)

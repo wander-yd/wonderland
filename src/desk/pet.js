@@ -10,7 +10,7 @@ import { lean } from '../around.js';
 import { actsOf } from '../life/acts.js';
 import { lookOf } from '../maker/page.js';
 import { wornBy } from '../wardrobe/page.js';
-import { createStudio } from '../pose/studio.js';
+import { createStudio } from '../pose/before/studio.js';
 import { POSES, solve } from '../pose/presets.js';
 import { createMind } from './mind.js';
 import { t } from '../words.js';

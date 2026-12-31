@@ -90,7 +90,7 @@ import { addTalk } from './talk/page.js';
 import { addFaces } from './face/page.js';
 import { addLive } from './live/page.js';
 import { createObserve } from './observe/page.js';
-import { addPosing } from './pose/page.js';
+import { way as posingWay, addWaySwitch } from './pose/way.js';
 import { addFigures } from './pose/figures.js';
 import { hangFestive } from './festive/hang.js';
 import { createLamps } from './lamps/lamps.js';
@@ -116,6 +116,8 @@ import { reopen } from './picture.js';
 import { createReading } from './reading/page.js';
 import { t, say, language, roomName } from './words.js';
 
+// 擺姿勢: the way that the switch on its page chose (src/pose/way.js). Only that one is loaded.
+const { addPosing } = await import(posingWay === 'new' ? './pose/page.js' : './pose/before/page.js');
 const $ = id => document.getElementById(id), view = $('view');
 // Your own books. Made first, so that it hears every key before anybody else does.
 const reading = createReading({ panel: $('reading'), heard: name => heard(name, [player.x, player.y + 1, player.z]), leave: () => { view.inert = false; view.focus({ preventScroll: true }); }, opened: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); beside.open(null); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); view.inert = true; } });
@@ -172,7 +174,7 @@ const menu = createMenu({
   changed(on, page, part) {
     if (newcomers?.forming && !(on && page === 'people')) newcomers.open(false); resize(); if (on) { talking?.box.open(false); guide.done(); guide.close(); views.open(false); } pull.off(); const pose = on && part === 'posing', loose = part === 'moves' || part === 'live', show = on && SHOWS[part]; if (!show) stage?.open(false);
     if ((pose || show) && observe?.on) observe.toggle();                    // what is about yourself needs you there
-    if ((pose || show && !loose) && player.moves.stance !== 'stand') player.moves.take('stand'); posing?.open(pose); if (pose && page !== 'finely') posing.work(page === 'pose' ? 'pose' : 'move'); resize();
+    if ((pose || show && !loose) && player.moves.stance !== 'stand') player.moves.take('stand'); posing?.open(pose); if (pose && page !== 'part' && page !== 'finely') posing.work(page === 'pose' ? 'pose' : 'move'); resize();
     // Your movements are for walking about too, so there the camera comes back to you as soon as you walk.
     if (show) stage?.open(true, NEAR[page] ?? 'front', loose); if (on && part === 'rooms' && entered !== part) { housePage.at(looks.here?.id); menu.refresh(); } entered = on ? part : ''; if (show) menu.refresh(); if (!on) view.focus({ preventScroll: true });
   },
@@ -313,6 +315,7 @@ const beside = createBeside({ box: $('beside'), row: $('meet'), lens, near: () =
 // A tap on nothing shuts the small menu, and lets go of who was picked.
 point.taps.push(it => { if (!String(it?.id).startsWith('who:')) { beside.open(null); life.pick(null); } });
 posing = addPosing({ menu, view, lens, camera, input, world, people: here, who: () => cast.who, room: () => { const [w, h] = free(); return { x: innerWidth - w, y: 0, w, h: innerHeight <= 480 ? h - 112 : h }; }, level: () => quality.now.people });
+addWaySwitch(menu);
 // Looking on without a body: O, or the button at the top.
 observe = createObserve({ find: $, view, lens, camera, cast, player, life, world, input, quick, focus: () => view.focus({ preventScroll: true }), free: () => !menu.isOpen && !photo.on && $('keys').hidden, leave: () => { beside.open(null); guide.done(); menu.open(false); if (stage.on) stage.open(false); }, changed: () => menu.refresh() });
 const drawnActs = addFigures({ menu, life, posing: posing.wearer, library: posing.library });
@@ -335,7 +338,7 @@ function step(dt) {
   posing.step(dt); moving.step(dt, player); things.step(dt); tend(dt); if (stage.on) { stage.step(dt); if (!stage.on) menu.refresh(); } camera.update(dt, posing.focus ?? stage.focus ?? observe.focus ?? life.petting.focus ?? player); watch.step(dt); const spot = observe.at ?? player; veiled(dt, [hanging, ...rooms.map(r => r.room.look.lamps)], lens.position, player, camera.eye, camera.dist < 0.75 || observe.on || life.petting.on || !!stage.focus || !!posing.focus); mirrors.aim(dt, lens);
   walked += player.speed * dt;
   figure.follow(player, camera.y, walked, seated && rest.share > 0.5 ? rest.seat : null);
-  const seen = camera.dist > (stage.focus || posing.focus || life.petting.close ? 0.3 : 0.75), first = !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;
+  const seen = camera.dist > (stage.focus || posing.close || life.petting.close ? 0.3 : 0.75), first = !camera.dist && !player.flight && !observe.on, shown = seen || glass.on || first; figure.visible = !!cast.now.lost && seen;
   const r = roomAt(spot.x, spot.y, spot.z), from = observe.above;
   if (from) { if (place !== 'above' + language.now) { place = 'above' + language.now; $('zh').textContent = t('觀察'); $('en').textContent = $('floor').textContent = ''; } } else if (r.id + language.now !== place) {
     place = r.id + language.now; $('zh').textContent = roomName(r); $('en').textContent = roomName(r) === r.en ? '' : r.en;
@@ -369,7 +372,7 @@ function draw() {
   scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false;      // once for both pictures
   if (glass.on) { if (self && !own) self.visible = true; picture(glass.eye, () => mirrors.draw(lens), false); if (self && !own && !headless) self.visible = false; }
   if (headless) withoutHead(headless);
-  posing.sideView(renderer);
+  posing.sideView?.(renderer);
   hint.group.visible = !watch.on; watch.aside([figure, grounded.mesh, ...cast.list().map(p => p.body)]); picture(lens, () => renderer.render(scene, lens)); watch.back(); hint.group.visible = false; scene.matrixWorldAutoUpdate = true;
 }
 function frame(now) {

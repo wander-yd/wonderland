@@ -17,11 +17,11 @@ plan.choose('names'); assert.equal(kept.get('wonderland:plan'), 'nobody'); asser
 kept.clear(); kept.set('wonderland:plan', 'folded'); assert.equal(choice('faces', ['names', 'faces', 'nobody'], 'faces', undefined, 'plan').now, 'faces');
 
 // One name, one file. And no other door to the storage.
-const src = new URL('../src/', import.meta.url), owner = new Map(), READ = { who: 'main.js', poses: 'pose/page.js' };      // READ: also looked at there, never written
+const src = new URL('../src/', import.meta.url), owner = new Map(), READ = { who: 'main.js', poses: ['pose/page.js', 'pose/before/page.js', 'pose/more.js'] };      // READ: also looked at there, never written
 for (const f of readdirSync(src, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.js') && f !== 'kept.js' && f !== 'shelf.js' && !/-(light|off)\.js$/.test(f))) {
   const code = readFileSync(new URL(f, src), 'utf8').replace(/^\s*\/\/.*$/gm, ''); assert(!/localStorage/.test(code), `${f} keeps things by itself: use src/kept.js`);
   if (!/from '[./]*\/(kept|looks|shelf)\.js'/.test(code)) continue;
-  for (const [, how, name] of code.matchAll(/\b(read|stored|readData|write|choice|createLooks|shelf)\('([\w:-]+)'/g)) { if (READ[name] === f) { assert.notEqual(how, 'write'); continue; } assert(!owner.has(name) || owner.get(name) === f, `${name} is kept by ${owner.get(name)} and ${f}`); owner.set(name, f); }
+  for (const [, how, name] of code.matchAll(/\b(read|stored|readData|write|choice|createLooks|shelf)\('([\w:-]+)'/g)) { if ([READ[name]].flat().includes(f)) { assert.notEqual(how, 'write'); continue; } assert(!owner.has(name) || owner.get(name) === f, `${name} is kept by ${owner.get(name)} and ${f}`); owner.set(name, f); }
 }
 const listed = readFileSync(new URL('kept.js', src), 'utf8'); for (const n of owner.keys()) if (!n.endsWith(':') && n !== 'wears:lumo') assert(new RegExp(`[ ,]${n}\\b`).test(listed), `add ${n} to the list in src/kept.js`);
 assert(owner.size > 20); console.log(`kept: ${owner.size} names, one owner each`);
