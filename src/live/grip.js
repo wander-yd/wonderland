@@ -25,6 +25,9 @@ export const FAR = {
   knife: (x, y, z) => Math.min(box(x, y - 0.0286, z - 0.171, 0.0062, 0.0105, 0.060) - 0.003, box(x, y - 0.025, z + 0.003, 0.0012, 0.021, 0.101)),      // its handle and its blade (src/cutting/look.js)
   veg: (x, y, z) => Math.min(Math.hypot(y, z) - 0.0195, y + 0.0195),      // what lies on the board under the other hand, and the board itself
   cup: (x, y, z) => { const p = Math.hypot(x, z) - 0.030, q = Math.abs(y) - 0.034; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); },
+  // What is carried about (src/carry/carry.js): a mug without its ear, a fruit, a shut book.
+  mug: (x, y, z) => { const p = Math.hypot(x, z) - 0.038, q = Math.abs(y) - 0.0425; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0); },
+  fruit: (x, y, z) => Math.hypot(x, y * 1.1, z) - 0.039, tome: (x, y, z) => box(x, y, z, 0.0165, 0.112, 0.082),
   book: (x, y, z) => Math.min(half(x, y, z, 1), half(x, y, z, -1)),
   pad: (x, y, z) => { const e = Math.abs(x); return Math.min(stick(x, y, z, [-0.04, 0, 0], [0.04, 0, 0], 0.024), stick(e, y, z, [0.056, -0.0104, -0.0063], [0.056, -0.0016, -0.0497], 0.018)); },
 };

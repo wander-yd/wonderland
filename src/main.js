@@ -14,7 +14,7 @@ import { clock } from './materials.js';
 import { paintNext, keepPainting } from './painting.js';
 import { breathe, gently, pace } from './turns.js';
 import { createTracer, sources } from './light.js';
-import { fire, lamps as hanging } from './layout.js';
+import { fire, seats, lamps as hanging } from './layout.js';
 import { createRooms } from './rooms.js';
 import { createCovers } from './covers.js';
 import { createDents } from './dents.js';
@@ -117,6 +117,8 @@ import { createWork } from './cutting/work.js';
 import { createHeard } from './cutting/heard.js';
 import { WAYS as KNIFE } from './cutting/hand.js';
 import { WAYS as SHOVEL } from './snow/shovel.js';
+import { createCarry } from './carry/carry.js';
+import { createTops } from './carry/tops.js';
 import { createWeathered } from './weathered.js';
 import { ahead, getReady, bringIn } from './ready.js';
 import { arrived } from './times.js';
@@ -147,7 +149,7 @@ const kitchen = drawKitchen({ scene, world, house, sharp }), { fridge } = kitche
 const lens = new THREE.PerspectiveCamera(62, 1, 0.06, 150), still = location.search.includes('still'), light = createYourLight({ scene, tracer, you: () => player, still }); ahead(renderer, scene, lens);
 const wish = new URLSearchParams(location.search), festive = hangFestive({ scene, world, house, drawn, kitchen, tracer, sharp, wish: wish.get('decor') });
 const looks = createRooms({ scene, world, house, drawn, tracer, sharp, wish }), rooms = looks.list;
-const moving = createMoving([{ moves: house.moves, group: drawn.group }, { moves: house.kitchen.fixed.moves, group: kitchen.meshes.fixed }]);
+const moving = createMoving([{ moves: house.moves, group: drawn.group }, { moves: house.kitchen.fixed.moves, group: kitchen.meshes.fixed }, { moves: house.kitchen.small.moves, group: kitchen.meshes.small }]);
 const nooks = createInside({ scene, sharp, dress: group => sky.dress(group, 'nooks', 'nooks') });
 const lamps = createLamps({ parts: { nooks: nooks.lamps, house: drawn.mix, festive: festive.lamps, ...kitchen.mixes }, sources, rooms, bulbs: (s, on) => { bulb(s, on); glows.userData.lamp(s, on); glint(s, on); air.lamp(s, on); }, changed: () => { repaint(); menu.refresh(); } });
 style.start(wish.get('paint')); grain.start(wish.get('grain')); await festive.open(); await looks.open(lamps);
@@ -265,7 +267,10 @@ looks.wire({ player, camera, rest, veil, quick, dim: () => sky.shown.dim, dresse
 // Snowballs and snowmen. Not while you hold somebody's hand, pose, or look into the menu's mirror.
 const snow = createSnow({ scene, house, drawn: drawn.group, flakes: forest.snow, world, player, rest, motion: () => cast.now?.here?.motion ?? null, self: () => observe?.on ? 'nobody' : cast.who, bare: () => photo.on, heard, others: () => life.hands(), own: () => !camera.zoom, pressed: () => input.on('use') || use.down, tip: (...text) => { if (!still) guide.tip(...text); }, free: () => !life.busy && !life.holding && !posing?.on && !capture.live.active });
 const cutting = createCutting({ scene, stone: kitchen.meshes.fixed.children.find(m => m.name === 'k-marble'), player, rest, motion: () => cast.now?.here?.motion ?? null, springs: () => { const h = cast.now?.here; return (h?.figure ?? h?.her ?? h)?.springs ?? null; }, told: (...a) => chops.on(...a) });
-const chops = createHeard({ play: (...a) => sound.at(...a), at: [PLACE.x, PLACE.y, PLACE.z] }), work = createWork({ cutting, player, rest, camera, lens, self: () => cast.who, tip: (...a) => { if (!still) guide.tip(...a); }, may: () => !life.busy && !life.holding && !snow.busy && !snow.shovel.held && !posing?.on && !observe?.on && !stage?.on && !capture.live.active && !!cast.now?.here?.motion?.solve });
+const chops = createHeard({ play: (...a) => sound.at(...a), at: [PLACE.x, PLACE.y, PLACE.z] }), work = createWork({ cutting, player, rest, camera, lens, self: () => cast.who, tip: (...a) => { if (!still) guide.tip(...a); }, may: () => !life.busy && !life.holding && !snow.busy && !snow.shovel.held && !carry.held && !posing?.on && !observe?.on && !stage?.on && !capture.live.active && !!cast.now?.here?.motion?.solve });
+// Cups, books and fruit that you take along. Not while your hands are needed for something else.
+const carry = createCarry({ scene, moving, sets: [house.kitchen.small], tops: createTops({ seats, drawn: () => [...world.drawn, house.kitchen.small], meshes: () => [...festive.shown, ...rooms.map(r => r.room.group)] }), lit: p => lit(p).clone(), seen: () => kitchen.meshes.small.visible, tip: (...text) => { if (!still) guide.tip(...text); },
+  me: () => { const { motion } = cast.now?.here ?? {}; return motion && { motion, acts: actsOf(motion), free: !life.busy && !life.holding && !work.on && !posing?.on && !player.flight && player.moves.stance !== 'prone' && (!rest.seat || rest.seat.pose === 'sit') && !observe?.on }; } });
 quality.follow(level => snow.hills.detail(level));
 const bars = [[$('shovel'), snow.shovel, SHOVEL], [$('knife'), { get held() { return work.on; }, get way() { return work.way; }, choose: work.choose }, KNIFE]].map(([box, tool, ways]) => createBar({ box, tool, ways, focus: () => view.focus(), free: () => !observe?.on }));
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };
@@ -316,7 +321,7 @@ point.add(sitting.spots); point.add(signs(looks, player, { within, box }));
 point.first.push(snow.tap);
 const doings = createDoings({ play: sound.at, purr: sound.purr, pet: () => cast.who === 'lumo' ? null : crew.by('lumo').home?.mind.me ?? null, people: () => [{ id: 'you', you: true, acts: actsOf(cast.now?.here?.motion), at: player, seat: rest.seat }, ...life.doers()] });
 // Your own books, from the low table by the fire.
-const things = createThings({ env: { reading, menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, curtains, stove, work, tv, watch, screens: tvLook, wardrobe, closet, snow, night: () => sky.shown.light[1] < 0.35 }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
+const things = createThings({ env: { reading, menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, curtains, stove, work, tv, watch, screens: tvLook, wardrobe, closet, snow, carry, night: () => sky.shown.light[1] < 0.35 }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
 // Whoever of the others warms themselves while the fire is low puts a log on.
 let look = 0; function tend(dt) { if (!alive || !hearth.low || (look -= dt) > 0) return; look = 4; const pile = things.all.find(q => q.id === 'fire'); for (const who of life.hands()) if (who.acts()?.name === 'warm' && Math.hypot(who.body.x - fire.pile[0], who.body.z - fire.pile[2]) < 1.38) return things.use(pile, { id: 'log' }, who); }
 point.add(() => life.around().map(q => ({ id: 'who:' + q.id, zh: '互動', word: true, box: q.box, use: () => { if (beside.who === q.id) beside.open(null); else if (life.pick(q.id)) { lifePage.update(); beside.open(q.id); } } })));
@@ -343,7 +348,7 @@ function step(dt) {
   gamepad.step(dt); input.flying = observe.on || !!player.flight && !player.flight.land && !rest.seat; const go = input.read(dt); observe.step(dt, go); if (observe.on) go.x = go.z = go.rise = 0; floor.step(dt, Math.hypot(go.x, go.z) > 0.2);
   input.stays = !!rest.seat && !rest.seat.pad || life.petting.stays || work.on; work.go(go); const seated = rest.update(dt, Math.hypot(go.x, go.z) > 0.2, go);
   player.moves.held = go.rise > 0; if (player.flight) player.flight.rise = go.rise ?? 0;
-  if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run) ?? snow.pace(go.run) ?? outdoors?.pace(player, go.run)); snow.step(dt, seated ? undefined : go); work.step(dt); chops.step(dt); cutting.step(dt);
+  if (!seated) player.update(dt, go.x, go.z, go.run, life.pace(go.run) ?? snow.pace(go.run) ?? outdoors?.pace(player, go.run)); snow.step(dt, seated ? undefined : go); carry.step(dt, things.touch.of('you')); work.step(dt); chops.step(dt); cutting.step(dt);
   // Through your own eyes your body comes along when you look round, so that you see it when you look down.
   const within = !observe.on && !camera.dist && !player.flight && !posing.on, walks = player.speed > 0.3 || Math.hypot(go.x, go.z) > 0.1; camera.heads = within ? heads(crew.list.filter(o => o.id !== cast.who).map(o => o.figure)) : []; player.looks = within ? camera.yaw + Math.PI : undefined; camera.neck = within && seated ? rest.seat.facing : within && work.on ? player.facing : null;
   const fixed = seated || work.on; if (within && !fixed && !walks && life.busy) camera.yaw = along(camera.yaw, facing, player.facing, dt);      // whoever hugs you is turned to: you look along
@@ -364,7 +369,7 @@ function step(dt) {
   cast.update(dt, { who: first ? lookedAt(lens) : life.eyes, seen: shown, felt: light.felt, eye: seen || !glass.on ? lens.position : glass.eye.position });
   if (alive) life.after(dt);
   self = cast.now.lost ? figure : cast.now.body; own = seen;
-  camera.posed = !rest.seat && !player.flight && !!cast.now.here?.motion?.hold; camera.skull = first || camera.posed ? skull(cast.now.here, player) : null; snow.after(dt, sky.fallen); weathered.update(dt, cast.list().map(p => p.here?.her ?? p.here).filter(f => f?.soak)); grounded.update(shadowed()); tracks.update(shadowed(), sky.fallen); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
+  camera.posed = !rest.seat && !player.flight && !!cast.now.here?.motion?.hold; camera.skull = first || camera.posed ? skull(cast.now.here, player) : null; snow.after(dt, sky.fallen); carry.after(dt); weathered.update(dt, cast.list().map(p => p.here?.her ?? p.here).filter(f => f?.soak)); grounded.update([...shadowed(), ...carry.shadows()]); tracks.update(shadowed(), sky.fallen); headless = first && !cast.now.lost && fits(cast.now.here, lens) ? cast.now.here : null; if (self && !seen && !headless) self.visible = false;
   clock.flicker.value = hearth.step(dt, 0.92 + 0.1 * Math.sin(time * 9.1) * Math.sin(time * 5.3) + 0.06 * Math.sin(time * 17.7)); sound.burn(hearth.level); sound.camp(snow.fire.on ? snow.fire.at : null); stove.step(dt, spot); curtains.step(dt); blinds.step(); levers.step(); cupboards.step(dt, [player, ...life.all.map(r => r.body)], festive.now === 'plain'); toilets.update(dt, player, [rest, ...life.all.map(r => r.rest)]); const abed = inBed(); covers.update(dt, player, abed); dents.update(abed);
   flames.time.value = time; forest.snow.time.value = time; sky.update(dt, !observe.on && !(lens.position.x > 0 && lens.position.x < 18 && lens.position.z > 0 && lens.position.z < 12)); forest.snow.eye.value.copy(lens.position); forest.snow.px.value = innerHeight * renderer.getPixelRatio(); forest.sky.position.copy(lens.position);
   if (input.used) guide.done();
@@ -399,7 +404,7 @@ function frame(now) {
 }
 // ?still lets a test place the walker and draw single frames. Everyone is there by name, such as daisy() and daisyReady; Lotus is home().
 const of = (id, name = id) => ({ [name]: () => crew.by(id).home, [name + 'Ready']: crew.by(id).ready });
-window.wonderland = { gamepad, floor, reading, outdoors, quilt, observe, snow, cutting, work, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
+window.wonderland = { gamepad, floor, reading, outdoors, quilt, observe, snow, carry, cutting, work, covers, dents, moving, cupboards, curtains, closet, blinds, stove, taps, toilets, hearth, sky, capture, unseen, baths, point, hint, beside, tv, tvPage, watch, lamps, festive, life, talking, input, live: on => { alive = on; }, guestsReady, crew, ...of('lotus', 'home'), ...of('daisy'), ...of('metachan'), ...of('wander'), ...of('lumo'), rooms, changeRoom: looks.change, kitchen, fridge, things, use, useThing: use.press, lens, figure, cast, grounded, tracks, renderer, player, camera, rest, sound, quality, menu, stage, photo, odd, clear, names, prompts, wardrobe, maker, creator, pull, posing, pose: { release: id => posing.studio.release(id) }, motions: posing.library.motions, step, draw, mirrors, glass, info: renderer.info };
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
