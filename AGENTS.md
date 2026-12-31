@@ -40,7 +40,8 @@ The menu, the buttons on the picture and the list of 視角 are one system: a fe
 
 ## A new sound
 - Measure it before anybody has to hear it. `tests/harsh.mjs` and `tools/sound.cjs` fail when one is much louder than a step or hisses; `node tools/ear.mjs <name>` says which `level` fits. Don't raise the limits to get past them.
-- Noise worked out by a formula hisses. Take a recording first (free licence, source in `sounds/credits.txt`), and give what is worked out a `top`.
+- Take a real recording of that very thing first (free licence, source in `sounds/credits.txt`). Noise worked out by a formula hisses, and nobody could tell what 16 of 24 such sounds were meant to be; it only goes under a recording.
+- Not harsh is not enough: it also has to sound like the thing. Compare it with the untouched recording, and soften with `level` before `top`, since a low `top` takes away what one knows it by. How to check: portable-ai-brain, `maintenance/flows/sound.md`.
 - What is heard again and again needs several pieces, never the same twice in a row (`src/hearing/steps.js`).
 - Give it `of` when one of the sliders fits. The owner judges by ear: old next to new on a page to listen to.
 

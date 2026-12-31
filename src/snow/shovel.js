@@ -112,9 +112,9 @@ export function createShovel({ field, site, light, material, you, puff, heard = 
     if (way !== 'heap') { if (way === 'dig') p = p.map((v, i) => v - to.d[i] * 0.14); const e = 0.12, g = i => field.value(...p.map((v, k) => k === i ? v - e : v)) - field.value(...p.map((v, k) => k === i ? v + e : v)); n = [g(0), g(1), g(2)]; }
     N.set(...n).normalize(); ring.position.set(...p).addScaledVector(N, 0.05); ring.quaternion.setFromUnitVectors(UP, N); ring.scale.setScalar(r); ring.material.opacity = 0.42;
   }
-  // Never under the snow or out of reach: where nobody could get at it, it stands at the nearest spot that is free.
+  // Never under the snow or out of reach: where nobody could get at it, it stands at the nearest spot that is free, behind whoever put it there, so that it is not in front of what comes next.
   const free = (x, z) => you.above(x, z) && Math.max(field.top(x, z), snowTop(x, z)) < GROUND_Y + 0.3 && [0, 1, 2, 3, 4, 5, 6, 7].some(i => { const a = i * Math.PI / 4, p = x + Math.sin(a) * 0.8, q = z + Math.cos(a) * 0.8; return you.above(p, q) && !player.solid(p, q, GROUND_Y); });
-  function rescue() { const [x, z, a] = stuck; for (let r = 0; r < 9; r += 0.4) for (let i = 0; i < (r ? 16 : 1); i++) { const p = x + Math.sin(i * Math.PI / 8) * r, q = z + Math.cos(i * Math.PI / 8) * r; if (free(p, q)) { stuck = [p, q, a]; return; } } stuck = [...HOME]; }
+  function rescue() { const [x, z, a] = stuck; for (let r = 0; r < 9; r += 0.4) for (let i = 0; i < (r ? 16 : 1); i++) { const b = a + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, p = x + Math.sin(b) * r, q = z + Math.cos(b) * r; if (free(p, q)) { stuck = [p, q, a]; return; } } stuck = [...HOME]; }
   rescue(); plant();
 
   const flat = () => Math.hypot(stuck[0] - player.x, stuck[1] - player.z);
