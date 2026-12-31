@@ -40,7 +40,7 @@ const LIN = Float32Array.from({ length: 256 }, (_, i) => lin(i / 255)), GAM = Ui
 
 // Which part of a model is hair and which is face. Each says how much of a part it is: all, or the triangles whose corners pass.
 const pale = (c, i) => (c[i * 3] / 255) ** 2 > 0.5 && c[i * 3] > c[i * 3 + 2] * 1.12;          // skin among the flat bits
-const BARE = new Set(['a', 'b', 'c']), HAIRY = new Set(['hair', 'inner', 'slit', 'braid', 'hairback', 'front']), bead = p => p.name === 'gold' && p.hi[2] < 0.03, flat = p => p.name === 'flat';
+const BARE = new Set(['a', 'b', 'c']), HAIRY = new Set(['hair', 'inner', 'slit', 'braid', 'hairback', 'front', 'bangs', 'sidehair', 'fronthair', 'hairline']), bead = p => p.name === 'gold' && p.hi[2] < 0.03, flat = p => p.name === 'flat';
 const isHair = (p, who) => BARE.has(who) ? false : HAIRY.has(p.name) || bead(p) ? true : flat(p) ? (i, P, C) => !pale(C, i) && onHead(p, i) : false;
 const isFace = (p, who, H) => p.name === 'face' || p.name === 'ear' || p.name === 'gold' && !bead(p) ? true : flat(p) ? (i, P, C) => pale(C, i) : ['scalp', 'silver'].includes(p.name) || p.name === 'skin' && BARE.has(who) ? (i, P) => P[i * 3 + 1] > jaw(H, P[i * 3 + 2]) - 0.03 : false;
 // The plain faces are one piece with their neck: under this line it goes inside the wearer's own.

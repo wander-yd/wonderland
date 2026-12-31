@@ -138,6 +138,6 @@ export function createSound(world) {
     for (const one of talkers) one.move();
     if (pet.at || beds.purr) later('purr', 7.8, 0.8).set(pet.at, pet.loud * 0.74 * set.small);
   };
-  s.state = () => ({ on: set.on, running: ctx?.state ?? 'waiting', fire: beds.fire?.gain.value, wind: wind?.gain.gain.value, water: beds.water?.gain.value ?? 0, purr: beds.purr?.gain.value ?? 0, room: air?.room ?? null, steps: foot, small: count, talkers: talkers.size, music: music.state(), failed: s.failed });
+  s.state = () => ({ on: set.on, running: ctx?.state ?? 'waiting', fire: beds.fire?.gain.value, wind: wind?.gain.gain.value, water: beds.water?.gain.value ?? 0, purr: beds.purr?.gain.value ?? 0, far: Object.fromEntries(far.map(f => [f.name, beds[f.name]?.gain.value ?? 0])), room: air?.room ?? null, steps: foot, small: count, talkers: talkers.size, music: music.state(), failed: s.failed });
   return s;
 }

@@ -234,7 +234,7 @@ addGeneral({ menu, names, clear, odd, home: goHome });
 addKeys({ menu, tabs: location.hostname !== 'wonderland.example' });
 
 // Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
-const sitting = createSitting({ rest, player, world, sound, rolls: () => guide.tip('按走路的鍵滾來滾去', '左手拖曳就能滾來滾去') });
+const sitting = createSitting({ rest, player, world, sound, held: () => alive ? life.held : null, rolls: () => guide.tip('按走路的鍵滾來滾去', '左手拖曳就能滾來滾去') });
 const moveButtons = createMoveButtons({ find: $, input, player, rest, stand: () => sitting.toggle(), focus: () => view.focus(), soars: () => !!observe?.on, low: () => floor.press(), flew: () => { if (!still) guide.tip('按住{jump}升高，按住 {run} 下降；貼近地面時再按一次就着地', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地'); } });
 const prompts = createPrompts({ box: $('acts'), player, ways: () => clear.mode, faces: id => id !== 'use' || use.faces() });
 // Through your own eyes you face where you look.
@@ -258,7 +258,7 @@ const bar = createBar({ box: $('shovel'), shovel: snow.shovel, focus: () => view
 const tvLook = () => { const { look } = looks.by('game').room; return look?.TV ? look : null; };
 const housePage = addHouse({ menu, sky, snow, lamps, festive, rooms: looks, again: () => { things.reset(); lamps.all(true, true); }, paint: id => fade(() => { style.choose(id); repaint(); menu.refresh(); }), decor: id => festive.set(id).then(() => { repaint(); if (!rest.seat) stepAside(player); crew.by('lumo').home?.mind.learn(); life.changed(); menu.refresh(); }, e => console.warn('The decorations did not change:', e)) });
 // Sitting close to the television, for YouTube.
-const watch = createWatch({ lens, camera, tv, view, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, screen: () => tvLook()?.TV, lang: () => language.now, sound: () => sound.set.on, near: () => player.y < 1.9 && Math.hypot(player.x - 4.9, player.z - 1.5) < 7 && !observe?.on, wants: () => menu.isOpen || photo.on || !!posing?.on || !!observe?.on || input.stick.some(v => v) || input.pad.some(v => v), changed: () => menu.refresh(),
+const watch = createWatch({ lens, camera, tv, view, quick: matchMedia('(prefers-reduced-motion:reduce)').matches || still, screens: tvLook, lying: () => !!rest.seat?.above && !rest.up, lang: () => language.now, sound: () => sound.set.on, near: () => player.y < 1.9 && Math.hypot(player.x - 4.9, player.z - 1.5) < 7 && !observe?.on, wants: () => menu.isOpen || photo.on || !!posing?.on || !!observe?.on || input.stick.some(v => v) || input.pad.some(v => v), changed: () => menu.refresh(),
   ready: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); } });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook(), watch });
 
@@ -278,7 +278,7 @@ const madeReady = !still && cast.list().find(p => p.id === lastWho)?.come ? cast
 // Whoever is still out of sight has no home yet for the others.
 const residents = crew.list.filter(o => o.id !== 'lumo').map(o => ({ id: o.id, zh: o.zh, place: o.place, home: () => o.out || o.away ? null : o.home }));
 const motions = () => window.wonderland?.motions ?? null, habits = createHabits({ first: quick ? 'calm' : 'own' });
-const life = createLife({ world, player, rest, cast, people: residents, lumo: () => crew.lumo, habits, lens, camera, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), occupied: () => snow.busy, calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was) };
+const life = createLife({ world, player, rest, cast, people: residents, lumo: () => crew.lumo, habits, lens, camera, motions, screen: () => { const look = tv.on && tvLook(); return look ? { mode: tv.mode, at: look.TV.at } : null; }, release: id => window.wonderland.pose?.release(id), occupied: () => snow.busy, calm: quick ? 0.5 : 1 }); let alive = !still; cast.house = { take: id => alive ? life.take(id) : null, stay: (id, was) => alive && life.stay(id, was), get holds() { return alive && life.holds; } };
 addFaces({ menu, face: () => cast.now?.here?.her?.face ?? null, posing: () => !!posing?.on });
 const capture = addLive({ menu, who: () => cast.now?.here ?? null, player, camera, rest });
 function nextNames() { const to = t(names.next()); menu.refresh(); guide.tip(t('頭上的名字：{what}', { what: to }), t('頭上的名字：{what}', { what: to })); }
@@ -302,7 +302,7 @@ input.grab = { move: life.petting.move, up: life.petting.up, down: (x, y, e) => 
 point.add(sitting.spots); point.add(signs(looks, player, { within, box }));
 point.first.push(snow.tap);
 const doings = createDoings({ play: sound.at, purr: sound.purr, pet: () => cast.who === 'lumo' ? null : crew.by('lumo').home?.mind.me ?? null, people: () => [{ id: 'you', you: true, acts: actsOf(cast.now?.here?.motion), at: player, seat: rest.seat }, ...life.doers()] });
-const things = createThings({ env: { menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, curtains, stove, tv, watch, screen: () => tvLook()?.TV, wardrobe, closet, snow, night: () => sky.shown.light[1] < 0.35 }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
+const things = createThings({ env: { menu, rooms: looks, lamps, baths, taps, toilets, hearth, music: sound.music, fridge, cupboards, curtains, stove, tv, watch, screens: tvLook, wardrobe, closet, snow, night: () => sky.shown.light[1] < 0.35 }, you: { id: 'you', you: true, body: player, rest, acts: () => actsOf(cast.now?.here?.motion) }, key: use, point, busy: () => looks.turning, heard });
 // Whoever of the others warms themselves while the fire is low puts a log on.
 let look = 0; function tend(dt) { if (!alive || !hearth.low || (look -= dt) > 0) return; look = 4; const pile = things.all.find(q => q.id === 'fire'); for (const who of life.hands()) if (who.acts()?.name === 'warm' && Math.hypot(who.body.x - fire.pile[0], who.body.z - fire.pile[2]) < 1.38) return things.use(pile, { id: 'log' }, who); }
 point.add(() => life.around().map(q => ({ id: 'who:' + q.id, zh: '互動', word: true, box: q.box, use: () => { if (beside.who === q.id) beside.open(null); else if (life.pick(q.id)) { lifePage.update(); beside.open(q.id); } } })));

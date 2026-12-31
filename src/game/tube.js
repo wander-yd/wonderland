@@ -2,7 +2,7 @@
 // YouTube on the television. Its own player lies exactly on the screen while you sit close and look straight at it.
 // YouTube's rules (developers.google.com/youtube/terms/required-minimum-functionality): nothing may lie in front of the player, it has to be at least
 // 200 x 200 points, and it may not go on playing out of sight. So it is only there while you watch; whoever would stand before it is not drawn; leaving pauses it.
-//   watch.open(), watch.leave()     watch.step(dt) after the camera, which it moves       watch.aside(bodies) before a picture, watch.back() after it
+//   watch.open('TV' or 'OVER', or by how you lie), watch.leave()     watch.step(dt) after the camera, which it moves       watch.aside(bodies) before a picture, watch.back() after it
 //   watch.put(text)                 plays a link, or says what is wrong with it
 import { keyOf, chord } from '../keys.js';
 import { t, say } from '../words.js';
@@ -43,9 +43,9 @@ export function card(g, w, h, { title, chosen }) {
   g.font = `600 ${h * 0.058}px system-ui, sans-serif`; let line = title || 'YouTube'; while (g.measureText(line).width > w * 0.84) line = line.slice(0, -2).trimEnd() + '…'; g.fillText(line, w / 2, h * (chosen ? 0.66 : 0.52));
 }
 
-// screen(): { at, w, h } of the television, which faces west, or nothing. ready(): shuts whatever else is open. near(): whether you are in the room.
-export function createWatch({ lens, camera, tv, view, screen, ready, near, wants, sound, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
-  let on = false, k = 0, now = null, frame = null, heard = false, waited = 0, says = '', rect = '', knock = 0, was = null, small = false, before = 'film', row = true, fresh = false, tuck = 0; const hidden = [];
+// screens(): { TV, OVER }, each { at, w, h, out, up, most }: the middle, the size, where the picture faces and which way is up on it (west and upright if not said), and how far away the lens may go. Or nothing. lying(): whether you lie under OVER. ready(): shuts whatever else is open. near(): whether you are in the room.
+export function createWatch({ lens, camera, tv, view, screens, lying = () => false, ready, near, wants, sound, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
+  let on = false, k = 0, now = null, frame = null, heard = false, waited = 0, says = '', rect = '', knock = 0, was = null, small = false, before = 'film', row = true, fresh = false, tuck = 0, at = 'TV'; const screen = () => screens()?.[at], WEST = [-1, 0, 0], UP = [0, 1, 0]; const hidden = [];
   const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
   const input = say(say(make('input', { type: 'text', inputMode: 'url', autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' }), '貼上連結', 'placeholder'), '貼上 YouTube 連結', 'aria-label');
   const tell = make('p'), away = say(make('a', { target: '_blank', rel: 'noopener', hidden: true }), '到 YouTube 看'), line = make('div', { hidden: true }, tell, away), play = say(make('button', { type: 'submit' }), '播放'); line.setAttribute('role', 'status');
@@ -80,7 +80,7 @@ export function createWatch({ lens, camera, tv, view, screen, ready, near, wants
   }
   // The screen on the page, in points. You look straight at it, so it is an upright rectangle and the player keeps its own size: nothing is stretched.
   function place(s) {
-    const half = Math.tan(lens.fov * Math.PI / 360), a = innerHeight / 2 / half / Math.abs(s.at[0] - lens.position.x), w = s.w * a, h = s.h * a, x = innerWidth / 2 - w / 2, y = innerHeight / 2 - (s.at[1] - lens.position.y) * a - h / 2;
+    const half = Math.tan(lens.fov * Math.PI / 360), { out = WEST, up = UP } = s, away = ['x', 'y', 'z'].map((v, i) => lens.position[v] - s.at[i]), along = v => away.reduce((n, q, i) => n + q * v[i], 0), a = innerHeight / 2 / half / along(out), w = s.w * a, h = s.h * a, x = innerWidth / 2 - w / 2, y = innerHeight / 2 + along(up) * a - h / 2;
     const to = [x, y, w, h].map(v => Math.round(v)); if (to.join() === rect) return; rect = to.join(); Object.assign(frame.style, { left: to[0] + 'px', top: to[1] + 'px', width: to[2] + 'px', height: to[3] + 'px' });
     const beside = innerWidth - to[0] - to[2] >= CORNER; corner.classList.toggle('under', !beside); corner.style.top = beside ? '' : to[1] + to[3] + 8 + 'px';
     // Too small to play: it waits, and goes on when there is room again.
@@ -88,7 +88,9 @@ export function createWatch({ lens, camera, tv, view, screen, ready, near, wants
   }
   const watch = {
     get on() { return on; }, get playing() { return tv.tube.playing; }, get says() { return says; }, get frame() { return frame; }, get arrived() { return on && k === 1; },
-    open() { const s = screen(); if (!s || on) return false; ready(); if (tv.mode !== 'tube') before = tv.mode; tv.set('tube'); on = true; was = null; row = !now; tuck = row ? 0 : 1; if (!near() || quick) k = 1; camera.plain(); document.body.classList.add('watching'); if (now && !frame) speak(''); view.focus({ preventScroll: true }); changed(); return true; },
+    open(where) {
+      const to = (where ?? (lying() ? 'OVER' : 'TV')) === 'OVER' && tv.over && screens()?.OVER ? 'OVER' : 'TV'; if (on || !screens()?.[to]) return false; if (to !== at) k = 0; at = to;
+      ready(); if (tv.mode !== 'tube') before = tv.mode; tv.set('tube'); on = true; was = null; row = !now; tuck = row ? 0 : 1; if (!near() || quick) k = 1; camera.plain(); document.body.classList.add('watching'); if (now && !frame) speak(''); view.focus({ preventScroll: true }); changed(); return true; },
     leave() {
       if (!on) return; on = false; bar.hidden = corner.hidden = true; document.body.classList.remove('watching'); if (!near() || quick) k = 0;
       if (heard) { order('pauseVideo'); frame.style.visibility = 'hidden'; } else drop();      // one that doesn't listen can't be paused: it goes
@@ -96,17 +98,20 @@ export function createWatch({ lens, camera, tv, view, screen, ready, near, wants
     },
     put(text) { const link = readLink(text); if (!link) { speak(String(text).trim() ? '這不是 YouTube 的影片連結。' : '先在 YouTube 複製影片連結，再貼到這裡。'); return false; } now = link; row = fresh = true; tv.tube.title = ''; tv.tube.chosen = true; tv.tube.stamp++; input.value = ''; input.blur(); if (watch.arrived) start(); else drop(); return true; },
     step(dt) {
-      const s = screen(); if (on && (!s || tv.mode !== 'tube' || wants())) watch.leave(); if (!on && tv.mode !== 'tube' && frame) drop();
-      k = clamp(k + (on ? dt : -dt) / GLIDE, 0, 1); if (!k || !s) return; if (on) { bar.hidden = !open() && says !== SMALL; tuck = clamp(tuck + (open() ? -dt : dt) / TUCK, 0, 1); corner.hidden = open() || tuck < 1 || !watch.arrived; }
+      const s = screen(); if (on && (!s || at === 'OVER' && !tv.over || tv.mode !== 'tube' || wants())) watch.leave(); if (!on && tv.mode !== 'tube' && frame) drop();
+      k = clamp(k + (on ? dt : -dt) / GLIDE, 0, 1); tv.tube.at = k ? at : null; if (!k || !s) return; if (on) { bar.hidden = !open() && says !== SMALL; tuck = clamp(tuck + (open() ? -dt : dt) / TUCK, 0, 1); corner.hidden = open() || tuck < 1 || !watch.arrived; }
       const e = k * k * (3 - 2 * k), m = tuck * tuck * (3 - 2 * tuck), size = [innerWidth, innerHeight], [a, b] = [false, true].map(v => seatFor(s, size, lens.fov, v)), far = a.far + (b.far - a.far) * m, down = a.down + (b.down - a.down) * m;
-      const to = lens.position.clone().set(s.at[0] - far, s.at[1] - down, s.at[2]), q = lens.quaternion.clone(); lens.position.lerp(to, e); lens.lookAt(lens.position.x + 1, lens.position.y, lens.position.z); const straight = lens.quaternion.clone(); lens.quaternion.copy(q).slerp(straight, e);
+      const { out = WEST, up = UP, most = Infinity } = s, d = Math.min(far, most), to = lens.position.clone().set(...s.at.map((v, i) => v + out[i] * d - up[i] * down)), q = lens.quaternion.clone(); lens.position.lerp(to, e);
+      // Where there is no room to go that far, the lens sees wider instead. It looks straight at the screen, so nothing is stretched. The camera sets its own width again at every step.
+      if (d < far) { const half = Math.tan(lens.fov * Math.PI / 360); lens.fov = Math.atan(half * (1 + (far / d - 1) * e)) * 360 / Math.PI; lens.updateProjectionMatrix(); }
+      lens.up.set(...up); lens.lookAt(...['x', 'y', 'z'].map((v, i) => lens.position[v] - out[i])); lens.up.set(...UP); const straight = lens.quaternion.clone(); lens.quaternion.copy(q).slerp(straight, e);
       if (!watch.arrived) { if (frame) frame.style.visibility = 'hidden'; return; }
       if (!was) { was = true; if (now && !frame) start(); else if (frame) { volume(); order('playVideo'); } }
       if (!frame) return; place(s); if (!frame) return; frame.style.visibility = small ? 'hidden' : ''; if (small) return;
       if (!heard) { waited += dt; if ((knock -= dt) <= 0) { knock = 0.4; frame.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), SITE); } if (waited > WAIT) { drop(); speak('YouTube 沒有回應，請看看有沒有上網。', there()); } }
     },
     // Whoever is between you and the screen, or in your face on the way there, is left out of this picture only.
-    aside(bodies) { if (!k) return; const s = screen(), { x, y, z } = lens.position; for (const b of bodies) if (b?.visible && (b.isMesh && k === 1 || Math.hypot(b.position.x - x, b.position.z - z) < 0.7 || k === 1 && s && b.position.x > x - 0.4 && Math.abs(b.position.z - s.at[2]) < s.w / 2 + 0.7)) { b.visible = false; hidden.push(b); } },
+    aside(bodies) { if (!k) return; const s = screen(), { x, y, z } = lens.position; for (const b of bodies) if (b?.visible && (b.isMesh && k === 1 || Math.hypot(b.position.x - x, b.position.z - z) < 0.7 || k === 1 && s && at === 'OVER' && Math.hypot(b.position.x - s.at[0], b.position.z - s.at[2]) < 2.6 || k === 1 && s && at === 'TV' && b.position.x > x - 0.4 && Math.abs(b.position.z - s.at[2]) < s.w / 2 + 0.7)) { b.visible = false; hidden.push(b); } },
     back() { for (const b of hidden.splice(0)) b.visible = true; },
   };
   return watch;
