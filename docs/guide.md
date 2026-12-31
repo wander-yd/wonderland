@@ -569,6 +569,7 @@ picture: ['畫面', 'bright', 'my-switch', …],
 | 衣服的花紋 | `src/wardrobe/prints.js` | `PRINTS`，一行一種，`size` 是花紋多大（公尺） | 名字要在 `src/words/en.js` 加英文 |
 | 加一個姿勢或動作 | `src/pose/presets.js` | `POSES`、`MOTIONS` | |
 | 桌面上的角色走多快、每件事做多久、多久畫一張 | `src/desk/mind.js` | `PACE`、`STAY`、`SMALL`、`WAIT` | |
+| 手機上的角色（試用中）探頭歪多少、露出多少、出來站多久 | `src/desk/peek.js` | `LEAN`、`SHOWN`、`HIGH`、`STAYS`、`EVERY` | |
 | 桌面上的角色多大 | `apps/windows/Pet.cs` | `Metre` | 要重新做 EXE |
 | 加一個小動作 | `src/life/acts.js` | `ACTS` | |
 | 手勢多常左右對調、說話停多久 | `src/life/acts.js` | `FLIP`、`PAUSE` | |
