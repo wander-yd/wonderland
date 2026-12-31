@@ -53,10 +53,10 @@ export async function createVisit(scene, lens, tracer, world, also = []) {
   function update(dt, player, camera, seated) {
     lens.updateMatrixWorld(); lens.getWorldDirection(way);
     Object.assign(your, { x: player.x, y: player.y, z: player.z, facing: player.facing, speed: seated ? 0 : player.speed, seated }); cam.at[0] = lens.position.x; cam.at[1] = lens.position.y; cam.at[2] = lens.position.z; cam.way[0] = way.x; cam.way[1] = way.y; cam.way[2] = way.z; cam.own = camera.dist < 0.75;
-    const me = move.hold ? mind.me : mind.update(dt, your, cam); move.update(dt, me); lumo.gills.heavy = soak.heavy; lumo.gills.update(dt, calm * (1 - 0.55 * (me.joy ?? 0)), mind.petted?.hand); coat.step(dt);      // posed by hand, he waits where he is
+    const me = move.hold ? mind.me : mind.update(dt, your, cam); move.update(dt, me); lumo.gills.heavy = soak.heavy; lumo.gills.update(dt, calm * (1 - 0.55 * (me.joy ?? 0)), mind.petted?.hand ?? mind.held); coat.step(dt);      // posed by hand, he waits where he is
     ball.center.set(me.x, me.y, me.z); eye.copy(lens.position);
     view.setFromProjectionMatrix(m.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse));
-    g.visible = eye.distanceTo(ball.center) > 0.45 && (view.intersectsSphere(ball) || glass.sees(ball));
+    g.visible = eye.distanceTo(ball.center) > (me.pose === 'held' ? 0.16 : 0.45) && (view.intersectsSphere(ball) || glass.sees(ball));
     if (g.visible) { const far = eye.distanceTo(ball.center); draw(far < inked, fluff(far)); feel(dt, me.x, me.y + 0.05, me.z); }
   }
   // While you are him: he flies where you go, walks once he is on the floor (fly.js), settles on seats, and curls up on a bed.
