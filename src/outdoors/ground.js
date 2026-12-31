@@ -26,7 +26,7 @@ const dot = (n, d) => n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
 // Colours, not lit yet. What each place looks like in each season is decided here, once for every corner.
 // 可以改：每個季節地面的顏色，[紅, 綠, 藍]，0 到 1。
 const LOOK = {
-  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.24, 0.25, 0.28], shore: [0.30, 0.33, 0.38], bed: [0.17, 0.20, 0.23] },
+  winter: { picture: 'snow', top: [0.74, 0.79, 0.86], path: [0.34, 0.315, 0.305], rock: [0.50, 0.53, 0.59], shore: [0.30, 0.33, 0.38], bed: [0.17, 0.20, 0.23] },
   autumn: { picture: 'litter', moss: [0.15, 0.19, 0.05], straw: [0.46, 0.34, 0.12], rust: [0.46, 0.16, 0.035], path: [0.30, 0.21, 0.12], rock: [0.33, 0.30, 0.27], shore: [0.10, 0.075, 0.045], bed: [0.21, 0.19, 0.15] },
 };
 const blend = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];

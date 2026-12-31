@@ -35,7 +35,7 @@ export function triangles(faces, put) { for (const f of faces) for (let i = 1; i
 // Snow that lies on a flat top hangs over its rim a little and is round everywhere. The ring goes round as carve() gives it, seen from above against the clock.
 export function snowOn(ring, thick, put, over = 0.04) {
   const n = ring.length, m = [0, 1, 2].map(i => ring.reduce((s, p) => s + p[i], 0) / n), away = ring.map((p, i) => { const a = ring[(i + n - 1) % n], b = ring[(i + 1) % n], u = unit([p[0] - a[0], 0, p[2] - a[2]]), v = unit([b[0] - p[0], 0, b[2] - p[2]]), w = unit([-(u[2] + v[2]), 0, u[0] + v[0]]); return dot(w, [p[0] - m[0], 0, p[2] - m[2]]) < 0 ? w.map(c => -c) : w; });
-  const rows = [[over, -0.03, 0.9, -0.3], [over * 1.5, thick * 0.4, 1, 0.25], [-thick * 0.45, thick * 0.92, 0.45, 1]].map(([o, y, side, up]) => ring.map((p, i) => [[p[0] + away[i][0] * o, p[1] + y, p[2] + away[i][2] * o], unit([away[i][0] * side, up, away[i][2] * side])])), top = [[m[0], m[1] + thick, m[2]], [0, 1, 0]];
+  const rows = [[over * 0.6, -0.07, 0.9, -0.3], [over * 1.5, thick * 0.4, 1, 0.25], [-thick * 0.45, thick * 0.92, 0.45, 1]].map(([o, y, side, up]) => ring.map((p, i) => [[p[0] + away[i][0] * o, p[1] + y, p[2] + away[i][2] * o], unit([away[i][0] * side, up, away[i][2] * side])])), top = [[m[0], m[1] + thick, m[2]], [0, 1, 0]];
   const tri = (...c) => { for (const [p, q] of c) put(p, q); };
   for (let i = 0; i < n; i++) { const j = (i + 1) % n; for (let r = 0; r < 2; r++) { const [a, b, c, d] = [rows[r][i], rows[r][j], rows[r + 1][j], rows[r + 1][i]]; tri(a, b, c); tri(a, c, d); } tri(rows[2][i], rows[2][j], top); }
 }
