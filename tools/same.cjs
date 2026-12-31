@@ -60,6 +60,11 @@ const CHAPTERS = {
     for (const id in homes) { await w.cast.play(id); k.put(8.1, 0, 9.3, Math.PI / 2); for (const what of ['yukata', 'coat', 'uniform', 'gown', 'hoodie']) { await homes[id]().wear(what); k.run(40); k.stop(`${id} in ${what}`, { picture: true, parts: true }); } }
     k.stop('kept', { page: true });
   },
+  // Wet up to the chest, and snowed on.
+  weather: async k => {
+    const { w } = k;
+    for (const id of ['wander', 'lotus', 'daisy', 'metachan', 'lumo']) { await w.cast.play(id); k.put(8.1, 0, 9.3, Math.PI / 2); k.run(60); w.camera.dist = 1.6; const s = w.crew.by(id).figure.finish.soaked.value; for (const [name, v] of [['wet', [1, 1.1, 0.4, 0]], ['snowed on', [0, 0, 0.2, 0.9]]]) { s.set(...v); k.stop(`${id} ${name}`, { picture: true }); } s.set(0, 0, 0, 0); }
+  },
   maker: async k => {
     const { w } = k, still = () => k.wait(() => !w.maker.busy);
     for (const id of ['wander', 'lotus', 'daisy', 'metachan']) {

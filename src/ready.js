@@ -23,15 +23,26 @@ async function upload(renderer, thing, between) {
   for (const t of texturesOf(thing)) { renderer.initTexture(t); await between(); }
 }
 
-// Asks each program once what it wants to be told. three.js does that at the first drawing, for all of them in a row.
-async function meet(renderer, thing) {
-  const all = new Set(); thing.traverse(o => { for (const m of [o.material].flat()) if (m) for (const p of renderer.properties.get(m).programs?.values() ?? []) all.add(p); });      // a see-through one may have two
-  for (const p of all) { await turn(); p.getUniforms(); p.getAttributes(); }
+// Chrome and Edge keep a finished program for the next opening only if it finishes while the card's own process is at work for this page. With this extension the page merely looks in now and then, that process rests in between, and on Windows half of the programs or more were forgotten: every opening made them again.
+// So there the page does without it behind the loading screen, and `meet` waits for one program after another. Afterwards it is back: while you walk about, such a wait would be a stutter.
+const LOOK_IN = 'KHR_parallel_shader_compile', FINISHED = 0x91B1;
+let usual = null;
+function oneByOne({ extensions }) {
+  if (usual || !/Windows.*Chrome/.test(globalThis.navigator?.userAgent)) return;
+  const { has, get } = usual = { ...extensions }; extensions.has = n => n !== LOOK_IN && has(n); extensions.get = n => n === LOOK_IN ? null : get(n);
+}
+const asUsual = ({ extensions }) => { Object.assign(extensions, usual); };
+
+// Asks each program once what it wants to be told, and for that waits until it is finished. three.js does it at the first drawing, for all of them in a row.
+async function meet(renderer, thing, progress = () => {}) {
+  const gl = renderer.getContext(), all = new Set(); let n = 0; thing.traverse(o => { for (const m of [o.material].flat()) if (m) for (const p of renderer.properties.get(m).programs?.values() ?? []) all.add(p); });      // a see-through one may have two
+  for (const p of all) { await turn(); while (renderer.extensions.has(LOOK_IN) && !gl.getProgramParameter(p.program, FINISHED)) await drawn(); p.getUniforms(); p.getAttributes(); progress(++n / all.size); }
 }
 
 // Asks for the programs of all that is in the scene so far, while the page goes on making the rest: the card's own process translates them meanwhile, which costs the page nothing.
 // Call it as soon as something is complete. What changes its material afterwards is translated twice; tools/start.cjs counts.
 export function ahead(renderer, scene, lens) {
+  oneByOne(renderer);
   // Asking the card for its messages about every program takes long, and there is only something to read while working on one: ?check and ?still show them.
   renderer.debug.checkShaderErrors = /check|still/.test(location.search);
   try { renderer.compile(scene, lens); } catch (e) { console.warn('Not made ready ahead:', e); }      // it is made ready when it is drawn
@@ -48,13 +59,14 @@ export function drawAll(renderer, scene, lens) {
 // people: promises of those who should be there from the start. One who fails to come does not hold up the rest. Whoever gives their figure (a group of three.js) is translated at once, while the others are still on their way.
 // progress: hears a share from 0 to 1.
 export async function getReady({ renderer, scene, lens, people = [], progress = () => {} }) {
-  let done = 0, steps = people.length + 3; const step = () => progress(Math.min(1, ++done / steps));
+  let done = 0, steps = people.length + 4; const step = () => progress(Math.min(1, ++done / steps));
   ahead(renderer, scene, lens);
   const come = p => Promise.resolve(p).then(who => { if (who?.isObject3D) renderer.compile(who, lens, scene); }).finally(step);
   await Promise.all([paintAll(breathe).then(step), atMost(PEOPLE, Promise.allSettled(people.map(come)))]);
   await atMost(PROGRAMS, renderer.compileAsync(scene, lens)); step();
+  await atMost(PROGRAMS, meet(renderer, scene, share => progress((done + share) / steps))); step();
   await upload(renderer, scene, breathe);
-  drawAll(renderer, scene, lens); step();
+  try { drawAll(renderer, scene, lens); } finally { asUsual(renderer); } step();
 }
 
 // Someone who comes later. They wait out of sight until the card has everything of theirs.

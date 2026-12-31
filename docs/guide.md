@@ -65,7 +65,7 @@ flowchart LR
 
 1. 瀏覽器讀 `index.html`，它載入 `src/main.js`。
 2. `main.js` 蓋好屋子，請角色進來，加上選單。
-3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。
+3. `src/ready.js` 讓載入畫面留到木屋、你和同一層的角色準備好，免得一進去就卡頓。其他角色在背後慢慢準備，好了才出現。想改誰先來，看 `src/people/crew.js` 的 `soon` 和 `rank`。屋子一蓋好，`ahead` 就讓顯示晶片先開工，不必等全部做完；想知道開啟要多久，執行 `node tools/start.cjs`。Windows 的 Chrome 和 Edge 只記得住「網頁正在等」的繪圖程式，所以載入時 `meet` 會一支一支等，下次打開就不用再翻譯。
 4. 之後每秒幾十次重複做同一件事，這叫 `frame`：先看你按了什麼，再移動你、鏡頭和角色（`step`），最後畫出來。
 
 `main.js` 只負責接線。真正的內容在別的檔案，所以想改某個東西，多半不用動 `main.js`。
@@ -809,7 +809,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | `guest` | 上傳的模型 |
 | `backup` | 備份檔裏什麼都有、拿回來和原本一樣、不蓋掉這裏的，壞掉的檔案一樣也不寫 |
 | `plugin` `kept` `maths` | 角色不靠屋子也能載入、記住的東西各有一個主人、小計算只有一份 |
-| `quality` `ready` `words` | 畫質、載入、翻譯 |
+| `quality` `ready` `words` | 畫質、載入（包括 Windows 記不記得住繪圖程式）、翻譯 |
 | `steady` `finish` `speedtest` | 換解析度時畫布不重做、每一級細緻程度都拿到同樣的東西、測速的算法 |
 | `programs` | 每個人穿每一套衣服一共要幾支繪圖程式（太多就開得慢），交給顯示卡的有沒有整數 |
 | `pack` | 模型的 `.bin` 和 `.json` 是否一樣 |
