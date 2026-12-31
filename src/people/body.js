@@ -33,11 +33,11 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
   const join = ([y, x, z], much) => { for (const [o, k] of [[bones.neck, 0.3 * D * much], [bones.head, 0.7 * D * much]]) { o.rotation.x += x * k; o.rotation.y += y * k; o.rotation.z += z * k; } };
   const fitted = createFit(motion);      // lying and half lying they fit themselves to what is really there (resting.js)
   // Lying, clothes and hair come to rest and then stay as they are (lying/dressed.js). On the way up they swing again from where they are.
-  const settle = dt => { const { lie } = motion, held = laid.holds; laid.update(dt, lie.now?.bed, lie.key && `${lie.key} ${worn()}`, lie.laid, b.up); if (held && !laid.holds) b.springs.wake(); };
+  const settle = dt => { const { lie } = motion, held = laid.holds; if (lie.next && laid.prepare(lie.next.bed, `${lie.next.key} ${worn()}`, lie.next)) lie.go(); laid.update(dt, lie.now?.bed, lie.key && `${lie.key} ${worn()}`, lie.w, b.up, lie.turning); if (held && !laid.holds) b.springs.wake(); };
   const worn = () => typeof closet.wears === 'string' ? closet.wears : JSON.stringify(closet.wears);
   const swings = () => b.springs.all.map(o => o.bone), hanging = Object.keys(bones).filter(n => /^(skirt|hem|cuff)/.test(n)).map(n => bones[n]);
-  // Them as they will lie, with everything that hangs as it was modelled.
-  const moment = () => { const still = momentOf(group, () => { motion.lie.strike(); knees.update(); for (const o of hanging) { o.quaternion.identity(); o.position.subVectors(fig.at[o.name], fig.at[o.parent.name]); } for (const o of swings()) o.quaternion.identity(); }); knees.update(); return still; };
+  // Them as they will lie, with everything that hangs as it was modelled, also hair that is put away under a blanket.
+  const moment = o => { const still = momentOf(group, () => { motion.lie.strike(o); knees.update(); for (const o of hanging) { o.quaternion.identity(); o.position.subVectors(fig.at[o.name], fig.at[o.parent.name]); } for (const o of swings()) { o.quaternion.identity(); o.scale.setScalar(1); } }); knees.update(); return still; };
   const laid = createDressed(fig, { tape: lies?.tape, moment, swings }); motion.laid = laid;
   const b = {
     body, gaze, motion, laid, seat: null, share: 0, up: false, level: 'high', springs: null, early: null, cloth: null, reset() {}, inv: new THREE.Matrix4(),      // inv: from the world into the chest, for hair that keeps clear of it

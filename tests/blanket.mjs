@@ -13,12 +13,12 @@ function heights(mesh) {
   for (let t = 0; t < I.length; t += 3) { const q = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], xs = q.map(i => P[i]), zs = q.map(i => P[i + 2]); for (let a = Math.floor(Math.min(...xs) / S); a <= Math.floor(Math.max(...xs) / S); a++) for (let b = Math.floor(Math.min(...zs) / S); b <= Math.floor(Math.max(...zs) / S); b++) { const k = a * 4096 + b; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(q); } }
   return (x, z) => { let top = -Infinity; for (const [a, b, c] of cells.get(key(x, z)) ?? []) { const bx = P[b] - P[a], bz = P[b + 2] - P[a + 2], cx = P[c] - P[a], cz = P[c + 2] - P[a + 2], all = bx * cz - bz * cx; if (Math.abs(all) < 1e-10) continue; const px = x - P[a], pz = z - P[a + 2], k = (px * cz - pz * cx) / all, m = (bx * pz - bz * px) / all; if (k >= -1e-6 && m >= -1e-6 && k + m <= 1.000001) top = Math.max(top, P[a + 1] + k * (P[b + 1] - P[a + 1]) + m * (P[c + 1] - P[a + 1])); } return top; };
 }
-let n = 0, most = 0, turn = 0; const faults = [];
+let n = 0, most = 0, turn = 0, turns = 0, marks = 0; const faults = [];
 // Looks for points of a body that come through the cloth.
-function covered(where, bed, y, mesh, group, loose = new Set()) {
+function covered(where, bed, y, mesh, group, loose = new Set(), least = 0.004) {
   const high = heights(mesh);  let out = 0, through = 0, under = 0, spot = ''; group.updateMatrixWorld(true);
   group.traverse(o => { if (!o.isSkinnedMesh || !o.visible || o.name === 'ink' || o.name.endsWith('Line')) return; const { position: { count }, skinIndex: I, skinWeight: W } = o.geometry.attributes, swings = o.skeleton.bones.map(q => loose.has(q));
-    for (let i = 1; i < count; i += 3) { if ([0, 1, 2, 3].some(j => W.getComponent(i, j) > 0.05 && swings[I.getComponent(i, j)])) continue; o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const w = bed.foot - bed.along(v.x, v.z); if (v.y < y + bed.bed || w > bed.rim - 0.03) continue; under++; const over = v.y - high(v.x, v.z); if (over > 0.004) { through++; if (over !== Infinity && over > out) { out = over; spot = `${o.name} at ${w.toFixed(2)}, ${bed.across(v.x, v.z).toFixed(2)}`; } else if (over === Infinity) spot ||= `${o.name} beside it at ${w.toFixed(2)}, ${bed.across(v.x, v.z).toFixed(2)}`; } } });
+    for (let i = 1; i < count; i += 3) { if ([0, 1, 2, 3].some(j => W.getComponent(i, j) > 0.05 && swings[I.getComponent(i, j)])) continue; o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const w = bed.foot - bed.along(v.x, v.z); if (v.y < y + bed.bed || w > bed.rim - 0.03) continue; under++; const over = v.y - high(v.x, v.z); if (over > least) { through++; if (over !== Infinity && over > out) { out = over; spot = `${o.name} at ${w.toFixed(2)}, ${bed.across(v.x, v.z).toFixed(2)}`; } else if (over === Infinity) spot ||= `${o.name} beside it at ${w.toFixed(2)}, ${bed.across(v.x, v.z).toFixed(2)}`; } } });
   assert(under > 100, `${where}: only ${under} points under the blanket`); most = Math.max(most, out); if (through) faults.push(`${where}: ${through} points come through, ${(out * 100).toFixed(1)} cm at most, ${spot}`);
 }
 for (const at of ['room', 'daisy', 'meta', 'bedroom']) for (const { id } of (await import(`../src/${at}/styles.js`)).styles) {
@@ -30,6 +30,8 @@ for (const at of ['room', 'daisy', 'meta', 'bedroom']) for (const { id } of (awa
     const bed = covers.beds.at(-1), mesh = scene.getObjectByName('blanket'); assert(mesh, `${where}: no blanket`); assert.equal(bed.state, 'covering', `${where}: not covered yet`); assert.equal(bed.open, 1, `${where}: not pulled up`); assert(mesh.geometry.attributes.position.array.every(Number.isFinite), `${where}: a point of the cloth is nowhere`);
     covered(where, bed, y, mesh, her.motion.rig.group, new Set(her.springs.all.filter(q => q.c.hair).map(q => q.bone)));
     const head = bed.foot - bed.along(...['x', 'z'].map(k => her.bones.head.getWorldPosition(v)[k])); if (head < bed.rim + 0.02) faults.push(`${where}: the blanket is over the face`);
+    // Turning over under it: a hand or a knee never comes far through.
+    if (n % 3 === 1 && her.motion.lie.turn()) { let i = 0, seen = 0; while (her.motion.lie.turning === null && i++ < 3000) go(1); while (her.motion.lie.turning !== null) { go(1); if (++seen % 24 === 0) covered(`${where}, turning over`, bed, y, mesh, her.motion.rig.group, new Set(her.springs.all.map(q => q.bone)), 0.02); } assert(seen, `${where}: does not turn over`); marks = Math.max(marks, bed.marks.length); go(120); covered(`${where}, turned over`, bed, y, mesh, her.motion.rig.group, new Set(her.springs.all.map(q => q.bone))); turns++; }
     // Folded back while they go on lying there, and pulled up again.
     list[0].bare = true; go(70); assert.equal(bed.open, bed.small, `${where}: not folded back`); const chest = bed.foot - bed.along(...['x', 'z'].map(k => her.bones.hips.getWorldPosition(v)[k])); { const P = mesh.geometry.attributes.position.array; let top = -9; for (let i = 0; i < P.length; i += 3) top = Math.max(top, bed.foot - bed.along(P[i], P[i + 2])); assert(top < chest - 0.1, `${where}: folded back it still covers them up to ${top.toFixed(2)} of ${chest.toFixed(2)} m`); }
     list[0].bare = false; go(100); assert.equal(bed.open, 1, `${where}: not pulled up again`); covered(where + ', pulled up again', bed, y, mesh, her.motion.rig.group, new Set(her.springs.all.map(q => q.bone)));
@@ -56,4 +58,4 @@ for (const p of PEOPLE) for (const height of [0.6, 1.2, 1.6, 2.1]) {
   n++; takeOff(world, put);
 }
 assert(!faults.length, `a blanket does not cover:\n  ${faults.join('\n  ')}`);
-console.log(`blanket: ${n} times somebody gets under it, nothing comes through by more than ${(most * 1000).toFixed(0)} mm`);
+console.log(`blanket: ${n} times somebody gets under it, nothing comes through by more than ${(most * 1000).toFixed(0)} mm; ${turns} times turned over under it, ${marks} points followed at most`);

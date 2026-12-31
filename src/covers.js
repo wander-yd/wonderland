@@ -17,6 +17,7 @@ const BACK = 0.9;                                    // seconds it takes when so
 const FAR = 9;                                       // metres: from there on a bed is left as it is
 const READ = 1500, ROUNDS = 60, FIRST = 14;          // points of the body looked at in one picture, rounds of falling, and how many of them before it is pulled up
 const STEP = { high: 0.027, medium: 0.03, low: 0.042 }, LAYER = 0.016, ROLL = 4, EDGE = 0.017;      // metres between two threads, between two layers when folded, and the rolled edge at the neck
+const MARK = 0.05, PAD = 0.035;                      // how far apart the points are that are followed while somebody turns over, and how far the cloth keeps off them
 const MOVED = 0.03, WATCH = ['hips', 'chest', 'upperLegL', 'upperLegR', 'lowerLegL', 'lowerLegR', 'footL', 'footR', 'lowerArmL', 'lowerArmR', 'handL', 'handR'];
 
 const v = new THREE.Vector3();
@@ -127,17 +128,23 @@ export function createCovers({ scene, rooms }) {
 
   // Reading a body takes a while, so it goes on over several pictures.
   function* read(b) {
-    b.relief.clear(); yield; let left = READ;
+    b.relief.clear(); b.marks = []; const taken = new Set(); yield; let left = READ;
     for (const { body, springs } of b.people) { const put = q => b.relief.put(b.foot - b.along(q.x, q.z), b.across(q.x, q.z), q.y - b.y), away = (springs?.all ?? []).filter(s => { v.setFromMatrixPosition(s.bone.matrixWorld); const under = b.foot - b.along(v.x, v.z) < b.rim - 0.02; if (under && v.y - b.y > b.bed - 0.12 && v.y - b.y < b.bed + 0.5) put(v); return under || s.c?.away; }), loose = new Set(away.map(s => s.bone)), list = []; body.traverse(o => { if (o.isMesh && o.name !== 'ink' && !o.name.endsWith('Line')) list.push(o); });
       for (const o of list) {
         let seen = o.visible; for (let p = o.parent; p && seen; p = p.parent) seen = p.visible || p === body || !p.parent; if (!seen) continue; const { position: { count: n }, skinIndex: I, skinWeight: W } = o.geometry.attributes, swings = I && o.skeleton.bones.map(q => loose.has(q));
         for (let i = 0; i < n; i += 2) {
           if (swings && [0, 1, 2, 3].some(j => W.getComponent(i, j) > 0.4 && swings[I.getComponent(i, j)])) continue;      // what swings is put away under the blanket (tuck); it shrinks to where its bone is, so the cloth covers that spot too. A lock whose bone is above the rim is not put away
           o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const h = v.y - b.y; if (h > b.bed - 0.12 && h < b.bed + 0.5) b.relief.put(b.foot - b.along(v.x, v.z), b.across(v.x, v.z), h);
+          const cell = (Math.floor(v.x / MARK) & 1023) << 20 | (Math.floor(v.y / MARK) & 1023) << 10 | Math.floor(v.z / MARK) & 1023; if (!taken.has(cell)) { taken.add(cell); b.marks.push([o, i]); }
           if (--left <= 0) { left = READ; yield; }
         }
       } }
     yield; b.high = b.relief.done();
+  }
+  // While somebody turns over, the cloth lies on a few hundred points of what is drawn, MARK metres apart, which read() has picked: so few can be read in every picture.
+  function follow(b) {
+    b.relief.clear(); for (const [o, i] of b.marks) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); b.relief.put(b.foot - b.along(v.x, v.z), b.across(v.x, v.z), v.y - b.y + PAD); }
+    b.high = b.relief.done();
   }
   const neckOf = (b, { bones }) => { (bones.neck ?? bones.head).getWorldPosition(v); return b.foot - b.along(v.x, v.z); };
   const rimOf = b => Math.min(...b.people.map(p => neckOf(b, p))) - BELOW;
@@ -160,7 +167,7 @@ export function createCovers({ scene, rooms }) {
       if (b.left) { b.cloth.fall(b.high, b.left < 15 ? 0.5 : 0.9); b.left--; dirty = true; }
       const to = here.some(p => p.bare) ? b.small : 1; if (ROUNDS - b.left >= FIRST) close(to, BACK);
       tuck(b, Math.min(b.rim, frontOf(b))); if (!b.left && b.open === to) { // turned over, or an arm somewhere else: it falls once more
-        const now = poseOf(b); if (b.again) { if (b.again.next().done) { b.again = null; b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
+        const now = poseOf(b), turns = b.people.some(p => p.motion.lie?.turning != null); if (turns) { b.again = null; follow(b); b.left = 1; b.rolled = true; } else if (b.rolled) { b.rolled = false; b.pose = now; b.again = read(b); } else if (b.again) { if (b.again.next().done) { b.again = null; b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
       }
     } else if (b.state === 'closing' && close(1)) return giveBack(b);
     if (dirty) draw(b);

@@ -5,13 +5,14 @@
 //   motion.lie = createLying(motion, { lies, skins })      lies: which recording to begin from (measures.js, or USUAL in poses.js). skirt(): how far one covers the legs, contact.js. skins(): what is drawn of them, standing, as in contact.js
 //   motion.lie.apply(seat, dt)       after the pose of motion.js. seat.place is the seat before resting.js moved it
 //                                    seat.place.beside: 1 or -1 for somebody who shares the bed (pair.js)
-//   motion.lie.strike()              puts them at once into the pose they will end in, for who wants to look at it before they are there (dressed.js)
+//   motion.lie.strike(o)             puts them at once into the pose they will end in, for who wants to look at it before they are there (dressed.js)
 //   motion.lie.fingers(dt)           after that: hands that hold nothing are half open, as anybody's are who lets go
 //   motion.lie.w                     how far they lie this way, 0 to 1
 //   motion.lie.back                 the same for somebody who lies on their back, 0 on a side or on their front
 //   motion.lie.wings                 how much smaller wings are then, so that they stay out of the bed and the headboard
 //   motion.lie.turn()               turns over in bed: to the next of lies.also, or back to the first; true if it begins. How they will lie is worked out while they still lie as before
-//   motion.lie.turning               0 to 1 while they turn over, else null; laid: the same as w, but 0 until they lie still again, for hair, clothes and the dent in the bed
+//   motion.lie.next                 how they will lie after turning over, once it is known; go() begins the movement, when hair and clothes for it are known too (body.js)
+//   motion.lie.turning              0 to 1 while they turn over, else null
 //   motion.lie.now                   { turns, own, joints, hips, rests, bed, key }, once it is worked out
 import * as THREE from 'three';
 import { smooth, clamp } from '../../maths.js';
@@ -48,8 +49,8 @@ export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
   }
   // Turning over: the end, and on the way there some moments in between, each let down with its weight as well, so that neither a shoulder nor an arm goes through the bed.
   function* turnOver(place, bed, key, to) {
-    const a = lie.now, b = yield* work(place, bed, key, to), path = [a];
-    for (let i = 1; i <= BETWEEN; i++) { const turns = {}; for (const n of NAMES) turns[n] = a.turns[n].clone().slerp(b.turns[n], i / (BETWEEN + 1)); const o = yield* settle(body, turns, bed, { over: bed.pillow ?? { x: 0, z: 0 } }); path.push(Object.assign(o, { bed, key, breath: breathOf(o) })); }
+    const a = lie.now, b = yield* work(place, bed, key, to), path = [a], inside = { ...bed, walls: [...bed.walls, ...bed.edges.map(e => ({ ...e, top: 9, hard: 8 }))] };      // no arm swings out over the edge
+    for (let i = 1; i <= BETWEEN; i++) { const turns = {}; for (const n of NAMES) turns[n] = a.turns[n].clone().slerp(b.turns[n], i / (BETWEEN + 1)); const o = yield* settle(body, turns, inside, { over: bed.pillow ?? { x: 0, z: 0 } }); path.push(Object.assign(o, { bed, key, breath: breathOf(o) })); }
     path.push(b); return path;
   }
   // Sinking into the pillow has rolled the head a little: back to the face of the other one, who lies as high.
@@ -71,16 +72,17 @@ export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
 
   const busy = () => motion.act?.name || motion.act?.link || motion.hold || motion.live;
   const lie = {
+    go() { if (!next?.path) return; from = next.path; lie.now = from.at(-1); way = next.way; wanted = lie.now.key; over = 0; next = null; },
     turn() {
       if (ways.length < 2 || !lie.now || lie.w < 1 || next || over !== null || busy()) return false; const { bed, key } = lie.now; if (!spot || spot.beside || spot.above) return false;
       const to = (way + 1) % ways.length, name = to ? `${way ? key.slice(0, key.lastIndexOf(',')) : key},${to}` : key.slice(0, key.lastIndexOf(',')); next = { way: to, run: turnOver(spot, bed, name, ways[to]) }; return true;
     },
-    w: 0, now: null, get back() { return lie.now ? lie.w * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5) : 0; }, get wings() { return lie.now ? smooth(lie.w, 0, 0.45) * (0.5 + 0.36 * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5)) : 0; }, get key() { return wanted; }, get turning() { return over; }, get laid() { return over === null ? lie.w : 0; }, get body() { return body; },
+    w: 0, now: null, get back() { return lie.now ? lie.w * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5) : 0; }, get wings() { return lie.now ? smooth(lie.w, 0, 0.45) * (0.5 + 0.36 * smooth(up.set(0, 0, 1).applyQuaternion(lie.now.turns.chest).y, 0, 0.5)) : 0; }, get key() { return wanted; }, get turning() { return over; }, get next() { return next?.path ? next.path.at(-1) : null; }, get body() { return body; },
     apply(seat, dt) {
       const place = seat?.roll !== undefined ? null : seat?.pose === 'lie' ? seat.place : seat?.flat ? padOf(seat.place) : null, bed = place && motion.ground.bed?.(place);
       if (!bed || !bed.H) { job = wanted = null; lie.now = next = from = over = null; lie.w = way = 0; return; }
       spot = place; const first = keyOf(place, bed), key = way ? `${first},${way}` : first; if (wanted !== key) { wanted = first; way = 0; next = from = over = null; lie.now = null; lie.w = 0; job = work(place, bed, first, lies); }
-      if (next) { if (seat.up || busy()) next = null; else { let out = null; const { run } = next; if (piece({ next: () => { const r = run.next(); if (r.done) out = r.value; return r; } })) { from = out; lie.now = out.at(-1); way = next.way; wanted = lie.now.key; over = 0; next = null; } } }
+      if (next && (seat.up || busy())) next = null; if (next?.run) { let out = null; const { run } = next; if (piece({ next: () => { const r = run.next(); if (r.done) out = r.value; return r; } })) { next.run = null; next.path = out; } }
       if (job) { let out = null; const run = job; if (piece({ next: () => { const r = run.next(); if (r.done) out = r.value; return r; } })) { lie.now = out; job = null; } }
       if (!lie.now) return; if (seat.up) lie.w = Math.min(lie.w, smooth(seat.share, ...UP)); else if (seat.share > FROM) lie.w = Math.min(1, lie.w + dt / LET); if (!lie.w) return;
       if (over !== null) { over = Math.min(1, over + dt / OVER); air = Math.max(0, air - dt); const at = smooth(over) * (from.length - 1), i = Math.min(from.length - 2, Math.floor(at)); take(place, smooth(lie.w), air, from[i]); take(place, (at - i) * smooth(lie.w), air, from[i + 1]); t += dt; if (over === 1) { from = over = null; air = t = 0; } return; }
@@ -91,7 +93,7 @@ export function createLying(motion, { lies = USUAL, skins, skirt = () => 0 }) {
       if (!grip) { const f = fingersOf(motion); if (!f) return; grip = createGrip(f, motion.size); } if (lie.now) bent = 1;
       for (const s of 'LR') { const n = lie.now && grip.palm(s)[2]; if (n) open[s] = clamp(up.copy(n).applyQuaternion(lie.now.turns['hand' + s]).y) * OPEN; grip.free(s, open[s], lie.w, dt); }
     },
-    strike() { if (wanted && lie.now) take(lie.now.bed.seat, 1, 0); },
+    strike(o = lie.now) { if (wanted && o) take(o.bed.seat, 1, 0, o); },
   };
   function take(place, w, air, o = lie.now) {
     breathe(o, air); group.updateMatrix();
