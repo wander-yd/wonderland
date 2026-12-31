@@ -108,12 +108,13 @@ import { createSnow } from './snow/snow.js';
 import { createBar } from './snow/bar.js';
 import { createWeathered } from './weathered.js';
 import { ahead, getReady, bringIn } from './ready.js';
+import { arrived } from './times.js';
 import { news } from './news.js';
 import { reopen } from './picture.js';
 import { t, say, language, roomName } from './words.js';
 
 const $ = id => document.getElementById(id), view = $('view');
-say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
+arrived('files'); say.page(); icon.page(); labelKeys(); language.follow(() => { document.title = t('Wonderland 雪地木屋'); });
 const renderer = new THREE.WebGLRenderer({ canvas: view, antialias: true, stencil: true, powerPreference: 'high-performance' });
 view.addEventListener('webglcontextlost', reopen);
 // Everything that costs time asks this what is wanted. Characters: quality.follow(level => ...).
@@ -379,12 +380,12 @@ window.wonderland = { outdoors, quilt, observe, snow, covers, moving, cupboards,
 if (still) while (paintNext());
 else {
   crew.list.forEach((o, i) => { if (!o.soon) bringIn({ renderer, scene, lens }, o.ready, wardrobe.dressed[i], () => o.figure).catch(e => console.warn(`${o.id} is late:`, e)).then(() => crew.arrived(o)); });
-  try {
+  arrived('made'); try {
     await getReady({ renderer, scene, lens, people: [...wardrobe.dressed.map((p, i) => [p, crew.list[i]]).filter(([, one]) => one?.soon).map(([p, one]) => p.then(async () => { await one.figure?.finish?.ready; return one.figure?.group; })), guestsReady, madeReady], progress: share => $('loading').style.setProperty('--done', share) });
   } catch (e) { console.warn('Not everything was ready:', e); }       // it gets ready as it comes into view
   await new Promise(k => requestAnimationFrame(t => { last = t; frame(t); k(); }));
 }
-$('loading').remove();
+$('loading').remove(); arrived('ready');
 view.focus(); gently(); crew.open();
 if (!still) news();
 // The light of single lamps comes once all is quiet, so that the first switch is at once.
