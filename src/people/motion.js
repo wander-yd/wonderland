@@ -310,7 +310,7 @@ export function createMotion({ group, bones, at }, ground, manner = {}) {
     }
     // Rolling over, about the line from head to feet.
     if (seat?.roll) { const y0 = seat.y - st.y + seat.h + heightOf.flat; group.rotation.z = seat.roll; group.position.add(V(0, y0 + heightOf(seat.roll) - heightOf.flat, 0)).sub(V(0, y0, 0).applyQuaternion(group.quaternion)); }
-    st.k = k; st.lie = lie;
+    st.k = k; st.lie = lie; st.back = seat?.pose === 'lounge' ? smooth(seat.share, 0.35, 1) : 0;
   }
   // The palm goes down on what is under it (palms.js). Half of the turn that needs goes into the forearm, as in a real one.
   const AXIS = { L: arms.L.l.clone().normalize(), R: arms.R.l.clone().normalize() }, WRIST = 72 * D;

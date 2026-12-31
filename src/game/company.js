@@ -1,0 +1,39 @@
+// 看影片時旁邊的小窗：從前面看沙發上的大家。影片放哪裏、小窗放哪裏、鏡頭站哪裏。
+// Company while you watch: a live view of whoever sits with you, beside the player or below it, never on it. Only sums; tube.js uses them and src/main.js draws.
+//   layout([W, H], { row, edges, ended })   where the player and the view of the sofa stand, [x, y, w, h] in points
+//   points(body, seat, tall)                what of somebody has to be in the picture
+//   stand(people, aspect, free)             where the lens stands so that they all are: { from, to, fov }
+import { clamp, D } from '../maths.js';
+
+// 可以改：SIDE 是小窗佔畫面多寬（手機橫放或電腦），SLIM 和 BROAD 是它最窄、最寬幾點；TALL 是畫面寬是高的幾倍以下，小窗就放到影片下面；GAP 是兩個畫面中間留幾點。
+const SIDE = 0.2, SLIM = 168, BROAD = 460, TALL = 1.15, GAP = 4, SHAPE = 16 / 9, LEAST = 200;
+// 可以改：FOV 是小窗的鏡頭看多寬（角度）；NEAR、FAR 是離大家最近、最遠幾公尺；HIGH 是比坐墊高多少公尺；TURNS 是可以從正面往旁邊轉幾度。
+const FOV = 44, NEAR = 1.5, FAR = 3.6, HIGH = 1.15, TURNS = [0, 12, -12, 24, -24, 36, -36, 48, -48, 58, -58];
+
+// row: how many points the row with the link needs at the bottom. edges: [left, top, right, bottom], what the device keeps for itself (camera hole, round corners).
+export function layout([W, H], { row = 0, edges: [l, t, r, b] = [0, 0, 0, 0], ended = false } = {}) {
+  const w = W - l - r, h = H - t - (row ? Math.max(row, b) : 0); if (ended) return { tube: null, sofa: [0, 0, W, H] };
+  if (W / H < TALL) { const high = w / SHAPE, y = t + high + GAP; return high < LEAST || h - high - GAP < 120 ? null : { tube: [l, t, w, high], sofa: [0, y, W, H - y - (row ? Math.max(row, b) : 0)] }; }
+  const side = clamp(W * SIDE, SLIM, BROAD), high = Math.min(h, (w - side - GAP) / SHAPE), wide = high * SHAPE; if (high < LEAST) return null;
+  return { tube: [l, t + (h - high) / 2, wide, high], sofa: [l + wide + GAP, 0, W - l - wide - GAP, t + h] };
+}
+
+// body: { x, y, z }, seat: { facing, h, pose, flat }, tall: metres. In front of the hips is where the knees are.
+export function points({ x, y, z }, { facing, h = 0, pose, flat }, tall = 1.65) {
+  const s = Math.sin(facing), c = Math.cos(facing), k = tall / 1.65, at = (ahead, up) => [x + s * ahead * k, y + h + up * k, z + c * ahead * k];
+  return pose === 'lie' || flat ? { head: at(-0.75, 0.2), all: [at(-0.85, 0.25), at(0, 0.3), at(0.5, 0.1)] } : { head: at(-0.12, 0.72), all: [at(-0.12, 0.9), at(0.35, 0.05), at(0.45, 0.5)] };
+}
+
+// people: the first is you, each as points() says, with `facing`. free(from, to): whether nothing is in between and the lens is inside the room.
+// Of all places round the front it takes the nearest that has everybody in the picture and nobody before somebody else's face; straight on if two are as good.
+export function stand(people, aspect, free = () => true) {
+  const [you] = people, half = Math.tan(FOV * D / 2), all = people.flatMap(p => p.all), low = Math.min(...all.map(p => p[1])), mid = [0, 1, 2].map(i => (Math.min(...all.map(p => p[i])) + Math.max(...all.map(p => p[i]))) / 2); let best = null;
+  for (const turn of TURNS) for (let far = NEAR; far <= FAR; far += 0.1) {
+    const a = you.facing + turn * D, from = [mid[0] + Math.sin(a) * far, low + HIGH, mid[2] + Math.cos(a) * far], v = mid.map((q, i) => q - from[i]), len = Math.hypot(...v), f = v.map(q => q / len), flat = Math.hypot(f[0], f[2]), side = [-f[2] / flat, 0, f[0] / flat], up = [side[1] * f[2] - side[2] * f[1], side[2] * f[0] - side[0] * f[2], side[0] * f[1] - side[1] * f[0]];
+    const see = p => { const q = p.map((n, i) => n - from[i]), z = q[0] * f[0] + q[1] * f[1] + q[2] * f[2], on = w => (q[0] * w[0] + q[1] * w[1] + q[2] * w[2]) / z / half; return [on(side) / aspect, on(up), z]; };
+    if (!all.every(p => { const [x, y, z] = see(p); return z > 0.4 && Math.abs(x) < 0.86 && Math.abs(y) < 0.86; })) continue; if (!free(from, mid)) break;
+    const heads = people.map(p => see(p.head)); let hides = 0; for (let i = 0; i < heads.length; i++) for (let j = 0; j < i; j++) hides += Math.max(0, 0.26 / half / Math.min(heads[i][2], heads[j][2]) - Math.abs(heads[i][0] - heads[j][0]) * aspect);
+    const cost = far + Math.abs(turn) * 0.012 + hides * 3; if (!best || cost < best.cost) best = { cost, from, to: mid, fov: FOV }; break;
+  }
+  return best;
+}
