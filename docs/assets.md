@@ -46,7 +46,7 @@
 - `face.webp` 是睜眼，`shut.webp` 是閉眼，兩張要一起改，不然眨眼時臉會跳一下。眨眼只用到 `shut.webp` 眼睛那一帶，所以改完要跑 `python3 tools/lids.py`，把印出來的幾行貼進 `src/lids.js`。
 - 改了模型的 `.json`，要跑 `npm run pack`，木屋讀的是旁邊壓縮過的 `.bin`。
 - `src/wander/shoulder.bin` 和 `src/lotus/shoulder.bin` 是用他們自己的模型算出來的（`node tools/shoulders.mjs`），沒有用別人的素材。
-- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow）；Lotus、Daisy 和 Metachan 還要跑 `python3 tools/face-parts.py lotus`，把會動的部分重新拆一次（需要 opencv）。然後跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
+- 捏角色用的是拆開的五官，在 `src/maker/faces/`。改了臉之後跑 `python3 tools/face-layers.py wander`（需要 numpy 和 Pillow）；Lotus、Daisy、Metachan 和 Coco 還要跑 `python3 tools/face-parts.py lotus`，把會動的部分重新拆一次（需要 opencv）。然後跑 `node tools/maker-cards.cjs` 更新小圖（需要 Playwright）。
 
 木紋（`src/wood/`）只有深淺，沒有顏色，而且上下左右要接得起來。想換成別的木頭，找一張可以無縫接起來的木頭照片和它的法線貼圖（normal map），跑 `tools/wood.py`，用法和這兩張的數字寫在檔案開頭。
 

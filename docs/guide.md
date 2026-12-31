@@ -308,10 +308,11 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 
 `src/slim.js` 讓描邊在解析度低的時候（例如手機省電）不會閃。比一個像素還細的線，跑動時會斷成一段一段地跳，所以改成畫一個像素寬，再按比例變淡。想改就改 `LEAST`：越大越穩，但線會變糊。新的描邊都要經過 `finely()`；`node tools/flicker.cjs` 會量每個角色的描邊有多不穩。
 
-`src/face/` 是會動的臉，Wander、Lotus、Daisy 和 Metachan 都有。`face.js` 決定眉毛、眼皮、眼珠和嘴現在在哪裏。畫的方法有兩種：`parts.js` 把 Lotus、Daisy、Metachan 自己的臉圖拆成一塊塊，由顯示卡邊移動邊拼回去；`wander.js` 是較早的做法，把 Wander 的臉一筆一筆畫在畫布上。`through.js` 讓被瀏海擋住的眉眼在做表情時淡淡透出來。`fringe.js` 是頭髮落在臉上的影子，每位角色都有：把臉前面的頭髮再畫一次，往下、往背光的一邊移一點，只畫在看得見臉的地方。
+`src/face/` 是會動的臉，Wander、Lotus、Daisy、Metachan 和 Coco 都有。`face.js` 決定眉毛、眼皮、眼珠和嘴現在在哪裏。畫的方法有兩種：`parts.js` 把 Lotus、Daisy、Metachan、Coco 自己的臉圖拆成一塊塊，由顯示卡邊移動邊拼回去；`wander.js` 是較早的做法，把 Wander 的臉一筆一筆畫在畫布上。`through.js` 讓被瀏海擋住的眉眼在做表情時淡淡透出來。`fringe.js` 是頭髮落在臉上的影子，每位角色都有：把臉前面的頭髮再畫一次，往下、往背光的一邊移一點，只畫在看得見臉的地方。
 
 - 平時用的是原本那張臉的圖，甚麼都不畫，所以不花電腦的力氣。有表情、眨眼或說話時才動，而且只動有變化的那一半（眉眼，或嘴）。
 - 每個人動得多大，在 `parts.js` 的 `MUCH`：1 和 Wander 一樣，Daisy 的嘴是 0.7，所以張得小一點。臉上的線條和顏色不在這裏，那是從各人自己的 `face.webp` 拆出來的。
+- Coco 的眉毛不在臉圖裏，是畫在瀏海上的兩筆，所以由 `src/coco/brows.js` 移動；動得多大是那裏的 `MUCH`。
 - 改了 `face.webp`，或改了 `src/maker/faces/` 裏的五官，要再跑 `python3 tools/face-parts.py lotus`（換成那個人的名字），不然動起來的還是舊的臉。忘了跑，`node tests/face.mjs` 會提醒。
 - 一個表情是 `FEELINGS` 裏的一行數字，例如 `lift` 是嘴角、`browL` 是左眉、`blush` 是臉紅。想要更誇張就把數字加大，想要新表情就加一行，再到 `HEADS` 加一行頭的動作、到 `page.js` 的 `FEEL` 加一個按鈕、到 `src/words/en.js` 加英文。
 - 每一部分像裝了彈簧：`HOW` 的三個數字是多快、晃不晃、晚多久開始。眉毛先動、嘴跟上、臉紅最慢，所以看起來不會像換圖片。

@@ -110,10 +110,11 @@ function pieced(fig, art) {
   };
 }
 
-export async function createFace(fig, who) {
+// brows: for somebody whose brows are not in the face picture but things of their own (src/coco/brows.js): { show(s) }.
+export async function createFace(fig, who, brows = null) {
   if (!fig.skins?.length) return null; const cut = await loadParts(who), face = cut ? pieced(fig, cut) : DRAWN[who] ? await painted(fig, DRAWN[who]) : null; if (!face) return null;
   const moves = createMoves(), { through } = face; let wait = 0, low = false;
-  const show = s => { face.show(s); through.show(low ? 0 : s.over ?? 0, s); };
+  const show = s => { face.show(s); brows?.show(s); through.show(low ? 0 : s.over ?? 0, s); };
   return {
     get feel() { return moves.feel; }, set feel(v) { moves.feel = v && FEELINGS[v] ? v : null; }, get drive() { return moves.drive; }, set drive(v) { moves.drive = v; }, get head() { return moves.head; }, get now() { return moves.now; },
     map: face.map, show, detail(level) { low = level === 'low'; },

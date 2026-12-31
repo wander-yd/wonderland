@@ -1,7 +1,7 @@
 // node tests/face.mjs : how a face moves, without drawing it.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import './setup/bare.mjs';
 const { createMoves, REST, FEELINGS, HEADS, HOW, MOUTHS, blinkAt } = await import('../src/face/face.js');
 let seed = 5; const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, dt = 1 / 60, run = (m, s, o = {}, see = () => {}) => { let v; for (let t = 0; t < s; t += dt) see(v = m.update(dt, o)); return v; };
@@ -35,7 +35,7 @@ for (const who of names) {
   assert.deepEqual(sizeOf(at(SRC, own[who])), d.size); assert.deepEqual(sizeOf(at(CUT, `${who}.webp`)), d.atlas);
   for (const l of [d.lash.open.top, d.lash.open.low, d.lash.shut.top, d.lash.shut.low, d.lid.y, d.mouth.mid, d.mouth.half]) assert(l.length === 33 && l.every(Number.isFinite), say('a line without its 33 places'));
   for (const [k, { at: [x, y, w, h], box: [X, Y, across, down] }] of Object.entries(d.pieces)) { assert(x >= 0 && y >= 0 && x + w <= d.atlas[0] && y + h <= d.atlas[1], say(`${k} is cut off`)); assert(X >= 0 && Y >= 0 && X + across <= W && Y + down <= H, say(`${k} lies outside the face`)); }
-  for (const k of ['lash', 'shut', 'iris', 'white', 'brow']) assert(d.pieces[k], say(`no ${k}`)); assert(d.lid.y[16] - d.lash.open.low[16] > 0.02 * H, say('the eye is not open')); assert(d.mouth.y > Math.max(...d.lid.y) + 0.05 * H, say('the mouth is not below the eyes'));
+  for (const k of ['lash', 'shut', 'iris', 'white', 'brow']) assert(d.pieces[k] || k === 'brow' && existsSync(new URL(`${who}/brows.js`, SRC)), say(`no ${k}`));      // brows.js: they are no part of the picture assert(d.lid.y[16] - d.lash.open.low[16] > 0.02 * H, say('the eye is not open')); assert(d.mouth.y > Math.max(...d.lid.y) + 0.05 * H, say('the mouth is not below the eyes'));
   // What the graphics card is told, in every expression and on the way there: numbers, lids that never cross, an iris that stays in the eye, and both eyes alike where the expression is.
   const parts = createParts({ group: { children: [] }, skins: [] }, { ...d, who, much: muchOf(who), parts: null, skin: null }), u = parts.uniforms, all = v => typeof v === 'number' ? [v] : Array.isArray(v) ? v.flatMap(all) : v?.isColor || v?.isVector2 || v?.isVector3 || v?.isVector4 ? v.toArray() : [], same = (a, b) => Math.abs(a - b) < 0.01;
   for (const [name, set] of Object.entries({ ...FEELINGS, ...MOUTHS, aside: { lookX: 1, lookY: 1 }, other: { lookX: -1, lookY: -1 }, shut: { shutL: 1, shutR: 1 } })) for (const k of [0.3, 0.7, 1]) {
