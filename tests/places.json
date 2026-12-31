@@ -30,7 +30,7 @@
   "pattern": [ "print-ink", "print-big", "print-turn", "print-remove" ],
   "hairfit": [ "pull-hair", "hair-size", "hair-move", "hair-place", "hair-reset" ],
   "facefit": [ "face-part", "face-size", "face-reset" ],
-  "tv": [ "tv", "tv-tube", "tv-play", "tv-loud", "tv-over", "tv-film", "tv-note" ],
+  "tv": [ "tv", "tv-tube", "tv-look", "tv-play", "tv-loud", "tv-over", "tv-film", "tv-note" ],
   "habits": [ "habit" ],
   "fine": [ "sharp", "rate", "far", "detail", "speed" ],
   "steps": [ "snow-steps" ],

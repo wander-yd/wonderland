@@ -1,11 +1,11 @@
-// 影音休息室的電視：換節目。
+// 影音休息室的電視：坐近看，在那裏可以換節目。
 // The television of the lounge, from the seats before it or standing at it.
 import { within, FAR } from '../reach.js';
 import { roomAt } from '../world.js';
 
 // screens(): { TV, OVER }, where the television and the screen overhead are, or nothing when the room has another look. What is used is the name of one of them.
 export default ({ menu, tv, screens, watch }) => ({
-  id: 'tv', icon: 'tv', text: () => tv.mode === 'tube' ? '看 YouTube' : '換節目', use(it) { if (tv.mode === 'tube') return void watch.open(it); tv.next(); menu.refresh(); },
+  id: 'tv', icon: 'tv', text: () => tv.mode === 'tube' ? '看 YouTube' : '看電視', use(it) { watch.look(it); menu.refresh(); },
   near({ body, rest }) { const s = screens()?.TV, over = tv.over && !rest.up && rest.seat?.above && screens()?.OVER; if (over) return [{ it: 'OVER', at: over.at }]; return s && (rest.seat ? !!rest.seat.tv && !rest.up : body.y < 0.5 && body.x > 3.9 && body.x < 5 && body.z < 3.4) ? [{ it: 'TV', at: s.at }] : []; },
   spots({ body }) {
     const all = screens(); if (!all || roomAt(body.x, body.y + 0.5, body.z).id !== 'game') return [];

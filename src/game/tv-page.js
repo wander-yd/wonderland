@@ -13,6 +13,7 @@ export function addTv({ menu, tv, modes, here, watch }) {
   }
   menu.add({ is: 'tv', kind: 'list', zh: '電視', when: here, options: modes, get: () => tv.mode, set: m => { says = ''; if (m === 'tube') return void watch.open(); if (!tv.set(m)) input.click(); } });
   menu.add({ is: 'tv-tube', kind: 'button', zh: '看 YouTube', when: () => here() && tv.mode === 'tube', run: () => watch.open() });
+  menu.add({ is: 'tv-look', kind: 'button', zh: '看電視', when: () => here() && tv.mode !== 'tube' && tv.mode !== 'off', run: () => watch.look() });
   menu.add({ is: 'tv-play', kind: 'switch', zh: '播放', when: film, get: () => !tv.paused, set: on => tv.pause(!on) });
   menu.add({ is: 'tv-loud', kind: 'slider', zh: '影片音量', when: film, get: () => Math.round(tv.loud * 100), set: v => tv.louder(v / 100) });
   menu.add({ is: 'tv-over', kind: 'switch', zh: '頭頂銀幕', when: here, get: () => tv.over, set: on => tv.above(on) });
