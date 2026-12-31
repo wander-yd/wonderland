@@ -73,7 +73,7 @@ export function createFingers({ group, bones, at }, shape) {
       if (any) j.needsUpdate = w.needsUpdate = true; }
   }
 
-  // How thick each piece of a finger is, and some points of the skin of the palm, as seen from the wrist: what holding a thing has to keep out of it (src/life/grip.js).
+  // How thick each piece of a finger is, and some points of the skin of the palm, as seen from the wrist: what holding a thing has to keep out of it (src/live/grip.js).
   fit(); for (const [s, k] of SIDES) {
     const { joints, tips } = sides[s], far = joints.map(() => []), skinOf = [], line = new THREE.Line3(); for (let i = 0; i < position.count; i++) { if (position.getX(i) * k < 0) continue; let c = 0; for (let a = 1; a < 4; a++) if (skinWeight.getComponent(i, a) > skinWeight.getComponent(i, c)) c = a; const b = skinIndex.getComponent(i, c), n = b - first[s]; p.fromBufferAttribute(position, i).sub(at['hand' + s]); if (b === wrists[s] && p.y < joints[3].y * 0.3) skinOf.push(p.clone()); else if (n >= 0 && n < 15) { line.set(joints[n], n % 3 < 2 ? joints[n + 1] : tips[(n - 2) / 3]); line.closestPointToPoint(p, true, q); far[n].push(p.distanceTo(q)); } }
     sides[s].thick = far.map(l => l.sort((a, b) => a - b)[Math.floor(l.length * 0.8)] ?? 0.006); sides[s].skin = skinOf.filter((_, i) => i % Math.max(1, Math.floor(skinOf.length / 40)) === 0);

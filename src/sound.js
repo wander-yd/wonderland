@@ -18,6 +18,7 @@ import { stepOn, snowOf, snowTone, nextPiece, HANDS } from './hearing/steps.js';
 import { createWays } from './hearing/ways.js';
 import { createAir } from './hearing/air.js';
 import { createMusic } from './hearing/music.js';
+import { createOwnSongs } from './hearing/own-songs.js';
 import { createLimit } from './hearing/limit.js';
 
 // 可以改：第一次來時的音量，0 到 1。small 是開關、翻書這些小聲音，water 是水和沖水，flame 是火柴、蠟燭和添柴，ball 是玩雪，voice 是念出對話，music 是唱片機，score 是很淡的背景音樂。snow 是踩雪聲的種類（src/hearing/steps.js），crisp 是踩雪和小聲音的高音。已經調過音量的人，瀏覽器記住的優先。
@@ -45,7 +46,7 @@ export function createSound(world) {
   // blow: how hard the wind blows. burn: how high the fire burns. camp: where the one in the snow house burns, or null
   let far = [];                                                      // brook and waterfall: what always sounds outside
   const s = { set, outside: list => { far = list; }, failed: false, blow: v => { blow = v; }, burn: v => { burn = v; }, camp: at => { camp = at; }, water: list => { flows = list; }, purr: (at, loud) => { pet = { at, loud }; }, detail(l) { level = l; air?.detail(l); } };
-  const music = s.music = createMusic({ song: set.song, chosen: id => { set.song = id; write('sound', set); s.told?.(); } });
+  const own = s.own = createOwnSongs(), music = s.music = createMusic({ own, song: set.song, chosen: id => { set.song = id; write('sound', set); s.told?.(); } });
   // The doorways are looked for in a quiet moment, so that the first touch does not wait for them.
   const find = () => ways ??= createWays(world); (globalThis.requestIdleCallback ?? (f => setTimeout(f, 800)))(find);
 

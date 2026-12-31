@@ -1,0 +1,11 @@
+{
+ "who": "daisy",
+ "made": "{\"v\":1,\"list\":[{\"id\":\"new-visit\",\"name\":\"小光\",\"from\":\"lotus\"}]}",
+ "language": "en",
+ "pins": "{\"list\":[\"站着\"]}",
+ "v1": "{\"x\":10.7,\"y\":0,\"z\":10.2,\"facing\":-2.3,\"yaw\":0.842,\"pitch\":0.18,\"zoom\":3.4,\"map\":false}",
+ "saved": "{\"v\":1,\"list\":[{\"id\":\"saved-0ece3d39-3bf7\",\"who\":\"wander\",\"name\":\"平常\",\"look\":{},\"wears\":null}]}",
+ "quilt": "off",
+ "quality": "{\"mode\":\"low\"}",
+ "sound": "{\"on\":true,\"fire\":0.8,\"wind\":0.6,\"steps\":0.6,\"small\":0.6,\"water\":0.6,\"flame\":0.6,\"ball\":0.6,\"voice\":0.8,\"music\":0.3,\"score\":0.3,\"song\":\"ai-piano\",\"snow\":\"powder\",\"crisp\":1}"
+}
