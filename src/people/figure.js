@@ -5,6 +5,7 @@
 import { raw, floats } from '../bytes.js';
 import * as THREE from 'three';
 import { bathe, ink as inked, REACH } from '../around.js';
+import { finely } from '../slim.js';
 import { loadPicture } from '../picture.js';
 import { loadLids } from '../lids.js';
 import { turn } from '../turns.js';
@@ -62,10 +63,10 @@ export async function buildFigure(model, base, blink = null, { back = null } = {
   set('position', Float32Array, 3); set('normal', Float32Array, 3); set('color', Float32Array, 3); set('width', Float32Array, 1); if (back) set('back', Float32Array, 1); set('skinIndex', Uint8Array, 4); set('skinWeight', Uint8Array, 4, true);
   const o = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false });
   o.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float width${back ? ', back' : ''};`).replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normal * width * ${REACH};`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float width${back ? ', back' : ''};`);
     if (back) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + BACK[back]); inked(s, sun);
   };
-  o.customProgramCacheKey = () => 'ink, ' + (back ?? 'plain'); attach(line, o, 'ink');
+  o.customProgramCacheKey = () => 'ink, ' + (back ?? 'plain'); attach(line, finely(o, `width * ${REACH}`), 'ink');
   const wear = on => { const all = []; for (const { p, mesh, ink } of shown) { mesh.visible = (p.piece === names[0] || on.includes(p.piece)) && !(p.under ?? []).some(n => on.includes(n)); if (mesh.visible) for (const i of ink) all.push(i); } line.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1)); };
   wear(names);
 

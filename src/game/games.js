@@ -54,3 +54,7 @@ export function chat(g, w, h, t) {
   for (let i = 0; i < 5; i++) { g.fillStyle = ['#7a8cff', '#ff8ab8', '#6fe0b8', '#ffcf6b', '#9fa7bd'][i]; g.beginPath(); g.arc(w * 0.1, (16 + i * 25) * s, 7 * s, 0, TAU); g.fill(); }
   const n = Math.floor(t * 0.5); for (let i = 0; i < 6; i++) { const q = n + i, y = (12 + i * 21) * s; g.fillStyle = ['#7a8cff', '#ff8ab8', '#6fe0b8'][q % 3]; g.fillRect(w * 0.25, y, w * 0.14, 5 * s); g.fillStyle = '#8d95ad'; g.fillRect(w * 0.25, y + 8 * s, w * (0.25 + 0.42 * rnd(q)), 5 * s); }
 }
+// What a cabinet shows besides its game: that it waits for somebody, that it begins (t counts from the start button), and that the round is over.
+export function press(g, w, h, t) { if (t % 1.6 > 1.05) return; g.fillStyle = 'rgba(10,6,24,.72)'; g.fillRect(w * 0.16, h * 0.55, w * 0.68, h * 0.13); text(g, 'PRESS START', w / 2, h * 0.617, h * 0.078, '#fff'); }
+export function ready(g, w, h, t) { g.fillStyle = '#05040c'; g.fillRect(0, 0, w, h); if (t < 0.35) { const k = Math.min(1, t / 0.18), y = t < 0.18 ? 2 : h * (t - 0.18) / 0.17; g.fillStyle = '#eaf6ff'; g.fillRect(w * (1 - k) / 2, (h - y) / 2, w * k, y); return; } text(g, 'READY', w / 2, h * 0.44, h * 0.13, '#ffe48a'); g.fillStyle = '#3fd8ff'; g.fillRect(w * 0.2, h * 0.58, w * 0.6 * Math.min(1, (t - 0.35) / 0.8), h * 0.03); }
+export function over(g, w, h, t) { g.fillStyle = '#0b0620'; g.fillRect(0, 0, w, h); if (t % 0.5 < 0.4) text(g, 'NICE!', w / 2, h * 0.45, h * 0.2, '#ff8ad4'); text(g, 'SEE YOU AGAIN', w / 2, h * 0.66, h * 0.07, '#a8ecff'); }

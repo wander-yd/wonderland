@@ -18,6 +18,7 @@ FACES = {
   'lotus': ('lotus/six/her', 'lotus/face.webp', 'lotus/shut.webp', [(.09, .34, .40, .70), (.60, .34, .91, .70), (.42, .83, .58, .94)]),
   'daisy': ('daisy-home/base', None, None, None),
   'metachan': ('metachan/base', 'metachan/face.webp', 'metachan/shut.webp', [(.10, .40, .43, .73), (.56, .40, .90, .73), (.41, .87, .59, .96)]),
+  'coco': ('coco/base', 'coco/face.webp', 'coco/shut.webp', [(.16, .50, .43, .70), (.57, .50, .84, .70), (.43, .79, .57, .83)]),
 }
 SOURCES = {k: f'/mnt/project-files/humanoid-base/faces/{k}' for k in 'abc'}; READY = {'daisy': '/mnt/project-files/daisy-model/face-layers'}
 
