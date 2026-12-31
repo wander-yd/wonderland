@@ -4,9 +4,12 @@ import * as THREE from 'three';
 import { daylight } from '../materials.js';
 import { DUSK_SKY } from '../sky/times.js';
 import { SUNS } from '../sky/sun.js';
+import { smoothstep } from '../maths.js';
 import { lay } from '../painted.js';
 import { SHADE, SHADE_AT, shadeParts, HAZE_AT, HAZY, hazeParts } from './shade.js';
 
+// 可以改：初秋沒有雪反光，黃昏和晚上草地會太黑，看不清路。DIM 是那時地面和石頭提亮幾倍：[黃昏, 晚上]，1 是不提亮。
+const DIM = [2.1, 3.4];
 export const PUSHERS = 6, PUSHED = 12;                                   // who leans on the plants now, and the last places that were let go
 const many = (n, w = 0) => ({ value: Array.from({ length: n }, () => new THREE.Vector4(0, -99, 0, w)) });
 export const outside = {
@@ -15,7 +18,9 @@ export const outside = {
   lum: { value: new THREE.Vector3(...DUSK_SKY) },                          // what falls on something that lies open to the sky
   shady: { value: new THREE.Vector3(...DUSK_SKY) },                        // what falls on it when something stands before the sun
   dim: { value: new THREE.Vector3(...DUSK_SKY) }, sunny: { value: 0 },      // what falls on a side that sees half of the sky and no sun; how much of the light is the sun's, 0 to 1
+  crowns: { value: new THREE.Vector3(...DUSK_SKY) },                       // lum for the crowns of trees, which stand against the sky and need less help than the ground
   sun: { value: new THREE.Vector3() }, sunAt: { value: new THREE.Vector3(0, 1, 0) },
+  lift: 1,                                                                // how much brighter dark ground is made while the sun is away
   push: many(PUSHERS), pushed: many(PUSHED),                              // x, y, z and how wide; x, z, when it was let go, which way
 };
 // A gust is a wave that runs over the land. 0 to 1 at a place on the ground.
@@ -65,7 +70,9 @@ export function solid(scene, { move = '', head = '', parts = {}, cover = null, c
       }` });
 }
 // sky: src/sky/sky.js. blow: how strong the wind is, about 0.35 to 2.2 (src/sky/times.js).
-export function stepOutside(dt, sky, blow = 1) {
+// snowy: whether white ground lights everything up by itself.
+export function stepOutside(dt, sky, blow = 1, snowy = true) {
   const o = outside, s = sky.shown; o.time.value += dt; o.wind.value.z += (blow - o.wind.value.z) * Math.min(1, dt); o.wind.value.w += dt * 1.1 * (0.6 + 0.4 * o.wind.value.z);
-  o.sun.value.copy(daylight.morning.value).add(daylight.noon.value); o.sunAt.value.set(...s.at).normalize(); const bright = open(), shade = open(0.5, 0); o.lum.value.set(...bright); o.dim.value.set(...shade); o.shady.value.set(...open(1, 0)); o.sunny.value = Math.min(1, o.sun.value.length() / 1.6);
+  o.sun.value.copy(daylight.morning.value).add(daylight.noon.value); o.sunAt.value.set(...s.at).normalize(); o.sunny.value = Math.min(1, o.sun.value.length() / 1.6); { const l = open()[1], k = (a, b) => smoothstep(a, b, l); o.lift = snowy ? 1 : DIM[1] + (DIM[0] - DIM[1]) * k(0.05, 0.2) + (1 - DIM[0]) * k(0.27, 0.6); }
+  o.lum.value.set(...open()); o.crowns.value.copy(o.lum.value).multiplyScalar(Math.min(o.lift, 1.5)); o.lum.value.multiplyScalar(o.lift); o.dim.value.set(...open(0.5, 0)).multiplyScalar(o.lift); o.shady.value.set(...open(1, 0)).multiplyScalar(o.lift);
 }

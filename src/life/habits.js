@@ -5,7 +5,7 @@ import { EVERYBODY } from '../people/all.js';
 import { readData, write } from '../kept.js';
 
 export const SMALL = [['look', '四處看看'], ['think', '想事情'], ['read', '看書'], ['drink', '喝熱飲'], ['stretch', '伸懶腰'], ['yawn', '打呵欠'], ['hair', '撥頭髮'], ['sway', '輕輕搖擺']];
-export const TRIPS = [['stroll', '在屋裡走走'], ['window', '到窗邊看雪'], ['fire', '去壁爐取暖'], ['social', '找其他人聊天'], ['games', '去遊戲室玩'], ['room', '回自己的房間']];
+export const TRIPS = [['stroll', '在屋裡走走'], ['window', '到窗邊看風景'], ['fire', '去壁爐取暖'], ['social', '找其他人聊天'], ['games', '去遊戲室玩'], ['room', '回自己的房間']];
 export const YOU = [['greet', '跟你打招呼'], ['follow', '跟著你']];
 export const LUMO = [['sleep', '睡覺'], ['lie', '趴著和坐著'], ['hover', '飛來飛去'], ['visit', '來找你'], ['follow', '跟著你']];
 
