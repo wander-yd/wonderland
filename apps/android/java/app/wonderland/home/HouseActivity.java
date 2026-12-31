@@ -11,6 +11,11 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,6 +25,8 @@ import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebMessage;
+import android.webkit.WebMessagePort;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -29,6 +36,7 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -42,7 +50,7 @@ public class HouseActivity extends Activity {
     // Android keeps this name for pages inside an app. The settings are stored under it: never change it.
     static final String HOST = "appassets.androidplatform.net";
     static final String START = "https://" + HOST + "/index.html";
-    static final int FILES = 1;
+    static final int FILES = 1, SAVE = 2;
     static final String RELEASES = "https://github.com/wander-yd/wonderland/releases/latest";
     // Leaves the television, or closes the menu if it is open, and says whether it did.
     static final String CLOSE_MENU = "(function(){if(window.wonderland&&wonderland.watch&&wonderland.watch.on){wonderland.watch.leave();return true}"
@@ -163,6 +171,7 @@ public class HouseActivity extends Activity {
 
     private void close() {
         answerFiles(null);
+        if (out != null) { out.end(); out = null; }
         if (web == null) return;
         ViewGroup parent = (ViewGroup) web.getParent();
         if (parent != null) parent.removeView(web);
@@ -198,6 +207,10 @@ public class HouseActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         if (code == FILES) answerFiles(result == RESULT_OK ? picked(data) : null);
+        else if (code == SAVE) {
+            Uri file = result == RESULT_OK && data != null ? data.getData() : null;
+            if (out != null && out.asked) out.chosen(file); else dropEmpty(file);      // the page that asked is gone
+        }
         else super.onActivityResult(code, result, data);
     }
 
@@ -217,6 +230,87 @@ public class HouseActivity extends Activity {
         if (answer != null) answer.onReceiveValue(files);
     }
 
+    // A backup: a WebView can't download what the page made, so the page hands it over in pieces (src/backup/app.js) and you choose where it goes.
+    // Only the house itself gets this line, not the player on the television: that is why it is no JavascriptInterface.
+    private Out out;
+
+    // The picker makes the file before anything is in it. An empty one looks like a backup and is none.
+    private void dropEmpty(Uri file) {
+        if (file == null) return;
+        try (ParcelFileDescriptor f = getContentResolver().openFileDescriptor(file, "r")) {
+            if (f == null || f.getStatSize() != 0) return;
+        } catch (IOException | RuntimeException unknown) { return; }
+        try { DocumentsContract.deleteDocument(getContentResolver(), file); } catch (IOException | RuntimeException stays) { Log.w("Wonderland", "backup: " + stays); }
+    }
+
+    private final class Out extends WebMessagePort.WebMessageCallback {
+        private final WebMessagePort port;
+        private final HandlerThread thread = new HandlerThread("backup");      // writing must not hold up the screen
+        private final Handler work;
+        private Uri place;
+        private OutputStream to;
+        volatile boolean asked;
+
+        Out(WebView view) {
+            thread.start();
+            work = new Handler(thread.getLooper());
+            WebMessagePort[] both = view.createWebMessageChannel();
+            port = both[0];
+            port.setWebMessageCallback(this, work);
+            view.postWebMessage(new WebMessage("wonderland:files", new WebMessagePort[] {both[1]}), Uri.parse("https://" + HOST));
+        }
+
+        @Override
+        public void onMessage(WebMessagePort from, WebMessage message) {
+            String said = message.getData();
+            if (said == null) return;
+            try {
+                if (said.startsWith("name:")) { ask(said.substring(5)); return; }
+                if (to == null) throw new IOException("no file is open");
+                if (said.startsWith("part:")) to.write(Base64.decode(said.substring(5), Base64.DEFAULT));
+                else if (said.equals("end")) { OutputStream done = to; to = null; done.close(); place = null; }
+                say("ok");
+            } catch (IOException | RuntimeException e) {
+                Log.w("Wonderland", "backup: " + e);
+                drop();
+                say("failed");
+            }
+        }
+
+        private void ask(final String name) {
+            drop();
+            asked = true;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                Intent where = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name);
+                try { startActivityForResult(where, SAVE); } catch (ActivityNotFoundException none) { asked = false; say("failed"); }
+            } });
+        }
+
+        void chosen(final Uri file) {
+            asked = false;
+            work.post(new Runnable() { @Override public void run() {
+                if (file == null) { say("no"); return; }
+                try {
+                    to = getContentResolver().openOutputStream(file, "wt");      // t: nothing stays of a longer one that is written over
+                    if (to == null) throw new IOException("the place gives no file");
+                    place = file;
+                    say("ok");
+                } catch (IOException | RuntimeException e) { Log.w("Wonderland", "backup: " + e); dropEmpty(file); say("failed"); }
+            } });
+        }
+
+        // Half a backup is none: what was begun is taken away again.
+        private void drop() {
+            if (to != null) try { to.close(); } catch (IOException gone) { /* below */ }
+            to = null;
+            if (place != null) try { DocumentsContract.deleteDocument(getContentResolver(), place); } catch (IOException | RuntimeException stays) { Log.w("Wonderland", "backup: " + stays); }
+            place = null;
+        }
+
+        private void say(String what) { try { port.postMessage(new WebMessage(what)); } catch (IllegalStateException closed) { /* the page is gone */ } }
+        void end() { work.post(new Runnable() { @Override public void run() { drop(); try { port.close(); } catch (IllegalStateException closed) { /* already */ } thread.quitSafely(); } }); }
+    }
+
     // What YouTube's player on the television needs (src/game/tube.js): itself, its videos and pictures, and its advertisements.
     static final Pattern TUBE = Pattern.compile("(^|\\.)(youtube\\.com|youtube-nocookie\\.com|googlevideo\\.com|ytimg\\.com|ggpht\\.com|googleusercontent\\.com|gstatic\\.com|google\\.com|googleapis\\.com|doubleclick\\.net|googlesyndication\\.com)$");
     static boolean tube(Uri u) { return "https".equals(u.getScheme()) && u.getHost() != null && TUBE.matcher(u.getHost()).find(); }
@@ -233,6 +327,13 @@ public class HouseActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
+        @Override
+        public void onPageFinished(WebView view, String address) {
+            if (view != web || address == null || !address.startsWith("https://" + HOST + "/")) return;
+            if (out != null) out.end();
+            out = new Out(view);
+        }
+
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             if (tube(request.getUrl())) return null;      // from the internet

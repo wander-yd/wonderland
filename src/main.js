@@ -59,6 +59,7 @@ import { createMenu } from './menu.js';
 import { createViews } from './views.js';
 import { icon } from './icons.js';
 import { createPlan, addGeneral } from './general.js';
+import { addBackup } from './backup/page.js';
 import { addHouse, signs } from './house-page.js';
 import { createPhoto } from './photo.js';
 import { createOdd } from './odd.js';
@@ -247,7 +248,7 @@ const lastWho = wish.get('who') ?? read('who') ?? null;
 const guestsReady = addGuests({ cast, menu, world, camera, rest, calm: quick ? 0.3 : 1, asked: still ? null : lastWho, touch: matchMedia('(pointer:coarse)').matches }).catch(e => console.warn('No uploads:', e));
 const guide = addGuide({ menu, hint: $('help'), sheet: $('keys'), who: () => cast.own, free: () => !menu.isOpen && !photo.on });
 const odd = createOdd({ button: $('odd'), view, house: () => window.wonderland, tip: text => guide.tip(text, text), free: () => view.focus({ preventScroll: true }) });
-addGeneral({ menu, names, clear, odd, home: goHome, busy: () => !!window.wonderland?.watch.on, test: async () => (await import('./speedtest.js')).speedtest(window.wonderland) });
+addGeneral({ menu, names, clear, odd, home: goHome, busy: () => !!window.wonderland?.watch.on, test: async () => (await import('./speedtest.js')).speedtest(window.wonderland) }); const backup = addBackup({ menu });
 addKeys({ menu, tabs: location.hostname !== 'wonderland.example' });
 
 // Sitting, jumping, and one key and one button for whatever is in front of you (use.js).
@@ -423,7 +424,7 @@ else {
   await new Promise(k => requestAnimationFrame(t => { last = t; frame(t); k(); }));
 }
 $('loading').remove(); arrived('ready');
-view.focus(); gently(); crew.open(); if (!still) quality.ahead = (level, wanted) => prepare({ renderer, scene, lens }, level, wanted);
+view.focus(); gently(); crew.open(); backup.came(); if (!still) quality.ahead = (level, wanted) => prepare({ renderer, scene, lens }, level, wanted);
 if (!still) news();
 // The light of single lamps comes once all is quiet, so that the first switch is at once.
 if (!still) setTimeout(() => (globalThis.requestIdleCallback ?? setTimeout)(() => lamps.load().catch(() => {})), 3000);
