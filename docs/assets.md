@@ -116,6 +116,7 @@
 | `steps-soft.mp3`、`sit-chair.mp3`、`music/lofi.mp3` | 用程式做的，沒有用別人的錄音 | 專案自製 |
 | `small/` 的 `switch`、`water`、`drain`、`cup`、`door`、`cloth` | 用 AI 模型 [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) 做的 | 專案自製（模型是 Apache 2.0） |
 | `small/brook`、`small/fall` | VKProduktion 的錄音 [Creek 01](https://freesound.org/s/215709/) 和 [Waterfall 01](https://freesound.org/s/215712/)，經 FSD50K 取得，剪成循環，高音調柔 | CC0 1.0 |
+| `small/wade`、`small/leaves`、`small/rustle`、`small/shed` | macdaddyno1 的[踩水](https://freesound.org/s/321594/)、markbolden 的[走過落葉](https://freesound.org/s/421791/)、Kinoton 的[搖動的樹叢](https://freesound.org/s/347557/)、Ryding 的[深雪](https://freesound.org/s/94370/)，經 FSD50K 取得，剪成幾段、調柔和 | CC0 1.0 |
 | `small/snow-powder` | [jamesrodavidson 的錄音](https://freesound.org/s/187381/)（玉米粉），剪成腳跟和腳掌 | CC0 1.0 |
 | `small/snow-real` | [Aurelon 的錄音](https://freesound.org/s/422630/)，剪法一樣 | CC0 1.0 |
 | `small/snow-deep` | [Ryding 的錄音](https://freesound.org/s/94322/)，剪法一樣 | CC0 1.0 |

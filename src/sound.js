@@ -91,7 +91,8 @@ export function createSound(world) {
   // A small sound at a place in the house, or right here when at is null. A recording comes from its file the first time, so that one is a moment late.
   s.at = (name, at, loud = 1) => {
     const file = RECORDED[name], made = SMALL[name]; if (!ready() || !file && !made) return; count[name] = (count[name] ?? 0) + 1;
-    const play = buffer => { if (ready()) air.shot(buffer, at, loud * (file ?? made).level * 1.6 * set.small, { rate: 0.96 + Math.random() * 0.08, reach: 2 }); };
+    const n = file?.many ? held[name] = nextPiece(file.many, held[name] ?? -1, Math.random()) : 0, piece = file?.many ? { from: 0.03 + n * file.every, long: file.long } : {};
+    const play = buffer => { if (ready()) air.shot(buffer, at, loud * (file ?? made).level * 1.6 * set.small, { ...piece, rate: 0.96 + Math.random() * 0.08, reach: 2 }); };
     if (!files.has(name)) files.set(name, file ? load('small/' + file.file).catch(e => { files.delete(name); miss(e); }) : (() => { const a = render(name, ctx.sampleRate), b = ctx.createBuffer(1, a.length, ctx.sampleRate); b.copyToChannel(a, 0); return b; })());
     const b = files.get(name); b instanceof Promise ? b.then(b => { if (b) { files.set(name, b); play(b); } }) : play(b);
   };

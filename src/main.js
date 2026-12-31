@@ -69,6 +69,7 @@ import { createBeside } from './beside.js';
 import { within, box } from './reach.js';
 import { addGuide } from './guide.js';
 import { addSettings } from './settings.js';
+import { createYard } from './outdoors/choice.js';
 import { createCrew } from './people/crew.js';
 import { pictureOf } from './people/all.js';
 import { createCast } from './cast.js';
@@ -121,7 +122,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(DUSK, 16, 62);
-const world = buildWorld(), house = buildHouse(world), wild = new URLSearchParams(location.search).get('outdoors') === 'off' ? null : await import('./outdoors/outdoors.js'); wild?.prepare(world); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
+const world = buildWorld(), house = buildHouse(world), yard = createYard(quality, new URLSearchParams(location.search).get('outdoors')), wild = yard.now === 'plain' ? null : await import('./outdoors/outdoors.js'); wild?.prepare(world); thicken(world, house); const tracer = createTracer(house.occluders), forest = drawForest(world), flames = drawFire(fire.logs);
 const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy()), drawn = drawHouse(house, sharp);
 const glows = drawGlows({ glows: house.glows, strings: [] }), bulb = dimmer(drawn.group, house.groups, house.marks);
 scene.add(drawn.group, glows, flames.group, forest.group);
@@ -242,7 +243,7 @@ const watch = createWatch({ lens, camera, tv, view, quick: matchMedia('(prefers-
   ready: () => { dispatchEvent(new Event('blur')); menu.open(false); talking?.box.open(false); guide.done(); guide.close(); if (photo.on) photo.set(false); if (observe?.on) observe.toggle(); } });
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook(), watch });
 
-const settings = addSettings({ menu, quality, sound, size: () => [view.width, view.height], bright: createBright(view) });
+const settings = addSettings({ menu, quality, yard, sound, size: () => [view.width, view.height], bright: createBright(view) });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
 const light = createYourLight({ scene, tracer, player, still });

@@ -85,6 +85,7 @@ export default {
   '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
+  '屋外': 'Outdoors', '小溪和森林': 'Brook and forest', '簡單平地': 'Plain ground', '換屋外會重新打開房子。不夠順的話，選簡單平地。': 'Changing this opens the house again. If it is not smooth, choose plain ground.',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '跟著速度自動調整。走動時不夠順就柔一點，站定後變回最清楚。': 'Adjusts to the speed. A little softer while you move if it does not keep up, and fully sharp when you stand still.', '畫面簡單一點，比較順，也省電。': 'A simpler picture: smoother, and saves power.',
   '每秒最多 60 格，清楚和順暢各半。': 'Up to 60 frames a second. A balance of sharp and smooth.', '最清楚，也最耗電。': 'The sharpest, and uses the most power.', '逐項調，馬上看到分別。': 'Set each item yourself and see the difference right away.',
