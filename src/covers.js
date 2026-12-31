@@ -166,8 +166,8 @@ export function createCovers({ scene, rooms }) {
     } else if (b.state === 'covering') {
       if (b.left) { b.cloth.fall(b.high, b.left < 15 ? 0.5 : 0.9); b.left--; dirty = true; }
       const to = here.some(p => p.bare) ? b.small : 1; if (ROUNDS - b.left >= FIRST) close(to, BACK);
-      tuck(b, Math.min(b.rim, frontOf(b))); if (!b.left && b.open === to) { // turned over, or an arm somewhere else: it falls once more
-        const now = poseOf(b), turns = b.people.some(p => p.motion.lie?.turning != null); if (turns) { b.again = null; follow(b); b.left = 1; b.rolled = true; } else if (b.rolled) { b.rolled = false; b.pose = now; b.again = read(b); } else if (b.again) { if (b.again.next().done) { b.again = null; b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
+      tuck(b, Math.min(b.rim, frontOf(b))); if (!b.left && b.open === to) { // turned over, or an arm somewhere else: it falls once more. On the way over, looking and falling take turns, a picture each
+        const now = poseOf(b), turns = b.people.some(p => p.motion.lie?.turning != null); if (turns) { b.again = null; b.rolled = b.rolled === 1 ? 2 : 1; if (b.rolled === 1) follow(b); else b.left = 1; } else if (b.rolled) { b.rolled = false; b.pose = now; b.again = read(b); } else if (b.again) { if (b.again.next().done) { b.again = null; b.left = 25; } } else if (now.some((q, i) => Math.abs(q - b.pose[i]) > MOVED)) { b.pose = now; b.again = read(b); }
       }
     } else if (b.state === 'closing' && close(1)) return giveBack(b);
     if (dirty) draw(b);
