@@ -1,9 +1,10 @@
-# Every test and every browser check of the house, on twelve machines at once. Run it on the final commit of a version, before it goes out.
+# Every test and every browser check of the house, on sixteen machines at once. Run it on the final commit of a version, before it goes out.
 name: whole
 on:
   workflow_dispatch:
     inputs:
       commit: { description: 'Commit to check (empty: this branch)', required: false }
+      parts: { description: 'Which parts, such as [14]', required: false, default: '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]' }
 permissions:
   contents: read
 jobs:
@@ -12,7 +13,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
+      matrix: { part: '${{ fromJSON(inputs.parts) }}' }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.commit || github.sha }}' }
@@ -20,5 +21,10 @@ jobs:
         with: { node-version: 22 }
       - name: The browser
         run: npm install --prefix "$HOME/pw" playwright@1.63.0 && "$HOME/pw/node_modules/.bin/playwright" install --with-deps chromium
-      - run: node tools/whole.mjs ${{ matrix.part }}/12
+      - name: The letters the page falls back to, so that words are as wide as elsewhere
+        run: |
+          sudo apt-get install -y -q fonts-inter fonts-noto-cjk
+          mkdir -p ~/.config/fontconfig && printf '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><alias binding="same"><family>system-ui</family><prefer><family>Inter</family></prefer></alias><alias binding="same"><family>sans-serif</family><prefer><family>Inter</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-match system-ui
+      - run: node tools/whole.mjs ${{ matrix.part }}/16
         env: { NODE_PATH: '/home/runner/pw/node_modules' }

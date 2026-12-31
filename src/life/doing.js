@@ -5,7 +5,7 @@ const LUMO = { sleep: '正在睡覺', lie: '正在趴著', sit: '正在坐著', 
 
 // held: 'hand', 'paw' or 'carry' while you hold them. act: the movement of the moment (acts.js). state: what life.js has them do.
 export function doing({ held, act, state, speed = 0, lying, seated, tv }) {
-  if (held) return '正牽著你的手'; if (state === 'talk') return ACT.talk; if (ACT[act]) return ACT[act]; if (state === 'follow') return '正在跟著你'; if (speed > 0.2) return state === 'home' ? '正要回自己的位子' : '正在走路';
+  if (held) return '正牽著你的手'; if (state === 'talk') return ACT.talk; if (ACT[act]) return ACT[act]; if (state === 'follow') return '正在跟著你'; if (state === 'comes' && speed > 0.2) return LUMO.visit; if (speed > 0.2) return state === 'home' ? '正要回自己的位子' : '正在走路';
   return lying ? '正在躺著' : seated ? tv ? '正在看電視' : '正在坐著' : '正在站著';
 }
 // me: Lumo's own state (src/lumo/mind.js).
