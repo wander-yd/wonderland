@@ -15,7 +15,7 @@
 //           sat: [up, ahead] added while seated: the fingers that go round a thing from below, and wide sleeves, need room above the lap.
 //           loose: how much the hand lets go of the thing for a moment, 0 to 1.
 //           then: { on, to, k } goes a share k of the way to a second spot.
-//           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. grip: how far the fingers of a linked hand close, 0 to 1. holds: { shape, at }: or they close round a thing of grip.js that is there, a matrix in the house.
+//           face, along: real directions, [x, y, z]: what the palm looks at and where the fingers point, instead of twist and wrist. For a hand that lies on something round. ease: how quickly linked arms get there, for a hand that takes over on the way. grip: how far the fingers of a linked hand close, 0 to 1. holds: { shape, at }: or they close round a thing of grip.js that is there, a matrix in the house.
 //   chest, head   [nod, turn, lean] in degrees. shut: eyes closed. holds: 'book', 'cup', 'pad', 'pencil' or 'log'.
 import * as THREE from 'three';
 import { clamp, D, smooth } from '../maths.js';
@@ -135,7 +135,7 @@ function createActs(motion) {
       if (now?.move && !own && (pause -= dt) < 0) own = now.move = recorded(now.name, now.o.flip);
       for (const p of leaving) p.apply(rig, dt); if (leaving.length) leaving = leaving.filter(p => !p.done); if (own) { own.apply(rig, dt); if (own.done) { own = null; pause = PAUSE[0] + (PAUSE[1] - PAUSE[0]) * Math.random(); } }      // first, so that a hand that is held stays where it is held
       if (!tied && now && (now.t += dt) > now.long) now = null;
-      const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = now?.act.ease ?? 7, k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
+      const own0 = now?.move ? { shut: now.name === 'stretch' && now.t > 1 && now.t < now.move.seconds * 0.7 } : now && !tied ? now.act.pose(now.t, now.o, manner) : {}, l = acts.link, p = l ? { ...(l.R && own0.R && !l.L ? { ...own0, R: null, L: own0.R } : own0), ...l } : own0, rate = Math.max(now?.act.ease ?? 7, l?.ease ?? 0), k = 1 - Math.exp(-dt * rate); shut = !!p.shut; used.L = !!p.L; used.R = !!p.R;
       for (let i = 0; i < 3; i++) { chest[i] += ((p.chest ?? ZERO)[i] - chest[i]) * k; head[i] += ((p.head ?? ZERO)[i] - head[i]) * k; }
       const turnBy = (b, [x, y, z], share) => { b.rotation.x += x * share * D; b.rotation.y += y * share * D; b.rotation.z += z * share * D; };
       turnBy(bones.spine, chest, 0.45); turnBy(bones.chest, chest, 0.55); turnBy(bones.neck, head, 0.35); turnBy(bones.head, head, 0.65);

@@ -23,6 +23,7 @@ const LOOSE = 0.16;
 const SWING = 1.8;
 // 可以改：兩個人的身體最多離多少公尺還牽得到，再遠手才放開。
 const REACH = 1.02;
+const LEAST = 0.55;      // an arm does not fold up further than this part of its length: on the stairs the one below would have the hand at the shoulder
 const PALM = 0.075, WIDE = 0.32, CLOSE = 0.52, RUN = 3.4, PAW = [0, -0.078, 0.006];      // metres: from the wrist to the middle of the palm; room between two shoulders; the closest two go; how fast a run is hand in hand; the paw from its joint
 const UP = new THREE.Vector3(0, 1, 0), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const into = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c - z * s, x * s + z * c]; }, out = (b, x, z) => { const s = Math.sin(b.facing), c = Math.cos(b.facing); return [x * c + z * s, z * c - x * s]; };      // world to body and back: x to the left, z ahead
@@ -126,11 +127,11 @@ export function createHands({ player: self, rest: own, nav, mine: figure, pet, y
       if (t.at) { t.at.x += (player.vx + r.body.vx) / 2 * r.dt; t.at.z += (player.vz + r.body.vz) / 2 * r.dt; const d = p.distanceTo(t.at), most = SWING * r.dt; if (d > most && d < 1.5) p.lerpVectors(t.at, p, most / d); }
       // No further than either palm gets, nor either wrist with the hand turned as it is.
       const none = V(), bent = [[me, mySide, player], [figure, itsSide, r.body]].map(([m, s, body]) => wrist(none, m, s, body));
-      for (let i = 0; i < 8; i++) [[A, a, me, bent[0]], [B, b, figure, bent[1]]].forEach(([s, long, m, w]) => { let d = p.distanceTo(s); if (d > long * 0.96) p.sub(s).multiplyScalar(long * 0.96 / d).add(s); p.add(w); d = p.distanceTo(s); const most = (long - PALM * m.size) * 0.985; if (d > most) p.sub(s).multiplyScalar(most / d).add(s); p.sub(w); });
+      for (let i = 0; i < 8; i++) [[A, a, me, bent[0]], [B, b, figure, bent[1]]].forEach(([s, long, m, w]) => { let d = p.distanceTo(s); if (d > long * 0.96) p.sub(s).multiplyScalar(long * 0.96 / d).add(s); else if (d < long * LEAST) p.sub(s).multiplyScalar(long * LEAST / (d || 1)).add(s); p.add(w); d = p.distanceTo(s); const most = (long - PALM * m.size) * 0.985; if (d > most) p.sub(s).multiplyScalar(most / d).add(s); p.sub(w); });
       const first = me.size >= figure.size === !sits, mineNow = spec(p, mySide, player, me, first), itsNow = spec(p, itsSide, r.body, figure, !first);
       // Side by side the arms hang and the palms look back and forward. In any other way they stand, the palms are turned to each other by where the two are.
       if (lies || !sits && (t.show > 0.25 || t.stands && Math.cos(player.facing - r.body.facing) < 0.8)) { const c = clasp(A, B, p, mySide === itsSide, mySide === 'L', player.facing, r.body.facing); Object.assign(mineNow, c[0]); Object.assign(itsNow, c[1]); }
-      link(me, { [mySide]: mineNow }); link(figure, { [itsSide]: itsNow }); t.at = p;
+      const ease = t.stands || sits ? 0 : 13; link(me, { [mySide]: mineNow, ease }); link(figure, { [itsSide]: itsNow, ease }); t.at = p;      // on the way the other hand takes over quickly
     },
 
     // ---- Lumo. Where he is while you hold him; his mind asks this once a picture (src/lumo/mind.js).
