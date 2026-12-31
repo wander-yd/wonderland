@@ -14,7 +14,7 @@ export function resize(data, k) {
   return data;
 }
 // The numbers in a figure's MANNER that are lengths, k times as large.
-const LONG = ['spread', 'seatThick', 'backThick', 'crouch', 'step', 'lift', 'heel', 'seatOut', 'lapOut', 'lapUp', 'lapOver', 'lapAhead', 'reachOut'];
+const LONG = ['spread', 'seatThick', 'backThick', 'crouch', 'step', 'lift', 'heel', 'seatOut', 'lapOut', 'lapUp', 'lapOver', 'lapAhead', 'lapSide', 'reachOut'];
 export const sized = (manner, k) => ({ ...manner, ...Object.fromEntries(LONG.filter(n => n in manner).map(n => [n, manner[n] * k])) });
 
 // Skin shared half and half by the thigh and the shin sinks in where the knee bends, and the knee turns into a bent pipe.

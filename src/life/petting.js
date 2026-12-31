@@ -5,7 +5,8 @@
 //
 //   const petting = createPetting({ world, player, rest, camera, lens, mine, pet, may })
 //   petting.begin(), petting.end(), petting.on
-//   petting.down(x, y) -> whether that press is for him, petting.move(x, y), petting.up()      from src/input.js
+//   petting.stays         no finger beside him walks you off now (src/input.js); the button and the keys do
+//   petting.down(x, y, finger) -> whether that press is for him, petting.move(x, y), petting.up()      from src/input.js
 //   petting.step(dt)      once a picture, after Lumo has moved and before you do
 //   petting.close         the picture has arrived there
 //   petting.focus         what the camera looks at meanwhile, or null
@@ -19,11 +20,13 @@ const NEAR = 2.8, WAIT = 8, HOLD = 0.25, MOVED = 7;
 const ZOOM = 1.55, SIDE = [1.8, 2.25], DOWN = [0.85, 0.5], STROKES = 3;
 // 可以改：BESIDE 是蹲在他旁邊時離他多遠，PAST 是身體轉開多少（弧度），讓膝蓋在他旁邊，不壓到他；差不多並排時手臂最夠長。
 const BESIDE = 0.28, PAST = 1.6, CLOSER = 1.1, CLOSE = 0.06;                 // BESIDE: on Wander's size. CLOSER: metres a second on the way there. CLOSE: how much nearer you shuffle while you stroke, metres
+// 可以改：AFTER 是停太久、自己結束之後，還有幾秒碰畫面不會走開，免得你正要再摸一下。
+const AFTER = 1.5;
 // One stroke by itself, on him as he was modelled: from the top of his head to the root of his tail, then off him.
 const OWN = [[0.9, [0, 0.315, 0.15]], [2.6, [0.02, 0.15, -0.15]], [0.7, null]], PACE = 0.24;
 
 export function createPetting({ world, player, rest, camera = null, lens, mine, pet, may = () => true, random = Math.random }) {
-  const stroke = createStroke({ player, lens, mine, pet, random }); let wait = 0, lies = false, low = false, deep = false, stuck = 0, again = 0, face = 0, seat = null, touch = null, goes = null, auto = null, to = null, before = null, share = 0, mid = [0, 0, 0];
+  const stroke = createStroke({ player, lens, mine, pet, random }); let wait = 0, lies = false, low = false, deep = false, stuck = 0, again = 0, face = 0, seat = null, touch = null, goes = null, auto = null, to = null, before = null, share = 0, late = 0, mid = [0, 0, 0];
   const walks = () => Math.hypot(player.wx ?? 0, player.wz ?? 0) > 0.5;      // also against a wall
   const size = () => stroke.full, eye = () => camera.eye * (1 - camera.low);
 
@@ -68,6 +71,7 @@ export function createPetting({ world, player, rest, camera = null, lens, mine, 
 
   const api = {
     stroke, get on() { return wait > 0 || stroke.on; }, get eyes() { return stroke.eyes; },
+    get stays() { return api.on || late > 0; },
     get focus() { if (!share || !camera) return null; const k = glide(share); spot.x = mix(player.x, mid[0], k); spot.y = player.y; spot.z = mix(player.z, mid[2], k); spot.eye = mix(eye(), mid[1] - player.y, k); return spot; },
     get close() { return share === 1 && !to; },      // the picture has arrived: from here on you are seen however near a wall pushes it
     // auto: the hand begins by itself.
@@ -79,15 +83,15 @@ export function createPetting({ world, player, rest, camera = null, lens, mine, 
     },
     end() { if (!api.on && !low) return; wait = 0; stroke.end(); auto = null; if (touch) touch.on = false; if (low && player.moves.stance === 'crouch') player.moves.take('stand'); low = false; },
     // A press on him that moves or stays is a stroke; a short tap still opens the small menu (src/point.js).
-    down(x, y) {
-      to = null; if (touch) return false; if (stroke.on) { if (!stroke.press(x, y)) return false; auto = null; touch = { x, y, on: true }; return true; }
-      const l = pet(); if (!l || !mine() || !may() || player.speed > 0.5) return false; const { me } = l.mind; if (!api.on && Math.hypot(me.x - player.x, me.y - player.y - 0.8, me.z - player.z) > NEAR || !stroke.over(x, y) || clearShare(world, lens.position.toArray(), [me.x, me.y, me.z], undefined, 0) < 1) return false;
-      touch = { x, y, ox: x, oy: y, t: 0, on: false, new: true }; return true;
+    down(x, y, finger = false) {
+      to = null; if (touch) return false; if (stroke.on) { if (!stroke.press(x, y, finger)) return false; auto = null; touch = { x, y, finger, on: true }; return true; }
+      const l = pet(); if (!l || !mine() || !may() || player.speed > 0.5) return false; const { me } = l.mind; if (!api.on && Math.hypot(me.x - player.x, me.y - player.y - 0.8, me.z - player.z) > NEAR || !stroke.over(x, y, finger) || clearShare(world, lens.position.toArray(), [me.x, me.y, me.z], undefined, 0) < 1) return false;
+      touch = { x, y, finger, ox: x, oy: y, t: 0, on: false, new: true }; return true;
     },
     move(x, y) { if (!touch) return; touch.x = x; touch.y = y; if (touch.on) stroke.drag(x, y); else if (touch.new && Math.hypot(x - touch.ox, y - touch.oy) > MOVED) start(); },
     up() { if (touch?.on) stroke.release(); else if (wait > 0 && !auto) auto = { k: 0, t: 0, done: 0 }; touch = null; },      // let go before he was there: then the hand goes by itself
     step(dt) {
-      if (!(dt > 0)) return; { const v = player.moves; if (lies && api.on && v.stance === 'crouch') { deep = v.narrow = true; v.low = Math.min(1, v.low + dt * 3); } else if (deep) { v.low = Math.max(0, v.low - dt * 4); deep = v.narrow = v.low > 0; } } if (touch?.new && (touch.t += dt) > HOLD) start(); const l = pet(), m = mine();
+      if (!(dt > 0)) return; late = Math.max(0, late - dt); { const v = player.moves; if (lies && api.on && v.stance === 'crouch') { deep = v.narrow = true; v.low = Math.min(1, v.low + dt * 3); } else if (deep) { v.low = Math.max(0, v.low - dt * 4); deep = v.narrow = v.low > 0; } } if (touch?.new && (touch.t += dt) > HOLD) start(); const l = pet(), m = mine();
       if (wait > 0) {
         wait -= dt; if (!l || !m || m.hold || wait <= 0 || walks() && wait < WAIT - 0.4 || rest.seat !== seat) api.end();
         else {
@@ -97,13 +101,13 @@ export function createPetting({ world, player, rest, camera = null, lens, mine, 
             stuck = Math.hypot(player.x - x, player.z - z) < d * by * 0.3 ? stuck + dt : 0; there &&= d < 0.03 && player.moves.low === 1;
             if (stuck > 0.5 || me.down < 0.5) { lies = false; if (low) player.moves.take('stand'); low = false; l.mind.start('near'); face = side(me); there = false; }      // no way to him: he comes to you
           } else if (!stroke.reaches()) { there = false; if (!['near', 'dodge'].includes(me.doing) && (again -= dt) < 0) { again = 0.5; l.mind.start('near'); } }
-          if (there && stroke.begin(lies ? goes.hand : null)) { wait = 0; look(me); if (touch) touch.on = stroke.press(touch.x, touch.y); }
+          if (there && stroke.begin(lies ? goes.hand : null)) { wait = 0; look(me); if (touch) touch.on = stroke.press(touch.x, touch.y, touch.finger); }
         }
       } else if (stroke.on && (walks() || m?.hold || rest.seat !== seat || seat && rest.up || lies && player.moves.stance !== 'crouch')) api.end();
       // What your arm doesn't reach on the floor, you shuffle a little closer to.
       if (stroke.on && lies && stroke.pressed && stroke.hand?.short > 0.004 && stroke.spot) { const { p } = stroke.spot, dx = p.x - player.x, dz = p.z - player.z, d = Math.hypot(dx, dz) || 1, by = Math.min(0.2 * dt, stroke.hand.short), x = player.x + dx / d * by, z = player.z + dz / d * by; if (Math.hypot(x - goes.x, z - goes.z) < CLOSE && !player.blocked(x, z, player.y)) { player.x = x; player.z = z; } }
-      if (stroke.on && touch && !touch.on && !touch.new) touch.on = stroke.press(touch.x, touch.y);
-      if (stroke.on && auto) own(dt); const was = stroke.on; stroke.step(dt); if (was && !stroke.on) api.end(); watch(dt);
+      if (stroke.on && touch && !touch.on && !touch.new) touch.on = stroke.press(touch.x, touch.y, touch.finger);
+      if (stroke.on && auto) own(dt); const was = stroke.on; stroke.step(dt); if (was && !stroke.on) { api.end(); if (!walks()) late = AFTER; } watch(dt);
     },
   };
   function start() { touch.new = false; if (!api.on && !api.begin(false)) return; auto = null; }

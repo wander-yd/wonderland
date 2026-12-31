@@ -28,7 +28,7 @@ const GROUPS = [
     { what: '飛低', keys: 'run crouch', touch: '@crouch', note: '按住；貼近地面時再按一次就着地', only: 'lumo' },
     { what: '蹲下', keys: 'crouch', touch: '@crouch', note: '再按一次起來', not: 'lumo' },
     { what: '趴下', keys: 'prone', touch: '@prone', note: '再按一次起來' },
-    { what: '起身', keys: 'use', touch: '@jump', note: '或直接走開' },
+    { what: '起身', keys: 'use', touch: '@jump', note: '或直接走開', tapNote: '右下角的按鈕' },
     { what: '在地板沙發上滾', keys: 'ahead left back right', touch: '@left', note: '先躺下' },
   ]],
   ['看', [
@@ -47,7 +47,7 @@ const GROUPS = [
     { what: '替大家說話', keys: 'say', touch: '@chat', note: '前面加前綴換人說，例如 w: 或 l:' },
     { what: '擁抱、摸摸', keys: 'hug', touch: '@heart', not: 'lumo' },
     { what: '摸摸', keys: 'hug', touch: '@heart', only: 'lumo' },
-    { what: '摸 Lumo', keys: '@mouse', touch: '@tap', note: '按住 Lumo 拖動，手就跟着毛走；走開就結束', not: 'lumo' },
+    { what: '摸 Lumo', keys: '@mouse', touch: '@tap', note: '按住 Lumo 拖動，手就跟着毛走；走開就結束', tapNote: '按住 Lumo 拖動，手就跟着毛走；右下角「不摸了」結束', not: 'lumo' },
     { what: '跟我來', keys: 'along', touch: '@steps', note: '再按一次就不用跟了' },
     { what: '做表情', keys: 'smile – plain', note: '微笑、驚訝、難過、生氣、自然' },
     { what: '牽手、放手', keys: 'hand', touch: '@hand' },
