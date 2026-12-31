@@ -64,7 +64,7 @@ export function createBody(fig, { motion, hand = null, gestures = null, sits = n
       if (b.soak) { b.springs.wet = b.soak.heavy; if (closet.sway) closet.sway.wet = b.soak.heavy; }      // wet hair and cloth are heavy
       b.inv.copy(bones.chest.matrixWorld).invert(); if (!laid.holds) b.springs.update(dt, seat && { basin: seat.basin, share, chest: seat.pose === 'lounge' || seat.pose === 'lie' ? bones.chest : null });
       settle(dt); group.updateMatrixWorld(true);
-      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.beside && share === 1 ? lying + dt : 0; still = turning.on && !drive && seat?.pose === 'lie' && !seat.tv && share === 1 ? still + dt : 0; if (still && !turnsAt) turnsAt = wait(); if (still > turnsAt) { still = 0; turnsAt = wait(); motion.lie.turn(); }
+      lying = sleeps && seat?.pose === 'lie' && !seat.tv && !seat.sky && !seat.beside && share === 1 ? lying + dt : 0; still = turning.on && !drive && seat?.pose === 'lie' && !seat.tv && !seat.sky && share === 1 ? still + dt : 0; if (still && !turnsAt) turnsAt = wait(); if (still > turnsAt) { still = 0; turnsAt = wait(); motion.lie.turn(); }
       const { act } = motion, closed = lying > 2.5 || !!act?.shut;
       if (face) face.update(dt, { shut: closed, talk: act?.name === 'talk', look: gaze.eyes, act: act?.name, calm: !calm }); else eyes(dt, closed);
     },

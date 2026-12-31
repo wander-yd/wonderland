@@ -2,17 +2,19 @@
 // What the menu has about the house itself: time and weather, each room's looks, lamps and decorations.
 import { shape } from './land.js';
 import { TIMES, WEATHERS } from './sky/times.js';
+import { SKIES } from './sky/stars.js';
 import { styles as decors } from './festive/styles.js';
 import { styles as paints, painting } from './painted.js';
 
 // decor(id): hangs something else up. paint(id): another style of the whole picture.
 // again(): everything one can use back to how it was at first.
 // snow: { any, clear() }: the snow outside smooth again, without balls, snowmen and tracks.
-export function addHouse({ menu, sky, snow, lamps, festive, rooms, decor, paint, again }) {
+export function addHouse({ menu, sky, stars, snow, lamps, festive, rooms, decor, paint, again }) {
   const { list } = rooms, add = menu.add, named = r => r.short ?? r.zh; let shown = list[0], before = 'dusk';
   add({ is: 'time', kind: 'pick', zh: '時間', options: Object.entries(TIMES).map(([id, v]) => [id, v.zh]), get: () => sky.time, set: time => sky.choose({ time }) });
   add({ is: 'clock', kind: 'switch', zh: '跟著時鐘', get: () => sky.now.time === 'clock', set: on => { if (on) before = sky.now.time; return sky.choose({ time: on ? 'clock' : before }); } });
   add({ is: 'weather', kind: 'pick', zh: '天氣', options: Object.entries(WEATHERS).map(([id, v]) => [id, !shape.snowy && v.dry || v.zh]), get: () => sky.now.weather, set: weather => sky.choose({ weather }) });
+  add({ is: 'stars', kind: 'pick', zh: '星空', options: SKIES, get: () => stars.now, set: id => stars.choose(id) });
   let sure = 0; const asked = () => performance.now() < sure;      // everything built out there is lost, so it takes a second press
   add({ is: 'snow-flat', kind: 'button', zh: '把雪地抹平', when: () => snow.any && !asked(), run: () => { sure = performance.now() + 6000; setTimeout(() => menu.refresh(), 6100); } });
   add({ is: 'snow-flat', kind: 'button', zh: '真的抹平？雪球、雪人和雪屋都會不見', when: () => snow.any && asked(), run: () => { sure = 0; snow.clear(); } });

@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -220,6 +221,17 @@ public class HouseActivity extends Activity {
     static final Pattern TUBE = Pattern.compile("(^|\\.)(youtube\\.com|youtube-nocookie\\.com|googlevideo\\.com|ytimg\\.com|ggpht\\.com|googleusercontent\\.com|gstatic\\.com|google\\.com|googleapis\\.com|doubleclick\\.net|googlesyndication\\.com)$");
     static boolean tube(Uri u) { return "https".equals(u.getScheme()) && u.getHost() != null && TUBE.matcher(u.getHost()).find(); }
 
+    // Which way up the house stays (src/screen.js). Wide and tall may still be turned upside down.
+    static int way(String wish) {
+        if (wish.equals("wide")) return ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE;
+        if (wish.equals("tall")) return ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT;
+        return ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
+    }
+
+    private void turn(final String wish) {
+        runOnUiThread(new Runnable() { @Override public void run() { setRequestedOrientation(way(wish)); } });
+    }
+
     private class Client extends WebViewClient {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -228,6 +240,7 @@ public class HouseActivity extends Activity {
             String path = request.getUrl().getPath();
             if (path == null || path.equals("/")) path = "/index.html";
             if (path.equals("/app/version.json")) return answer(200, "OK", "application/json", new ByteArrayInputStream(versions().getBytes(StandardCharsets.UTF_8)));
+            if (path.startsWith("/app/turn/")) { turn(path.substring(10)); return answer(200, "OK", "text/plain", new ByteArrayInputStream(new byte[0])); }
             try {
                 return answer(200, "OK", type(path), getAssets().open("house" + path));
             } catch (IOException missing) {

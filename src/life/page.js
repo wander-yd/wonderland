@@ -2,7 +2,7 @@
 // What you can do with someone who is near, as buttons over the picture and as keys, and the page in the menu: how everyone spends the day. Your own gestures are in src/pose/figures.js.
 import { t, language } from '../words.js';
 import { icon } from '../icons.js';
-import { keyOf, capOf } from '../keys.js';
+import { keyOf, capOf, chord, follow as keysChange } from '../keys.js';
 import { choice } from '../kept.js';
 import { turning } from '../people/body.js';
 import { MODES, SMALL, TRIPS, YOU, LUMO, ROOM } from './habits.js';
@@ -11,16 +11,16 @@ import { MODES, SMALL, TRIPS, YOU, LUMO, ROOM } from './habits.js';
 export function addLife({ menu, life, people, who, focus, prompts, posing = () => false }) {
   const { habits } = life, $ = id => document.getElementById(id), row = $('meet'), buttons = { wave: $('wave'), talk: $('talk'), hug: $('hug'), along: $('along'), hand: $('hand') }, letGo = $('letgo'); let shown = '', about = people[0][0];
   const run = { wave: () => life.wave(), talk: () => life.can.carry ? life.carry() : life.chat(), hug: () => life.hug(), along: () => { life.along(); menu.refresh(); }, hand: () => life.hand() }; for (const k in buttons) buttons[k].addEventListener('click', () => { run[k](); focus(); });
-  addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.type === 'text' || posing()) return; run[keyOf(e)]?.(); });
+  addEventListener('keydown', e => { if (e.repeat || chord(e) || e.target.type === 'text' || posing()) return; run[keyOf(e)]?.(); });
   // While you hold a hand or carry Lumo: the button in the corner that ends it. F stays for the things around you.
   const ends = () => life.petting.on ? 'hug' : life.holding?.kind === 'carry' ? 'talk' : 'hand'; letGo.addEventListener('click', () => { run[ends()](); focus(); });
   function offer() {
     const { near: by, can } = life, near = posing() ? null : by, talking = !!life.talking, held = life.holding, strokes = life.petting.on, lumo = near?.id === 'lumo';
     const text = posing() ? {} : strokes ? { hug: t('不摸了') } : held ? { talk: held.kind === 'carry' ? t('放下') : held.kind === 'paw' ? t('抱起來') : '', hand: held.kind === 'carry' ? '' : t('放手') } : { wave: near && can.wave && !talking && !life.busy ? t('揮手') : '', talk: talking ? t('結束聊天') : near && can.chat && !life.busy ? t('聊天') : lumo && can.carry && !life.busy ? t('抱起來') : '', hug: !near || life.busy ? '' : can.stroke ? t('摸摸') : can.hug ? t('擁抱') : '', along: !near || life.busy || talking ? '' : habits.mode(near.id) === 'follow' ? t('不用跟了') : t('跟我來'), hand: !near || !can.hand || life.busy || talking ? '' : lumo ? t('牽小手') : t('牽手') };
     const now = JSON.stringify(text); if (now === shown) return; shown = now; buttons.talk.querySelector('.icon')?.replaceWith(icon(can.carry ? 'carry' : 'chat')); for (const k in buttons) { buttons[k].hidden = !text[k]; buttons[k].querySelector('span').textContent = text[k] ?? ''; } row.hidden = strokes || !Object.values(text).some(Boolean);
-    letGo.classList.toggle('stays', strokes); letGo.hidden = !held && !strokes || !text[ends()]; if (!letGo.hidden) { letGo.querySelector('span').textContent = text[ends()]; letGo.querySelector('kbd').textContent = capOf(ends()); prompts.pic('letgo', held?.kind === 'carry' ? 'carry' : 'hand'); }
+    letGo.classList.toggle('stays', strokes); letGo.hidden = !held && !strokes || !text[ends()]; if (!letGo.hidden) { letGo.querySelector('span').textContent = text[ends()]; letGo.querySelector('kbd').textContent = t(capOf(ends())); prompts.pic('letgo', held?.kind === 'carry' ? 'carry' : 'hand'); }
   }
-  language.follow(() => { shown = ''; });
+  language.follow(() => { shown = ''; }); keysChange(() => { shown = ''; });
 
   const made = () => life.made().map(m => ['m:' + m.id, m.name, true]);
   const others = () => people.filter(([id]) => id !== who()), one = () => others().some(([id]) => id === about) ? about : about = others()[0][0], custom = () => habits.mode(one()) === 'custom';

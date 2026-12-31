@@ -16,6 +16,8 @@ const ENOUGH = 1200;                                 // points looked at for eac
 const SKIP = /^(ink|hair|inner|slit|braid|halo|glow|wing|flow|flat|toy|metal|gloss|trim|silver|lace|gold|button|badge|bow|ribbon|strap8|pink8|skirt|fold|lining|coatin|sleevein|hoodin|through|hood|net|tape|stroke|rib)/;
 const LOOSE = /^(ink|hair|inner|braid|wing|flow|ribbon|halo|glow|flat|metal|trim|strap|jacket|coat)/;
 
+const HEAD = /^(face|ear|skin|neck|scalp|head)/;       // what of a head is hard, if it has a face of its own: whatever else grows or sits there is soft, however it is called
+
 // The visible parts of a figure of the house.
 export function skinsOf(group) {
   const out = []; group.traverse(m => {
@@ -39,10 +41,11 @@ function follows(m) {
 
 export function* contactOf(skins, at) {
   const size = at.head.y / 1.45, pts = Object.fromEntries(NAMES.map(n => [n, []])), a = V(), b = V(), c = V();
+  const faced = skins.some(s => s.name === 'face');
   for (const { name, pos, nor, idx, who } of skins) {
     if (SKIP.test(name)) continue; const area = new Float32Array(pos.length / 3);
     for (let i = 0; i < idx.length; i += 3) { a.fromArray(pos, idx[i] * 3); b.fromArray(pos, idx[i + 1] * 3).sub(a); c.fromArray(pos, idx[i + 2] * 3).sub(a); const s = b.cross(c).length() / 6; for (let k = 0; k < 3; k++) area[idx[i + k]] += s; }
-    for (let v = 0; v < area.length; v++) if (who[v] && area[v]) pts[who[v]].push([pos, nor, v, area[v]]);
+    for (let v = 0; v < area.length; v++) if (who[v] && area[v] && !(faced && who[v] === 'head' && !HEAD.test(name))) pts[who[v]].push([pos, nor, v, area[v]]);
     yield;
   }
   const rad = {}, samples = [];

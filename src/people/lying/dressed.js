@@ -65,4 +65,4 @@ export function createDressed(fig, { tape = null, moment, swings, hair = true } 
   }
   return d;
 }
-const HAIR = /^(hair|inner)$/, BRAID = { names: /^braid$/, gap: 0.03, join: 0.02 };      // the loops of a braid hold on to each other
+const HAIR = /^(hair|inner|sidehair|fronthair|bangs)$/, BRAID = { names: /^braid$/, gap: 0.03, join: 0.02 };      // the loops of a braid hold on to each other

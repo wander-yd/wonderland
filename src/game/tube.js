@@ -3,12 +3,17 @@
 // YouTube's rules (developers.google.com/youtube/terms/required-minimum-functionality): nothing may lie in front of the player, it has to be at least
 // 200 x 200 points, and it may not go on playing out of sight. So it is only there while you watch; whoever would stand before it is not drawn; leaving pauses it.
 //   watch.open('TV' or 'OVER', or by how you lie), watch.leave()     watch.step(dt) after the camera, which it moves       watch.aside(bodies) before a picture, watch.back() after it
+//   watch.sofa          the little window with whoever sits with you (company.js), [x, y, w, h] in points while the lens is in there, or null; watch.paint(renderer, draw) draws only that
 //   watch.put(text)                 plays a link, or says what is wrong with it
+import { keyOf, chord } from '../keys.js';
 import { t, say } from '../words.js';
-import { clamp } from '../maths.js';
+import { clamp, glide } from '../maths.js';
+import { layout, stand } from './company.js';
 
 // 可以改：FILL 是電視最多佔畫面多寬、多高（1 是全滿）；GLIDE 是坐近要幾秒；BAR 是下面留給連結那一行的高度；CORNER 是播放時留給兩個小按鈕的寬度；TUCK 是那一行收起來要幾秒。
 const FILL = [0.94, 0.84], GLIDE = 0.8, BAR = 76, TOP = 14, CORNER = 56, TUCK = 0.3;
+// 可以改：MOVE 是小窗出現或收起要幾秒；AFTER 是播放清單播完一部之後，等幾秒沒有下一部才算播完。
+const MOVE = 0.45, AFTER = 4;
 const OPENING = '正在打開 YouTube…', SMALL = '畫面太小，YouTube 不能播放。請把手機橫過來或把視窗拉大。';
 const SITE = 'https://www.youtube.com', LEAST = 200, WAIT = 15;       // WAIT: seconds until it says that YouTube does not answer
 
@@ -43,34 +48,42 @@ export function card(g, w, h, { title, chosen }) {
 }
 
 // screens(): { TV, OVER }, each { at, w, h, out, up, most }: the middle, the size, where the picture faces and which way is up on it (west and upright if not said), and how far away the lens may go. Or nothing. lying(): whether you lie under OVER. ready(): shuts whatever else is open. near(): whether you are in the room.
-export function createWatch({ lens, camera, tv, view, screens, lying = () => false, ready, near, wants, sound, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
-  let on = false, k = 0, now = null, frame = null, heard = false, waited = 0, says = '', rect = '', knock = 0, was = null, small = false, before = 'film', row = true, fresh = false, tuck = 0, at = 'TV'; const screen = () => screens()?.[at], WEST = [-1, 0, 0], UP = [0, 1, 0]; const hidden = [];
+export function createWatch({ lens, camera, tv, view, screens, lying = () => false, ready, near, wants, sofa = () => null, free, settle = () => {}, room = () => {}, quick = false, lang = () => 'zh-Hant', changed = () => {} }) {
+  let on = false, k = 0, now = null, frame = null, heard = false, waited = 0, says = '', rect = '', knock = 0, was = null, small = false, before = 'film', row = true, fresh = false, tuck = 0, at = 'TV', company = false, c = 0, plan = null, eye = null, shift = null, ended = false, over = 0, nowhere = ''; const screen = () => screens()?.[at], WEST = [-1, 0, 0], UP = [0, 1, 0]; const hidden = [];
   const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
   const input = say(say(make('input', { type: 'text', inputMode: 'url', autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' }), '貼上連結', 'placeholder'), '貼上 YouTube 連結', 'aria-label');
   const tell = make('p'), away = say(make('a', { target: '_blank', rel: 'noopener', hidden: true }), '到 YouTube 看'), line = make('div', { hidden: true }, tell, away), play = say(make('button', { type: 'submit' }), '播放'); line.setAttribute('role', 'status');
   const bar = make('form', { id: 'watch', hidden: true }, line, input, play, say(make('button', { type: 'button', onclick: () => watch.leave() }), '離開')); view.after(bar);
   // While a video plays the row is away; these two stay, beside the player and never on it. A press anywhere beside the player also brings the row or sends it away.
   const button = (text, d, onclick) => { const b = say(make('button', { type: 'button', onclick }), text, 'aria-label'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; return b; };
-  const corner = make('div', { id: 'corner', hidden: true }, button('離開', 'M6 6l12 12M18 6L6 18', () => watch.leave()), button('換影片', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', () => { row = true; })); bar.after(corner);
+  const corner = make('div', { id: 'corner', hidden: true }, button('離開', 'M6 6l12 12M18 6L6 18', () => watch.leave()), button('換影片', 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1', () => { row = true; }), button('大家', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 19c0-4 2-6 6-6s6 2 6 6M16 11a2.5 2.5 0 1 0-1-4.800M17.500 13.500c2.300.4 3.500 2.300 3.500 5.500', () => { company = !company; if (company) settle(); mark(); })); const mark = () => corner.lastChild.setAttribute('aria-pressed', company); mark(); bar.after(corner);
+  // What the device keeps for itself at the edges: the camera's hole, round corners.
+  const kept = make('div', { id: 'edges' }); corner.after(kept); const edges = () => { const q = getComputedStyle(kept); return [q.paddingLeft, q.paddingTop, q.paddingRight, q.paddingBottom].map(v => parseFloat(v) || 0); };
   const open = () => row || !!says && says !== SMALL && says !== OPENING;
   addEventListener('click', e => { if (on && now && frame && !says && !e.target.closest?.('#watch,#corner,#tube')) row = !row; });
   const speak = (text, link = null) => { says = text; tell.textContent = t(text); line.hidden = !text; input.hidden = !!text; say(play, text && text !== OPENING ? '換一個' : '播放'); away.hidden = !link; if (link) away.href = link; };
   const order = (func, ...args) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), SITE);
+  // It is over: the player goes, and with it what YouTube would like you to watch next. A list goes on by itself, so that is over only when nothing follows.
+  const finish = () => { drop(); over = 0; ended = row = true; now = null; Object.assign(tv.tube, { chosen: false, title: '' }); tv.tube.stamp++; };
   const drop = () => { frame?.remove(); frame = null; heard = false; tv.tube.playing = false; };
   bar.addEventListener('submit', e => { e.preventDefault(); if (says) { if (says !== OPENING) { speak(''); input.focus(); } return; } watch.put(input.value); });
   // Every key belongs to the television while you watch: Escape, F and the walking keys leave it.
-  addEventListener('keydown', e => { if (!on) return; e.stopImmediatePropagation(); const ours = e.target.closest?.('#watch,#corner'); if (e.repeat && !ours) return e.preventDefault(); if (e.key === 'Escape') return watch.leave(); if (ours || e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Key[WASDEF]|Arrow\w+)$/.test(e.code)) { e.preventDefault(); watch.leave(); } }, true);
+  addEventListener('keydown', e => { if (!on) return; e.stopImmediatePropagation(); const ours = e.target.closest?.('#watch,#corner'); if (e.repeat && !ours) return e.preventDefault(); if (keyOf(e) === 'menu') return watch.leave(); if (ours || chord(e)) return; if (['ahead', 'left', 'back', 'right', 'turnRight', 'use'].includes(keyOf(e))) { e.preventDefault(); watch.leave(); } }, true);
   // A click into the player takes the keys with it, for its own shortcuts, until you press beside it. The room itself takes no mouse and no finger meanwhile (.watching in index.html).
   // The player tells how it is going. This is what YouTube's own script (iframe_api) says and hears; a page that lets nobody else's scripts in can't load that one.
   addEventListener('message', e => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== SITE) return; let m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; } if (!m?.event) return;
-    if (!heard) { heard = true; if (says) speak(''); volume(); if (!on) order('pauseVideo'); }
-    const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
+    if (!heard) { heard = true; if (says) speak(''); aloud(); if (!on) order('pauseVideo'); }
+    const { info } = m, wrong = m.event === 'onError' ? info : info?.errorCode ?? null; if (wrong && typeof wrong !== 'object') { tv.tube.playing = false; over = 0; row = true; return speak(WRONG[wrong] ?? WRONG[5], there()); }
     const title = info?.videoData?.title; if (title && title !== tv.tube.title) { tv.tube.title = title; tv.tube.stamp++; }
-    const state = m.event === 'onStateChange' ? info : info?.playerState; if (typeof state === 'number') { tv.tube.playing = state === 1; if (state === 1) { if (says) speak(''); if (fresh) { fresh = false; row = false; } if (!on) order('pauseVideo'); } }
+    const state = m.event === 'onStateChange' ? info : info?.playerState; if (typeof state === 'number') { tv.tube.playing = state === 1; if (state === 0 && on && company) { if (now.list) over ||= AFTER; else return finish(); } else over = 0; if (state === 1) { if (says) speak(''); if (fresh) { fresh = false; row = false; aloud(); } if (!on) order('pauseVideo'); } }
   });
   const there = () => now.id ? `${SITE}/watch?v=${now.id}` : `${SITE}/playlist?list=${now.list}`;
-  const volume = () => { order('setVolume', Math.round(tv.loud * 100)); order(sound() ? 'unMute' : 'mute'); };
+  const volume = () => order('setVolume', Math.round(tv.loud * 100));
+  // Whoever puts a video on wants to hear it, also with the house silent. Said when the player answers and again when it plays, since before it is ready it forgets. After that its own button decides.
+  const aloud = () => { volume(); order('unMute'); };
+  // Back from another tab the sound goes on but Chrome may leave the picture standing until the video is paused and played: so that is done here.
+  document.addEventListener('visibilitychange', () => { if (document.hidden || !on || !frame || !tv.tube.playing) return; order('pauseVideo'); setTimeout(() => { if (on && frame) order('playVideo'); }, 120); });
   function start() {
     drop(); small = false; speak(OPENING); waited = knock = 0;
     const alone = globalThis.crossOriginIsolated; if (alone && !('credentialless' in HTMLIFrameElement.prototype)) { speak('這個瀏覽器不讓 YouTube 放進這個網頁。', there()); return; }
@@ -79,38 +92,57 @@ export function createWatch({ lens, camera, tv, view, screens, lying = () => fal
   }
   // The screen on the page, in points. You look straight at it, so it is an upright rectangle and the player keeps its own size: nothing is stretched.
   function place(s) {
-    const half = Math.tan(lens.fov * Math.PI / 360), { out = WEST, up = UP } = s, away = ['x', 'y', 'z'].map((v, i) => lens.position[v] - s.at[i]), along = v => away.reduce((n, q, i) => n + q * v[i], 0), a = innerHeight / 2 / half / along(out), w = s.w * a, h = s.h * a, x = innerWidth / 2 - w / 2, y = innerHeight / 2 + along(up) * a - h / 2;
-    const to = [x, y, w, h].map(v => Math.round(v)); if (to.join() === rect) return; rect = to.join(); Object.assign(frame.style, { left: to[0] + 'px', top: to[1] + 'px', width: to[2] + 'px', height: to[3] + 'px' });
-    const beside = innerWidth - to[0] - to[2] >= CORNER; corner.classList.toggle('under', !beside); corner.style.top = beside ? '' : to[1] + to[3] + 8 + 'px';
+    const half = Math.tan(lens.fov * Math.PI / 360), { out = WEST, up = UP } = s, away = ['x', 'y', 'z'].map((v, i) => lens.position[v] - s.at[i]), along = v => away.reduce((n, q, i) => n + q * v[i], 0), a = innerHeight / 2 / half / along(out), w = s.w * a, h = s.h * a, x = innerWidth / 2 - w / 2 + (shift?.[0] ?? 0), y = innerHeight / 2 + along(up) * a - h / 2 + (shift?.[1] ?? 0);
+    const to = [x, y, w, h].map(v => Math.round(v)); const as = to.join() + (c === 1); if (as === rect) return; rect = as; Object.assign(frame.style, { left: to[0] + 'px', top: to[1] + 'px', width: to[2] + 'px', height: to[3] + 'px' });
+    const beside = innerWidth - to[0] - to[2] >= CORNER; under(!beside || c === 1, beside ? 10 : to[1] + to[3] + 10);
     // Too small to play: it waits, and goes on when there is room again.
     const now = to[2] < LEAST || to[3] < LEAST; if (now !== small) { small = now; if (small) { speak(SMALL); if (heard) order('pauseVideo'); else { drop(); was = null; } } else { speak(''); order('playVideo'); } }
   }
+  const under = (flat, top) => { corner.classList.toggle('under', flat); corner.style.top = `max(${Math.round(top)}px, env(safe-area-inset-top))`; };
+  const unshift = () => { if (!shift) return; shift = null; lens.clearViewOffset(); room(); };
+  // The lens goes over to the sofa. It stays where it is until somebody comes or goes or the window has another shape, and then it glides.
+  function look(people, dt) {
+    const [, , w, h] = plan.sofa, key = [people.map(p => p.id), people[0].facing.toFixed(1), Math.round(w), Math.round(h / 8)].join(); if (key === nowhere) return; nowhere = ''; if (eye?.key !== key) { const to = stand(people, w / h, free); if (!to) { nowhere = key; eye = null; return; } eye = { key, to, from: eye?.from ?? to.from, at: eye?.at ?? to.to }; }
+    const n = 1 - Math.exp(-dt * 3); eye.from = eye.from.map((v, i) => v + (eye.to.from[i] - v) * n); eye.at = eye.at.map((v, i) => v + (eye.to.to[i] - v) * n);
+    if (shift) { shift = null; lens.clearViewOffset(); } lens.position.set(...eye.from); lens.lookAt(...eye.at); lens.fov = eye.to.fov; lens.aspect = w / h; lens.updateProjectionMatrix();
+  }
   const watch = {
-    get on() { return on; }, get playing() { return tv.tube.playing; }, get says() { return says; }, get frame() { return frame; }, get arrived() { return on && k === 1; },
+    get on() { return on; }, get playing() { return tv.tube.playing; }, get says() { return says; }, get frame() { return frame; }, get ended() { return ended; }, get company() { return company; }, get sofa() { return on && k === 1 && c === 1 && eye ? plan.sofa : null; }, get arrived() { return on && k === 1; },
     open(where) {
       const to = (where ?? (lying() ? 'OVER' : 'TV')) === 'OVER' && tv.over && screens()?.OVER ? 'OVER' : 'TV'; if (on || !screens()?.[to]) return false; if (to !== at) k = 0; at = to;
-      ready(); if (tv.mode !== 'tube') before = tv.mode; tv.set('tube'); on = true; was = null; row = !now; tuck = row ? 0 : 1; if (!near() || quick) k = 1; camera.plain(); document.body.classList.add('watching'); if (now && !frame) speak(''); view.focus({ preventScroll: true }); changed(); return true; },
+      ready(); if (tv.mode !== 'tube') before = tv.mode; tv.set('tube'); on = true; was = null; ended = false; if (company) settle(); row = !now; tuck = row ? 0 : 1; if (!near() || quick) k = 1; camera.plain(); document.body.classList.add('watching'); if (now && !frame) speak(''); view.focus({ preventScroll: true }); changed(); return true; },
     leave() {
-      if (!on) return; on = false; bar.hidden = corner.hidden = true; document.body.classList.remove('watching'); if (!near() || quick) k = 0;
+      if (!on) return; on = false; over = 0; bar.hidden = corner.hidden = true; document.body.classList.remove('watching'); if (!near() || quick) k = 0;
       if (heard) { order('pauseVideo'); frame.style.visibility = 'hidden'; } else drop();      // one that doesn't listen can't be paused: it goes
       tv.tube.playing = false; if (says && says !== OPENING) speak(''); if (!now && tv.mode === 'tube') tv.set(before); view.focus({ preventScroll: true }); changed();
     },
-    put(text) { const link = readLink(text); if (!link) { speak(String(text).trim() ? '這不是 YouTube 的影片連結。' : '先在 YouTube 複製影片連結，再貼到這裡。'); return false; } now = link; row = fresh = true; tv.tube.title = ''; tv.tube.chosen = true; tv.tube.stamp++; input.value = ''; input.blur(); if (watch.arrived) start(); else drop(); return true; },
+    put(text) { const link = readLink(text); if (!link) { speak(String(text).trim() ? '這不是 YouTube 的影片連結。' : '先在 YouTube 複製影片連結，再貼到這裡。'); return false; } now = link; row = fresh = true; ended = false; over = 0; tv.tube.title = ''; tv.tube.chosen = true; tv.tube.stamp++; input.value = ''; input.blur(); if (watch.arrived) start(); else drop(); return true; },
     step(dt) {
+      if (lens.aspect !== innerWidth / innerHeight) { lens.aspect = innerWidth / innerHeight; lens.updateProjectionMatrix(); }      // the little window had its own
+      if (over && (over -= dt) <= 0) finish();
       const s = screen(); if (on && (!s || at === 'OVER' && !tv.over || tv.mode !== 'tube' || wants())) watch.leave(); if (!on && tv.mode !== 'tube' && frame) drop();
-      k = clamp(k + (on ? dt : -dt) / GLIDE, 0, 1); tv.tube.at = k ? at : null; if (!k || !s) return; if (on) { bar.hidden = !open() && says !== SMALL; tuck = clamp(tuck + (open() ? -dt : dt) / TUCK, 0, 1); corner.hidden = open() || tuck < 1 || !watch.arrived; }
-      const e = k * k * (3 - 2 * k), m = tuck * tuck * (3 - 2 * tuck), size = [innerWidth, innerHeight], [a, b] = [false, true].map(v => seatFor(s, size, lens.fov, v)), far = a.far + (b.far - a.far) * m, down = a.down + (b.down - a.down) * m;
+      k = clamp(k + (on ? dt : -dt) / GLIDE, 0, 1); tv.tube.at = k ? at : null; if (!k || !s) { unshift(); c = 0; eye = null; return; } if (on) { bar.hidden = !open() && says !== SMALL; tuck = clamp(tuck + (open() ? -dt : dt) / TUCK, 0, 1); corner.hidden = open() || tuck < 1 || !watch.arrived; }
+      const e = glide(k), m = glide(tuck), size = [innerWidth, innerHeight], half = Math.tan(lens.fov * Math.PI / 360), [a, b] = [false, true].map(v => seatFor(s, size, lens.fov, v));
+      // With company the player moves over, and the rest of the picture is a view of the sofa. Before there is a video there is nothing to move.
+      const people = company && (frame && !small || ended) && on ? sofa() : null; plan = (people && layout(size, { row: BAR * (1 - m), edges: edges(), ended })) ?? (c ? plan : null); if (plan && !people && !on && ended) plan = null;
+      c = plan ? clamp(c + (people && layout(size, { edges: edges(), ended }) ? dt : -dt) / (quick || ended ? 1e-6 : MOVE)) : 0; if (!c) eye = null;
+      const go = plan?.tube ? glide(c) : 0, wide = 1 / (a.far + (b.far - a.far) * m), scale = wide + ((plan?.tube ? plan.tube[2] * 2 * half / s.w / innerHeight : wide) - wide) * go, far = 1 / scale, down = (a.down + (b.down - a.down) * m) * (1 - go);
       const { out = WEST, up = UP, most = Infinity } = s, d = Math.min(far, most), to = lens.position.clone().set(...s.at.map((v, i) => v + out[i] * d - up[i] * down)), q = lens.quaternion.clone(); lens.position.lerp(to, e);
+      const [x, y, w, h] = plan?.tube ?? [0, 0, ...size]; if (go) { shift = [(x + w / 2 - innerWidth / 2) * go * e, (y + h / 2 - innerHeight / 2) * go * e]; lens.setViewOffset(...size, -shift[0], -shift[1], ...size); } else unshift();
       // Where there is no room to go that far, the lens sees wider instead. It looks straight at the screen, so nothing is stretched. The camera sets its own width again at every step.
-      if (d < far) { const half = Math.tan(lens.fov * Math.PI / 360); lens.fov = Math.atan(half * (1 + (far / d - 1) * e)) * 360 / Math.PI; lens.updateProjectionMatrix(); }
+      if (d < far) { lens.fov = Math.atan(half * (1 + (far / d - 1) * e)) * 360 / Math.PI; lens.updateProjectionMatrix(); }
       lens.up.set(...up); lens.lookAt(...['x', 'y', 'z'].map((v, i) => lens.position[v] - out[i])); lens.up.set(...UP); const straight = lens.quaternion.clone(); lens.quaternion.copy(q).slerp(straight, e);
       if (!watch.arrived) { if (frame) frame.style.visibility = 'hidden'; return; }
       if (!was) { was = true; if (now && !frame) start(); else if (frame) { volume(); order('playVideo'); } }
-      if (!frame) return; place(s); if (!frame) return; frame.style.visibility = small ? 'hidden' : ''; if (small) return;
+      if (frame) place(s); if (people && c === 1 && !small) look(people, dt); else eye = null;
+      if (ended) under(true, 10);
+      if (!frame) return; frame.style.visibility = small ? 'hidden' : ''; if (small) return;
       if (!heard) { waited += dt; if ((knock -= dt) <= 0) { knock = 0.4; frame.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), SITE); } if (waited > WAIT) { drop(); speak('YouTube 沒有回應，請看看有沒有上網。', there()); } }
     },
     // Whoever is between you and the screen, or in your face on the way there, is left out of this picture only.
-    aside(bodies) { if (!k) return; const s = screen(), { x, y, z } = lens.position; for (const b of bodies) if (b?.visible && (b.isMesh && k === 1 || Math.hypot(b.position.x - x, b.position.z - z) < 0.7 || k === 1 && s && at === 'OVER' && Math.hypot(b.position.x - s.at[0], b.position.z - s.at[2]) < 2.6 || k === 1 && s && at === 'TV' && b.position.x > x - 0.4 && Math.abs(b.position.z - s.at[2]) < s.w / 2 + 0.7)) { b.visible = false; hidden.push(b); } },
+    aside(bodies) { if (!k || watch.sofa) return; const s = screen(), { x, y, z } = lens.position; for (const b of bodies) if (b?.visible && (b.isMesh && k === 1 || Math.hypot(b.position.x - x, b.position.z - z) < 0.7 || k === 1 && s && at === 'OVER' && Math.hypot(b.position.x - s.at[0], b.position.z - s.at[2]) < 2.6 || k === 1 && s && at === 'TV' && b.position.x > x - 0.4 && Math.abs(b.position.z - s.at[2]) < s.w / 2 + 0.7)) { b.visible = false; hidden.push(b); } },
+    // Behind the player and round it nothing is drawn: it is dark as in a cinema, and the little window costs less than the whole room did.
+    paint(renderer, draw) { if (!watch.sofa) return draw(); const [x, y, w, h] = plan.sofa, box = [x, innerHeight - y - h, w, h]; renderer.clear(); renderer.setViewport(...box); renderer.setScissor(...box); renderer.setScissorTest(true); try { draw(); } finally { renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.setScissor(0, 0, innerWidth, innerHeight); } },
     back() { for (const b of hidden.splice(0)) b.visible = true; },
   };
   return watch;

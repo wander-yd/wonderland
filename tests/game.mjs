@@ -9,6 +9,7 @@ import { upstairs } from '../src/room/shapes-of.js';
 import * as games from '../src/game/games.js';
 import { foxes, lastTrain, FILM } from '../src/game/films.js';
 import { createTv } from '../src/game/tv.js';
+import * as lounge from '../src/game/lounge.js';
 
 const spot = SPOTS.find(s => s.id === 'pool'), world = buildWorld(), mind = createMind(world, { random: () => 0.5 }); let put = null;
 for (const { id, zh } of styles) {
@@ -20,6 +21,10 @@ for (const { id, zh } of styles) {
   assert(mind.air.free(...spot.at), `${id}: Lumo's place is taken`); assert(mind.air.way([9.3, 1.3, 7.6], spot.at), `${id}: Lumo can't get there`);
   const p = createPlayer(world); for (let i = 0; i <= 40; i++) { const t = i / 40, x = 5.6 - 1.1 * t, z = 3.8 + 2.2 * t; assert(!p.blocked(x, z, 0), `${id}: the way to the pet corner is blocked at ${x.toFixed(1)}, ${z.toFixed(1)}`); }
 }
+// Nothing stands within three centimetres behind the television's picture, where it could come through.
+{ const { TV, build } = await import('../src/game/lounge.js'), { Shapes } = await import('../src/shapes.js'), shapes = new Shapes(), [X, Y, Z] = TV.at; build(shapes); const near = [];
+  for (const [mat, { pos, idx }] of Object.entries(shapes.groups)) for (let i = 0; i < idx.length; i += 3) { const [lo, hi] = [Math.min, Math.max].map(f => [0, 1, 2].map(k => f(...[0, 1, 2].map(j => pos[idx[i + j] * 3 + k])))); if (lo[0] < X + 0.035 && hi[0] > X - 0.01 && lo[1] < Y + TV.h / 2 && hi[1] > Y - TV.h / 2 && lo[2] < Z + TV.w / 2 && hi[2] > Z - TV.w / 2) near.push(`${mat} ${lo.map(v => v.toFixed(2))}`); }
+  assert.deepEqual(near, [], 'right behind the picture of the television'); }
 // The games run on numbers alone, so a canvas that writes nothing down is enough.
 const g = new Proxy({}, { get: (o, k) => k in o ? o[k] : (...a) => { for (const v of a) if (typeof v === 'number') assert(Number.isFinite(v), `${String(k)} got ${v}`); return { addColorStop() {} }; }, set: (o, k, v) => { o[k] = v; return true; } });
 for (const [name, draw] of Object.entries({ ...games, foxes, lastTrain })) for (const t of [0, 0.4, 7.77, FILM * 0.3, FILM * 0.6, FILM * 0.99, 123.4, 86400]) assert.doesNotThrow(() => draw(g, 256, 256, t), name);
@@ -30,6 +35,14 @@ await assert.rejects(tv.pick({ name: 'x', bad: true })); assert(tv.mode === 'gam
 tv.update({ here: true, far: 2 }); assert.equal(clips[0].video.volume, tv.loud); tv.update({ here: true, far: 8 }); assert(clips[0].video.volume < tv.loud / 2); tv.update({ here: true, far: 2, sound: false }); assert.equal(clips[0].video.volume, 0); tv.update({ here: true, far: Infinity }); assert(clips[0].video.paused, 'it plays on upstairs'); tv.update({ here: true, far: 2 }); assert(!clips[0].video.paused); tv.update({ here: false, far: 2 }); assert(clips[0].video.paused);
 await tv.pick({ name: 'two.mp4' }); assert(clips[0].shut && !clips[1].shut); tv.set('film'); assert(clips[1].video.paused); assert(![...kept.values()].join().includes('mp4')); tv.set('own'); assert.equal(createTv({ store, open }).mode, 'film'); assert(tv.over); tv.above(); assert(!createTv({ store, open }).over, 'the screen overhead comes back by itself');
 console.log(`game room: ${styles.length} looks, Lumo and the way through are fine, ${Object.keys(games).length} games play, the television works`);
+// Watching with company: on every shape of page the player is whole, at least 200 points and never under the view of the sofa; and whoever sits there is in that view, you first of all.
+{ const { layout, points, stand } = await import('../src/game/company.js'), over = (a, b) => a[0] < b[0] + b[2] - 0.1 && b[0] < a[0] + a[2] - 0.1 && a[1] < b[1] + b[3] - 0.1 && b[1] < a[1] + a[3] - 0.1; let some = 0;
+  for (let W = 320; W <= 2560; W += 80) for (let H = 200; H <= 1440; H += 62) for (const row of [0, 76]) for (const edges of [[0, 0, 0, 0], [44, 0, 44, 21], [0, 47, 0, 34]]) { const p = layout([W, H], { row, edges }), on = `${W}x${H} row ${row} edges ${edges}`; if (!p) continue; some++; const [x, y, w, h] = p.tube;
+    assert(w >= 200 && h >= 200, on); assert(!over(p.tube, p.sofa), on); assert(x >= edges[0] && y >= edges[1] - 0.01 && x + w <= W - edges[2] + 0.01 && y + h <= H - Math.max(row, 0) + 0.01, on + ' player ' + p.tube); assert(p.sofa[0] >= 0 && p.sofa[1] >= 0 && p.sofa[0] + p.sofa[2] <= W + 0.01 && p.sofa[1] + p.sofa[3] <= H - row + 0.01 && p.sofa[2] > 100 && p.sofa[3] > 100, on + ' sofa ' + p.sofa); assert(w < W - 1, on + ': a player over the whole width makes Chrome cut the picture off'); }
+  assert(some > 1500, 'a view of the sofa on ' + some); for (const [W, H] of [[360, 740], [390, 844], [844, 390], [882, 395], [768, 1024], [1280, 800], [1920, 1080]]) assert(layout([W, H]), `none on ${W}x${H}`); assert.deepEqual(layout([844, 390], { ended: true }), { tube: null, sofa: [0, 0, 844, 390] });
+  const free = a => a[0] > 0.3 && a[0] < 4.7 && a[2] > 0.35 && a[2] < 4.9, seats = lounge.seats.filter(s => s.tv && s.pose === 'lounge'), man = (s, tall) => ({ facing: s.facing, ...points({ x: s.at[0], y: 0, z: s.at[1] }, s, tall) }); assert(seats.length > 4);
+  for (const shape of [0.46, 0.49, 0.7, 1, 2.2]) for (const a of seats) for (const b of [null, ...seats.filter(s => s !== a && Math.hypot(s.at[0] - a.at[0], s.at[1] - a.at[1]) < 1.2 && !s.floor && !a.floor && !s.flat && !a.flat)]) for (const tall of [1.58, 1.75]) { const who = [man(a, tall), ...b ? [man(b, 1.6)] : []], v = stand(who, shape, free), on = `${a.at} with ${b?.at} in ${shape}`; assert(v, on); assert(free(v.from), on);
+    const f = v.to.map((q, i) => q - v.from[i]), len = Math.hypot(...f), n = f.map(q => q / len), flat = Math.hypot(n[0], n[2]), side = [-n[2] / flat, 0, n[0] / flat]; for (const p of who) { const q = p.head.map((c, i) => c - v.from[i]), z = q[0] * n[0] + q[1] * n[1] + q[2] * n[2]; assert(Math.abs(q[0] * side[0] + q[2] * side[2]) / z / Math.tan(v.fov * Math.PI / 360) / shape < 1, on + ': somebody is cut off'); } } }
 // Links to YouTube, as people copy them.
 { const { readLink } = await import('../src/game/tube.js'), id = 'M7lc1UVf-VE'; for (const s of [id, `https://youtu.be/${id}?si=x`, `youtube.com/watch?v=${id}&t=5`, `https://m.youtube.com/shorts/${id}`, `https://www.youtube.com/live/${id}`, `看這個 https://music.youtube.com/watch?v=${id}`]) assert.equal(readLink(s)?.id, id, s);
   assert.equal(readLink(`https://youtu.be/${id}?t=1h2m3s`).from, 3723); assert.equal(readLink('https://www.youtube.com/playlist?list=PL1234567890ab').list, 'PL1234567890ab'); for (const s of ['', 'hello', 'https://example.com/watch?v=' + id, 'https://youtube.com.evil.example/watch?v=' + id, 'https://youtube.com/watch?v=short']) assert.equal(readLink(s), null, s); }
