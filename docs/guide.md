@@ -96,7 +96,7 @@ flowchart LR
   - 頭髮（`hair.js`）、裙子和下擺（`drape.js`）落下來一次就停住，所以躺著不會拖慢畫面。衣櫃裡的裙子和大衣不用另外設定。
   - 床陷下去的樣子由 `src/dents.js` 畫；旁邊的影子多深改 `press.js` 的 `DARK`。
   - 兩個人面對面躺在同一張床上：`pair.js` 決定各躺在哪裡（`NEAR` 是兩個人離多近），`poses.js` 的 `ARMS` 是手臂往哪裡放，`lying.js` 的 `FACE` 是臉離正中間多遠。改完跑 `node tests/onebed.mjs`。
-  - 改完跑 `node tests/lying.mjs`。
+  - 改完跑 `node tests/lying.mjs`。頭只算臉、耳、頸和頭皮是硬的（`contact.js` 的 `HEAD`），新的頭髮部件不用登記；要落到枕頭上的頭髮部件，名字寫在 `dressed.js` 和 `hair.js` 的 `HAIR`。
 - 躺下時會鑽進被子裡，由 `src/covers.js` 負責，布本身在 `src/cloth.js`。新的床要能蓋被子，只要在房間的樣式裡用 `cover(床面高度, () => { puff(...); })` 把被子包起來，不用替每個人調。被子有多厚、多鬆、垂多低，改 `src/cloth.js` 上面標了「可以改」的數字。被子上不要放書或杯子，因為被子會動。 要不要蓋由 `src/quilt.js` 管：按 T、右下角的按鈕，或點被子；不蓋時被子摺在腳邊。
 - `src/house.js` 按 `k` 畫出樣子。長方體、圓柱這些基本形狀在 `src/shapes.js`。
 - `src/draw.js` 把形狀變成真正的 3D 物件，再加上燈光。
