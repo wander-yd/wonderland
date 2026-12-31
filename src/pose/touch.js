@@ -1,7 +1,8 @@
 // 按身體哪裏就拿到哪裏；畫在人身上的記號。
 // Which part of the body is under the pointer, and the marks over the figure. The body itself is the handle: small dots only hint at it.
 import * as THREE from 'three';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+import { clamp } from '../maths.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const NAMES = { all: '全身', head: '頭', chest: '上身', hips: '全身', handR: '右手', handL: '左手', elbowR: '右手肘', elbowL: '左手肘', footR: '右腳', footL: '左腳', kneeR: '右膝', kneeL: '左膝' };
 // What is taken, which piece of the body it is, from where to where, how thick in metres (for somebody 1.7 m tall), and how easily it wins from its neighbours (small numbers win).
 const TUBES = [['head', 'head', 'head', 'top', 0.115, 0.9], ['chest', 'chest', 'chest', 'neck', 0.15, 1.3], ['hips', 'hips', 'hips', 'spine', 0.15, 1.3]];

@@ -113,5 +113,5 @@ export function createTake({ view, lens, tools, chosen, near = () => false, both
     if (held && press?.sort === 'touch') touch.tag(pull ?? touch.flat(touch.hintOf(HINTS.includes(held.id) ? held.id : held.id in NAMES ? held.id : 'hips')), t(NAMES[held.id]));
     else if (word && side(s)) touch.tag(touch.flat(touch.hintOf(s)), t(word));
   }
-  return { open, step, draw, cancel: giveUp, get pulling() { return !!pull; }, get held() { return pull?.id ?? null; } };
+  return { open, step, draw, cancel: giveUp, get pulling() { return !!pull; }, get held() { return pull?.id ?? null; }, get canvas() { return canvas; } };
 }

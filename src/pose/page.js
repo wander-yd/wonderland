@@ -4,11 +4,11 @@
 import * as THREE from 'three';
 import { createGrips } from '../grips.js';
 import { createTake, limbOf } from './take.js';
+import { createView } from './view.js';
 import { createTouch } from './touch.js';
 import { createMover } from './mover.js';
 import { loadPlaces } from './places.js';
 import { fingersOf, palmOf } from '../live/fingers.js';
-import { clearShare } from '../camera.js';
 import { t, say, language } from '../words.js';
 import { icon } from '../icons.js';
 import { createStudio } from './studio.js';
@@ -23,7 +23,7 @@ const make = (tag, set = {}, ...kids) => { const e = Object.assign(document.crea
 // room(): the part of the picture that the menu leaves free, { x, y, w, h } in pixels.
 export function addPosing({ menu, view, lens, camera, input, world, people, who, room }) {
   const library = createLibrary(), { poses, motions } = library, grips = createGrips({ view, lens });
-  let on = false, id = null, part = null, both = false, mode = 'pose', from = null, target = null, before = null, sorry = false, motionId = null, keyAt = 0, sure = null;
+  let on = false, id = null, part = null, both = false, mode = 'pose', from = null, before = null, sorry = false, motionId = null, keyAt = 0, sure = null;
   const studio = createStudio({ people, changed: () => queueMicrotask(() => menu.refresh()) }), spots = new Map(), someone = () => people().find(p => p.id === id), h = () => id && studio.held(id), body = () => h()?.body, kind = () => body()?.joints.includes('tail1') ? 'lumo' : 'person';
   const V = new THREE.Vector3(), inv = new THREE.Matrix4(), seated = () => !!someone()?.seated;
 
@@ -45,21 +45,19 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     return use.touch ? use : null;
   }
   let before2 = null;                                                // how it was before the pull that is going on, so that it can be given up
+  const sight = createView({ camera, lens, world, room, figure() { const now = h(); if (!on || !now) return null; const use = tools(taking.canvas); return { body: now.body, group: now.rig.group, kind: kind(), size: use?.mover.size, touch: use?.touch }; } });
   const taking = createTake({
-    view, lens, tools, chosen: () => part, both: () => both,
+    view, lens, tools, chosen: () => part, both: () => both, near: () => !!sight.closeBy,
     start() { const now = h(); if (!now) return; studio.stop(id); before2 = { pose: now.body.pose, back: [...now.back], ahead: [...now.ahead] }; studio.note(now); now.quick = true; menu.refresh(); },
     picked(p) { part = p; menu.refresh(); },
-    end(p) { const now = h(); if (!now) return; now.quick = false; before2 = null; edited(); makeRoomFor(p); },
+    end(p) { const now = h(); if (!now) return; now.quick = false; before2 = null; edited(); const c = p.at(-1); sight.makeRoom(/^(hand|elbow)/.test(p) ? ['hand' + c, 'lowerArm' + c] : /^(foot|knee)/.test(p) ? ['foot' + c, 'lowerLeg' + c] : ['head', 'handL', 'handR']); },
     cancel() { const now = h(); if (!now || !before2) return; now.body.pose = before2.pose; now.back = before2.back; now.ahead = before2.ahead; now.quick = false; before2 = null; menu.refresh(); },
-    tap(got) { part = !got || /^(chest|hips)$/.test(got.id) ? 'hips' : limbOf(got.id); menu.refresh(); },
+    tap(got) {
+      const next = !got || /^(chest|hips)$/.test(got.id) ? 'hips' : limbOf(got.id), again = next === part && next !== 'hips'; part = next;
+      // A tap on what is already chosen looks at it close by; while looking close by, another part is gone to as well.
+      if (next === 'hips') { if (sight.closeBy) sight.near(null); } else if (again || sight.closeBy) sight.near(next); menu.refresh();
+    },
   });
-  // After a pull that ends outside the free part of the picture, the view moves back a little.
-  function makeRoomFor(p) {
-    const use = tools(); if (!use) return; const s = p.at(-1), b = use.body, g = use.h.rig.group, names = /^(hand|elbow)/.test(p) ? ['hand' + s, 'lowerArm' + s] : /^(foot|knee)/.test(p) ? ['foot' + s, 'lowerLeg' + s] : ['head', 'handL', 'handR'], r = room(); g.updateWorldMatrix(true, false); lens.updateMatrixWorld();
-    const out = Math.max(...names.map(n => { const v = b.P[n].clone().applyMatrix4(g.matrixWorld).project(lens), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; return Math.max(r.x + 14 - x, x - (r.x + r.w - 14), r.y + 14 - y, y - (r.y + r.h - 6)); }));
-    if (out > 0) camera.zoom = Math.min(8, camera.zoom * (1 + Math.min(0.5, 0.1 + out / 200)));
-  }
-
   // --- who is posed, and from where you look ---
   function handles() {
     const b = body(); if (!on || !b || h().player) return grips.show([]); if (!b.parts.some(([p]) => p === part)) part = human() ? 'hips' : b.parts[0][0];
@@ -73,17 +71,11 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   }
   function choose(next) {
     taking.cancel(); if (id && id !== next) letGo(); id = next; const p = someone(), now = p && studio.take(id); sorry = !now; if (now) spots.set(id, [p.spot, !!p.you]);
-    if (now) { const g = now.rig.group; g.updateWorldMatrix(true, false); const hips = now.body.point('hips').applyMatrix4(g.matrixWorld); target = { x: hips.x, y: g.position.y, z: hips.z, eye: Math.max(0.25, Math.min(0.95, hips.y - g.position.y + 0.08)), facing: g.rotation.y }; if (kind() === 'lumo') target.eye = 0.12; aim(target); }
+    if (now) sight.open();
     handles();
   }
   // Someone you only looked at goes on with what they were doing.
   function letGo() { const now = h(); if (now && !now.back.length && !now.player) studio.release(id); }
-  // From the front and a little to the side, where nothing is in the way.
-  function aim(f) {
-    camera.zoom = kind() === 'lumo' ? 1.3 : innerWidth < innerHeight ? 3 : 2.7; camera.pitch = 0.1; let most = -1; const a = [f.x, f.y + f.eye, f.z], blocks = world.blocks.filter(b => b.kind !== 'hidden' && b.kind !== 'someone' && !(a[0] > b.x0 - 0.2 && a[0] < b.x1 + 0.2 && a[2] > b.z0 - 0.2 && a[2] < b.z1 + 0.2));
-    for (const d of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.4, -2.4, 3.1]) { const yaw = f.facing + d, to = [a[0] + Math.sin(yaw) * camera.zoom, a[1] + 0.25, a[2] + Math.cos(yaw) * camera.zoom], feet = [a[0], f.y + 0.12, a[2]], good = Math.min(clearShare(world, a, to), clearShare(world, a, to, blocks)) + 0.6 * clearShare(world, feet, to, blocks) - Math.abs(d) * 0.1; if (good > most) { most = good; camera.yaw = yaw; } }
-  }
-
   // --- changes ---
   const key = () => mode === 'move' ? motions.get(motionId)?.keys[keyAt] : null;
   // In a motion, whatever you change belongs to the picture that is chosen.
@@ -206,16 +198,16 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     wearer,
     studio, library, get on() { return on; },
     // Where the camera looks while someone is posed, or null.
-    get focus() { return on ? target : null; },
+    get focus() { return on ? sight.focus : null; },
     get part() { return part; }, work,
     open(now) {
       if (now === on) return; on = input.still = now; document.body.classList.toggle('posing', now); camera.least = now ? 0.8 : 0;
-      if (now) { before = { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom }; loadPlaces(); choose(who()); taking.open(true); } else { taking.open(false); grips.show([]); letGo(); id = null; target = null; Object.assign(camera, before); }
+      if (now) { before = { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom }; loadPlaces(); choose(who()); taking.open(true); } else { taking.open(false); sight.shut(); grips.show([]); letGo(); id = null; Object.assign(camera, before); }
       menu.refresh();
     },
     step(dt) {
       const all = people(); for (const [p, [spot, you]] of spots) { const now = all.find(q => q.id === p); if (!studio.held(p)) { spots.delete(p); continue; } if (now ? now.spot !== spot || !!now.you !== you : you) { studio.release(p, !now || !!now.you !== you); spots.delete(p); } }      // who walks off, sits down or gets up is no longer held
-      taking.step(dt); studio.step(dt); if (worn && (on || !studio.held(who()) || /^move:/.test(worn) && !studio.held(who()).player)) { if (/^move:/.test(worn) && !on && studio.held(who())) studio.release(who()); worn = ''; } if (!on) return;
+      taking.step(dt); studio.step(dt); if (on) sight.step(dt); if (worn && (on || !studio.held(who()) || /^move:/.test(worn) && !studio.held(who()).player)) { if (/^move:/.test(worn) && !on && studio.held(who())) studio.release(who()); worn = ''; } if (!on) return;
       if (!all.some(p => p.id === id) || !h() && !sorry) choose(all.some(p => p.id === id) ? id : who()); if (shown !== h()?.body || playing !== !!h()?.player) { shown = h()?.body; playing = !!h()?.player; handles(); menu.refresh(); }      // no dots on someone who is moving
     },
     draw() { if (!on) return; if (!human() && grips.picked !== part && grips.picked) { part = grips.picked; menu.refresh(); } grips.update(); taking.draw(); },
