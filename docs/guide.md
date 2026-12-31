@@ -161,6 +161,7 @@ Wander 牆上的地圖是 `src/bedroom/drawing.js` 畫的。想改地形，改�
 - `src/moves.js` 是規則：走多快、跳多高、蹲下和趴下要多少空間。
 - `src/player.js` 照規則移動你，撞牆就擋住，走樓梯就升高。
 - `src/rest.js` 管坐下和起身，座位清單在 `layout.js`。
+- 牽着手時，床先是用來並肩坐的：`src/bedside.js` 按每張床的大小和旁邊的空地，自己找出床邊的兩個位子，還有躺着的人旁邊的位子，所以新的床不用另外寫。坐在床邊按 F 就躺下，走開就起身。`APART` 是兩個人隔多遠。
 - 坐下和起身的動作是真人錄下來的，在 `src/people/sittings.js`，由 `src/people/sitting.js` 播放。誰用哪幾段、快或慢，改 `src/<誰>/measures.js` 的 `sits`。矮凳、床、上傳的模型和自己捏的角色照舊用算的。
 - 鏡頭動捕時的身體：鏡頭看不到腰和腳，`camera/track.js` 的 `wholeOf()` 用頭和肩膀算出胸口和腰怎麼動。覺得轉身太少，把 `SEEN_TURN` 加大（會抖一點）。腰最多可以動多少，在 `src/live/live.js` 的 `body()` 裏，寫着 `[-14, 14]` 這類最小和最大值的那一行。改 `camera/` 之後，平板要重新整理那一頁，再按一次「重新對正」。
 - `src/observe/` 是觀察模式（O 鍵或望遠鏡按鈕）。`flight.js` 是飛的鏡頭：`CUT` 是一樓、二樓從多高切開，`SPEED` 是在屋裏飛多快；`page.js` 是按鈕、點人和回來。觀察時你是「沒有身體的人」（`cast.js` 的 `bodiless`），所以沒有人會跟你打招呼，自己的角色照樣過日子。
@@ -361,6 +362,8 @@ Lumo 有四隻腳，所以有自己的一套：`src/lumo/mind.js` 決定想做�
 - `src/desk/` 是桌面上的 Daisy，只有 Windows 程式有。`mind.js` 決定她做什麼，`pet.js` 畫她，`send.js` 是選單裏的開關。真正的視窗在 `apps/windows/Pet.cs`。
 - `src/life/life.js` 按習慣加上一點運氣，決定誰現在去做什麼。`nav.js` 找路。
 - `src/life/attention.js` 決定誰看誰、看多久、什麼時候移開視線：有人說話就看說話的人，有人走近或坐下會注意到一次，坐着時偶爾看看你或彼此。想改看多久、隔多久，數字都在檔案開頭。看多遠、看多側面在 `life.js` 的 `SPOKEN`、`CLOSE`、`SIDE`；頭和上半身轉多少在 `src/people/look.js`。
+
+- `src/life/hands.js` 是牽手。牽着的是兩個人，跟你看哪裏、坐着還是躺着沒有關係：站着怎麼轉身，對方都不動，手拉直了（`LOOSE`）才跟過來。第一人稱走路時，對方走在前面半步（`AHEAD`），手會抬到看得見的地方（`SHOW`）。改完跑 `node tests/together.mjs` 和 `node tests/hands.mjs`。
 
 這裏沒有接 AI，都是簡單的規則。
 
@@ -639,6 +642,7 @@ AssertionError [ERR_ASSERTION]: the light is out of date: run "npm run bake"
 | 測試 | 檢查什麼 |
 |---|---|
 | `zoom` | 放大時指着的地方留在原處、有上下限、鏡頭不進牆 |
+| `together` | 牽着手轉身、換成觀察、躺下、並肩坐在每張床的床邊，兩個人都不會分開 |
 | `observe` | 觀察時全屋都在畫面裏、切開的高度剛好、被切掉或在屋頂下的人點不到 |
 | `walk` | 每個房間走得到、穿不過牆、鏡頭不進牆、燈光是新的 |
 | `moves` | 跳、蹲、趴、樓梯 |

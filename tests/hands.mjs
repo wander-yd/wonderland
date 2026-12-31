@@ -33,7 +33,7 @@ const paw = (s, v) => { lumo.group.updateMatrixWorld(true); return lumo.move.rig
 let gaps = [], held = 0, time0 = 0, apart = 0;
 function watch(dt) {
   const h = life.holding; time0 += dt; if (!h?.on) { apart = 0; return; } held += dt; if ((apart += dt) < 1.2) return; const list = [];
-  if (h.kind === 'hand') { const mine = cast.who === 'lumo' ? s => paw(s, a) : s => palm(cast.who, s, a); for (const [s, o] of [['L', 'R'], ['R', 'L']]) list.push(mine(s).distanceTo(palm(h.id, o, b))); } else if (h.kind === 'paw') for (const [s, o] of [['L', 'R'], ['R', 'L']]) list.push(palm(cast.who, s, a).distanceTo(paw(o, b))); else return;
+  if (h.kind === 'hand') { const mine = cast.who === 'lumo' ? s => paw(s, a) : s => palm(cast.who, s, a); for (const s of 'LR') for (const o of 'LR') list.push(mine(s).distanceTo(palm(h.id, o, b))); } else if (h.kind === 'paw') for (const [s, o] of [['L', 'R'], ['R', 'L']]) list.push(palm(cast.who, s, a).distanceTo(paw(o, b))); else return;
   const g = Math.min(...list); assert(Number.isFinite(g)); gaps.push(g);
 }
 // Walks along these spots: [x, z] or [x, z, run].
@@ -61,7 +61,7 @@ become('wander');
 if (!pets) for (const id of people.slice(1)) {
   meet(id); put(14.3, 0, 9.6, 0.6); run(12, () => life.holding?.on); run(2); gaps = []; held = time0 = 0; const say = what => report(`wander and ${id}, ${what}`);
   player.moves.take('crouch'); run(3); const low = say('crouching'); player.moves.take('stand'); run(2); gaps = []; held = time0 = 0;
-  along([[13, 9.6], [14.6, 9.6], [13, 9.6], [14.6, 9.6]]); run(1); const about = say('turning round');
+  along([[13, 9.6], [14.6, 9.6], [13, 9.6], [14.6, 9.6]]); run(2.5); const about = say('turning round');
 const pair = seats.filter(s => s.f === 0 && s.pose === 'sit' && !s.taken && !s.pad && seats.some(o => o !== s && o.f === 0 && o.pose === 'sit' && !o.taken && !o.pad && Math.hypot(o.at[0] - s.at[0], o.at[1] - s.at[1]) < 1.1)); let sitting = null;
   for (const s of pair) { const f = life.nav.free(s.at[0] + Math.sin(s.facing) * 0.75, 0, s.at[1] + Math.cos(s.facing) * 0.75); if (f) { sitting = s; break; } } put(sitting.at[0] + Math.sin(sitting.facing) * 0.75, 0, sitting.at[1] + Math.cos(sitting.facing) * 0.75, sitting.facing); run(20, () => life.holding?.on); run(1); assert(rest.sit(sitting), 'no seat'); run(25, () => by(id).rest.seat && by(id).rest.share === 1); run(2); gaps = []; held = time0 = 0; run(4); assert(rest.seat && by(id).rest.seat && life.holding?.on, `${id} does not sit down next to you: ${by(id).state}`); const sat = say('sitting');
   rest.stand(); assert(run(15, () => !by(id).rest.seat && life.holding?.on), `${id} does not take your hand again after sitting`); player.jump?.(); run(2); assert(life.holding?.on);

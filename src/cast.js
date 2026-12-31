@@ -6,7 +6,7 @@
 //   cast.add({ id, zh, eye, come: async () => home })  a new person: only here while played too, but with a home like those who live here (src/maker/newcomers.js)
 //   await cast.play(id), cast.remove(id), cast.rename(id, zh), cast.who
 //   cast.add({ id, bodiless: true, load })         nobody: who you are while you only look on (src/observe). Never listed, never remembered
-//   cast.house = { take(id), stay(id, was) }        who lives here by themselves (src/life): then nobody moves when you change over
+//   cast.house = { take(id), stay(id, was), holds }        who lives here by themselves (src/life): then nobody moves when you change over. holds: you hold somebody's hand
 //
 // flies: gets about like Lumo, through the air and on the floor (src/lumo/fly.js).
 // eye: how high the eyes are, standing. up: how high they are over a seat, 1 for a person of Wander's size.
@@ -65,7 +65,7 @@ export function createCast({ world, player, camera, rest, scene, quality, wish =
         await (quiet ? async f => f() : fade)(() => {
           // How you leave the one you were: in a seat, or on their feet. In their own seat they are at home.
           const was = people.get(who), { house } = cast, { seat, share, from } = rest, up = rest.up, { stance, crouch, prone } = player.moves, left = { x: player.x, y: player.y, z: player.z, facing: player.facing, stance, crouch, prone, rest: seat && { seat, share, from: { ...from }, up } };
-          const home = !!seat && !up && (seat === was?.place?.seat || !!seat.own), waited = p.waits, now = house?.take(id) ?? waited ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
+          const home = !!seat && !up && !(p.bodiless && house?.holds) && (seat === was?.place?.seat || !!seat.own), waited = p.waits, now = house?.take(id) ?? waited ?? null, spot = now ?? p.here.spot(); rest.leave(); const start = { x: player.x, y: player.y, z: player.z, facing: player.facing };
           if (was && !was.bodiless) own = was.id;
           for (const q of people.values()) if (q.waits) { q.waits = null; if (q !== p) back(q); }
           who = id; leave(p); const stays = !!was && !home && !visits(was) && !!was.here && !!house?.stay(was.id, left); if (was) { if (stays) { was.place?.keep(); was.place?.empty(true); } else if (p.bodiless && visits(was) && was.here) was.waits = left; else back(was); }      // an uploaded model or a new person has no life of their own: they stay as you leave them
