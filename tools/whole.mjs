@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // The browser checks, each with the screens or people it can do one by one.
-const CHECKS = { menu: ['desk', 'phone', 'small', 'wide'], talk: ['desk', 'phone', 'small', 'wide'], people: ['desk', 'phone'], interface: ['desk', 'phone', 'small', 'wide', 'tiny', 'deske'], observe: ['mouse', 'finger', 'side'], point: ['mouse', 'finger'], tube: ['mouse', 'small', 'finger', 'side', 'wide'], inside: ['wander', 'lotus', 'daisy', 'metachan'], posing: [], wardrobe: [], odd: [], face: [], hint: [], sound: [], snow: [], stroke: [], hills: [] };
+const CHECKS = { menu: ['desk', 'phone', 'small', 'wide'], talk: ['desk', 'phone', 'small', 'wide'], people: ['desk', 'phone'], interface: ['desk', 'phone', 'small', 'wide', 'tiny', 'deske'], observe: ['mouse', 'finger', 'side'], point: ['mouse', 'finger'], tube: ['mouse', 'small', 'finger', 'side', 'wide'], inside: ['wander', 'lotus', 'daisy', 'metachan'], posing: [], wardrobe: [], odd: [], face: [], hint: [], sound: [], snow: [], stroke: [], hills: [], flicker: [] };
 const TIMES = { walk: 5, life: 3, contact: 4, blanket: 4 }, NOT = ['all', 'garment', 'live'];
 // Seconds on GitHub's machines; only the big ones matter. LIMIT: a check that takes longer hangs, and is stopped with what it said so far.
 const SECONDS = { menu: 200, talk: 100, people: 350, interface: 160, observe: 110, point: 120, tube: 95, inside: 280, posing: 200, wardrobe: 260, face: 150, stroke: 120, hills: 90, odd: 75, snow: 95, sound: 80 }, NODE = { contact: 65, hands: 260, clipping: 100, life: 80, fly: 90, switch: 80, closet: 80, maker: 76, looking: 36, sight: 30, reach: 26 }, LIMIT = 600;
