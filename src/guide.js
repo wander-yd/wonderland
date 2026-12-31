@@ -25,7 +25,7 @@ const GROUPS = [
     { what: '跑步', keys: 'run', note: '在地上，按住再走', only: 'lumo' },
     { what: '飛快一點', keys: 'ahead ahead', touch: '@left', note: '連按兩下，第二下按住', tapNote: '左手拖遠一點', only: 'lumo' },
     { what: '跳', keys: 'jump', touch: '@jump', note: '按住跳得更高', not: 'lumo' },
-    { what: '飛高', keys: 'jump', touch: '@jump', note: '按住；在地上按一下就飛起來', only: 'lumo' },
+    { what: '飛高', keys: 'jump', touch: '@jump', note: '按住；在地上按一下是跳，連按兩下或按住就飛起來', only: 'lumo' },
     { what: '飛低', keys: 'run crouch', touch: '@crouch', note: '按住；貼近地面時再按一次就着地', only: 'lumo' },
     { what: '蹲下', keys: 'crouch', touch: '@crouch', note: '再按一次起來', not: 'lumo' },
     { what: '坐在地上', keys: 'floor', touch: '@crouch', note: '再按一次、或走開就起來；坐法是「坐和躺」那頁最後選的', tapNote: '按住「蹲下」久一點；坐法是「坐和躺」那頁最後選的', not: 'lumo' },

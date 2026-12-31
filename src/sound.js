@@ -11,10 +11,11 @@
 //   sound.music                          src/hearing/music.js
 import { landY, floorOf, shape } from './land.js';
 import { fire, furniture, SIZE, FLOOR_Y } from './layout.js';
+import { snowY } from './house.js';
 import { readData, write } from './kept.js';
 import { SMALL, render } from './small-sounds.js';
 import { RECORDED } from './hearing/recorded.js';
-import { stepOn, snowOf, snowTone, nextPiece, HANDS } from './hearing/steps.js';
+import { stepOn, inSnow, snowOf, snowTone, nextPiece, HANDS } from './hearing/steps.js';
 import { createWays } from './hearing/ways.js';
 import { createAir } from './hearing/air.js';
 import { createMusic } from './hearing/music.js';
@@ -31,6 +32,8 @@ export function windAt([x, , z]) {
   return inside ? { gain: 0.14 + 0.16 * near, tone: 420 + 500 * near } : { gain: 1, tone: 9000 };
 }
 export const fireAt = (ways, ear) => ways.heard(ear, FIRE);
+// How deep the soft snow lies there, metres.
+export const snowDeep = (x, z) => Math.max(0, shape.soft ? shape.soft(x, z) : snowY(x, z) - landY(x, z));
 export function underfoot(x, y, z) {
   const own = shape.under?.(x, y, z); if (own) return own;
   if (y < landY(x, z) + 0.07) return 'snow';
@@ -82,10 +85,11 @@ export function createSound(world) {
   // Sitting down and getting up: the seat creaks when it is one to sit up on, and the clothes rustle.
   s.sit = seat => { if (!seat?.tub && seat?.pose !== 'lie') clip(clips.sit, 3.2 * set.steps); if (!seat?.tub) s.at('cloth', null); };
 
-  function tread(on, run) {
+  // deep: how deep the snow is there, metres.
+  function tread(on, run, deep = 0.08) {
     const b = feet(on), { level, tone, parts } = stepOn(on, set.snow); if (!b || b instanceof Promise) return;
-    const loud = level * (run ? 1.35 : 1) * (0.86 + Math.random() * 0.28) * set.steps, top = on === 'snow' ? snowTone(set.crisp) : tone;
-    parts.forEach(({ first, many, every, long, after }, i) => { const n = trod[i] = nextPiece(many, trod[i] ?? -1, Math.random()); clip(b, loud, { from: 0.03 + (first + n) * every, long, after: run ? after * 0.6 : after, rate: 0.93 + Math.random() * 0.14, tone: top }); });
+    const loud = level * (run ? 1.35 : 1) * (0.86 + Math.random() * 0.28) * set.steps, by = on === 'snow' ? inSnow(deep) : null, top = by ? snowTone(set.crisp) * by.top : tone;
+    parts.forEach(({ first, many, every, long, after }, i) => { const n = trod[i] = nextPiece(many, trod[i] ?? -1, Math.random()); clip(b, loud * (by ? by.loud * (i ? by.ball : 1) : 1), { from: 0.03 + (first + n) * every, long, after: (run ? after * 0.6 : after) * (by?.late ?? 1), rate: (0.93 + Math.random() * 0.14) * (by?.rate ?? 1), tone: top }); });
   }
   // A few steps in the snow, wherever you are: for whoever chooses in the menu.
   let trying = 0, left = 0;
@@ -93,7 +97,7 @@ export function createSound(world) {
   // One footfall. Wander's own feet call this; the plain figure counts metres instead.
   s.step = ({ x, y, z, run }) => {
     if (!ctx) return; foot++;
-    const on = underfoot(x, y, z); if (on === 'water') s.at('wade', null, 0.6 + 0.4 * Math.random()); else if (on === 'leaves') { tread('soft', run); s.at('leaves', null, run ? 1.2 : 0.9); } else tread(on, run);
+    const on = underfoot(x, y, z); if (on === 'water') s.at('wade', null, 0.6 + 0.4 * Math.random()); else if (on === 'leaves') { tread('soft', run); s.at('leaves', null, run ? 1.2 : 0.9); } else tread(on, run, on === 'snow' ? snowDeep(x, z) : 0);
   };
 
   // A small sound at a place in the house, or right here when at is null. A recording that is not loaded yet comes a moment late.

@@ -124,6 +124,7 @@ import { createWeathered } from './weathered.js';
 import { ahead, getReady, bringIn } from './ready.js';
 import { arrived } from './times.js';
 import { news } from './news.js';
+import { addScreen } from './screen.js';
 import { reopen } from './picture.js';
 import { createReading } from './reading/page.js';
 import { t, say, language, roomName } from './words.js';
@@ -216,7 +217,7 @@ const setZoom = () => { const back = observe?.back; if (back) { back.zoom = back
 const plan = createPlan($('map'), () => menu.refresh());
 const clear = createClear({ view, player, camera, busy: () => menu.isOpen || photo.on || !!posing?.on });
 const goHome = async () => { if (observe?.on) await observe.toggle(); rest.leave(); player.moves.reset(); Object.assign(player, createPlayerStart()); camera.yaw = player.facing + Math.PI; camera.pitch = 0.18; };
-sound = createSound(world); sound.blow(sky.shown.wind); quality.follow(level => sound.detail(level)); sound.told = () => menu.refresh(); const stepped = () => sound.step({ ...player, run: player.speed > 2.5 });
+sound = createSound(world); sound.blow(sky.shown.wind); quality.follow(level => sound.detail(level)); sound.told = () => menu.refresh(); const stepped = at => sound.step({ ...(at ?? player), run: player.speed > 2.5 });
 // Who you are. The others are at home. The change happens behind the same dark veil as a new look for a room.
 const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, veil = $('veil');
 async function fade(change) { veil.classList.add('on'); try { await new Promise(k => setTimeout(k, quick ? 60 : 380)); change(); } finally { veil.classList.remove('on'); } }
@@ -285,6 +286,7 @@ const watch = createWatch({ sofa: onSofa, settle: toSofa, room: () => makeRoom()
 const tvPage = addTv({ menu, tv, modes: TV_MODES, here: () => !!tvLook(), watch });
 
 const settings = addSettings({ menu, quality, yard, sound, size: () => [view.width, view.height], bright: createBright(view) });
+addScreen({ menu });
 function createPlayerStart() { const { x, y, z, facing } = createPlayer(world); return { x, y, z, facing, vx: 0, vz: 0, vy: 0 }; }
 
 const crew = createCrew({ env: { scene, lens, tracer, world, player, stepped }, cast, quality, menu, rooms, look: lookOf, quick, still, me: lastWho, about: () => lifePage.about });

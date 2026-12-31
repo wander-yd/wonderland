@@ -346,6 +346,7 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     } finally { if (held()) hands.end(); r.held = null; r.look = undefined; }
     r.state = 'idle'; if (acts(r)) acts(r).play('nod'); yield* wait(r, 1.6); if (habits.get(r.id, 'follow') >= 95) yield* follow(r);
   }
+  let astray = 0;                                  // seconds Lumo has been outside his rooms with nobody to lead him
   // Let go where he never flies by himself, such as upstairs, he is shown the way down along the floor.
   function guide(l) {
     const { mind } = l, { me } = mind; if (mind.air.free(me.x, me.y, me.z)) { mind.led = null; mind.start('hover'); return; }
@@ -557,6 +558,8 @@ export function createLife({ world, player, rest, cast, people, lumo = () => nul
     update(dt, now = {}) {
       if (!(dt > 0)) return; dt = Math.min(dt, 0.1); eyes = now.eyes ?? eyes; if (lens) { lens.updateMatrixWorld(); view.setFromProjectionMatrix(m4.multiplyMatrices(lens.projectionMatrix, lens.matrixWorldInverse)); }
       const t = hands.tie, { first } = hands; if (t && (gone() && first.you || first.body.moves.stance === 'prone' || !t.r && rest.seat?.pose === 'lie' || t.me !== (first.you ? mine() ? cast.now.here.motion : null : all.find(r => r.body === first.body)?.home()?.motion) || t.me?.hold || t.r?.home()?.motion.hold || !t.r && !lumo()?.mind.led || t.r && !here(t.r))) letGo();
+      // However he came to be where he never flies by himself (whoever carried him was changed, say): he is shown the way, and doesn't hang there for good.
+      { const l = lumo(), m = l?.mind, at = m?.me; astray = at && !m.led && !m.petted && !at.down && m.air?.astray(at.x, at.y, at.z) > 0 ? astray + dt : 0; if (astray > 2.5) { astray = 0; guide(l); } }
       for (const r of all) {
         if (!r.home()) { if (r.left) answers.forget(r); continue; } if (cast.who === r.id) { if (r.run || r.side || r.abroad) { if (chat === r) endChat(); if (hugging?.r === r) hugging = null; drop(r); settle(r); r.sat = 0; } continue; }
         if (r.answer && (r.answer -= dt) <= 0) { r.answer = 0; const a = acts(r); if (!a?.carried) a?.play('wave'); }

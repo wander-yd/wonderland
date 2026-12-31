@@ -94,6 +94,7 @@ export default {
   '這件衣服太細緻了，最多 {n} 萬個三角形': 'These clothes are too detailed. The limit is {n}0,000 triangles', '檔案裏只找到身體，沒有衣服': 'Only a body was found in the file, no clothes',
 
   // Picture and sound
+  '全螢幕': 'Full screen', '螢幕方向': 'Screen way', '橫': 'Wide', '直': 'Tall',
   '屋外': 'Outdoors', '冬天': 'Winter', '初秋': 'Early autumn', '石頭和樹皮': 'Stone and bark', '手繪': 'Drawn', '真實': 'Real', '簡單平地': 'Plain',
   '模式': 'Mode', '自動': 'Auto', '省電': 'Saver', '平衡': 'Balanced', '高': 'High', '自訂': 'Custom',
   '解析度': 'Resolution', '每秒格數上限': 'Frame rate limit', '不限': 'No limit', '樹林看多遠': 'How far you see the forest', '近': 'Near', '中': 'Medium', '遠': 'Far', '角色和小物細緻度': 'Detail of characters and objects', '低': 'Low',
@@ -164,7 +165,7 @@ export default {
   '跳': 'Jump', '趴下': 'Lie face down', '空白鍵': 'Space',
   // The strip at the bottom
   '動作和姿勢': 'Moves and poses', '燈和裝飾': 'Lights and decorations', '現在': 'Right now', '你是誰': 'Who you are', '常用': 'Main', '打招呼': 'Greetings', '日常': 'Everyday', '跳舞和運動': 'Dance and sport', '坐和躺': 'Sit, lie', '我的': 'Mine', '自己擺': 'Pose by hand', '外形': 'Looks', '房間': 'Room', '自己上傳的模型不能在這裏換衣服和外形。': 'An uploaded model can\'t change its clothes or looks here.', '{name} 只能換衣服。': '{name} can only change clothes.', '第二個髮色': 'Second hair colour', '大小和位置回到原本': 'Size and place as they were', '平常': 'Normal', '姿勢 {n}': 'Pose {n}',
-  '升高': 'Go up', '下降': 'Go down', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地': 'Hold the up and down buttons at the right; just above the floor, press once more to land', '飛高': 'Fly higher', '按住；在地上按一下就飛起來': 'Hold; on the ground, a press takes off', '飛低': 'Fly lower', '按住；貼近地面時再按一次就着地': 'Hold; just above the floor, press again to land', '飛快一點': 'Fly faster', '連按兩下，第二下按住': 'Press twice and hold', '在地上，按住再走': 'On the floor: hold it and walk', '微笑、驚訝、難過、生氣、自然': 'Smile, surprised, sad, angry, natural',
+  '升高': 'Go up', '下降': 'Go down', '按住右邊的向上、向下按鈕升降；貼近地面時再按一次就着地': 'Hold the up and down buttons at the right; just above the floor, press once more to land', '飛高': 'Fly higher', '按住；在地上按一下是跳，連按兩下或按住就飛起來': 'Hold; on the ground a tap hops, two taps or holding take off', '飛低': 'Fly lower', '按住；貼近地面時再按一次就着地': 'Hold; just above the floor, press again to land', '飛快一點': 'Fly faster', '連按兩下，第二下按住': 'Press twice and hold', '在地上，按住再走': 'On the floor: hold it and walk', '微笑、驚訝、難過、生氣、自然': 'Smile, surprised, sad, angry, natural',
   '時間和天氣': 'Time and weather',
   // The apps: a newer version
   '有新版本': 'New version', '下載': 'Download', '以後再說': 'Later',

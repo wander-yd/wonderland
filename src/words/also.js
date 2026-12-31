@@ -25,6 +25,7 @@ export const ALSO = {
   // settings
   '水和沖水': '水聲 馬桶 沖廁 沖涼 water toilet', '火柴和蠟燭': '點火 match candle', '玩雪': '雪球 snowball',
   '踩雪的聲音': '踩雪 腳步聲',
+  '全螢幕': '全屏 滿版 放大 fullscreen F11', '螢幕方向': '橫屏 直屏 打橫 打直 旋轉 轉向 鎖定方向 rotate lock orientation landscape portrait',
   '石頭和樹皮': '材質 質感 真實 岩石 照片 material texture rock tree photo',
   '屋外': '季節 秋天 冬天 初秋 season autumn winter 外面 戶外 小溪 瀑布 森林 平地 很卡 卡 慢 outside brook forest lag',
   '亮度': '太亮 太暗 光 dark bright 太黑 黑 暗', '畫風': '油畫 筆觸 paint', '畫質': '很卡 卡 卡卡 很慢 慢 頓 省電 流暢 lag slow fps performance', '自己調畫質': '解析度 格數 resolution', '開啟聲音': '靜音 聲音 音量 mute volume 大聲 小聲 大聲一點 小聲一點', '柴火': '火 火聲', '腳步': '腳步聲 走路聲 走路 行路', '說話': '人聲 音量',

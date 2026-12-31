@@ -21,6 +21,10 @@ for (const { id, zh } of styles) {
   assert(mind.air.free(...spot.at), `${id}: Lumo's place is taken`); assert(mind.air.way([9.3, 1.3, 7.6], spot.at), `${id}: Lumo can't get there`);
   const p = createPlayer(world); for (let i = 0; i <= 40; i++) { const t = i / 40, x = 5.6 - 1.1 * t, z = 3.8 + 2.2 * t; assert(!p.blocked(x, z, 0), `${id}: the way to the pet corner is blocked at ${x.toFixed(1)}, ${z.toFixed(1)}`); }
 }
+// Nothing stands within three centimetres behind the television's picture, where it could come through.
+{ const { TV, build } = await import('../src/game/lounge.js'), { Shapes } = await import('../src/shapes.js'), shapes = new Shapes(), [X, Y, Z] = TV.at; build(shapes); const near = [];
+  for (const [mat, { pos, idx }] of Object.entries(shapes.groups)) for (let i = 0; i < idx.length; i += 3) { const [lo, hi] = [Math.min, Math.max].map(f => [0, 1, 2].map(k => f(...[0, 1, 2].map(j => pos[idx[i + j] * 3 + k])))); if (lo[0] < X + 0.035 && hi[0] > X - 0.01 && lo[1] < Y + TV.h / 2 && hi[1] > Y - TV.h / 2 && lo[2] < Z + TV.w / 2 && hi[2] > Z - TV.w / 2) near.push(`${mat} ${lo.map(v => v.toFixed(2))}`); }
+  assert.deepEqual(near, [], 'right behind the picture of the television'); }
 // The games run on numbers alone, so a canvas that writes nothing down is enough.
 const g = new Proxy({}, { get: (o, k) => k in o ? o[k] : (...a) => { for (const v of a) if (typeof v === 'number') assert(Number.isFinite(v), `${String(k)} got ${v}`); return { addColorStop() {} }; }, set: (o, k, v) => { o[k] = v; return true; } });
 for (const [name, draw] of Object.entries({ ...games, foxes, lastTrain })) for (const t of [0, 0.4, 7.77, FILM * 0.3, FILM * 0.6, FILM * 0.99, 123.4, 86400]) assert.doesNotThrow(() => draw(g, 256, 256, t), name);
