@@ -65,6 +65,7 @@ const GROUPS = [
     { what: '打開冰箱', keys: 'use', touch: '@fridge', note: '在廚房' },
     { what: '廚房的櫃子和抽屜', keys: 'use', touch: '@drawer', note: '焗爐也可以；想開下面的抽屜，蹲下或直接點它' },
     { what: '窗簾和床簾', keys: 'use', touch: '@curtain', note: '走到窗邊；拉上後陽光照不進來' },
+    { what: '切菜、煮湯', keys: 'use', touch: '@pot', note: '在砧板或紅鍋前面；切好的會放進鍋裏' },
     { what: '爐火', keys: 'use', touch: '@fire', note: '每個爐頭都能開；水壺燒滾會響' },
     { what: '開水、關水', keys: 'use', touch: '@water', note: '水龍頭；浴缸滿了拔塞子放掉' },
     { what: '用馬桶', keys: 'use', touch: '@toilet', note: '掀蓋、坐下、沖水、蓋上' },

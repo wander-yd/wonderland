@@ -140,6 +140,7 @@
 | `small/chop`、`small/slice` | majogomez11 的[砧板](https://freesound.org/s/404969/)，切片倒下時也用了 nmscher 的[鈍刀切紅蘿蔔](https://freesound.org/s/87984/)，經 FSD50K 取得，剪成很多小段、調柔和 | CC0 1.0 |
 | `small/blade`、`small/carrot`、`small/split` | dutchlady 的[切紅蘿蔔](https://freesound.org/s/360794/)，做法一樣 | CC0 1.0 |
 | `small/mushroom` | dutchlady 的[切蘑菇](https://freesound.org/s/360790/)和[另一段](https://freesound.org/s/360795/)，做法一樣 | CC0 1.0 |
+| `small/plop` | toiletrolltube 的石頭掉進水裏（[174787](https://freesound.org/s/174787/)、[174789](https://freesound.org/s/174789/)、[174794](https://freesound.org/s/174794/)、[174796](https://freesound.org/s/174796/)、[174798](https://freesound.org/s/174798/)）和 Elfman-Rox 的[水滴](https://freesound.org/s/156907/)，經 FSD50K 取得，剪短、放快、調柔和。攪湯用的是 `small/wade`，調得更小更悶 | CC0 1.0 |
 | `small/door` | [Kinoton 的錄音](https://freesound.org/s/352439/)，剪短、調柔和 | CC0 1.0 |
 | `small/cloth` | [Ryding 的錄音](https://freesound.org/s/97171/)，剪短、調柔和 | CC0 1.0 |
 | `small/throw` | [deleted_user_6479820 的錄音](https://freesound.org/s/390388/)，剪短、調柔和 | CC0 1.0 |

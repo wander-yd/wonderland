@@ -3,7 +3,7 @@
 //
 //   A thing is a function of env that gives:
 //     id
-//     near(who)      what of it is within reach of their hands right now: [{ it, at: [x, y, z] }], empty when nothing is. at: where it is, to tell what somebody faces
+//     near(who)      what of it is within reach of their hands right now: [{ it, at: [x, y, z] }], empty when nothing is. at: where it is, to tell what somebody faces; work: see src/use.js
 //     text(it)       what using it does now, in Chinese (src/words translates it)
 //     icon           its picture on a touch screen (src/icons.js)
 //     use(it, who, k)    k: at which of the points, when a hand touches several
@@ -33,7 +33,7 @@ export function createThings({ env, you, key, point, busy = () => false, heard =
   const all = THINGS.map(make => make(env)), touch = createTouch();
   const of = (v, it) => typeof v === 'function' ? v(it) : v;
   const use = (thing, it, who) => { const to = thing.hand?.(it, who), points = !to?.length ? [] : typeof to[0] === 'number' ? [to] : to; touch.go(who, points, k => { const name = thing.sound?.(it, k); if (name) heard(name, points[k] ?? [who.body.x, who.body.y + 1, who.body.z]); thing.use(it, who, k); }, { act: thing.act?.(it), holds: k => thing.holds?.(it, k), stay: of(thing.stay, it), deep: of(thing.deep, it), grip: of(thing.grip, it), palm: () => thing.palm?.(it), round: () => thing.round?.(it), two: () => thing.two?.(it), side: thing.side?.(it) ?? null, stand: () => thing.stand?.(it), walk: thing.walk?.(it) }); };
-  const near = who => all.flatMap(thing => thing.near(who).map(({ it, at }) => ({ id: thing.id + ':' + (it?.id ?? it), at, zh: thing.text(it), icon: it?.icon ?? of(thing.icon, it), hold: !!it?.hold, use: () => use(thing, it, who) })));
+  const near = who => all.flatMap(thing => thing.near(who).map(({ it, at, work }) => ({ work, id: thing.id + ':' + (it?.id ?? it), at, zh: thing.text(it), icon: it?.icon ?? of(thing.icon, it), hold: !!it?.hold, use: () => use(thing, it, who) })));
   key.add(() => busy() ? [] : near(you));
   for (const thing of all) point.add(() => thing.spots(you).map(({ it, ...spot }) => ({ ...spot, zh: thing.text(it), use: () => use(thing, it, you) })));
   return { all, near, use, touch, step(dt) { touch.step(dt); for (const thing of all) thing.step?.(dt, heard); }, reset() { for (const thing of all) thing.reset?.(); } };
