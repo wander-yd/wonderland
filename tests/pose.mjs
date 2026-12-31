@@ -133,3 +133,20 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
   const [at] = joints('wander/wander.json'), b = createPerson(at); b.drag('handR', b.copy(), V(-0.1, 1.45, 0.12)); const stick = record(b, 'R', 'head', b.P.handR.clone().add(V(0.02, 0, 0)), V(-1, 0, 0)), held = { body: b, stick: { handR: { ...stick, p: [-1.5, 0, 0], at: [-1.5, 0, 0] } } }, arm = b.q.upperArmR.clone(); follow(held);
   assert(!held.stick && b.q.upperArmR.angleTo(arm) < 1e-6, 'a hand out of reach stays stuck, or moves'); const other = mirror({ handR: stick }).handL; assert(other && other.at[0] === -stick.at[0] && mirror(mirror({ handR: stick })).handR.q.every((v, i) => v === stick.q[i]));
   console.log('stuck hands: ' + report.join('; ')); }
+
+// Every ready arm, foot and head pose, on everybody, standing and sitting: nothing through the floor, no joint past its limits.
+{ const { ARMS, FEET, HEADS, layArm, layFoot, layHead } = await import('../src/pose/parts.js'), { createMover } = await import('../src/pose/mover.js'); let count = 0;
+  for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+    const [at] = joints(file), b = createPerson(at), H = at.hips.y, rest = b.copy(), mover = createMover({ body: b, other: createPerson(at), places: {}, lens: null, group: null });
+    const sitting = () => { b.paste(rest); b.hip.y = H * 0.55; b.paste(b.copy()); for (const s of 'LR') { b.drag('knee' + s, b.copy(), V(at['upperLeg' + s].x, H * 0.53, 0.5)); b.sliders('knee' + s)[0].set(85); } };
+    for (const [how, start, standing] of [['standing', () => b.paste(rest), true], ['sitting', sitting, false]]) {
+      const check = (what, parts) => { count++; for (const n of b.joints) assert(Number.isFinite(b.P[n].x + b.q[n].w), `${name} ${how}: ${n} is nowhere after ${what}`); assert(b.low() > low - 0.006, `${name} ${how}: ${what} goes ${(-b.low()).toFixed(3)} m into the floor`);
+        for (const s of 'LR') assert(bend(b, 'upperArm' + s, 'lowerArm' + s, 'hand' + s) < 153 && bend(b, 'upperLeg' + s, 'lowerLeg' + s, 'foot' + s) < 158, `${name} ${how}: ${what} bends too far`);
+        for (const id of parts) for (const a of b.sliders(id)) assert(a.get() > a.min - 1.5 && a.get() < a.max + 1.5, `${name} ${how}: ${what} has ${id} ${a.zh} at ${a.get().toFixed(1)}, outside ${a.min} to ${a.max}`); };
+      let low = 0; start(); low = Math.min(0, b.low());
+      for (const tile of ARMS) for (const s of 'LR') { start(); layArm(b, mover, tile, s, rest.q); check(`arm ${tile.id} ${s}`, ['hand' + s, 'elbow' + s]); }
+      for (const tile of FEET) for (const sides of [['L'], ['R'], ['L', 'R']]) { start(); layFoot(b, mover, tile, sides, standing); check(`foot ${tile.id} ${sides.join('')}`, sides.map(s => 'foot' + s)); }
+      for (const tile of HEADS) { start(); layHead(b, tile); check(`head ${tile.id}`, ['head']); }
+    }
+  }
+  console.log(`ready arm, foot and head poses: ${count} tried, over the floor and within limits`); }

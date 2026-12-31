@@ -1,8 +1,9 @@
 // 擺姿勢時從哪裏看：打開時整個人在畫面空出來的地方，近看時對準手、腳或頭。
 // Where one looks from while posing: the whole figure from the front inside the free part of the picture, or one hand, foot or head close by.
 //
-//   const view = createView({ camera, lens, world, room, figure })
+//   const view = createView({ camera, lens, world, room, figure, others })
 //   figure(): { body, group, kind, touch } of whoever is posed, or null. room(): the free part of the picture { x, y, w, h }.
+//   others(): where everybody else stands, [{ x, y, z }]. Nobody should stand between the lens and whoever is posed.
 //   view.open()         looks at the figure afresh, in the next frame, when the menu has its place
 //   view.near(part)     goes close to 'head', 'handL', ...; null goes back to the whole figure
 //   view.makeRoom(part) after a pull: moves back a little if the part has left the free part
@@ -15,10 +16,12 @@ import { clamp } from '../maths.js';
 const MARGIN = { top: 48, side: 20, bottom: 10 }, CLOSE_BY = 0.9, PITCH = 0.1, NARROW = 68;
 // 可以改：前面有沙發之類擋着腳時，先試從高一點看過去，再考慮繞到旁邊。WIDE 是牆太近時鏡頭最多廣角到多少，1 是不廣角。
 const HIGHER = [PITCH, 0.3, 0.45], WIDE = 0.8;
+// 可以改：別人離看過去的直線多近（公尺）算是擋着。
+const BESIDE = 0.7;
 // 可以改：打開時先試稍微偏一邊的正面，單位是弧度。
 const FRONT = [0.2, -0.2, 0], ROUND = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.4, -2.4, 3.1];
 
-export function createView({ camera, lens, world, room, figure }) {
+export function createView({ camera, lens, world, room, figure, others = () => [] }) {
   let target = null, want = null, last = null, pending = false, close = null, wholeYaw = 0;
   const V = () => new THREE.Vector3();
   // In a narrow picture the round buttons at the top stand over the head.
@@ -49,15 +52,17 @@ export function createView({ camera, lens, world, room, figure }) {
     const blocks = world.blocks.filter(b => b.kind !== 'hidden' && b.kind !== 'someone' && !(a[0] > b.x0 - 0.2 && a[0] < b.x1 + 0.2 && a[2] > b.z0 - 0.2 && a[2] < b.z1 + 0.2)), feet = [a[0], floor + 0.12, a[2]];
     return { share: Math.min(clearShare(world, a, to), clearShare(world, a, to, blocks)), feet: clearShare(world, feet, to, blocks) };
   }
+  // Whether somebody else stands in the way, the player most often: they are not among the house's blocks.
+  const covered = (spot, yaw, far) => others().some(o => { const x = o.x - spot.x, z = o.z - spot.z, along = x * Math.sin(yaw) + z * Math.cos(yaw), aside = x * Math.cos(yaw) - z * Math.sin(yaw); return along > 0.3 && along < far + 0.4 && Math.abs(aside) < BESIDE; });
   function set(spot, floor, facing) { target = { x: spot.x, y: floor, z: spot.z, eye: spot.y - floor, facing }; }
   // From the front and a little to the side. Only when a wall or furniture is in the way, from somewhere else.
   function whole() {
     const who = figure(); if (!who) return; const list = points(who), floor = who.group.position.y, facing = who.group.rotation.y;
     const least = who.kind === 'lumo' ? 1.3 : 1.2;
     let best = null;
-    for (const pitch of HIGHER) for (const d of FRONT) { if (best) break; const yaw = facing + d, got = fit(list, yaw, usual(), least, pitch), c = clear(got.spot, yaw, got.far, floor, pitch); if (c.share > 0.98 && c.feet > 0.9) best = { yaw, pitch, ...got }; }
+    for (const pitch of HIGHER) for (const d of FRONT) { if (best) break; const yaw = facing + d, got = fit(list, yaw, usual(), least, pitch), c = clear(got.spot, yaw, got.far, floor, pitch); if (c.share > 0.98 && c.feet > 0.9 && !covered(got.spot, yaw, got.far)) best = { yaw, pitch, ...got }; }
     // With something in the way: from as near the front as can be. Where a wall holds the camera a little too near, the lens takes in more.
-    if (!best) for (const d of [0, ...ROUND]) { const yaw = facing + d, got = fit(list, yaw, usual(), least), c = clear(got.spot, yaw, got.far, floor), good = (c.share >= WIDE ? 1 : c.share) + 0.6 * c.feet - Math.abs(d) * 0.25; if (!best || good > best.good) best = { yaw, good, wide: clamp(c.share, WIDE, 1), ...got }; }
+    if (!best) for (const d of [0, ...ROUND]) { const yaw = facing + d, got = fit(list, yaw, usual(), least), c = clear(got.spot, yaw, got.far, floor), good = (c.share >= WIDE ? 1 : c.share) + 0.6 * c.feet - Math.abs(d) * 0.25 - (covered(got.spot, yaw, got.far) ? 1 : 0); if (!best || good > best.good) best = { yaw, good, wide: clamp(c.share, WIDE, 1), ...got }; }
     camera.yaw = best.yaw; camera.pitch = best.pitch ?? PITCH; camera.zoom = best.far; set(best.spot, floor, facing); want = null;
     // The lens is widened in the next frames: src/camera.js sets it straight when it begins to look at something else.
     if (best.wide < 1) glide({ close: best.wide });
@@ -83,7 +88,7 @@ export function createView({ camera, lens, world, room, figure }) {
     if (!part) { glide({ yaw: wholeYaw, pitch: PITCH, ...all(wholeYaw) }); return; }
     const t = who.touch; if (!t) return; who.group.updateWorldMatrix(true, true); t.look(); const c = part[0] === 'h' && part[1] === 'e' ? t.at.head.clone().lerp(t.at.top, 0.5) : t.at[part].clone().lerp(t.at[(part.startsWith('hand') ? 'end' : 'toes') + part.at(-1)], 0.45);
     // Round to where it can be seen, the shortest way.
-    const see = yaw => { const was = lens.position.clone(); lens.position.set(Math.sin(yaw), 0.15, Math.cos(yaw)).multiplyScalar(1.2).add(c); const no = t.hidden(c, part); lens.position.copy(was); return !no; };
+    const see = yaw => { const was = lens.position.clone(); lens.position.set(Math.sin(yaw), 0.15, Math.cos(yaw)).multiplyScalar(1.2).add(c); const no = t.hidden(c, part) || covered(c, yaw, CLOSE_BY); lens.position.copy(was); return !no; };
     // A head is looked at from before the face when the look comes from the side or behind.
     const front = who.group.rotation.y, from = part === 'head' && Math.cos(camera.yaw - front) < 0.8 ? front : camera.yaw;
     let yaw = from; if (!see(yaw)) for (let i = 1; i <= 12; i++) { const a = [1, -1].map(d => from + d * i * Math.PI / 12).find(see); if (a !== undefined) { yaw = a; break; } }

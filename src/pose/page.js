@@ -51,7 +51,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   }
   let before2 = null;                                                // how it was before the pull that is going on, so that it can be given up
   const figure = () => { const now = h(); if (!on || !now) return null; const use = tools(taking.canvas); return { body: now.body, group: now.rig.group, kind: kind(), size: use?.mover.size, touch: use?.touch }; };
-  const sight = createView({ camera, lens, world, room, figure });
+  const sight = createView({ camera, lens, world, room, figure, others: () => people().filter(p => p.id !== id && p.motion?.rig?.group).map(p => p.motion.rig.group.position) });
   const taking = createTake({
     view, lens, tools, chosen: () => part, both: () => both, near: () => !!sight.closeBy, said: () => over.word, stuck: () => marks(),
     start(got) { const now = h(); if (!now) return; studio.stop(id); before2 = { pose: now.state, back: [...now.back], ahead: [...now.ahead] }; studio.note(now); if (/^(hand|elbow)/.test(got.id)) unstick(now, both ? 'LR' : got.id.at(-1)); now.quick = true; menu.refresh(); },
@@ -141,7 +141,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
   function trial(f) { const b = body(); if (model?.at !== b.at) model = kind() === 'lumo' ? null : createPerson(b.at); if (model) return f(model); const was = b.copy(), r = f(b); b.paste(was); return r; }
   function still(p, { on = false, text = '', run, drop }) {
     const svg = trial(b => { b.pose = p; return drawPose(b); });
-    const card = make('button', { type: 'button', className: 'still', onclick: run }, svg); if (text) card.append(make('span', { textContent: text })); if (!drop) card.setAttribute('aria-pressed', on); else card.setAttribute('aria-label', t('擺這個姿勢'));
+    const card = make('button', { type: 'button', className: 'still', onclick: run }, svg); if (text) card.append(make('span', { textContent: text })); if (!drop) card.setAttribute('aria-pressed', on); else card.setAttribute('aria-label', text || t('擺這個姿勢'));
     return make('div', {}, card, ...(drop ? [make('button', { type: 'button', className: 'drop', textContent: '×', ariaLabel: t('刪除'), onclick: drop })] : []));
   }
 
@@ -217,7 +217,7 @@ export function addPosing({ menu, view, lens, camera, input, world, people, who,
     const grid = make('div', { className: 'stills' }), back = make('button', { type: 'button', onclick: () => act(() => { if (lost) poses.put(lost); lost = null; }) }), box = make('fieldset', { className: 'whole' }, say(make('legend'), '存好的姿勢'), grid, back); let was = '', lost = null;
     return [box, () => { box.hidden = !lost && !(body() && poses.list().some(p => p.kind === kind())); back.hidden = !lost; back.textContent = t('救回「{name}」', { name: lost?.name ?? t('姿勢') }); const list = body() ? poses.list().filter(p => p.kind === kind()) : [], now = JSON.stringify([list.map(p => [p.id, p.name]), language.now, id]); if (now === was) return; was = now; grid.replaceChildren(...list.map(p => still(p, { text: p.name ?? '', run: () => act(change(now => { named = p.id; studio.lay(now, p, seated()); })), drop: () => act(() => { lost = p; poses.remove(p.id); }) }))); }];
   }, () => yes() && (!human() || part === 'hips'));
-  row('pose-name', act => { const i = make('input', { type: 'text', maxLength: 30, onchange: () => act(() => { const p = poses.list().find(p => p.id === named); if (p) poses.put({ ...p, name: i.value.trim() || p.name }); }) }); say(i, '姿勢的名字', 'aria-label'); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter') i.blur(); }); return [i, () => { if (document.activeElement !== i) i.value = poses.list().find(p => p.id === named)?.name ?? ''; }]; }, () => yes() && (!human() || part === 'hips') && poses.list().some(p => p.id === named));
+  row('pose-name', act => { const i = make('input', { type: 'text', maxLength: 30, onchange: () => act(() => { const p = poses.list().find(p => p.id === named); if (p) poses.put({ ...p, name: i.value.trim() || p.name }); }) }); say(i, '姿勢的名字', 'aria-label'); i.addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter') i.blur(); }); return [i, () => { if (document.activeElement !== i) i.value = poses.list().find(p => p.id === named)?.name ?? ''; }]; }, () => yes() && (!human() || part === 'hips') && poses.list().some(p => p.id === named && p.kind === kind()));
   row('motion-drop', act => { const b = make('button', { type: 'button', onclick: () => act(() => { if (sure !== motionId) { sure = motionId; setTimeout(() => { sure = null; menu.refresh(); }, 4000); return; } studio.stop(id); motions.remove(motionId); motionId = motions.all().find(m => m.kind === kind())?.id ?? null; sure = null; if (motionId) pick(0); }) }); return [make('div', { className: 'row' }, b), () => { b.textContent = t(sure === motionId ? '再按一次就刪除' : '刪除這個動作'); }]; }, chosen);
   menu.add({ is: 'pose-end', kind: 'button', zh: '放開，回到平常的樣子', when: () => yes() && !!h(), run() { const now = id; menu.open(false); studio.release(now); } });
 
