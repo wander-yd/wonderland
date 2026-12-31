@@ -79,6 +79,7 @@ public class ArActivity extends Activity implements Eyes.Page {
         @JavascriptInterface public boolean torch() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH); }
         @JavascriptInterface public void shine(boolean on) { eyes.torch = on ? 1 : 0; }
         @JavascriptInterface public void deep(boolean on) { deep = on; eyes.deep = on && can; }
+        @JavascriptInterface public boolean measures() { return can; }
         @JavascriptInterface public void put() { eyes.tapped = true; }
     }
 

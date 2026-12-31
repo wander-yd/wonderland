@@ -7,7 +7,7 @@
 //   floor         the floor in the middle of the screen, if there is one
 //   planes        how many level planes the phone knows
 //   at, puts      the spot that was tapped, which the phone corrects while it learns the room, and how many taps there have been
-//   cut, wide, far  how far away things are, for behind.js, once somebody stands there and phone.deep(true) has asked for it
+//   now, cut, wide, far, late  how far away things are, for behind.js, once somebody stands there and phone.deep(true) has asked for it
 //   light         the light in the room: red, green, blue, and how much
 // arSays(what, why) tells how the start goes. The page asks with phone.start(), phone.put() and phone.stop(), and switches the phone's lamp with phone.shine(on) where phone.torch() says that there is one.
 //
@@ -63,7 +63,7 @@ function draw(time) {
     const n = Math.max(1, Math.ceil(dt * 30)); for (let i = 0; i < n; i++) her.update(dt / n, touched.step(dt / n, eye));      // long steps are made of short ones, or hair and ribbons would leap
     shade.update([her, ...soles()]); touched.boxes.update();
   } else shade.mesh.visible = false;
-  camera.updateMatrixWorld(); if (inside && !place.aiming && her?.group.visible) behind.update(camera, her.body.x, her.body.z); else behind.mesh.visible = false;
+  camera.updateMatrixWorld(); if (inside && !place.aiming && her?.group.visible) behind.update(camera, dt, her.body.x, her.body.z); else behind.mesh.visible = false;
   renderer.render(scene, camera); return dt;
 }
 const alone = time => { if (!inside) draw(time); };      // on the first page there is no camera to wait for
@@ -72,12 +72,13 @@ const hintOnce = (zh, values) => { if (hint !== zh) { hint = zh; tell(zh, values
 const LOST = { INSUFFICIENT_LIGHT: '太暗了，手機看不清楚房間。開多一點燈。', EXCESSIVE_MOTION: '手機動得太快。慢一點。', INSUFFICIENT_FEATURES: '這裡太單調，手機認不出位置。照有花紋或有東西的地方。', CAMERA_UNAVAILABLE: '鏡頭正被別的程式使用。關掉那個程式再試。' };
 const DIM = '太暗了，手機看不清楚房間。開燈，或按下面的「開手電筒」。', AWAY = '手機認不出位置。照回剛才的地方。';
 globalThis.arFrame = f => {
-  if (!inside || !her) return; const { aiming } = place; let found = false; const began = performance.now(); if (f.cut) { behind.learn(f); if (f.far) deeps++; if (behind.ready && $('behind').hidden && place.standing && !place.aiming) $('behind').hidden = false; } const how = f.sure ? 'sure' : f.why; count[how] = (count[how] ?? 0) + 1; count.planes = Math.max(count.planes ?? 0, f.planes ?? 0);
+  if (!inside || !her) return; const { aiming } = place; let found = false; const began = performance.now(); const how = f.sure ? 'sure' : f.why; count[how] = (count[how] ?? 0) + 1; count.planes = Math.max(count.planes ?? 0, f.planes ?? 0);
   if (f.sure) {
-    if (f.puts > place.puts && f.at) { place.puts = f.puts; place.aiming = false; place.standing = true; place.yaw = Math.atan2(f.me[12] - f.at[0], f.me[14] - f.at[2]); her.place(0, 0, 0, 0); $('move').hidden = $('boxes').hidden = false; behindOn(behind.on); came(); }
+    if (f.puts > place.puts && f.at) { place.puts = f.puts; place.aiming = false; place.standing = true; place.yaw = Math.atan2(f.me[12] - f.at[0], f.me[14] - f.at[2]); her.place(0, 0, 0, 0); $('move').hidden = $('boxes').hidden = false; behindOn(behind.on); $('behind').hidden = !phone.measures?.(); came(); }
     if (f.at && place.standing) place.at.fromArray(f.at);
     hang.compose(place.at, q.setFromAxisAngle(up, place.yaw), one3).invert(); me.fromArray(f.me).premultiply(hang).decompose(camera.position, camera.quaternion, camera.scale);
     camera.projectionMatrix.fromArray(f.lens); camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    if (behind.on) { camera.updateMatrixWorld(); behind.learn(f, camera); if (f.far) deeps++; }
     if (f.light) { dim = f.light[3] < GLOOM; const [r, g, b, much] = f.light, k = clamp(0.4 + much * 1.29, DARK, LIGHT); lamp.lerp(shine.setRGB(k * (1 + (r - 1) * 0.5), k * (1 + (g - 1) * 0.5), k * (1 + (b - 1) * 0.5)), 0.08); }      // 0.466 is an ordinary room, and changes nothing
     if (place.aiming && f.floor) { ring.position.fromArray(f.floor).applyMatrix4(hang); ring.position.y += 0.004; found = true; }
   }
@@ -92,8 +93,8 @@ globalThis.arFrame = f => {
 // First where to look, then that there is something to do.
 const TELLS = ['{who} 來了。把手機抬高一點。', '點 {who} 的頭、手或肩膀看看。'];
 let later = 0; function came(n = 0) { hintOnce(TELLS[n], { who }); clearTimeout(later); later = setTimeout(() => { if (hint !== TELLS[n]) return; if (n + 1 < TELLS.length && place.standing) came(n + 1); else hintOnce(''); }, 4000); }
-function aim() { place.aiming = true; phone.deep?.(false); quiet = 0; touched.stop(); $('move').hidden = $('boxes').hidden = $('behind').hidden = true; }
-const behindOn = on => { behind.on = on; phone.deep?.(on && place.standing); say($('behind'), on ? '關掉遮擋' : '打開遮擋'); };
+function aim() { place.aiming = true; phone.deep?.(false); behind.forget(); quiet = 0; touched.stop(); $('move').hidden = $('boxes').hidden = $('behind').hidden = true; }
+const behindOn = on => { behind.on = on; if (!on) behind.forget(); phone.deep?.(on && place.standing); say($('behind'), on ? '關掉遮擋' : '打開遮擋'); };
 const boxesOn = on => { touched.boxes.show(on); say($('boxes'), on ? '收起碰撞箱' : '看碰撞箱'); };
 function start() { $('go').hidden = true; tell('正在準備鏡頭……'); phone.start(); }
 function leave(zh, values) {
@@ -117,7 +118,7 @@ addEventListener('click', e => { if (inside && place.aiming && !e.target.closest
 const finger = new THREE.Raycaster(), where = new THREE.Vector2(); let mine = null;
 addEventListener('pointerdown', e => {
   if (!her?.group.visible || inside && (place.aiming || !place.standing) || e.target.closest('button')) return; camera.updateMatrixWorld(); finger.setFromCamera(where.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
-  const hit = touched.at(finger.ray); if (!hit || inside && behind.hides(hit.point, camera)) return; mine = e.pointerId; touched.feel(hit); if (TELLS.includes(hint)) hintOnce('');
+  const hit = touched.at(finger.ray); if (!hit || inside && behind.hides(hit.point)) return; mine = e.pointerId; touched.feel(hit); if (TELLS.includes(hint)) hintOnce('');
 });
 for (const ends of ['pointerup', 'pointercancel']) addEventListener(ends, e => { if (e.pointerId === mine) { mine = null; touched?.let(); } });
 

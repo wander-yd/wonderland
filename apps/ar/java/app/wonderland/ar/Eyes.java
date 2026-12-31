@@ -67,6 +67,7 @@ class Eyes implements GLSurfaceView.Renderer {
     private boolean whole;
     private Plane under;
     private long lastDeep;
+    private int failed;                        // how often it gave no distances for some other reason than waiting: after 90 times it isn't asked again
     private byte[] far = new byte[0];
     private short[] row = new short[0];
     private static final byte[] BYTES = new byte[65536];
@@ -87,7 +88,7 @@ class Eyes implements GLSurfaceView.Renderer {
     synchronized void drawn(int n) { seen = Math.max(seen, n); for (int i = 0; i < WAITING; i++) if (asked[i] != 0 && asked[i] <= n) asked[i] = 0; }
 
     /** Forgets the spot and everything that is under way. Only while nothing is drawn. */
-    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = lastDeep = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
+    synchronized void clear() { anchor = null; bound = null; shown = -1; seen = id; lastTime = looking = lastDeep = failed = 0; floor = Float.NaN; whole = false; under = null; torch = -1; tapped = false; Arrays.fill(asked, 0); Arrays.fill(idOf, 0); }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -178,7 +179,7 @@ class Eyes implements GLSurfaceView.Renderer {
             Pose spot = spot(me);
             if (tapped && spot != null) { if (anchor != null) anchor.detach(); anchor = under != null ? under.createAnchor(spot) : s.createAnchor(spot); puts++; }
             tapped = false;
-            b.append(",\"planes\":").append(planes);
+            b.append(",\"planes\":").append(planes).append(",\"now\":").append(f.getTimestamp() / 1000000);
             list(b, "me", m);
             list(b, "lens", p);
             if (spot != null) list(b, "floor", spot.getTranslation());
@@ -187,14 +188,14 @@ class Eyes implements GLSurfaceView.Renderer {
                 if (whole && Math.abs(at[1] - floor) < 0.15f) at[1] = floor;      // her feet follow what is learnt about the floor later
                 list(b, "at", at);
             }
-            if (deep) deep(b, f);
+            if (deep && failed < 90) deep(b, f);
             LightEstimate l = f.getLightEstimate();
             if (l.getState() == LightEstimate.State.VALID) { l.getColorCorrection(light, 0); list(b, "light", light); }
         }
         return b.append(",\"puts\":").append(puts).append('}').toString();
     }
 
-    // How far away everything in the picture is, so that the page can hide the character behind it. cut: where the corners of the screen lie in it (lower left, lower right, upper left, upper right).
+    // How far away everything in the picture is, so that the page can hide the character behind it. cut: where the corners of the screen lie in it (lower left, lower right, upper left, upper right). late: how many milliseconds older than the picture it is.
     private void deep(StringBuilder b, Frame f) {
         try (Image image = f.acquireDepthImage16Bits()) {
             float[] cut = new float[8];
@@ -211,9 +212,9 @@ class Eyes implements GLSurfaceView.Renderer {
                 in.get(row, 0, w);
                 for (int x = 0; x < W; x++) far[y * W + x] = BYTES[row[x * step] & 0xffff];
             }
-            b.append(",\"wide\":").append(W).append(",\"far\":\"").append(Base64.encodeToString(far, Base64.NO_WRAP)).append('"');
+            b.append(",\"late\":").append(Math.max(0, (f.getTimestamp() - lastDeep) / 1000000)).append(",\"wide\":").append(W).append(",\"far\":\"").append(Base64.encodeToString(far, Base64.NO_WRAP)).append('"');
         } catch (NotYetAvailableException wait) { /* it needs a few pictures, and the phone has to move */
-        } catch (RuntimeException none) { deep = false; }      // the character stays in front of everything then, and the rest goes on
+        } catch (RuntimeException busy) { failed++; }      // the page lets go of old distances by itself, and the rest goes on
     }
 
     // How high the floor lies. ARCore sees it only now and then, so what it said last is kept: the ring must not come and go with every picture.
