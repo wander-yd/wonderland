@@ -7,12 +7,13 @@ const THREE = await import('three'), { getReady, bringIn } = await import('../sr
 const scene = new THREE.Scene(), eyes = new THREE.Texture({ width: 1 }), lids = new THREE.Texture({ width: 1 }), face = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: eyes })), wall = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
 face.visible = false; face.material.lids = lids; scene.add(face, wall); let left = 1, drawn = 0, cut = false; const sent = new Set(), shares = [], calls = [];
 const renderer = {
-  debug: {}, properties: { get: () => ({}) }, compileAsync: async () => { calls.push('compile'); }, initTexture: t => sent.add(t), setScissor() {}, setScissorTest: on => { cut = on; },
+  debug: {}, properties: { get: () => ({}) }, compile: what => { calls.push(what); }, compileAsync: async () => { calls.push('compile'); }, initTexture: t => sent.add(t), setScissor() {}, setScissorTest: on => { cut = on; },
   render() { drawn++; assert(cut); scene.traverse(o => assert(o.visible && !o.frustumCulled)); assert.equal(left, 0, 'painted first'); throw new Error('lost'); },
 };
 later({ from: 'house', name: 'felt', w: 8, h: 8, put: d => { assert.equal(d.length, 256); left--; } });
-const go = () => getReady({ renderer, scene, lens: null, people: [Promise.resolve(), Promise.reject(new Error('stays away'))], progress: s => shares.push(s) });
+const guest = new THREE.Group(), go = () => getReady({ renderer, scene, lens: null, people: [Promise.resolve(), Promise.resolve(guest), Promise.reject(new Error('stays away'))], progress: s => shares.push(s) });
 await assert.rejects(go, /lost/); assert.equal(drawn, 1); assert(!cut && !face.visible && face.frustumCulled && wall.visible && wall.frustumCulled, 'put back as it was, even after an error');
+assert(calls[0] === scene && calls.indexOf(guest) > 0 && calls.indexOf(guest) < calls.indexOf('compile'), 'the programs are asked for at once, those of a figure as soon as it is there');
 assert(sent.has(eyes) && sent.has(lids), 'the closed eyes are sent too');
 renderer.render = () => {}; shares.length = 0; await go(); assert.equal(shares.at(-1), 1); assert(shares.every((s, i) => !i || s >= shares[i - 1]));
 // Someone who comes later stays out of sight until the card has everything.

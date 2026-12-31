@@ -10,6 +10,7 @@ import { furniture, seats, FLOOR_Y } from '../layout.js';
 import { drawShapes, drawGlows, dimmer } from '../draw.js';
 import { drawShadows, shadowsOf } from '../shadows.js';
 import { propKit, settle, butterfly } from './kit.js';
+import { bytes } from '../bytes.js';
 import { styles, PICTURE } from './styles.js';
 
 const walls = new Map();                                             // what stops light in each room
@@ -22,11 +23,10 @@ export function createRoom({ id, at, sign, dark: isDark, scene, world, house, dr
   const swap = (list, old, now) => { for (const v of old ?? []) list.splice(list.indexOf(v), 1); list.push(...now); return now; };
   const frame = sign(); scene.add(frame.group);
   // Its lamps, all together. The other light is fetched the first time.
-  const unpack = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
   function shine() {
     const low = lit ? 1 : Math.max(DIM * (dayDim < DIM ? dayDim / DIM : 1), dayDim);
     const { look, main, glows, small, lamps, shapes } = on, light = lit ? look.light : look.unlit;
-    const own = unpack(light.own.data); for (const { a, from } of main.userData.lights) { a.array.set(own.subarray(from * 4, from * 4 + a.array.length)); a.needsUpdate = true; }
+    const own = bytes(light.own.data); for (const { a, from } of main.userData.lights) { a.array.set(own.subarray(from * 4, from * 4 + a.array.length)); a.needsUpdate = true; }
     drawn.relight(id, light.rest); glows.visible = lit; for (const s of lamps) { s.full ??= s.p; s.p = lit ? s.full : 0; }
     small.group.traverse(o => { for (const m of [o.material ?? []].flat()) if (!m.userData.own) { m.userData.full ??= m.color.clone(); m.color.copy(m.userData.full).multiplyScalar(low); } });
     dimmer(main, shapes.groups, ['glow', 'shade'].filter(m => shapes.groups[m]).map(mat => ({ s: 'all', mat, from: 0, to: shapes.groups[mat].pos.length / 3 })))('all', lit);

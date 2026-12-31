@@ -3,7 +3,7 @@
 // here, so tools/bake.mjs can build exactly the same vertices and light them.
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const len = a => Math.hypot(...a);
+const len = a => Math.hypot(a[0], a[1], a[2]);
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const rgb = hex => [hex >> 16 & 255, hex >> 8 & 255, hex & 255].map(v => { v /= 255; return v < 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 
@@ -48,15 +48,15 @@ export class Shapes {
     const l = len(n) || 1; n = n.map(x => x / l);
     const nu = Math.max(1, Math.ceil(Math.max(len(u), len(sub(c, d))) / cell)), nv = Math.max(1, Math.ceil(Math.max(len(v), len(sub(c, b))) / cell));
     const base = g.pos.length / 3, tint = rgb(color), mid = [0, 1, 2].map(i => (a[i] + b[i] + c[i] + d[i]) / 4);
-    const long = len(u) >= len(v), shift = o.shift ?? 0;
+    const lu = len(u), lv = len(v), long = lu >= lv, shift = o.shift ?? 0, p = [0, 0, 0];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const s = i / nu, t = j / nv;
-      const p = [0, 1, 2].map(k => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t);
+      for (let k = 0; k < 3; k++) p[k] = (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t;
       let q;
       if (o.uv) q = [0, 1].map(k => (o.uv[0][k] * (1 - s) + o.uv[1][k] * s) * (1 - t) + (o.uv[3][k] * (1 - s) + o.uv[2][k] * s) * t);
-      else if (o.grain) q = long ? [s * len(u) + shift, t * len(v) + shift * 3.7] : [t * len(v) + shift, s * len(u) + shift * 3.7];
+      else if (o.grain) q = long ? [s * lu + shift, t * lv + shift * 3.7] : [t * lv + shift, s * lu + shift * 3.7];
       else q = Math.abs(n[1]) > 0.6 ? (o.turn ? [p[2], p[0]] : [p[0], p[2]]) : Math.abs(n[0]) > Math.abs(n[2]) ? [p[2], p[1]] : [p[0], p[1]];
-      g.pos.push(...p); g.nor.push(...n); g.uv.push(...q); g.col.push(...tint); g.mid.push(...mid);
+      g.pos.push(p[0], p[1], p[2]); g.nor.push(n[0], n[1], n[2]); g.uv.push(q[0], q[1]); g.col.push(tint[0], tint[1], tint[2]); g.mid.push(mid[0], mid[1], mid[2]);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
       const e = base + j * (nu + 1) + i, f = e + nu + 1;
