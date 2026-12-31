@@ -96,7 +96,7 @@ flowchart LR
 
 另外幾個檔案：
 
-- `src/outdoors/` 是新的屋外（山坡、小溪、瀑布、池塘、小路、橋、樹和花），平常看到的是冬天。初秋還沒做完，網址加 `?outdoors=autumn` 才會打開；加 `?outdoors=off`，或在 選單 > 設定 > 畫面 > 屋外 選「簡單平地」，是以前平平的雪地，給不夠順的電腦用（`choice.js`；省電模式一開始就用它）。想改路、水、橋、花、可以坐的木頭在哪裏，改 `map.js`，其他會自己跟上；改完執行 `node tests/outdoors.mjs`，它會把每條路來回走一遍。草和花的顏色在 `plants.js`，樹在 `trees.js`，水在 `brook.js`。樹和人的影子在 `shade.js`，跟着太陽的方向走，也隨風動；要影子邊緣更柔或葉縫的光點更大，改那裏的 `SOFT`、`SPOT`，改完執行 `node tests/shade.mjs`。
+- `src/outdoors/` 是新的屋外（山坡、小溪、瀑布、池塘、小路、橋、樹和花），平常看到的是冬天。初秋還沒做完，網址加 `?outdoors=autumn` 才會打開；加 `?outdoors=off`，或在 選單 > 設定 > 畫面 > 屋外 選「簡單平地」，是以前平平的雪地，給不夠順的電腦用（`choice.js`；省電模式一開始就用它）。想改路、水、橋、花、可以坐的木頭在哪裏，改 `map.js`，其他會自己跟上；改完執行 `node tests/outdoors.mjs`，它會把每條路來回走一遍。草和花的顏色在 `plants.js`，樹在 `trees.js`，水在 `brook.js`，瀑布在 `fall.js`。石頭和石壁在 `rocks.js`：`MASS`、`BED` 是一片岩壁多寬、一層多高，`SNOW` 是平台上的雪多厚，`COVER` 是顏色；石頭怎樣一刀一刀削出來在 `carve.js`。樹和人的影子在 `shade.js`，跟着太陽的方向走，也隨風動；要影子邊緣更柔或葉縫的光點更大，改那裏的 `SOFT`、`SPOT`，改完執行 `node tests/shade.mjs`。
 - `src/land.js` 說屋外的地面有多高，平常是平的。腳、鏡頭、樹、腳印和 Lumo 都問它，以後要有山坡只改這裏。
 - `src/paint.js` 用算式畫出木紋、石頭和布料，所以屋子大部分沒有貼圖檔。只有地板和桌子這類木頭用實拍的木紋，圖在 `src/wood/`，由 `src/materials.js` 的 `PHOTO` 決定；圖只管紋路，顏色仍然由屋子決定。載入不到圖，就用算式畫的。
 - `src/painted.js` 是**畫風**：光怎麼分層、暗部和亮部偏什麼顏色，屋子和角色都用它。平常是柔光，選單可以換成油畫筆觸，筆觸在 `src/brush.js`。
