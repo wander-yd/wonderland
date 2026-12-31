@@ -29,6 +29,27 @@ for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/s
 }
 { const [at, parents] = joints('lumo/lumo.json'), b = createLumoBody(at, parents), first = b.copy(); for (const [id] of LUMO) { const to = b.point(id).add(V(0.02, 0.03, 0.01)), far = b.point(id).distanceTo(to); b.drag(id, first, to); assert(b.point(id).distanceTo(to) < far * 0.9, `Lumo: ${id} does not follow`); b.paste(first); } console.log('Lumo: every part follows'); }
 
+// A slow pull, a centimetre at a time, moves every joint a little at a time: no arm or leg flips. Each pull starts where the drag began, as with a pointer.
+{ const line = (a, b) => { const n = Math.ceil(a.distanceTo(b) / 0.01); return Array.from({ length: n + 1 }, (_, i) => a.clone().lerp(b, i / n)); }, ring = (c, u, v, r) => { const n = Math.ceil(2 * Math.PI * r / 0.01); return Array.from({ length: n + 1 }, (_, i) => c.clone().addScaledVector(u, r * Math.cos(i / n * 2 * Math.PI)).addScaledVector(v, r * Math.sin(i / n * 2 * Math.PI))); };
+  // Centimetres a joint may move for one of the pointer's. The hips have more: going straight down, the feet start to slide out quickly, which is meant.
+  const MOST = { hand: 8, elbow: 8, hips: 14 };
+  for (const [name, file] of [['Wander', 'wander/wander.json'], ['Lotus', 'lotus/six/her.json'], ['Daisy', 'daisy-home/base.json'], ['Metachan', 'metachan/base.json']]) {
+    const [at] = joints(file), b = createPerson(at), H = at.hips.y, k = H / 0.92, rest = b.copy(), worst = {}, pulls = [];
+    for (const s of 'LR') { const j = s === 'L' ? 1 : -1, P = (x, y, z) => V(j * x, y, z).multiplyScalar(k), hand = (path, from = 'rest') => pulls.push(['hand' + s, from, path]), elbow = (path, from = 'rest') => pulls.push(['elbow' + s, from, path]);
+      for (const z of [0.14, 0.2, 0.3]) { for (const y of [1, 1.2, 1.4, 1.6]) hand(line(P(0.6, y, z), P(-0.25, y, z))); for (const x of [-0.2, 0.2, 0.4]) hand(line(P(x, 0.8, z), P(x, 1.8, z))); hand(ring(P(0.1, 1.2, z), V(j, 0, 0), V(0, 1, 0), 0.25 * k)); }
+      hand(line(P(0.6, 1.2, 0.25), P(-0.25, 1.2, 0.25)), 'reach'); hand(ring(P(0.25, 1.25, 0.3), V(j, 0, 0), V(0, 1, 0), 0.3 * k), 'reach');
+      for (const y of [1, 1.3, 1.6]) { elbow(line(P(0.5, y, 0.15), P(-0.05, y, 0.25))); elbow(line(P(0.4, y, 0.3), P(0.35, y, -0.25)), 'reach'); } elbow(ring(P(0.3, 1.2, 0.05), V(0, 0, 1), V(0, 1, 0), 0.2 * k));
+    }
+    const hips = (path, from = 'rest') => pulls.push(['hips', from, path]); for (const d of [[1, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, -1, 0], [-1, -1, 0], [0, -1, 1], [0, -1, -1]]) hips(line(rest.hip.clone(), rest.hip.clone().addScaledVector(V(...d).normalize(), 0.6 * k)));
+    hips(ring(V(0, H - 0.25 * k, 0), V(1, 0, 0), V(0, 1, 0), 0.25 * k)); hips(ring(V(0, H * 0.6, 0), V(0, 0, 1), V(0, 1, 0), 0.25 * k)); for (const d of [[1, 0, 0], [0, 0, 1], [0, 0, -1]]) hips(line(V(0, H * 0.5, 0), V(0, H * 0.5, 0).addScaledVector(V(...d), 0.6 * k)), 'low');
+    const start = { rest: () => b.paste(rest), reach: () => { b.paste(rest); for (const [s, j] of [['L', 1], ['R', -1]]) b.drag('hand' + s, b.copy(), V(0.3 * j, 1.2, 0.3).multiplyScalar(k)); }, low: () => { b.paste(rest); b.drag('hips', rest, V(0, H * 0.5, 0)); } };
+    for (const [id, how, path] of pulls) { start[how](); const from = b.copy(), part = id.replace(/[LR]$/, ''); let last = null; for (const to of path) { b.drag(id, from, to); const now = b.joints.map(n => b.P[n].clone()); if (last) now.forEach((p, i) => { const d = p.distanceTo(last[i]) * 100; if (d > (worst[part]?.[0] ?? 0)) worst[part] = [d, `${id} from ${how} to ${to.toArray().map(v => v.toFixed(2))}: ${b.joints[i]}`]; }); last = now; } }
+    for (const [part, [d, where]] of Object.entries(worst)) assert(d < MOST[part], `${name}: a joint jumps ${d.toFixed(1)} cm in one step, ${where}`);
+    console.log(`${name}: ${pulls.length} slow pulls, at most ${Object.entries(worst).map(([p, [d]]) => `${d.toFixed(1)} cm (${p})`).join(', ')} for one`);
+  }
+  // Left and right together: only the pulled limb is copied to the other side when asked for.
+  const [at] = joints('wander/wander.json'), b = createPerson(at), rest = b.copy(); b.drag('footL', rest, V(0.2, 0.3, 0.2)); const one = b.copy(), foot = one.q.upperLegL; b.apart = true; b.drag('handL', one, V(0.3, 1.2, 0.3), true);
+  assert(b.q.upperLegL.angleTo(foot) < 1e-6 && b.q.upperLegR.angleTo(one.q.upperLegR) < 1e-6 && Math.abs(b.P.handL.x + b.P.handR.x) < 0.02, 'left and right together also copies the leg'); b.apart = false; b.drag('handL', one, V(0.3, 1.2, 0.3), true); assert(b.q.upperLegR.angleTo(one.q.upperLegR) > 0.1); }
 // Motions: go through their poses in time, stop where they are held, go round without a jump, and give the bones back.
 // A slider pulled from end to end, one degree at a time, as a hand does: the body turns smoothly, the slider stays where it was put, and the ones beside it stay as they are.
 { const pull = (name, b, starts) => { for (const [how, start] of starts) for (const [id] of b.parts) for (const [i, s] of b.sliders(id).entries()) {

@@ -60,7 +60,8 @@ export function createPerson(at) {
   }
   // As far as a shoulder or a hip joint lets the upper bone go.
   function within(l, d) {
-    if (l.arm) { const x = d.x * l.j, least = d.z < 0 ? -0.2 + 0.1 * d.z : -0.62; let nx = Math.max(x, least), nz = d.z; const back = -0.86 + 0.3 * Math.max(0, d.y); nz = Math.max(nz, back); const y = Math.sign(d.y || -1) * Math.sqrt(Math.max(0, 1 - Math.min(1, nx * nx + nz * nz))); return V(nx * l.j, y, nz).normalize(); }
+    // The nearest way that is allowed. What is over a limit goes to that limit and the other two share the rest, so the elbow never jumps from above to below.
+    if (l.arm) { let x = d.x * l.j, { y, z } = d; for (let i = 0; i < 3; i++) { const least = z < 0 ? -0.2 + 0.1 * z : -0.62 + 0.42 * Math.max(0, 1 - z / 0.15); if (x < least) { const k = Math.sqrt((1 - least * least) / Math.max(1e-9, y * y + z * z)); x = least; y *= k; z *= k; } const back = -0.86 + 0.3 * Math.max(0, y); if (z < back) { const k = Math.sqrt((1 - back * back) / Math.max(1e-9, x * x + y * y)); z = back; x *= k; y *= k; } } return V(x * l.j, y, z).normalize(); }
     const side = clamp(Math.asin(clamp(d.x * l.j, -1, 1)), -28 * D, 80 * D); let lift = Math.atan2(d.z, -d.y); if (lift < -140 * D) lift += 2 * Math.PI; lift = clamp(lift, -40 * D, 135 * D); return V(Math.sin(side) * l.j, -Math.cos(side) * Math.cos(lift), Math.cos(side) * Math.sin(lift));
   }
   // Brings the end of a limb to a point. turn: how far the elbow or knee is turned from its easy side.
@@ -117,7 +118,7 @@ export function createPerson(at) {
         const legs = ['L', 'R'].filter(planted).map(s => { const l = LIMB['leg' + s]; return { l, to: P[l.c].clone(), foot: W[l.c].clone(), turn: swivel(l, look(l)) }; }); hip.copy(to); hip.y = Math.max(hip.y, 0.1 * size); follow();
         const ahead = V(0, 0, 1).applyQuaternion(W.hips).setY(0); if (ahead.lengthSq() < 0.05) ahead.set(0, 0, 1); ahead.normalize();
         for (const { l, to, foot, turn } of legs) {                  // too low for the knees: the feet slide forward, and you end up sitting on the floor
-          const root = P[l.a], up = smooth(hip.y / H, 0.1, 0.42), near = Math.sqrt(l.u ** 2 + l.l ** 2 + 2 * l.u * l.l * Math.cos(l.most * D)) * 1.15 * up + reach(l) * 0.76 * (1 - up), d = V().subVectors(to, root), b = d.dot(ahead), c = d.lengthSq() - near * near; if (c < 0) to.addScaledVector(ahead, -b + Math.sqrt(b * b - c));
+          const root = P[l.a], up = smooth(hip.y / H, 0.1, 0.42), near = Math.sqrt(l.u ** 2 + l.l ** 2 + 2 * l.u * l.l * Math.cos(l.most * D)) * 1.15 * up + reach(l) * 0.76 * (1 - up), d = V().subVectors(to, root), b = d.dot(ahead), c = d.lengthSq() - near * near; { const w = 1 - smooth(d.length() / near, 1, 1.6), ahead2 = Math.max(0, -b + Math.sqrt(Math.max(0, b * b - c))) * w; to.addScaledVector(ahead, ahead2); }      // little by little, so that feet behind the hips don't jump ahead of them
           stand(l, to, turn, foot);
         }
       } else if (/^(elbow|knee)/.test(id)) {
@@ -131,16 +132,17 @@ export function createPerson(at) {
         if (up && !both) for (let i = 0; i < 24; i++) { const a = V().subVectors(to, P[l.a]), b = V().subVectors(keep.to, P[k.a]), ra = a.length() - reach(l) * 0.995, rb = b.length() - reach(k) * 0.995; if (ra < 1e-3 && rb < 1e-3) break; if (ra > 0) hip.addScaledVector(a.normalize(), ra * 0.5); if (rb > 0) hip.addScaledVector(b.normalize(), rb * 0.8); follow(); }      // a wide step takes the hips along
         stand(l, to, turn, foot); if (up && !both) stand(k, keep.to, keep.turn, keep.foot);
       }
-      if (both) body.twin(s); lift();
+      if (both) body.twin(s, body.apart ? id : ''); lift();
     },
     // The other side does the same, mirrored. side: the one that was moved.
-    twin(side) { if (!/[LR]/.test(side)) return; for (const n of JOINTS) if (n.endsWith(side) && n !== side) { const r = q[n]; q[other(n)].set(r.x, -r.y, -r.z, r.w); } follow(); },
+    // limb: only this one, 'handR' or 'kneeL' say which; without it the whole side.
+    twin(side, limb = '') { if (!/[LR]/.test(side)) return; const which = !limb ? /./ : /^(hand|elbow)/.test(limb) ? /^(shoulder|upperArm|lowerArm|hand)/ : /^(upperLeg|lowerLeg|foot|toe)/; for (const n of JOINTS) if (n.endsWith(side) && n !== side && which.test(n)) { const r = q[n]; q[other(n)].set(r.x, -r.y, -r.z, r.w); } follow(); },
     flip() { const s = copy(); hip.x = -s.hip.x; for (const n of JOINTS) { const r = s.q[other(n)]; q[n].set(r.x, -r.y, -r.z, r.w); } follow(); },
     ground() { hip.y -= low(); follow(); },
 
     // The sliders of a part, in degrees: { key, zh, min, max, get, set }.
     sliders(id) {
-      const s = id.at(-1), done = (f, both) => { f(); if (both) body.twin(s); if (id !== 'hips') lift(); };      // the whole body turns as one piece, and stays as high over the floor as it was
+      const s = id.at(-1), done = (f, both) => { f(); if (both) body.twin(s, body.apart ? id : ''); if (id !== 'hips') lift(); };      // the whole body turns as one piece, and stays as high over the floor as it was
       if (/^(elbow|knee)/.test(id)) {
         // Bending moves the hand, and with it what counts as the easy side. So the direction shown is kept, and set by how much it changes.
         const l = limbOf(id), joints = [l.a, l.b], turned = () => kept.get(id) ?? clamp(-l.j * swivel(l, look(l)) / D, ...SWING);
