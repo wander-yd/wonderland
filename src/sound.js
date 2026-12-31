@@ -57,11 +57,14 @@ export function createSound(world) {
     beds.fire = air.voice(); loop('fire-soft', beds.fire.in, 56);
     // The wind is all round, so it has no place and no echo.
     wind = { tone: ctx.createBiquadFilter(), gain: ctx.createGain() }; wind.tone.type = 'lowpass'; wind.tone.Q.value = 0.3; wind.gain.gain.value = 0; wind.tone.connect(wind.gain).connect(main); loop('breeze-soft', wind.tone, 22);
-    for (const on of ['wood', 'snow']) feet(on); load('sit-chair').then(b => { clips.sit = b; }).catch(miss);
+    for (const on of ['wood', 'snow']) feet(on); load('sit-chair').then(b => { clips.sit = b; }).catch(miss); setTimeout(ahead, 3000);
     music.plug(ctx, air);
   }
   // The file of a floor's steps. Only the snow that is chosen gets loaded.
   function feet(on) { const { file } = stepOn(on, set.snow); return clips[file] ??= load(file).then(b => { clips[file] = b; return b; }).catch(e => { delete clips[file]; miss(e); }); }
+  // The files of the small sounds, one after the other once it is quiet, so that a sound falls on its movement also the first time.
+  const fetchOne = name => { files.set(name, load('small/' + RECORDED[name].file).then(b => { files.set(name, b); return b; }).catch(e => { files.delete(name); miss(e); })); return files.get(name); };
+  const ahead = async () => { for (const name in RECORDED) if (!files.has(name)) await fetchOne(name); };
   const hushed = () => music.hush(document.hidden || !set.on);
   // Browsers stay silent until the first tap or key.
   s.wake = () => { if (!set.on || document.hidden) return; try { if (!ctx) begin(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); hushed(); } catch (e) { s.failed = true; console.warn(e); } };
@@ -87,7 +90,7 @@ export function createSound(world) {
     tread(underfoot(x, y, z), run);
   };
 
-  // A small sound at a place in the house, or right here when at is null. A recording comes from its file the first time, so that one is a moment late.
+  // A small sound at a place in the house, or right here when at is null. A recording that is not loaded yet comes a moment late.
   s.at = (name, at, loud = 1) => {
     const file = RECORDED[name], made = SMALL[name]; if (!ready() || !file && !made) return; count[name] = (count[name] ?? 0) + 1;
     const { level, top = 20000, of = 'small' } = file ?? made, hands = HANDS[name], b0 = hands && feet('snow');
@@ -97,8 +100,8 @@ export function createSound(world) {
       if (name !== 'splat') return;
     }
     const play = buffer => { if (ready()) air.shot(buffer, at, loud * level * 1.6 * set[of], { rate: 0.96 + Math.random() * 0.08, tone: Math.min(20000, top * 2 ** ((set.crisp - 1) * 2.2)), reach: 2 }); };
-    if (!files.has(name)) files.set(name, file ? load('small/' + file.file).catch(e => { files.delete(name); miss(e); }) : (() => { const a = render(name, ctx.sampleRate), b = ctx.createBuffer(1, a.length, ctx.sampleRate); b.copyToChannel(a, 0); return b; })());
-    const b = files.get(name); b instanceof Promise ? b.then(b => { if (b) { files.set(name, b); play(b); } }) : play(b);
+    if (!files.has(name)) file ? fetchOne(name) : files.set(name, (() => { const a = render(name, ctx.sampleRate), b = ctx.createBuffer(1, a.length, ctx.sampleRate); b.copyToChannel(a, 0); return b; })());
+    const b = files.get(name); b instanceof Promise ? b.then(b => { if (b) play(b); }) : play(b);
   };
 
   // What a slider in the menu changes, right here, a moment after the last move of the slider.

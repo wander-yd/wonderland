@@ -2,7 +2,7 @@
 // It grows, is patted and hollowed out; a roof stays over whoever digs inside; it stands in the way, is walked round and into, and comes back in the next visit. Then the whole house is built with the shovel the way a player does.
 import assert from 'node:assert/strict';
 import { THREE, kept } from './setup/plain.mjs';
-const { buildWorld, GROUND_Y } = await import('../src/world.js'), { buildHouse, snowTop } = await import('../src/house.js'), { createPlayer } = await import('../src/player.js'), { createNav } = await import('../src/life/nav.js'), { SMALL: SOUNDS } = await import('../src/small-sounds.js'), { camp } = await import('../src/light.js');
+const { buildWorld, GROUND_Y } = await import('../src/world.js'), { buildHouse, snowTop } = await import('../src/house.js'), { createPlayer } = await import('../src/player.js'), { createNav } = await import('../src/life/nav.js'), SOUNDS = { ...(await import('../src/small-sounds.js')).SMALL, ...(await import('../src/hearing/recorded.js')).RECORDED }, { camp } = await import('../src/light.js');
 const F = await import('../src/snow/field.js'), { createSnow } = await import('../src/snow/snow.js'), { WAYS, HOME } = await import('../src/snow/shovel.js'), { createSite } = await import('../src/snow/site.js'), H = 1 / 30;
 const world = buildWorld(), house = buildHouse(world), P = F.PLACE, X = P.x + 5, Z = P.z + 3, make = () => F.createField({ ground: snowTop });
 

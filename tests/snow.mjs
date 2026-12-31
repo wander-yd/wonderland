@@ -2,7 +2,7 @@
 // The ground under them is found where it is drawn; balls grow, stop, stack, fly and are kept; and one goes through all of it the way a player does.
 import assert from 'node:assert/strict';
 import { THREE, kept } from './setup/plain.mjs';
-const { buildWorld, GROUND_Y } = await import('../src/world.js'), { buildHouse, landAt, snowTop } = await import('../src/house.js'), { outdoors } = await import('../src/layout.js'), { createPlayer } = await import('../src/player.js'), { createNav } = await import('../src/life/nav.js'), { SMALL: SOUNDS } = await import('../src/small-sounds.js');
+const { buildWorld, GROUND_Y } = await import('../src/world.js'), { buildHouse, landAt, snowTop } = await import('../src/house.js'), { outdoors } = await import('../src/layout.js'), { createPlayer } = await import('../src/player.js'), { createNav } = await import('../src/life/nav.js'), SOUNDS = { ...(await import('../src/small-sounds.js')).SMALL, ...(await import('../src/hearing/recorded.js')).RECORDED };
 const B = await import('../src/snow/balls.js'), { createSnow, LONG } = await import('../src/snow/snow.js'), { dressShape } = await import('../src/snow/look.js'), { LONG: PIECES } = await import('../src/snow/trail.js');
 const near = (a, b, e = 1e-6) => assert(Math.abs(a - b) < e, `${a} is not ${b}`), H = 1 / 30;
 

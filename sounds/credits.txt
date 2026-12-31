@@ -14,7 +14,7 @@ sit-chair
 IN small/ (all cut and made equally loud for Wonderland)
 tea           by stijn, https://freesound.org/s/22890/, CC0 1.0 (Nearo)
 page, purr    earshot by Leon Lin, https://github.com/Leonxlnx/earshot, MIT licence below (Nearo)
-switch, water, drain, cup, door, cloth
+switch, water, drain, cup
               made for Wonderland with the AI model MOSS-SoundEffect v2.0 (Apache-2.0),
               https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0
 snow-powder   "Foley Snow Footsteps" by jamesrodavidson, https://freesound.org/s/187381/, CC0 1.0
@@ -22,10 +22,28 @@ snow-real     "Steps on snow passing by" by Aurelon, https://freesound.org/s/422
 snow-deep     "fotsteg i djupsnö 1" by Ryding, https://freesound.org/s/94322/, CC0 1.0
               These three by way of the collection FSD50K, https://zenodo.org/records/4060432
               Changed for Wonderland: cut into heels and balls of the foot, softened
-flush         "toiletflush01mono" by klangfabrik, https://freesound.org/s/31542/, CC0 1.0
-match         "Striking a match" by Henrythetrain, https://freesound.org/s/175627/, CC0 1.0
+tap           "kitchensinkmug_1-2" by wogelife, https://freesound.org/s/52158/, CC0 1.0
+plug          "pulling out plugs from bath" by Zabuhailo, https://freesound.org/s/143619/, CC0 1.0
+lid           "Closing closet door " by sangtao, https://freesound.org/s/189666/, CC0 1.0
+wood          "hit - wooden 08" by Anthousai, https://freesound.org/s/406274/, CC0 1.0
+log           "Clatter wood_07" by Adam_N, https://freesound.org/s/349268/, CC0 1.0
+hiss          "sizzle4-water-into-hot-pan" by davidh4976, https://freesound.org/s/405753/, CC0 1.0
+gas           "Gas Stove 170427_1444" by megashroom, https://freesound.org/s/390160/, CC0 1.0
+latch         "Cabinet Open" by cMilan, https://freesound.org/s/426765/, CC0 1.0
+knock         "Cabinet CLOSE" by cMilan, https://freesound.org/s/426766/, CC0 1.0
+slide         "Drawer OPEN" by cMilan, https://freesound.org/s/426769/, CC0 1.0
+shove         "Drawer CLOSE" by cMilan, https://freesound.org/s/426770/, CC0 1.0
+seal          "fridge, open, close" by monotraum, https://freesound.org/s/212956/, CC0 1.0
+whistle       "Tea kettle boiling whistling" by sethlind, https://freesound.org/s/265017/, CC0 1.0
+curtain       "SHOWER CURTAIN SLIDING" by metrostock99, https://freesound.org/s/345102/, CC0 1.0
+door          "Wooden Door, Open, Soft Close, Hard Close" by Kinoton, https://freesound.org/s/352439/, CC0 1.0
+cloth         "Vårjacka" by Ryding, https://freesound.org/s/97171/, CC0 1.0
+throw         "Soft Swishes" by deleted_user_6479820, https://freesound.org/s/390388/, CC0 1.0
+match         "Lighting A Match OWI" by miekyj, https://freesound.org/s/326463/, CC0 1.0
 puff          "Blowing Out Candle_softer" by tlcolbe, https://freesound.org/s/406646/, CC0 1.0
-              These three also by way of FSD50K. Changed for Wonderland: cut and softened
+flush         "toiletflush01mono" by klangfabrik, https://freesound.org/s/31542/, CC0 1.0
+              All of these also by way of FSD50K. Changed for Wonderland: cut, some played
+              slower (tap, gas, whistle, curtain, cloth), softened while playing
 snow-made     worked out for Wonderland by program, without anyone's recordings
 
 IN music/ (whole songs, made equally loud and smaller)
@@ -48,8 +66,7 @@ lofi-chill    by holizna, https://freesound.org/s/629170/, CC0 1.0 (Nearo)
 lofi-moody    by Seth_Makes_Sounds, https://freesound.org/s/659309/, CC0 1.0 (Nearo)
 lofi          made for Nearo by program, without anyone's recordings
 
-The other small sounds (chains, plugs, matches, flushing) are worked out by
-src/small-sounds.js while you play.
+The dull thud under a snowball is worked out by src/small-sounds.js while you play.
 
 earshot (page, purr):
 
