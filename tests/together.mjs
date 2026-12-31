@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { THREE } from './setup/plain.mjs';
 const { wholeWorld } = await import('../tools/world.mjs'), { upstairs } = await import('../src/room/shapes-of.js'), { createPlayer } = await import('../src/player.js'), { createCamera } = await import('../src/camera.js'), { createRest } = await import('../src/rest.js'), { seats, FLOOR_Y } = await import('../src/layout.js');
-const { createLife } = await import('../src/life/life.js'), { createHabits, HABITS } = await import('../src/life/habits.js'), { PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js'), { createCast } = await import('../src/cast.js'), { edges, beside } = await import('../src/bedside.js');
+const { createLife } = await import('../src/life/life.js'), { createHabits, HABITS } = await import('../src/life/habits.js'), { RESIDENTS: PEOPLE } = await import('../src/people/all.js'), { createPlace } = await import('../src/place.js'), { createCast } = await import('../src/cast.js'), { edges, beside } = await import('../src/bedside.js');
 let seed = 7; const random = Math.random = () => { let t = (seed = (seed + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // node tests/together.mjs turn : only that part, by name or number.
 const PARTS = ['beds', 'turn', 'walk', 'look', 'lie', 'bed', 'hold-lotus', 'hold-daisy', 'hold-metachan'], only = PARTS[process.argv[2]] ?? process.argv[2], part = (name, f) => !only || only === name ? f() : null;
