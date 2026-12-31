@@ -23,7 +23,7 @@ const EASY = new Set(['jacket', 'coat', 'knit', 'pyjamas', 'apron']), easy = w =
 // world: what stands in the house, or nothing: the extension lies on furniture and hangs over the backs of chairs.
 export async function createWander(ground = () => 0, calm = 1, { shape = null, world = { blocks: [] } } = {}) {
   const base = new URL('./', import.meta.url).href;
-  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit, motion);
+  const data = await readModel(base + 'wander.json'), made = await make('wander', [data], shape), fig = await buildFigure(resize(data, TALL * made.k), base, made.blink ?? { from: 'face.webp', to: 'shut.webp' }), { group } = fig, knees = createKnees(fig), motion = createMotion(fig, ground, sized(made.manner({ ...MANNER, hang: -2.5, seatOut: 0.165, kneeOut: 0.25, lapAlong: 0.66, lapIn: 0, lapTurn: 22 }), made.k)), closet = dressUp(fig, 'wander', 'jacket', made.fit, motion);
   // Another face, other eyes or another skin tone from the character creator is a picture of its own: that one only blinks.
   const face = made.blink ? null : await createFace(fig, 'wander').catch(e => { console.warn('no moving face:', e); return null; });
   let on = null;
