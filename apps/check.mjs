@@ -59,7 +59,8 @@ if (turn === 'before') { /* the files of the last version are not compared */ } 
 else {
   await ask('localStorage.setItem("test:kept","yes")');
   const files = execFileSync('git', ['ls-files', '-z', 'index.html', 'src', 'sounds', 'vendor'], { encoding: 'utf8' }).split('\0').filter(Boolean);
-  const got = await ask(`const o={},all=${JSON.stringify(files)},one=async f=>{const r=await fetch('/'+f),h=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());o[f]=r.status+' '+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')};while(all.length)await Promise.all(all.splice(0,24).map(one));return o`);
+  // Drawing stands still meanwhile: without a graphics card it took so much of the machine that comparing lasted 12 minutes on Windows.
+  const got = await ask(`const raf=requestAnimationFrame,held=[];window.requestAnimationFrame=f=>held.push(f);const o={},all=${JSON.stringify(files)},one=async f=>{const r=await fetch('/'+f),h=await crypto.subtle.digest('SHA-256',await r.arrayBuffer());o[f]=r.status+' '+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')};try{while(all.length)await Promise.all(all.splice(0,24).map(one))}finally{window.requestAnimationFrame=raf;held.forEach(f=>raf(f))}return o`);
   for (const f of files) if (got[f] !== '200 ' + createHash('sha256').update(readFileSync(f)).digest('hex')) bad.push('differs from the website: ' + f);
   console.log(files.length, 'files compared with the website', sec());
   if (await ask('try{return (await fetch("https://example.com/")).status}catch{return 0}') === 200) bad.push('the app reached the internet');
